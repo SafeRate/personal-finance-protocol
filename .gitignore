@@ -1,0 +1,5 @@
+node_modules/
+research/raw/
+scratch/
+.env
+.env.*

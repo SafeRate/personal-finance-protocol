@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Downloads the third-party files the plan refers to into research/raw/.
+# They are not committed: their licences differ and some are live bank data.
+set -uo pipefail
+cd "$(dirname "$0")"
+mkdir -p raw
+failed=0
+
+# get <file> <url> [extra curl args...]
+get() {
+	local file=$1 url=$2
+	shift 2
+	if curl -fsS -m 60 "$@" -o "raw/$file" "$url"; then
+		echo "ok      $file"
+	else
+		echo "FAILED  $file"
+		failed=$((failed + 1))
+	fi
+}
+
+# Australia: Consumer Data Standards banking API (OpenAPI).
+get cds_banking.json \
+	https://raw.githubusercontent.com/ConsumerDataStandardsAustralia/standards/master/swagger-gen/api/cds_banking.json
+
+# Australia: live product data. Point-in-time samples; a product id can be retired.
+# bank <name> <base url> <product id> <label>
+bank() {
+	get "$1-list.json" "$2/banking/products?product-category=RESIDENTIAL_MORTGAGES&page-size=100" \
+		-H "x-v: 5" -H "Accept: application/json"
+	get "$1-$4.json" "$2/banking/products/$3" -H "x-v: 7" -H "Accept: application/json"
+}
+bank anz https://api.anz/cds-au/v1 3a86f9e4-1b41-4222-9091-5934d1fc9178 fixed
+bank cba https://api.commbank.com.au/public/cds-au/v1 d044f57330eb4b9abafdde0129a5ac8b fixed5
+bank westpac https://digital-api.westpac.com.au/cds-au/v1 HLVariableOffsetOwnerOccupied variable
+
+# Brazil: Open Finance open-data loans API.
+get br_loans.yml \
+	https://api.github.com/repos/OpenBanking-Brasil/openapi/contents/swagger-apis/opendata-loans/1.0.1.yml \
+	-H "Accept: application/vnd.github.raw"
+
+# FIRE loan schema (Apache-2.0).
+get fire_loan.json https://raw.githubusercontent.com/SuadeLabs/fire/master/schemas/loan.json
+
+if [ "$failed" -gt 0 ]; then
+	echo "$failed file(s) failed"
+	exit 1
+fi
