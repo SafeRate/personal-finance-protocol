@@ -1,0 +1,108 @@
+# Field dictionary (v0.6.1)
+
+Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
+
+- **cents** fields are integer cents; **pct** fields are 0–100 percentages.
+- Resolution: the first path that has a value wins; otherwise the field is derived; otherwise the caller provides it in `inputs`. A field with no value makes its rule *unknown* (decision `needs_info`), never a silent pass or fail.
+- Path selectors: `[key=a|b]` filters an array, `[key~value]` matches arrays containing a value, `[latest:key]` takes the most recent.
+- MISMO names are references to MISMO 3.4 data points for mapping; definitions remain MISMO's.
+
+| Field | Type | Source | Meaning |
+| --- | --- | --- | --- |
+| `creditScore` | integer | `scenario.creditScore.score`<br>`household.people[roles~borrower].creditScores[latest:asOf].value.score` | Credit score used for the scenario. |
+| `coborrowerCreditScore` | integer | provided by caller (household) | Co-borrower's credit score. |
+| `cosignerCreditScore` | integer | provided by caller (household) | Cosigner's credit score. |
+| `creditPull` | enum: self_reported, soft, hard, tri_merge | `scenario.creditScore.pull` | How the score was obtained. |
+| `dti` | pct | `scenario.dti` | Debt-to-income ratio. |
+| `residency` | enum: us_citizen, permanent_resident, non_permanent_resident, daca, itin, foreign_national | `scenario.residency`<br>`household.people[roles~borrower].residency.value` | Primary borrower's residency. |
+| `incomeDocType` | string | `scenario.incomeDocType` | Income documentation type. |
+| `incomeDocMonths` | integer | `scenario.incomeDocMonths` | Months of income documentation. |
+| `incomeAccountType` | enum: personal, business | provided by caller (household) | Bank statement account type. |
+| `dscr` | ratio | provided by caller (household) | Debt service coverage ratio. |
+| `creditEventMonths` | integer | provided by caller (household) | Months since the most recent major credit event. |
+| `reservesMonths` | number | provided by caller (household) | Months of payment reserves. |
+| `financedProperties` | integer | provided by caller (household) | Financed properties owned. |
+| `youngestBorrowerAge` | integer | provided by caller (household) | Age of the youngest borrower. |
+| `mlaCoveredBorrower` | boolean | provided by caller (identity_check) | Covered by the Military Lending Act. |
+| `newAccounts24mo` | integer | provided by caller (household) | New credit accounts in 24 months. |
+| `heldProductBefore` | boolean | provided by caller (household) | Held this product before. |
+| `degreeLevel` | string | provided by caller (application) | Degree level. |
+| `enrollment` | string | provided by caller (application) | Enrollment status. |
+| `schoolId` | string | provided by caller (application) | School. |
+| `eligibleDepletionAssetsCents` | cents | provided by caller (household) | Assets eligible for depletion income, after haircuts. |
+| `loanAmountCents` | cents | `scenario.amountCents` | Loan amount. |
+| `termMonths` | integer | `scenario.termMonths` | Term in months. |
+| `purpose` | string | `scenario.purpose` | Purpose, e.g. purchase, rate_term_refi, cash_out_refi. |
+| `lockDays` | integer | provided by caller (quote) | Requested lock period. |
+| `purchasePriceCents` | cents | `scenario.collateral[kind=property].purchasePriceCents`<br>`household.assets[kind=property].purchasePriceCents` | Contract purchase price. |
+| `appraisedValueCents` | cents | `household.assets[kind=property].valuations[method=full_appraisal|desktop_appraisal|
+| `estimatedValueCents` | cents | `scenario.collateral[kind=property].estimatedValueCents`<br>`household.assets[kind=property].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` | Estimated value before any appraisal. |
+| `ltvValueBasisCents` | cents | derived from `purpose`, `purchasePriceCents`, `appraisedValueCents`, `estimatedValueCents` | Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate. |
+| `ltv` | pct | derived from `loanAmountCents`, `ltvValueBasisCents` | Loan-to-value. |
+| `cltv` | pct | derived from `loanAmountCents`, `firstLienBalanceCents`, `ltvValueBasisCents` | Combined loan-to-value. |
+| `hcltv` | pct | provided by caller (quote) | High-credit combined loan-to-value (full HELOC limit). |
+| `firstLienType` | string | `scenario.firstLien.type` | Existing first lien type. |
+| `firstLienBalanceCents` | cents | `scenario.firstLien.balanceCents` | Existing first lien balance. |
+| `homeEquityLoansLast12mo` | integer | provided by caller (household) | Home equity loans in the past 12 months. |
+| `state` | string | `scenario.geo.state` | US state (USPS code) of the property or shopper. |
+| `geoDesignation` | string | provided by caller (lookup) | Geographic designation (LMI tract, USDA rural...). |
+| `occupancy` | enum: primary, second_home, investment | `scenario.occupancy` | Occupancy. |
+| `propertyType` | string | `scenario.collateral[kind=property].propertyType`<br>`household.assets[kind=property].propertyType` | Property type. |
+| `propertyStatus` | string | provided by caller (household) | Existing, new, proposed, or under construction. |
+| `units` | integer | `scenario.collateral[kind=property].units`<br>`household.assets[kind=property].units` | Units. |
+| `condoReasons` | enum_set | `scenario.collateral[kind=property].condo.reasons`<br>`condoProject.nonWarrantableReasons` | Non-warrantable condo reasons. |
+| `condoReserveBudgetPct` | pct | `scenario.collateral[kind=property].condo.reserveBudgetPct`<br>`condoProject.facts.reserveBudgetPct.value` | Condo reserves as percent of budget. |
+| `condoLitigationType` | string | provided by caller (condo_project) | Most serious pending condo litigation type. |
+| `condotelUnitSqft` | number | provided by caller (condo_project) | Condotel unit size. |
+| `condoSpecialAssessmentPct` | pct | provided by caller (condo_project) | Special assessments as percent of unit value. |
+| `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle].year` | Vehicle age. |
+| `vehicleMileage` | integer | `scenario.collateral[kind=vehicle].mileage` | Vehicle mileage. |
+| `vehicleEquityCents` | cents | provided by caller (household) | Vehicle value less liens. |
+| `vehicleOwnership` | string | provided by caller (household) | Owned free and clear, owned with lien, or leased. |
+| `vesselLengthFt` | number | `scenario.collateral[kind=vessel].lengthFt` | Vessel length. |
+| `vesselAgeYears` | integer | derived from `scenario.collateral[kind=vessel].year` | Vessel age. |
+| `homeAgeYears` | integer | derived from `scenario.collateral[kind=manufactured_home].year` | Manufactured home age. |
+| `landArrangement` | string | `scenario.collateral[kind=manufactured_home].landArrangement` | Manufactured home land arrangement. |
+| `titling` | enum: personal_property, real_property | `scenario.collateral[kind=manufactured_home].titling` | Manufactured home titling. |
+| `installerId` | string | provided by caller (application) | Installer. |
+| `equipmentType` | string | provided by caller (application) | Financed equipment type. |
+| `businessAgeMonths` | integer | `scenario.business.ageMonths` | Business age. |
+| `naics` | string | `scenario.business.naics` | NAICS code. |
+| `annualRevenueCents` | cents | `scenario.business.annualRevenueCents` | Annual revenue. |
+| `quoteNoteRate` | pct | `quote.detail.noteRate` | Quoted note rate. |
+| `quoteApr` | pct | `quote.detail.apr` | Quoted APR. |
+| `quoteDiscountPoints` | number | `quote.detail.discountPoints` | Quoted discount points. |
+| `quoteTotalLoanCostsCents` | cents | `quote.detail.totalLoanCostsCents` | Quoted total loan costs. |
+| `balanceCents` | cents | `scenario.amountCents` | Deposit balance. |
+| `directDepositCents` | cents | provided by caller (household) | Monthly direct deposits. |
+
+## Message codes
+
+| Code | Meaning |
+| --- | --- |
+| `eligibility.state_not_offered` | The product isn't offered in this state. |
+| `eligibility.occupancy_not_allowed` | The product doesn't allow this occupancy. |
+| `eligibility.property_type_not_allowed` | The product doesn't allow this property type. |
+| `eligibility.purpose_not_allowed` | The product doesn't allow this purpose. |
+| `eligibility.residency_not_allowed` | The product doesn't allow this residency. |
+| `eligibility.score_below_min` | Credit score is below the product's minimum. |
+| `eligibility.dti_above_max` | Debt-to-income is above the product's maximum. |
+| `eligibility.ltv_above_max` | Loan-to-value is above the product's maximum. |
+| `eligibility.cltv_above_max` | Combined loan-to-value is above the product's maximum. |
+| `eligibility.amount_out_of_range` | Loan amount is outside the product's range. |
+| `eligibility.rule_ineligible` | A product rule makes this scenario ineligible. |
+| `eligibility.rule_cap` | A product rule caps this scenario. |
+| `eligibility.cap_exceeded` | The scenario exceeds a cap a product rule applies. |
+| `eligibility.needs_field` | A value needed to decide is missing. |
+| `eligibility.value_is_estimate` | A decision used an estimated value, not an appraisal. |
+| `mandate.required` | This operation needs a signed mandate. |
+| `mandate.invalid_signature` | The mandate's signature doesn't verify. |
+| `mandate.expired` | The mandate has expired. |
+| `mandate.wrong_type` | The mandate is the wrong type for this operation. |
+| `mandate.scope_mismatch` | The mandate doesn't cover this provider, quote, or data. |
+| `mandate.human_required` | This step needs the person present. |
+| `mandate.constraint_violation` | The result is outside the limits the person set. |
+| `disclosure.must_present` | Required disclosures must be shown to the person and acknowledged first. |
+| `human.required` | A step must be completed by the person. |
+| `quote.expired` | The quote's price is no longer valid. |
+| `application.invalid_transition` | That status change isn't allowed from the current status. |

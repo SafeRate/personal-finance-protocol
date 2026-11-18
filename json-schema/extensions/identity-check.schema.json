@@ -1,0 +1,174 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/identity-check.schema.json",
+  "title": "Identity check",
+  "description": "Experimental. An identity, sanctions, PEP, fraud, MLA, credit-alert, or business verification result and whether others may rely on it.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1"
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "personId": {
+          "type": "string"
+        },
+        "businessId": {
+          "type": "string"
+        }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "identity_verification",
+        "ofac_sdn",
+        "sanctions_other",
+        "pep",
+        "adverse_media",
+        "fraud_signals",
+        "ssn_validation",
+        "mla_status",
+        "credit_report_alert",
+        "business_verification",
+        "beneficial_ownership"
+      ]
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "clear",
+        "potential_match",
+        "confirmed_match",
+        "verified",
+        "failed",
+        "needs_review"
+      ]
+    },
+    "detail": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "alertType": {
+          "type": "string",
+          "enum": [
+            "fraud_alert",
+            "active_duty_alert",
+            "freeze",
+            "address_discrepancy",
+            "ofac"
+          ]
+        },
+        "listVersion": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "database",
+            "document",
+            "biometric",
+            "bureau",
+            "dod_mla_database"
+          ]
+        },
+        "mlaCovered": {
+          "type": "boolean"
+        }
+      }
+    },
+    "performedBy": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "publisher",
+            "provider",
+            "vendor"
+          ]
+        },
+        "institutionId": {
+          "type": "string"
+        },
+        "vendor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "role"
+      ]
+    },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "cip",
+        "sanctions_compliance",
+        "fraud_prevention",
+        "mla",
+        "underwriting",
+        "kyb"
+      ]
+    },
+    "reliance": {
+      "type": "object",
+      "properties": {
+        "reusableBy": {
+          "type": "string",
+          "enum": [
+            "none",
+            "same_provider",
+            "any_with_agreement"
+          ]
+        },
+        "agreementRef": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reusableBy"
+      ]
+    },
+    "performedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "validUntil": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "adjudicatedBy": {
+      "default": "automated",
+      "type": "string",
+      "enum": [
+        "automated",
+        "analyst"
+      ]
+    },
+    "sensitivity": {
+      "default": "sensitive",
+      "type": "string",
+      "const": "sensitive"
+    }
+  },
+  "required": [
+    "id",
+    "subject",
+    "kind",
+    "result",
+    "performedBy",
+    "purpose",
+    "reliance",
+    "performedAt"
+  ]
+}

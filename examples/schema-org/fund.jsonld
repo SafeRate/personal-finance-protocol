@@ -1,0 +1,11 @@
+{
+  "@context": "https://schema.org",
+  "@type": "InvestmentFund",
+  "@id": "example:fund-treasury-mmf",
+  "name": "TMMXX",
+  "provider": {
+    "@type": "FinancialService",
+    "@id": "example:inst_fund_sponsor"
+  },
+  "feesAndCommissionsSpecification": "Expense ratio 0.09%"
+}

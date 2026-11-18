@@ -1,0 +1,114 @@
+/**
+ * Reference indices (SOFR, prime, CMT, 13-week bill, CPI-U, a publisher's own indices),
+ * their point-in-time observations, and how products reference them.
+ * Products reference an index only by its stable id.
+ */
+import { z } from "zod";
+import { IsoDate, IsoDateTime, Months, Range, SchemaVersion } from "./primitives";
+
+export const ReferenceIndex = z.object({
+  schemaVersion: SchemaVersion,
+  id: z.string().regex(/^[a-z0-9_]+$/),                 // e.g. "sofr_30d_avg", "prime", "cpi_u_nsa"
+  name: z.string(),
+  description: z.string().optional(),
+  publisherId: z.string(),                              // institution layer: NY Fed, BLS, Treasury, Fed Board, or a publisher
+  methodologyUrl: z.url(),
+  unit: z.enum(["percent", "index_level"]),
+  frequency: z.enum(["business_daily", "weekly", "monthly", "quarterly", "semiannual", "event"]),
+  calendar: z.enum(["us_govt_securities", "bls_release_schedule", "fomc", "treasury_auctions", "treasury_direct", "sba"]),
+  expectedPublication: z.string().optional(),           // e.g. "08:00 America/New_York"
+  revisable: z.boolean(),
+  identifiers: z.array(z.object({ scheme: z.enum(["fred", "bls", "nyfed", "treasury", "h15"]), value: z.string() })),
+  sources: z.array(z.object({
+    role: z.enum(["primary", "mirror"]),
+    url: z.url(),
+    format: z.enum(["json", "csv", "xml"]),
+    seriesKey: z.string().optional(),
+  })).min(1),
+  license: z.object({
+    termsUrl: z.url(),
+    attribution: z.string(),
+    redistribution: z.enum(["allowed", "attribution_required", "restricted"]),
+  }),
+  fallback: z.object({ indexId: z.string(), spreadAdjustment: z.number().optional(), trigger: z.string() }).optional(),
+  status: z.enum(["active", "discontinued"]),
+  discontinuedAt: IsoDate.optional(),
+}).refine((i) => i.sources.some((s) => s.role === "primary"), { message: "an index needs a primary source" });
+
+export const Observation = z.object({
+  schemaVersion: SchemaVersion,
+  indexId: z.string(),
+  observationDate: IsoDate,                             // valid time
+  value: z.number(),
+  publishedAt: IsoDateTime.optional(),                  // knowledge time
+  retrievedAt: IsoDateTime,
+  sourceRole: z.enum(["primary", "mirror"]),
+  vintage: z.number().int().min(1).default(1),
+  sourceHash: z.string().optional(),
+});
+
+/** Caps and floors, per adjustment and over the life of the loan. Down defaults to up. */
+export const RateLimits = z.object({
+  initial: z.object({ up: z.number(), down: z.number().optional() }).optional(),
+  periodic: z.object({ up: z.number(), down: z.number().optional() }).optional(),
+  ceiling: z.object({ basis: z.enum(["absolute", "relative_to_initial"]), value: z.number() }).optional(),
+  floor: z.object({ basis: z.enum(["absolute", "relative_to_initial", "margin"]), value: z.number().optional() }).optional(),
+  carryover: z.boolean().optional(),
+  paymentCap: z.object({ pct: z.number(), negativeAmortization: z.boolean() }).optional(),
+});
+
+/** A variable rate is a formula, never a stored number. */
+export const VariableRate = z.object({
+  indexId: z.string(),
+  indexAsWritten: z.string().optional(),                // the contract's exact definition
+  margin: Range,
+  lookbackDays: z.number().int().min(0).optional(),
+  rounding: z.object({ increment: z.number().positive(), method: z.enum(["nearest", "up", "down"]) }).optional(),
+  firstResetMonths: Months.optional(),                  // ARMs: the fixed period
+  resetMonths: Months,                                  // 0 = changes whenever the index does (cards, HELOCs)
+  limits: RateLimits.optional(),
+  applyOrder: z.array(z.enum(["lookback", "margin", "rounding", "per_adjustment_limit", "lifetime_limit"])).optional(),
+});
+
+/** Every rate on a product: fixed, or index + margin with conventions. */
+export const RateSpec = z.object({
+  type: z.enum(["fixed", "arm", "variable"]),
+  variable: VariableRate.optional(),
+}).refine((r) => (r.type === "fixed") === (r.variable == null), {
+  message: "fixed rates have no variable block; arm and variable rates need one",
+}).refine((r) => r.type !== "arm" || r.variable?.firstResetMonths != null, {
+  message: "ARMs need firstResetMonths",
+});
+
+/**
+ * Rate at a reset: Observation(indexId, t - lookbackDays) + margin, rounded,
+ * clamped by the per-adjustment limit vs the prior rate, then by floor and ceiling.
+ * applyOrder overrides the order when a note says otherwise.
+ */
+export function rateAtReset(
+  spec: z.infer<typeof VariableRate>,
+  indexValue: number,
+  margin: number,
+  priorRate: number | null,
+  initialRate: number,
+  isFirstReset: boolean,
+): number {
+  let r = indexValue + margin;
+  const inc = spec.rounding?.increment;
+  if (inc) {
+    const f = spec.rounding!.method === "up" ? Math.ceil : spec.rounding!.method === "down" ? Math.floor : Math.round;
+    r = f(r / inc) * inc;
+  }
+  const lim = spec.limits;
+  if (priorRate != null && lim) {
+    const step = isFirstReset ? lim.initial ?? lim.periodic : lim.periodic;
+    if (step) r = Math.min(priorRate + step.up, Math.max(priorRate - (step.down ?? step.up), r));
+  }
+  if (lim?.ceiling) r = Math.min(r, lim.ceiling.basis === "absolute" ? lim.ceiling.value : initialRate + lim.ceiling.value);
+  if (lim?.floor) {
+    const fl = lim.floor.basis === "absolute" ? lim.floor.value ?? 0
+      : lim.floor.basis === "margin" ? margin : initialRate - (lim.floor.value ?? 0);
+    r = Math.max(r, fl);
+  }
+  return Math.round(r * 1e6) / 1e6;
+}

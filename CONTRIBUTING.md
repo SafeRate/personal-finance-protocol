@@ -1,0 +1,26 @@
+# Contributing
+
+## Proposing a change
+
+Open an issue describing the real product or workflow the change is for. Include an example record. Changes to core need:
+
+- the schema change in `src/`,
+- valid and invalid fixtures in `conformance/`,
+- descriptions for any new top-level field in `src/descriptions.ts`,
+- a changelog entry and the version bump from [VERSIONING.md](VERSIONING.md).
+
+`bun run test` must pass.
+
+## Extending without a change
+
+You don't need a change to this repository to carry your own data:
+
+- **Record ids** use your own namespace: `yourcompany:product-123`.
+- **Risk questions** go in the attribute registry under a namespaced id: `x_yourcompany:attribute_id`.
+- **Publisher policy** — what you list, how you rate institutions — belongs in your own code, applied on top of the schema. The schema never encodes one publisher's editorial choices.
+
+Widely used namespaced additions are good candidates to propose for the shared schema.
+
+## Regulatory rules
+
+Rules that encode law live in `src/rules/` with a source, an effective date, and a review status. Proposals must cite a primary source.

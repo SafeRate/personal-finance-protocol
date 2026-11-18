@@ -4,6 +4,10 @@ Draft, 2026-11-18. This is a sketch for discussion, not an adopted extension. It
 written against version 1.1 of the Personal Agent Protocol ("Poppy") and leans on parts
 of the Personal Finance Protocol that are not settled yet (see [plan.md](plan.md)).
 
+It predates [PROTOCOL.md](../PROTOCOL.md), which defines discovery and authorization
+differently: its own well-known file and its own signed mandates. Where the two differ,
+PROTOCOL.md wins. How the two should fit together is still open.
+
 ## 1. Introduction
 
 The Personal Finance Protocol describes personal finance products: what a company

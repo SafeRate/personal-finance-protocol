@@ -1,0 +1,179 @@
+/**
+ * One Quote envelope for every family. Publishers produce estimates; only providers
+ * (lenders, carriers, banks, issuers) produce quotes and commitments.
+ * Instruments have no quotes: prices are Observations.
+ */
+import { z } from "zod";
+import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId } from "./primitives";
+
+export const Lock = z.object({
+  kind: z.literal("lock"),
+  status: z.enum(["floating", "locked", "extended", "float_down", "expired", "cancelled", "closed"]),
+  lockedAt: IsoDateTime.optional(),
+  lockDays: z.number().int().positive().optional(),
+  expiresAt: IsoDateTime.optional(),
+  extensions: z.array(z.object({ days: z.number().int(), costPct: z.number(), at: IsoDateTime })).default([]),
+  floatDownExercisedAt: IsoDateTime.optional(),
+}).refine((l) => l.status === "floating" || (l.lockedAt && l.lockDays && l.expiresAt), {
+  message: "a lock that isn't floating needs lockedAt, lockDays, and expiresAt",
+});
+
+export const Bind = z.object({
+  kind: z.literal("bind"),
+  status: z.enum(["quoted", "bound", "declined", "expired"]),
+  boundAt: IsoDateTime.optional(),
+  effectiveAt: IsoDateTime.optional(),
+  policyNumber: z.string().optional(),
+});
+
+export const RateGuarantee = z.object({
+  kind: z.literal("rate_guarantee"),
+  rate: z.number(),
+  guaranteedUntil: IsoDateTime,              // e.g. while annuity premium or CD funds transfer
+});
+
+export const Commitment = z.discriminatedUnion("kind", [Lock, Bind, RateGuarantee]);
+
+export const FinancingQuoteDetail = z.object({
+  family: z.literal("financing"),
+  loanOfficerNmls: z.string().optional(),
+  rateSheetRef: z.string().optional(),
+  noteRate: z.number(),
+  discountPoints: z.number().default(0),
+  lenderCredit: z.number().default(0),
+  apr: z.number().optional(),                // required on provider quotes (validator)
+  aprMethod: z.literal("reg_z_actuarial").optional(),
+  buydown: z.object({
+    schedule: z.enum(["3-2-1", "2-1", "1-1", "1-0"]),
+    fundedBy: z.enum(["seller", "builder", "lender", "borrower"]),
+    subsidyCents: Cents,
+  }).optional(),
+  interestOnlyMonths: z.number().int().optional(),
+  totalLoanCostsCents: Cents.optional(),
+  cashToCloseCents: Cents.optional(),
+});
+
+export const InsuranceQuoteDetail = z.object({
+  family: z.literal("insurance"),
+  premiumAnnualCents: Cents,
+  policyFeesCents: Cents.default(0),
+  coverages: z.array(z.object({ kind: z.string(), limitCents: Cents, deductibleCents: Cents.optional() })).default([]),  // policy-level; per-subject in lines
+  endorsements: z.array(z.string()).default([]),
+  discountsApplied: z.array(z.string()).default([]),
+});
+
+export const DepositQuoteDetail = z.object({
+  family: z.literal("deposit"),
+  apy: z.number(),
+  termMonths: z.number().int().optional(),
+  minBalanceCents: Cents.optional(),
+});
+
+export const AnnuityQuoteDetail = z.object({
+  family: z.literal("annuity"),
+  guaranteedRate: z.number().optional(),     // MYGA
+  guaranteeYears: z.number().int().optional(),
+  payoutAnnualPer100kCents: Cents.optional(),   // SPIA, DIA: annual payout per $100,000 of premium
+  premiumCents: Cents,
+});
+
+export const EquityShareQuoteDetail = z.object({
+  family: z.literal("equity_share"),
+  investmentCents: Cents,
+  sharePct: z.number(),
+  startingValueCents: Cents,                 // after risk adjustment
+  termMonths: z.number().int(),
+});
+
+/** Who is quoting, as what, through which channel. Kind is snapshotted: institutions merge and convert charters. */
+export const Provider = z.object({
+  institutionId: z.string(),
+  kindAtQuote: z.enum([
+    "bank", "credit_union", "independent_mortgage_bank", "mortgage_broker", "nonbank_lender",
+    "insurer", "captive_agency", "independent_agency", "broker_dealer", "government",
+  ]),
+  role: z.enum(["lender", "broker", "carrier", "agent", "issuer"]),
+  channel: z.enum(["retail", "wholesale_broker", "correspondent", "direct"]),
+  affiliated: z.boolean(),                 // the provider is affiliated with the publisher
+  nmlsId: z.string().optional(),           // lenders and brokers
+  npn: z.string().optional(),              // insurance agents
+});
+
+export const Quote = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  currency: Currency.default("USD"),         // every money field in the quote
+  lang: LanguageTag.default("en-US"),        // language the quote and its disclosures are presented in
+  kind: z.enum(["estimate", "provider_quote"]),
+  productId: z.string(),
+  productVersion: z.number().int(),
+  provider: Provider,
+  lenderOfRecordId: z.string().optional(), // the creditor when a broker quotes
+  carrierId: z.string().optional(),        // the insurer when an agency quotes
+  servicerId: z.string().optional(),       // when known at quote time
+  scenarioId: z.string(),
+  applicationId: z.string().optional(),      // provider quotes follow an application delivery
+  createdAt: IsoDateTime,
+  expiresAt: IsoDateTime,                    // price validity, not the lock
+  status: z.enum(["active", "expired", "superseded", "accepted", "declined"]),
+  headline: Headline,
+  fees: z.array(Fee).default([]),
+  paymentSchedule: z.array(PaymentPeriod).optional(),
+  disclosures: z.array(Disclosure).default([]),
+  documents: z.array(z.object({
+    kind: z.enum(["loan_estimate", "policy_quote", "illustration", "offer_letter"]),
+    ref: z.string(),
+    issuedAt: IsoDateTime,
+  })).optional(),
+  commitment: Commitment.optional(),
+  /** One line per insured or pledged subject: each car, driver, dwelling, or collateral asset. */
+  lines: z.array(z.object({
+    subjectRef: z.string(),                // asset id, or person id for drivers
+    role: z.enum(["insured_vehicle", "dwelling", "driver", "insured_vessel", "collateral"]),
+    coverages: z.array(z.object({ kind: z.string(), limitCents: Cents, deductibleCents: Cents.optional() })).default([]),
+    premiumCents: Cents.optional(),
+  })).optional(),
+  discounts: z.array(z.object({ kind: z.string(), amountCents: Cents.nonnegative() })).default([]),
+  bundleId: z.string().optional(),         // links quotes sold together, e.g. home + auto
+  detail: z.discriminatedUnion("family", [
+    FinancingQuoteDetail, InsuranceQuoteDetail, DepositQuoteDetail, AnnuityQuoteDetail, EquityShareQuoteDetail,
+  ]),
+}).superRefine((q, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (q.kind === "estimate") {
+    if (q.commitment) issue(["commitment"], "estimates carry no commitment");
+    if (q.documents?.some((d) => d.kind === "loan_estimate")) issue(["documents"], "a Loan Estimate is a provider document");
+    if (!q.disclosures.some((d) => d.code === "estimate_not_quote")) issue(["disclosures"], "estimates must say they are not quotes");
+  }
+  if (q.kind === "provider_quote" && !q.applicationId && q.detail.family === "financing")
+    issue(["applicationId"], "financing provider quotes follow an application delivery");
+  if (q.kind === "provider_quote" && q.detail.family === "financing" && q.detail.apr == null)
+    issue(["detail", "apr"], "financing provider quotes state an APR");
+  if (q.commitment?.kind === "lock" && q.detail.family !== "financing") issue(["commitment"], "locks are for financing");
+  if (q.commitment?.kind === "bind" && q.detail.family !== "insurance") issue(["commitment"], "binds are for insurance");
+  if (q.detail.family === "financing" && !["apr", "note_rate"].includes(q.headline.basis)) issue(["headline", "basis"], "financing headlines are APR or note rate");
+  if (q.detail.family === "deposit" && q.headline.basis !== "apy") issue(["headline", "basis"], "deposit headlines are APY");
+  if (q.detail.family === "insurance" && q.headline.basis !== "annual_premium") issue(["headline", "basis"], "insurance headlines are annual premium");
+  const pr = q.provider;
+  if (pr.role === "broker" && q.detail.family === "financing" && !q.lenderOfRecordId)
+    issue(["lenderOfRecordId"], "broker quotes name the lender of record");
+  if (pr.role === "agent" && q.detail.family === "insurance" && !q.carrierId)
+    issue(["carrierId"], "agency quotes name the carrier");
+  if (pr.affiliated && !q.disclosures.some((d) => d.code === "affiliated_lender"))
+    issue(["disclosures"], "affiliated providers carry the affiliated disclosure");
+  if (["lender", "broker"].includes(pr.role) && q.detail.family === "financing" && !pr.nmlsId)
+    issue(["provider", "nmlsId"], "lenders and brokers are identified by NMLS ID");
+  if (pr.kindAtQuote === "mortgage_broker" && pr.role !== "broker")
+    issue(["provider", "role"], "a mortgage broker quotes in the broker role");
+  const priced = q.lines?.filter((l) => l.premiumCents != null) ?? [];
+  if (q.detail.family === "insurance" && priced.length) {
+    const total = priced.reduce((t, l) => t + l.premiumCents!, 0) + q.detail.policyFeesCents - q.discounts.reduce((t, d) => t + d.amountCents, 0);
+    if (total !== q.detail.premiumAnnualCents) issue(["lines"], `line premiums + fees - discounts (${total}) must equal premiumAnnualCents`);
+  }
+  if (q.detail.family === "insurance" && (q.headline.unit !== "cents" || q.headline.value !== q.detail.premiumAnnualCents))
+    issue(["headline"], "insurance headline is premiumAnnualCents, in cents");
+  if (q.discounts.some((d) => d.kind === "multi_policy") && !q.bundleId) issue(["bundleId"], "multi-policy discounts reference their bundle");
+  if (q.expiresAt <= q.createdAt) issue(["expiresAt"], "a quote expires after it is created");
+});
+
+export type QuoteInput = z.input<typeof Quote>;

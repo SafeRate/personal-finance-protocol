@@ -1,0 +1,161 @@
+{
+  "valid": [
+    {
+      "name": "firstBank",
+      "record": {
+        "id": "example:inst_first_bank",
+        "legalName": "Example Bank, N.A.",
+        "kind": "bank",
+        "identifiers": [
+          {
+            "scheme": "fdic_cert",
+            "value": "00000"
+          },
+          {
+            "scheme": "nmls",
+            "value": "000001"
+          }
+        ],
+        "charter": {
+          "type": "national_bank",
+          "charteringAuthority": "OCC",
+          "primaryFederalRegulator": "occ"
+        },
+        "depositInsurance": {
+          "insurer": "fdic",
+          "certOrCharterNumber": "00000",
+          "status": "active",
+          "source": "fdic_bankfind",
+          "verifiedAt": "2026-11-17T12:00:00Z"
+        },
+        "exemptions": [
+          {
+            "activity": "mortgage_lender",
+            "states": "all",
+            "reason": "federally_chartered_depository"
+          },
+          {
+            "activity": "mortgage_loan_originator",
+            "states": "all",
+            "reason": "federally_chartered_depository",
+            "registration": {
+              "system": "nmls",
+              "number": "000001"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "prairieCu",
+      "record": {
+        "id": "example:inst_prairie_cu",
+        "legalName": "Example Community Credit Union",
+        "kind": "credit_union",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "000002"
+          }
+        ],
+        "charter": {
+          "type": "state_credit_union",
+          "charteringAuthority": "State credit union regulator"
+        },
+        "depositInsurance": {
+          "insurer": "private_share_insurance",
+          "status": "active",
+          "source": "insurer",
+          "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "chicagoBroker",
+      "record": {
+        "id": "example:inst_chicago_broker",
+        "legalName": "Example Mortgage Brokers LLC",
+        "kind": "mortgage_broker",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
+    },
+    {
+      "name": "lakesideAgency",
+      "record": {
+        "id": "example:inst_lakeside_agency",
+        "legalName": "Example Insurance Agency",
+        "kind": "independent_agency",
+        "identifiers": [
+          {
+            "scheme": "npn",
+            "value": "00000001"
+          }
+        ],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State corporation"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badFcuPrivate",
+      "record": {
+        "id": "example:inst_bad_fcu",
+        "legalName": "Example Community Credit Union",
+        "kind": "credit_union",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "000002"
+          }
+        ],
+        "charter": {
+          "type": "federal_credit_union",
+          "charteringAuthority": "NCUA",
+          "primaryFederalRegulator": "ncua"
+        },
+        "depositInsurance": {
+          "insurer": "private_share_insurance",
+          "status": "active",
+          "source": "insurer",
+          "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "badNonbankFdic",
+      "record": {
+        "id": "example:inst_bad_nonbank",
+        "legalName": "Example Mortgage Brokers LLC",
+        "kind": "mortgage_broker",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        },
+        "depositInsurance": {
+          "insurer": "fdic",
+          "status": "active",
+          "source": "self_reported",
+          "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+      }
+    }
+  ]
+}

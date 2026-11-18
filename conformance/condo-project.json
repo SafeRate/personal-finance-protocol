@@ -1,0 +1,149 @@
+{
+  "valid": [
+    {
+      "name": "condoProject",
+      "record": {
+        "id": "example:condo-lakeview-tower",
+        "name": "Lakeview Tower",
+        "address": "Illustrative address",
+        "unitCount": 220,
+        "phasesComplete": true,
+        "facts": {
+          "reserveBudgetPct": {
+            "value": 6,
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "ownerOccupiedPct": {
+            "value": 64,
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "singleEntityPct": {
+            "value": 4,
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "commercialPct": {
+            "value": 12,
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "hoaDelinquent60Pct": {
+            "value": 3,
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "litigation": {
+            "value": [
+              {
+                "type": "construction_defect",
+                "insuredAmountCents": 40000000
+              }
+            ],
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "specialAssessments": {
+            "value": [],
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "criticalRepairs": {
+            "value": [],
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          },
+          "insurance": {
+            "value": {
+              "master": true,
+              "fidelity": true,
+              "deficient": false
+            },
+            "asOf": "2026-09-15",
+            "recordedAt": "2026-11-17T12:00:00Z",
+            "source": {
+              "kind": "hoa_questionnaire"
+            },
+            "verification": {
+              "status": "verified",
+              "method": "linked_account_report",
+              "verifiedAt": "2026-11-17T12:00:00Z"
+            }
+          }
+        },
+        "warrantable": false,
+        "nonWarrantableReasons": [
+          "litigation",
+          "budget_shortfall"
+        ],
+        "reasonsMethodVersion": "condo-reasons-0.1"
+      }
+    }
+  ],
+  "invalid": []
+}

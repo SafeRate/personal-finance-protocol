@@ -1,0 +1,77 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/message.schema.json",
+  "title": "Message",
+  "description": "A business outcome reported with HTTP 200: stable dotted code, type, severity, human content, and the field and path it concerns.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ],
+      "description": "error, warning, or info."
+    },
+    "code": {
+      "type": "string",
+      "enum": [
+        "eligibility.state_not_offered",
+        "eligibility.occupancy_not_allowed",
+        "eligibility.property_type_not_allowed",
+        "eligibility.purpose_not_allowed",
+        "eligibility.residency_not_allowed",
+        "eligibility.score_below_min",
+        "eligibility.dti_above_max",
+        "eligibility.ltv_above_max",
+        "eligibility.cltv_above_max",
+        "eligibility.amount_out_of_range",
+        "eligibility.rule_ineligible",
+        "eligibility.rule_cap",
+        "eligibility.cap_exceeded",
+        "eligibility.needs_field",
+        "eligibility.value_is_estimate",
+        "mandate.required",
+        "mandate.invalid_signature",
+        "mandate.expired",
+        "mandate.wrong_type",
+        "mandate.scope_mismatch",
+        "mandate.human_required",
+        "mandate.constraint_violation",
+        "disclosure.must_present",
+        "human.required",
+        "quote.expired",
+        "application.invalid_transition"
+      ],
+      "description": "Stable code, e.g. eligibility.ltv_above_max."
+    },
+    "content": {
+      "type": "string",
+      "description": "Human-readable explanation, including the values used."
+    },
+    "field": {
+      "type": "string",
+      "description": "Field dictionary id it concerns."
+    },
+    "path": {
+      "type": "string",
+      "description": "Where the value came from, or which input was wrong."
+    },
+    "severity": {
+      "default": "blocking",
+      "type": "string",
+      "enum": [
+        "blocking",
+        "advisory"
+      ],
+      "description": "blocking or advisory."
+    }
+  },
+  "required": [
+    "type",
+    "code",
+    "content"
+  ]
+}

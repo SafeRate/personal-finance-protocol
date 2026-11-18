@@ -1,0 +1,135 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/document.schema.json",
+  "title": "Document",
+  "description": "A referenced document. Bytes live elsewhere; this records kind, issuer, date, hash, storage pointer, sensitivity.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "1099",
+        "loan_estimate",
+        "closing_disclosure",
+        "rate_lock_confirmation",
+        "bank_statement",
+        "pay_stub",
+        "tax_return",
+        "w2",
+        "profit_loss",
+        "hoa_questionnaire",
+        "appraisal",
+        "policy_quote",
+        "policy_declarations",
+        "annuity_illustration",
+        "order_confirmation",
+        "account_statement",
+        "identity_document",
+        "other"
+      ],
+      "description": "Document kind."
+    },
+    "issuedBy": {
+      "type": "string",
+      "description": "Issuer's record id."
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "personId": {
+          "type": "string"
+        },
+        "businessId": {
+          "type": "string"
+        },
+        "assetId": {
+          "type": "string"
+        }
+      },
+      "description": "Person, business, or asset it is about.",
+      "x-sensitivity": "personal"
+    },
+    "periodOrDate": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "to": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ]
+        },
+        {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        }
+      ],
+      "description": "Statement period or document date."
+    },
+    "receivedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When received."
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "description": "SHA-256 of the bytes."
+    },
+    "storageRef": {
+      "type": "string",
+      "description": "Where the bytes live.",
+      "x-sensitivity": "personal"
+    },
+    "sensitivity": {
+      "type": "string",
+      "enum": [
+        "public",
+        "personal",
+        "sensitive"
+      ],
+      "description": "public, personal, or sensitive."
+    },
+    "retainUntil": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Retention date."
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "periodOrDate",
+    "receivedAt",
+    "sha256",
+    "storageRef",
+    "sensitivity"
+  ]
+}

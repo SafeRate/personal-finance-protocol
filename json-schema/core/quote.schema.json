@@ -1,0 +1,886 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/quote.schema.json",
+  "title": "Quote",
+  "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "currency": {
+      "default": "USD",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency of every money field in the record. Default USD. Money fields are integer cents and end in \"Cents\"."
+    },
+    "lang": {
+      "default": "en-US",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$",
+      "description": "Language the quote is presented in."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "estimate",
+        "provider_quote"
+      ],
+      "description": "estimate or provider_quote."
+    },
+    "productId": {
+      "type": "string",
+      "description": "Product record id."
+    },
+    "productVersion": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Product version quoted."
+    },
+    "provider": {
+      "type": "object",
+      "properties": {
+        "institutionId": {
+          "type": "string"
+        },
+        "kindAtQuote": {
+          "type": "string",
+          "enum": [
+            "bank",
+            "credit_union",
+            "independent_mortgage_bank",
+            "mortgage_broker",
+            "nonbank_lender",
+            "insurer",
+            "captive_agency",
+            "independent_agency",
+            "broker_dealer",
+            "government"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "lender",
+            "broker",
+            "carrier",
+            "agent",
+            "issuer"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "retail",
+            "wholesale_broker",
+            "correspondent",
+            "direct"
+          ]
+        },
+        "affiliated": {
+          "type": "boolean"
+        },
+        "nmlsId": {
+          "type": "string"
+        },
+        "npn": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "institutionId",
+        "kindAtQuote",
+        "role",
+        "channel",
+        "affiliated"
+      ],
+      "description": "Who is quoting: institution, kind at quote, role, channel, affiliation, NMLS or NPN."
+    },
+    "lenderOfRecordId": {
+      "type": "string",
+      "description": "Creditor, when a broker quotes."
+    },
+    "carrierId": {
+      "type": "string",
+      "description": "Insurer, when an agency quotes."
+    },
+    "servicerId": {
+      "type": "string",
+      "description": "Servicer, if known."
+    },
+    "scenarioId": {
+      "type": "string",
+      "description": "Scenario id."
+    },
+    "applicationId": {
+      "type": "string",
+      "description": "Application id; provider quotes for financing follow one."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "Created."
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the price stops being valid (not the lock)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "expired",
+        "superseded",
+        "accepted",
+        "declined"
+      ],
+      "description": "Quote status."
+    },
+    "headline": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "pct",
+            "bps",
+            "cents"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "apr",
+            "apy",
+            "note_rate",
+            "ytm",
+            "discount",
+            "money_factor",
+            "annual_premium",
+            "payout_rate",
+            "share_pct"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "unit",
+        "basis"
+      ],
+      "description": "The comparable number with unit (pct, bps, cents) and basis (APR, APY, annual premium...)."
+    },
+    "fees": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pct": {
+            "type": "number"
+          },
+          "leSection": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "E",
+              "F",
+              "G",
+              "H"
+            ]
+          },
+          "inApr": {
+            "type": "boolean"
+          },
+          "paidBy": {
+            "default": "borrower",
+            "type": "string",
+            "enum": [
+              "borrower",
+              "seller",
+              "lender",
+              "holder"
+            ]
+          },
+          "waivable": {
+            "default": false,
+            "type": "boolean"
+          },
+          "recurring": {
+            "default": "once",
+            "type": "string",
+            "enum": [
+              "once",
+              "monthly",
+              "annual"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "description": "Fee schedule. Each fee is amountCents or pct."
+    },
+    "paymentSchedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fromMonth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "toMonth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "rate": {
+            "type": "number"
+          },
+          "paymentCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "interestOnly": {
+            "default": false,
+            "type": "boolean"
+          },
+          "breakdown": {
+            "type": "object",
+            "properties": {
+              "principalAndInterestCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "propertyTaxCents": {
+                "default": 0,
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "homeownersInsuranceCents": {
+                "default": 0,
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "mortgageInsuranceCents": {
+                "default": 0,
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "hoaCents": {
+                "default": 0,
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "otherCents": {
+                "default": 0,
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "principalAndInterestCents"
+            ]
+          }
+        },
+        "required": [
+          "fromMonth",
+          "toMonth",
+          "rate",
+          "paymentCents"
+        ]
+      },
+      "description": "Payment periods in cents, with PITI breakdown when housing."
+    },
+    "disclosures": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "affiliated_lender",
+              "not_fdic_insured",
+              "not_federally_insured",
+              "not_a_deposit",
+              "estimate_not_quote",
+              "reg_dd",
+              "tila",
+              "guaranty_association",
+              "other"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "lang": {
+            "default": "en-US",
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
+          },
+          "mustPresent": {
+            "default": false,
+            "type": "boolean"
+          },
+          "contentHash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "jurisdiction": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "description": "Required disclosures, with language."
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loan_estimate",
+              "policy_quote",
+              "illustration",
+              "offer_letter"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "issuedAt"
+        ]
+      },
+      "description": "Loan Estimate, policy quote, illustration, offer letter."
+    },
+    "commitment": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "lock"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "floating",
+                "locked",
+                "extended",
+                "float_down",
+                "expired",
+                "cancelled",
+                "closed"
+              ]
+            },
+            "lockedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "lockDays": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "extensions": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "costPct": {
+                    "type": "number"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "days",
+                  "costPct",
+                  "at"
+                ]
+              }
+            },
+            "floatDownExercisedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "bind"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "quoted",
+                "bound",
+                "declined",
+                "expired"
+              ]
+            },
+            "boundAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "effectiveAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "policyNumber": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "rate_guarantee"
+            },
+            "rate": {
+              "type": "number"
+            },
+            "guaranteedUntil": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "kind",
+            "rate",
+            "guaranteedUntil"
+          ]
+        }
+      ],
+      "description": "Lock, bind, or rate guarantee; never on estimates."
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subjectRef": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "insured_vehicle",
+              "dwelling",
+              "driver",
+              "insured_vessel",
+              "collateral"
+            ]
+          },
+          "coverages": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "limitCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "deductibleCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "kind",
+                "limitCents"
+              ]
+            }
+          },
+          "premiumCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "subjectRef",
+          "role"
+        ]
+      },
+      "description": "One line per insured or pledged subject."
+    },
+    "discounts": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "amountCents"
+        ]
+      },
+      "description": "Discounts in cents."
+    },
+    "bundleId": {
+      "type": "string",
+      "description": "Links quotes sold together."
+    },
+    "detail": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "const": "financing"
+            },
+            "loanOfficerNmls": {
+              "type": "string"
+            },
+            "rateSheetRef": {
+              "type": "string"
+            },
+            "noteRate": {
+              "type": "number"
+            },
+            "discountPoints": {
+              "default": 0,
+              "type": "number"
+            },
+            "lenderCredit": {
+              "default": 0,
+              "type": "number"
+            },
+            "apr": {
+              "type": "number"
+            },
+            "aprMethod": {
+              "type": "string",
+              "const": "reg_z_actuarial"
+            },
+            "buydown": {
+              "type": "object",
+              "properties": {
+                "schedule": {
+                  "type": "string",
+                  "enum": [
+                    "3-2-1",
+                    "2-1",
+                    "1-1",
+                    "1-0"
+                  ]
+                },
+                "fundedBy": {
+                  "type": "string",
+                  "enum": [
+                    "seller",
+                    "builder",
+                    "lender",
+                    "borrower"
+                  ]
+                },
+                "subsidyCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "schedule",
+                "fundedBy",
+                "subsidyCents"
+              ]
+            },
+            "interestOnlyMonths": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "totalLoanCostsCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "cashToCloseCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "family",
+            "noteRate"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "const": "insurance"
+            },
+            "premiumAnnualCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "policyFeesCents": {
+              "default": 0,
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "coverages": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "limitCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "deductibleCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "limitCents"
+                ]
+              }
+            },
+            "endorsements": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "discountsApplied": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "family",
+            "premiumAnnualCents"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "const": "deposit"
+            },
+            "apy": {
+              "type": "number"
+            },
+            "termMonths": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "minBalanceCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "family",
+            "apy"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "const": "annuity"
+            },
+            "guaranteedRate": {
+              "type": "number"
+            },
+            "guaranteeYears": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "payoutAnnualPer100kCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "premiumCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "family",
+            "premiumCents"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "const": "equity_share"
+            },
+            "investmentCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "sharePct": {
+              "type": "number"
+            },
+            "startingValueCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "termMonths": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "family",
+            "investmentCents",
+            "sharePct",
+            "startingValueCents",
+            "termMonths"
+          ]
+        }
+      ],
+      "description": "Family-specific detail."
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "productId",
+    "productVersion",
+    "provider",
+    "scenarioId",
+    "createdAt",
+    "expiresAt",
+    "status",
+    "headline",
+    "detail"
+  ]
+}

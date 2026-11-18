@@ -1,0 +1,238 @@
+{
+  "valid": [
+    {
+      "name": "identity_cip",
+      "record": {
+        "id": "example:ic1",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "identity_verification",
+        "result": "verified",
+        "detail": {
+          "method": "database"
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "same_provider"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_ofac",
+      "record": {
+        "id": "example:ic2",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "ofac_sdn",
+        "result": "clear",
+        "detail": {
+          "listVersion": "SDN 2026-11-14"
+        },
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "example:inst_partner_broker"
+        },
+        "purpose": "sanctions_compliance",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_bureauAlert",
+      "record": {
+        "id": "example:ic3",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "credit_report_alert",
+        "result": "needs_review",
+        "detail": {
+          "alertType": "address_discrepancy",
+          "method": "bureau"
+        },
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "example:inst_wholesale"
+        },
+        "purpose": "underwriting",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_mla",
+      "record": {
+        "id": "example:ic4",
+        "subject": {
+          "personId": "example:d2"
+        },
+        "kind": "mla_status",
+        "result": "verified",
+        "detail": {
+          "method": "dod_mla_database",
+          "mlaCovered": false
+        },
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "example:inst_fastlane"
+        },
+        "purpose": "mla",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_kyb",
+      "record": {
+        "id": "example:ic5",
+        "subject": {
+          "businessId": "example:biz_1"
+        },
+        "kind": "beneficial_ownership",
+        "result": "verified",
+        "detail": {
+          "method": "document"
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "kyb",
+        "reliance": {
+          "reusableBy": "any_with_agreement",
+          "agreementRef": "reliance-2026-01"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "identity_OFAC_without_list_version",
+      "record": {
+        "id": "example:b1",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "ofac_sdn",
+        "result": "clear",
+        "detail": {},
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "example:inst_partner_broker"
+        },
+        "purpose": "sanctions_compliance",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_confirmed_match_no_analyst",
+      "record": {
+        "id": "example:b2",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "ofac_sdn",
+        "result": "confirmed_match",
+        "detail": {
+          "listVersion": "SDN 2026-11-14"
+        },
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "example:inst_partner_broker"
+        },
+        "purpose": "sanctions_compliance",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_screen_returning_verified",
+      "record": {
+        "id": "example:b3",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "ofac_sdn",
+        "result": "verified",
+        "detail": {
+          "listVersion": "SDN 2026-11-14"
+        },
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "example:inst_partner_broker"
+        },
+        "purpose": "sanctions_compliance",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_reliance_without_agreement",
+      "record": {
+        "id": "example:b4",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "identity_verification",
+        "result": "verified",
+        "detail": {
+          "method": "database"
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "any_with_agreement"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_PEP_on_a_business",
+      "record": {
+        "id": "example:b5",
+        "subject": {
+          "businessId": "example:biz_1"
+        },
+        "kind": "pep",
+        "result": "clear",
+        "detail": {
+          "method": "document"
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "kyb",
+        "reliance": {
+          "reusableBy": "any_with_agreement",
+          "agreementRef": "reliance-2026-01"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    }
+  ]
+}

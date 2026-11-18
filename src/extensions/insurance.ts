@@ -1,0 +1,60 @@
+/** InsuranceProduct, including annuities. Experimental extension. */
+import { z } from "zod";
+import {
+  Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
+  EligibilityRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "../core/primitives";
+import { BorrowerQualifiers } from "../core/financingProduct";
+
+
+// ---------------------------------------------------------------- insurance and annuities
+
+export const Annuity = z.object({
+  kind: z.enum(["myga", "spia", "dia", "qlac", "fixed_indexed", "rila", "variable"]),
+  registeredSecurity: z.boolean(),
+  premium: z.object({ type: z.enum(["single", "flexible"]), amountCents: CentsRange }),
+  issueAges: Range,
+  guaranteedRate: z.object({ rate: z.number(), years: z.number().int() }).optional(),
+  surrender: z.object({ schedulePct: z.array(z.number()), freeWithdrawalPct: z.number().optional(), marketValueAdjustment: z.boolean() }),
+  crediting: z.object({
+    indexId: z.string(), method: z.string(),
+    capPct: z.number().optional(), participationPct: z.number().optional(), spreadPct: z.number().optional(), bufferPct: z.number().optional(),
+  }).optional(),
+  income: z.object({ payout: z.enum(["life", "joint_life", "period_certain", "life_with_refund"]), deferMonths: Months.optional() }).optional(),
+  riders: z.array(z.string()).optional(),
+  allowedWrappers: z.array(z.string()),
+});
+
+export const InsuranceProduct = z.object({
+  id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: z.string(), ...LocaleFields,
+  effectiveDate: IsoDate, meta: RecordMeta, geo: GeoEligibility,
+  line: z.enum(["homeowners", "condo", "renters", "landlord", "flood", "earthquake", "umbrella", "auto", "boat", "title", "annuity"]),
+  form: z.enum(["HO-3", "HO-5", "HO-6", "HO-4", "DP-3"]).optional(),
+  market: z.enum(["admitted", "surplus_lines", "fair_plan", "nfip"]),
+  risk: z.object({
+    propertyTypes: z.array(z.string()).optional(),
+    maxRoofAgeYears: z.number().optional(),
+    constructionTypes: z.array(z.string()).optional(),
+    maxClaims5y: z.number().int().optional(),
+  }).optional(),
+  coverages: z.array(z.object({
+    kind: z.string(),
+    limitCents: z.union([z.object({ ref: z.enum(["replacement_cost", "loan_amount", "pct_of_dwelling"]), pct: z.number().optional() }), CentsRange]),   // ref first: a plain range would swallow it
+    deductibleCents: CentsRange.optional(),
+    valuation: z.enum(["replacement", "acv"]).optional(),
+  })).default([]),
+  endorsements: z.array(z.string()).default([]),
+  discounts: z.array(z.string()).default([]),
+  annuity: Annuity.optional(),
+  questionnaire: Questionnaire.optional(),  // the carrier's risk questions, by registered attribute
+  subjectsPerPolicy: z.object({ vehicles: Range.optional(), drivers: Range.optional() }).optional(),
+  listing: z.object({ listed: z.boolean() }),   // a publisher's choice; listing rules live in the publisher's own policy
+  disclosures: z.array(Disclosure).optional(),
+  rules: z.array(EligibilityRule).optional(),
+  pricing: PricingRef.optional(),
+}).superRefine((p, ctx) => {
+  if ((p.line === "annuity") !== (p.annuity != null)) ctx.addIssue({ code: "custom", path: ["annuity"], message: "annuity lines, and only they, carry annuity terms" });
+  if (p.annuity && p.annuity.registeredSecurity !== ["rila", "variable"].includes(p.annuity.kind))
+    ctx.addIssue({ code: "custom", path: ["annuity", "registeredSecurity"], message: "RILAs and variable annuities are registered securities" });
+  if (p.line !== "annuity" && p.coverages.length === 0) ctx.addIssue({ code: "custom", path: ["coverages"], message: "policies need coverages" });
+});
+

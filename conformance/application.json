@@ -1,0 +1,105 @@
+{
+  "valid": [
+    {
+      "name": "deniedApplication",
+      "record": {
+        "id": "example:app_1",
+        "householdRef": "example:hh_1",
+        "scenarioRef": "example:sc_1",
+        "providerId": "example:inst_wholesale",
+        "consent": {
+          "fields": [
+            "income",
+            "assets",
+            "credit"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true
+        },
+        "export": {
+          "format": "mismo_3_4",
+          "documentRef": "example:doc_mismo_1"
+        },
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "status": "denied",
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "acknowledged",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          },
+          {
+            "status": "denied",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "denied",
+          "reasons": [
+            {
+              "code": "dti",
+              "text": "Debt-to-income ratio above program maximum"
+            }
+          ],
+          "adverseActionNoticeId": "example:doc_aan_1",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badDenialNoReasons",
+      "record": {
+        "id": "example:app_bad",
+        "householdRef": "example:hh_1",
+        "scenarioRef": "example:sc_1",
+        "providerId": "example:inst_wholesale",
+        "consent": {
+          "fields": [
+            "income",
+            "assets",
+            "credit"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true
+        },
+        "export": {
+          "format": "mismo_3_4",
+          "documentRef": "example:doc_mismo_1"
+        },
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "status": "denied",
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "acknowledged",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          },
+          {
+            "status": "denied",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "denied",
+          "reasons": [],
+          "adverseActionNoticeId": "example:doc_aan_1",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
+    }
+  ]
+}

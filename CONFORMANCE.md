@@ -1,0 +1,23 @@
+# Conformance
+
+An implementation conforms to a schema version when it:
+
+1. **Accepts** every record under `valid` in `conformance/<record-type>.json`, without discarding any field it was given.
+2. **Rejects** every record under `invalid`.
+3. Reproduces the cross-record results in `orders.json`, `ratings.json`, and `licenses.json`, and the rule ids in `regulatory.json` if it implements the regulatory reference rules.
+4. Treats every field ending in `Cents` as an integer number of the currency's minor unit.
+
+The reference implementation (`src/`) is checked against these fixtures by `bun run test`, along with drift guards: every quote field has a declared source, every scenario field is used or declared as context, every core field is documented in the JSON Schema, and every money field is an integer.
+
+## Fixture format
+
+```json
+{ "valid":   [{ "name": "…", "record": { … } }],
+  "invalid": [{ "name": "…", "record": { … } }] }
+```
+
+Fixture records use the `example:` id namespace and illustrative institutions and values. They are not real products or real rates.
+
+## Minimum records
+
+The schema's required fields are the minimum. Publishers are encouraged to fill `meta` (sources, freshness) on every product, since consumers rely on it to judge how current a record is.

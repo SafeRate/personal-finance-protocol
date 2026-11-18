@@ -1,0 +1,88 @@
+/** Instrument: something a person can own. Reference data, not a recommendation. Stable (core). */
+import { z } from "zod";
+import {
+  Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
+  EligibilityRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "./primitives";
+import { BorrowerQualifiers } from "./financingProduct";
+
+
+// ---------------------------------------------------------------- instruments
+
+const TreasuryDetail = z.object({
+  assetClass: z.literal("treasury"),
+  kind: z.enum(["bill", "note", "bond", "tips", "frn"]),
+  couponRate: z.number().optional(), datedDate: IsoDate, maturityDate: IsoDate,
+  minDenominationCents: Cents.positive().default(10000), denominationIncrementCents: Cents.positive().default(10000),   // $100
+  firstInterestDate: IsoDate.optional(), paymentFrequency: z.enum(["none", "quarterly", "semiannual"]),
+  dayCount: z.enum(["actual_360_discount", "actual_actual"]),
+  tips: z.object({ indexId: z.literal("cpi_u_nsa"), refCpiDatedDate: z.number() }).optional(),
+  frn: z.object({ indexId: z.literal("ust_13w_high_rate"), spread: z.number() }).optional(),
+});
+const MbsDetail = z.object({
+  assetClass: z.literal("agency_mbs"),
+  agency: z.enum(["fnma", "fhlmc", "gnma", "umbs"]), poolOrTba: z.enum(["pool", "tba"]), poolNumber: z.string().optional(),
+  couponRate: z.number(), wac: z.number().optional(), wamMonths: z.number().optional(), walaMonths: z.number().optional(),
+  factor: z.number().optional(),
+  collateral: z.object({ avgFico: z.number(), avgLtv: z.number(), topStates: z.array(z.string()) }).partial().optional(),
+});
+/** Corporate, agency, and municipal bonds. Prices are a percent of par; trades settle with accrued interest. */
+const BondDetail = z.object({
+  assetClass: z.enum(["corporate_bond", "agency_bond", "municipal_bond"]),
+  couponRate: z.number(), couponType: z.enum(["fixed", "floating", "zero"]).default("fixed"),
+  maturityDate: IsoDate, paymentFrequency: z.enum(["none", "monthly", "quarterly", "semiannual", "annual"]),
+  dayCount: z.enum(["30_360", "actual_actual", "actual_360"]),
+  seniority: z.enum(["senior_secured", "senior_unsecured", "subordinated", "general_obligation", "revenue"]).optional(),
+  callSchedule: z.array(z.object({ date: IsoDate, price: z.number() })).optional(),
+  minDenominationCents: Cents.positive(), denominationIncrementCents: Cents.positive(),
+  reportingVenue: z.enum(["trace", "emma"]).optional(),   // FINRA TRACE; MSRB EMMA for munis
+});
+const BrokeredCdDetail = z.object({
+  assetClass: z.literal("brokered_cd"),
+  issuingBankId: z.string(), couponRate: z.number(), maturityDate: IsoDate, callable: z.boolean(), fdicInsured: z.literal(true),
+  market: z.enum(["new_issue", "secondary"]), minDenominationCents: Cents.positive().default(100000), denominationIncrementCents: Cents.positive().default(100000),
+});
+const FundDetail = z.object({
+  assetClass: z.enum(["etf", "mutual_fund"]),
+  shareClass: z.string().optional(), expenseRatio: z.number(),
+  loads: z.object({ frontPct: z.number().optional(), deferredPct: z.number().optional() }).optional(),
+  twelveB1Fee: z.number().optional(), minimumInvestmentCents: Cents.optional(), indexTracked: z.string().optional(),
+  holdingsSource: z.enum(["n_port", "issuer"]).optional(),
+  moneyMarket: z.object({
+    category: z.enum(["government", "treasury", "prime", "tax_exempt"]),
+    nav: z.enum(["stable", "floating"]), liquidityFees: z.boolean(), usGovernmentPct: z.number().optional(),
+  }).optional(),
+});
+const EquityDetail = z.object({ assetClass: z.literal("equity"), exchangeMic: z.string(), sic: z.string().optional(), edgarCik: z.string().optional() });
+const DigitalAssetDetail = z.object({
+  assetClass: z.literal("digital_asset"),
+  kind: z.enum(["native_coin", "stablecoin", "token"]), network: z.string(), contractAddress: z.string().optional(), issuerId: z.string().optional(),
+});
+
+export const Instrument = z.object({
+  id: RecordId, schemaVersion: SchemaVersion, meta: RecordMeta,
+  currency: Currency.default("USD"),          // denomination
+  issuerCountry: Country.optional(),
+  identifiers: z.object({ figi: z.string().optional(), cusip: z.string().length(9).optional(), isin: z.string().length(12).optional(),
+                          ticker: z.string().optional(), mic: z.string().optional() }),
+  issuerId: z.string(),
+  cfi: z.string().length(6).optional(),
+  taxTreatment: TaxTreatment,
+  /** Facts about the instrument plus a publisher's listing flag. The schema takes no position; see policy.ts. */
+  listing: z.object({
+    listed: z.boolean(), leveraged: z.boolean().default(false), inverse: z.boolean().default(false),
+    underlyingExposure: z.enum(["digital_asset"]).optional(),
+  }),
+  detail: z.union([TreasuryDetail, MbsDetail, BondDetail, BrokeredCdDetail, FundDetail, EquityDetail, DigitalAssetDetail]),
+}).superRefine((i, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (!i.identifiers.figi && !i.identifiers.cusip && !i.identifiers.isin && i.detail.assetClass !== "digital_asset")
+    issue(["identifiers"], "securities need a FIGI, CUSIP, or ISIN");
+  const d = i.detail;
+  if (d.assetClass === "treasury") {
+    if ((d.kind === "tips") !== (d.tips != null)) issue(["detail", "tips"], "TIPS, and only TIPS, carry CPI terms");
+    if ((d.kind === "frn") !== (d.frn != null)) issue(["detail", "frn"], "FRNs, and only FRNs, carry index terms");
+    if (d.kind === "bill" && d.dayCount !== "actual_360_discount") issue(["detail", "dayCount"], "bills use actual/360 discount");
+    if (i.taxTreatment.state !== "exempt") issue(["taxTreatment", "state"], "Treasury interest is exempt from state income tax");
+  }
+});
+

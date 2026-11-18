@@ -1,0 +1,75 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/change-event.schema.json",
+  "title": "Change event",
+  "description": "A detected change to a record and its cause.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "entity": {
+      "type": "string",
+      "enum": [
+        "financing_product",
+        "insurance_product",
+        "deposit_product",
+        "instrument",
+        "reference_index",
+        "institution",
+        "license",
+        "quote",
+        "action",
+        "rating"
+      ],
+      "description": "Record type."
+    },
+    "entityId": {
+      "type": "string",
+      "description": "Record id."
+    },
+    "fieldPath": {
+      "type": "string",
+      "description": "Changed field path."
+    },
+    "before": {
+      "description": "Prior value."
+    },
+    "after": {
+      "description": "New value."
+    },
+    "detectedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When detected."
+    },
+    "cause": {
+      "type": "string",
+      "enum": [
+        "index_move",
+        "provider_update",
+        "policy",
+        "correction",
+        "new",
+        "withdrawn",
+        "license_status",
+        "rating_update"
+      ],
+      "description": "Why it changed: index move, provider update, policy, correction..."
+    }
+  },
+  "required": [
+    "entity",
+    "entityId",
+    "fieldPath",
+    "before",
+    "after",
+    "detectedAt",
+    "cause"
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/license.schema.json",
+  "title": "License",
+  "description": "A state license held by an institution or a person.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "holder": {
+      "type": "object",
+      "properties": {
+        "institutionId": {
+          "type": "string"
+        },
+        "personId": {
+          "type": "string"
+        }
+      },
+      "description": "The institution or person holding it."
+    },
+    "state": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2,
+      "description": "Issuing state."
+    },
+    "regulator": {
+      "type": "string",
+      "description": "Issuing regulator."
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "mortgage_lender",
+        "mortgage_broker",
+        "mortgage_loan_originator",
+        "consumer_lender",
+        "sales_finance",
+        "insurance_company",
+        "insurance_producer",
+        "broker_dealer",
+        "investment_adviser",
+        "money_transmitter"
+      ],
+      "description": "Licensed activity."
+    },
+    "linesOfAuthority": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "property",
+          "casualty",
+          "personal_lines",
+          "life",
+          "health",
+          "variable_life_annuity"
+        ]
+      },
+      "description": "Insurance lines of authority."
+    },
+    "number": {
+      "type": "string",
+      "description": "License number."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "pending",
+        "inactive",
+        "suspended",
+        "revoked",
+        "expired"
+      ],
+      "description": "approved, pending, inactive, suspended, revoked, or expired."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "nmls_consumer_access",
+        "nipr",
+        "state_doi",
+        "finra_brokercheck",
+        "sec_iapd"
+      ],
+      "description": "Where it was verified (NMLS Consumer Access, NIPR, state DOI, BrokerCheck, IAPD)."
+    },
+    "verifiedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it was verified."
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Expiration date."
+    }
+  },
+  "required": [
+    "holder",
+    "state",
+    "regulator",
+    "type",
+    "number",
+    "status",
+    "source",
+    "verifiedAt"
+  ]
+}

@@ -1,0 +1,296 @@
+{
+  "valid": [
+    {
+      "name": "autoRollInstruction",
+      "record": {
+        "id": "example:act_autoroll",
+        "schemaVersion": "0.6.1",
+        "idempotencyKey": "hh2-autoroll-0001",
+        "actor": {
+          "type": "personal_agent",
+          "agentId": "agent:muse"
+        },
+        "onBehalfOf": "example:hh_2",
+        "providerId": "example:inst_partner_broker",
+        "authorization": {
+          "scope": "poppy:write",
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "confirmedBy": "standing_consent",
+          "expiresAt": "2027-11-17T00:00:00Z"
+        },
+        "status": "accepted",
+        "providerRef": "BRK-SI-778",
+        "payload": {
+          "kind": "standing_instruction",
+          "instruction": "auto_roll",
+          "instrumentId": "example:ust-tips-91282cxx0",
+          "accountId": "example:acct_brokerage",
+          "frequency": "each_maturity"
+        },
+        "events": [
+          {
+            "status": "awaiting_confirmation",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "submitted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "accepted",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "filledBondOrder",
+      "record": {
+        "id": "example:act_order_1",
+        "schemaVersion": "0.6.1",
+        "idempotencyKey": "hh2-order-0001",
+        "actor": {
+          "type": "shopper"
+        },
+        "onBehalfOf": "example:hh_2",
+        "providerId": "example:inst_partner_broker",
+        "authorization": {
+          "scope": "poppy:write",
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "confirmedBy": "shopper_tap"
+        },
+        "status": "complete",
+        "providerRef": "BRK-77812",
+        "payload": {
+          "kind": "order",
+          "accountId": "example:acct_brokerage",
+          "timeInForce": "day",
+          "instrumentId": "example:bond-acme-2031",
+          "side": "buy",
+          "venue": "secondary",
+          "quantity": {
+            "kind": "par_cents",
+            "value": 2500000
+          },
+          "type": "limit",
+          "limit": {
+            "price": 98.75,
+            "priceBasis": "pct_of_par"
+          },
+          "fills": [
+            {
+              "quantity": 25000,
+              "price": 98.75,
+              "yield": 5.54,
+              "accruedInterestCents": 55729,
+              "at": "2026-11-17T15:00:00Z",
+              "settlementDate": "2026-11-18"
+            }
+          ]
+        },
+        "events": [
+          {
+            "status": "submitted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "accepted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "complete",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lockRequest",
+      "record": {
+        "id": "example:act_lock_1",
+        "schemaVersion": "0.6.1",
+        "idempotencyKey": "hh1-lock-0001",
+        "actor": {
+          "type": "shopper"
+        },
+        "onBehalfOf": "example:hh_1",
+        "providerId": "example:inst_wholesale",
+        "authorization": {
+          "scope": "poppy:write",
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "confirmedBy": "mfa"
+        },
+        "status": "submitted",
+        "providerRef": "LOCK-551",
+        "payload": {
+          "kind": "request_lock",
+          "quoteId": "example:q_prov_1",
+          "lockDays": 45
+        },
+        "events": [
+          {
+            "status": "submitted",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badOrderStandingNoPlan",
+      "record": {
+        "id": "example:act_bad1",
+        "schemaVersion": "0.6.1",
+        "idempotencyKey": "hh2-order-0001",
+        "actor": {
+          "type": "shopper"
+        },
+        "onBehalfOf": "example:hh_2",
+        "providerId": "example:inst_partner_broker",
+        "authorization": {
+          "scope": "poppy:write",
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "confirmedBy": "standing_consent"
+        },
+        "status": "complete",
+        "providerRef": "BRK-77812",
+        "payload": {
+          "kind": "order",
+          "accountId": "example:acct_brokerage",
+          "timeInForce": "day",
+          "instrumentId": "example:bond-acme-2031",
+          "side": "buy",
+          "venue": "secondary",
+          "quantity": {
+            "kind": "par_cents",
+            "value": 2500000
+          },
+          "type": "limit",
+          "limit": {
+            "price": 98.75,
+            "priceBasis": "pct_of_par"
+          },
+          "fills": [
+            {
+              "quantity": 25000,
+              "price": 98.75,
+              "yield": 5.54,
+              "accruedInterestCents": 55729,
+              "at": "2026-11-17T15:00:00Z",
+              "settlementDate": "2026-11-18"
+            }
+          ]
+        },
+        "events": [
+          {
+            "status": "submitted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "accepted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "complete",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "badCompleteNoFills",
+      "record": {
+        "id": "example:act_bad2",
+        "schemaVersion": "0.6.1",
+        "idempotencyKey": "hh2-order-0001",
+        "actor": {
+          "type": "shopper"
+        },
+        "onBehalfOf": "example:hh_2",
+        "providerId": "example:inst_partner_broker",
+        "authorization": {
+          "scope": "poppy:write",
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "confirmedBy": "shopper_tap"
+        },
+        "status": "complete",
+        "providerRef": "BRK-77812",
+        "payload": {
+          "kind": "order",
+          "accountId": "example:acct_brokerage",
+          "timeInForce": "day",
+          "instrumentId": "example:bond-acme-2031",
+          "side": "buy",
+          "venue": "secondary",
+          "quantity": {
+            "kind": "par_cents",
+            "value": 2500000
+          },
+          "type": "limit",
+          "limit": {
+            "price": 98.75,
+            "priceBasis": "pct_of_par"
+          },
+          "fills": []
+        },
+        "events": [
+          {
+            "status": "submitted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "accepted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "complete",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "badAgentAnonymous",
+      "record": {
+        "id": "example:act_bad3",
+        "schemaVersion": "0.6.1",
+        "idempotencyKey": "hh2-autoroll-0001",
+        "actor": {
+          "type": "personal_agent"
+        },
+        "onBehalfOf": "example:hh_2",
+        "providerId": "example:inst_partner_broker",
+        "authorization": {
+          "scope": "poppy:write",
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "confirmedBy": "standing_consent",
+          "expiresAt": "2027-11-17T00:00:00Z"
+        },
+        "status": "accepted",
+        "providerRef": "BRK-SI-778",
+        "payload": {
+          "kind": "standing_instruction",
+          "instruction": "auto_roll",
+          "instrumentId": "example:ust-tips-91282cxx0",
+          "accountId": "example:acct_brokerage",
+          "frequency": "each_maturity"
+        },
+        "events": [
+          {
+            "status": "awaiting_confirmation",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "submitted",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "status": "accepted",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

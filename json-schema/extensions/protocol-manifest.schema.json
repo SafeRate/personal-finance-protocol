@@ -1,0 +1,179 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/protocol-manifest.schema.json",
+  "title": "Protocol manifest",
+  "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "protocol": {
+      "type": "string",
+      "const": "personal-finance"
+    },
+    "schemaVersion": {
+      "type": "string"
+    },
+    "publisher": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "institutionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ]
+    },
+    "capabilities": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "org.personalfinanceprotocol.products",
+              "org.personalfinanceprotocol.estimates",
+              "org.personalfinanceprotocol.applications",
+              "org.personalfinanceprotocol.quotes",
+              "org.personalfinanceprotocol.locks",
+              "org.personalfinanceprotocol.watches"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "spec": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "spec"
+        ]
+      }
+    },
+    "bindings": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "transport": {
+            "type": "string",
+            "enum": [
+              "rest",
+              "mcp",
+              "a2a"
+            ]
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "transport",
+          "endpoint"
+        ]
+      }
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "poppy": {
+          "type": "string",
+          "format": "uri"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "scopes"
+      ]
+    },
+    "mandates": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "const": "jws-es256"
+          }
+        },
+        "keyDiscovery": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "formats",
+        "keyDiscovery"
+      ]
+    },
+    "requestSigning": {
+      "type": "object",
+      "properties": {
+        "standard": {
+          "type": "string",
+          "const": "rfc9421"
+        },
+        "algorithms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "standard",
+        "algorithms"
+      ]
+    },
+    "policies": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "listingPolicy": {
+          "type": "string",
+          "format": "uri"
+        },
+        "ratingMethodology": {
+          "type": "string",
+          "format": "uri"
+        },
+        "disclosures": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    }
+  },
+  "required": [
+    "protocol",
+    "schemaVersion",
+    "publisher",
+    "capabilities",
+    "bindings",
+    "auth",
+    "mandates",
+    "requestSigning"
+  ]
+}

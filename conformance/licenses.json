@@ -1,0 +1,151 @@
+{
+  "licenses": [
+    {
+      "holder": {
+        "institutionId": "example:inst_chicago_broker"
+      },
+      "state": "IL",
+      "regulator": "IL regulator",
+      "type": "mortgage_broker",
+      "number": "IL-mortgage_broker",
+      "status": "approved",
+      "source": "nmls_consumer_access",
+      "verifiedAt": "2026-11-17T12:00:00Z",
+      "expiresAt": "2026-12-31"
+    },
+    {
+      "holder": {
+        "institutionId": "example:inst_chicago_broker"
+      },
+      "state": "WI",
+      "regulator": "WI regulator",
+      "type": "mortgage_broker",
+      "number": "WI-mortgage_broker",
+      "status": "expired",
+      "source": "nmls_consumer_access",
+      "verifiedAt": "2026-11-17T12:00:00Z",
+      "expiresAt": "2026-06-30"
+    },
+    {
+      "holder": {
+        "personId": "example:lo_jane"
+      },
+      "state": "IL",
+      "regulator": "IL regulator",
+      "type": "mortgage_loan_originator",
+      "number": "IL-mortgage_loan_originator",
+      "status": "approved",
+      "source": "nmls_consumer_access",
+      "verifiedAt": "2026-11-17T12:00:00Z",
+      "expiresAt": "2026-12-31"
+    },
+    {
+      "holder": {
+        "institutionId": "example:inst_lakeside_agency"
+      },
+      "state": "IL",
+      "regulator": "IL regulator",
+      "type": "insurance_producer",
+      "number": "IL-insurance_producer",
+      "status": "approved",
+      "source": "state_doi",
+      "verifiedAt": "2026-11-17T12:00:00Z",
+      "linesOfAuthority": [
+        "property",
+        "casualty"
+      ]
+    },
+    {
+      "holder": {
+        "personId": "example:agent_sam"
+      },
+      "state": "IL",
+      "regulator": "IL regulator",
+      "type": "insurance_producer",
+      "number": "IL-insurance_producer",
+      "status": "approved",
+      "source": "state_doi",
+      "verifiedAt": "2026-11-17T12:00:00Z",
+      "linesOfAuthority": [
+        "property",
+        "casualty",
+        "personal_lines"
+      ]
+    }
+  ],
+  "institutions": [
+    {
+      "id": "example:inst_first_bank",
+      "legalName": "Example Bank, N.A.",
+      "kind": "bank",
+      "identifiers": [
+        {
+          "scheme": "fdic_cert",
+          "value": "00000"
+        },
+        {
+          "scheme": "nmls",
+          "value": "000001"
+        }
+      ],
+      "charter": {
+        "type": "national_bank",
+        "charteringAuthority": "OCC",
+        "primaryFederalRegulator": "occ"
+      },
+      "depositInsurance": {
+        "insurer": "fdic",
+        "certOrCharterNumber": "00000",
+        "status": "active",
+        "source": "fdic_bankfind",
+        "verifiedAt": "2026-11-17T12:00:00Z"
+      },
+      "exemptions": [
+        {
+          "activity": "mortgage_lender",
+          "states": "all",
+          "reason": "federally_chartered_depository"
+        },
+        {
+          "activity": "mortgage_loan_originator",
+          "states": "all",
+          "reason": "federally_chartered_depository",
+          "registration": {
+            "system": "nmls",
+            "number": "000001"
+          }
+        }
+      ]
+    },
+    {
+      "id": "example:inst_chicago_broker",
+      "legalName": "Example Mortgage Brokers LLC",
+      "kind": "mortgage_broker",
+      "identifiers": [
+        {
+          "scheme": "nmls",
+          "value": "0000001"
+        }
+      ],
+      "charter": {
+        "type": "nonbank",
+        "charteringAuthority": "State LLC"
+      }
+    },
+    {
+      "id": "example:inst_lakeside_agency",
+      "legalName": "Example Insurance Agency",
+      "kind": "independent_agency",
+      "identifiers": [
+        {
+          "scheme": "npn",
+          "value": "00000001"
+        }
+      ],
+      "charter": {
+        "type": "nonbank",
+        "charteringAuthority": "State corporation"
+      }
+    }
+  ]
+}

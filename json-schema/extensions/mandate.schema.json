@@ -1,0 +1,594 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/mandate.schema.json",
+  "title": "Mandate claims",
+  "description": "Experimental. What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "agentId": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "humanPresent": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string",
+          "const": "intent"
+        },
+        "allowedOperations": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "search_products",
+              "estimate",
+              "submit_application",
+              "request_lock",
+              "place_order"
+            ]
+          }
+        },
+        "constraints": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "creditScore",
+                              "coborrowerCreditScore",
+                              "cosignerCreditScore",
+                              "creditPull",
+                              "dti",
+                              "residency",
+                              "incomeDocType",
+                              "incomeDocMonths",
+                              "incomeAccountType",
+                              "dscr",
+                              "creditEventMonths",
+                              "reservesMonths",
+                              "financedProperties",
+                              "youngestBorrowerAge",
+                              "mlaCoveredBorrower",
+                              "newAccounts24mo",
+                              "heldProductBefore",
+                              "degreeLevel",
+                              "enrollment",
+                              "schoolId",
+                              "eligibleDepletionAssetsCents",
+                              "loanAmountCents",
+                              "termMonths",
+                              "purpose",
+                              "lockDays",
+                              "purchasePriceCents",
+                              "appraisedValueCents",
+                              "estimatedValueCents",
+                              "ltvValueBasisCents",
+                              "ltv",
+                              "cltv",
+                              "hcltv",
+                              "firstLienType",
+                              "firstLienBalanceCents",
+                              "homeEquityLoansLast12mo",
+                              "state",
+                              "geoDesignation",
+                              "occupancy",
+                              "propertyType",
+                              "propertyStatus",
+                              "units",
+                              "condoReasons",
+                              "condoReserveBudgetPct",
+                              "condoLitigationType",
+                              "condotelUnitSqft",
+                              "condoSpecialAssessmentPct",
+                              "vehicleAgeYears",
+                              "vehicleMileage",
+                              "vehicleEquityCents",
+                              "vehicleOwnership",
+                              "vesselLengthFt",
+                              "vesselAgeYears",
+                              "homeAgeYears",
+                              "landArrangement",
+                              "titling",
+                              "installerId",
+                              "equipmentType",
+                              "businessAgeMonths",
+                              "naics",
+                              "annualRevenueCents",
+                              "quoteNoteRate",
+                              "quoteApr",
+                              "quoteDiscountPoints",
+                              "quoteTotalLoanCostsCents",
+                              "balanceCents",
+                              "directDepositCents"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                          }
+                        ]
+                      },
+                      "checks": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "lte",
+                                "gt",
+                                "gte",
+                                "in",
+                                "not_in",
+                                "between"
+                              ]
+                            },
+                            "value": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": [
+                                      "number",
+                                      "string"
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "checks"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "when"
+            ]
+          }
+        },
+        "scope": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "providerIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              }
+            },
+            "productIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              }
+            }
+          }
+        },
+        "promptPlayback": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "issuedAt",
+        "expiresAt",
+        "humanPresent",
+        "type",
+        "allowedOperations"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "agentId": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "humanPresent": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string",
+          "const": "data_sharing_consent"
+        },
+        "providerId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "applicationId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "fields": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ssn": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "issuedAt",
+        "expiresAt",
+        "humanPresent",
+        "type",
+        "providerId",
+        "applicationId",
+        "fields",
+        "ssn"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "agentId": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "humanPresent": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string",
+          "const": "disclosure_acknowledgment"
+        },
+        "quoteId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "disclosures": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "contentHash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "contentHash"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "issuedAt",
+        "expiresAt",
+        "humanPresent",
+        "type",
+        "quoteId",
+        "disclosures"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "agentId": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "humanPresent": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string",
+          "const": "lock_acceptance"
+        },
+        "quoteId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "quoteHash": {
+          "type": "string"
+        },
+        "lockDays": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "issuedAt",
+        "expiresAt",
+        "humanPresent",
+        "type",
+        "quoteId",
+        "quoteHash",
+        "lockDays"
+      ]
+    }
+  ],
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "join": {
+          "type": "string",
+          "enum": [
+            "and",
+            "or"
+          ]
+        },
+        "conditions": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "creditScore",
+                          "coborrowerCreditScore",
+                          "cosignerCreditScore",
+                          "creditPull",
+                          "dti",
+                          "residency",
+                          "incomeDocType",
+                          "incomeDocMonths",
+                          "incomeAccountType",
+                          "dscr",
+                          "creditEventMonths",
+                          "reservesMonths",
+                          "financedProperties",
+                          "youngestBorrowerAge",
+                          "mlaCoveredBorrower",
+                          "newAccounts24mo",
+                          "heldProductBefore",
+                          "degreeLevel",
+                          "enrollment",
+                          "schoolId",
+                          "eligibleDepletionAssetsCents",
+                          "loanAmountCents",
+                          "termMonths",
+                          "purpose",
+                          "lockDays",
+                          "purchasePriceCents",
+                          "appraisedValueCents",
+                          "estimatedValueCents",
+                          "ltvValueBasisCents",
+                          "ltv",
+                          "cltv",
+                          "hcltv",
+                          "firstLienType",
+                          "firstLienBalanceCents",
+                          "homeEquityLoansLast12mo",
+                          "state",
+                          "geoDesignation",
+                          "occupancy",
+                          "propertyType",
+                          "propertyStatus",
+                          "units",
+                          "condoReasons",
+                          "condoReserveBudgetPct",
+                          "condoLitigationType",
+                          "condotelUnitSqft",
+                          "condoSpecialAssessmentPct",
+                          "vehicleAgeYears",
+                          "vehicleMileage",
+                          "vehicleEquityCents",
+                          "vehicleOwnership",
+                          "vesselLengthFt",
+                          "vesselAgeYears",
+                          "homeAgeYears",
+                          "landArrangement",
+                          "titling",
+                          "installerId",
+                          "equipmentType",
+                          "businessAgeMonths",
+                          "naics",
+                          "annualRevenueCents",
+                          "quoteNoteRate",
+                          "quoteApr",
+                          "quoteDiscountPoints",
+                          "quoteTotalLoanCostsCents",
+                          "balanceCents",
+                          "directDepositCents"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                      }
+                    ]
+                  },
+                  "checks": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte",
+                            "in",
+                            "not_in",
+                            "between"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": [
+                                  "number",
+                                  "string"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "checks"
+                ]
+              },
+              {
+                "$ref": "#/$defs/__schema0"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "join",
+        "conditions"
+      ]
+    }
+  }
+}

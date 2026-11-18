@@ -1,0 +1,17 @@
+{
+  "valid": [
+    {
+      "name": "sofrChange",
+      "record": {
+        "entity": "reference_index",
+        "entityId": "sofr_30d_avg",
+        "fieldPath": "value",
+        "before": 3.91,
+        "after": 3.89,
+        "detectedAt": "2026-11-17T15:00:00Z",
+        "cause": "index_move"
+      }
+    }
+  ],
+  "invalid": []
+}

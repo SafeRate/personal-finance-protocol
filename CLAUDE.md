@@ -1,7 +1,13 @@
 # Personal Finance Protocol: working rules
 
-An open protocol for describing personal finance products, loans first. Read
-`docs/plan.md` before proposing design. Nothing is built yet.
+An open schema and agentic protocol for personal finance products. The code is the
+v0.6.1 package, brought into this repository on 2026-11-18.
+
+`README.md`, `PROTOCOL.md`, `FIELDS.md`, `VERSIONING.md`, `CONFORMANCE.md` and
+`CONTRIBUTING.md` are authoritative. Read `README.md` and `test/flow.test.ts` first.
+`docs/plan.md` and `docs/poppy-extension.md` are earlier research: useful for prior art
+and for ideas the package does not have yet, but where they disagree with the files
+above, those files win.
 
 ## This repository will be public
 
@@ -30,14 +36,26 @@ from the first commit:
 - Compute figures in examples. Do not type a payment or an APR from memory.
 - Say what was not verified.
 
-## Code, when there is some
+## Code
 
 - TypeScript, run with bun (`bun`, `bunx`). Never npm, npx, yarn or pnpm.
-- Zod schemas are the source of truth. JSON Schema is generated from them.
+- Zod schemas are the source of truth. `bun run build` generates `json-schema/` and
+  `FIELDS.md` from them; do not edit those by hand.
+- `bun run test` must pass on every change. It is not `bun test`: the test files are
+  plain scripts that exit the process when they finish, so bun's own test runner stops
+  after the first one and never runs the flow test.
 - `bun install --frozen-lockfile`. The lockfile is committed.
 - Open-source dependencies only; say the licence when adding one.
+- Follow `CONTRIBUTING.md`: a core change needs valid and invalid fixtures, a
+  description for any new top-level field, and a changelog entry.
 
-## Open decisions
+## Decisions
 
-Field naming on the wire, the rule format, the licences and the short handle are not
-settled. See section 10 of `docs/plan.md`. Do not build on a guess; ask.
+Settled by the package: camelCase field names with snake_case enum values, money as
+integer cents in fields ending in `Cents`, rules as a condition tree over the field
+dictionary, Apache-2.0 for code and CC BY 4.0 for text, and no acronym.
+
+Still open: how much of the schema is marked stable before 1.0, whether approvals use
+this protocol's own mandates or Poppy's extensions, whether title loans and home-equity
+investments stay in, and when the repository becomes public. Do not build on a guess;
+ask.

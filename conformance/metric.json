@@ -1,0 +1,16 @@
+{
+  "valid": [
+    {
+      "name": "aprMetric",
+      "record": {
+        "kind": "apr",
+        "value": 6.125,
+        "unit": "pct",
+        "methodVersion": "reg_z_actuarial@0.1",
+        "inputsRef": "q_prov_1",
+        "computedAt": "2026-11-17T15:00:00Z"
+      }
+    }
+  ],
+  "invalid": []
+}

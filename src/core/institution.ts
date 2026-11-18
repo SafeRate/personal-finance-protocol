@@ -1,0 +1,116 @@
+/**
+ * The institution layer every family shares: who a provider is (charter), how deposits are insured,
+ * and where it and its people may do business (licenses). License checks run on every quote.
+ */
+import { z } from "zod";
+import { Country, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId } from "./primitives";
+
+export const Charter = z.object({
+  type: z.enum([
+    "national_bank", "state_member_bank", "state_nonmember_bank", "federal_savings", "state_savings",
+    "federal_credit_union", "state_credit_union", "industrial_loan_company", "trust_company", "nonbank",
+  ]),
+  charteringAuthority: z.string(),                          // OCC, NCUA, or the state agency
+  primaryFederalRegulator: z.enum(["occ", "fed", "fdic", "ncua"]).optional(),
+});
+
+export const DepositInsurance = z.object({
+  insurer: z.enum(["fdic", "ncua", "private_share_insurance", "none"]),
+  certOrCharterNumber: z.string().optional(),
+  status: z.enum(["active", "terminated"]),
+  since: IsoDate.optional(),
+  source: z.enum(["fdic_bankfind", "ncua", "insurer", "self_reported"]),
+  verifiedAt: IsoDateTime,
+});
+
+export const LicenseActivity = z.enum([
+  "mortgage_lender", "mortgage_broker", "mortgage_loan_originator", "consumer_lender", "sales_finance",
+  "insurance_company", "insurance_producer", "broker_dealer", "investment_adviser", "money_transmitter",
+]);
+
+export const License = z.object({
+  schemaVersion: SchemaVersion,
+  holder: z.object({ institutionId: z.string().optional(), personId: z.string().optional() })
+    .refine((h) => (h.institutionId == null) !== (h.personId == null), { message: "a license belongs to one institution or one person" }),
+  state: z.string().length(2),
+  regulator: z.string(),
+  type: LicenseActivity,
+  linesOfAuthority: z.array(z.enum(["property", "casualty", "personal_lines", "life", "health", "variable_life_annuity"])).optional(),
+  number: z.string(),
+  status: z.enum(["approved", "pending", "inactive", "suspended", "revoked", "expired"]),
+  source: z.enum(["nmls_consumer_access", "nipr", "state_doi", "finra_brokercheck", "sec_iapd"]),
+  verifiedAt: IsoDateTime,
+  expiresAt: IsoDate.optional(),
+});
+
+/** Federally chartered depositories are generally exempt from state mortgage licensing; their loan officers are NMLS-registered. */
+export const Exemption = z.object({
+  activity: LicenseActivity,
+  states: z.union([z.literal("all"), z.array(z.string().length(2))]),
+  reason: z.enum(["federally_chartered_depository", "state_exemption"]),
+  registration: z.object({ system: z.literal("nmls"), number: z.string() }).optional(),
+});
+
+export const Institution = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  legalName: z.string(),
+  country: Country.default("US"),
+  languagesSupported: z.array(LanguageTag).min(1).default(["en-US"]),   // languages it serves customers in
+  kind: z.enum([
+    "bank", "credit_union", "independent_mortgage_bank", "mortgage_broker", "nonbank_lender",
+    "insurer", "captive_agency", "independent_agency", "broker_dealer", "fund_sponsor", "government",
+  ]),
+  identifiers: z.array(z.object({
+    scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),
+    value: z.string(),
+  })),
+  charter: Charter,
+  depositInsurance: DepositInsurance.optional(),
+  exemptions: z.array(Exemption).default([]),
+  parentId: z.string().optional(),                          // holding company (FFIEC NIC)
+}).superRefine((i, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  const depository = ["national_bank", "state_member_bank", "state_nonmember_bank", "federal_savings", "state_savings",
+    "federal_credit_union", "state_credit_union", "industrial_loan_company"].includes(i.charter.type);
+  if (i.charter.type === "federal_credit_union" && i.depositInsurance?.insurer !== "ncua")
+    issue(["depositInsurance"], "federal credit unions are NCUA-insured");
+  if (i.depositInsurance?.insurer === "private_share_insurance" && i.charter.type !== "state_credit_union")
+    issue(["depositInsurance"], "private share insurance is only for state-chartered credit unions");
+  if (["national_bank", "federal_savings", "state_member_bank", "state_nonmember_bank", "state_savings", "industrial_loan_company"].includes(i.charter.type)
+      && i.depositInsurance?.insurer !== "fdic")
+    issue(["depositInsurance"], "deposit-taking banks are expected to show FDIC insurance (verify via BankFind)");
+  if (!depository && i.depositInsurance && i.depositInsurance.insurer !== "none")
+    issue(["depositInsurance"], "non-depositories don't hold deposit insurance; sweep products name their program banks");
+  if (i.exemptions.some((e) => e.reason === "federally_chartered_depository") && !["national_bank", "federal_savings", "federal_credit_union"].includes(i.charter.type))
+    issue(["exemptions"], "the federal-charter exemption needs a federal charter");
+  if (i.kind === "credit_union" && !i.charter.type.endsWith("credit_union")) issue(["kind"], "credit unions hold a credit union charter");
+});
+
+export type InstitutionT = z.infer<typeof Institution>;
+export type LicenseT = z.infer<typeof License>;
+
+/**
+ * May this institution (and person, if any) do this activity in this state on this date?
+ * Returns why not, or [] when allowed. Activities: a broker quote needs mortgage_broker; a lender quote mortgage_lender;
+ * the individual loan officer needs mortgage_loan_originator (license or NMLS registration under a federal-charter exemption).
+ */
+export function licenseIssues(
+  inst: InstitutionT, activity: z.infer<typeof LicenseActivity>, state: string, onDate: string,
+  licenses: LicenseT[], person?: { id: string; activity: z.infer<typeof LicenseActivity>; lines?: string[] },
+  lines?: string[],
+): string[] {
+  const out: string[] = [];
+  const active = (l: LicenseT) => l.status === "approved" && (!l.expiresAt || l.expiresAt >= onDate) && l.state === state;
+  const exempt = (a: string) => inst.exemptions.some((e) => e.activity === a && (e.states === "all" || e.states.includes(state)));
+  const firmOk = exempt(activity) || licenses.some((l) => l.holder.institutionId === inst.id && l.type === activity && active(l)
+    && (!lines || lines.every((x) => l.linesOfAuthority?.includes(x as never))));
+  if (!firmOk) out.push(`${inst.id} lacks an active ${activity} license in ${state}${lines ? ` with ${lines.join(", ")} authority` : ""}`);
+  if (person) {
+    const personOk = licenses.some((l) => l.holder.personId === person.id && l.type === person.activity && active(l)
+      && (!person.lines || person.lines.every((x) => l.linesOfAuthority?.includes(x as never))))
+      || (person.activity === "mortgage_loan_originator" && inst.exemptions.some((e) => e.reason === "federally_chartered_depository"));
+    if (!personOk) out.push(`${person.id} lacks an active ${person.activity} license in ${state}`);
+  }
+  return out;
+}

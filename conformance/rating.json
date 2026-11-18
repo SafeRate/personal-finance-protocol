@@ -1,0 +1,47 @@
+{
+  "valid": [
+    {
+      "name": "rating",
+      "record": {
+        "id": "example:r1",
+        "institutionId": "example:inst_first_bank",
+        "methodologyId": "example:mortgage_methodology",
+        "methodologyVersion": "2026.11",
+        "vertical": "mortgage",
+        "market": {
+          "kind": "state",
+          "code": "IL"
+        },
+        "dimension": "completion",
+        "score": 4.4,
+        "asOf": "2026-11-01",
+        "sampleSize": 212,
+        "inputsRef": "application_deliveries:2026-Q3",
+        "publishable": true,
+        "computedAt": "2026-11-17T15:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badRatingNoSample",
+      "record": {
+        "id": "example:r_bad",
+        "institutionId": "example:inst_first_bank",
+        "methodologyId": "example:mortgage_methodology",
+        "methodologyVersion": "2026.11",
+        "vertical": "mortgage",
+        "market": {
+          "kind": "state",
+          "code": "IL"
+        },
+        "dimension": "completion",
+        "score": 4.4,
+        "asOf": "2026-11-01",
+        "inputsRef": "application_deliveries:2026-Q3",
+        "publishable": true,
+        "computedAt": "2026-11-17T15:00:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "@context": "https://schema.org",
+  "@type": "DepositAccount",
+  "@id": "example:lakeshore-cu-12m-cert",
+  "name": "12-Month Certificate",
+  "provider": {
+    "@type": "FinancialService",
+    "@id": "example:inst_lakeshore_cu"
+  },
+  "areaServed": [
+    {
+      "@type": "State",
+      "name": "US-IL"
+    }
+  ],
+  "interestRate": {
+    "@type": "QuantitativeValue",
+    "value": 4.35,
+    "unitText": "APY"
+  },
+  "amount": {
+    "@type": "MonetaryAmount",
+    "currency": "USD",
+    "minValue": 1000
+  },
+  "feesAndCommissionsSpecification": "No fees listed",
+  "availableLanguage": [
+    "en-US"
+  ]
+}

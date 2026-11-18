@@ -1,0 +1,464 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/scenario.schema.json",
+  "title": "Scenario",
+  "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "country": {
+      "default": "US",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 country. Default US."
+    },
+    "currency": {
+      "default": "USD",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency of every money field in the record. Default USD. Money fields are integer cents and end in \"Cents\"."
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$",
+      "description": "Shopper's preferred language (BCP 47)."
+    },
+    "asOf": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Date the facts apply to."
+    },
+    "family": {
+      "type": "string",
+      "enum": [
+        "financing",
+        "insurance",
+        "deposit",
+        "annuity",
+        "equity_share"
+      ],
+      "description": "Product family."
+    },
+    "vertical": {
+      "type": "string",
+      "description": "Vertical, e.g. mortgage."
+    },
+    "purpose": {
+      "type": "string",
+      "description": "Purpose, e.g. purchase."
+    },
+    "geo": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2
+        },
+        "county": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5
+        },
+        "zip": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "description": "State, county FIPS, ZIP."
+    },
+    "amountCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Amount requested or deposited, in cents."
+    },
+    "termMonths": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Term in months."
+    },
+    "creditScore": {
+      "type": "object",
+      "properties": {
+        "score": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "pull": {
+          "type": "string",
+          "enum": [
+            "self_reported",
+            "soft",
+            "hard",
+            "tri_merge"
+          ]
+        }
+      },
+      "required": [
+        "score",
+        "pull"
+      ],
+      "description": "Score and how it was obtained (self-reported to tri-merge)."
+    },
+    "dti": {
+      "type": "number",
+      "description": "Debt-to-income ratio, percent."
+    },
+    "incomeDocType": {
+      "type": "string",
+      "description": "Income documentation type."
+    },
+    "incomeDocMonths": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Months of documentation."
+    },
+    "residency": {
+      "type": "string",
+      "enum": [
+        "us_citizen",
+        "permanent_resident",
+        "non_permanent_resident",
+        "daca",
+        "itin",
+        "foreign_national"
+      ],
+      "description": "Residency type."
+    },
+    "occupancy": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "second_home",
+        "investment"
+      ],
+      "description": "Occupancy."
+    },
+    "firstLien": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "balanceCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "type",
+        "balanceCents"
+      ],
+      "description": "Existing first lien type and balance in cents."
+    },
+    "collateral": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "property"
+              },
+              "propertyType": {
+                "type": "string"
+              },
+              "units": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "estimatedValueCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "purchasePriceCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "appraisedValueCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "condo": {
+                "type": "object",
+                "properties": {
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "single_entity_concentration",
+                        "commercial_space",
+                        "litigation",
+                        "hoa_delinquency",
+                        "insufficient_reserves",
+                        "budget_shortfall",
+                        "incomplete_project",
+                        "presale_shortfall",
+                        "investor_concentration",
+                        "condotel",
+                        "short_term_rental",
+                        "critical_repairs",
+                        "deferred_maintenance",
+                        "special_assessment",
+                        "inadequate_insurance"
+                      ]
+                    }
+                  },
+                  "reserveBudgetPct": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "reasons"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "propertyType"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "vehicle"
+              },
+              "year": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "make": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "mileage": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "vehicleType": {
+                "type": "string"
+              },
+              "titleStatus": {
+                "type": "string",
+                "enum": [
+                  "clean",
+                  "salvage",
+                  "rebuilt"
+                ]
+              },
+              "valueCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "year",
+              "make",
+              "model",
+              "mileage",
+              "vehicleType",
+              "titleStatus",
+              "valueCents"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "vessel"
+              },
+              "year": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "lengthFt": {
+                "type": "number"
+              },
+              "registration": {
+                "type": "string",
+                "enum": [
+                  "state_titled",
+                  "uscg_documented"
+                ]
+              },
+              "valueCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "year",
+              "lengthFt",
+              "registration",
+              "valueCents"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "manufactured_home"
+              },
+              "titling": {
+                "type": "string",
+                "enum": [
+                  "personal_property",
+                  "real_property"
+                ]
+              },
+              "landArrangement": {
+                "type": "string"
+              },
+              "year": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "valueCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "titling",
+              "landArrangement",
+              "year",
+              "valueCents"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "account"
+              },
+              "wrapper": {
+                "type": "string"
+              },
+              "balanceCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "wrapper",
+              "balanceCents"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "business_assets"
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "valueCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "types",
+              "valueCents"
+            ]
+          }
+        ]
+      },
+      "description": "Anonymous collateral descriptions; no address, VIN, HIN, serial, or account id."
+    },
+    "business": {
+      "type": "object",
+      "properties": {
+        "naics": {
+          "type": "string"
+        },
+        "ageMonths": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "annualRevenueCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "netOperatingIncomeCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "naics",
+        "ageMonths",
+        "annualRevenueCents"
+      ],
+      "description": "Business NAICS, age, revenue and income in cents."
+    },
+    "householdRef": {
+      "type": "string",
+      "description": "Household id, only when the shopper chose to price from it."
+    }
+  },
+  "required": [
+    "id",
+    "asOf",
+    "family",
+    "geo"
+  ],
+  "additionalProperties": false
+}

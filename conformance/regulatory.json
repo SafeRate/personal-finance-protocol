@@ -1,0 +1,858 @@
+[
+  {
+    "name": "badFhaResidency",
+    "asOf": "2026-11-17",
+    "expectRuleIds": [
+      "us.fha.residency"
+    ],
+    "record": {
+      "id": "example:wholesale-fha-fixed-as-stored",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_wholesale",
+      "programName": "Conforming",
+      "effectiveDate": "2026-11-13",
+      "geo": {},
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico",
+            "vantage_4"
+          ],
+          "merge": "tri",
+          "perBorrower": "median",
+          "eligibilityMethod": "lowest",
+          "pricingMethod": "lowest",
+          "minScore": 640,
+          "noScoreAllowed": "no"
+        },
+        "dti": {
+          "max": 43
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident",
+          "non_permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "real_property",
+          "occupancies": [
+            "primary",
+            "second_home",
+            "investment"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "pud",
+            "condo",
+            "two_to_four_unit",
+            "manufactured"
+          ],
+          "units": {
+            "min": 1,
+            "max": 4
+          },
+          "propertyStatuses": [
+            "existing",
+            "new_complete"
+          ],
+          "condo": {
+            "warrantable": true,
+            "nonWarrantable": false
+          },
+          "ltv": {
+            "max": 97
+          },
+          "cltv": {
+            "max": 97
+          },
+          "maxCashOutLtv": 80
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "ref": "county_conforming"
+        },
+        "termMonths": {
+          "min": 96,
+          "max": 360
+        },
+        "rate": {
+          "type": "fixed"
+        }
+      },
+      "extension": {
+        "vertical": "mortgage",
+        "mortgageType": "fha",
+        "conformingClass": "conforming",
+        "investorChannel": "agency",
+        "atrQmStatus": "qm_safe_harbor",
+        "lienPosition": "first",
+        "purposes": [
+          "purchase",
+          "rate_term_refi",
+          "cash_out_refi"
+        ],
+        "miType": "fha_mip",
+        "locks": {
+          "days": [
+            15,
+            30,
+            45
+          ],
+          "extensions": [
+            {
+              "days": 7,
+              "costPct": 0.125
+            }
+          ],
+          "relockPolicy": "worst_case"
+        },
+        "temporaryBuydowns": {
+          "schedules": [
+            "2-1",
+            "1-0"
+          ],
+          "fundedBy": [
+            "seller",
+            "builder",
+            "lender"
+          ],
+          "qualifyAt": "note_rate"
+        }
+      },
+      "rules": [
+        {
+          "when": {
+            "join": "and",
+            "conditions": [
+              {
+                "field": "occupancy",
+                "checks": [
+                  {
+                    "op": "eq",
+                    "value": "investment"
+                  }
+                ]
+              },
+              {
+                "field": "purpose",
+                "checks": [
+                  {
+                    "op": "eq",
+                    "value": "cash_out_refi"
+                  }
+                ]
+              }
+            ]
+          },
+          "effect": "cap",
+          "caps": {
+            "maxLtv": 75
+          }
+        }
+      ],
+      "pricing": {
+        "source": "rate_sheet",
+        "privateRef": "wholesale/conventional/conforming"
+      }
+    }
+  },
+  {
+    "name": "badSolar25d",
+    "asOf": "2026-11-17",
+    "expectRuleIds": [
+      "us.irc25d.expired"
+    ],
+    "record": {
+      "id": "example:solar-assumes-25d",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_sunlend",
+      "programName": "Solar + Storage Loan",
+      "effectiveDate": "2026-11-01",
+      "geo": {
+        "include": [
+          {
+            "kind": "state",
+            "code": "IL"
+          },
+          {
+            "kind": "state",
+            "code": "NJ"
+          },
+          {
+            "kind": "state",
+            "code": "MA"
+          },
+          {
+            "kind": "state",
+            "code": "CA"
+          }
+        ]
+      },
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico",
+            "vantage_4"
+          ],
+          "merge": "tri",
+          "perBorrower": "median",
+          "eligibilityMethod": "lowest",
+          "pricingMethod": "lowest",
+          "minScore": 650,
+          "noScoreAllowed": "no"
+        },
+        "dti": {
+          "max": 50
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "fixture",
+          "equipmentTypes": [
+            "solar_pv",
+            "battery"
+          ],
+          "lienType": "ucc_fixture",
+          "occupancies": [
+            "primary"
+          ]
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "ref": "installed_system_cost"
+        },
+        "termMonths": {
+          "min": 120,
+          "max": 300
+        },
+        "rate": {
+          "type": "fixed"
+        }
+      },
+      "extension": {
+        "vertical": "energy",
+        "financingType": "loan",
+        "installerChannel": "installer_network",
+        "dealerFeePct": {
+          "min": 10,
+          "max": 25
+        },
+        "reamortization": {
+          "month": 18,
+          "assumedPaydownPct": 30,
+          "assumedPaydownSource": "federal_25d"
+        }
+      },
+      "pricing": {
+        "source": "published_apr_range",
+        "publishedAprRange": {
+          "min": 6.99,
+          "max": 11.99
+        }
+      }
+    }
+  },
+  {
+    "name": "badFixedHecmLine",
+    "asOf": "2026-11-17",
+    "expectRuleIds": [
+      "us.hecm.fixed_lump_sum"
+    ],
+    "record": {
+      "id": "example:hecm-fixed-loc",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_silverline",
+      "programName": "HECM Adjustable",
+      "effectiveDate": "2026-11-01",
+      "geo": {},
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico"
+          ],
+          "perBorrower": "median",
+          "eligibilityMethod": "lowest",
+          "pricingMethod": "lowest",
+          "minScore": null,
+          "noScoreAllowed": "nontraditional_credit"
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ],
+        "qualifiers": {
+          "minBorrowerAge": 62
+        }
+      },
+      "collateral": [
+        {
+          "kind": "real_property",
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "pud",
+            "condo",
+            "two_to_four_unit",
+            "manufactured"
+          ],
+          "propertyStatuses": [
+            "existing",
+            "new_complete"
+          ],
+          "ltv": {}
+        }
+      ],
+      "terms": {
+        "structure": "reverse",
+        "maxClaimAmountCents": {
+          "ref": "hecm_national_limit"
+        },
+        "rate": {
+          "type": "fixed"
+        },
+        "principalLimitSource": "hecm_plf_table",
+        "payoutOptions": [
+          "lump_sum",
+          "line_of_credit"
+        ],
+        "lineOfCreditGrows": true
+      },
+      "extension": {
+        "vertical": "mortgage",
+        "mortgageType": "fha",
+        "program": "hecm",
+        "conformingClass": "na",
+        "investorChannel": "agency",
+        "atrQmStatus": "exempt_reverse",
+        "lienPosition": "first",
+        "purposes": [
+          "reverse",
+          "reverse_purchase"
+        ],
+        "miType": "fha_mip",
+        "reverse": {
+          "program": "hecm",
+          "mip": {
+            "upfrontPct": 2,
+            "annualPct": 0.5
+          },
+          "counselingRequired": true,
+          "nonBorrowingSpouse": "deferral_eligible",
+          "setAsideForTaxesInsurance": "if_required_by_assessment"
+        }
+      }
+    }
+  },
+  {
+    "name": "wholesaleConforming",
+    "asOf": "2026-11-17",
+    "expectRuleIds": [],
+    "record": {
+      "id": "example:wholesale-conforming-30",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_wholesale",
+      "programName": "Conforming",
+      "effectiveDate": "2026-11-13",
+      "geo": {},
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico",
+            "vantage_4"
+          ],
+          "merge": "tri",
+          "perBorrower": "median",
+          "eligibilityMethod": "lowest",
+          "pricingMethod": "lowest",
+          "minScore": 640,
+          "noScoreAllowed": "no"
+        },
+        "dti": {
+          "max": 43
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident",
+          "non_permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "real_property",
+          "occupancies": [
+            "primary",
+            "second_home",
+            "investment"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "pud",
+            "condo",
+            "two_to_four_unit",
+            "manufactured"
+          ],
+          "units": {
+            "min": 1,
+            "max": 4
+          },
+          "propertyStatuses": [
+            "existing",
+            "new_complete"
+          ],
+          "condo": {
+            "warrantable": true,
+            "nonWarrantable": false
+          },
+          "ltv": {
+            "max": 97
+          },
+          "cltv": {
+            "max": 97
+          },
+          "maxCashOutLtv": 80
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "ref": "county_conforming"
+        },
+        "termMonths": {
+          "min": 96,
+          "max": 360
+        },
+        "rate": {
+          "type": "fixed"
+        }
+      },
+      "extension": {
+        "vertical": "mortgage",
+        "mortgageType": "conventional",
+        "conformingClass": "conforming",
+        "investorChannel": "agency",
+        "atrQmStatus": "qm_safe_harbor",
+        "lienPosition": "first",
+        "purposes": [
+          "purchase",
+          "rate_term_refi",
+          "cash_out_refi"
+        ],
+        "miType": "borrower_paid",
+        "locks": {
+          "days": [
+            15,
+            30,
+            45
+          ],
+          "extensions": [
+            {
+              "days": 7,
+              "costPct": 0.125
+            }
+          ],
+          "relockPolicy": "worst_case"
+        },
+        "temporaryBuydowns": {
+          "schedules": [
+            "2-1",
+            "1-0"
+          ],
+          "fundedBy": [
+            "seller",
+            "builder",
+            "lender"
+          ],
+          "qualifyAt": "note_rate"
+        }
+      },
+      "rules": [
+        {
+          "when": {
+            "join": "and",
+            "conditions": [
+              {
+                "field": "occupancy",
+                "checks": [
+                  {
+                    "op": "eq",
+                    "value": "investment"
+                  }
+                ]
+              },
+              {
+                "field": "purpose",
+                "checks": [
+                  {
+                    "op": "eq",
+                    "value": "cash_out_refi"
+                  }
+                ]
+              }
+            ]
+          },
+          "effect": "cap",
+          "caps": {
+            "maxLtv": 75
+          }
+        }
+      ],
+      "pricing": {
+        "source": "rate_sheet",
+        "privateRef": "wholesale/conventional/conforming"
+      }
+    }
+  },
+  {
+    "name": "solarLoan",
+    "asOf": "2026-11-17",
+    "expectRuleIds": [],
+    "record": {
+      "id": "example:sunlend-solar-25",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_sunlend",
+      "programName": "Solar + Storage Loan",
+      "effectiveDate": "2026-11-01",
+      "geo": {
+        "include": [
+          {
+            "kind": "state",
+            "code": "IL"
+          },
+          {
+            "kind": "state",
+            "code": "NJ"
+          },
+          {
+            "kind": "state",
+            "code": "MA"
+          },
+          {
+            "kind": "state",
+            "code": "CA"
+          }
+        ]
+      },
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico",
+            "vantage_4"
+          ],
+          "merge": "tri",
+          "perBorrower": "median",
+          "eligibilityMethod": "lowest",
+          "pricingMethod": "lowest",
+          "minScore": 650,
+          "noScoreAllowed": "no"
+        },
+        "dti": {
+          "max": 50
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "fixture",
+          "equipmentTypes": [
+            "solar_pv",
+            "battery"
+          ],
+          "lienType": "ucc_fixture",
+          "occupancies": [
+            "primary"
+          ]
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "ref": "installed_system_cost"
+        },
+        "termMonths": {
+          "min": 120,
+          "max": 300
+        },
+        "rate": {
+          "type": "fixed"
+        }
+      },
+      "extension": {
+        "vertical": "energy",
+        "financingType": "loan",
+        "installerChannel": "installer_network",
+        "dealerFeePct": {
+          "min": 10,
+          "max": 25
+        }
+      },
+      "pricing": {
+        "source": "published_apr_range",
+        "publishedAprRange": {
+          "min": 6.99,
+          "max": 11.99
+        }
+      }
+    }
+  },
+  {
+    "name": "hecm",
+    "asOf": "2026-11-17",
+    "expectRuleIds": [],
+    "record": {
+      "id": "example:silverline-hecm-arm",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_silverline",
+      "programName": "HECM Adjustable",
+      "effectiveDate": "2026-11-01",
+      "geo": {},
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico"
+          ],
+          "perBorrower": "median",
+          "eligibilityMethod": "lowest",
+          "pricingMethod": "lowest",
+          "minScore": null,
+          "noScoreAllowed": "nontraditional_credit"
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ],
+        "qualifiers": {
+          "minBorrowerAge": 62
+        }
+      },
+      "collateral": [
+        {
+          "kind": "real_property",
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "pud",
+            "condo",
+            "two_to_four_unit",
+            "manufactured"
+          ],
+          "propertyStatuses": [
+            "existing",
+            "new_complete"
+          ],
+          "ltv": {}
+        }
+      ],
+      "terms": {
+        "structure": "reverse",
+        "maxClaimAmountCents": {
+          "ref": "hecm_national_limit"
+        },
+        "rate": {
+          "type": "arm",
+          "variable": {
+            "indexId": "cmt_1y",
+            "margin": {
+              "min": 1.5,
+              "max": 3
+            },
+            "firstResetMonths": 1,
+            "resetMonths": 1,
+            "limits": {
+              "ceiling": {
+                "basis": "relative_to_initial",
+                "value": 10
+              }
+            }
+          }
+        },
+        "principalLimitSource": "hecm_plf_table",
+        "payoutOptions": [
+          "lump_sum",
+          "line_of_credit",
+          "tenure",
+          "term",
+          "modified_tenure",
+          "modified_term"
+        ],
+        "lineOfCreditGrows": true
+      },
+      "extension": {
+        "vertical": "mortgage",
+        "mortgageType": "fha",
+        "program": "hecm",
+        "conformingClass": "na",
+        "investorChannel": "agency",
+        "atrQmStatus": "exempt_reverse",
+        "lienPosition": "first",
+        "purposes": [
+          "reverse",
+          "reverse_purchase"
+        ],
+        "miType": "fha_mip",
+        "reverse": {
+          "program": "hecm",
+          "mip": {
+            "upfrontPct": 2,
+            "annualPct": 0.5
+          },
+          "counselingRequired": true,
+          "nonBorrowingSpouse": "deferral_eligible",
+          "setAsideForTaxesInsurance": "if_required_by_assessment"
+        }
+      }
+    }
+  }
+]

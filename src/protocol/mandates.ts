@@ -1,0 +1,108 @@
+/**
+ * Mandates: signed, verifiable records of what a person authorized, following the AP2 pattern
+ * (intent mandates for delegated tasks; specific mandates when the person is present).
+ *
+ * Wire format: a compact JWS signed with ES256 (ECDSA P-256), typ "pf-mandate+jwt", key id in the header.
+ * This is a strict subset of SD-JWT VC: an issuer can later add selective disclosure without changing the claims.
+ */
+import { z } from "zod";
+import { createHash, createSign, createVerify, type KeyObject } from "node:crypto";
+import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
+import { evaluateRules } from "../engine/evaluate";
+import { msg, type MessageT } from "../core/messages";
+
+/** sha256 over canonical JSON (sorted keys, no whitespace). Binds a mandate to exactly what the person saw. */
+export function canonicalHash(value: unknown): string {
+  const canon = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(canon) : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => [k, canon((v as Record<string, unknown>)[k])]))
+      : v;
+  return "sha256:" + createHash("sha256").update(JSON.stringify(canon(value))).digest("hex");
+}
+
+const Base = {
+  id: z.string(),
+  subject: RecordId,                          // the household the person acts for
+  agentId: z.string().optional(),             // the agent the person authorized, if any
+  issuedAt: IsoDateTime,
+  expiresAt: IsoDateTime,
+  humanPresent: z.boolean(),                  // signed by the person in real time
+};
+
+/** Delegated task with limits: "lock a 30-year fixed if the rate is 6% or lower, before Dec 31". */
+export const IntentMandate = z.object({ ...Base, type: z.literal("intent"),
+  allowedOperations: z.array(z.enum(["search_products", "estimate", "submit_application", "request_lock", "place_order"])).min(1),
+  constraints: z.array(z.object({ when: z.union([Condition, ConditionGroup]), note: z.string().optional() })).default([]),   // all must hold
+  scope: z.object({ providerIds: z.array(RecordId).optional(), productIds: z.array(RecordId).optional() }).default({}),
+  promptPlayback: z.string().optional(),      // the agent's restatement of the request, as the person approved it
+});
+
+/** Consent to share specific fields with one provider. SSN sharing always requires the person present. */
+export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_sharing_consent"),
+  providerId: RecordId, applicationId: RecordId, fields: z.array(z.string()).min(1), ssn: z.boolean(),
+});
+
+/** The person saw these required disclosures, exactly as hashed. */
+export const DisclosureAcknowledgment = z.object({ ...Base, type: z.literal("disclosure_acknowledgment"),
+  quoteId: RecordId, disclosures: z.array(z.object({ code: z.string(), contentHash: z.string() })).min(1),
+});
+
+/** Accept a specific quote's lock, bound to the quote's hash. */
+export const LockAcceptance = z.object({ ...Base, type: z.literal("lock_acceptance"),
+  quoteId: RecordId, quoteHash: z.string(), lockDays: z.number().int().positive(),
+});
+
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance]);
+export type MandateClaimsT = z.infer<typeof MandateClaims>;
+
+/** What travels in a request: the signed token. Claims are read only after verification. */
+export const SignedMandate = z.object({ format: z.literal("jws-es256"), token: z.string() });
+
+const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+
+export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: string): z.infer<typeof SignedMandate> {
+  const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-mandate+jwt", kid }));
+  const payload = b64u(JSON.stringify(claims));
+  const sig = createSign("SHA256").update(`${header}.${payload}`).sign({ key: privateKey, dsaEncoding: "ieee-p1363" });
+  return { format: "jws-es256", token: `${header}.${payload}.${b64u(sig)}` };
+}
+
+/** Verifies the signature against the subject's keys and parses the claims. */
+export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject>):
+  { ok: true; claims: MandateClaimsT } | { ok: false; message: MessageT } {
+  const [h, p, s] = m.token.split(".");
+  try {
+    const header = JSON.parse(Buffer.from(h, "base64url").toString());
+    const key = keys[header.kid];
+    if (!key || header.alg !== "ES256") return { ok: false, message: msg("mandate.invalid_signature") };
+    const good = createVerify("SHA256").update(`${h}.${p}`).verify({ key, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"));
+    if (!good) return { ok: false, message: msg("mandate.invalid_signature") };
+    const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(p, "base64url").toString()));
+    return claims.success ? { ok: true, claims: claims.data } : { ok: false, message: msg("mandate.invalid_signature", { content: "Mandate claims are malformed." }) };
+  } catch { return { ok: false, message: msg("mandate.invalid_signature") }; }
+}
+
+/** Common checks: not expired, the expected type, the right household. */
+export function mandateBasics(c: MandateClaimsT, types: MandateClaimsT["type"][], subject: string, now: string): MessageT[] {
+  const out: MessageT[] = [];
+  if (!types.includes(c.type)) out.push(msg("mandate.wrong_type", { content: `Expected ${types.join(" or ")}, got ${c.type}.` }));
+  if (c.expiresAt <= now) out.push(msg("mandate.expired"));
+  if (c.subject !== subject) out.push(msg("mandate.scope_mismatch", { content: "The mandate is for a different household." }));
+  return out;
+}
+
+/** An intent mandate's constraints hold for this result (e.g. the quote's rate is within the person's limit). */
+export function intentConstraintIssues(c: z.infer<typeof IntentMandate>, op: string, ctx: Parameters<typeof evaluateRules>[1]): MessageT[] {
+  if (!c.allowedOperations.includes(op as never)) return [msg("mandate.scope_mismatch", { content: `The intent mandate doesn't allow ${op}.` })];
+  const rules = c.constraints.map((k) => ({ when: k.when, effect: "ineligible" as const, note: k.note }));
+  // a constraint holds when its condition is true; evaluate each as "violated when NOT true"
+  const out: MessageT[] = [];
+  for (const [i, r] of rules.entries()) {
+    const res = evaluateRules([{ ...r }], ctx);
+    const matched = res.messages.some((m) => m.code === "eligibility.rule_ineligible");
+    const unknown = res.messages.some((m) => m.code === "eligibility.needs_field");
+    if (unknown) out.push(msg("mandate.constraint_violation", { content: `Can't confirm limit ${i + 1}: a value is missing.` }));
+    else if (!matched) out.push(msg("mandate.constraint_violation", { content: `${r.note ?? `Limit ${i + 1}`} isn't met.` }));
+  }
+  return out;
+}

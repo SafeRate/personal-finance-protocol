@@ -1,0 +1,23 @@
+{
+  "valid": [],
+  "invalid": [
+    {
+      "name": "badCarrierAttrId",
+      "record": {
+        "id": "trampoline",
+        "label": "Trampoline",
+        "subject": "property",
+        "type": "boolean",
+        "preferredSources": [
+          "self_reported"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "carrier_specific",
+        "version": 1
+      }
+    }
+  ]
+}

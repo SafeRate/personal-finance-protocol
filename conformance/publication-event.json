@@ -1,0 +1,13 @@
+{
+  "valid": [
+    {
+      "name": "cpiPublication",
+      "record": {
+        "indexOrTableId": "cpi_u_nsa",
+        "expectedAt": "2026-12-10T13:30:00Z",
+        "status": "expected"
+      }
+    }
+  ],
+  "invalid": []
+}

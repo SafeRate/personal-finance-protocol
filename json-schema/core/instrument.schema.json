@@ -1,0 +1,719 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/instrument.schema.json",
+  "title": "Instrument",
+  "description": "Something a person can own: a Treasury, MBS pool, bond, brokered CD, fund, stock, or digital asset. Reference data, not a recommendation; listing is a publisher's choice.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "supersedes": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "paused",
+            "closed_to_new",
+            "withdrawn"
+          ]
+        },
+        "sources": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lender_api",
+                  "rate_sheet",
+                  "published_page",
+                  "regulator_file",
+                  "publisher_derived",
+                  "shopper_reported"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "retrievedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "retrievedAt"
+            ]
+          }
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "freshness": {
+          "type": "object",
+          "properties": {
+            "expected": {
+              "type": "string",
+              "enum": [
+                "business_daily",
+                "weekly",
+                "monthly",
+                "quarterly",
+                "annual",
+                "event"
+              ]
+            },
+            "staleAfterHours": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "expected",
+            "staleAfterHours"
+          ]
+        },
+        "externalIds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scheme",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "recordedAt",
+        "status",
+        "sources",
+        "freshness"
+      ],
+      "description": "Monitoring metadata: version, status, sources, freshness, external ids."
+    },
+    "currency": {
+      "default": "USD",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 denomination currency."
+    },
+    "issuerCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Issuer's ISO 3166-1 country."
+    },
+    "identifiers": {
+      "type": "object",
+      "properties": {
+        "figi": {
+          "type": "string"
+        },
+        "cusip": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 9
+        },
+        "isin": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 12
+        },
+        "ticker": {
+          "type": "string"
+        },
+        "mic": {
+          "type": "string"
+        }
+      },
+      "description": "FIGI, CUSIP, ISIN, ticker, exchange code."
+    },
+    "issuerId": {
+      "type": "string",
+      "description": "The issuer's record id."
+    },
+    "cfi": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 6,
+      "description": "ISO 10962 classification code."
+    },
+    "taxTreatment": {
+      "type": "object",
+      "properties": {
+        "federal": {
+          "type": "string",
+          "enum": [
+            "taxable",
+            "exempt",
+            "deferred"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "taxable",
+            "exempt",
+            "per_state_rule"
+          ]
+        }
+      },
+      "required": [
+        "federal",
+        "state"
+      ],
+      "description": "Federal and state tax treatment."
+    },
+    "listing": {
+      "type": "object",
+      "properties": {
+        "listed": {
+          "type": "boolean"
+        },
+        "leveraged": {
+          "default": false,
+          "type": "boolean"
+        },
+        "inverse": {
+          "default": false,
+          "type": "boolean"
+        },
+        "underlyingExposure": {
+          "type": "string",
+          "enum": [
+            "digital_asset"
+          ]
+        }
+      },
+      "required": [
+        "listed"
+      ],
+      "description": "A publisher's listing flag plus facts listing policies use."
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "assetClass": {
+              "type": "string",
+              "const": "treasury"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "bill",
+                "note",
+                "bond",
+                "tips",
+                "frn"
+              ]
+            },
+            "couponRate": {
+              "type": "number"
+            },
+            "datedDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "maturityDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "minDenominationCents": {
+              "default": 10000,
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "denominationIncrementCents": {
+              "default": 10000,
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "firstInterestDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "paymentFrequency": {
+              "type": "string",
+              "enum": [
+                "none",
+                "quarterly",
+                "semiannual"
+              ]
+            },
+            "dayCount": {
+              "type": "string",
+              "enum": [
+                "actual_360_discount",
+                "actual_actual"
+              ]
+            },
+            "tips": {
+              "type": "object",
+              "properties": {
+                "indexId": {
+                  "type": "string",
+                  "const": "cpi_u_nsa"
+                },
+                "refCpiDatedDate": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "indexId",
+                "refCpiDatedDate"
+              ]
+            },
+            "frn": {
+              "type": "object",
+              "properties": {
+                "indexId": {
+                  "type": "string",
+                  "const": "ust_13w_high_rate"
+                },
+                "spread": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "indexId",
+                "spread"
+              ]
+            }
+          },
+          "required": [
+            "assetClass",
+            "kind",
+            "datedDate",
+            "maturityDate",
+            "paymentFrequency",
+            "dayCount"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assetClass": {
+              "type": "string",
+              "const": "agency_mbs"
+            },
+            "agency": {
+              "type": "string",
+              "enum": [
+                "fnma",
+                "fhlmc",
+                "gnma",
+                "umbs"
+              ]
+            },
+            "poolOrTba": {
+              "type": "string",
+              "enum": [
+                "pool",
+                "tba"
+              ]
+            },
+            "poolNumber": {
+              "type": "string"
+            },
+            "couponRate": {
+              "type": "number"
+            },
+            "wac": {
+              "type": "number"
+            },
+            "wamMonths": {
+              "type": "number"
+            },
+            "walaMonths": {
+              "type": "number"
+            },
+            "factor": {
+              "type": "number"
+            },
+            "collateral": {
+              "type": "object",
+              "properties": {
+                "avgFico": {
+                  "type": "number"
+                },
+                "avgLtv": {
+                  "type": "number"
+                },
+                "topStates": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "assetClass",
+            "agency",
+            "poolOrTba",
+            "couponRate"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assetClass": {
+              "type": "string",
+              "enum": [
+                "corporate_bond",
+                "agency_bond",
+                "municipal_bond"
+              ]
+            },
+            "couponRate": {
+              "type": "number"
+            },
+            "couponType": {
+              "default": "fixed",
+              "type": "string",
+              "enum": [
+                "fixed",
+                "floating",
+                "zero"
+              ]
+            },
+            "maturityDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "paymentFrequency": {
+              "type": "string",
+              "enum": [
+                "none",
+                "monthly",
+                "quarterly",
+                "semiannual",
+                "annual"
+              ]
+            },
+            "dayCount": {
+              "type": "string",
+              "enum": [
+                "30_360",
+                "actual_actual",
+                "actual_360"
+              ]
+            },
+            "seniority": {
+              "type": "string",
+              "enum": [
+                "senior_secured",
+                "senior_unsecured",
+                "subordinated",
+                "general_obligation",
+                "revenue"
+              ]
+            },
+            "callSchedule": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "date",
+                  "price"
+                ]
+              }
+            },
+            "minDenominationCents": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "denominationIncrementCents": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "reportingVenue": {
+              "type": "string",
+              "enum": [
+                "trace",
+                "emma"
+              ]
+            }
+          },
+          "required": [
+            "assetClass",
+            "couponRate",
+            "maturityDate",
+            "paymentFrequency",
+            "dayCount",
+            "minDenominationCents",
+            "denominationIncrementCents"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assetClass": {
+              "type": "string",
+              "const": "brokered_cd"
+            },
+            "issuingBankId": {
+              "type": "string"
+            },
+            "couponRate": {
+              "type": "number"
+            },
+            "maturityDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "callable": {
+              "type": "boolean"
+            },
+            "fdicInsured": {
+              "type": "boolean",
+              "const": true
+            },
+            "market": {
+              "type": "string",
+              "enum": [
+                "new_issue",
+                "secondary"
+              ]
+            },
+            "minDenominationCents": {
+              "default": 100000,
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "denominationIncrementCents": {
+              "default": 100000,
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "assetClass",
+            "issuingBankId",
+            "couponRate",
+            "maturityDate",
+            "callable",
+            "fdicInsured",
+            "market"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assetClass": {
+              "type": "string",
+              "enum": [
+                "etf",
+                "mutual_fund"
+              ]
+            },
+            "shareClass": {
+              "type": "string"
+            },
+            "expenseRatio": {
+              "type": "number"
+            },
+            "loads": {
+              "type": "object",
+              "properties": {
+                "frontPct": {
+                  "type": "number"
+                },
+                "deferredPct": {
+                  "type": "number"
+                }
+              }
+            },
+            "twelveB1Fee": {
+              "type": "number"
+            },
+            "minimumInvestmentCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "indexTracked": {
+              "type": "string"
+            },
+            "holdingsSource": {
+              "type": "string",
+              "enum": [
+                "n_port",
+                "issuer"
+              ]
+            },
+            "moneyMarket": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "government",
+                    "treasury",
+                    "prime",
+                    "tax_exempt"
+                  ]
+                },
+                "nav": {
+                  "type": "string",
+                  "enum": [
+                    "stable",
+                    "floating"
+                  ]
+                },
+                "liquidityFees": {
+                  "type": "boolean"
+                },
+                "usGovernmentPct": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "category",
+                "nav",
+                "liquidityFees"
+              ]
+            }
+          },
+          "required": [
+            "assetClass",
+            "expenseRatio"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assetClass": {
+              "type": "string",
+              "const": "equity"
+            },
+            "exchangeMic": {
+              "type": "string"
+            },
+            "sic": {
+              "type": "string"
+            },
+            "edgarCik": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "assetClass",
+            "exchangeMic"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assetClass": {
+              "type": "string",
+              "const": "digital_asset"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "native_coin",
+                "stablecoin",
+                "token"
+              ]
+            },
+            "network": {
+              "type": "string"
+            },
+            "contractAddress": {
+              "type": "string"
+            },
+            "issuerId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "assetClass",
+            "kind",
+            "network"
+          ]
+        }
+      ],
+      "description": "Asset-class detail: coupon, dates, denominations in cents, fund costs, exchange, or network."
+    }
+  },
+  "required": [
+    "id",
+    "meta",
+    "identifiers",
+    "issuerId",
+    "taxTreatment",
+    "listing",
+    "detail"
+  ]
+}

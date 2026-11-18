@@ -3,3 +3,4 @@ research/raw/
 scratch/
 .env
 .env.*
+dist/

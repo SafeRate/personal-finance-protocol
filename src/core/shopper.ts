@@ -1,0 +1,317 @@
+/**
+ * The shopper, in three privacy layers:
+ *   Scenario    – anonymous facts needed to price; no identity. Open spec.
+ *   Household   – people, income, assets, liabilities, policies, businesses. Shopper-controlled.
+ *   Application – what is shared with one provider, field by field, under consent.
+ * Household and Business values are Facts (as-of date, source, verification).
+ */
+import { z } from "zod";
+import { AttributeValue, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId } from "./primitives";
+import { NonWarrantableReason } from "./financingProduct";
+
+// ---------------------------------------------------------------- valuations and assets
+
+/** Appraisal methods: the ones that count as an appraised value. */
+export const APPRAISAL_METHODS = ["full_appraisal", "desktop_appraisal", "hybrid_appraisal", "drive_by", "field_review", "desk_review"] as const;
+
+/**
+ * A value for an asset.
+ */
+export const Valuation = z.object({
+  valueCents: Cents,
+  effectiveDate: IsoDate,
+  method: z.enum([
+    ...APPRAISAL_METHODS, "automated_valuation_model", "broker_price_opinion", "prior_appraisal_used", "tax_valuation",
+    "pricing_guide", "survey", "statement", "invoice", "other",
+  ]),
+  provider: z.string().optional(),            // appraiser, AVM vendor, or guide (jd_power, kbb, black_book...)
+  formType: z.string().optional(),            // e.g. the uniform residential or condo unit appraisal report
+  appraisalDocumentId: z.string().optional(), // the appraisal's submission id (e.g. from the GSE appraisal portal)
+});
+
+export const Account = z.object({
+  id: z.string(),
+  holderIds: z.array(z.string()).min(1),
+  institutionId: z.string(),
+  family: z.enum(["deposit", "investment", "financing", "insurance"]),
+  wrapper: z.enum([
+    "checking", "savings", "money_market", "cd",
+    "taxable", "traditional_ira", "roth_ira", "rollover_ira", "sep_ira", "simple_ira",
+    "401k", "roth_401k", "403b", "457b", "tsp", "hsa", "529",
+    "mortgage", "heloc", "auto_loan", "boat_loan", "student_loan", "personal_loan", "card", "sba_loan",
+    "homeowners", "auto_policy", "boat_policy", "annuity",
+  ]),
+  productId: z.string().optional(),               // the product it was opened from, when known
+  balanceCents: fact(Cents),
+  vestedBalanceCents: fact(Cents).optional(),     // retirement plans
+  planLoanAvailable: z.boolean().optional(),      // 401(k) loans
+  securesAssetIds: z.array(z.string()).optional(),// liabilities: the asset that secures it
+  coversAssetIds: z.array(z.string()).optional(), // policies: the asset it covers
+  lifecycle: z.object({
+    maturesOn: IsoDate.optional(),                // CD, MYGA, balloon
+    nextRateResetOn: IsoDate.optional(),          // ARM
+    renewsOn: IsoDate.optional(),                 // policy
+    pmiRemovalLtv: z.number().optional(),         // automatic termination point
+  }).optional(),
+  sync: z.object({ source: z.enum(["plaid", "snaptrade", "manual", "provider"]), lastSyncedAt: IsoDateTime }),
+});
+
+const PropertyAsset = z.object({
+  kind: z.literal("property"),
+  propertyId: z.string(),
+  address: z.string(), apn: z.string().optional(), fips: z.string().length(5),
+  propertyType: z.string(), units: z.number().int().optional(),
+  condoProjectId: z.string().optional(),
+  purchasePriceCents: Cents.optional(),       // when being purchased
+  salesContractDate: IsoDate.optional(),
+  valuations: z.array(Valuation),
+});
+const VehicleAsset = z.object({
+  kind: z.literal("vehicle"),
+  vin: z.string().length(17), year: z.number().int(), make: z.string(), model: z.string(), trim: z.string().optional(),
+  mileage: fact(z.number().int()),
+  vehicleType: z.enum(["car", "truck", "suv", "motorcycle", "ev", "rv"]),
+  rvClass: z.enum(["a", "b", "c", "towable"]).optional(),
+  titleStatus: z.enum(["clean", "salvage", "rebuilt"]),
+  valuations: z.array(Valuation),
+});
+const VesselAsset = z.object({
+  kind: z.literal("vessel"),
+  hin: z.string().length(12), year: z.number().int(), make: z.string(), model: z.string(),
+  lengthFt: z.number(), hull: z.string(), propulsion: z.string(),
+  registration: z.enum(["state_titled", "uscg_documented"]),
+  surveyDate: IsoDate.optional(),
+  valuations: z.array(Valuation),
+});
+const ManufacturedHomeAsset = z.object({
+  kind: z.literal("manufactured_home"),
+  serial: z.string(), hudLabel: z.string().optional(),
+  sections: z.enum(["single", "multi"]),
+  titling: z.enum(["personal_property", "real_property"]),
+  landArrangement: z.enum(["owned_land", "family_land", "leased_lot", "land_lease_community"]),
+  valuations: z.array(Valuation),
+});
+const AccountAsset = z.object({ kind: z.literal("account"), accountId: z.string() });
+const DigitalAsset = z.object({
+  kind: z.literal("digital_asset"), holdingRef: z.string(),
+  custody: z.enum(["regulated_exchange", "self_custody"]), valueCents: fact(Cents),
+});
+const BusinessInterest = z.object({ kind: z.literal("business_interest"), businessId: z.string(), ownershipPct: Pct });
+const BusinessOnlyAsset = z.object({
+  kind: z.enum(["equipment", "inventory", "receivables", "commercial_real_estate", "intangible"]),
+  description: z.string(), valueCents: fact(Cents),
+});
+
+const id = { id: z.string(), attributes: z.array(AttributeValue).default([]) };   // registered risk attributes
+export const Asset = z.union([
+  PropertyAsset.extend(id), VehicleAsset.extend(id), VesselAsset.extend(id), ManufacturedHomeAsset.extend(id),
+  AccountAsset.extend(id), DigitalAsset.extend(id), BusinessInterest.extend(id), BusinessOnlyAsset.extend(id),
+]);
+
+/** What a Scenario may carry about collateral: no address, VIN, HIN, serial, or account ids. */
+export const AssetDescription = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("property"), propertyType: z.string(), units: z.number().int().optional(),
+             estimatedValueCents: Cents.optional(),   // the shopper's estimate
+             purchasePriceCents: Cents.optional(),
+             appraisedValueCents: Cents.optional(),   // if already appraised
+             condo: z.object({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
+  z.object({ kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
+             vehicleType: z.string(), titleStatus: z.enum(["clean", "salvage", "rebuilt"]), valueCents: Cents }),
+  z.object({ kind: z.literal("vessel"), year: z.number().int(), lengthFt: z.number(),
+             registration: z.enum(["state_titled", "uscg_documented"]), valueCents: Cents }),
+  z.object({ kind: z.literal("manufactured_home"), titling: z.enum(["personal_property", "real_property"]),
+             landArrangement: z.string(), year: z.number().int(), valueCents: Cents }),
+  z.object({ kind: z.literal("account"), wrapper: z.string(), balanceCents: Cents }),
+  z.object({ kind: z.literal("business_assets"), types: z.array(z.string()), valueCents: Cents }),
+]);
+
+// ---------------------------------------------------------------- income and businesses
+
+export const Income = z.object({
+  personId: z.string(),
+  kind: z.enum(["wage", "self_employment", "rental", "retirement", "social_security", "investment", "other"]),
+  monthlyCents: fact(Cents),
+  businessId: z.string().optional(),
+});
+
+export const FinancialStatement = z.object({
+  kind: z.enum(["profit_loss", "balance_sheet", "tax_return", "rent_roll", "bank_statement_analysis"]),
+  period: z.object({ from: IsoDate, to: IsoDate }),
+  basis: z.enum(["accrual", "cash", "tax"]),
+  lines: z.array(z.object({ code: z.string(), amountCents: Cents })),   // standard chart mapped from IRS form lines
+  source: FactSource,
+  verification: z.enum(["unverified", "verified"]),
+});
+
+export const Business = z.object({
+  id: z.string(),
+  legalName: z.string(),
+  entityType: z.enum(["sole_prop", "llc", "s_corp", "c_corp", "partnership"]),
+  naics: z.string().length(6),
+  startedOn: IsoDate,
+  owners: z.array(z.object({ personId: z.string(), ownershipPct: Pct })).min(1),
+  statements: z.array(FinancialStatement),
+  assetIds: z.array(z.string()),
+});
+
+/** A position in an instrument, inside an account. */
+export const Holding = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  accountId: z.string(),
+  instrumentId: z.string(),
+  quantity: z.object({ kind: z.enum(["shares", "par_cents", "units"]), value: z.number().nonnegative() }),   // par_cents: face value in cents
+  costBasisCents: Cents.optional(),
+  marketValueCents: fact(Cents),
+  lots: z.array(z.object({ acquiredOn: IsoDate, quantity: z.number(), costBasisCents: Cents })).optional(),
+});
+
+// ---------------------------------------------------------------- household
+
+export const CreditScoreFact = fact(z.object({
+  score: z.number().int().min(300).max(900),
+  model: z.enum(["classic_fico", "vantage_4", "fico_10t"]),
+  bureau: z.enum(["equifax", "experian", "transunion"]).optional(),
+  pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]),
+}));
+
+export const Person = z.object({
+  id: z.string(),
+  roles: z.array(z.enum(["borrower", "coborrower", "cosigner", "guarantor", "insured", "driver", "account_holder"])),
+  residency: fact(Residency).optional(),          // sensitive
+  creditScores: z.array(CreditScoreFact).optional(),
+  firstTimeBuyer: fact(z.boolean()).optional(),
+  militaryCovered: fact(z.boolean()).optional(),  // Military Lending Act
+  attributes: z.array(AttributeValue).default([]),// e.g. years_licensed, violations_3y for drivers
+});
+
+export const Household = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  locale: LanguageTag.optional(),
+  currency: Currency.default("USD"),
+  people: z.array(Person).min(1),
+  income: z.array(Income),
+  assets: z.array(Asset),
+  accounts: z.array(Account),                     // deposits, investments, held loans, held policies
+  holdings: z.array(Holding).default([]),
+  businesses: z.array(Business).optional(),
+});
+
+// ---------------------------------------------------------------- scenario (anonymous)
+
+/** Plain values plus how each was obtained; no identity. Its fields feed the field dictionary (fields.ts). */
+export const Scenario = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  country: Country.default("US"),
+  currency: Currency.default("USD"),
+  locale: LanguageTag.optional(),                 // the shopper's preferred language, e.g. es-US
+  asOf: IsoDate,
+  family: z.enum(["financing", "insurance", "deposit", "annuity", "equity_share"]),
+  vertical: z.string().optional(),
+  purpose: z.string().optional(),
+  geo: z.object({ state: z.string().length(2), county: z.string().length(5).optional(), zip: z.string().length(5).optional() }),
+  amountCents: Cents.optional(),
+  termMonths: z.number().int().optional(),
+  creditScore: z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]) }).optional(),
+  dti: z.number().optional(),
+  incomeDocType: z.string().optional(),
+  incomeDocMonths: z.number().int().optional(),
+  residency: Residency.optional(),
+  occupancy: z.enum(["primary", "second_home", "investment"]).optional(),
+  firstLien: z.object({ type: z.string(), balanceCents: Cents }).optional(),
+  collateral: z.array(AssetDescription).optional(),
+  business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional() }).optional(),
+  householdRef: z.string().optional(),            // set only when the shopper chose to price from their household
+}).strict();                                       // no extra fields: identity can't slip in
+
+// ---------------------------------------------------------------- application (consented)
+
+export const ApplicationStatus = z.enum([
+  "draft", "consented", "delivered", "acknowledged", "in_review", "quoted",
+  "approved", "conditionally_approved", "counteroffered", "denied", "withdrawn", "expired", "closed",
+]);
+
+export const Application = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  householdRef: z.string(),
+  scenarioRef: z.string(),
+  providerId: z.string(),
+  consent: z.object({
+    fields: z.array(z.string()).min(1),
+    grantedAt: IsoDateTime,
+    ssn: z.boolean(),
+    expiresAt: IsoDateTime.optional(),
+    mandateId: z.string().optional(),            // the signed data-sharing consent it came from
+  }).optional(),                                 // required once past draft
+  governmentMonitoring: z.object({ collected: z.boolean() }).optional(),   // HMDA data: export only, never a quote field
+  export: z.object({ format: z.enum(["mismo_3_4", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered
+  deliveredAt: IsoDateTime.optional(),
+  status: ApplicationStatus,
+  events: z.array(z.object({ status: ApplicationStatus, at: IsoDateTime, by: z.enum(["shopper", "publisher", "provider"]) })).min(1),
+  /** The provider's decision. Denials carry specific reasons and the adverse action notice. */
+  outcome: z.object({
+    decision: z.enum(["approved", "conditionally_approved", "counteroffered", "denied"]),
+    reasons: z.array(z.object({ code: z.string(), text: z.string() })).default([]),
+    adverseActionNoticeId: z.string().optional(),   // Document id
+    counterofferQuoteId: z.string().optional(),
+    decidedAt: IsoDateTime,
+  }).optional(),
+}).superRefine((a, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (a.events[a.events.length - 1].status !== a.status) issue(["status"], "status equals the latest event");
+  if (a.status !== "draft" && a.status !== "withdrawn" && !a.consent) issue(["consent"], "applications past draft carry consent");
+  if (a.deliveredAt && !a.export) issue(["export"], "delivered applications record their export");
+  if (["delivered", "acknowledged", "in_review", "quoted", "approved", "conditionally_approved", "counteroffered", "denied", "closed"].includes(a.status) && !a.deliveredAt)
+    issue(["deliveredAt"], "applications past delivery record when they were delivered");
+  if (a.outcome?.decision === "denied") {
+    if (!a.outcome.reasons.length) issue(["outcome", "reasons"], "denials state specific reasons");
+    if (!a.outcome.adverseActionNoticeId) issue(["outcome", "adverseActionNoticeId"], "denials reference the adverse action notice");
+  }
+  if (a.outcome?.decision === "counteroffered" && !a.outcome.counterofferQuoteId) issue(["outcome", "counterofferQuoteId"], "counteroffers reference the offered quote");
+  if (a.outcome && a.outcome.decision !== a.status && !["closed", "withdrawn", "expired"].includes(a.status))
+    issue(["status"], "status reflects the decision");
+});
+
+// ---------------------------------------------------------------- condo projects (shared by every unit)
+
+export const CondoProject = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  name: z.string(),
+  address: z.string(),
+  unitCount: z.number().int().positive(),
+  phasesComplete: z.boolean(),
+  facts: z.object({
+    reserveBudgetPct: fact(z.number()),
+    ownerOccupiedPct: fact(z.number()),
+    singleEntityPct: fact(z.number()),
+    commercialPct: fact(z.number()),
+    hoaDelinquent60Pct: fact(z.number()),
+    litigation: fact(z.array(z.object({
+      type: z.enum(["construction_defect", "structural_safety", "personal_injury", "collections", "other"]),
+      insuredAmountCents: Cents.optional(),
+    }))),
+    specialAssessments: fact(z.array(z.object({ purpose: z.string(), amountCents: Cents, dueBy: IsoDate }))),
+    criticalRepairs: fact(z.array(z.object({ description: z.string(), safetyRelated: z.boolean(), scheduledBy: IsoDate.optional() }))),
+    insurance: fact(z.object({ master: z.boolean(), fidelity: z.boolean(), flood: z.boolean().optional(), deficient: z.boolean() })),
+    condotel: fact(z.object({ rentalPool: z.boolean(), hotelServices: z.boolean(), minUnitSqft: z.number().optional(), fullKitchens: z.boolean() })).optional(),
+  }),
+  warrantable: z.boolean(),
+  nonWarrantableReasons: z.array(NonWarrantableReason),
+  reasonsMethodVersion: z.string(),
+});
+
+/** Field sensitivity, so tools, logs, analytics, and LLM context know what they may hold. */
+export const FIELD_SENSITIVITY: Record<string, z.infer<typeof Sensitivity>> = {
+  "Person.residency": "sensitive",
+  "Application.consent.ssn": "sensitive",
+  "Account.id": "personal",
+  "VehicleAsset.vin": "personal",
+  "VesselAsset.hin": "personal",
+  "PropertyAsset.address": "personal",
+  "FinancialStatement.lines": "sensitive",
+  "Scenario.*": "public",
+};

@@ -1,0 +1,1013 @@
+[
+  {
+    "name": "TIPS, noncompetitive auction bid",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:ust-tips-91282cxx0",
+      "side": "buy",
+      "venue": "auction_noncompetitive",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 2500000
+      },
+      "type": "market"
+    },
+    "instrument": {
+      "id": "example:ust-tips-91282cxx0",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "91282CXX0"
+      },
+      "issuerId": "example:inst_us_treasury",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "exempt"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "treasury",
+        "kind": "tips",
+        "couponRate": 2.125,
+        "datedDate": "2024-04-15",
+        "maturityDate": "2029-04-15",
+        "paymentFrequency": "semiannual",
+        "dayCount": "actual_actual",
+        "tips": {
+          "indexId": "cpi_u_nsa",
+          "refCpiDatedDate": 310
+        }
+      }
+    }
+  },
+  {
+    "name": "TIPS, secondary limit by yield",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:ust-tips-91282cxx0",
+      "side": "sell",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 1000000
+      },
+      "type": "limit",
+      "limit": {
+        "yield": 1.85
+      }
+    },
+    "instrument": {
+      "id": "example:ust-tips-91282cxx0",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "91282CXX0"
+      },
+      "issuerId": "example:inst_us_treasury",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "exempt"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "treasury",
+        "kind": "tips",
+        "couponRate": 2.125,
+        "datedDate": "2024-04-15",
+        "maturityDate": "2029-04-15",
+        "paymentFrequency": "semiannual",
+        "dayCount": "actual_actual",
+        "tips": {
+          "indexId": "cpi_u_nsa",
+          "refCpiDatedDate": 310
+        }
+      }
+    }
+  },
+  {
+    "name": "Fractional equity by dollars",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:eq-acme",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "notional_cents",
+        "value": 25000
+      },
+      "type": "market"
+    },
+    "instrument": {
+      "id": "example:eq-acme",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "figi": "BBG000000001",
+        "ticker": "ACME",
+        "mic": "XNYS"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "equity",
+        "exchangeMic": "XNYS",
+        "sic": "3571"
+      }
+    }
+  },
+  {
+    "name": "Equity stop-limit, extended hours",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "gtc",
+      "instrumentId": "example:eq-acme",
+      "side": "sell",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "shares",
+        "value": 10
+      },
+      "type": "stop_limit",
+      "stopPrice": 180,
+      "limit": {
+        "price": 178,
+        "priceBasis": "per_unit"
+      },
+      "session": "extended"
+    },
+    "instrument": {
+      "id": "example:eq-acme",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "figi": "BBG000000001",
+        "ticker": "ACME",
+        "mic": "XNYS"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "equity",
+        "exchangeMic": "XNYS",
+        "sic": "3571"
+      }
+    }
+  },
+  {
+    "name": "ETF limit buy",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:etf-total",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "shares",
+        "value": 40
+      },
+      "type": "limit",
+      "limit": {
+        "price": 112.5,
+        "priceBasis": "per_unit"
+      }
+    },
+    "instrument": {
+      "id": "example:etf-total",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "figi": "BBG000000002",
+        "ticker": "TOTL"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "etf",
+        "expenseRatio": 0.03,
+        "indexTracked": "Total US market"
+      }
+    }
+  },
+  {
+    "name": "Corporate bond, limit at 98.75% of par",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:bond-acme-2031",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 2500000
+      },
+      "type": "limit",
+      "limit": {
+        "price": 98.75,
+        "priceBasis": "pct_of_par"
+      }
+    },
+    "instrument": {
+      "id": "example:bond-acme-2031",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "000000AA0"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "corporate_bond",
+        "couponRate": 5.25,
+        "maturityDate": "2031-06-15",
+        "paymentFrequency": "semiannual",
+        "dayCount": "30_360",
+        "seniority": "senior_unsecured",
+        "minDenominationCents": 100000,
+        "denominationIncrementCents": 100000,
+        "reportingVenue": "trace"
+      }
+    }
+  },
+  {
+    "name": "Municipal bond, $5,000 increments",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:muni-chicago-2036",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 1500000
+      },
+      "type": "market"
+    },
+    "instrument": {
+      "id": "example:muni-chicago-2036",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "000000BB0"
+      },
+      "issuerId": "example:inst_city_bonds",
+      "taxTreatment": {
+        "federal": "exempt",
+        "state": "per_state_rule"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "municipal_bond",
+        "couponRate": 4,
+        "maturityDate": "2036-01-01",
+        "paymentFrequency": "semiannual",
+        "dayCount": "30_360",
+        "seniority": "general_obligation",
+        "minDenominationCents": 500000,
+        "denominationIncrementCents": 500000,
+        "reportingVenue": "emma"
+      }
+    }
+  },
+  {
+    "name": "Brokered CD, new issue",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:bcd-firstbank-12m",
+      "side": "buy",
+      "venue": "new_issue",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 2000000
+      },
+      "type": "market"
+    },
+    "instrument": {
+      "id": "example:bcd-firstbank-12m",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "000000CC0"
+      },
+      "issuerId": "example:inst_first_bank",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "brokered_cd",
+        "issuingBankId": "example:inst_first_bank",
+        "couponRate": 4.2,
+        "maturityDate": "2027-11-20",
+        "callable": false,
+        "fdicInsured": true,
+        "market": "new_issue"
+      }
+    }
+  },
+  {
+    "name": "Money market fund by dollars at NAV",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:fund-treasury-mmf",
+      "side": "buy",
+      "venue": "fund_company",
+      "quantity": {
+        "kind": "notional_cents",
+        "value": 500000
+      },
+      "type": "nav"
+    },
+    "instrument": {
+      "id": "example:fund-treasury-mmf",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "figi": "BBG000000000",
+        "ticker": "TMMXX"
+      },
+      "issuerId": "example:inst_fund_sponsor",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "per_state_rule"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "mutual_fund",
+        "expenseRatio": 0.09,
+        "minimumInvestmentCents": 0,
+        "moneyMarket": {
+          "category": "treasury",
+          "nav": "stable",
+          "liquidityFees": false,
+          "usGovernmentPct": 100
+        }
+      }
+    }
+  },
+  {
+    "name": "Bitcoin by dollars, continuous session",
+    "expect": "valid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "ioc",
+      "instrumentId": "example:btc",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "notional_cents",
+        "value": 10000
+      },
+      "type": "market",
+      "session": "continuous"
+    },
+    "instrument": {
+      "id": "example:btc",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {},
+      "issuerId": "example:none",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": false
+      },
+      "detail": {
+        "assetClass": "digital_asset",
+        "kind": "native_coin",
+        "network": "bitcoin"
+      }
+    }
+  },
+  {
+    "name": "auction sell",
+    "expect": "invalid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:ust",
+      "side": "sell",
+      "venue": "auction_noncompetitive",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 100000
+      },
+      "type": "market"
+    },
+    "instrument": {
+      "id": "example:ust-tips-91282cxx0",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "91282CXX0"
+      },
+      "issuerId": "example:inst_us_treasury",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "exempt"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "treasury",
+        "kind": "tips",
+        "couponRate": 2.125,
+        "datedDate": "2024-04-15",
+        "maturityDate": "2029-04-15",
+        "paymentFrequency": "semiannual",
+        "dayCount": "actual_actual",
+        "tips": {
+          "indexId": "cpi_u_nsa",
+          "refCpiDatedDate": 310
+        }
+      }
+    }
+  },
+  {
+    "name": "bond in shares",
+    "expect": "invalid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:bond",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "shares",
+        "value": 5
+      },
+      "type": "market"
+    },
+    "instrument": {
+      "id": "example:bond-acme-2031",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "000000AA0"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "corporate_bond",
+        "couponRate": 5.25,
+        "maturityDate": "2031-06-15",
+        "paymentFrequency": "semiannual",
+        "dayCount": "30_360",
+        "seniority": "senior_unsecured",
+        "minDenominationCents": 100000,
+        "denominationIncrementCents": 100000,
+        "reportingVenue": "trace"
+      }
+    }
+  },
+  {
+    "name": "muni below its increment",
+    "expect": "invalid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:muni",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 750000
+      },
+      "type": "market"
+    },
+    "instrument": {
+      "id": "example:muni-chicago-2036",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "000000BB0"
+      },
+      "issuerId": "example:inst_city_bonds",
+      "taxTreatment": {
+        "federal": "exempt",
+        "state": "per_state_rule"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "municipal_bond",
+        "couponRate": 4,
+        "maturityDate": "2036-01-01",
+        "paymentFrequency": "semiannual",
+        "dayCount": "30_360",
+        "seniority": "general_obligation",
+        "minDenominationCents": 500000,
+        "denominationIncrementCents": 500000,
+        "reportingVenue": "emma"
+      }
+    }
+  },
+  {
+    "name": "bond limit without % of par",
+    "expect": "invalid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:bond",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 500000
+      },
+      "type": "limit",
+      "limit": {
+        "price": 98.75,
+        "priceBasis": "per_unit"
+      }
+    },
+    "instrument": {
+      "id": "example:bond-acme-2031",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "000000AA0"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "corporate_bond",
+        "couponRate": 5.25,
+        "maturityDate": "2031-06-15",
+        "paymentFrequency": "semiannual",
+        "dayCount": "30_360",
+        "seniority": "senior_unsecured",
+        "minDenominationCents": 100000,
+        "denominationIncrementCents": 100000,
+        "reportingVenue": "trace"
+      }
+    }
+  },
+  {
+    "name": "mutual fund limit order",
+    "expect": "invalid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:mmf",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "shares",
+        "value": 10
+      },
+      "type": "limit",
+      "limit": {
+        "price": 1
+      }
+    },
+    "instrument": {
+      "id": "example:fund-treasury-mmf",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "figi": "BBG000000000",
+        "ticker": "TMMXX"
+      },
+      "issuerId": "example:inst_fund_sponsor",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "per_state_rule"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "mutual_fund",
+        "expenseRatio": 0.09,
+        "minimumInvestmentCents": 0,
+        "moneyMarket": {
+          "category": "treasury",
+          "nav": "stable",
+          "liquidityFees": false,
+          "usGovernmentPct": 100
+        }
+      }
+    }
+  },
+  {
+    "name": "stop order on a bond",
+    "expect": "invalid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:bond",
+      "side": "sell",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "par_cents",
+        "value": 500000
+      },
+      "type": "stop",
+      "stopPrice": 95
+    },
+    "instrument": {
+      "id": "example:bond-acme-2031",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "cusip": "000000AA0"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "corporate_bond",
+        "couponRate": 5.25,
+        "maturityDate": "2031-06-15",
+        "paymentFrequency": "semiannual",
+        "dayCount": "30_360",
+        "seniority": "senior_unsecured",
+        "minDenominationCents": 100000,
+        "denominationIncrementCents": 100000,
+        "reportingVenue": "trace"
+      }
+    }
+  },
+  {
+    "name": "equity in a continuous session",
+    "expect": "invalid",
+    "order": {
+      "kind": "order",
+      "accountId": "example:acct_brokerage",
+      "timeInForce": "day",
+      "instrumentId": "example:eq",
+      "side": "buy",
+      "venue": "secondary",
+      "quantity": {
+        "kind": "shares",
+        "value": 1
+      },
+      "type": "market",
+      "session": "continuous"
+    },
+    "instrument": {
+      "id": "example:eq-acme",
+      "schemaVersion": "0.6.1",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-11-17T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "identifiers": {
+        "figi": "BBG000000001",
+        "ticker": "ACME",
+        "mic": "XNYS"
+      },
+      "issuerId": "example:inst_acme_corp",
+      "taxTreatment": {
+        "federal": "taxable",
+        "state": "taxable"
+      },
+      "listing": {
+        "listed": true
+      },
+      "detail": {
+        "assetClass": "equity",
+        "exchangeMic": "XNYS",
+        "sic": "3571"
+      }
+    }
+  }
+]

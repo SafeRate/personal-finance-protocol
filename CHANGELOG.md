@@ -1,0 +1,40 @@
+# Changelog
+
+## 0.6.1 — Personal Finance Protocol
+
+- **Renamed** to the Personal Finance Protocol, home [personalfinanceprotocol.org](https://personalfinanceprotocol.org); package `personal-finance-protocol`.
+- Capabilities `com.saferate.fsp.*` → `org.personalfinanceprotocol.*`; manifest at `/.well-known/personal-finance.json` (schema `protocol-manifest`); envelope `protocol.name` is `personal-finance`; header `FSP-Version` → `Protocol-Version`; mandate `typ` → `pf-mandate+jwt`; OAuth scopes `finance:read`, `finance:apply`, `finance:lock`.
+- JSON Schema `$id`s move to `https://personalfinanceprotocol.org/schema/v0.6.1/`.
+- No changes to record shapes.
+
+## 0.6.0 — agentic shopping protocol
+
+- **Financial Shopping Protocol (FSP)** ([PROTOCOL.md](PROTOCOL.md)): `/.well-known/fsp.json` discovery with date-versioned capabilities; operations bound to REST and MCP; mandatory agent id, RFC 9421 signature, idempotency key, request id, and version headers; HTTP 200 envelopes with `messages[]` for business outcomes and HTTP errors only for protocol problems; human handoff via `requiresHuman`.
+- **Signed mandates** (ES256 JWS): intent (person not present, with limits), data-sharing consent, disclosure acknowledgment, and lock acceptance bound to the quote's hash.
+- **Field dictionary** (`src/core/fields.ts`, [FIELDS.md](FIELDS.md)) replaces `QuoteField`: every field has a type, resolution paths with selectors, derivations, and MISMO terms. `QuoteField` remains as a deprecated alias.
+- **Typed rules:** product, deposit fee-waiver, and bonus rules are checked against field types (integer cents, valid enums, known fields).
+- **Evaluator** (`screenFinancingProduct`, `evaluateRules`): decisions with explanations and the source of every value; missing values yield `needs_info`.
+- **MISMO-aligned valuations:** `Valuation` has `effectiveDate`, `method` (MISMO valuation methods), `provider`, `formType`, `appraisalDocumentId`, replacing `source` and `asOf`. Property assets carry `purchasePriceCents`; scenario property descriptions carry `estimatedValueCents`, `purchasePriceCents`, `appraisedValueCents` (replacing `valueCents`).
+- **Must-present disclosures:** `Disclosure.mustPresent`, `contentHash`, `documentId`.
+- **Message model** with stable codes (`Message`, published as JSON Schema).
+- `Application.consent` and `export` are optional in draft and required once past it.
+- Reference provider (`src/protocol/reference.ts`) and an end-to-end mortgage flow test.
+
+## 0.5.0 — first public draft
+
+- **Money is integer cents.** Every money field is an integer in the currency's minor unit and ends in `Cents` (for example `amountCents`, `premiumAnnualCents`, `minDepositCents`). Par and notional order quantities are `par_cents` and `notional_cents`.
+- **Package layout:** `src/core` (stable) and `src/extensions` (experimental). Publisher policy and rating methodologies are no longer part of the schema.
+- **Record ids** are publisher-scoped (`<namespace>:<local>`). Added `referenceIssues` for checking references within a bundle.
+- **Regulatory reference rules** (FHA residency, the Section 25D credit, HECM rules) moved out of structural validation into opt-in, dated, sourced rules.
+- **Conformance suite** as language-neutral JSON fixtures; unknown fields in valid fixtures now fail the suite.
+- **JSON Schema** carries `$id`, title, description, `x-stability`, a description for every core top-level field, and `x-sensitivity` on shopper fields.
+- **schema.org mapping** for financing, deposit, and fund records.
+- `QUOTE_FIELD_SOURCES`: every field a rule can test declares where its value comes from.
+- Fixed: insurance coverage limits given as a reference (`replacement_cost`, `pct_of_dwelling`) were silently dropped.
+- Fixed: CD early-withdrawal penalties are days or percent (`value`), not money.
+- Every record carries `schemaVersion`.
+- Neutral enum values: `publisher_derived`, `publisher_estimate`, `publisher_agent`, `publisher_avm`, and the `publisher` role replace values that named one company.
+
+## 0.4.1 and earlier
+
+Internal drafts.

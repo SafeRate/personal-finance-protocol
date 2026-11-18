@@ -1,0 +1,51 @@
+/** Every published record type: its JSON Schema file name, schema, and stability. */
+import type { z } from "zod";
+import { Attribute, ChangeEvent, Document, Metric, PublicationEvent } from "./core/primitives";
+import { ReferenceIndex, Observation } from "./core/referenceIndex";
+import { Institution, License } from "./core/institution";
+import { FinancingProduct } from "./core/financingProduct";
+import { DepositProduct } from "./core/depositProduct";
+import { Instrument } from "./core/instrument";
+import { Scenario, Household, Holding, Application, CondoProject } from "./core/shopper";
+import { Quote } from "./core/quote";
+import { InsuranceProduct } from "./extensions/insurance";
+import { InvestmentProduct } from "./extensions/investmentProduct";
+import { Action } from "./extensions/action";
+import { IdentityCheck } from "./extensions/identity";
+import { Rating, RatingMethodology } from "./extensions/rating";
+import { Message } from "./core/messages";
+import { Manifest, ProtocolError } from "./protocol/protocol";
+import { MandateClaims, SignedMandate } from "./protocol/mandates";
+
+export type Stability = "stable" | "experimental";
+export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> = {
+  "financing-product": { schema: FinancingProduct, stability: "stable" },
+  "deposit-product": { schema: DepositProduct, stability: "stable" },
+  "instrument": { schema: Instrument, stability: "stable" },
+  "institution": { schema: Institution, stability: "stable" },
+  "license": { schema: License, stability: "stable" },
+  "reference-index": { schema: ReferenceIndex, stability: "stable" },
+  "observation": { schema: Observation, stability: "stable" },
+  "scenario": { schema: Scenario, stability: "stable" },
+  "household": { schema: Household, stability: "stable" },
+  "holding": { schema: Holding, stability: "stable" },
+  "application": { schema: Application, stability: "stable" },
+  "condo-project": { schema: CondoProject, stability: "stable" },
+  "quote": { schema: Quote, stability: "stable" },
+  "document": { schema: Document, stability: "stable" },
+  "metric": { schema: Metric, stability: "stable" },
+  "change-event": { schema: ChangeEvent, stability: "stable" },
+  "publication-event": { schema: PublicationEvent, stability: "stable" },
+  "attribute": { schema: Attribute, stability: "experimental" },
+  "insurance-product": { schema: InsuranceProduct, stability: "experimental" },
+  "investment-product": { schema: InvestmentProduct, stability: "experimental" },
+  "action": { schema: Action, stability: "experimental" },
+  "identity-check": { schema: IdentityCheck, stability: "experimental" },
+  "rating": { schema: Rating, stability: "experimental" },
+  "rating-methodology": { schema: RatingMethodology, stability: "experimental" },
+  "message": { schema: Message, stability: "stable" },
+  "protocol-manifest": { schema: Manifest, stability: "experimental" },
+  "mandate": { schema: MandateClaims, stability: "experimental" },
+  "signed-mandate": { schema: SignedMandate, stability: "experimental" },
+  "protocol-error": { schema: ProtocolError, stability: "experimental" },
+};

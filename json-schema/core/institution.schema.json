@@ -1,0 +1,257 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/institution.schema.json",
+  "title": "Institution",
+  "description": "A bank, credit union, lender, broker, insurer, agency, or other provider.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "legalName": {
+      "type": "string",
+      "description": "Legal name."
+    },
+    "country": {
+      "default": "US",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 country. Default US."
+    },
+    "languagesSupported": {
+      "default": [
+        "en-US"
+      ],
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
+      },
+      "description": "BCP 47 tags for languages the provider serves this in, e.g. en-US, es-US."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "bank",
+        "credit_union",
+        "independent_mortgage_bank",
+        "mortgage_broker",
+        "nonbank_lender",
+        "insurer",
+        "captive_agency",
+        "independent_agency",
+        "broker_dealer",
+        "fund_sponsor",
+        "government"
+      ],
+      "description": "Institution kind, e.g. bank, credit_union, mortgage_broker."
+    },
+    "identifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "nmls",
+              "lei",
+              "rssd",
+              "fdic_cert",
+              "ncua_charter",
+              "naic",
+              "npn",
+              "crd",
+              "sec_file"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme",
+          "value"
+        ]
+      },
+      "description": "NMLS, LEI, RSSD, FDIC cert, NCUA charter, NAIC, NPN, CRD, SEC file numbers."
+    },
+    "charter": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "national_bank",
+            "state_member_bank",
+            "state_nonmember_bank",
+            "federal_savings",
+            "state_savings",
+            "federal_credit_union",
+            "state_credit_union",
+            "industrial_loan_company",
+            "trust_company",
+            "nonbank"
+          ]
+        },
+        "charteringAuthority": {
+          "type": "string"
+        },
+        "primaryFederalRegulator": {
+          "type": "string",
+          "enum": [
+            "occ",
+            "fed",
+            "fdic",
+            "ncua"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "charteringAuthority"
+      ],
+      "description": "Charter type, chartering authority, primary federal regulator."
+    },
+    "depositInsurance": {
+      "type": "object",
+      "properties": {
+        "insurer": {
+          "type": "string",
+          "enum": [
+            "fdic",
+            "ncua",
+            "private_share_insurance",
+            "none"
+          ]
+        },
+        "certOrCharterNumber": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "terminated"
+          ]
+        },
+        "since": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "fdic_bankfind",
+            "ncua",
+            "insurer",
+            "self_reported"
+          ]
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        }
+      },
+      "required": [
+        "insurer",
+        "status",
+        "source",
+        "verifiedAt"
+      ],
+      "description": "Deposit insurer, status, source."
+    },
+    "exemptions": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "activity": {
+            "type": "string",
+            "enum": [
+              "mortgage_lender",
+              "mortgage_broker",
+              "mortgage_loan_originator",
+              "consumer_lender",
+              "sales_finance",
+              "insurance_company",
+              "insurance_producer",
+              "broker_dealer",
+              "investment_adviser",
+              "money_transmitter"
+            ]
+          },
+          "states": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                }
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "federally_chartered_depository",
+              "state_exemption"
+            ]
+          },
+          "registration": {
+            "type": "object",
+            "properties": {
+              "system": {
+                "type": "string",
+                "const": "nmls"
+              },
+              "number": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "system",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "activity",
+          "states",
+          "reason"
+        ]
+      },
+      "description": "Licensing exemptions, e.g. federally chartered depositories."
+    },
+    "parentId": {
+      "type": "string",
+      "description": "Holding company record id."
+    }
+  },
+  "required": [
+    "id",
+    "legalName",
+    "kind",
+    "identifiers",
+    "charter"
+  ]
+}

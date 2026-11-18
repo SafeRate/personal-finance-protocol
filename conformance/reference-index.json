@@ -1,0 +1,122 @@
+{
+  "valid": [
+    {
+      "name": "sofr30",
+      "record": {
+        "id": "sofr_30d_avg",
+        "name": "30-day average SOFR",
+        "publisherId": "example:inst_ny_fed",
+        "methodologyUrl": "https://www.newyorkfed.org/markets/reference-rates/sofr-averages-and-index",
+        "unit": "percent",
+        "frequency": "business_daily",
+        "calendar": "us_govt_securities",
+        "expectedPublication": "08:00 America/New_York",
+        "revisable": false,
+        "identifiers": [
+          {
+            "scheme": "fred",
+            "value": "SOFR30DAYAVG"
+          }
+        ],
+        "sources": [
+          {
+            "role": "primary",
+            "url": "https://markets.newyorkfed.org/api/rates/all/latest.json",
+            "format": "json"
+          },
+          {
+            "role": "mirror",
+            "url": "https://fred.stlouisfed.org/series/SOFR30DAYAVG",
+            "format": "csv",
+            "seriesKey": "SOFR30DAYAVG"
+          }
+        ],
+        "license": {
+          "termsUrl": "https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates",
+          "attribution": "Source: Federal Reserve Bank of New York",
+          "redistribution": "attribution_required"
+        },
+        "status": "active"
+      }
+    },
+    {
+      "name": "cpiU",
+      "record": {
+        "id": "cpi_u_nsa",
+        "name": "CPI-U, all items, U.S. city average, not seasonally adjusted",
+        "publisherId": "example:inst_bls",
+        "methodologyUrl": "https://www.bls.gov/cpi/",
+        "unit": "index_level",
+        "frequency": "monthly",
+        "calendar": "bls_release_schedule",
+        "revisable": false,
+        "identifiers": [
+          {
+            "scheme": "bls",
+            "value": "CUUR0000SA0"
+          },
+          {
+            "scheme": "fred",
+            "value": "CPIAUCNS"
+          }
+        ],
+        "sources": [
+          {
+            "role": "primary",
+            "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0",
+            "format": "json",
+            "seriesKey": "CUUR0000SA0"
+          },
+          {
+            "role": "mirror",
+            "url": "https://fred.stlouisfed.org/series/CPIAUCNS",
+            "format": "csv",
+            "seriesKey": "CPIAUCNS"
+          }
+        ],
+        "license": {
+          "termsUrl": "https://www.bls.gov/bls/linksite.htm",
+          "attribution": "Source: U.S. Bureau of Labor Statistics",
+          "redistribution": "allowed"
+        },
+        "status": "active"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badSofrNoPrimary",
+      "record": {
+        "id": "sofr_bad",
+        "name": "30-day average SOFR",
+        "publisherId": "example:inst_ny_fed",
+        "methodologyUrl": "https://www.newyorkfed.org/markets/reference-rates/sofr-averages-and-index",
+        "unit": "percent",
+        "frequency": "business_daily",
+        "calendar": "us_govt_securities",
+        "expectedPublication": "08:00 America/New_York",
+        "revisable": false,
+        "identifiers": [
+          {
+            "scheme": "fred",
+            "value": "SOFR30DAYAVG"
+          }
+        ],
+        "sources": [
+          {
+            "role": "mirror",
+            "url": "https://fred.stlouisfed.org/series/SOFR30DAYAVG",
+            "format": "csv",
+            "seriesKey": "SOFR30DAYAVG"
+          }
+        ],
+        "license": {
+          "termsUrl": "https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates",
+          "attribution": "Source: Federal Reserve Bank of New York",
+          "redistribution": "attribution_required"
+        },
+        "status": "active"
+      }
+    }
+  ]
+}

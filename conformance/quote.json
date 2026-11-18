@@ -1,0 +1,1048 @@
+{
+  "valid": [
+    {
+      "name": "estimate",
+      "record": {
+        "id": "example:q_est_1",
+        "kind": "estimate",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          }
+        }
+      }
+    },
+    {
+      "name": "providerQuote",
+      "record": {
+        "id": "example:q_prov_1",
+        "kind": "provider_quote",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "applicationId": "example:app_1",
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [
+          {
+            "kind": "loan_estimate",
+            "ref": "doc_le_1",
+            "issuedAt": "2026-11-17T12:00:00Z"
+          }
+        ],
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
+      }
+    },
+    {
+      "name": "affiliatedQuote",
+      "record": {
+        "id": "example:q_aff_1",
+        "kind": "provider_quote",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_affiliated_lender",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": true,
+          "nmlsId": "0000002"
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "affiliated_lender"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "applicationId": "example:app_1",
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [
+          {
+            "kind": "loan_estimate",
+            "ref": "doc_le_1",
+            "issuedAt": "2026-11-17T12:00:00Z"
+          }
+        ],
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
+      }
+    },
+    {
+      "name": "autoQuote",
+      "record": {
+        "id": "example:q_auto_1",
+        "kind": "provider_quote",
+        "productId": "example:prairie-mutual-auto",
+        "productVersion": 1,
+        "scenarioId": "example:sc_auto",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_prairie_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 231000,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:car1",
+            "role": "insured_vehicle",
+            "premiumCents": 138000,
+            "coverages": [
+              {
+                "kind": "collision",
+                "limitCents": 2150000,
+                "deductibleCents": 50000
+              },
+              {
+                "kind": "comprehensive",
+                "limitCents": 2150000,
+                "deductibleCents": 25000
+              }
+            ]
+          },
+          {
+            "subjectRef": "example:car2",
+            "role": "insured_vehicle",
+            "premiumCents": 104000,
+            "coverages": [
+              {
+                "kind": "collision",
+                "limitCents": 1120000,
+                "deductibleCents": 100000
+              }
+            ]
+          },
+          {
+            "subjectRef": "example:d1",
+            "role": "driver"
+          },
+          {
+            "subjectRef": "example:d2",
+            "role": "driver"
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_vehicle",
+            "amountCents": 6000
+          },
+          {
+            "kind": "multi_policy",
+            "amountCents": 9000
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 231000,
+          "policyFeesCents": 4000,
+          "coverages": [
+            {
+              "kind": "bodily_injury_liability",
+              "limitCents": 25000000
+            },
+            {
+              "kind": "property_damage_liability",
+              "limitCents": 10000000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "homeQuote",
+      "record": {
+        "id": "example:q_home_1",
+        "kind": "provider_quote",
+        "productId": "example:prairie-mutual-ho3",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_prairie_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500
+        }
+      }
+    },
+    {
+      "name": "pitiQuote",
+      "record": {
+        "id": "example:q_piti",
+        "kind": "estimate",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 357000,
+            "breakdown": {
+              "principalAndInterestCents": 287500,
+              "propertyTaxCents": 45000,
+              "homeownersInsuranceCents": 14500,
+              "mortgageInsuranceCents": 0,
+              "hoaCents": 10000
+            }
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badEstimateLock",
+      "record": {
+        "id": "example:q_bad1",
+        "kind": "estimate",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          }
+        },
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
+      }
+    },
+    {
+      "name": "badProviderNoApr",
+      "record": {
+        "id": "example:q_bad2",
+        "kind": "provider_quote",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99
+        },
+        "applicationId": "example:app_1",
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [
+          {
+            "kind": "loan_estimate",
+            "ref": "doc_le_1",
+            "issuedAt": "2026-11-17T12:00:00Z"
+          }
+        ],
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
+      }
+    },
+    {
+      "name": "badBrokerNoLender",
+      "record": {
+        "id": "example:q_bad4",
+        "kind": "provider_quote",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "applicationId": "example:app_1",
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [
+          {
+            "kind": "loan_estimate",
+            "ref": "doc_le_1",
+            "issuedAt": "2026-11-17T12:00:00Z"
+          }
+        ],
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
+      }
+    },
+    {
+      "name": "badAffiliatedNoDisclosure",
+      "record": {
+        "id": "example:q_bad5",
+        "kind": "provider_quote",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_affiliated_lender",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": true,
+          "nmlsId": "0000002"
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "applicationId": "example:app_1",
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [
+          {
+            "kind": "loan_estimate",
+            "ref": "doc_le_1",
+            "issuedAt": "2026-11-17T12:00:00Z"
+          }
+        ],
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
+      }
+    },
+    {
+      "name": "badDepositHeadline",
+      "record": {
+        "id": "example:q_bad3",
+        "kind": "estimate",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 4.1,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "deposit",
+          "apy": 4.1
+        }
+      }
+    },
+    {
+      "name": "badTotals",
+      "record": {
+        "id": "example:q_bad_totals",
+        "kind": "provider_quote",
+        "productId": "example:prairie-mutual-auto",
+        "productVersion": 1,
+        "scenarioId": "example:sc_auto",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_prairie_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 231000,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:car1",
+            "role": "insured_vehicle",
+            "premiumCents": 138000,
+            "coverages": [
+              {
+                "kind": "collision",
+                "limitCents": 2150000,
+                "deductibleCents": 50000
+              },
+              {
+                "kind": "comprehensive",
+                "limitCents": 2150000,
+                "deductibleCents": 25000
+              }
+            ]
+          },
+          {
+            "subjectRef": "example:car2",
+            "role": "insured_vehicle",
+            "premiumCents": 104000,
+            "coverages": [
+              {
+                "kind": "collision",
+                "limitCents": 1120000,
+                "deductibleCents": 100000
+              }
+            ]
+          },
+          {
+            "subjectRef": "example:d1",
+            "role": "driver"
+          },
+          {
+            "subjectRef": "example:d2",
+            "role": "driver"
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_vehicle",
+            "amountCents": 6000
+          },
+          {
+            "kind": "multi_policy",
+            "amountCents": 9000
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 250000,
+          "policyFeesCents": 4000,
+          "coverages": [
+            {
+              "kind": "bodily_injury_liability",
+              "limitCents": 25000000
+            },
+            {
+              "kind": "property_damage_liability",
+              "limitCents": 10000000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "badMultiPolicyNoBundle",
+      "record": {
+        "id": "example:q_bad_bundle",
+        "kind": "provider_quote",
+        "productId": "example:prairie-mutual-ho3",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_prairie_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500
+        }
+      }
+    },
+    {
+      "name": "badPitiSum",
+      "record": {
+        "id": "example:q_piti_bad",
+        "kind": "estimate",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 360000,
+            "breakdown": {
+              "principalAndInterestCents": 287500,
+              "propertyTaxCents": 45000,
+              "homeownersInsuranceCents": 14500,
+              "mortgageInsuranceCents": 0,
+              "hoaCents": 10000
+            }
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          }
+        }
+      }
+    }
+  ]
+}

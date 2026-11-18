@@ -1,0 +1,21 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/signed-mandate.schema.json",
+  "title": "Signed mandate",
+  "description": "Experimental. A mandate as transmitted: a compact JWS signed with ES256.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "jws-es256"
+    },
+    "token": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "token"
+  ]
+}

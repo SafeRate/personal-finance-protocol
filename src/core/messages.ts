@@ -1,0 +1,52 @@
+/**
+ * Messages: how business outcomes are reported (HTTP 200 with messages[]), as opposed to protocol errors.
+ * Codes are stable, dotted identifiers; content is for people; field and path say what it was about.
+ */
+import { z } from "zod";
+
+export const MESSAGE_CODES = {
+  // eligibility (screening and evaluation)
+  "eligibility.state_not_offered": "The product isn't offered in this state.",
+  "eligibility.occupancy_not_allowed": "The product doesn't allow this occupancy.",
+  "eligibility.property_type_not_allowed": "The product doesn't allow this property type.",
+  "eligibility.purpose_not_allowed": "The product doesn't allow this purpose.",
+  "eligibility.residency_not_allowed": "The product doesn't allow this residency.",
+  "eligibility.score_below_min": "Credit score is below the product's minimum.",
+  "eligibility.dti_above_max": "Debt-to-income is above the product's maximum.",
+  "eligibility.ltv_above_max": "Loan-to-value is above the product's maximum.",
+  "eligibility.cltv_above_max": "Combined loan-to-value is above the product's maximum.",
+  "eligibility.amount_out_of_range": "Loan amount is outside the product's range.",
+  "eligibility.rule_ineligible": "A product rule makes this scenario ineligible.",
+  "eligibility.rule_cap": "A product rule caps this scenario.",
+  "eligibility.cap_exceeded": "The scenario exceeds a cap a product rule applies.",
+  "eligibility.needs_field": "A value needed to decide is missing.",
+  "eligibility.value_is_estimate": "A decision used an estimated value, not an appraisal.",
+  // consent, mandates, humans
+  "mandate.required": "This operation needs a signed mandate.",
+  "mandate.invalid_signature": "The mandate's signature doesn't verify.",
+  "mandate.expired": "The mandate has expired.",
+  "mandate.wrong_type": "The mandate is the wrong type for this operation.",
+  "mandate.scope_mismatch": "The mandate doesn't cover this provider, quote, or data.",
+  "mandate.human_required": "This step needs the person present.",
+  "mandate.constraint_violation": "The result is outside the limits the person set.",
+  "disclosure.must_present": "Required disclosures must be shown to the person and acknowledged first.",
+  "human.required": "A step must be completed by the person.",
+  // sessions and quotes
+  "quote.expired": "The quote's price is no longer valid.",
+  "application.invalid_transition": "That status change isn't allowed from the current status.",
+} as const;
+
+export type MessageCode = keyof typeof MESSAGE_CODES;
+
+export const Message = z.object({
+  type: z.enum(["error", "warning", "info"]),
+  code: z.enum(Object.keys(MESSAGE_CODES) as [MessageCode, ...MessageCode[]]),
+  content: z.string(),
+  field: z.string().optional(),               // field dictionary id, when about a field
+  path: z.string().optional(),                // where the value came from, or which input was wrong
+  severity: z.enum(["blocking", "advisory"]).default("blocking"),
+});
+export type MessageT = z.infer<typeof Message>;
+
+export const msg = (code: MessageCode, extra: Partial<MessageT> = {}): MessageT =>
+  ({ type: "error", severity: "blocking", content: MESSAGE_CODES[code], ...extra, code });

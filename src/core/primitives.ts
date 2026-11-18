@@ -1,0 +1,356 @@
+/**
+ * Shared primitives used by every record type
+ * (FinancingProduct, InsuranceProduct, DepositProduct, Instrument, Quote, shopper records).
+ */
+import { z } from "zod";
+import { FIELD_IDS } from "./fields";
+
+// ---------------------------------------------------------------- primitives
+
+/** null or omitted means unbounded. Never Infinity, never sentinels like 10000. */
+export const Range = z
+  .object({ min: z.number().nullable().optional(), max: z.number().nullable().optional() })
+  .refine((r) => r.min == null || r.max == null || r.min <= r.max, { message: "min must be <= max" });
+
+/** Money: an integer number of cents, the currency's minor unit (for USD, 1/100 dollar). Every money field ends in "Cents". */
+export const Cents = z.number().int();
+/** A range of money in cents. null or omitted means unbounded. */
+export const CentsRange = z
+  .object({ min: Cents.nullable().optional(), max: Cents.nullable().optional() })
+  .refine((r) => r.min == null || r.max == null || r.min <= r.max, { message: "min must be <= max" });
+
+export const Pct = z.number().min(0).max(100);
+
+/**
+ * Record ids are publisher-scoped: "<namespace>:<local>", e.g. "saferate:prod-123" or "example:first-bank".
+ * Shared, well-known identifiers (reference index ids, attribute ids) are bare snake_case instead.
+ */
+export const RecordId = z.string().regex(/^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/, "record ids look like <namespace>:<local>");
+export const Months = z.number().int().min(0);
+export const IsoDate = z.iso.date();
+export const IsoDateTime = z.iso.datetime();
+
+export const SCHEMA_VERSION = "0.6.1" as const;
+/** Every root record says which schema version it was written against. */
+export const SchemaVersion = z.literal(SCHEMA_VERSION).default(SCHEMA_VERSION);
+
+// ---------------------------------------------------------------- locale: country, language, currency
+
+/** ISO 3166-1 alpha-2 country code, e.g. US, CA. */
+export const Country = z.string().regex(/^[A-Z]{2}$/, "ISO 3166-1 alpha-2 country code, e.g. US");
+/** ISO 3166-2 subdivision, e.g. US-IL, CA-ON. */
+export const Subdivision = z.string().regex(/^[A-Z]{2}-[A-Z0-9]{1,3}$/, "ISO 3166-2 subdivision, e.g. US-IL");
+/** BCP 47 language tag, e.g. en-US, es-US, fr-CA. */
+export const LanguageTag = z.string().regex(/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/, "BCP 47 language tag, e.g. es-US");
+/** ISO 4217 currency code, e.g. USD. */
+export const Currency = z.string().regex(/^[A-Z]{3}$/, "ISO 4217 currency code, e.g. USD");
+/** An amount with its currency, for records that mix currencies. Single-currency records use a record-level currency. */
+export const Money = z.object({ amountCents: Cents, currency: Currency });
+/** Shopper-facing text by language, e.g. { "en-US": "Home Equity Line", "es-US": "Línea de crédito hipotecaria" }. */
+export const LocalizedText = z.record(LanguageTag, z.string().min(1));
+
+/** Defaults every product-like record carries. All money fields in the record are in `currency`. */
+export const LocaleFields = {
+  country: Country.default("US"),
+  currency: Currency.default("USD"),
+  languagesSupported: z.array(LanguageTag).min(1).default(["en-US"]),
+};
+
+// ---------------------------------------------------------------- geography
+
+export const GeoRef = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("country"), code: Country }),
+  z.object({ kind: z.literal("subdivision"), code: Subdivision }),           // any country's states or provinces
+  z.object({ kind: z.literal("state"), code: z.string().length(2) }),          // US shorthand: IL = US-IL
+  z.object({ kind: z.literal("county"), fips: z.string().length(5) }),
+  z.object({ kind: z.literal("cbsa"), code: z.string().length(5) }),
+  z.object({ kind: z.literal("census_tract"), geoid: z.string().length(11), vintage: z.number().int() }),
+  z.object({ kind: z.literal("zip"), code: z.string().length(5) }),
+  z.object({
+    kind: z.literal("designation"),
+    set: z.enum([
+      "ffiec_lmi_tract", "ffiec_majority_minority_tract", "usda_rural", "gse_high_cost_area",
+      "fema_disaster_area", "opportunity_zone", "lender_assessment_area", "custom",
+    ]),
+    year: z.number().int().optional(),
+    ref: z.string().optional(),
+  }),
+]);
+
+export const GeoEligibility = z.object({
+  include: z.array(GeoRef).optional(),   // omitted = nationwide
+  exclude: z.array(GeoRef).optional(),
+});
+
+// ---------------------------------------------------------------- people
+
+export const Residency = z.enum([
+  "us_citizen", "permanent_resident", "non_permanent_resident", "daca", "itin", "foreign_national",
+]);
+
+export const BorrowerRole = z.enum([
+  "primary", "coborrower", "non_occupant_coborrower", "cosigner", "guarantor",
+]);
+
+// ---------------------------------------------------------------- facts (timeliness, provenance, verification)
+
+export const FactSource = z.object({
+  kind: z.enum([
+    "self_reported", "linked_account", "document", "credit_bureau",
+    "third_party_verification", "publisher_derived", "public_record", "hoa_questionnaire",
+  ]),
+  ref: z.string().optional(),
+  provider: z.string().optional(),
+});
+
+export const Verification = z.object({
+  status: z.enum(["unverified", "verified", "failed", "expired"]),
+  method: z.string().optional(),
+  verifiedAt: IsoDateTime.optional(),
+  documentRef: z.string().optional(),
+});
+
+/** Wrap any shopper-supplied value: when it was true, where it came from, whether it is verified. */
+export const fact = <T extends z.ZodType>(value: T) =>
+  z.object({
+    value,
+    asOf: IsoDate,                 // when it was true: statement date, pull date
+    recordedAt: IsoDateTime,       // when the publisher learned it
+    source: FactSource,
+    verification: Verification,
+    validUntil: IsoDate.optional(), // computed per consuming product's age rules
+  });
+
+export const Sensitivity = z.enum(["public", "personal", "sensitive"]);
+
+// ---------------------------------------------------------------- record metadata (monitoring)
+
+export const RecordMeta = z.object({
+  version: z.number().int().min(1),
+  supersedes: z.number().int().optional(),
+  recordedAt: IsoDateTime,
+  status: z.enum(["draft", "active", "paused", "closed_to_new", "withdrawn"]),
+  sources: z.array(z.object({
+    kind: z.enum(["lender_api", "rate_sheet", "published_page", "regulator_file", "publisher_derived", "shopper_reported"]),
+    ref: z.string(),
+    retrievedAt: IsoDateTime,
+    hash: z.string().optional(),
+  })).min(1),
+  verifiedAt: IsoDateTime.optional(),
+  freshness: z.object({
+    expected: z.enum(["business_daily", "weekly", "monthly", "quarterly", "annual", "event"]),
+    staleAfterHours: z.number().positive(),
+  }),
+  externalIds: z.array(z.object({ scheme: z.string(), value: z.string() })).optional(),
+});
+
+// ---------------------------------------------------------------- money, rates, fees, disclosures
+
+/** Every headline number says what it is, so an APR is never sorted against an APY. */
+export const Headline = z.object({
+  value: z.number(),                       // integer when unit is cents
+  unit: z.enum(["pct", "bps", "cents"]),
+  basis: z.enum(["apr", "apy", "note_rate", "ytm", "discount", "money_factor", "annual_premium", "payout_rate", "share_pct"]),
+}).refine((h) => h.unit !== "cents" || Number.isInteger(h.value), { message: "cents are integers" });
+
+export const Fee = z.object({
+  type: z.string(),                        // "origination", "underwriting", "appraisal", "annual", "overdraft"...
+  amountCents: Cents.optional(),
+  pct: z.number().optional(),
+  leSection: z.enum(["A", "B", "C", "E", "F", "G", "H"]).optional(),
+  inApr: z.boolean().optional(),
+  paidBy: z.enum(["borrower", "seller", "lender", "holder"]).default("borrower"),
+  waivable: z.boolean().default(false),
+  recurring: z.enum(["once", "monthly", "annual"]).default("once"),
+}).refine((f) => f.amountCents != null || f.pct != null, { message: "a fee needs amountCents or pct" });
+
+/** One stretch of months with the same payment. Housing payments break out PITI plus MI and HOA. */
+export const PaymentPeriod = z.object({
+  fromMonth: z.number().int().min(1),
+  toMonth: z.number().int().min(1),
+  rate: z.number(),
+  paymentCents: Cents,                     // total monthly payment for the period
+  interestOnly: z.boolean().default(false),
+  breakdown: z.object({
+    principalAndInterestCents: Cents,
+    propertyTaxCents: Cents.default(0),
+    homeownersInsuranceCents: Cents.default(0),
+    mortgageInsuranceCents: Cents.default(0),
+    hoaCents: Cents.default(0),
+    otherCents: Cents.default(0),
+  }).optional(),
+}).refine((p) => p.toMonth >= p.fromMonth, { message: "toMonth must be >= fromMonth" })
+  .refine((p) => !p.breakdown || Object.values(p.breakdown).reduce((t, v) => t + v, 0) === p.paymentCents,
+    { message: "breakdown must sum to payment" });
+
+export const TaxTreatment = z.object({
+  federal: z.enum(["taxable", "exempt", "deferred"]),
+  state: z.enum(["taxable", "exempt", "per_state_rule"]),
+});
+
+export const Disclosure = z.object({
+  code: z.enum([
+    "affiliated_lender", "not_fdic_insured", "not_federally_insured", "not_a_deposit", "estimate_not_quote",
+    "reg_dd", "tila", "guaranty_association", "other",
+  ]),
+  text: z.string().optional(),
+  lang: LanguageTag.default("en-US"),
+  /** Must reach the person intact (Loan Estimate, APR, Reg DD, not-FDIC-insured...). Agents may not summarize it away. */
+  mustPresent: z.boolean().default(false),
+  contentHash: z.string().regex(/^sha256:[0-9a-f]{64}$/).optional(),   // what was presented, for acknowledgment mandates
+  documentId: z.string().optional(),
+  jurisdiction: z.string().optional(),
+});
+
+// ---------------------------------------------------------------- rules
+
+/** Fields a rule, screener, watch, or mandate may test: ids from the field dictionary (fields.ts). */
+export const FieldIdSchema = z.enum(FIELD_IDS);
+/** @deprecated since 0.6.0: use FieldIdSchema. */
+export const QuoteField = FieldIdSchema;
+
+export const Check = z.object({
+  op: z.enum(["eq", "ne", "lt", "lte", "gt", "gte", "in", "not_in", "between"]),
+  value: z.union([z.number(), z.string(), z.boolean(), z.array(z.union([z.number(), z.string()]))]),
+});
+
+/** A rule tests a typed quote field, or a registered attribute as "attr:<id>". */
+export const AttrRef = z.string().regex(/^attr:[a-z0-9_]+(:[a-z0-9_]+)?$/, "attribute refs look like attr:<id> or attr:x_<carrier>:<id>");
+export const Condition = z.object({ field: z.union([FieldIdSchema, AttrRef]), checks: z.array(Check).min(1) });
+
+export interface ConditionGroupT {
+  join: "and" | "or";
+  conditions: Array<z.infer<typeof Condition> | ConditionGroupT>;
+}
+export const ConditionGroup: z.ZodType<ConditionGroupT> = z.lazy(() =>
+  z.object({ join: z.enum(["and", "or"]), conditions: z.array(z.union([Condition, ConditionGroup])).min(1) }),
+);
+
+/** Matrix rule: when the condition matches, the quote is ineligible or capped. */
+export const EligibilityRule = z.object({
+  when: z.union([Condition, ConditionGroup]),
+  effect: z.enum(["ineligible", "cap"]),
+  caps: z.object({
+    maxLtv: z.number(), maxCltv: z.number(), maxLoanAmountCents: Cents, maxDti: z.number(), minCreditScore: z.number(),
+  }).partial().optional(),
+  note: z.string().optional(),
+});
+
+/** Pricing stays private; the open schema only says where it lives. */
+export const PricingRef = z.object({
+  source: z.enum(["rate_sheet", "lender_api", "publisher_estimate", "published_apr_range", "published_rate", "rate_filing", "statute"]),
+  publishedAprRange: Range.optional(),
+  privateRef: z.string().optional(),
+});
+
+export const Watch = z.object({
+  subject: z.object({ entity: z.string(), id: z.string().optional(), query: z.string().optional() }),
+  when: z.union([Condition, ConditionGroup]),
+  channel: z.enum(["email", "push", "webhook", "mcp"]),
+});
+
+// ---------------------------------------------------------------- attribute registry (the long tail of risk questions)
+
+export const Attribute = z.object({
+  schemaVersion: SchemaVersion,
+  id: z.string().regex(/^(x_[a-z0-9]+:)?[a-z0-9_]+$/),   // carrier-specific ids are namespaced: x_<carrier>:<id>
+  label: z.string(),
+  subject: z.enum(["property", "vehicle", "vessel", "person", "business"]),
+  type: z.enum(["number", "boolean", "enum", "date"]),
+  unit: z.enum(["ft", "mi", "years", "sqft", "cents", "score", "count"]).optional(),
+  values: z.array(z.string()).optional(),               // required for enums
+  range: Range.optional(),
+  preferredSources: z.array(FactSource.shape.kind).min(1),
+  sensitivity: Sensitivity,
+  usableIn: z.array(z.enum(["financing", "insurance", "deposit"])).min(1),
+  mappings: z.array(z.object({ scheme: z.enum(["acord", "openids", "mismo"]), code: z.string() })).optional(),
+  status: z.enum(["core", "registered", "carrier_specific"]),
+  version: z.number().int().min(1),
+  /** States where the attribute may not be used. Data, verified by counsel, because the rules change. */
+  jurisdictions: z.object({
+    prohibitedIn: z.array(z.string().length(2)),
+    source: z.string(),
+    asOf: IsoDate,
+  }).optional(),
+}).superRefine((a, ctx) => {
+  if ((a.type === "enum") !== (a.values != null && a.values.length > 0))
+    ctx.addIssue({ code: "custom", path: ["values"], message: "enum attributes, and only they, list values" });
+  if ((a.status === "carrier_specific") !== a.id.startsWith("x_"))
+    ctx.addIssue({ code: "custom", path: ["id"], message: "carrier-specific attributes, and only they, use the x_<carrier>: namespace" });
+});
+
+/** An answer to a registered attribute, with provenance like every other fact. */
+export const AttributeValue = fact(z.object({
+  attributeId: z.string(),
+  value: z.union([z.number(), z.boolean(), z.string()]),
+}));
+
+/** What a product needs answered, and when. Lets a publisher ask each question once across providers. */
+export const Questionnaire = z.object({
+  items: z.array(z.object({
+    attributeId: z.string(),
+    required: z.boolean(),
+    when: z.union([Condition, ConditionGroup]).optional(),   // e.g. pool questions only if attr:has_pool
+    shopperMustAttest: z.boolean().default(false),           // even when the publisher can derive it
+    subjectRoles: z.array(z.string()).optional(),            // person questions: which people, e.g. ["driver"]
+  })).min(1),
+});
+
+// ---------------------------------------------------------------- documents, metrics, change events, calendar
+
+/** A document referenced anywhere (Loan Estimate, statement, policy declaration, order confirmation). Content lives elsewhere. */
+export const Document = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  kind: z.enum([
+    "loan_estimate", "closing_disclosure", "rate_lock_confirmation", "bank_statement", "pay_stub", "tax_return",
+    "w2", "1099", "profit_loss", "hoa_questionnaire", "appraisal", "policy_quote", "policy_declarations",
+    "annuity_illustration", "order_confirmation", "account_statement", "identity_document", "other",
+  ]),
+  issuedBy: z.string().optional(),            // institution id
+  subject: z.object({ personId: z.string().optional(), businessId: z.string().optional(), assetId: z.string().optional() }).optional(),
+  periodOrDate: z.union([z.object({ from: IsoDate, to: IsoDate }), IsoDate]),
+  receivedAt: IsoDateTime,
+  sha256: z.string().length(64),
+  storageRef: z.string(),                     // where the bytes live; never inline
+  sensitivity: Sensitivity,
+  retainUntil: IsoDate.optional(),
+});
+
+/** A computed number (APR, DSCR, tax-equivalent yield, HEI implied cost). Outputs, never inputs; always versioned. */
+export const Metric = z.object({
+  schemaVersion: SchemaVersion,
+  kind: z.enum([
+    "apr", "total_interest", "total_cost", "break_even_months", "dscr", "global_cash_flow", "qualifying_income",
+    "tax_equivalent_yield", "hei_implied_cost", "effective_reward_rate", "blended_rate", "ltv", "cltv",
+  ]),
+  value: z.number(),
+  unit: z.enum(["pct", "cents", "months", "ratio"]),
+  methodVersion: z.string(),                  // e.g. "reg_z_actuarial@1.2"
+  inputsRef: z.string(),                      // scenario, quote, or household it was computed from
+  computedAt: IsoDateTime,
+});
+
+/** Something changed, and why. Drives alerts, content regeneration, QA, and the open change feed. */
+export const ChangeEvent = z.object({
+  schemaVersion: SchemaVersion,
+  entity: z.enum([
+    "financing_product", "insurance_product", "deposit_product", "instrument", "reference_index",
+    "institution", "license", "quote", "action", "rating",
+  ]),
+  entityId: z.string(),
+  fieldPath: z.string(),
+  before: z.unknown(),
+  after: z.unknown(),
+  detectedAt: IsoDateTime,
+  cause: z.enum(["index_move", "provider_update", "policy", "correction", "new", "withdrawn", "license_status", "rating_update"]),
+});
+
+/** An expected publication (SOFR each business morning, CPI on BLS's calendar, annual loan limits). Missing = alert. */
+export const PublicationEvent = z.object({
+  schemaVersion: SchemaVersion,
+  indexOrTableId: z.string(),
+  expectedAt: IsoDateTime,
+  receivedAt: IsoDateTime.optional(),
+  status: z.enum(["expected", "received", "late", "missing"]),
+});

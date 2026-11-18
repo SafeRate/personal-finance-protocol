@@ -1,0 +1,90 @@
+[
+  {
+    "name": "completion rating",
+    "expect": "valid",
+    "rating": {
+      "id": "example:r1",
+      "institutionId": "example:inst_first_bank",
+      "methodologyId": "example:mortgage_methodology",
+      "methodologyVersion": "2026.11",
+      "vertical": "mortgage",
+      "market": {
+        "kind": "state",
+        "code": "IL"
+      },
+      "dimension": "completion",
+      "score": 4.4,
+      "asOf": "2026-11-01",
+      "sampleSize": 212,
+      "inputsRef": "application_deliveries:2026-Q3",
+      "publishable": true,
+      "computedAt": "2026-11-17T15:00:00Z"
+    }
+  },
+  {
+    "name": "dimension not in methodology",
+    "expect": "invalid",
+    "rating": {
+      "id": "example:r_dim",
+      "institutionId": "example:inst_first_bank",
+      "methodologyId": "example:mortgage_methodology",
+      "methodologyVersion": "2026.11",
+      "vertical": "mortgage",
+      "market": {
+        "kind": "state",
+        "code": "IL"
+      },
+      "dimension": "people",
+      "score": 4.4,
+      "asOf": "2026-11-01",
+      "sampleSize": 212,
+      "inputsRef": "application_deliveries:2026-Q3",
+      "publishable": true,
+      "computedAt": "2026-11-17T15:00:00Z"
+    }
+  },
+  {
+    "name": "score off its scale",
+    "expect": "invalid",
+    "rating": {
+      "id": "example:r_scale",
+      "institutionId": "example:inst_first_bank",
+      "methodologyId": "example:mortgage_methodology",
+      "methodologyVersion": "2026.11",
+      "vertical": "mortgage",
+      "market": {
+        "kind": "state",
+        "code": "IL"
+      },
+      "dimension": "completion",
+      "score": 7,
+      "asOf": "2026-11-01",
+      "sampleSize": 212,
+      "inputsRef": "application_deliveries:2026-Q3",
+      "publishable": true,
+      "computedAt": "2026-11-17T15:00:00Z"
+    }
+  },
+  {
+    "name": "wrong vertical",
+    "expect": "invalid",
+    "rating": {
+      "id": "example:r_vert",
+      "institutionId": "example:inst_first_bank",
+      "methodologyId": "example:mortgage_methodology",
+      "methodologyVersion": "2026.11",
+      "vertical": "deposit",
+      "market": {
+        "kind": "state",
+        "code": "IL"
+      },
+      "dimension": "completion",
+      "score": 4.4,
+      "asOf": "2026-11-01",
+      "sampleSize": 212,
+      "inputsRef": "application_deliveries:2026-Q3",
+      "publishable": true,
+      "computedAt": "2026-11-17T15:00:00Z"
+    }
+  }
+]

@@ -1,0 +1,114 @@
+/**
+ * The field dictionary: every field a product rule, screener, watch, or intent mandate can test.
+ * Rules name fields; this dictionary says exactly what each one means: its type, its MISMO term where one
+ * exists, and how to find its value in a context (scenario, household, condo project, application inputs).
+ *
+ * Resolution order: the first `resolve` path that yields a value wins; otherwise `derive`; otherwise the
+ * caller must provide it in `inputs`. An unresolved field makes a rule "unknown", never a silent pass or fail.
+ *
+ * Path syntax: dotted keys, with selectors on arrays:
+ *   [key=a|b]       elements whose key equals a or b
+ *   [key~value]     elements whose array `key` contains value
+ *   [latest:key]    the element with the greatest key (dates compare as ISO strings)
+ * Arrays with no selector use their first element.
+ */
+
+export type FieldType = "cents" | "pct" | "ratio" | "integer" | "number" | "boolean" | "enum" | "enum_set" | "string" | "date";
+
+export type FieldDef = {
+  type: FieldType;
+  description: string;
+  values?: readonly string[];          // enum and enum_set
+  resolve?: string[];                  // ordered paths; first match wins
+  derive?: string;                     // name of a derivation in engine/derivations.ts
+  inputs?: string[];                   // fields a derivation reads
+  provided?: "household" | "application" | "condo_project" | "identity_check" | "quote" | "lookup";   // caller supplies in inputs
+  mismo?: string;                      // MISMO 3.4 data point name, where one exists
+};
+
+const RESIDENCY = ["us_citizen", "permanent_resident", "non_permanent_resident", "daca", "itin", "foreign_national"] as const;
+const OCCUPANCY = ["primary", "second_home", "investment"] as const;
+const APPRAISAL = "full_appraisal|desktop_appraisal|hybrid_appraisal|drive_by|field_review|desk_review";
+
+export const FIELDS = {
+  // ---- borrower
+  creditScore: { type: "integer", description: "Credit score used for the scenario.", resolve: ["scenario.creditScore.score", "household.people[roles~borrower].creditScores[latest:asOf].value.score"] },
+  coborrowerCreditScore: { type: "integer", description: "Co-borrower's credit score.", provided: "household" },
+  cosignerCreditScore: { type: "integer", description: "Cosigner's credit score.", provided: "household" },
+  creditPull: { type: "enum", values: ["self_reported", "soft", "hard", "tri_merge"], description: "How the score was obtained.", resolve: ["scenario.creditScore.pull"] },
+  dti: { type: "pct", description: "Debt-to-income ratio.", resolve: ["scenario.dti"] },
+  residency: { type: "enum", values: RESIDENCY, description: "Primary borrower's residency.", resolve: ["scenario.residency", "household.people[roles~borrower].residency.value"] },
+  incomeDocType: { type: "string", description: "Income documentation type.", resolve: ["scenario.incomeDocType"] },
+  incomeDocMonths: { type: "integer", description: "Months of income documentation.", resolve: ["scenario.incomeDocMonths"] },
+  incomeAccountType: { type: "enum", values: ["personal", "business"], description: "Bank statement account type.", provided: "household" },
+  dscr: { type: "ratio", description: "Debt service coverage ratio.", provided: "household" },
+  creditEventMonths: { type: "integer", description: "Months since the most recent major credit event.", provided: "household" },
+  reservesMonths: { type: "number", description: "Months of payment reserves.", provided: "household" },
+  financedProperties: { type: "integer", description: "Financed properties owned.", provided: "household" },
+  youngestBorrowerAge: { type: "integer", description: "Age of the youngest borrower.", provided: "household" },
+  mlaCoveredBorrower: { type: "boolean", description: "Covered by the Military Lending Act.", provided: "identity_check" },
+  newAccounts24mo: { type: "integer", description: "New credit accounts in 24 months.", provided: "household" },
+  heldProductBefore: { type: "boolean", description: "Held this product before.", provided: "household" },
+  degreeLevel: { type: "string", description: "Degree level.", provided: "application" },
+  enrollment: { type: "string", description: "Enrollment status.", provided: "application" },
+  schoolId: { type: "string", description: "School.", provided: "application" },
+  eligibleDepletionAssetsCents: { type: "cents", description: "Assets eligible for depletion income, after haircuts.", provided: "household" },
+  // ---- loan
+  loanAmountCents: { type: "cents", description: "Loan amount.", resolve: ["scenario.amountCents"] },
+  termMonths: { type: "integer", description: "Term in months.", resolve: ["scenario.termMonths"] },
+  purpose: { type: "string", description: "Purpose, e.g. purchase, rate_term_refi, cash_out_refi.", resolve: ["scenario.purpose"] },
+  lockDays: { type: "integer", description: "Requested lock period.", provided: "quote" },
+  purchasePriceCents: { type: "cents", description: "Contract purchase price.", resolve: ["scenario.collateral[kind=property].purchasePriceCents", "household.assets[kind=property].purchasePriceCents"] },
+  appraisedValueCents: { type: "cents", description: "Most recent appraised value of the subject property.", resolve: [`household.assets[kind=property].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, "scenario.collateral[kind=property].appraisedValueCents"] },
+  estimatedValueCents: { type: "cents", description: "Estimated value before any appraisal.", resolve: ["scenario.collateral[kind=property].estimatedValueCents", "household.assets[kind=property].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents"] },
+  ltvValueBasisCents: { type: "cents", description: "Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate.",
+    derive: "ltvValueBasis", inputs: ["purpose", "purchasePriceCents", "appraisedValueCents", "estimatedValueCents"] },
+  ltv: { type: "pct", description: "Loan-to-value.", derive: "ltv", inputs: ["loanAmountCents", "ltvValueBasisCents"] },
+  cltv: { type: "pct", description: "Combined loan-to-value.", derive: "cltv", inputs: ["loanAmountCents", "firstLienBalanceCents", "ltvValueBasisCents"] },
+  hcltv: { type: "pct", description: "High-credit combined loan-to-value (full HELOC limit).", provided: "quote" },
+  firstLienType: { type: "string", description: "Existing first lien type.", resolve: ["scenario.firstLien.type"] },
+  firstLienBalanceCents: { type: "cents", description: "Existing first lien balance.", resolve: ["scenario.firstLien.balanceCents"] },
+  homeEquityLoansLast12mo: { type: "integer", description: "Home equity loans in the past 12 months.", provided: "household" },
+  // ---- property and condo project
+  state: { type: "string", description: "US state (USPS code) of the property or shopper.", resolve: ["scenario.geo.state"] },
+  geoDesignation: { type: "string", description: "Geographic designation (LMI tract, USDA rural...).", provided: "lookup" },
+  occupancy: { type: "enum", values: OCCUPANCY, description: "Occupancy.", resolve: ["scenario.occupancy"] },
+  propertyType: { type: "string", description: "Property type.", resolve: ["scenario.collateral[kind=property].propertyType", "household.assets[kind=property].propertyType"] },
+  propertyStatus: { type: "string", description: "Existing, new, proposed, or under construction.", provided: "household" },
+  units: { type: "integer", description: "Units.", resolve: ["scenario.collateral[kind=property].units", "household.assets[kind=property].units"] },
+  condoReasons: { type: "enum_set", description: "Non-warrantable condo reasons.", resolve: ["scenario.collateral[kind=property].condo.reasons", "condoProject.nonWarrantableReasons"] },
+  condoReserveBudgetPct: { type: "pct", description: "Condo reserves as percent of budget.", resolve: ["scenario.collateral[kind=property].condo.reserveBudgetPct", "condoProject.facts.reserveBudgetPct.value"] },
+  condoLitigationType: { type: "string", description: "Most serious pending condo litigation type.", provided: "condo_project" },
+  condotelUnitSqft: { type: "number", description: "Condotel unit size.", provided: "condo_project" },
+  condoSpecialAssessmentPct: { type: "pct", description: "Special assessments as percent of unit value.", provided: "condo_project" },
+  // ---- other collateral
+  vehicleAgeYears: { type: "integer", description: "Vehicle age.", derive: "ageYears", inputs: ["scenario.collateral[kind=vehicle].year"] },
+  vehicleMileage: { type: "integer", description: "Vehicle mileage.", resolve: ["scenario.collateral[kind=vehicle].mileage"] },
+  vehicleEquityCents: { type: "cents", description: "Vehicle value less liens.", provided: "household" },
+  vehicleOwnership: { type: "string", description: "Owned free and clear, owned with lien, or leased.", provided: "household" },
+  vesselLengthFt: { type: "number", description: "Vessel length.", resolve: ["scenario.collateral[kind=vessel].lengthFt"] },
+  vesselAgeYears: { type: "integer", description: "Vessel age.", derive: "ageYears", inputs: ["scenario.collateral[kind=vessel].year"] },
+  homeAgeYears: { type: "integer", description: "Manufactured home age.", derive: "ageYears", inputs: ["scenario.collateral[kind=manufactured_home].year"] },
+  landArrangement: { type: "string", description: "Manufactured home land arrangement.", resolve: ["scenario.collateral[kind=manufactured_home].landArrangement"] },
+  titling: { type: "enum", values: ["personal_property", "real_property"], description: "Manufactured home titling.", resolve: ["scenario.collateral[kind=manufactured_home].titling"] },
+  installerId: { type: "string", description: "Installer.", provided: "application" },
+  equipmentType: { type: "string", description: "Financed equipment type.", provided: "application" },
+  // ---- business
+  businessAgeMonths: { type: "integer", description: "Business age.", resolve: ["scenario.business.ageMonths"] },
+  naics: { type: "string", description: "NAICS code.", resolve: ["scenario.business.naics"] },
+  annualRevenueCents: { type: "cents", description: "Annual revenue.", resolve: ["scenario.business.annualRevenueCents"] },
+  // ---- quote terms (for intent mandates: "lock only if...")
+  quoteNoteRate: { type: "pct", description: "Quoted note rate.", resolve: ["quote.detail.noteRate"] },
+  quoteApr: { type: "pct", description: "Quoted APR.", resolve: ["quote.detail.apr"] },
+  quoteDiscountPoints: { type: "number", description: "Quoted discount points.", resolve: ["quote.detail.discountPoints"] },
+  quoteTotalLoanCostsCents: { type: "cents", description: "Quoted total loan costs.", resolve: ["quote.detail.totalLoanCostsCents"] },
+  // ---- deposits
+  balanceCents: { type: "cents", description: "Deposit balance.", resolve: ["scenario.amountCents"] },
+  directDepositCents: { type: "cents", description: "Monthly direct deposits.", provided: "household" },
+} as const satisfies Record<string, FieldDef>;
+
+export type FieldId = keyof typeof FIELDS;
+export const FIELD_IDS = Object.keys(FIELDS) as [FieldId, ...FieldId[]];
+
+/** Scenario fields that are context rather than rule inputs. Every other scenario field must feed a field. */
+export const SCENARIO_CONTEXT_FIELDS = ["id", "schemaVersion", "asOf", "country", "currency", "locale", "family", "vertical", "householdRef"];

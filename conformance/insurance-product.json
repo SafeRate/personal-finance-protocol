@@ -1,0 +1,799 @@
+{
+  "valid": [
+    {
+      "name": "homeowners",
+      "record": {
+        "id": "example:prairie-mutual-ho3",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Home Protector",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "risk": {
+          "propertyTypes": [
+            "sfr",
+            "townhome"
+          ],
+          "maxRoofAgeYears": 20,
+          "maxClaims5y": 2
+        },
+        "coverages": [
+          {
+            "kind": "dwelling",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 100000,
+              "max": 500000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "kind": "personal_property",
+            "limitCents": {
+              "ref": "pct_of_dwelling",
+              "pct": 50
+            },
+            "valuation": "acv"
+          },
+          {
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "water_backup"
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        }
+      }
+    },
+    {
+      "name": "myga",
+      "record": {
+        "id": "example:heartland-life-myga5",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_heartland_life",
+        "programName": "Secure 5",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "exclude": [
+            {
+              "kind": "state",
+              "code": "NY"
+            }
+          ]
+        },
+        "line": "annuity",
+        "market": "admitted",
+        "annuity": {
+          "kind": "myga",
+          "registeredSecurity": false,
+          "premium": {
+            "type": "single",
+            "amountCents": {
+              "min": 1000000,
+              "max": 100000000
+            }
+          },
+          "issueAges": {
+            "min": 18,
+            "max": 90
+          },
+          "guaranteedRate": {
+            "rate": 4.6,
+            "years": 5
+          },
+          "surrender": {
+            "schedulePct": [
+              8,
+              7,
+              6,
+              5,
+              4
+            ],
+            "freeWithdrawalPct": 10,
+            "marketValueAdjustment": true
+          },
+          "allowedWrappers": [
+            "taxable",
+            "traditional_ira",
+            "roth_ira"
+          ]
+        },
+        "listing": {
+          "listed": true
+        },
+        "disclosures": [
+          {
+            "code": "not_a_deposit"
+          },
+          {
+            "code": "guaranty_association"
+          }
+        ]
+      }
+    },
+    {
+      "name": "listedRila",
+      "record": {
+        "id": "example:rila_bad",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_heartland_life",
+        "programName": "Secure 5",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "exclude": [
+            {
+              "kind": "state",
+              "code": "NY"
+            }
+          ]
+        },
+        "line": "annuity",
+        "market": "admitted",
+        "annuity": {
+          "kind": "rila",
+          "registeredSecurity": true,
+          "premium": {
+            "type": "single",
+            "amountCents": {
+              "min": 1000000,
+              "max": 100000000
+            }
+          },
+          "issueAges": {
+            "min": 18,
+            "max": 90
+          },
+          "guaranteedRate": {
+            "rate": 4.6,
+            "years": 5
+          },
+          "surrender": {
+            "schedulePct": [
+              8,
+              7,
+              6,
+              5,
+              4
+            ],
+            "freeWithdrawalPct": 10,
+            "marketValueAdjustment": true
+          },
+          "allowedWrappers": [
+            "taxable",
+            "traditional_ira",
+            "roth_ira"
+          ]
+        },
+        "listing": {
+          "listed": true
+        },
+        "disclosures": [
+          {
+            "code": "not_a_deposit"
+          },
+          {
+            "code": "guaranty_association"
+          }
+        ]
+      }
+    },
+    {
+      "name": "homeownersWithQuestions",
+      "record": {
+        "id": "example:prairie-mutual-ho3",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Home Protector",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "risk": {
+          "propertyTypes": [
+            "sfr",
+            "townhome"
+          ],
+          "maxRoofAgeYears": 20,
+          "maxClaims5y": 2
+        },
+        "coverages": [
+          {
+            "kind": "dwelling",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 100000,
+              "max": 500000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "kind": "personal_property",
+            "limitCents": {
+              "ref": "pct_of_dwelling",
+              "pct": 50
+            },
+            "valuation": "acv"
+          },
+          {
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "water_backup"
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "questionnaire": {
+          "items": [
+            {
+              "attributeId": "roof_material",
+              "required": true
+            },
+            {
+              "attributeId": "roof_age_years",
+              "required": true
+            },
+            {
+              "attributeId": "construction_type",
+              "required": true
+            },
+            {
+              "attributeId": "distance_to_hydrant_ft",
+              "required": true
+            },
+            {
+              "attributeId": "flood_zone",
+              "required": true
+            },
+            {
+              "attributeId": "has_pool",
+              "required": true
+            },
+            {
+              "attributeId": "pool_fenced",
+              "required": true,
+              "when": {
+                "field": "attr:has_pool",
+                "checks": [
+                  {
+                    "op": "eq",
+                    "value": true
+                  }
+                ]
+              }
+            },
+            {
+              "attributeId": "x_prairie:trampoline_on_premises",
+              "required": true
+            },
+            {
+              "attributeId": "monitored_alarm",
+              "required": false
+            }
+          ]
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "attr:roof_age_years",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "roof too old for this program"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "attr:has_pool",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "attr:pool_fenced",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible"
+          }
+        ]
+      }
+    },
+    {
+      "name": "autoPolicy",
+      "record": {
+        "id": "example:prairie-mutual-auto",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Auto Advantage",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "auto",
+        "market": "admitted",
+        "coverages": [
+          {
+            "kind": "bodily_injury_liability",
+            "limitCents": {
+              "min": 10000000,
+              "max": 50000000
+            }
+          },
+          {
+            "kind": "property_damage_liability",
+            "limitCents": {
+              "min": 5000000,
+              "max": 25000000
+            }
+          },
+          {
+            "kind": "collision",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 25000,
+              "max": 200000
+            },
+            "valuation": "acv"
+          },
+          {
+            "kind": "comprehensive",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 0,
+              "max": 200000
+            },
+            "valuation": "acv"
+          }
+        ],
+        "discounts": [
+          "multi_vehicle",
+          "multi_policy",
+          "anti_theft"
+        ],
+        "subjectsPerPolicy": {
+          "vehicles": {
+            "min": 1,
+            "max": 4
+          },
+          "drivers": {
+            "min": 1,
+            "max": 6
+          }
+        },
+        "questionnaire": {
+          "items": [
+            {
+              "attributeId": "years_licensed",
+              "required": true
+            },
+            {
+              "attributeId": "violations_3y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "at_fault_accidents_5y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "annual_mileage",
+              "required": true
+            },
+            {
+              "attributeId": "primary_use",
+              "required": true
+            },
+            {
+              "attributeId": "anti_theft_device",
+              "required": false
+            }
+          ]
+        },
+        "listing": {
+          "listed": true
+        }
+      }
+    },
+    {
+      "name": "illinoisAuto",
+      "record": {
+        "id": "example:prairie-mutual-auto-il",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Auto Advantage",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "auto",
+        "market": "admitted",
+        "coverages": [
+          {
+            "kind": "bodily_injury_liability",
+            "limitCents": {
+              "min": 10000000,
+              "max": 50000000
+            }
+          },
+          {
+            "kind": "property_damage_liability",
+            "limitCents": {
+              "min": 5000000,
+              "max": 25000000
+            }
+          },
+          {
+            "kind": "collision",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 25000,
+              "max": 200000
+            },
+            "valuation": "acv"
+          },
+          {
+            "kind": "comprehensive",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 0,
+              "max": 200000
+            },
+            "valuation": "acv"
+          }
+        ],
+        "discounts": [
+          "multi_vehicle",
+          "multi_policy",
+          "anti_theft"
+        ],
+        "subjectsPerPolicy": {
+          "vehicles": {
+            "min": 1,
+            "max": 4
+          },
+          "drivers": {
+            "min": 1,
+            "max": 6
+          }
+        },
+        "questionnaire": {
+          "items": [
+            {
+              "attributeId": "years_licensed",
+              "required": true
+            },
+            {
+              "attributeId": "violations_3y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "at_fault_accidents_5y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "annual_mileage",
+              "required": true
+            },
+            {
+              "attributeId": "primary_use",
+              "required": true
+            },
+            {
+              "attributeId": "anti_theft_device",
+              "required": false
+            },
+            {
+              "attributeId": "marital_status",
+              "required": true
+            }
+          ]
+        },
+        "listing": {
+          "listed": true
+        }
+      }
+    },
+    {
+      "name": "michiganAuto",
+      "record": {
+        "id": "example:prairie-mutual-auto-mi",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Auto Advantage",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "MI"
+            }
+          ]
+        },
+        "line": "auto",
+        "market": "admitted",
+        "coverages": [
+          {
+            "kind": "bodily_injury_liability",
+            "limitCents": {
+              "min": 10000000,
+              "max": 50000000
+            }
+          },
+          {
+            "kind": "property_damage_liability",
+            "limitCents": {
+              "min": 5000000,
+              "max": 25000000
+            }
+          },
+          {
+            "kind": "collision",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 25000,
+              "max": 200000
+            },
+            "valuation": "acv"
+          },
+          {
+            "kind": "comprehensive",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 0,
+              "max": 200000
+            },
+            "valuation": "acv"
+          }
+        ],
+        "discounts": [
+          "multi_vehicle",
+          "multi_policy",
+          "anti_theft"
+        ],
+        "subjectsPerPolicy": {
+          "vehicles": {
+            "min": 1,
+            "max": 4
+          },
+          "drivers": {
+            "min": 1,
+            "max": 6
+          }
+        },
+        "questionnaire": {
+          "items": [
+            {
+              "attributeId": "years_licensed",
+              "required": true
+            },
+            {
+              "attributeId": "violations_3y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "at_fault_accidents_5y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "annual_mileage",
+              "required": true
+            },
+            {
+              "attributeId": "primary_use",
+              "required": true
+            },
+            {
+              "attributeId": "anti_theft_device",
+              "required": false
+            },
+            {
+              "attributeId": "marital_status",
+              "required": true
+            }
+          ]
+        },
+        "listing": {
+          "listed": true
+        }
+      }
+    }
+  ],
+  "invalid": []
+}

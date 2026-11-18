@@ -1,0 +1,186 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/attribute.schema.json",
+  "title": "Attribute",
+  "description": "Experimental. A registered risk question: type, unit, sources, sensitivity, where it may be used, state restrictions.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^(x_[a-z0-9]+:)?[a-z0-9_]+$"
+    },
+    "label": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string",
+      "enum": [
+        "property",
+        "vehicle",
+        "vessel",
+        "person",
+        "business"
+      ]
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "number",
+        "boolean",
+        "enum",
+        "date"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "ft",
+        "mi",
+        "years",
+        "sqft",
+        "cents",
+        "score",
+        "count"
+      ]
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "range": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "preferredSources": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "self_reported",
+          "linked_account",
+          "document",
+          "credit_bureau",
+          "third_party_verification",
+          "publisher_derived",
+          "public_record",
+          "hoa_questionnaire"
+        ]
+      }
+    },
+    "sensitivity": {
+      "type": "string",
+      "enum": [
+        "public",
+        "personal",
+        "sensitive"
+      ]
+    },
+    "usableIn": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "financing",
+          "insurance",
+          "deposit"
+        ]
+      }
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "acord",
+              "openids",
+              "mismo"
+            ]
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme",
+          "code"
+        ]
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "core",
+        "registered",
+        "carrier_specific"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "jurisdictions": {
+      "type": "object",
+      "properties": {
+        "prohibitedIn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "asOf": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        }
+      },
+      "required": [
+        "prohibitedIn",
+        "source",
+        "asOf"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "subject",
+    "type",
+    "preferredSources",
+    "sensitivity",
+    "usableIn",
+    "status",
+    "version"
+  ]
+}

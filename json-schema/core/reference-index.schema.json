@@ -1,0 +1,214 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/reference-index.schema.json",
+  "title": "Reference index",
+  "description": "A published rate or index (SOFR, prime, CMT, CPI-U, a publisher's own index). Products reference it by its well-known id.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "Well-known index id, bare snake_case (e.g. sofr_30d_avg)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Name."
+    },
+    "description": {
+      "type": "string",
+      "description": "Description."
+    },
+    "publisherId": {
+      "type": "string",
+      "description": "Publisher's record id."
+    },
+    "methodologyUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Methodology page."
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "percent",
+        "index_level"
+      ],
+      "description": "percent or index_level."
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "business_daily",
+        "weekly",
+        "monthly",
+        "quarterly",
+        "semiannual",
+        "event"
+      ],
+      "description": "Publication frequency."
+    },
+    "calendar": {
+      "type": "string",
+      "enum": [
+        "us_govt_securities",
+        "bls_release_schedule",
+        "fomc",
+        "treasury_auctions",
+        "treasury_direct",
+        "sba"
+      ],
+      "description": "Publication calendar."
+    },
+    "expectedPublication": {
+      "type": "string",
+      "description": "Expected publication time."
+    },
+    "revisable": {
+      "type": "boolean",
+      "description": "Whether published values are revised."
+    },
+    "identifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "fred",
+              "bls",
+              "nyfed",
+              "treasury",
+              "h15"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme",
+          "value"
+        ]
+      },
+      "description": "Codes at FRED, BLS, NY Fed, Treasury, H.15."
+    },
+    "sources": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "mirror"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "csv",
+              "xml"
+            ]
+          },
+          "seriesKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "url",
+          "format"
+        ]
+      },
+      "description": "Fetch sources; one primary."
+    },
+    "license": {
+      "type": "object",
+      "properties": {
+        "termsUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "redistribution": {
+          "type": "string",
+          "enum": [
+            "allowed",
+            "attribution_required",
+            "restricted"
+          ]
+        }
+      },
+      "required": [
+        "termsUrl",
+        "attribution",
+        "redistribution"
+      ],
+      "description": "Redistribution terms and attribution."
+    },
+    "fallback": {
+      "type": "object",
+      "properties": {
+        "indexId": {
+          "type": "string"
+        },
+        "spreadAdjustment": {
+          "type": "number"
+        },
+        "trigger": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "indexId",
+        "trigger"
+      ],
+      "description": "Replacement index if discontinued."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "discontinued"
+      ],
+      "description": "active or discontinued."
+    },
+    "discontinuedAt": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Discontinuation date."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "publisherId",
+    "methodologyUrl",
+    "unit",
+    "frequency",
+    "calendar",
+    "revisable",
+    "identifiers",
+    "sources",
+    "license",
+    "status"
+  ]
+}

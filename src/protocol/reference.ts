@@ -1,0 +1,199 @@
+/**
+ * Reference provider: an in-memory implementation of the Personal Finance Protocol operations for the mortgage flow.
+ * It is the executable specification of how operations behave; production servers bind the same logic to HTTP and MCP.
+ */
+import type { z } from "zod";
+import type { KeyObject } from "node:crypto";
+import { FinancingProduct, type FinancingProductT } from "../core/financingProduct";
+import { Household, Scenario, Application } from "../core/shopper";
+import { Quote } from "../core/quote";
+import { msg, type MessageT } from "../core/messages";
+import { screenFinancingProduct } from "../engine/evaluate";
+import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
+import { canonicalHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT } from "./mandates";
+
+type Json = Record<string, unknown>;
+type Result = { httpStatus: number; body: Json };
+type AppT = z.infer<typeof Application>;
+type QuoteT = z.infer<typeof Quote>;
+
+export type ProviderOptions = {
+  products: FinancingProductT[];
+  households: z.input<typeof Household>[];
+  personKeys: Record<string, KeyObject>;                     // keys that sign mandates for the people we serve
+  now: () => string;
+  estimate?: (scenario: z.infer<typeof Scenario>, product: FinancingProductT) => z.input<typeof Quote> | undefined;
+  identityVerificationRequired?: boolean;                    // send the person to verify identity before delivery
+  verifyRequestSignature?: (headers: Record<string, string>, body: unknown) => boolean;   // RFC 9421 verifier
+  humanStepUrl?: string;
+};
+
+export class ReferenceProvider {
+  products = new Map<string, FinancingProductT>();
+  households = new Map<string, z.infer<typeof Household>>();
+  scenarios = new Map<string, z.infer<typeof Scenario>>();
+  applications = new Map<string, AppT>();
+  quotes = new Map<string, QuoteT>();
+  quotesByApplication = new Map<string, string[]>();
+  idempotency = new Map<string, { hash: string; result: Result }>();
+  verifiedIdentity = new Set<string>();
+  private seq = 0;
+
+  constructor(private o: ProviderOptions) {
+    for (const p of o.products) this.products.set(p.id, FinancingProduct.parse(p));
+    for (const h of o.households) { const hh = Household.parse(h); this.households.set(hh.id, hh); }
+  }
+
+  /** Provider side: a quote arrives for an application (e.g. after underwriting). */
+  receiveProviderQuote(q: z.input<typeof Quote>) {
+    const quote = Quote.parse(q);
+    this.quotes.set(quote.id, quote);
+    if (quote.applicationId) this.quotesByApplication.set(quote.applicationId, [...(this.quotesByApplication.get(quote.applicationId) ?? []), quote.id]);
+    const app = quote.applicationId && this.applications.get(quote.applicationId);
+    if (app) this.transition(app, "quoted", "provider");
+  }
+
+  /** The person finished a human-only step (identity verification) via the continue URL. */
+  completeIdentityVerification(householdId: string) { this.verifiedIdentity.add(householdId); }
+
+  handle(op: string, headers: Record<string, string>, body: unknown): Result {
+    const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+    const requestId = h["request-id"];
+    const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
+    const def = OPERATIONS[op as OperationName];
+    if (!def) return err(404, "protocol.unknown_operation", op);
+    for (const k of ["agent-id", "signature-input", "signature", "request-id", "protocol-version"] as (keyof typeof HEADERS)[])
+      if (!h[k]) return err(400, "protocol.missing_header", k);
+    if (def.mutating && !h["idempotency-key"]) return err(400, "protocol.missing_header", "idempotency-key");
+    if (h["protocol-version"] !== CAPABILITY_VERSION) return err(400, "protocol.unsupported_version", `supported: ${CAPABILITY_VERSION}`);
+    if (this.o.verifyRequestSignature && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
+    const parsed = def.request.safeParse(body);
+    if (!parsed.success) return err(400, "protocol.invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+
+    if (def.mutating) {
+      const key = `${h["agent-id"]}|${h["idempotency-key"]}`, hash = canonicalHash({ op, body });
+      const prior = this.idempotency.get(key);
+      if (prior) return prior.hash === hash ? prior.result : err(409, "protocol.idempotency_conflict", "key reused with a different request");
+      const result = this.dispatch(op as OperationName, parsed.data as Json, requestId);
+      this.idempotency.set(key, { hash, result });
+      return result;
+    }
+    return this.dispatch(op as OperationName, parsed.data as Json, requestId);
+  }
+
+  private env(op: OperationName, requestId: string, status: "ok" | "needs_human" | "rejected", data?: Json, messages: MessageT[] = [], requiresHuman?: Json): Result {
+    return { httpStatus: 200, body: {
+      protocol: { name: PROTOCOL_NAME, capability: OPERATIONS[op].capability, version: CAPABILITY_VERSION },
+      requestId, status, ...(data ? { data } : {}), messages, ...(requiresHuman ? { requiresHuman } : {}) } };
+  }
+
+  private human(reason: string) {
+    const expiresAt = new Date(Date.parse(this.o.now()) + 3600_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    return { reason, continueUrl: `${this.o.humanStepUrl ?? "https://provider.example/continue"}/${reason}`, expiresAt };
+  }
+
+  private transition(app: AppT, status: AppT["status"], by: "shopper" | "publisher" | "provider") {
+    app.status = status; app.events.push({ status, at: this.o.now(), by });
+  }
+
+  private ctxFor(scenario: z.infer<typeof Scenario>) {
+    return { scenario, household: scenario.householdRef ? this.households.get(scenario.householdRef) : undefined, asOf: scenario.asOf };
+  }
+
+  private verify(m: unknown, types: MandateClaimsT["type"][], subject: string): { claims?: MandateClaimsT; messages: MessageT[] } {
+    const v = verifyMandate(m as never, this.o.personKeys);
+    if (!v.ok) return { messages: [v.message] };
+    return { claims: v.claims, messages: mandateBasics(v.claims, types, subject, this.o.now()) };
+  }
+
+  private dispatch(op: OperationName, b: Json, requestId: string): Result {
+    switch (op) {
+      case "search_products": {
+        const scenario = b.scenario as z.infer<typeof Scenario>;
+        this.scenarios.set(scenario.id, scenario);
+        const ids = (b.productIds as string[] | undefined) ?? [...this.products.keys()];
+        const results = ids.flatMap((id) => { const p = this.products.get(id); if (!p) return [];
+          const e = screenFinancingProduct(p, this.ctxFor(scenario));
+          return [{ productId: p.id, institutionId: p.institutionId, decision: e.decision, messages: e.messages, fieldsUsed: e.fieldsUsed }]; });
+        return this.env(op, requestId, "ok", { results });
+      }
+      case "estimate": {
+        const scenario = b.scenario as z.infer<typeof Scenario>, p = this.products.get(b.productId as string);
+        if (!p) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "product" }, requestId } };
+        this.scenarios.set(scenario.id, scenario);
+        const e = screenFinancingProduct(p, this.ctxFor(scenario));
+        const screening = { productId: p.id, institutionId: p.institutionId, decision: e.decision, messages: e.messages, fieldsUsed: e.fieldsUsed };
+        const est = e.decision === "eligible" && this.o.estimate?.(scenario, p);
+        if (est) { const q = Quote.parse(est); if (q.kind !== "estimate") throw new Error("estimates only"); this.quotes.set(q.id, q); return this.env(op, requestId, "ok", { screening, estimate: q }); }
+        return this.env(op, requestId, e.decision === "ineligible" ? "rejected" : "ok", { screening }, e.messages);
+      }
+      case "create_application": {
+        const id = `provider:app-${++this.seq}`;
+        const app = Application.parse({ id, householdRef: b.householdRef, scenarioRef: b.scenarioId, providerId: b.providerId,
+          status: "draft", events: [{ status: "draft", at: this.o.now(), by: "shopper" }] });
+        this.applications.set(id, app);
+        return this.env(op, requestId, "ok", { application: app });
+      }
+      case "submit_application": {
+        const app = this.applications.get(b.applicationId as string);
+        if (!app) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "application" }, requestId } };
+        if (app.status !== "draft" && app.status !== "consented")
+          return this.env(op, requestId, "rejected", { application: app }, [msg("application.invalid_transition", { content: `Can't submit from ${app.status}.` })]);
+        const v = this.verify(b.consent, ["data_sharing_consent"], app.householdRef);
+        const c = v.claims as Extract<MandateClaimsT, { type: "data_sharing_consent" }> | undefined;
+        const issues = [...v.messages];
+        if (c && (c.providerId !== app.providerId || c.applicationId !== app.id)) issues.push(msg("mandate.scope_mismatch", { content: "Consent names a different provider or application." }));
+        if (c?.ssn && !c.humanPresent) issues.push(msg("mandate.human_required", { content: "Sharing an SSN needs the person present." }));
+        if (issues.length) return this.env(op, requestId, "rejected", { application: app }, issues);
+        app.consent = { fields: c!.fields, grantedAt: c!.issuedAt, ssn: c!.ssn, expiresAt: c!.expiresAt, mandateId: c!.id };
+        if (app.status === "draft") this.transition(app, "consented", "shopper");
+        if (this.o.identityVerificationRequired && !this.verifiedIdentity.has(app.householdRef))
+          return this.env(op, requestId, "needs_human", { application: app }, [msg("human.required", { type: "info", severity: "advisory", content: "The person must verify their identity with the provider." })], this.human("identity_verification"));
+        app.deliveredAt = this.o.now(); app.export = { format: "mismo_3_4", documentRef: `provider:doc-${app.id}` };
+        this.transition(app, "delivered", "publisher");
+        return this.env(op, requestId, "ok", { application: app });
+      }
+      case "get_application": {
+        const app = this.applications.get(b.applicationId as string);
+        return app ? this.env(op, requestId, "ok", { application: app }) : { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "application" }, requestId } };
+      }
+      case "list_quotes": {
+        const quotes = (this.quotesByApplication.get(b.applicationId as string) ?? []).map((id) => this.quotes.get(id)!);
+        return this.env(op, requestId, "ok", { quotes });
+      }
+      case "request_lock": {
+        const quote = this.quotes.get(b.quoteId as string);
+        if (!quote) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "quote" }, requestId } };
+        const app = quote.applicationId ? this.applications.get(quote.applicationId) : undefined;
+        if (quote.kind !== "provider_quote" || !app) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Only a provider's quote on an application can be locked." })]);
+        if (quote.expiresAt <= this.o.now()) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
+        // 1. Required disclosures reached the person, exactly as hashed.
+        const required = quote.disclosures.filter((d) => d.mustPresent);
+        if (required.length) {
+          const ack = b.disclosureAcknowledgment ? this.verify(b.disclosureAcknowledgment, ["disclosure_acknowledgment"], app.householdRef) : undefined;
+          const a = ack?.claims as Extract<MandateClaimsT, { type: "disclosure_acknowledgment" }> | undefined;
+          const covered = a && a.humanPresent && a.quoteId === quote.id && ack!.messages.length === 0
+            && required.every((d) => a.disclosures.some((x) => x.code === d.code && x.contentHash === d.contentHash));
+          if (!covered) return this.env(op, requestId, "needs_human", undefined, [msg("disclosure.must_present", { content: `Show and acknowledge: ${required.map((d) => d.code).join(", ")}.` })], this.human("disclosure_acknowledgment"));
+        }
+        // 2. The person accepted this exact quote, or delegated within limits.
+        const v = this.verify(b.acceptance, ["lock_acceptance", "intent"], app.householdRef);
+        const issues = [...v.messages];
+        const c = v.claims;
+        if (c?.type === "lock_acceptance") {
+          if (!c.humanPresent) issues.push(msg("mandate.human_required"));
+          if (c.quoteId !== quote.id || c.quoteHash !== canonicalHash(quote)) issues.push(msg("mandate.scope_mismatch", { content: "Accepted a different version of this quote." }));
+        } else if (c?.type === "intent") {
+          const parties = [quote.provider.institutionId, quote.lenderOfRecordId].filter(Boolean) as string[];
+          if (c.scope.providerIds && !parties.some((p) => c.scope.providerIds!.includes(p))) issues.push(msg("mandate.scope_mismatch", { content: "Neither the quoting provider nor the lender of record is covered by the intent mandate." }));
+          const scenario = this.scenarios.get(quote.scenarioId);
+          issues.push(...intentConstraintIssues(c, "request_lock", { quote, scenario }));
+        }
+        if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
+        const lockedAt = this.o.now(), expiresAt = new Date(Date.parse(lockedAt) + (b.lockDays as number) * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+        quote.commitment = { kind: "lock", status: "locked", lockedAt, lockDays: b.lockDays as number, expiresAt, extensions: [] };
+        return this.env(op, requestId, "ok", { quoteId: quote.id, lock: { status: "locked", lockedAt, expiresAt } });
+      }
+    }
+  }
+}

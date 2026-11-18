@@ -1,0 +1,232 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/application.schema.json",
+  "title": "Application",
+  "description": "What a shopper shares with one provider under consent, its status history, and the provider's decision.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "householdRef": {
+      "type": "string",
+      "description": "Household id."
+    },
+    "scenarioRef": {
+      "type": "string",
+      "description": "Scenario id."
+    },
+    "providerId": {
+      "type": "string",
+      "description": "Provider's record id."
+    },
+    "consent": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "ssn": {
+          "type": "boolean"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "mandateId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields",
+        "grantedAt",
+        "ssn"
+      ],
+      "description": "Fields shared, when, SSN consent, expiry.",
+      "x-sensitivity": "sensitive"
+    },
+    "governmentMonitoring": {
+      "type": "object",
+      "properties": {
+        "collected": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "collected"
+      ],
+      "description": "Whether HMDA demographic data was collected; export only, never a quote field.",
+      "x-sensitivity": "sensitive"
+    },
+    "export": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "mismo_3_4",
+            "openids",
+            "pdf"
+          ]
+        },
+        "documentRef": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "documentRef"
+      ],
+      "description": "Export format and document.",
+      "x-sensitivity": "sensitive"
+    },
+    "deliveredAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it was delivered."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "consented",
+        "delivered",
+        "acknowledged",
+        "in_review",
+        "quoted",
+        "approved",
+        "conditionally_approved",
+        "counteroffered",
+        "denied",
+        "withdrawn",
+        "expired",
+        "closed"
+      ],
+      "description": "Current status."
+    },
+    "events": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "consented",
+              "delivered",
+              "acknowledged",
+              "in_review",
+              "quoted",
+              "approved",
+              "conditionally_approved",
+              "counteroffered",
+              "denied",
+              "withdrawn",
+              "expired",
+              "closed"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "shopper",
+              "publisher",
+              "provider"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "at",
+          "by"
+        ]
+      },
+      "description": "Status history."
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "conditionally_approved",
+            "counteroffered",
+            "denied"
+          ]
+        },
+        "reasons": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "text"
+            ]
+          }
+        },
+        "adverseActionNoticeId": {
+          "type": "string"
+        },
+        "counterofferQuoteId": {
+          "type": "string"
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        }
+      },
+      "required": [
+        "decision",
+        "decidedAt"
+      ],
+      "description": "Provider decision; denials carry reasons and the adverse action notice.",
+      "x-sensitivity": "personal"
+    }
+  },
+  "required": [
+    "id",
+    "householdRef",
+    "scenarioRef",
+    "providerId",
+    "status",
+    "events"
+  ]
+}

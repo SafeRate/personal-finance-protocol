@@ -1,0 +1,71 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/metric.schema.json",
+  "title": "Metric",
+  "description": "A computed number (APR, DSCR, tax-equivalent yield...) with its method version and inputs. Outputs, never inputs.",
+  "x-stability": "stable",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1",
+      "description": "Schema version this record follows."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "apr",
+        "total_interest",
+        "total_cost",
+        "break_even_months",
+        "dscr",
+        "global_cash_flow",
+        "qualifying_income",
+        "tax_equivalent_yield",
+        "hei_implied_cost",
+        "effective_reward_rate",
+        "blended_rate",
+        "ltv",
+        "cltv"
+      ],
+      "description": "Metric kind."
+    },
+    "value": {
+      "type": "number",
+      "description": "Value; integer when unit is cents."
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "pct",
+        "cents",
+        "months",
+        "ratio"
+      ],
+      "description": "pct, cents, months, or ratio."
+    },
+    "methodVersion": {
+      "type": "string",
+      "description": "Method and version, e.g. reg_z_actuarial@1.2."
+    },
+    "inputsRef": {
+      "type": "string",
+      "description": "What it was computed from."
+    },
+    "computedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When computed."
+    }
+  },
+  "required": [
+    "kind",
+    "value",
+    "unit",
+    "methodVersion",
+    "inputsRef",
+    "computedAt"
+  ]
+}

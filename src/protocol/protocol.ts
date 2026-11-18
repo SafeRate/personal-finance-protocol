@@ -1,0 +1,125 @@
+/**
+ * Personal Finance Protocol: the operations, discovery manifest, envelopes, and headers that carry the
+ * schema between personal agents and financial providers. Follows the conventions of the agentic commerce
+ * protocols: well-known discovery of independently versioned capabilities, transport-agnostic operations
+ * (REST and MCP), mandatory agent, signature, idempotency, and request-id headers, business outcomes as
+ * 200 + messages[], and signed mandates for anything that commits the person.
+ */
+import { z } from "zod";
+import { IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
+import { Message } from "../core/messages";
+import { Scenario, Application } from "../core/shopper";
+import { Quote } from "../core/quote";
+import { SignedMandate } from "./mandates";
+
+export const PROTOCOL_NAME = "personal-finance";
+export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
+
+export const CAPABILITIES = {
+  "org.personalfinanceprotocol.products": "Search and screen products for a scenario, with explanations.",
+  "org.personalfinanceprotocol.estimates": "Publisher estimates for a scenario and product. Never commitments.",
+  "org.personalfinanceprotocol.applications": "Create, consent, submit, and track applications to one provider.",
+  "org.personalfinanceprotocol.quotes": "Retrieve provider quotes for an application.",
+  "org.personalfinanceprotocol.locks": "Accept a quote's rate lock under a signed mandate.",
+  "org.personalfinanceprotocol.watches": "Alerts when products, quotes, or rates change.",
+} as const;
+export type Capability = keyof typeof CAPABILITIES;
+
+// ---------------------------------------------------------------- discovery
+
+/** Served at /.well-known/personal-finance.json. Agents read it before calling anything. */
+export const Manifest = z.object({
+  protocol: z.literal(PROTOCOL_NAME),
+  schemaVersion: z.string(),
+  publisher: z.object({ name: z.string(), url: z.url(), institutionId: RecordId.optional() }),
+  capabilities: z.array(z.object({
+    name: z.enum(Object.keys(CAPABILITIES) as [Capability, ...Capability[]]),
+    version: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    spec: z.url(),
+  })).min(1),
+  bindings: z.array(z.object({ transport: z.enum(["rest", "mcp", "a2a"]), endpoint: z.url() })).min(1),
+  auth: z.object({
+    poppy: z.url().optional(),                  // /.well-known/poppy.json: how a personal agent signs a person in
+    scopes: z.array(z.string()),
+  }),
+  mandates: z.object({ formats: z.array(z.literal("jws-es256")), keyDiscovery: z.string() }),
+  requestSigning: z.object({ standard: z.literal("rfc9421"), algorithms: z.array(z.string()) }),
+  policies: z.object({ listingPolicy: z.url().optional(), ratingMethodology: z.url().optional(), disclosures: z.url().optional() }).default({}),
+});
+
+// ---------------------------------------------------------------- headers
+
+/** Every request carries these. Idempotency-Key is required on every operation that changes state. */
+export const HEADERS = {
+  "agent-id": "Identifies the calling agent (for personal agents, its Poppy agent id).",
+  "signature-input": "RFC 9421 HTTP Message Signatures: covered components and key id.",
+  "signature": "RFC 9421 signature over the covered components.",
+  "idempotency-key": "Unique per state-changing request; replays return the original result.",
+  "request-id": "Caller's trace id, echoed in the response.",
+  "protocol-version": "Capability version the caller expects (YYYY-MM-DD).",
+} as const;
+
+export const ProtocolError = z.object({
+  error: z.object({
+    code: z.enum([
+      "protocol.missing_header", "protocol.invalid_signature", "protocol.unsupported_version", "protocol.unknown_operation",
+      "protocol.invalid_request", "protocol.not_found", "protocol.idempotency_conflict", "protocol.unauthorized",
+    ]),
+    detail: z.string(),
+  }),
+  requestId: z.string().optional(),
+});
+
+// ---------------------------------------------------------------- envelopes
+
+/** Business outcomes: HTTP 200 with status and messages. Only protocol problems use HTTP error codes. */
+export const Envelope = <T extends z.ZodType>(data: T) => z.object({
+  protocol: z.object({ name: z.literal(PROTOCOL_NAME), capability: z.string(), version: z.string() }),
+  requestId: z.string(),
+  status: z.enum(["ok", "needs_human", "rejected"]),
+  data: data.optional(),
+  messages: z.array(Message).default([]),
+  /** A step only the person can do: e-sign, identity verification, entering an SSN, acknowledging disclosures. */
+  requiresHuman: z.object({
+    reason: z.enum(["identity_verification", "e_signature", "ssn_entry", "disclosure_acknowledgment", "provider_portal"]),
+    continueUrl: z.url(),
+    expiresAt: IsoDateTime,
+  }).optional(),
+});
+
+// ---------------------------------------------------------------- operations
+
+const Screening = z.object({
+  productId: RecordId, institutionId: RecordId, decision: z.enum(["eligible", "ineligible", "needs_info"]),
+  messages: z.array(Message), fieldsUsed: z.array(z.object({ field: z.string(), value: z.unknown(), from: z.string(), estimate: z.boolean().optional() })),
+});
+
+export const OPERATIONS = {
+  search_products: { capability: "org.personalfinanceprotocol.products", rest: "POST /products/search", mutating: false,
+    request: z.object({ scenario: Scenario, productIds: z.array(RecordId).optional() }), response: z.object({ results: z.array(Screening) }) },
+  estimate: { capability: "org.personalfinanceprotocol.estimates", rest: "POST /estimates", mutating: false,
+    request: z.object({ scenario: Scenario, productId: RecordId }), response: z.object({ screening: Screening, estimate: Quote.optional() }) },
+  create_application: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications", mutating: true,
+    request: z.object({ scenarioId: RecordId, productId: RecordId, providerId: RecordId, householdRef: RecordId }), response: z.object({ application: Application }) },
+  submit_application: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/submit", mutating: true, mandate: "data_sharing_consent",
+    request: z.object({ applicationId: RecordId, consent: SignedMandate }), response: z.object({ application: Application }) },
+  get_application: { capability: "org.personalfinanceprotocol.applications", rest: "GET /applications/{id}", mutating: false,
+    request: z.object({ applicationId: RecordId }), response: z.object({ application: Application }) },
+  list_quotes: { capability: "org.personalfinanceprotocol.quotes", rest: "GET /applications/{id}/quotes", mutating: false,
+    request: z.object({ applicationId: RecordId }), response: z.object({ quotes: z.array(Quote) }) },
+  request_lock: { capability: "org.personalfinanceprotocol.locks", rest: "POST /quotes/{id}/lock", mutating: true, mandate: "lock_acceptance | intent",
+    request: z.object({ quoteId: RecordId, lockDays: z.number().int().positive(), acceptance: SignedMandate,
+                        disclosureAcknowledgment: SignedMandate.optional() }),
+    response: z.object({ quoteId: RecordId, lock: z.object({ status: z.string(), lockedAt: IsoDateTime.optional(), expiresAt: IsoDateTime.optional() }) }) },
+} as const;
+export type OperationName = keyof typeof OPERATIONS;
+
+/** MCP tool definitions derived from the operations: same names, same request schemas. */
+export function mcpTools() {
+  return Object.entries(OPERATIONS).map(([name, op]) => ({
+    name, description: `${CAPABILITIES[op.capability as Capability]}${op.mutating ? " Changes state: send an idempotency key." : ""}`,
+    inputSchema: z.toJSONSchema(op.request, { io: "input", unrepresentable: "any" }),
+  }));
+}
+
+export const PROTOCOL_INFO = { name: PROTOCOL_NAME, capabilityVersion: CAPABILITY_VERSION, schemaVersion: SCHEMA_VERSION };

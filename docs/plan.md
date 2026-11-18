@@ -1,7 +1,12 @@
 # Personal Finance Protocol: plan
 
-Draft 2, 2026-11-18. Nothing here is built. This is the working plan, and any part of
-it can change.
+Draft 2, 2026-11-18. **Superseded in part.** This was written before the v0.6.1 package
+was brought into this repository. The package and its documents
+([README](../README.md), [PROTOCOL](../PROTOCOL.md), [FIELDS](../FIELDS.md)) are
+authoritative, and where this file disagrees with them, they win. It is kept for its
+prior-art research (section 3) and for ideas the package does not have yet. Sections 9
+and 10 no longer describe the state of the work, and "nothing is built" below is no
+longer true.
 
 ## 1. Summary
 

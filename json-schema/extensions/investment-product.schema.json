@@ -1,0 +1,352 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/investment-product.schema.json",
+  "title": "Investment product",
+  "description": "Experimental. An account a provider offers for holding instruments.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "schemaVersion": {
+      "default": "0.6.1",
+      "type": "string",
+      "const": "0.6.1"
+    },
+    "institutionId": {
+      "type": "string"
+    },
+    "programName": {
+      "type": "string"
+    },
+    "country": {
+      "default": "US",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "currency": {
+      "default": "USD",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "languagesSupported": {
+      "default": [
+        "en-US"
+      ],
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
+      }
+    },
+    "effectiveDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "supersedes": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "paused",
+            "closed_to_new",
+            "withdrawn"
+          ]
+        },
+        "sources": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lender_api",
+                  "rate_sheet",
+                  "published_page",
+                  "regulator_file",
+                  "publisher_derived",
+                  "shopper_reported"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "retrievedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "retrievedAt"
+            ]
+          }
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "freshness": {
+          "type": "object",
+          "properties": {
+            "expected": {
+              "type": "string",
+              "enum": [
+                "business_daily",
+                "weekly",
+                "monthly",
+                "quarterly",
+                "annual",
+                "event"
+              ]
+            },
+            "staleAfterHours": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "expected",
+            "staleAfterHours"
+          ]
+        },
+        "externalIds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scheme",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "recordedAt",
+        "status",
+        "sources",
+        "freshness"
+      ]
+    },
+    "wrappers": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "529",
+          "taxable",
+          "traditional_ira",
+          "roth_ira",
+          "rollover_ira",
+          "sep_ira",
+          "simple_ira",
+          "hsa"
+        ]
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "self_directed",
+        "managed_portfolio",
+        "robo"
+      ]
+    },
+    "fees": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pct": {
+            "type": "number"
+          },
+          "leSection": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "E",
+              "F",
+              "G",
+              "H"
+            ]
+          },
+          "inApr": {
+            "type": "boolean"
+          },
+          "paidBy": {
+            "default": "borrower",
+            "type": "string",
+            "enum": [
+              "borrower",
+              "seller",
+              "lender",
+              "holder"
+            ]
+          },
+          "waivable": {
+            "default": false,
+            "type": "boolean"
+          },
+          "recurring": {
+            "default": "once",
+            "type": "string",
+            "enum": [
+              "once",
+              "monthly",
+              "annual"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      }
+    },
+    "advisoryFeePct": {
+      "type": "number"
+    },
+    "minimumOpeningCents": {
+      "default": 0,
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "eligibleAssetClasses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sipcMember": {
+      "type": "boolean"
+    },
+    "requiredChecks": {
+      "default": [
+        "identity_verification",
+        "ofac_sdn"
+      ],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "identity_verification",
+          "ofac_sdn",
+          "sanctions_other",
+          "pep",
+          "fraud_signals"
+        ]
+      }
+    },
+    "orderTypes": {
+      "default": [
+        "market",
+        "limit"
+      ],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "market",
+          "limit",
+          "stop",
+          "stop_limit",
+          "nav"
+        ]
+      }
+    },
+    "fractionalShares": {
+      "default": false,
+      "type": "boolean"
+    },
+    "treasuryAuctions": {
+      "default": false,
+      "type": "boolean"
+    },
+    "cashSweep": {
+      "type": "object",
+      "properties": {
+        "insurer": {
+          "type": "string",
+          "enum": [
+            "fdic",
+            "none"
+          ]
+        },
+        "programBanks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "apy": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "insurer"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "institutionId",
+    "programName",
+    "effectiveDate",
+    "meta",
+    "wrappers",
+    "kind",
+    "eligibleAssetClasses",
+    "sipcMember"
+  ]
+}

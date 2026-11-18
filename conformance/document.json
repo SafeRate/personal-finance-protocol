@@ -1,0 +1,18 @@
+{
+  "valid": [
+    {
+      "name": "loanEstimateDoc",
+      "record": {
+        "id": "example:doc_le_1",
+        "kind": "loan_estimate",
+        "issuedBy": "example:inst_wholesale",
+        "periodOrDate": "2026-11-17",
+        "receivedAt": "2026-11-17T15:00:00Z",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_le_1.pdf",
+        "sensitivity": "personal"
+      }
+    }
+  ],
+  "invalid": []
+}

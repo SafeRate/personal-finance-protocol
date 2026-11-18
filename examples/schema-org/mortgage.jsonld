@@ -1,0 +1,28 @@
+{
+  "@context": "https://schema.org",
+  "@type": "MortgageLoan",
+  "@id": "example:wholesale-conforming-30",
+  "name": "Conforming",
+  "provider": {
+    "@type": "FinancialService",
+    "@id": "example:inst_wholesale"
+  },
+  "currency": "USD",
+  "areaServed": [
+    {
+      "@type": "Country",
+      "name": "US"
+    }
+  ],
+  "loanTerm": {
+    "@type": "QuantitativeValue",
+    "minValue": 96,
+    "maxValue": 360,
+    "unitCode": "MON"
+  },
+  "loanType": "conventional",
+  "requiredCollateral": "real_property",
+  "availableLanguage": [
+    "en-US"
+  ]
+}

@@ -1,0 +1,174 @@
+/**
+ * The evaluator: screens a product against a shopper's context and explains every decision.
+ * Unknown values never pass or fail silently: they produce "needs_info" with the missing field named.
+ */
+import type { z } from "zod";
+import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
+import type { EligibilityRule, Range } from "../core/primitives";
+import type { FinancingProduct } from "../core/financingProduct";
+import { msg, type MessageT } from "../core/messages";
+import { resolvePath, type Context } from "./resolve";
+import { DERIVATIONS } from "./derivations";
+
+export type FieldUse = { field: string; value: unknown; from: string; estimate?: boolean };
+type Cache = Map<string, FieldUse>;
+
+/** Looks up a field's value and records where it came from. */
+export function getField(ctx: Context, id: string, cache: Cache = new Map()): FieldUse {
+  const hit = cache.get(id); if (hit) return hit;
+  let use: FieldUse = { field: id, value: undefined, from: "missing" };
+  if (id.startsWith("attr:")) {
+    const v = ctx.inputs?.[id]; use = v === undefined ? use : { field: id, value: v, from: "inputs" };
+  } else {
+    const def = (FIELDS as Record<string, FieldDef>)[id];
+    if (!def) throw new Error(`unknown field ${id}`);
+    for (const p of def.resolve ?? []) { const v = resolvePath(ctx, p); if (v !== undefined && v !== null) { use = { field: id, value: v, from: p }; break; } }
+    if (use.from === "missing" && def.derive) {
+      const d = DERIVATIONS[def.derive]((f) => getField(ctx, f, cache), ctx, def.inputs ?? []);
+      if (d) {
+        const upstreamEstimate = (def.inputs ?? []).some((f) => cache.get(f)?.estimate);
+        use = { field: id, value: d.value, from: `derived(${(def.inputs ?? []).join(", ")})`, estimate: d.estimate || upstreamEstimate };
+      }
+    }
+    if (use.from === "missing" && ctx.inputs?.[id] !== undefined) use = { field: id, value: ctx.inputs[id], from: "inputs" };
+  }
+  cache.set(id, use);
+  return use;
+}
+
+function test(def: FieldDef | undefined, op: string, actual: unknown, expected: unknown): boolean {
+  const set = Array.isArray(actual) ? actual.map(String) : null;
+  const exp = Array.isArray(expected) ? expected.map(String) : [String(expected)];
+  if (set) {   // enum_set
+    if (op === "eq" || op === "in") return exp.some((e) => set.includes(e));
+    if (op === "ne" || op === "not_in") return !exp.some((e) => set.includes(e));
+    return false;
+  }
+  const a = actual as number, e = expected as number;
+  switch (op) {
+    case "eq": return actual === expected;
+    case "ne": return actual !== expected;
+    case "lt": return a < e; case "lte": return a <= e; case "gt": return a > e; case "gte": return a >= e;
+    case "in": return exp.includes(String(actual));
+    case "not_in": return !exp.includes(String(actual));
+    case "between": return a >= (expected as number[])[0] && a <= (expected as number[])[1];
+  }
+  return false;
+}
+
+type Tri = true | false | "unknown";
+function evalWhen(when: unknown, ctx: Context, cache: Cache, used: FieldUse[]): Tri {
+  const w = when as { field?: string; checks?: { op: string; value: unknown }[]; join?: "and" | "or"; conditions?: unknown[] };
+  if (w.conditions) {
+    const rs = w.conditions.map((c) => evalWhen(c, ctx, cache, used));
+    if (w.join === "or") return rs.includes(true) ? true : rs.includes("unknown") ? "unknown" : false;
+    return rs.includes(false) ? false : rs.includes("unknown") ? "unknown" : true;
+  }
+  const u = getField(ctx, w.field!, cache); used.push(u);
+  if (u.value === undefined) return "unknown";
+  const def = (FIELDS as Record<string, FieldDef>)[w.field!];
+  return w.checks!.every((c) => test(def, c.op, u.value, c.value));
+}
+
+const fmt = (field: string, v: unknown) => {
+  const t = (FIELDS as Record<string, FieldDef>)[field]?.type;
+  if (t === "cents" && typeof v === "number") return `$${(v / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (t === "pct" && typeof v === "number") return `${v}%`;
+  return String(v);
+};
+
+export type Decision = "eligible" | "ineligible" | "needs_info";
+export type Evaluation = { decision: Decision; messages: MessageT[]; fieldsUsed: FieldUse[]; caps: Record<string, number> };
+
+/** Rules only: ineligible matches, caps (tightest wins), and unknowns. */
+export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx: Context, cache: Cache = new Map()): Evaluation {
+  const messages: MessageT[] = [], used: FieldUse[] = [], caps: Record<string, number> = {};
+  rules.forEach((r, i) => {
+    const before = used.length;
+    const res = evalWhen(r.when, ctx, cache, used);
+    const these = used.slice(before);
+    const detail = these.map((u) => `${u.field} = ${fmt(u.field, u.value)}`).join(", ");
+    if (res === "unknown") {
+      for (const u of these.filter((x) => x.value === undefined))
+        messages.push(msg("eligibility.needs_field", { content: `Need ${u.field} to apply rule ${i + 1}.`, field: u.field, severity: "advisory", type: "warning" }));
+    } else if (res && r.effect === "ineligible") {
+      messages.push(msg("eligibility.rule_ineligible", { content: `${r.note ?? `Rule ${i + 1}`}: ${detail}.`, path: `rules[${i}]` }));
+    } else if (res && r.effect === "cap") {
+      for (const [k, v] of Object.entries(r.caps ?? {})) caps[k] = k.startsWith("min") ? Math.max(caps[k] ?? -Infinity, v as number) : Math.min(caps[k] ?? Infinity, v as number);
+      messages.push(msg("eligibility.rule_cap", { content: `${r.note ?? `Rule ${i + 1}`} applies (${detail}): ${JSON.stringify(r.caps)}.`, path: `rules[${i}]`, type: "info", severity: "advisory" }));
+    }
+  });
+  return { decision: decide(messages), messages, fieldsUsed: used, caps };
+}
+
+function decide(messages: MessageT[]): Decision {
+  if (messages.some((m) => m.type === "error" && m.severity === "blocking")) return "ineligible";
+  if (messages.some((m) => m.code === "eligibility.needs_field")) return "needs_info";
+  return "eligible";
+}
+
+/** Screens a financing product: base eligibility (geography, occupancy, property, purpose, residency, score, DTI, LTV, amount) plus its rules. */
+export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx: Context): Evaluation {
+  const cache: Cache = new Map(), messages: MessageT[] = [], used: FieldUse[] = [];
+  const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
+  const need = (u: FieldUse) => messages.push(msg("eligibility.needs_field", { content: `Need ${u.field}.`, field: u.field, severity: "advisory", type: "warning" }));
+  const block = (code: Parameters<typeof msg>[0], u: FieldUse, content: string) => messages.push(msg(code, { content, field: u.field, path: u.from }));
+  const rp = p.collateral.find((c) => c.kind === "real_property");
+
+  const state = get("state");
+  if (state.value === undefined) need(state);
+  else {
+    const inc = p.geo.include, exc = p.geo.exclude ?? [];
+    const match = (g: { kind: string; code?: string }) => (g.kind === "state" && g.code === state.value) || (g.kind === "subdivision" && g.code === `US-${state.value}`) || (g.kind === "country" && g.code === "US");
+    const coversState = (gs: { kind: string; code?: string }[]) => gs.some(match);
+    const stateLevel = inc?.some((g) => ["state", "subdivision", "country"].includes(g.kind));
+    if ((inc && stateLevel && !coversState(inc)) || exc.some(match)) block("eligibility.state_not_offered", state, `Not offered in ${state.value}.`);
+  }
+  if (p.extension.vertical === "mortgage") {
+    const purpose = get("purpose");
+    if (purpose.value === undefined) need(purpose);
+    else if (!(p.extension.purposes as string[]).includes(String(purpose.value))) block("eligibility.purpose_not_allowed", purpose, `Purpose ${purpose.value} isn't offered.`);
+  }
+  if (rp?.kind === "real_property") {
+    const occ = get("occupancy");
+    if (occ.value === undefined) need(occ); else if (!rp.occupancies.includes(occ.value as never)) block("eligibility.occupancy_not_allowed", occ, `${occ.value} occupancy isn't allowed.`);
+    const pt = get("propertyType");
+    if (pt.value !== undefined && !(rp.propertyTypes as string[]).includes(String(pt.value))) block("eligibility.property_type_not_allowed", pt, `${pt.value} isn't an eligible property type.`);
+    const checkMax = (f: FieldId, r: z.infer<typeof Range> | undefined, code: Parameters<typeof msg>[0], label: string) => {
+      if (r?.max == null) return;
+      const u = get(f);
+      if (u.value === undefined) return need(u);
+      if ((u.value as number) > r.max) block(code, u, `${label} ${fmt(f, u.value)} is above the ${r.max}% maximum.`);
+      if (u.estimate) messages.push(msg("eligibility.value_is_estimate", { content: `${label} uses an estimated value; an appraisal may change it.`, field: f, type: "warning", severity: "advisory" }));
+    };
+    checkMax("ltv", rp.ltv, "eligibility.ltv_above_max", "LTV");
+    checkMax("cltv", rp.cltv, "eligibility.cltv_above_max", "CLTV");
+  }
+  const res = get("residency");
+  if (res.value !== undefined && !p.borrower.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} borrowers aren't eligible.`);
+  const score = get("creditScore");
+  if (p.borrower.credit.minScore != null) {
+    if (score.value === undefined) need(score);
+    else if ((score.value as number) < p.borrower.credit.minScore) block("eligibility.score_below_min", score, `Score ${score.value} is below the ${p.borrower.credit.minScore} minimum.`);
+  }
+  if (p.borrower.dti?.max != null) {
+    const dti = get("dti");
+    if (dti.value !== undefined && (dti.value as number) > p.borrower.dti.max) block("eligibility.dti_above_max", dti, `DTI ${dti.value}% is above the ${p.borrower.dti.max}% maximum.`);
+  }
+  if (p.terms.structure === "installment" && !("ref" in p.terms.amountCents)) {
+    const r = p.terms.amountCents, amt = get("loanAmountCents");
+    if (amt.value === undefined) need(amt);
+    else if ((r.min != null && (amt.value as number) < r.min) || (r.max != null && (amt.value as number) > r.max))
+      block("eligibility.amount_out_of_range", amt, `Loan amount ${fmt("loanAmountCents", amt.value)} is outside ${fmt("loanAmountCents", r.min ?? 0)}–${r.max != null ? fmt("loanAmountCents", r.max) : "no maximum"}.`);
+  }
+  const rules = evaluateRules(p.rules, ctx, cache);
+  messages.push(...rules.messages); used.push(...rules.fieldsUsed);
+  for (const [cap, limit] of Object.entries(rules.caps)) {
+    const field = ({ maxLtv: "ltv", maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore" } as Record<string, FieldId>)[cap];
+    const u = field && getField(ctx, field, cache);
+    if (u && u.value !== undefined && (cap.startsWith("min") ? (u.value as number) < limit : (u.value as number) > limit))
+      block("eligibility.cap_exceeded", u, `${field} ${fmt(field, u.value)} exceeds a rule's cap of ${fmt(field, limit)}.`);
+  }
+  const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
+  return { decision: decide(messages), messages, fieldsUsed: dedup, caps: rules.caps };
+}

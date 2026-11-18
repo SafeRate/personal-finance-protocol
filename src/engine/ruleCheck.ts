@@ -1,0 +1,34 @@
+/** Static checks on rules: fields exist and check values match the field's type and unit. */
+import { FIELDS, type FieldDef } from "../core/fields";
+
+const NUMERIC = ["cents", "pct", "ratio", "integer", "number"];
+
+function valueIssues(def: FieldDef, op: string, v: unknown): string | null {
+  const vals = Array.isArray(v) ? v : [v];
+  if (op === "between" && (!Array.isArray(v) || v.length !== 2)) return "between takes [min, max]";
+  if (["lt", "lte", "gt", "gte", "between"].includes(op) && !NUMERIC.includes(def.type) && def.type !== "date") return `${op} needs a numeric or date field`;
+  for (const x of vals) {
+    if (NUMERIC.includes(def.type) && typeof x !== "number") return "expects a number";
+    if ((def.type === "cents" || def.type === "integer") && !Number.isInteger(x)) return def.type === "cents" ? "money is integer cents" : "expects an integer";
+    if (def.type === "pct" && typeof x === "number" && (x < 0 || x > 1000)) return "percent out of range";
+    if (def.type === "boolean" && typeof x !== "boolean") return "expects true or false";
+    if ((def.type === "enum" || def.type === "enum_set") && def.values && !def.values.includes(String(x))) return `not one of ${def.values.join(", ")}`;
+    if ((def.type === "string" || def.type === "date") && typeof x !== "string") return "expects a string";
+  }
+  return null;
+}
+
+/** Returns "where: problem" strings for every rule condition that can't be right. */
+export function ruleIssues(rules: unknown[] | undefined, at = "rules"): string[] {
+  const out: string[] = [];
+  const walk = (when: unknown, path: string) => {
+    const w = when as { field?: string; checks?: { op: string; value: unknown }[]; conditions?: unknown[] };
+    if (w.conditions) return w.conditions.forEach((c, i) => walk(c, `${path}.conditions[${i}]`));
+    if (!w.field || w.field.startsWith("attr:")) return;   // attributes are checked against their registry
+    const def = (FIELDS as Record<string, FieldDef>)[w.field];
+    if (!def) return out.push(`${path}: unknown field ${w.field}`);
+    w.checks?.forEach((c, i) => { const p = valueIssues(def, c.op, c.value); if (p) out.push(`${path}.checks[${i}] (${w.field}): ${p}`); });
+  };
+  (rules ?? []).forEach((r, i) => walk((r as { when: unknown }).when, `${at}[${i}].when`));
+  return out;
+}

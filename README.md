@@ -1,26 +1,99 @@
 # Personal Finance Protocol
 
-An open, machine-readable way to describe personal finance products, so AI agents and
-ordinary software can find them, compare them and price them. The first domain is
-loans.
+**The open protocol for shopping loans, savings, insurance, and investments with AI agents.** [personalfinanceprotocol.org](https://personalfinanceprotocol.org)
 
-It is the sibling of the [Personal Agent Protocol](https://personalagentprotocol.org)
-("Poppy"). Poppy says how a personal agent reaches a company and signs the user in.
-This protocol says what the company's financial products are and how to price them.
+An open schema and agentic protocol for financial products — mortgages, home equity, deposits, Treasuries and funds — together with the institutions that offer them, the shopper's scenario, and the quotes they receive. Written in [Zod](https://zod.dev) and published as JSON Schema, with a language-neutral conformance suite.
 
-## Status
+- **The schema** describes products, shoppers, quotes, and institutions.
+- **The [field dictionary](FIELDS.md)** names every value a rule or screener can test, with its type, MISMO term, and where to find it.
+- **The evaluator** screens a product against a shopper's data and explains each decision.
+- **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff.
 
-Idea stage. Nothing is built. There is a plan and the research behind it.
+**Status: draft v0.6.1.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
-## What is here
+## Why
 
-| Path | What |
-|---|---|
-| [docs/plan.md](docs/plan.md) | The plan: prior art, loan types, design, maintenance, phases, open decisions |
-| [docs/poppy-extension.md](docs/poppy-extension.md) | A first sketch of the extension that connects this protocol to Poppy |
-| [research/](research/README.md) | Where the research files come from, and a script to fetch them |
+Every lender, bank, and insurer describes its products differently, so comparison sites, AI agents, and the companies themselves keep re-mapping the same facts. This schema is a shared vocabulary for three things that usually live apart:
 
-## Licence
+- **Products:** what is offered, to whom, on what terms, with what fees and rules.
+- **The shopper:** an anonymous `Scenario` for pricing, a private `Household`, and an `Application` shared under consent.
+- **Tools:** quotes, monitoring, and agent actions expressed in the same types.
 
-Not chosen yet. It will be set before this repository is made public. The proposal is
-Apache-2.0 for schemas and code and CC-BY-4.0 for text and registry data.
+It is designed for personal AI agents as much as for people. It is a companion to the [Personal Agent Protocol](https://personalagentprotocol.org): that protocol is how a personal agent finds and signs in to a company; this one is what they say to each other about money.
+
+## What's in it
+
+| Family | Record types | Stability |
+| --- | --- | --- |
+| Foundations | `Institution`, `License`, `ReferenceIndex`, `Observation`, `Document`, `Metric`, `ChangeEvent`, `PublicationEvent` | stable |
+| Financing | `FinancingProduct` — mortgage vertical (conventional, government, jumbo, non-QM, construction, HELOC, HELOAN, reverse) | stable |
+| Financing | Other verticals: auto, boat, personal, SBA, card, student, energy, manufactured home, home equity investment | experimental |
+| Deposits | `DepositProduct` — checking, savings, money market, CDs | stable |
+| Investments | `Instrument` — Treasuries (bills, notes, bonds, TIPS, FRNs), agency MBS, bonds, brokered CDs, funds, equities, digital assets | stable |
+| Shopper | `Scenario`, `Household`, `Holding`, `Application`, `CondoProject` | stable |
+| Quotes | `Quote` — estimates and provider quotes, fees, payment schedules, locks | stable |
+| Extensions | `InsuranceProduct` (incl. annuities), `InvestmentProduct`, `Attribute` registry, `Action` and `Order`, `IdentityCheck`, `Rating`, `RatingMethodology` | experimental |
+
+## Conventions
+
+- **Money is integer cents.** Every money field ends in `Cents` and holds an integer in the currency's minor unit (for USD, 1/100 dollar). `amountCents: 45000000` is $450,000. Each record has a `currency` (ISO 4217, default `USD`).
+- **Rates are percentages, 0–100.** A headline number always states its unit (`pct`, `bps`, `cents`) and basis (`apr`, `apy`, `note_rate`, `annual_premium`, …), so an APR is never compared with an APY.
+- **Codes:** countries ISO 3166-1, regions ISO 3166-2 (`US-IL`), languages BCP 47 (`es-US`), currencies ISO 4217, dates ISO 8601. Durations are months unless named otherwise.
+- **Ids:** records use publisher-scoped ids, `<namespace>:<local>` (e.g. `acme:heloc-2026`). Shared identifiers — reference index ids (`sofr_30d_avg`) and attribute ids (`roof_age_years`) — are bare snake_case.
+- **Variable rates are formulas,** never stored numbers: an index id plus margin, lookback, rounding, and caps and floors per adjustment and over the life of the loan.
+- **Shopper facts carry provenance:** household values are `Fact`s with an as-of date, a source, and verification status.
+- **Representing is not endorsing.** The schema describes products without taking a position on them. Which products a publisher lists, and how it rates institutions, are that publisher's own policies, kept outside the schema.
+- **No pricing.** Rate sheets and price adjustments stay private; products only point to where pricing lives.
+
+## Quick start
+
+```ts
+import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
+
+const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
+```
+
+Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.6.1/`.
+
+## Screening with explanations
+
+```ts
+import { screenFinancingProduct } from "personal-finance-protocol";
+
+const result = screenFinancingProduct(product, { scenario, household });
+// result.decision: "eligible" | "ineligible" | "needs_info"
+// result.messages: [{ code: "eligibility.rule_ineligible", content: "Minimum appraised value $100,000: appraisedValueCents = $95,000." }]
+// result.fieldsUsed: [{ field: "appraisedValueCents", value: 9500000, from: "household.assets[kind=property].valuations[method=full_appraisal|…][latest:effectiveDate].valueCents" }]
+```
+
+Rules name fields from the dictionary (`appraisedValueCents`, `ltv`, `purchasePriceCents`, …), never raw paths, and are type-checked: money must be integer cents, enum values must exist, unknown fields are rejected. Property values are kept apart: appraised value (with method and effective date), purchase price, and estimated value are distinct, and LTV uses the lesser of price and appraisal on a purchase.
+
+## Validation layers
+
+1. **Structural** — the schemas themselves: shapes, enums, cross-field consistency.
+2. **Cross-record** — functions that need more than one record: `orderIssues` (an order against its instrument), `licenseIssues`, `ratingIssues`, `referenceIssues` (every referenced id resolves within a bundle).
+3. **Regulatory reference rules** — opt-in, dated, and sourced (`src/rules/usRegulatory.ts`). Each rule states its source and whether it still needs legal review. Structural validity never depends on them, and they are not legal advice.
+
+## Interoperability
+
+- **schema.org:** `financingToSchemaOrg`, `depositToSchemaOrg`, and `instrumentToSchemaOrg` emit JSON-LD (`MortgageLoan`, `CreditCard`, `LoanOrCredit`, `DepositAccount`, `InvestmentFund`) for product pages. Examples in `examples/schema-org/`.
+- **Designed to map to:** MISMO 3.4 (mortgage applications), openIDS (property risk), FIGI and CUSIP (securities), Australia's CDR product reference data (structural model). Formal mappings are planned.
+
+## Conformance
+
+`conformance/` holds JSON fixtures — valid and invalid records for every type, plus order, rating, license, and regulatory cases. Any implementation, in any language, can run them. See [CONFORMANCE.md](CONFORMANCE.md).
+
+```
+bun install
+bun run test    # conformance suite, then the end-to-end protocol flow
+bun run build   # compiles, writes json-schema/, and regenerates FIELDS.md
+```
+
+## Versioning, contributing, license
+
+- [VERSIONING.md](VERSIONING.md): semantic versioning, what counts as breaking, how extensions graduate.
+- [CONTRIBUTING.md](CONTRIBUTING.md): proposing changes, and namespacing your own extensions.
+- [CHANGELOG.md](CHANGELOG.md).
+- Code is licensed under [Apache 2.0](LICENSE). Specification text is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Created and maintained by [Safe Rate](https://saferate.com).

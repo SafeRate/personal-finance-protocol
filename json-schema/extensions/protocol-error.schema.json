@@ -1,0 +1,41 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/protocol-error.schema.json",
+  "title": "Protocol error",
+  "description": "Experimental. A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "protocol.missing_header",
+            "protocol.invalid_signature",
+            "protocol.unsupported_version",
+            "protocol.unknown_operation",
+            "protocol.invalid_request",
+            "protocol.not_found",
+            "protocol.idempotency_conflict",
+            "protocol.unauthorized"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "detail"
+      ]
+    },
+    "requestId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ]
+}

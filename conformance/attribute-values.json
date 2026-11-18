@@ -1,0 +1,46 @@
+{
+  "enumValue": {
+    "value": {
+      "attributeId": "flood_zone",
+      "value": "Z"
+    },
+    "asOf": "2026-11-15",
+    "recordedAt": "2026-11-17T12:00:00Z",
+    "source": {
+      "kind": "public_record"
+    },
+    "verification": {
+      "status": "verified",
+      "method": "public_record_match",
+      "verifiedAt": "2026-11-17T12:00:00Z"
+    }
+  },
+  "financingRuleOnInsuranceAttr": [
+    {
+      "when": {
+        "field": "attr:roof_impact_rating",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "class_4"
+          }
+        ]
+      },
+      "effect": "ineligible"
+    }
+  ],
+  "unknownAttrRule": [
+    {
+      "when": {
+        "field": "attr:roof_color",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "red"
+          }
+        ]
+      },
+      "effect": "ineligible"
+    }
+  ]
+}
