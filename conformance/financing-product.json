@@ -7646,6 +7646,474 @@
           "privateRef": "wholesale/conventional/conforming"
         }
       }
+    },
+    {
+      "name": "badRangeMisspeltKey",
+      "record": {
+        "id": "example:bad-range-key",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Conforming",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 640,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "maximum": 80
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "ref": "county_conforming"
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "conforming",
+          "investorChannel": "agency",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            }
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "badAmountRangeMisspeltKey",
+      "record": {
+        "id": "example:bad-amount-range-key",
+        "schemaVersion": "0.6.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_acme_nqm",
+        "programName": "Self-Employed Advantage",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "WI"
+            },
+            {
+              "kind": "state",
+              "code": "MI"
+            },
+            {
+              "kind": "state",
+              "code": "OH"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            },
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ],
+          "exclude": [
+            {
+              "kind": "designation",
+              "set": "fema_disaster_area"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "primary_wage_earner",
+            "pricingMethod": "primary_wage_earner",
+            "minScore": 620,
+            "roleMinimums": [
+              {
+                "role": "coborrower",
+                "minScore": 400
+              },
+              {
+                "role": "non_occupant_coborrower",
+                "minScore": 400
+              }
+            ],
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 50
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident",
+            "itin"
+          ],
+          "incomeDocs": [
+            {
+              "type": "bank_statement",
+              "months": [
+                12,
+                24
+              ],
+              "accountTypes": [
+                "personal",
+                "business"
+              ],
+              "expenseFactor": {
+                "method": "fixed",
+                "pct": 50
+              },
+              "minSelfEmployedMonths": 24,
+              "minOwnershipPct": 25
+            },
+            {
+              "type": "p_and_l",
+              "months": [
+                12,
+                24
+              ],
+              "expenseFactor": {
+                "method": "cpa_letter"
+              }
+            }
+          ],
+          "creditEvents": [
+            {
+              "event": "bankruptcy_ch7",
+              "minMonthsSince": 24
+            },
+            {
+              "event": "foreclosure",
+              "minMonthsSince": 24
+            }
+          ],
+          "housingHistoryMaxLates": {
+            "days30": 1,
+            "months": 12
+          },
+          "reservesMonths": 3,
+          "cashOutAsReserves": true
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit"
+            ],
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": [
+                "litigation",
+                "commercial_space",
+                "investor_concentration"
+              ]
+            },
+            "ltv": {
+              "max": 90
+            }
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "min": 15000000,
+            "maxCents": 300000000
+          },
+          "termMonths": {
+            "min": 360,
+            "max": 480
+          },
+          "rate": {
+            "type": "arm",
+            "variable": {
+              "indexId": "sofr_30d_avg",
+              "indexAsWritten": "30-day average SOFR as published by the Federal Reserve Bank of New York",
+              "margin": {
+                "min": 3.5,
+                "max": 5
+              },
+              "lookbackDays": 45,
+              "rounding": {
+                "increment": 0.125,
+                "method": "nearest"
+              },
+              "firstResetMonths": 60,
+              "resetMonths": 6,
+              "limits": {
+                "initial": {
+                  "up": 2
+                },
+                "periodic": {
+                  "up": 1
+                },
+                "ceiling": {
+                  "basis": "relative_to_initial",
+                  "value": 5
+                },
+                "floor": {
+                  "basis": "margin"
+                }
+              }
+            }
+          },
+          "interestOnly": {
+            "months": [
+              120
+            ],
+            "qualifyAt": "fully_amortizing"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "non_agency",
+          "atrQmStatus": "non_qm",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "none",
+          "locks": {
+            "days": [
+              30,
+              45,
+              60
+            ]
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "incomeDocMonths",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": 12
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 85
+            }
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "creditScore",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 680
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 150000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible"
+          }
+        ]
+      }
     }
   ]
 }

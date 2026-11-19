@@ -7,16 +7,19 @@ import { FIELD_IDS } from "./fields";
 
 // ---------------------------------------------------------------- primitives
 
-/** null or omitted means unbounded. Never Infinity, never sentinels like 10000. */
+/**
+ * null or omitted means unbounded. Never Infinity, never sentinels like 10000.
+ * Any other key is rejected: a misspelt bound must not read as "no limit".
+ */
 export const Range = z
-  .object({ min: z.number().nullable().optional(), max: z.number().nullable().optional() })
+  .strictObject({ min: z.number().nullable().optional(), max: z.number().nullable().optional() })
   .refine((r) => r.min == null || r.max == null || r.min <= r.max, { message: "min must be <= max" });
 
 /** Money: an integer number of cents, the currency's minor unit (for USD, 1/100 dollar). Every money field ends in "Cents". */
 export const Cents = z.number().int();
-/** A range of money in cents. null or omitted means unbounded. */
+/** A range of money in cents. null or omitted means unbounded. Any other key is rejected, as for Range. */
 export const CentsRange = z
-  .object({ min: Cents.nullable().optional(), max: Cents.nullable().optional() })
+  .strictObject({ min: Cents.nullable().optional(), max: Cents.nullable().optional() })
   .refine((r) => r.min == null || r.max == null || r.min <= r.max, { message: "min must be <= max" });
 
 export const Pct = z.number().min(0).max(100);

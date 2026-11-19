@@ -682,7 +682,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "residencies": {
           "minItems": 1,
@@ -985,7 +986,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "membershipRequired": {
               "type": "string"
@@ -1005,7 +1007,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "vestingTypes": {
               "type": "array",
@@ -1151,7 +1154,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "propertyStatuses": {
                 "minItems": 1,
@@ -1224,7 +1228,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "cltv": {
                 "type": "object",
@@ -1241,7 +1246,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "hcltv": {
                 "type": "object",
@@ -1258,7 +1264,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "maxCashOutLtv": {
                 "type": [
@@ -1355,7 +1362,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "valuationSource": {
                 "type": "string",
@@ -1463,7 +1471,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "maxAgeYears": {
                 "type": "integer",
@@ -1501,7 +1510,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "valuationSource": {
                 "type": "string",
@@ -1603,7 +1613,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               }
             },
             "required": [
@@ -1755,7 +1766,8 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "valuationSource": {
                 "type": "string",
@@ -1850,7 +1862,8 @@
                         }
                       ]
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
               ]
             },
@@ -1869,7 +1882,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "rate": {
               "type": "object",
@@ -1906,7 +1920,8 @@
                             "null"
                           ]
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "lookbackDays": {
                       "type": "integer",
@@ -2142,7 +2157,8 @@
                     }
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "rate": {
               "type": "object",
@@ -2179,7 +2195,8 @@
                             "null"
                           ]
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "lookbackDays": {
                       "type": "integer",
@@ -2422,7 +2439,8 @@
                         }
                       ]
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
               ]
             },
@@ -2461,7 +2479,8 @@
                             "null"
                           ]
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "lookbackDays": {
                       "type": "integer",
@@ -2681,7 +2700,8 @@
                     }
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "investmentPctOfValue": {
               "type": "object",
@@ -2698,7 +2718,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "termMonths": {
               "type": "object",
@@ -2715,7 +2736,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "shareBasis": {
               "type": "string",
@@ -2739,7 +2761,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "riskAdjustmentPct": {
               "type": "object",
@@ -2756,7 +2779,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "annualizedCostCapPct": {
               "type": "number"
@@ -3605,7 +3629,8 @@
                                   "null"
                                 ]
                               }
-                            }
+                            },
+                            "additionalProperties": false
                           },
                           "lookbackDays": {
                             "type": "integer",
@@ -3772,7 +3797,8 @@
                           "null"
                         ]
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -4189,7 +4215,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "reamortization": {
               "type": "object",
@@ -4493,7 +4520,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "languages": {
           "type": "array",
@@ -4908,7 +4936,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "privateRef": {
           "type": "string"

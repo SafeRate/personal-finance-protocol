@@ -625,7 +625,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "apy": {
                 "type": "number"
@@ -1375,7 +1376,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "membershipRequired": {
               "type": "string"
@@ -1395,7 +1397,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "vestingTypes": {
               "type": "array",
@@ -1735,7 +1738,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "privateRef": {
           "type": "string"

@@ -631,7 +631,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               }
             ]
           },
@@ -662,7 +663,8 @@
                   }
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           "valuation": {
             "type": "string",
@@ -747,7 +749,8 @@
                     }
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             }
           },
           "required": [
@@ -770,7 +773,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "guaranteedRate": {
           "type": "object",
@@ -1080,7 +1084,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "drivers": {
           "type": "object",
@@ -1097,7 +1102,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         }
       }
     },
@@ -1377,7 +1383,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "privateRef": {
           "type": "string"
