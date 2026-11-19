@@ -113,6 +113,8 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
   const need = (u: FieldUse) => messages.push(msg("eligibility.needs_field", { content: `Need ${u.field}.`, field: u.field, severity: "advisory", type: "warning" }));
   const block = (code: Parameters<typeof msg>[0], u: FieldUse, content: string) => messages.push(msg(code, { content, field: u.field, path: u.from }));
+  /** False only when the product accepts every value the field can take, so the value can't change the decision. */
+  const restricts = (f: FieldId, allowed: readonly string[]) => { const all = (FIELDS as Record<string, FieldDef>)[f].values; return !all || all.some((v) => !allowed.includes(v)); };
   const rp = p.collateral.find((c) => c.kind === "real_property");
 
   const state = get("state");
@@ -133,7 +135,8 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     const occ = get("occupancy");
     if (occ.value === undefined) need(occ); else if (!rp.occupancies.includes(occ.value as never)) block("eligibility.occupancy_not_allowed", occ, `${occ.value} occupancy isn't allowed.`);
     const pt = get("propertyType");
-    if (pt.value !== undefined && !(rp.propertyTypes as string[]).includes(String(pt.value))) block("eligibility.property_type_not_allowed", pt, `${pt.value} isn't an eligible property type.`);
+    if (pt.value === undefined) { if (restricts("propertyType", rp.propertyTypes)) need(pt); }
+    else if (!(rp.propertyTypes as string[]).includes(String(pt.value))) block("eligibility.property_type_not_allowed", pt, `${pt.value} isn't an eligible property type.`);
     const checkMax = (f: FieldId, r: z.infer<typeof Range> | undefined, code: Parameters<typeof msg>[0], label: string) => {
       if (r?.max == null) return;
       const u = get(f);
@@ -145,7 +148,8 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     checkMax("cltv", rp.cltv, "eligibility.cltv_above_max", "CLTV");
   }
   const res = get("residency");
-  if (res.value !== undefined && !p.borrower.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} borrowers aren't eligible.`);
+  if (res.value === undefined) { if (restricts("residency", p.borrower.residencies)) need(res); }
+  else if (!p.borrower.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} borrowers aren't eligible.`);
   const score = get("creditScore");
   if (p.borrower.credit.minScore != null) {
     if (score.value === undefined) need(score);
@@ -153,7 +157,8 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   }
   if (p.borrower.dti?.max != null) {
     const dti = get("dti");
-    if (dti.value !== undefined && (dti.value as number) > p.borrower.dti.max) block("eligibility.dti_above_max", dti, `DTI ${dti.value}% is above the ${p.borrower.dti.max}% maximum.`);
+    if (dti.value === undefined) need(dti);
+    else if ((dti.value as number) > p.borrower.dti.max) block("eligibility.dti_above_max", dti, `DTI ${dti.value}% is above the ${p.borrower.dti.max}% maximum.`);
   }
   if (p.terms.structure === "installment" && !("ref" in p.terms.amountCents)) {
     const r = p.terms.amountCents, amt = get("loanAmountCents");

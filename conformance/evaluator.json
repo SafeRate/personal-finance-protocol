@@ -1,5 +1,5 @@
 {
-  "about": "Screening and rule decisions. A screening case builds its scenario from baseScenario: keys in `scenario` replace the base's, keys in `omit` are removed. It screens the named valid record from financing-product.json, with `inputs` as caller-provided values. A rules case evaluates `rules` with only `inputs` as context. `codes` is the set of message codes expected, sorted; `needs` is the fields named by needs_field messages, sorted; `caps` is the caps in force.",
+  "about": "Screening and rule decisions. A screening case builds its scenario from baseScenario: keys in `scenario` replace the base's, keys in `omit` are removed. It screens the named valid record from financing-product.json, after setting each dotted path in `productSet` to its value, with `inputs` as caller-provided values. A rules case evaluates `rules` with only `inputs` as context. `codes` is the set of message codes expected, sorted; `needs` is the fields named by needs_field messages, sorted; `caps` is the caps in force.",
   "baseScenario": {
     "id": "example:sc_eval",
     "asOf": "2026-11-17",
@@ -40,6 +40,31 @@
       "product": "wholesaleConforming",
       "scenario": { "dti": 50 },
       "expect": { "decision": "ineligible", "codes": ["eligibility.dti_above_max"] }
+    },
+    {
+      "name": "DTI missing when the product has a maximum",
+      "product": "wholesaleConforming",
+      "omit": ["dti"],
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["dti"] }
+    },
+    {
+      "name": "residency missing when the product restricts it",
+      "product": "wholesaleConforming",
+      "omit": ["residency"],
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["residency"] }
+    },
+    {
+      "name": "residency missing when the product accepts every residency",
+      "product": "wholesaleConforming",
+      "productSet": { "borrower.residencies": ["us_citizen", "permanent_resident", "non_permanent_resident", "daca", "itin", "foreign_national"] },
+      "omit": ["residency"],
+      "expect": { "decision": "eligible", "codes": [] }
+    },
+    {
+      "name": "no property described",
+      "product": "wholesaleConforming",
+      "omit": ["collateral"],
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["cltv", "ltv", "propertyType"] }
     },
     {
       "name": "residency the product does not allow",

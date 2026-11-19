@@ -222,7 +222,12 @@ const checkEval = (label: string, r: Evaluation, want: EvalExpect) => {
 for (const c of EV.screening) {
   const raw = { ...EV.baseScenario, ...(c.scenario ?? {}) };
   for (const k of c.omit ?? []) delete raw[k];
-  const product = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === c.product).record);
+  const record = structuredClone(fin.find((f: { name: string }) => f.name === c.product).record);
+  for (const [path, v] of Object.entries(c.productSet ?? {})) {
+    const keys = path.split("."), last = keys.pop()!;
+    keys.reduce((o: Record<string, unknown>, k) => o[k] as Record<string, unknown>, record)[last] = v;
+  }
+  const product = FinancingProduct.parse(record);
   checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), inputs: c.inputs }), c.expect);
 }
 for (const c of EV.rules) checkEval(`evaluator rules: ${c.name}`, evaluateRules(z.array(EligibilityRule).parse(c.rules), { inputs: c.inputs }), c.expect);

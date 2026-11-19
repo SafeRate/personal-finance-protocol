@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Evaluator fixtures** (`conformance/evaluator.json`): screening and rule decisions, with the message codes, missing fields, and caps each case must produce. The conformance suite runs them.
+- Fixed: screening returned `eligible` when DTI, residency, or property type was missing. It now returns `needs_info` naming the field, as it already did for credit score and occupancy. Residency is asked for only when the product does not accept every residency.
 
 ## 0.6.1 — Personal Finance Protocol
 
