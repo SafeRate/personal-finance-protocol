@@ -1,0 +1,134 @@
+{
+  "about": "Screening and rule decisions. A screening case builds its scenario from baseScenario: keys in `scenario` replace the base's, keys in `omit` are removed. It screens the named valid record from financing-product.json, with `inputs` as caller-provided values. A rules case evaluates `rules` with only `inputs` as context. `codes` is the set of message codes expected, sorted; `needs` is the fields named by needs_field messages, sorted; `caps` is the caps in force.",
+  "baseScenario": {
+    "id": "example:sc_eval",
+    "asOf": "2026-11-17",
+    "family": "financing",
+    "vertical": "mortgage",
+    "purpose": "purchase",
+    "geo": { "state": "IL" },
+    "occupancy": "primary",
+    "creditScore": { "score": 760, "pull": "soft" },
+    "dti": 30,
+    "residency": "us_citizen",
+    "termMonths": 360,
+    "amountCents": 32000000,
+    "collateral": [
+      { "kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 40000000, "appraisedValueCents": 40000000 }
+    ]
+  },
+  "screening": [
+    {
+      "name": "complete scenario within every limit",
+      "product": "wholesaleConforming",
+      "expect": { "decision": "eligible", "codes": [] }
+    },
+    {
+      "name": "credit score below the minimum",
+      "product": "wholesaleConforming",
+      "scenario": { "creditScore": { "score": 600, "pull": "soft" } },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.score_below_min"] }
+    },
+    {
+      "name": "credit score missing",
+      "product": "wholesaleConforming",
+      "omit": ["creditScore"],
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["creditScore"] }
+    },
+    {
+      "name": "DTI above the maximum",
+      "product": "wholesaleConforming",
+      "scenario": { "dti": 50 },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.dti_above_max"] }
+    },
+    {
+      "name": "residency the product does not allow",
+      "product": "wholesaleConforming",
+      "scenario": { "residency": "foreign_national" },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.residency_not_allowed"] }
+    },
+    {
+      "name": "purpose the product does not offer",
+      "product": "wholesaleConforming",
+      "scenario": { "purpose": "home_equity" },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.purpose_not_allowed"] }
+    },
+    {
+      "name": "occupancy missing",
+      "product": "wholesaleConforming",
+      "omit": ["occupancy"],
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["occupancy"] }
+    },
+    {
+      "name": "LTV and CLTV above the maximum",
+      "product": "wholesaleConforming",
+      "scenario": { "amountCents": 39200000 },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.cltv_above_max", "eligibility.ltv_above_max"] }
+    },
+    {
+      "name": "investment cash-out above the rule's LTV cap",
+      "product": "wholesaleConforming",
+      "scenario": { "purpose": "cash_out_refi", "occupancy": "investment" },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.cap_exceeded", "eligibility.rule_cap"], "caps": { "maxLtv": 75 } }
+    },
+    {
+      "name": "investment cash-out within the rule's LTV cap",
+      "product": "wholesaleConforming",
+      "scenario": { "purpose": "cash_out_refi", "occupancy": "investment", "amountCents": 28000000 },
+      "expect": { "decision": "eligible", "codes": ["eligibility.rule_cap"], "caps": { "maxLtv": 75 } }
+    }
+  ],
+  "rules": [
+    {
+      "name": "matching ineligible rule",
+      "rules": [{ "when": { "field": "creditScore", "checks": [{ "op": "lt", "value": 620 }] }, "effect": "ineligible" }],
+      "inputs": { "creditScore": 600 },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.rule_ineligible"] }
+    },
+    {
+      "name": "ineligible rule that does not match",
+      "rules": [{ "when": { "field": "creditScore", "checks": [{ "op": "lt", "value": 620 }] }, "effect": "ineligible" }],
+      "inputs": { "creditScore": 700 },
+      "expect": { "decision": "eligible", "codes": [] }
+    },
+    {
+      "name": "rule field missing",
+      "rules": [{ "when": { "field": "creditScore", "checks": [{ "op": "lt", "value": 620 }] }, "effect": "ineligible" }],
+      "inputs": {},
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["creditScore"] }
+    },
+    {
+      "name": "attribute missing",
+      "rules": [{ "when": { "field": "attr:has_pool", "checks": [{ "op": "eq", "value": true }] }, "effect": "ineligible" }],
+      "inputs": {},
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["attr:has_pool"] }
+    },
+    {
+      "name": "or group decided by one true condition while another is unknown",
+      "rules": [{ "when": { "join": "or", "conditions": [
+        { "field": "creditScore", "checks": [{ "op": "lt", "value": 620 }] },
+        { "field": "dti", "checks": [{ "op": "gt", "value": 50 }] }
+      ] }, "effect": "ineligible" }],
+      "inputs": { "creditScore": 600 },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.rule_ineligible"] }
+    },
+    {
+      "name": "and group decided by one false condition while another is unknown",
+      "rules": [{ "when": { "join": "and", "conditions": [
+        { "field": "creditScore", "checks": [{ "op": "lt", "value": 620 }] },
+        { "field": "dti", "checks": [{ "op": "gt", "value": 50 }] }
+      ] }, "effect": "ineligible" }],
+      "inputs": { "creditScore": 700 },
+      "expect": { "decision": "eligible", "codes": [] }
+    },
+    {
+      "name": "tightest of two matching caps wins",
+      "rules": [
+        { "when": { "field": "creditScore", "checks": [{ "op": "lt", "value": 700 }] }, "effect": "cap", "caps": { "maxLtv": 80 } },
+        { "when": { "field": "creditScore", "checks": [{ "op": "lt", "value": 680 }] }, "effect": "cap", "caps": { "maxLtv": 75 } }
+      ],
+      "inputs": { "creditScore": 660 },
+      "expect": { "decision": "eligible", "codes": ["eligibility.rule_cap"], "caps": { "maxLtv": 75 } }
+    }
+  ]
+}

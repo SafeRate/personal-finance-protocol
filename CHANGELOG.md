@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Evaluator fixtures** (`conformance/evaluator.json`): screening and rule decisions, with the message codes, missing fields, and caps each case must produce. The conformance suite runs them.
+
 ## 0.6.1 — Personal Finance Protocol
 
 - **Renamed** to the Personal Finance Protocol, home [personalfinanceprotocol.org](https://personalfinanceprotocol.org); package `personal-finance-protocol`.

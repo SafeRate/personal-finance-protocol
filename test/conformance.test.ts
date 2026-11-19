@@ -6,7 +6,8 @@
 import { z } from "zod";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { ROOTS } from "../src/roots";
-import { AttributeValue, Attribute } from "../src/core/primitives";
+import { AttributeValue, Attribute, EligibilityRule } from "../src/core/primitives";
+import { screenFinancingProduct, evaluateRules, type Evaluation } from "../src/engine/evaluate";
 import { FIELDS, FIELD_IDS, SCENARIO_CONTEXT_FIELDS, type FieldDef } from "../src/core/fields";
 import { CondoProject } from "../src/core/shopper";
 import { Quote } from "../src/core/quote";
@@ -204,6 +205,27 @@ const scan = (node: unknown, path: string) => {
 };
 Object.entries(js).forEach(([name, s]) => scan(s, name));
 report(centsNotInt.length === 0, "money: every money field is integer cents", centsNotInt.slice(0, 5).join("; "));
+
+// 13. Evaluator: screening and rule decisions.
+type EvalExpect = { decision: string; codes: string[]; needs?: string[]; caps?: Record<string, number> };
+const EV = load("evaluator.json");
+const sorted = (xs: string[]) => [...new Set(xs)].sort();
+const checkEval = (label: string, r: Evaluation, want: EvalExpect) => {
+  const codes = sorted(r.messages.map((m) => m.code));
+  const needs = sorted(r.messages.filter((m) => m.code === "eligibility.needs_field").map((m) => String(m.field)));
+  const caps = Object.fromEntries(Object.entries(r.caps).sort());
+  const ok = r.decision === want.decision && JSON.stringify(codes) === JSON.stringify(sorted(want.codes))
+    && (!want.needs || JSON.stringify(needs) === JSON.stringify(sorted(want.needs)))
+    && (!want.caps || JSON.stringify(caps) === JSON.stringify(Object.fromEntries(Object.entries(want.caps).sort())));
+  report(ok, label, `got ${r.decision} [${codes.join(", ")}] needs [${needs.join(", ")}] caps ${JSON.stringify(caps)}`);
+};
+for (const c of EV.screening) {
+  const raw = { ...EV.baseScenario, ...(c.scenario ?? {}) };
+  for (const k of c.omit ?? []) delete raw[k];
+  const product = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === c.product).record);
+  checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), inputs: c.inputs }), c.expect);
+}
+for (const c of EV.rules) checkEval(`evaluator rules: ${c.name}`, evaluateRules(z.array(EligibilityRule).parse(c.rules), { inputs: c.inputs }), c.expect);
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
