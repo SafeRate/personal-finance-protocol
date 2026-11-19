@@ -67,6 +67,13 @@
       "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["cltv", "ltv", "propertyType"] }
     },
     {
+      "name": "DTI given as null",
+      "product": "wholesaleConforming",
+      "omit": ["dti"],
+      "inputs": { "dti": null },
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["dti"] }
+    },
+    {
       "name": "residency the product does not allow",
       "product": "wholesaleConforming",
       "scenario": { "residency": "foreign_national" },
@@ -126,6 +133,18 @@
       "name": "attribute missing",
       "rules": [{ "when": { "field": "attr:has_pool", "checks": [{ "op": "eq", "value": true }] }, "effect": "ineligible" }],
       "inputs": {},
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["attr:has_pool"] }
+    },
+    {
+      "name": "null input counts as missing",
+      "rules": [{ "when": { "field": "creditScore", "checks": [{ "op": "lt", "value": 620 }] }, "effect": "ineligible" }],
+      "inputs": { "creditScore": null },
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["creditScore"] }
+    },
+    {
+      "name": "null attribute counts as missing",
+      "rules": [{ "when": { "field": "attr:has_pool", "checks": [{ "op": "ne", "value": false }] }, "effect": "ineligible" }],
+      "inputs": { "attr:has_pool": null },
       "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["attr:has_pool"] }
     },
     {

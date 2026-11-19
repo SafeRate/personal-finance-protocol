@@ -13,12 +13,12 @@ import { DERIVATIONS } from "./derivations";
 export type FieldUse = { field: string; value: unknown; from: string; estimate?: boolean };
 type Cache = Map<string, FieldUse>;
 
-/** Looks up a field's value and records where it came from. */
+/** Looks up a field's value and records where it came from. null counts as missing, never as zero. */
 export function getField(ctx: Context, id: string, cache: Cache = new Map()): FieldUse {
   const hit = cache.get(id); if (hit) return hit;
   let use: FieldUse = { field: id, value: undefined, from: "missing" };
   if (id.startsWith("attr:")) {
-    const v = ctx.inputs?.[id]; use = v === undefined ? use : { field: id, value: v, from: "inputs" };
+    const v = ctx.inputs?.[id]; use = v == null ? use : { field: id, value: v, from: "inputs" };
   } else {
     const def = (FIELDS as Record<string, FieldDef>)[id];
     if (!def) throw new Error(`unknown field ${id}`);
@@ -30,7 +30,7 @@ export function getField(ctx: Context, id: string, cache: Cache = new Map()): Fi
         use = { field: id, value: d.value, from: `derived(${(def.inputs ?? []).join(", ")})`, estimate: d.estimate || upstreamEstimate };
       }
     }
-    if (use.from === "missing" && ctx.inputs?.[id] !== undefined) use = { field: id, value: ctx.inputs[id], from: "inputs" };
+    if (use.from === "missing" && ctx.inputs?.[id] != null) use = { field: id, value: ctx.inputs[id], from: "inputs" };
   }
   cache.set(id, use);
   return use;
