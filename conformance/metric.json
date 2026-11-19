@@ -10,7 +10,56 @@
         "inputsRef": "q_prov_1",
         "computedAt": "2026-11-17T15:00:00Z"
       }
+    },
+    {
+      "name": "aprMetricEarlierPatch",
+      "record": {
+        "kind": "apr",
+        "value": 6.125,
+        "unit": "pct",
+        "methodVersion": "reg_z_actuarial@0.1",
+        "inputsRef": "q_prov_1",
+        "computedAt": "2026-11-17T15:00:00Z",
+        "schemaVersion": "0.6.0"
+      }
     }
   ],
-  "invalid": []
+  "invalid": [
+    {
+      "name": "aprMetricEarlierMinor",
+      "record": {
+        "kind": "apr",
+        "value": 6.125,
+        "unit": "pct",
+        "methodVersion": "reg_z_actuarial@0.1",
+        "inputsRef": "q_prov_1",
+        "computedAt": "2026-11-17T15:00:00Z",
+        "schemaVersion": "0.5.0"
+      }
+    },
+    {
+      "name": "aprMetricLaterMinor",
+      "record": {
+        "kind": "apr",
+        "value": 6.125,
+        "unit": "pct",
+        "methodVersion": "reg_z_actuarial@0.1",
+        "inputsRef": "q_prov_1",
+        "computedAt": "2026-11-17T15:00:00Z",
+        "schemaVersion": "0.7.0"
+      }
+    },
+    {
+      "name": "aprMetricNoPatch",
+      "record": {
+        "kind": "apr",
+        "value": 6.125,
+        "unit": "pct",
+        "methodVersion": "reg_z_actuarial@0.1",
+        "inputsRef": "q_prov_1",
+        "computedAt": "2026-11-17T15:00:00Z",
+        "schemaVersion": "0.6"
+      }
+    }
+  ]
 }

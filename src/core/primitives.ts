@@ -34,8 +34,14 @@ export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
 export const SCHEMA_VERSION = "0.6.1" as const;
-/** Every root record says which schema version it was written against. */
-export const SchemaVersion = z.literal(SCHEMA_VERSION).default(SCHEMA_VERSION);
+const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
+/**
+ * Every root record says which schema version it was written against. Any patch release of this minor
+ * version is accepted, since a patch never changes which records are valid (VERSIONING.md).
+ */
+export const SchemaVersion = z.string()
+  .regex(new RegExp(`^${SCHEMA_MAJOR}\\.${SCHEMA_MINOR}\\.(0|[1-9][0-9]*)$`), `schemaVersion must be ${SCHEMA_MAJOR}.${SCHEMA_MINOR}.x`)
+  .default(SCHEMA_VERSION);
 
 // ---------------------------------------------------------------- locale: country, language, currency
 

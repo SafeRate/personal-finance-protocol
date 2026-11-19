@@ -9,7 +9,7 @@
     "schemaVersion": {
       "default": "0.6.1",
       "type": "string",
-      "const": "0.6.1"
+      "pattern": "^0\\.6\\.(0|[1-9][0-9]*)$"
     },
     "id": {
       "type": "string",
