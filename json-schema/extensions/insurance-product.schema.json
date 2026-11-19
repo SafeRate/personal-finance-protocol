@@ -1341,7 +1341,8 @@
               "minCreditScore": {
                 "type": "number"
               }
-            }
+            },
+            "additionalProperties": false
           },
           "note": {
             "type": "string"

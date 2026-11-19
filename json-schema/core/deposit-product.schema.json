@@ -977,7 +977,8 @@
               "minCreditScore": {
                 "type": "number"
               }
-            }
+            },
+            "additionalProperties": false
           },
           "note": {
             "type": "string"
@@ -1177,7 +1178,8 @@
                     "minCreditScore": {
                       "type": "number"
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "note": {
                   "type": "string"
@@ -1695,7 +1697,8 @@
               "minCreditScore": {
                 "type": "number"
               }
-            }
+            },
+            "additionalProperties": false
           },
           "note": {
             "type": "string"

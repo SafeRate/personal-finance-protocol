@@ -3,7 +3,7 @@ import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  EligibilityRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "./primitives";
+  EligibilityRule, ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "./primitives";
 import { BorrowerQualifiers } from "./financingProduct";
 
 
@@ -57,7 +57,7 @@ export const DepositProduct = z.object({
   }),
   taxTreatment: TaxTreatment.default({ federal: "taxable", state: "taxable" }),
   disclosures: z.array(Disclosure).optional(),
-  rules: z.array(EligibilityRule).optional(),
+  rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),
 }).superRefine((d, ctx) => {
   for (const m of [...ruleIssues(d.rules), ...ruleIssues(d.feeWaivers, "feeWaivers"), ...d.bonuses.flatMap((b, i) => ruleIssues(b.requirements, `bonuses[${i}].requirements`))])

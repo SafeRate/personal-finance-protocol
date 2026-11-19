@@ -229,15 +229,19 @@ export const ConditionGroup: z.ZodType<ConditionGroupT> = z.lazy(() =>
   z.object({ join: z.enum(["and", "or"]), conditions: z.array(z.union([Condition, ConditionGroup])).min(1) }),
 );
 
-/** Matrix rule: when the condition matches, the quote is ineligible or capped. */
+/** Matrix rule: when the condition matches, the quote is ineligible or capped. A misspelt cap name is rejected. */
 export const EligibilityRule = z.object({
   when: z.union([Condition, ConditionGroup]),
   effect: z.enum(["ineligible", "cap"]),
-  caps: z.object({
+  caps: z.strictObject({
     maxLtv: z.number(), maxCltv: z.number(), maxLoanAmountCents: Cents, maxDti: z.number(), minCreditScore: z.number(),
   }).partial().optional(),
   note: z.string().optional(),
 });
+
+/** A rule in a product's eligibility rules. A cap rule must name at least one cap, or it would do nothing. */
+export const ProductRule = EligibilityRule.refine((r) => r.effect !== "cap" || Object.keys(r.caps ?? {}).length > 0,
+  { path: ["caps"], message: "a cap rule names at least one cap" });
 
 /** Pricing stays private; the open schema only says where it lives. */
 export const PricingRef = z.object({

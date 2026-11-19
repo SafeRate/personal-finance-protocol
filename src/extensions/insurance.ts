@@ -2,7 +2,7 @@
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  EligibilityRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "../core/primitives";
+  ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "../core/primitives";
 import { BorrowerQualifiers } from "../core/financingProduct";
 
 
@@ -49,7 +49,7 @@ export const InsuranceProduct = z.object({
   subjectsPerPolicy: z.object({ vehicles: Range.optional(), drivers: Range.optional() }).optional(),
   listing: z.object({ listed: z.boolean() }),   // a publisher's choice; listing rules live in the publisher's own policy
   disclosures: z.array(Disclosure).optional(),
-  rules: z.array(EligibilityRule).optional(),
+  rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),
 }).superRefine((p, ctx) => {
   if ((p.line === "annuity") !== (p.annuity != null)) ctx.addIssue({ code: "custom", path: ["annuity"], message: "annuity lines, and only they, carry annuity terms" });

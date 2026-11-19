@@ -6,6 +6,7 @@
 - Fixed: screening returned `eligible` when DTI, residency, or property type was missing. It now returns `needs_info` naming the field, as it already did for credit score and occupancy. Residency is asked for only when the product does not accept every residency.
 - Fixed: a value given as `null` was compared as if it were zero, so a null credit score failed a minimum and a null DTI passed a maximum. `null` now counts as missing.
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
+- **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 
 ## 0.6.1 — Personal Finance Protocol
 

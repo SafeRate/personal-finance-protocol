@@ -6,7 +6,7 @@
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
-  Fee, Disclosure, EligibilityRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion } from "./primitives";
+  Fee, Disclosure, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion } from "./primitives";
 import { RateSpec } from "./referenceIndex";
 import { ruleIssues } from "../engine/ruleCheck";
 
@@ -531,7 +531,7 @@ export const FinancingProduct = z
       turnTimeDays: Range.optional(),
       languages: z.array(z.string()).optional(),
     }).optional(),
-    rules: z.array(EligibilityRule).optional(),
+    rules: z.array(ProductRule).optional(),
     questionnaire: Questionnaire.optional(),   // lender overlays beyond the typed fields
     pricing: PricingRef.optional(),
   })
