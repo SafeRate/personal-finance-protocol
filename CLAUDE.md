@@ -1,7 +1,9 @@
 # Personal Finance Protocol: working rules
 
 An open schema and agentic protocol for personal finance products. The code is the
-v0.6.1 package, brought into this repository on 2026-11-18.
+v0.13.0 package. v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to
+v0.13.0 followed on 2026-11-23, one commit and one `vX.Y.Z` tag per release. Release
+the same way: one commit with its changelog entry, tagged.
 
 `README.md`, `PROTOCOL.md`, `FIELDS.md`, `VERSIONING.md`, `CONFORMANCE.md` and
 `CONTRIBUTING.md` are authoritative. Read `README.md` and `test/flow.test.ts` first.
