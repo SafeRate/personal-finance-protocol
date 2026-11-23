@@ -13,6 +13,7 @@
           {
             "kind": "agent",
             "id": "agent:example-assistant",
+            "platform": "example-assistant",
             "channel": "mcp",
             "at": "2026-11-17T15:00:00Z"
           },
@@ -284,6 +285,106 @@
             "id": "agent:example-assistant",
             "channel": "mcp",
             "at": "2026-11-16T00:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "providerId": "example:inst_chicago_broker",
+            "basis": "shopper_selected",
+            "paid": true,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "retired chatgpt_plugin channel",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "platform": "example-assistant",
+            "channel": "chatgpt_plugin",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "providerId": "example:inst_chicago_broker",
+            "basis": "shopper_selected",
+            "paid": true,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "platform that isn't a slug",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "platform": "Example Assistant",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
           }
         ],
         "placements": [

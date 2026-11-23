@@ -34,7 +34,10 @@ export const Attribution = z.object({
   originator: z.object({ publisherId: RecordId, kind: z.enum(["publisher", "agent_platform", "provider_direct"]) }),
   touches: z.array(z.object({
     kind: z.enum(["publisher", "agent"]), id: z.string(),
-    channel: z.enum(["web", "mcp", "chatgpt_plugin", "api", "email", "phone"]), at: IsoDateTime,
+    // The agent platform a touch came through (e.g. "chatgpt", "claude"), as a lowercase slug so reports group
+    // consistently. The brand lives here, as data; `channel` says only how the touch arrived.
+    platform: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "platform is a lowercase slug, e.g. chatgpt").optional(),
+    channel: z.enum(["web", "mcp", "api", "email", "phone"]), at: IsoDateTime,
   })).min(1),                                              // e.g. an AI assistant, then a comparison site
   placements: z.array(Placement).default([]),
   campaign: z.string().optional(),

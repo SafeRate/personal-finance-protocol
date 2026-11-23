@@ -196,7 +196,7 @@ Opening a deposit account is an application of kind `account_opening`. It reuses
 
 ### Attribution and placements
 
-Requests, applications, and actions can carry an **attribution**: an opaque referral id, the originator (a publisher, an agent platform, or the provider directly), the chain of touches (for example an AI assistant, then a comparison site), an optional campaign, and a **placement** for each provider:
+Requests, applications, and actions can carry an **attribution**: an opaque referral id, the originator (a publisher, an agent platform, or the provider directly), the chain of touches (for example an AI assistant, then a comparison site; each touch says how it arrived, such as `mcp` or `web`, and an agent's touch can name its `platform`), an optional campaign, and a **placement** for each provider:
 
 | Basis | Means |
 | --- | --- |

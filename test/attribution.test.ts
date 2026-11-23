@@ -34,7 +34,7 @@ const { privateKey: pubKey, publicKey: pubPublic } = generateKeyPairSync("ec", {
 const { privateKey: otherKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const attr = Attribution.parse({
   referralId: "ref_9f2c4a1b7e3d", originator: { publisherId: PUB, kind: "publisher" }, firstTouchAt: NOW, campaign: "agent-referrals",
-  touches: [{ kind: "agent", id: "agent:example-assistant", channel: "mcp", at: NOW }, { kind: "publisher", id: PUB, channel: "mcp", at: NOW }],
+  touches: [{ kind: "agent", id: "agent:example-assistant", platform: "example-assistant", channel: "mcp", at: NOW }, { kind: "publisher", id: PUB, channel: "mcp", at: NOW }],
   placements: [rec, { providerId: B, basis: "shopper_selected", paid: true, compensationAffectedPlacement: false, affiliated: false, at: NOW }],
 });
 const signed = signAttribution(attr, "example:qr-attr", pubKey, "pub-1");
