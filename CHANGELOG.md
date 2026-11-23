@@ -8,6 +8,13 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.12.1 — buydowns made explicit
+
+- `buydown.steps` (reduced rate by month range) and a `custom` schedule; standard schedules imply their steps (`buydownSteps`).
+- Buydown quotes must carry a payment schedule matching the steps and returning to the note rate; the subsidy must fund the payment differences; a note-rate headline must be the permanent rate (`buydownIssues`).
+- Comparison grid rows carry `rateSteps` ("5.25% for months 1–12, then 6.25%").
+- Fixed example data: the 2-1 example's subsidy was overstated ($10,848 versus the $10,644 its schedule requires); the PITI example no longer carries a buydown its schedule didn't show.
+
 ## 0.12.0 — options and variants
 
 - **Quote options:** `Quote.option` with the provider's own `label` and an optional standard `strategy` (`lowest_rate`, `par`, `no_points`, `lender_credit`, `buydown`, `lowest_payment`, `lowest_cash_to_close`, `other`).

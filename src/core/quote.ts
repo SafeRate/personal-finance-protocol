@@ -43,8 +43,14 @@ export const FinancingQuoteDetail = z.object({
   lenderCredit: z.number().default(0),
   apr: z.number().optional(),                // required on provider quotes (validator)
   aprMethod: z.literal("reg_z_actuarial").optional(),
+  /**
+   * A temporary buydown. noteRate stays the permanent rate (and the rate the borrower qualifies at); steps say the
+   * reduced rate for each stretch of months. Standard schedules imply their steps; custom ones state them.
+   * Buydown quotes carry a payment schedule that matches the steps, and the subsidy funds the payment differences.
+   */
   buydown: z.object({
-    schedule: z.enum(["3-2-1", "2-1", "1-1", "1-0"]),
+    schedule: z.enum(["3-2-1", "2-1", "1-1", "1-0", "custom"]),
+    steps: z.array(z.object({ fromMonth: z.number().int().min(1), toMonth: z.number().int().min(1), rate: z.number() })).optional(),
     fundedBy: z.enum(["seller", "builder", "lender", "borrower"]),
     subsidyCents: Cents,
   }).optional(),
@@ -52,6 +58,42 @@ export const FinancingQuoteDetail = z.object({
   totalLoanCostsCents: Cents.optional(),
   cashToCloseCents: Cents.optional(),
 });
+
+/** The steps a standard schedule implies: 2-1 on 6.25% is 4.25% for months 1–12, then 5.25% for 13–24. */
+export function buydownSteps(schedule: string, noteRate: number): { fromMonth: number; toMonth: number; rate: number }[] {
+  const cuts: Record<string, number[]> = { "3-2-1": [3, 2, 1], "2-1": [2, 1], "1-1": [1, 1], "1-0": [1] };
+  return (cuts[schedule] ?? []).map((c, i) => ({ fromMonth: i * 12 + 1, toMonth: (i + 1) * 12, rate: Math.round((noteRate - c) * 1000) / 1000 }));
+}
+
+/** Problems with a buydown quote's steps, payment schedule, subsidy, and headline; [] when consistent. */
+export function buydownIssues(q: { detail: { family: string; noteRate?: number; buydown?: { schedule: string; steps?: { fromMonth: number; toMonth: number; rate: number }[]; fundedBy: string; subsidyCents: number } };
+  paymentSchedule?: { fromMonth: number; toMonth: number; rate: number; paymentCents: number; breakdown?: { principalAndInterestCents: number } }[]; headline: { value: number; basis: string } }): string[] {
+  const d = q.detail, b = d.buydown;
+  if (d.family !== "financing" || !b || d.noteRate == null) return [];
+  const out: string[] = [];
+  const implied = buydownSteps(b.schedule, d.noteRate);
+  const steps = b.steps ?? implied;
+  if (b.schedule === "custom" && !b.steps?.length) out.push("a custom buydown states its steps");
+  if (b.schedule !== "custom" && b.steps && JSON.stringify(b.steps) !== JSON.stringify(implied))
+    out.push(`a ${b.schedule} buydown on ${d.noteRate}% steps through ${implied.map((s) => `${s.rate}%`).join(", ")}`);
+  steps.forEach((s, i) => {
+    if (s.fromMonth !== (i === 0 ? 1 : steps[i - 1].toMonth + 1)) out.push("buydown steps run back to back from month 1");
+    if (s.rate >= d.noteRate!) out.push("each buydown step is below the note rate");
+  });
+  const ps = q.paymentSchedule;
+  if (!ps?.length) return [...out, "a buydown quote carries a payment schedule showing each step"];
+  const pi = (p: { paymentCents: number; breakdown?: { principalAndInterestCents: number } }) => p.breakdown?.principalAndInterestCents ?? p.paymentCents;
+  for (const s of steps) if (!ps.some((p) => p.fromMonth === s.fromMonth && p.toMonth === s.toMonth && Math.abs(p.rate - s.rate) < 1e-9))
+    out.push(`the payment schedule shows months ${s.fromMonth}–${s.toMonth} at ${s.rate}%`);
+  const after = ps.find((p) => p.fromMonth === (steps.at(-1)?.toMonth ?? 0) + 1);
+  if (!after || Math.abs(after.rate - d.noteRate) > 1e-9) out.push(`after the buydown, the payment schedule returns to the ${d.noteRate}% note rate`);
+  else {
+    const funded = steps.reduce((t, s) => { const p = ps.find((x) => x.fromMonth === s.fromMonth); return p ? t + (pi(after) - pi(p)) * (s.toMonth - s.fromMonth + 1) : t; }, 0);
+    if (Math.abs(funded - b.subsidyCents) > Math.max(5000, funded * 0.01)) out.push(`the subsidy funds the payment differences: about $${(funded / 100).toFixed(2)}, not $${(b.subsidyCents / 100).toFixed(2)}`);
+  }
+  if (q.headline.basis === "note_rate" && Math.abs(q.headline.value - d.noteRate) > 1e-9) out.push("the headline note rate is the permanent rate, not a buydown step");
+  return out;
+}
 
 export const InsuranceQuoteDetail = z.object({
   family: z.literal("insurance"),
@@ -162,6 +204,7 @@ export const Quote = z.object({
   ]),
 }).superRefine((q, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  for (const m of buydownIssues(q as never)) issue(["detail", "buydown"], m);
   if (q.kind === "estimate") {
     if (q.commitment) issue(["commitment"], "estimates carry no commitment");
     if (q.documents?.some((d) => d.kind === "loan_estimate")) issue(["documents"], "a Loan Estimate is a provider document");

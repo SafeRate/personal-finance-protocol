@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.12.0/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.12.1/quote-response.schema.json",
   "title": "Quote response",
   "description": "Experimental. A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "experimental",
@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.12.0",
+      "default": "0.12.1",
       "type": "string",
       "pattern": "^0\\.12\\.(0|[1-9][0-9]*)$"
     },
@@ -106,7 +106,7 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.12.0",
+            "default": "0.12.1",
             "type": "string",
             "pattern": "^0\\.12\\.(0|[1-9][0-9]*)$"
           },
@@ -822,8 +822,35 @@
                           "3-2-1",
                           "2-1",
                           "1-1",
-                          "1-0"
+                          "1-0",
+                          "custom"
                         ]
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "fromMonth": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "toMonth": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "rate": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "fromMonth",
+                            "toMonth",
+                            "rate"
+                          ]
+                        }
                       },
                       "fundedBy": {
                         "type": "string",

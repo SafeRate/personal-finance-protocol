@@ -278,7 +278,11 @@ const rVar = { id: "example:resp-var", requestId: "example:qr-var", providerId: 
   quotes: [
     opt("example:qv-1", base.id, 5.625, 5.81, 1.5, 0, { label: "Lowest rate", strategy: "lowest_rate" }),
     opt("example:qv-2", base.id, 6.25, 6.3, 0, 0, { label: "No points", strategy: "no_points" }),
-    opt("example:qv-3", base.id, 6.25, 6.31, 0, 0, { label: "Seller-paid 1/0 buydown", strategy: "buydown" }, { detail: { family: "financing", noteRate: 6.25, apr: 6.31, aprMethod: "reg_z_actuarial", discountPoints: 0, lenderCredit: 0, buydown: { schedule: "1-0", fundedBy: "seller", subsidyCents: 330000 } } }),
+    opt("example:qv-3", base.id, 6.25, 6.31, 0, 0, { label: "Seller-paid 1/0 buydown", strategy: "buydown" }, {
+      detail: { family: "financing", noteRate: 6.25, apr: 6.31, aprMethod: "reg_z_actuarial", discountPoints: 0, lenderCredit: 0,
+        buydown: { schedule: "1-0", fundedBy: "seller", subsidyCents: (monthlyPrincipalAndInterestCents(40000000, 6.25, 360) - monthlyPrincipalAndInterestCents(40000000, 5.25, 360)) * 12 } },
+      paymentSchedule: [{ fromMonth: 1, toMonth: 12, rate: 5.25, paymentCents: monthlyPrincipalAndInterestCents(40000000, 5.25, 360) },
+                        { fromMonth: 13, toMonth: 360, rate: 6.25, paymentCents: monthlyPrincipalAndInterestCents(40000000, 6.25, 360) }] }),
     opt("example:qv-4", tenDown.id, 6.375, 6.45, 0, 0, { label: "Our 10% down special" }),
   ] };
 report(router.receive(rVar as never).length === 0, "options: three options for the base case, one for 10% down, and the jumbo variant declined");
@@ -287,6 +291,7 @@ const row = (q: string) => grid.find((g) => g.quoteId === q)!;
 const expectedBE = breakEvenMonths(rVar.quotes[0] as never, rVar.quotes[1] as never, base.amountCents, base.termMonths)!;
 report(row("example:qv-1").breakEvenMonths === expectedBE.months && expectedBE.months > 0, "options: 1.5 points pays for itself in N months against the no-points option", `${expectedBE.months} months, ${expectedBE.extraCostCents} cents up front, ${expectedBE.monthlySavingsCents} cents a month`);
 report(row("example:qv-3").buydown === "1-0" && row("example:qv-3").breakEvenMonths === null, "options: the buydown is labeled and compared on its schedule, not a break-even");
+report(row("example:qv-3").rateSteps === "5.25% for months 1–12, then 6.25%", "buydown: the grid says what the rate will be, and when", row("example:qv-3").rateSteps);
 report(row("example:qv-4").label === "Our 10% down special" && row("example:qv-4").strategy === undefined, "options: a lender's own label, with no standard strategy, is kept as written");
 report(grid.some((g) => g.scenarioId === "example:sc-v-jumbo" && g.declined?.includes("loan_amount_out_of_range")), "variants: the declined jumbo variant shows in the grid with its reason");
 report(router.receive({ ...rVar, id: "example:resp-var-bad", declinedScenarios: [{ scenarioId: base.id, reasonCodes: ["other"] }] } as never).length > 0, "variants: a variant can't be both quoted and declined");

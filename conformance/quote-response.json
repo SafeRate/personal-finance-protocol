@@ -75,7 +75,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -229,7 +229,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -325,7 +325,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -426,7 +426,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -607,7 +607,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -701,7 +701,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -797,7 +797,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -894,7 +894,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000
@@ -995,7 +995,7 @@
               "buydown": {
                 "schedule": "2-1",
                 "fundedBy": "seller",
-                "subsidyCents": 1084800
+                "subsidyCents": 1064400
               },
               "discountPoints": 0.25,
               "totalLoanCostsCents": 540000

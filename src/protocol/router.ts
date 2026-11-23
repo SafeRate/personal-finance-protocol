@@ -19,6 +19,7 @@ import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
 import { baseOption, breakEvenMonths } from "../engine/options";
+import { buydownSteps } from "../core/quote";
 import type { FinancingProductT } from "../core/financingProduct";
 import { FinancingProduct } from "../core/financingProduct";
 import { Institution, License, licenseIssues } from "../core/institution";
@@ -323,17 +324,19 @@ export class ReferenceRouter {
     const r = this.requests.get(requestId)!;
     const scen = new Map([r.scenario, ...r.variants].map((s) => [s.id, s]));
     const rows: { scenarioId: string; providerId: string; quoteId?: string; label?: string; strategy?: string; noteRate?: number; apr?: number;
-      points?: number; lenderCredit?: number; buydown?: string; breakEvenMonths?: number | null; declined?: string[] }[] = [];
+      points?: number; lenderCredit?: number; buydown?: string; rateSteps?: string; breakEvenMonths?: number | null; declined?: string[] }[] = [];
     for (const resp of this.visibleResponses(requestId)) {
       const byScenario = new Map<string, typeof resp.quotes>();
       for (const q of resp.quotes) byScenario.set(q.scenarioId, [...(byScenario.get(q.scenarioId) ?? []), q]);
       for (const [sid, quotes] of byScenario) {
         const s = scen.get(sid)!, base = baseOption(quotes);
         for (const q of quotes) {
-          const d = q.detail as { noteRate: number; apr?: number; discountPoints: number; lenderCredit: number; buydown?: { schedule: string } };
+          const d = q.detail as { noteRate: number; apr?: number; discountPoints: number; lenderCredit: number; buydown?: { schedule: string; steps?: { fromMonth: number; toMonth: number; rate: number }[] } };
+          const steps = d.buydown ? (d.buydown.steps ?? buydownSteps(d.buydown.schedule, d.noteRate)) : [];
+          const rateSteps = steps.length ? `${steps.map((x) => `${x.rate}% for months ${x.fromMonth}–${x.toMonth}`).join(", ")}, then ${d.noteRate}%` : undefined;
           const be = base && q !== base && s.amountCents && s.termMonths ? breakEvenMonths(q, base, s.amountCents, s.termMonths) : null;
           rows.push({ scenarioId: sid, providerId: resp.providerId, quoteId: q.id, label: q.option?.label, strategy: q.option?.strategy,
-            noteRate: d.noteRate, apr: d.apr, points: d.discountPoints, lenderCredit: d.lenderCredit, buydown: d.buydown?.schedule, breakEvenMonths: be?.months ?? null });
+            noteRate: d.noteRate, apr: d.apr, points: d.discountPoints, lenderCredit: d.lenderCredit, buydown: d.buydown?.schedule, rateSteps, breakEvenMonths: be?.months ?? null });
         }
       }
       for (const dcl of resp.declinedScenarios) rows.push({ scenarioId: dcl.scenarioId, providerId: resp.providerId, declined: dcl.reasonCodes });

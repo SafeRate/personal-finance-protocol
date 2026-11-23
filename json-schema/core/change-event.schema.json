@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.12.0/change-event.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.12.1/change-event.schema.json",
   "title": "Change event",
   "description": "A detected change to a record and its cause.",
   "x-stability": "stable",
@@ -7,7 +7,7 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.12.0",
+      "default": "0.12.1",
       "type": "string",
       "pattern": "^0\\.12\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.12.0/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.12.1/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -12,7 +12,7 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.12.0",
+      "default": "0.12.1",
       "type": "string",
       "pattern": "^0\\.12\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
@@ -756,8 +756,35 @@
                     "3-2-1",
                     "2-1",
                     "1-1",
-                    "1-0"
+                    "1-0",
+                    "custom"
                   ]
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fromMonth": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "toMonth": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "rate": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "fromMonth",
+                      "toMonth",
+                      "rate"
+                    ]
+                  }
                 },
                 "fundedBy": {
                   "type": "string",

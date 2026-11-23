@@ -56,7 +56,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.12.0",
+  protocol: "personal-finance", schemaVersion: "0.12.1",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -133,7 +133,7 @@ const providerQuote = (id: string, noteRate: number) => ({ ...find("quote.json",
   disclosures: [{ code: "tila", mustPresent: true, contentHash: leHash, documentId: "example:doc_le_1" }],
   documents: [{ kind: "loan_estimate", ref: "example:doc_le_1", issuedAt: NOW }],
   loanEstimate: { documentId: "example:doc_le_1", issuedAt: NOW, deliveredAt: NOW },
-  detail: { ...find("quote.json", "providerQuote").detail, noteRate } });
+  paymentSchedule: undefined, detail: { ...find("quote.json", "providerQuote").detail, noteRate, buydown: undefined } });
 provider.receiveProviderQuote(providerQuote("example:q-a", 5.99));
 const quotes = data<{ quotes: Record<string, unknown>[] }>(call("list_quotes", { applicationId: appId })).quotes;
 report(quotes.length === 1 && provider.applications.get(appId)!.status === "quoted", "quotes: provider quote arrives; application quoted");
