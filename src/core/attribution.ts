@@ -1,0 +1,48 @@
+/**
+ * Attribution: which protocol source originated a request, application, or action, through which touches, and how
+ * each provider came to be in front of the shopper (a placement). Signed by the originating publisher so no one else
+ * can claim it. The protocol records what happened; who gets credit, and any fee, is the publisher's own policy.
+ */
+import { z } from "zod";
+import { IsoDateTime, RecordId } from "./primitives";
+
+/**
+ * How a provider came to be in front of the shopper. A recommendation states its rank and methodology, and whether
+ * compensation affected the placement; that record is what makes a neutral recommendation provable.
+ */
+export const Placement = z.object({
+  providerId: RecordId,
+  basis: z.enum(["recommended", "shopper_selected", "matched", "agent_selected", "exclusive", "provider_direct"]),
+  rank: z.number().int().positive().optional(),
+  shownWith: z.number().int().nonnegative().optional(),   // how many other providers were shown alongside
+  methodology: z.object({ id: z.string(), version: z.string() }).optional(),
+  paid: z.boolean(),                                       // the provider pays the publisher for this kind of placement
+  compensationAffectedPlacement: z.boolean(),              // payment changed whether or where it appeared
+  affiliated: z.boolean(),
+  disclosures: z.array(z.string()).default([]),            // codes shown with the placement
+  at: IsoDateTime,
+}).superRefine((p, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (p.basis === "recommended" && (!p.rank || !p.methodology)) issue(["methodology"], "a recommendation states its rank and the methodology behind it");
+  if (p.affiliated && !p.disclosures.includes("affiliated_lender")) issue(["disclosures"], "an affiliated provider's placement carries the affiliation disclosure");
+  if (p.compensationAffectedPlacement && !p.disclosures.includes("paid_placement")) issue(["disclosures"], "a placement that payment affected must be disclosed as paid");
+  if (p.compensationAffectedPlacement && !p.paid) issue(["paid"], "compensation can't affect an unpaid placement");
+});
+
+export const Attribution = z.object({
+  referralId: z.string().min(12),                          // opaque; never identifies the shopper
+  originator: z.object({ publisherId: RecordId, kind: z.enum(["publisher", "agent_platform", "provider_direct"]) }),
+  touches: z.array(z.object({
+    kind: z.enum(["publisher", "agent"]), id: z.string(),
+    channel: z.enum(["web", "mcp", "chatgpt_plugin", "api", "email", "phone"]), at: IsoDateTime,
+  })).min(1),                                              // e.g. an AI assistant, then a comparison site
+  placements: z.array(Placement).default([]),
+  campaign: z.string().optional(),
+  firstTouchAt: IsoDateTime,
+  signature: z.object({ format: z.literal("jws-es256"), token: z.string() }).optional(),   // by the originating publisher
+}).superRefine((a, ctx) => {
+  const ids = a.placements.map((p) => p.providerId);
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["placements"], message: "one placement per provider" });
+  if (a.touches.some((t) => t.at < a.firstTouchAt)) ctx.addIssue({ code: "custom", path: ["touches"], message: "no touch comes before firstTouchAt" });
+});
+export type AttributionT = z.infer<typeof Attribution>;

@@ -26,3 +26,5 @@ export * as protocol from "./protocol/index";
 export * from "./engine/termChanges";
 export * from "./core/infoRequests";
 export * from "./engine/variance";
+export * from "./core/attribution";
+export * from "./engine/bonus";

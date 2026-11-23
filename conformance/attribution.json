@@ -1,0 +1,316 @@
+{
+  "valid": [
+    {
+      "name": "agentThenPublisher",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "providerId": "example:inst_chicago_broker",
+            "basis": "shopper_selected",
+            "paid": true,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "disclosedPaidPlacement",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": true,
+            "compensationAffectedPlacement": true,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z",
+            "disclosures": [
+              "paid_placement"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "recommendation without methodology",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "paid placement not disclosed",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": true,
+            "compensationAffectedPlacement": true,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "affiliated without disclosure",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": true,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "two placements for one provider",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "kind": "publisher",
+            "id": "example:publisher",
+            "channel": "mcp",
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "touch before first touch",
+      "record": {
+        "referralId": "ref_9f2c4a1b7e3d",
+        "originator": {
+          "publisherId": "example:publisher",
+          "kind": "publisher"
+        },
+        "firstTouchAt": "2026-11-17T15:00:00Z",
+        "touches": [
+          {
+            "kind": "agent",
+            "id": "agent:example-assistant",
+            "channel": "mcp",
+            "at": "2026-11-16T00:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "providerId": "example:inst_first_bank",
+            "basis": "recommended",
+            "rank": 1,
+            "shownWith": 4,
+            "methodology": {
+              "id": "example:methodology",
+              "version": "2026.11"
+            },
+            "paid": false,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          },
+          {
+            "providerId": "example:inst_chicago_broker",
+            "basis": "shopper_selected",
+            "paid": true,
+            "compensationAffectedPlacement": false,
+            "affiliated": false,
+            "at": "2026-11-17T15:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

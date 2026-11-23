@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.10.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.11.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -180,6 +180,35 @@ Statuses run `open` → `submitted` → `under_review` → `cleared`, or `reject
 A provider quote on an application can carry a `loanEstimate` block: the Loan Estimate document, issue and delivery dates. The document must be among the quote's documents and bound as a must-present disclosure by its hash. The quote's fields (rate, APR, points, fees by section, totals, cash to close) make it comparable to the indicative quote it's based on; the document stays authoritative.
 
 After receiving it, the person can sign an `intent_to_proceed` mandate bound to the Loan Estimate's hash, with the person present. Under TRID, a lender generally can't charge fees beyond a credit report until then; counsel should confirm the rules an implementation enforces.
+
+### Account openings
+
+Opening a deposit account is an application of kind `account_opening`. It reuses the loan machinery: consent-scoped identity (name, date of birth, address, SSN or TIN, never in a scenario), the deposit product's required identity checks, must-present disclosures (account agreement, Truth in Savings, privacy notice, e-sign consent) with acknowledgment mandates, human handoff for document or selfie verification, and conditions.
+
+`accountOpening` names the deposit product, the applicants (exactly one primary), credit union membership basis, funding (ACH from an external account, internal transfer, card, check, or not yet), and any keyed bonus being enrolled in. Outcomes are `opened` (naming the new account), `pending_review`, or `denied`. A denial that relied on a consumer report, such as a deposit-account screening report, needs reasons and the adverse action notice.
+
+`bonusProgress` judges a bonus from the household's transactions through the field dictionary: met, in progress, needs data, or expired after its window.
+
+### Attribution and placements
+
+Requests, applications, and actions can carry an **attribution**: an opaque referral id, the originator (a publisher, an agent platform, or the provider directly), the chain of touches (for example an AI assistant, then a comparison site), an optional campaign, and a **placement** for each provider:
+
+| Basis | Means |
+| --- | --- |
+| `recommended` | The publisher recommended it; rank and methodology version required |
+| `shopper_selected` | The shopper picked it |
+| `matched` | The router matched it |
+| `agent_selected` | An agent picked it under an intent mandate |
+| `exclusive` | Sent to this provider only |
+| `provider_direct` | The shopper came from the provider |
+
+Each placement says whether the provider pays for this kind of placement, whether payment **affected** the placement (then it must be disclosed as `paid_placement`), and whether the provider is affiliated (then it carries `affiliated_lender`). That record is what makes a neutral recommendation provable. How placements are paid for, especially for mortgages under RESPA Section 8, is for counsel.
+
+The originating publisher signs the referral id, the subject, and hashes of the touches and placements, with a key listed in its manifest. Routers and providers verify it, so no one else can claim the referral and no placement can be edited afterwards. Each delivery tells the provider its own placement; choosing a provider (`release_contact`) records the engagement.
+
+### Outcomes
+
+Providers report outcomes with the referral id they were sent: `application.decided`, `account.opened`, `account.funded`, `bonus.earned`, `loan.funded`, `loan.withdrawn`. A provider that wasn't sent a referral can't claim it. `attributionReport` assembles one referral's trail, from placement through engagement to outcome. Which touch gets credit, and any fee, is the publisher's own policy, outside the protocol.
 
 ## 10. Acting for someone else
 

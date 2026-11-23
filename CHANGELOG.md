@@ -8,6 +8,14 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.11.0 — account openings, attribution, and outcomes
+
+- **Account openings:** `Application.kind` (`loan` or `account_opening`) with `accountOpening` (deposit product, applicants with one primary, membership basis, funding, bonus enrollment). Outcomes `opened` (with `accountId`), `pending_review`, `denied`; `usedConsumerReport` on decisions. `bonusProgress` evaluates bonus requirements from transactions.
+- **Attribution** (`Attribution`, on quote requests, applications, and actions): referral id, originator, touches, campaign, and a **placement** per provider: recommended (rank and methodology required), shopper-selected, matched, agent-selected, exclusive, or provider-direct, with paid, compensation-affected (must be disclosed as `paid_placement`), and affiliated flags. Signed by the originating publisher (`signAttribution`, `verifyAttribution`); the router refuses attribution signed for another subject.
+- **Outcomes:** event types `application.decided`, `account.opened`, `account.funded`, `bonus.earned`, `loan.funded`, `loan.withdrawn`; router `recordOutcome` (only for referrals sent to that provider) and `attributionReport`.
+- Deliveries carry each provider's own placement; `contact.released` records the engagement.
+- Disclosure codes: `paid_placement`, `account_agreement`, `privacy_notice`, `esign_consent`.
+
 ## 0.10.0 — honoring responses, Loan Estimates, and conditions
 
 - **Honoring a response:** `supersedes` on responses (the shopper sees the latest from each provider); `basedOnQuoteId` and `varianceReasons` on quotes; `quoteVariance` (rate, APR, points, fees by Loan Estimate section; within tolerance, explained, or unexplained) and `quoteFidelity`.

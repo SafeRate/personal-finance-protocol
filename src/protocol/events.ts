@@ -13,6 +13,8 @@ export const EVENT_TYPES = [
   "application.delivered", "application.withdrawn",
   "response.acknowledged", "response.quoted", "response.needs_info", "response.declined", "response.overdue",
   "contact.released", "lock.requested",
+  // outcomes, flowing back to the originating publisher with the referral id
+  "application.decided", "account.opened", "account.funded", "bonus.earned", "loan.funded", "loan.withdrawn",
 ] as const;
 
 export const Event = z.object({

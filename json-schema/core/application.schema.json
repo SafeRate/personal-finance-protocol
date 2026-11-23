@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.10.0/application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.11.0/application.schema.json",
   "title": "Application",
   "description": "What a shopper shares with one provider under consent, its status history, and the provider's decision.",
   "x-stability": "stable",
@@ -12,10 +12,291 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.10.0",
+      "default": "0.11.0",
       "type": "string",
-      "pattern": "^0\\.10\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.11\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
+    },
+    "kind": {
+      "default": "loan",
+      "type": "string",
+      "enum": [
+        "loan",
+        "account_opening"
+      ],
+      "description": "loan or account_opening."
+    },
+    "accountOpening": {
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "applicants": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "personId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "primary",
+                  "joint"
+                ]
+              }
+            },
+            "required": [
+              "personId",
+              "role"
+            ]
+          }
+        },
+        "membership": {
+          "type": "object",
+          "properties": {
+            "qualifiesBy": {
+              "type": "string",
+              "enum": [
+                "geography",
+                "employer",
+                "association",
+                "family",
+                "other"
+              ]
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "qualifiesBy",
+            "detail"
+          ]
+        },
+        "funding": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "enum": [
+                "ach_from_external",
+                "internal_transfer",
+                "card",
+                "check",
+                "none_yet"
+              ]
+            },
+            "amountCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "fromAccountId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+            }
+          },
+          "required": [
+            "method",
+            "amountCents"
+          ]
+        },
+        "bonusKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "productId",
+        "applicants",
+        "funding"
+      ],
+      "description": "For account openings: the deposit product, applicants, credit union membership basis, funding, and bonus enrollment."
+    },
+    "attribution": {
+      "type": "object",
+      "properties": {
+        "referralId": {
+          "type": "string",
+          "minLength": 12
+        },
+        "originator": {
+          "type": "object",
+          "properties": {
+            "publisherId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "publisher",
+                "agent_platform",
+                "provider_direct"
+              ]
+            }
+          },
+          "required": [
+            "publisherId",
+            "kind"
+          ]
+        },
+        "touches": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "publisher",
+                  "agent"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "channel": {
+                "type": "string",
+                "enum": [
+                  "web",
+                  "mcp",
+                  "chatgpt_plugin",
+                  "api",
+                  "email",
+                  "phone"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "channel",
+              "at"
+            ]
+          }
+        },
+        "placements": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "providerId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "recommended",
+                  "shopper_selected",
+                  "matched",
+                  "agent_selected",
+                  "exclusive",
+                  "provider_direct"
+                ]
+              },
+              "rank": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "shownWith": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "methodology": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "version"
+                ]
+              },
+              "paid": {
+                "type": "boolean"
+              },
+              "compensationAffectedPlacement": {
+                "type": "boolean"
+              },
+              "affiliated": {
+                "type": "boolean"
+              },
+              "disclosures": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "providerId",
+              "basis",
+              "paid",
+              "compensationAffectedPlacement",
+              "affiliated",
+              "at"
+            ]
+          }
+        },
+        "campaign": {
+          "type": "string"
+        },
+        "firstTouchAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "signature": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "type": "string",
+              "const": "jws-es256"
+            },
+            "token": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "format",
+            "token"
+          ]
+        }
+      },
+      "required": [
+        "referralId",
+        "originator",
+        "touches",
+        "firstTouchAt"
+      ],
+      "description": "Which protocol source originated it, through which touches, and how the provider was placed (recommended, selected, matched...). Signed by the originating publisher."
     },
     "householdRef": {
       "type": "string",
@@ -139,7 +420,9 @@
         "denied",
         "withdrawn",
         "expired",
-        "closed"
+        "closed",
+        "opened",
+        "pending_review"
       ],
       "description": "Current status."
     },
@@ -494,7 +777,9 @@
               "denied",
               "withdrawn",
               "expired",
-              "closed"
+              "closed",
+              "opened",
+              "pending_review"
             ]
           },
           "at": {
@@ -528,8 +813,17 @@
             "approved",
             "conditionally_approved",
             "counteroffered",
-            "denied"
+            "denied",
+            "opened",
+            "pending_review"
           ]
+        },
+        "accountId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "usedConsumerReport": {
+          "type": "boolean"
         },
         "reasons": {
           "default": [],

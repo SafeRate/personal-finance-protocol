@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
+import { Attribution } from "./attribution";
 import { AttributeValue, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId } from "./primitives";
 import { NonWarrantableReason } from "./financingProduct";
 
@@ -307,11 +308,28 @@ export const Scenario = z.object({
 export const ApplicationStatus = z.enum([
   "draft", "consented", "delivered", "acknowledged", "in_review", "quoted",
   "approved", "conditionally_approved", "counteroffered", "denied", "withdrawn", "expired", "closed",
+  "opened", "pending_review",                     // account openings
 ]);
+
+/** Opening a deposit account: who, how they qualify (credit unions), and how it's funded. Identity travels under consent. */
+export const AccountOpening = z.object({
+  productId: RecordId,                            // a DepositProduct
+  applicants: z.array(z.object({ personId: RecordId, role: z.enum(["primary", "joint"]) })).min(1),
+  membership: z.object({ qualifiesBy: z.enum(["geography", "employer", "association", "family", "other"]), detail: z.string() }).optional(),
+  funding: z.object({
+    method: z.enum(["ach_from_external", "internal_transfer", "card", "check", "none_yet"]),
+    amountCents: Cents.nonnegative(),
+    fromAccountId: RecordId.optional(),
+  }),
+  bonusKey: z.string().optional(),                // enrolls in the product's keyed bonus
+}).refine((o) => o.applicants.filter((a) => a.role === "primary").length === 1, { message: "exactly one primary applicant" });
 
 export const Application = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
+  kind: z.enum(["loan", "account_opening"]).default("loan"),
+  accountOpening: AccountOpening.optional(),
+  attribution: Attribution.optional(),
   householdRef: z.string(),
   scenarioRef: z.string(),
   providerId: z.string(),
@@ -334,7 +352,9 @@ export const Application = z.object({
   events: z.array(z.object({ status: ApplicationStatus, at: IsoDateTime, by: z.enum(["shopper", "publisher", "provider"]) })).min(1),
   /** The provider's decision. Denials carry specific reasons and the adverse action notice. */
   outcome: z.object({
-    decision: z.enum(["approved", "conditionally_approved", "counteroffered", "denied"]),
+    decision: z.enum(["approved", "conditionally_approved", "counteroffered", "denied", "opened", "pending_review"]),
+    accountId: RecordId.optional(),               // the account, when opened
+    usedConsumerReport: z.boolean().optional(),   // e.g. a deposit-account screening report; a denial then needs an adverse action notice
     reasons: z.array(z.object({ code: z.string(), text: z.string() })).default([]),
     adverseActionNoticeId: z.string().optional(),   // Document id
     counterofferQuoteId: z.string().optional(),
@@ -347,6 +367,12 @@ export const Application = z.object({
   if (a.deliveredAt && !a.export) issue(["export"], "delivered applications record their export");
   if (["delivered", "acknowledged", "in_review", "quoted", "approved", "conditionally_approved", "counteroffered", "denied", "closed"].includes(a.status) && !a.deliveredAt)
     issue(["deliveredAt"], "applications past delivery record when they were delivered");
+  if (a.kind === "account_opening" && !a.accountOpening) issue(["accountOpening"], "account openings say which product, who, and how it's funded");
+  if (a.kind === "loan" && a.accountOpening) issue(["accountOpening"], "only account openings carry accountOpening");
+  if (a.outcome?.decision === "opened" && !a.outcome.accountId) issue(["outcome", "accountId"], "an opened account names the new account");
+  if (a.kind === "account_opening" && a.outcome && ["approved", "conditionally_approved", "counteroffered"].includes(a.outcome.decision))
+    issue(["outcome", "decision"], "account openings are opened, pending review, or denied");
+  if (a.kind === "loan" && a.outcome && ["opened", "pending_review"].includes(a.outcome.decision)) issue(["outcome", "decision"], "opened and pending_review are for account openings");
   if (a.outcome?.decision === "denied") {
     if (!a.outcome.reasons.length) issue(["outcome", "reasons"], "denials state specific reasons");
     if (!a.outcome.adverseActionNoticeId) issue(["outcome", "adverseActionNoticeId"], "denials reference the adverse action notice");

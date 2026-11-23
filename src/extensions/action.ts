@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { Cents, Condition, ConditionGroup, Fee, IsoDate, IsoDateTime, SchemaVersion, RecordId } from "../core/primitives";
 import type { Instrument } from "../core/instrument";
+import { Attribution } from "../core/attribution";
 
 export const Order = z.object({
   kind: z.literal("order"),
@@ -70,6 +71,7 @@ export const Action = z.object({
   status: ActionStatus,
   payload: ActionPayload,
   providerRef: z.string().optional(),
+  attribution: Attribution.optional(),
   events: z.array(z.object({ status: ActionStatus, at: IsoDateTime, detail: z.string().optional() })).min(1),
 }).superRefine((a, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });

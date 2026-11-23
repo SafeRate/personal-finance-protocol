@@ -1,0 +1,184 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.11.0/attribution.schema.json",
+  "title": "Attribution",
+  "description": "Experimental. Which protocol source originated something, through which touches (agents, publishers), and how each provider was placed: recommended (with rank and methodology), shopper-selected, matched, agent-selected, exclusive, or provider-direct, and whether payment affected it. Signed by the originating publisher.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "referralId": {
+      "type": "string",
+      "minLength": 12
+    },
+    "originator": {
+      "type": "object",
+      "properties": {
+        "publisherId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "publisher",
+            "agent_platform",
+            "provider_direct"
+          ]
+        }
+      },
+      "required": [
+        "publisherId",
+        "kind"
+      ]
+    },
+    "touches": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "publisher",
+              "agent"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web",
+              "mcp",
+              "chatgpt_plugin",
+              "api",
+              "email",
+              "phone"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "channel",
+          "at"
+        ]
+      }
+    },
+    "placements": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "recommended",
+              "shopper_selected",
+              "matched",
+              "agent_selected",
+              "exclusive",
+              "provider_direct"
+            ]
+          },
+          "rank": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "shownWith": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "methodology": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "version"
+            ]
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "compensationAffectedPlacement": {
+            "type": "boolean"
+          },
+          "affiliated": {
+            "type": "boolean"
+          },
+          "disclosures": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "providerId",
+          "basis",
+          "paid",
+          "compensationAffectedPlacement",
+          "affiliated",
+          "at"
+        ]
+      }
+    },
+    "campaign": {
+      "type": "string"
+    },
+    "firstTouchAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "signature": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "jws-es256"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "token"
+      ]
+    }
+  },
+  "required": [
+    "referralId",
+    "originator",
+    "touches",
+    "firstTouchAt"
+  ]
+}

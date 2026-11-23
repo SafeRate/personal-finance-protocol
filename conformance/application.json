@@ -51,6 +51,106 @@
           "decidedAt": "2026-11-17T15:00:00Z"
         }
       }
+    },
+    {
+      "name": "accountOpened",
+      "record": {
+        "id": "example:app-open",
+        "householdRef": "example:hh_w2",
+        "scenarioRef": "example:sc-1",
+        "providerId": "example:inst_first_bank",
+        "kind": "account_opening",
+        "accountOpening": {
+          "productId": "example:lakeshore-checking-bonus",
+          "applicants": [
+            {
+              "personId": "example:pa",
+              "role": "primary"
+            }
+          ],
+          "funding": {
+            "method": "ach_from_external",
+            "amountCents": 50000
+          },
+          "bonusKey": "bonus-300"
+        },
+        "consent": {
+          "fields": [
+            "identity"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true
+        },
+        "attribution": {
+          "referralId": "ref_9f2c4a1b7e3d",
+          "originator": {
+            "publisherId": "example:publisher",
+            "kind": "publisher"
+          },
+          "firstTouchAt": "2026-11-17T15:00:00Z",
+          "touches": [
+            {
+              "kind": "agent",
+              "id": "agent:example-assistant",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "kind": "publisher",
+              "id": "example:publisher",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ],
+          "placements": [
+            {
+              "providerId": "example:inst_first_bank",
+              "basis": "recommended",
+              "rank": 1,
+              "shownWith": 4,
+              "methodology": {
+                "id": "example:methodology",
+                "version": "2026.11"
+              },
+              "paid": false,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "providerId": "example:inst_chicago_broker",
+              "basis": "shopper_selected",
+              "paid": true,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ]
+        },
+        "status": "opened",
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "export": {
+          "format": "pdf",
+          "documentRef": "example:doc-open"
+        },
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "opened",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "opened",
+          "accountId": "example:acct-new",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
     }
   ],
   "invalid": [
@@ -97,6 +197,291 @@
           "decision": "denied",
           "reasons": [],
           "adverseActionNoticeId": "example:doc_aan_1",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "account opening without its details",
+      "record": {
+        "id": "example:app-b1",
+        "householdRef": "example:hh_w2",
+        "scenarioRef": "example:sc-1",
+        "providerId": "example:inst_first_bank",
+        "kind": "account_opening",
+        "consent": {
+          "fields": [
+            "identity"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true
+        },
+        "attribution": {
+          "referralId": "ref_9f2c4a1b7e3d",
+          "originator": {
+            "publisherId": "example:publisher",
+            "kind": "publisher"
+          },
+          "firstTouchAt": "2026-11-17T15:00:00Z",
+          "touches": [
+            {
+              "kind": "agent",
+              "id": "agent:example-assistant",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "kind": "publisher",
+              "id": "example:publisher",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ],
+          "placements": [
+            {
+              "providerId": "example:inst_first_bank",
+              "basis": "recommended",
+              "rank": 1,
+              "shownWith": 4,
+              "methodology": {
+                "id": "example:methodology",
+                "version": "2026.11"
+              },
+              "paid": false,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "providerId": "example:inst_chicago_broker",
+              "basis": "shopper_selected",
+              "paid": true,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ]
+        },
+        "status": "opened",
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "export": {
+          "format": "pdf",
+          "documentRef": "example:doc-open"
+        },
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "opened",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "opened",
+          "accountId": "example:acct-new",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "opened without the new account",
+      "record": {
+        "id": "example:app-b2",
+        "householdRef": "example:hh_w2",
+        "scenarioRef": "example:sc-1",
+        "providerId": "example:inst_first_bank",
+        "kind": "account_opening",
+        "accountOpening": {
+          "productId": "example:lakeshore-checking-bonus",
+          "applicants": [
+            {
+              "personId": "example:pa",
+              "role": "primary"
+            }
+          ],
+          "funding": {
+            "method": "ach_from_external",
+            "amountCents": 50000
+          },
+          "bonusKey": "bonus-300"
+        },
+        "consent": {
+          "fields": [
+            "identity"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true
+        },
+        "attribution": {
+          "referralId": "ref_9f2c4a1b7e3d",
+          "originator": {
+            "publisherId": "example:publisher",
+            "kind": "publisher"
+          },
+          "firstTouchAt": "2026-11-17T15:00:00Z",
+          "touches": [
+            {
+              "kind": "agent",
+              "id": "agent:example-assistant",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "kind": "publisher",
+              "id": "example:publisher",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ],
+          "placements": [
+            {
+              "providerId": "example:inst_first_bank",
+              "basis": "recommended",
+              "rank": 1,
+              "shownWith": 4,
+              "methodology": {
+                "id": "example:methodology",
+                "version": "2026.11"
+              },
+              "paid": false,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "providerId": "example:inst_chicago_broker",
+              "basis": "shopper_selected",
+              "paid": true,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ]
+        },
+        "status": "opened",
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "export": {
+          "format": "pdf",
+          "documentRef": "example:doc-open"
+        },
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "opened",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "opened",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "a loan carrying account-opening details",
+      "record": {
+        "id": "example:app-b3",
+        "householdRef": "example:hh_w2",
+        "scenarioRef": "example:sc-1",
+        "providerId": "example:inst_first_bank",
+        "kind": "loan",
+        "accountOpening": {
+          "productId": "example:lakeshore-checking-bonus",
+          "applicants": [
+            {
+              "personId": "example:pa",
+              "role": "primary"
+            }
+          ],
+          "funding": {
+            "method": "ach_from_external",
+            "amountCents": 50000
+          },
+          "bonusKey": "bonus-300"
+        },
+        "consent": {
+          "fields": [
+            "identity"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true
+        },
+        "attribution": {
+          "referralId": "ref_9f2c4a1b7e3d",
+          "originator": {
+            "publisherId": "example:publisher",
+            "kind": "publisher"
+          },
+          "firstTouchAt": "2026-11-17T15:00:00Z",
+          "touches": [
+            {
+              "kind": "agent",
+              "id": "agent:example-assistant",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "kind": "publisher",
+              "id": "example:publisher",
+              "channel": "mcp",
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ],
+          "placements": [
+            {
+              "providerId": "example:inst_first_bank",
+              "basis": "recommended",
+              "rank": 1,
+              "shownWith": 4,
+              "methodology": {
+                "id": "example:methodology",
+                "version": "2026.11"
+              },
+              "paid": false,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            },
+            {
+              "providerId": "example:inst_chicago_broker",
+              "basis": "shopper_selected",
+              "paid": true,
+              "compensationAffectedPlacement": false,
+              "affiliated": false,
+              "at": "2026-11-17T15:00:00Z"
+            }
+          ]
+        },
+        "status": "opened",
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "export": {
+          "format": "pdf",
+          "documentRef": "example:doc-open"
+        },
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "opened",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "opened",
+          "accountId": "example:acct-new",
           "decidedAt": "2026-11-17T15:00:00Z"
         }
       }

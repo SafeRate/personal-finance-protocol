@@ -17,6 +17,7 @@ import { replyAddress } from "./email";
 import { canonicalHash, verifyMandate, mandateBasics } from "./mandates";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
+import { verifyAttribution } from "./attribution";
 import type { FinancingProductT } from "../core/financingProduct";
 import { FinancingProduct } from "../core/financingProduct";
 import { Institution, License, licenseIssues } from "../core/institution";
@@ -35,6 +36,7 @@ export type RouterOptions = {
   products: FinancingProductT[];
   relationships?: z.input<typeof Relationship>[];                  // approvals, appointments, franchises, employment
   personKeys?: Record<string, KeyObject>;                          // verify shoppers' mandates (e.g. releasing contact details)
+  publisherKeys?: Record<string, KeyObject>;                       // verify attribution signed by originating publishers
   webhookSecrets: Record<string, string>;                          // per provider, exchanged privately
   transport: (url: string, headers: Record<string, string>, body: string) => number;   // returns HTTP status
   notify: (channel: "email" | "sms", to: string, subject: string, body: string) => void;
@@ -109,8 +111,15 @@ export class ReferenceRouter {
     };
   }
 
+  /** Outcomes reported back, by referral id. */
+  outcomes = new Map<string, z.infer<typeof Event>[]>();
+
   submit(input: z.input<typeof QuoteRequest>) {
     const r = QuoteRequest.parse(input);
+    if (r.attribution && this.o.publisherKeys) {
+      const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys);
+      if (bad.length) throw new Error(`attribution: ${bad.join("; ")}`);
+    }
     this.requests.set(r.id, r);
     const excluded: { providerId: string; reasons: string[] }[] = [];
     const pool = [...this.profiles.values()].filter((p) => r.routing.mode === "matched" || r.routing.providerIds!.includes(p.institutionId));
@@ -145,7 +154,9 @@ export class ReferenceRouter {
       const day = `${p.institutionId}|${this.o.now().slice(0, 10)}`;
       this.perDay.set(day, (this.perDay.get(day) ?? 0) + 1);
       const ev = this.event("quote_request.created", { requestId: r.id, providerId: p.institutionId },
-        { scenario: r.scenario, respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`) });
+        { scenario: r.scenario, respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`),
+          ...(r.attribution ? { referralId: r.attribution.referralId, originator: r.attribution.originator.publisherId,
+            placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: r.routing.mode === "matched" ? "matched" : r.routing.mode === "exclusive" ? "exclusive" : "shopper_selected" } } : {}) });
       this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
       this.deliver(p, ev, 0);
       this.timers.push({ at: addSeconds(this.o.now(), p.commitments.acknowledgeWithinMinutes * 60), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
@@ -260,6 +271,28 @@ export class ReferenceRouter {
     if (type) this.event(type, { requestId: resp.requestId, providerId: resp.providerId, responseId: resp.id });
   }
 
+  /**
+   * A provider reports an outcome (application decided, account opened or funded, bonus earned, loan funded) with the
+   * referral id it received. Outcomes for referrals the router never sent to that provider are refused.
+   */
+  recordOutcome(input: z.input<typeof Event>): string[] {
+    const ev = Event.parse(input);
+    const referralId = ev.data.referralId as string | undefined;
+    if (!["application.decided", "account.opened", "account.funded", "bonus.earned", "loan.funded", "loan.withdrawn"].includes(ev.type)) return ["not an outcome event"];
+    if (!referralId) return ["outcomes carry the referral id they were sent with"];
+    const sentToProvider = this.events.some((e) => e.type === "quote_request.created" && e.data.referralId === referralId && e.subject.providerId === ev.subject.providerId);
+    if (!sentToProvider) return ["no referral with this id was sent to this provider"];
+    this.outcomes.set(referralId, [...(this.outcomes.get(referralId) ?? []), ev]);
+    return [];
+  }
+
+  /** Everything that happened under one referral: deliveries, responses, engagement, and outcomes, in order. */
+  attributionReport(referralId: string) {
+    const events = [...this.events.filter((e) => e.data.referralId === referralId || (e.subject.requestId && this.requests.get(e.subject.requestId)?.attribution?.referralId === referralId)),
+      ...(this.outcomes.get(referralId) ?? [])].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+    return events.map((e) => ({ at: e.occurredAt, type: e.type, providerId: e.subject.providerId, placement: (e.data.placement as { basis?: string } | undefined)?.basis ?? (e.data.engagement as { basis?: string } | undefined)?.basis }));
+  }
+
   /** What the shopper sees: confirmed responses only, the latest from each provider, with any pricing differences attached. */
   visibleResponses(requestId: string) {
     const all = this.responses.get(requestId) ?? [];
@@ -300,7 +333,9 @@ export class ReferenceRouter {
     if (!this.visibleResponses(requestId).some((x) => x.providerId === providerId)) problems.push("that provider hasn't responded");
     if (problems.length) return problems;
     const p = this.profiles.get(providerId)!;
-    const ev = this.event("contact.released", { requestId, providerId }, { contact, scenario: this.requests.get(requestId)!.scenario });
+    const req = this.requests.get(requestId)!;
+    const ev = this.event("contact.released", { requestId, providerId }, { contact, scenario: req.scenario,
+      ...(req.attribution ? { referralId: req.attribution.referralId, engagement: { basis: "shopper_selected", placement: req.attribution.placements.find((x) => x.providerId === providerId) } } : {}) });
     this.deliver(p, ev, 0);
     return [];
   }

@@ -9,6 +9,7 @@ import { FIELDS } from "../core/fields";
 import { Scenario } from "../core/shopper";
 import { Quote } from "../core/quote";
 import { InfoRequest } from "../core/infoRequests";
+import { Attribution } from "../core/attribution";
 
 export const QuoteRequest = z.object({
   id: RecordId,
@@ -20,6 +21,7 @@ export const QuoteRequest = z.object({
     providerIds: z.array(RecordId).optional(),
     maxProviders: z.number().int().min(1).max(10).default(3),
   }),
+  attribution: Attribution.optional(),               // which source originated it, and each provider's placement
   createdAt: IsoDateTime,
   respondBy: IsoDateTime.optional(),
   status: z.enum(["open", "closed", "withdrawn", "expired"]).default("open"),
