@@ -50,7 +50,8 @@
               "org.personalfinanceprotocol.watches",
               "org.personalfinanceprotocol.requests",
               "org.personalfinanceprotocol.responses",
-              "org.personalfinanceprotocol.providers"
+              "org.personalfinanceprotocol.providers",
+              "org.personalfinanceprotocol.registry"
             ]
           },
           "version": {
@@ -167,6 +168,97 @@
           "format": "uri"
         }
       }
+    },
+    "recordKeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jwk": {
+            "type": "object",
+            "properties": {
+              "kty": {
+                "type": "string",
+                "const": "EC"
+              },
+              "crv": {
+                "type": "string",
+                "const": "P-256"
+              },
+              "x": {
+                "type": "string"
+              },
+              "y": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kty",
+              "crv",
+              "x",
+              "y"
+            ]
+          }
+        },
+        "required": [
+          "kid",
+          "jwk"
+        ]
+      }
+    },
+    "registries": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "registry": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "financing-product",
+              "deposit-product",
+              "provider-profile",
+              "institution",
+              "license",
+              "guideline",
+              "limit-table"
+            ]
+          }
+        },
+        "listing": {
+          "type": "string",
+          "const": "every_valid_signed_record"
+        },
+        "history": {
+          "type": "string",
+          "const": "append_only"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "snapshots": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "hosts",
+        "listing",
+        "history",
+        "license"
+      ]
     }
   },
   "required": [

@@ -106,7 +106,7 @@ Providers receive derived facts by default. Raw transactions are shared only und
 
 ```
 bun install --frozen-lockfile
-bun run test    # conformance, flow, routing, attribution, and security suites
+bun run test    # conformance, flow, routing, attribution, security, and registry suites
 bun run build   # compiles, writes json-schema/, and regenerates FIELDS.md
 ```
 

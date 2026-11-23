@@ -9,3 +9,4 @@ export * from "./email";
 export * from "./router";
 export * from "./relationships";
 export * from "./attribution";
+export * from "./registry";

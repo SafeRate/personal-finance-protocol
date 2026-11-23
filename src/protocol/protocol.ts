@@ -5,6 +5,7 @@
  * (REST and MCP), mandatory agent, signature, idempotency, and request-id headers, business outcomes as
  * 200 + messages[], and signed mandates for anything that commits the person.
  */
+import { PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { z } from "zod";
 import { IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
 import { Message } from "../core/messages";
@@ -28,6 +29,7 @@ export const CAPABILITIES = {
   "org.personalfinanceprotocol.requests": "Send anonymous quote requests to providers and collect their responses.",
   "org.personalfinanceprotocol.responses": "For providers: acknowledge, quote, ask for information, or decline a quote request.",
   "org.personalfinanceprotocol.providers": "Publish a provider's public profile: what it accepts, delivery, response channels, commitments.",
+  "org.personalfinanceprotocol.registry": "Publish signed records (products, profiles, licenses) to a registry, and read them with their full history.",
 } as const;
 export type Capability = keyof typeof CAPABILITIES;
 
@@ -51,6 +53,18 @@ export const Manifest = z.object({
   mandates: z.object({ formats: z.array(z.literal("jws-es256")), keyDiscovery: z.string() }),
   requestSigning: z.object({ standard: z.literal("rfc9421"), algorithms: z.array(z.string()) }),
   policies: z.object({ listingPolicy: z.url().optional(), ratingMethodology: z.url().optional(), disclosures: z.url().optional() }).default({}),
+  /** Keys this publisher signs records with. Serving them from its own domain is what proves the domain to a registry. */
+  recordKeys: z.array(RecordKey).optional(),
+  /** Registries this publisher publishes to. Its own manifest and records take precedence over their copies. */
+  registries: z.array(z.url()).optional(),
+  /** For a registry: what it hosts and the terms every record is under. */
+  registry: z.object({
+    hosts: z.array(z.enum(PUBLISHABLE)).min(1),
+    listing: z.literal("every_valid_signed_record"),   // nothing is filtered at intake
+    history: z.literal("append_only"),
+    license: z.string().min(1),                         // SPDX id of the licence records are published under, e.g. CC-BY-4.0
+    snapshots: z.url().optional(),                      // where a full copy can be downloaded, for mirrors
+  }).optional(),
 });
 
 // ---------------------------------------------------------------- headers
@@ -146,6 +160,14 @@ export const OPERATIONS = {
     response: z.object({ confirmedAt: IsoDateTime }) },
   put_provider_profile: { capability: "org.personalfinanceprotocol.providers", rest: "PUT /providers/{id}/profile", mutating: true,
     request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
+  publish_record: { capability: "org.personalfinanceprotocol.registry", rest: "POST /records", mutating: true,
+    request: z.object({ published: PublishedRecord }), response: z.object({ recordId: z.string(), revision: z.number().int(), receivedAt: IsoDateTime }) },
+  get_record: { capability: "org.personalfinanceprotocol.registry", rest: "GET /records/{id}", mutating: false,
+    request: z.object({ recordId: z.string(), revision: z.number().int().optional() }), response: z.object({ entry: RegistryEntry }) },
+  list_records: { capability: "org.personalfinanceprotocol.registry", rest: "GET /records", mutating: false,
+    request: z.object({ publisherId: RecordId.optional(), kind: z.enum(PUBLISHABLE).optional() }), response: z.object({ entries: z.array(RegistryEntry) }) },
+  record_history: { capability: "org.personalfinanceprotocol.registry", rest: "GET /records/{id}/history", mutating: false,
+    request: z.object({ recordId: z.string() }), response: z.object({ entries: z.array(RegistryEntry) }) },
 } as const;
 export type OperationName = keyof typeof OPERATIONS;
 

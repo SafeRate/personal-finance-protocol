@@ -27,7 +27,9 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 - **auth**: the Poppy document for signing a person in, and OAuth scopes;
 - **mandates**: accepted formats and how person keys are discovered;
 - **requestSigning**: RFC 9421 algorithms;
-- **policies**: links to the publisher's listing policy, rating methodology, and disclosures.
+- **policies**: links to the publisher's listing policy, rating methodology, and disclosures;
+- **recordKeys**: the keys a provider signs published records with, and **registries**: where it publishes them;
+- **registry**: for a registry, what it hosts and the terms its records are under (section 11a).
 
 Example: `examples/well-known/personal-finance.json`.
 
@@ -42,6 +44,7 @@ Example: `examples/well-known/personal-finance.json`.
 | `org.personalfinanceprotocol.requests` | Send anonymous quote requests and collect responses |
 | `org.personalfinanceprotocol.responses` | For providers: acknowledge, quote, ask for information, decline, or refer |
 | `org.personalfinanceprotocol.providers` | Publish a provider's public profile |
+| `org.personalfinanceprotocol.registry` | Publish signed records to a registry, and read them with their full history |
 
 ## 2. Operations
 
@@ -236,6 +239,18 @@ Each link is backed by a **relationship** record (`wholesale_approval`, `corresp
 
 A provider's **public** settings: what it accepts (request types, verticals, purposes, states, loan sizes, minimum score), delivery (a signed webhook, and a fallback email or SMS that carries a link, never request data), response channels, commitments (acknowledge within N minutes, respond within N hours, business hours), capacity, languages, and network routing. Profiles are versioned. A provider's own manifest at `/.well-known/personal-finance.json` takes precedence over a copy a registry hosts for it.
 
+## 11a. Registries
+
+A **registry** hosts records that providers publish: financing and deposit products, provider profiles, institutions, licenses, and the protocol's own guidelines and limit tables. The protocol defines the role, and any party can run one. A provider can publish to several, and its own manifest and records take precedence over any registry's copy.
+
+- **Signed by the publisher.** A published record (schema: `published-record`) carries its kind, the record, the publishing institution, when, and an ES256 signature over the record's hash with a key listed in `recordKeys` in the publisher's manifest. Fetching that manifest from the publisher's own domain is how a registry verifies the domain. A registry stores the record exactly as signed, so it can't change one without the change showing.
+- **Owned by the publisher.** A record's id is in the publisher's namespace, and a record that names an institution names the publisher.
+- **Everything valid is listed.** A registry lists every valid, signed record its publisher owns (`listing: every_valid_signed_record`). It doesn't curate, rank, or charge for listing; recommendations, rankings, and paid placement belong to a publisher's own policy, with the disclosures in section 9.
+- **History is append-only.** A new version adds a revision; earlier ones stay readable. A changed record needs a higher `meta.version`, and the same record sent again adds nothing.
+- **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under (an SPDX id) and may offer snapshots, and a mirror checks each signature against the publisher's keys without trusting the registry.
+
+Operations: `publish_record` (providers and publishers, scope `finance:publish`), `get_record`, `list_records`, and `record_history`. The reference registry is `src/protocol/registry.ts`; `test/registry.test.ts` exercises it.
+
 ## 12. Events and webhooks
 
 Events (`quote_request.created`, `response.quoted`, `response.overdue`, `contact.released`, …) are delivered at least once and signed using the Standard Webhooks conventions: `webhook-id`, `webhook-timestamp`, and `webhook-signature` (`v1,` plus a base64 HMAC-SHA256 of `id.timestamp.body`). Receivers verify the signature, reject stale timestamps, and deduplicate by `webhook-id`.
@@ -278,9 +293,9 @@ Each operation names the roles that may call it and the scope it needs (`OPERATI
 | --- | --- | --- |
 | `shopper` | The person, or an agent with their authorization | search, apply, fulfil conditions, accept a lock, revoke consent |
 | `provider` | A lender, bank, insurer, broker, or agency | respond to quote requests, open and review conditions, confirm deletion |
-| `publisher` | A marketplace or registry | search, send quote requests, maintain provider profiles |
+| `publisher` | A marketplace or registry | search, send quote requests, maintain provider profiles, publish records |
 
-Scopes: `finance:read`, `finance:apply`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
+Scopes: `finance:read`, `finance:apply`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`. Registry reads need no credentials. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
 
 ## 17. Withdrawing consent and deletion
 
@@ -295,7 +310,7 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 
 ## 19. Conformance
 
-`test/flow.test.ts` runs the full mortgage flow against the reference provider (`src/protocol/reference.ts`). `test/routing.test.ts` routes requests to fake lenders and agencies through the reference router: signed delivery, retries and fallback, deadlines, responses from API, portal, and email, relationships, and franchise networks.
+`test/flow.test.ts` runs the full mortgage flow against the reference provider (`src/protocol/reference.ts`). `test/routing.test.ts` routes requests to fake lenders and agencies through the reference router: signed delivery, retries and fallback, deadlines, responses from API, portal, and email, relationships, and franchise networks. `test/registry.test.ts` publishes signed records to the reference registry and checks what it refuses, its history, and that a mirror can verify every revision.
 
 ## Open items
 

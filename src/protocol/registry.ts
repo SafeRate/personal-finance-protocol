@@ -1,0 +1,107 @@
+/**
+ * Registries: where providers publish signed records (products, profiles, licenses) and anyone reads them.
+ *
+ * The protocol defines the role; any registry can implement it. The rules:
+ *  - The publisher signs each record with a key listed in the manifest on its own domain. A registry verifies the
+ *    signature and stores the record as signed, so it can't change a record without the change showing.
+ *  - Every valid, signed record whose publisher owns it is listed. A registry filters nothing at intake; ranking and
+ *    recommendations belong to a publisher's own policy, outside the registry.
+ *  - History is append-only: a new version adds a revision and never replaces one.
+ *  - Reads are open, and a registry publishes the licence its records are under, so anyone can mirror them and check
+ *    each signature without trusting the registry.
+ *  - The publisher's own manifest and records take precedence over a registry's copy.
+ */
+import { z } from "zod";
+import { createPublicKey, createSign, createVerify, type KeyObject } from "node:crypto";
+import { ROOTS } from "../roots";
+import { canonicalHash } from "./mandates";
+
+export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
+import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntryT, type RecordKey } from "./registryRecords";
+
+const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+const namespace = (id: string) => id.split(":")[0];
+const claims = (p: Omit<PublishedRecordT, "signature">) =>
+  ({ kind: p.kind, recordId: String(p.record.id ?? ""), recordHash: canonicalHash(p.record), publisherId: p.publisherId, publishedAt: p.publishedAt });
+
+/** Signs a record for publishing. */
+export function signRecord(p: Omit<PublishedRecordT, "signature">, key: KeyObject, kid: string): PublishedRecordT {
+  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-record+jwt", kid })), c = b64u(JSON.stringify(claims(p)));
+  const sig = createSign("SHA256").update(`${h}.${c}`).sign({ key, dsaEncoding: "ieee-p1363" });
+  return { ...p, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(sig)}` } };
+}
+
+/** Problems with a published record's signature, or [] when it verifies against the publisher's keys and matches the record. */
+export function verifyRecord(p: PublishedRecordT, keys: Record<string, KeyObject>): string[] {
+  const [h, c, s] = p.signature.token.split(".");
+  try {
+    const header = JSON.parse(Buffer.from(h, "base64url").toString());
+    const key = keys[header.kid];
+    if (!key || header.alg !== "ES256") return ["the signing key isn't one of the publisher's"];
+    if (!createVerify("SHA256").update(`${h}.${c}`).verify({ key, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"))) return ["the signature doesn't verify"];
+    const got = JSON.parse(Buffer.from(c, "base64url").toString()), want = claims(p);
+    return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
+  } catch { return ["the signature is malformed"]; }
+}
+
+/** The publisher's record keys, from the record keys in its manifest. */
+export function keysFromManifest(recordKeys: z.infer<typeof RecordKey>[]): Record<string, KeyObject> {
+  return Object.fromEntries(recordKeys.map((k) => [k.kid, createPublicKey({ key: k.jwk, format: "jwk" })]));
+}
+
+/** What a registry knows about a publisher once it has fetched the manifest from the publisher's domain. */
+export type PublisherRegistration = { publisherId: string; domain: string; keys: Record<string, KeyObject>; domainVerified: boolean };
+
+type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[] };
+
+/** A reference registry, in memory, enforcing the rules above. */
+export class ReferenceRegistry {
+  private publishers = new Map<string, PublisherRegistration>();
+  private entries = new Map<string, RegistryEntryT[]>();
+  constructor(private o: { now: () => string; hosts?: readonly (typeof PUBLISHABLE)[number][] }) {}
+
+  /** Registers a publisher after fetching its manifest from its own domain, which proves the domain and lists its keys. */
+  registerPublisher(r: PublisherRegistration) { this.publishers.set(r.publisherId, r); }
+
+  publish(input: unknown): Result {
+    const parsed = PublishedRecord.safeParse(input);
+    if (!parsed.success) return { ok: false, issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+    const p = parsed.data, issues: string[] = [];
+    const pub = this.publishers.get(p.publisherId);
+    if (!pub) return { ok: false, issues: [`${p.publisherId} isn't registered`] };
+    if (!pub.domainVerified) return { ok: false, issues: [`${p.publisherId}'s domain isn't verified`] };
+    if (this.o.hosts && !this.o.hosts.includes(p.kind)) return { ok: false, issues: [`this registry doesn't host ${p.kind} records`] };
+    const schema = (ROOTS as Record<string, { schema: z.ZodType }>)[p.kind].schema.safeParse(p.record);
+    if (!schema.success) issues.push(...schema.error.issues.map((i) => `record.${i.path.join(".")}: ${i.message}`));
+    issues.push(...verifyRecord(p, pub.keys));
+    const id = String(p.record.id ?? ""), inst = p.record.institutionId;
+    if (!id) issues.push("the record has no id");
+    else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
+    if (typeof inst === "string" && inst !== p.publisherId) issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
+    if (issues.length) return { ok: false, issues };
+    const history = this.entries.get(id) ?? [];
+    const last = history.at(-1);
+    if (last && canonicalHash(last.published.record) === canonicalHash(p.record)) return { ok: true, entry: last };   // the same record again: no new revision
+    const version = (r: Record<string, unknown>) => (r.meta as { version?: number } | undefined)?.version;
+    const before = last && version(last.published.record), now = version(p.record);
+    if (before != null && (now == null || now <= before)) return { ok: false, issues: [`version ${now} doesn't follow version ${before}`] };
+    const entry = { revision: history.length + 1, receivedAt: this.o.now(), published: p };
+    this.entries.set(id, [...history, entry]);
+    return { ok: true, entry };
+  }
+
+  /** The latest revision of a record, or a given one. */
+  get(id: string, revision?: number): RegistryEntryT | undefined {
+    const h = this.entries.get(id);
+    return revision ? h?.find((e) => e.revision === revision) : h?.at(-1);
+  }
+  /** Every revision of a record, oldest first. */
+  history(id: string): RegistryEntryT[] { return [...(this.entries.get(id) ?? [])]; }
+  /** The latest revision of each record, optionally for one publisher or kind. */
+  list(f: { publisherId?: string; kind?: string } = {}): RegistryEntryT[] {
+    return [...this.entries.values()].map((h) => h.at(-1)!)
+      .filter((e) => (!f.publisherId || e.published.publisherId === f.publisherId) && (!f.kind || e.published.kind === f.kind));
+  }
+  /** Everything, every revision: what a mirror copies. */
+  snapshot(): RegistryEntryT[] { return [...this.entries.values()].flat(); }
+}

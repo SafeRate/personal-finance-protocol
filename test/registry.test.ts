@@ -1,0 +1,87 @@
+/**
+ * Registries: a lender publishes signed records; the registry lists every valid one it owns, keeps every revision,
+ * rejects anything unsigned, tampered, or someone else's, and anyone (a mirror) can check the signatures without
+ * trusting the registry.
+ */
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import { ReferenceRegistry, signRecord, verifyRecord, keysFromManifest, RecordKey, type PublishedRecordT } from "../src/protocol/registry";
+import { Manifest } from "../src/protocol/protocol";
+import { accessIssue } from "../src/protocol/security";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+const NOW = "2026-11-23T15:00:00Z";
+const product = load("financing-product.json").valid.find((c: { name: string }) => c.name === "wholesaleConforming").record;
+const LENDER = product.institutionId as string;            // example:inst_wholesale
+const OTHER = "acme:inst_acme";
+
+// ---- 1. the lender's manifest lists its record keys; fetching it from the lender's domain is the domain check
+const { privateKey: lenderKey, publicKey: lenderPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const { privateKey: otherKey, publicKey: otherPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const jwk = lenderPub.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string };
+const recordKeys = [RecordKey.parse({ kid: "records-2026", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } })];
+const lenderManifest = Manifest.safeParse({
+  protocol: "personal-finance", schemaVersion: "0.13.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
+  capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
+  bindings: [{ transport: "rest", endpoint: "https://wholesale.example/personal-finance" }], auth: { scopes: ["finance:publish"] },
+  mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
+  recordKeys, registries: ["https://registry.example/personal-finance"],
+});
+report(lenderManifest.success, "manifest: a lender lists its record keys and the registries it publishes to", lenderManifest.success ? "" : lenderManifest.error.message);
+const registryManifest = Manifest.safeParse({ ...(lenderManifest.success ? lenderManifest.data : {}), publisher: { name: "Example Registry", url: "https://registry.example" },
+  recordKeys: undefined, registries: undefined,
+  registry: { hosts: ["financing-product", "provider-profile", "license"], listing: "every_valid_signed_record", history: "append_only", license: "CC-BY-4.0", snapshots: "https://registry.example/snapshots" } });
+report(registryManifest.success, "manifest: a registry states what it hosts, that it lists every valid signed record, keeps history, and its licence");
+report(!Manifest.safeParse({ ...registryManifest.data, registry: { ...registryManifest.data?.registry, listing: "curated" } }).success, "manifest: a registry can't declare curated listing");
+
+const registry = new ReferenceRegistry({ now: () => NOW, hosts: ["financing-product", "provider-profile", "license"] });
+registry.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true });
+registry.registerPublisher({ publisherId: OTHER, domain: "acme.example", keys: { "acme-1": otherPub }, domainVerified: false });
+
+const sign = (record: Record<string, unknown>, publisherId = LENDER, key = lenderKey, kid = "records-2026"): PublishedRecordT =>
+  signRecord({ kind: "financing-product", record, publisherId, publishedAt: NOW }, key, kid);
+
+// ---- 2. publishing
+const v1 = sign(product);
+const r1 = registry.publish(v1);
+report(r1.ok && r1.entry.revision === 1, "publish: a signed, valid record the lender owns is listed as revision 1", r1.ok ? "" : r1.issues.join("; "));
+const again = registry.publish(sign(product));
+report(again.ok && again.entry.revision === 1 && registry.history(product.id).length === 1, "publish: the same record again adds no revision");
+const v2rec = { ...product, meta: { ...product.meta, version: product.meta.version + 1 }, borrower: { ...product.borrower, credit: { ...product.borrower.credit, minScore: 660 } } };
+const r2 = registry.publish(sign(v2rec));
+report(r2.ok && r2.entry.revision === 2, "publish: a new version is revision 2", r2.ok ? "" : r2.issues.join("; "));
+const stale = registry.publish(sign({ ...v2rec, borrower: { ...v2rec.borrower, dti: { max: 45 } } }));
+report(!stale.ok && stale.issues.some((i) => i.includes("doesn't follow")), "publish: a change without a higher version is refused", stale.ok ? "" : stale.issues.join("; "));
+
+// ---- 3. what a registry refuses
+const tampered = { ...sign(v2rec), record: { ...v2rec, meta: { ...v2rec.meta, version: v2rec.meta.version + 1 }, borrower: { ...v2rec.borrower, credit: { ...v2rec.borrower.credit, minScore: 500 } } } };
+const rt = registry.publish(tampered);
+report(!rt.ok && rt.issues.some((i) => i.includes("recordHash")), "refused: a record changed after it was signed", rt.ok ? "" : rt.issues.join("; "));
+const wrongKey = registry.publish(sign({ ...v2rec, meta: { ...v2rec.meta, version: 9 } }, LENDER, otherKey, "records-2026"));
+report(!wrongKey.ok && wrongKey.issues.some((i) => i.includes("signature")), "refused: signed with a key that isn't the lender's");
+const notOwned = registry.publish(sign({ ...product, id: "acme:conforming" }));
+report(!notOwned.ok && notOwned.issues.some((i) => i.includes("namespace")), "refused: a record in another publisher's namespace");
+const otherInst = registry.publish(sign({ ...product, id: "example:someone-elses", institutionId: "example:inst_other" }));
+report(!otherInst.ok && otherInst.issues.some((i) => i.includes("belongs to")), "refused: a record naming another institution");
+const unverified = registry.publish(signRecord({ kind: "financing-product", record: { ...product, id: "acme:p1", institutionId: OTHER }, publisherId: OTHER, publishedAt: NOW }, otherKey, "acme-1"));
+report(!unverified.ok && unverified.issues[0].includes("domain isn't verified"), "refused: a publisher whose domain isn't verified");
+const invalid = registry.publish(sign({ ...product, id: "example:broken", meta: { ...product.meta }, terms: { structure: "installment" } }));
+report(!invalid.ok && invalid.issues.some((i) => i.startsWith("record.")), "refused: a record that doesn't match its schema");
+const notHosted = registry.publish(signRecord({ kind: "guideline", record: { id: "example:g" }, publisherId: LENDER, publishedAt: NOW }, lenderKey, "records-2026"));
+report(!notHosted.ok && notHosted.issues[0].includes("doesn't host"), "refused: a kind the registry doesn't host");
+report(registry.history(product.id).length === 2, "refusals leave history untouched");
+
+// ---- 4. reading and mirroring
+report(registry.get(product.id)?.published.record.borrower !== undefined && (registry.get(product.id)!.published.record as typeof v2rec).borrower.credit.minScore === 660, "read: the latest revision");
+report((registry.get(product.id, 1)!.published.record as typeof product).borrower.credit.minScore === product.borrower.credit.minScore, "read: an earlier revision is still there");
+report(registry.list({ publisherId: LENDER }).length === 1 && registry.list({ publisherId: OTHER }).length === 0, "list: by publisher, latest revisions");
+const mirror = registry.snapshot();
+report(mirror.length === 2 && mirror.every((e) => verifyRecord(e.published, keysFromManifest(recordKeys)).length === 0),
+  "mirror: every revision in a snapshot verifies against the lender's own keys, without trusting the registry");
+for (const op of ["get_record", "list_records", "record_history"] as const) report(accessIssue(op, null) === null, `access: ${op} is open to anyone`);
+report(accessIssue("publish_record", null) !== null, "access: publishing needs credentials");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

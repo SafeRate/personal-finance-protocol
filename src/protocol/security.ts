@@ -11,7 +11,8 @@ import type { OperationName } from "./protocol";
 export type Role = "shopper" | "provider" | "publisher";   // "shopper" covers the person and the agent acting for them
 export type Principal = { role: Role; subjectId: string; scopes: string[] };
 
-export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: string }> = {
+/** open: anyone may call it without credentials (registry reads, so records can be read and mirrored freely). */
+export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: string; open?: true }> = {
   search_products: { roles: ["shopper", "publisher"], scope: "finance:read" },
   estimate: { roles: ["shopper", "publisher"], scope: "finance:read" },
   create_application: { roles: ["shopper"], scope: "finance:apply" },
@@ -32,12 +33,17 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   put_provider_profile: { roles: ["provider", "publisher"], scope: "finance:profile" },
   revoke_consent: { roles: ["shopper"], scope: "finance:apply" },
   confirm_deletion: { roles: ["provider"], scope: "finance:privacy" },
+  publish_record: { roles: ["provider", "publisher"], scope: "finance:publish" },
+  get_record: { roles: ["shopper", "provider", "publisher"], scope: "finance:read", open: true },
+  list_records: { roles: ["shopper", "provider", "publisher"], scope: "finance:read", open: true },
+  record_history: { roles: ["shopper", "provider", "publisher"], scope: "finance:read", open: true },
 };
 
 /** Role and scope check; ownership is checked by the operation, which knows the record. */
 export function accessIssue(op: OperationName, p: Principal | null): string | null {
-  if (!p) return "no credentials";
   const a = OPERATION_ACCESS[op];
+  if (a.open) return null;
+  if (!p) return "no credentials";
   if (!a.roles.includes(p.role)) return `${p.role}s can't call ${op}`;
   if (!p.scopes.includes(a.scope)) return `${op} needs the ${a.scope} scope`;
   return null;
