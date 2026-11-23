@@ -47,6 +47,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       extension: "Fields only one vertical needs. mortgage is stable; other verticals are experimental.",
       application: "How a shopper applies: channel, turn time, languages.",
       questionnaire: "Registered attributes the provider asks about beyond typed fields.",
+      basedOn: "The guideline (id and version) these terms follow, e.g. a conventional program's standard terms. The product still states every term; comparing it with the guideline shows its overlays and anything it loosens.",
     },
   },
   "deposit-product": {
@@ -212,6 +213,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   action: { title: "Action", description: "Experimental. A state-changing request (order, application delivery, lock, bind, account opening, transfer, standing instruction) with authorization, idempotency key, status history.", fields: {} },
   "identity-check": { title: "Identity check", description: "Experimental. An identity, sanctions, PEP, fraud, MLA, credit-alert, or business verification result and whether others may rely on it.", fields: {} },
   rating: { title: "Rating", description: "Experimental. A publisher's score for one institution, vertical, market, and dimension under a named methodology version.", fields: {} },
+  guideline: { title: "Guideline", description: "Experimental. A program's standard terms, such as an agency's conventional eligibility, as facts at paths in a financing product. Each term says which way a product can be stricter and cites the document, section, and date checked. Products name the guideline they follow in basedOn.", fields: {} },
   "rating-methodology": { title: "Rating methodology", description: "Experimental. A publisher's rating method: dimensions, definitions, scales, inputs.", fields: {} },
 };
 

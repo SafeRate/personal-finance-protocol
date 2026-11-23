@@ -111,6 +111,18 @@
                 "hard",
                 "tri_merge"
               ]
+            },
+            "model": {
+              "type": "string",
+              "enum": [
+                "classic_fico",
+                "fico_8",
+                "fico_9",
+                "fico_10",
+                "fico_10t",
+                "vantage_3",
+                "vantage_4"
+              ]
             }
           },
           "required": [
@@ -603,6 +615,18 @@
                   "soft",
                   "hard",
                   "tri_merge"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "enum": [
+                  "classic_fico",
+                  "fico_8",
+                  "fico_9",
+                  "fico_10",
+                  "fico_10t",
+                  "vantage_3",
+                  "vantage_4"
                 ]
               }
             },

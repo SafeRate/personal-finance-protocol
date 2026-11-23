@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import {
-  Range, Cents, CentsRange, Pct, Months, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
+  Range, Cents, CentsRange, Pct, Months, CreditModel, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
   Fee, Disclosure, EligibilityRule, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
 import { RateSpec } from "./referenceIndex";
 import { ruleIssues } from "../engine/ruleCheck";
@@ -17,19 +17,35 @@ const LoanScoreMethod = z.enum([
 ]);
 
 export const CreditPolicy = z.object({
-  models: z.array(z.enum(["classic_fico", "vantage_4", "fico_10t"])).min(1),
-  merge: z.enum(["tri", "bi"]).optional(),
+  /** Accepted models, in order of preference: a loan is scored on the first one every borrower has a score for. */
+  models: z.array(CreditModel).min(1),
+  /** How many bureaus are pulled: tri-merge, bi-merge, or a single bureau (common for HELOCs). */
+  merge: z.enum(["tri", "bi", "single"]).optional(),
+  /** Bureaus whose scores count. Omitted: any. */
+  bureaus: z.array(Bureau).min(1).optional(),
+  /** A borrower's score from several bureaus: the middle one (the lower of two when only two report), or the lower of two. */
   perBorrower: z.enum(["median", "lower_of_two"]).default("median"),
   /** How the loan's score is chosen for eligibility vs pricing. They can differ. */
   eligibilityMethod: LoanScoreMethod,
   pricingMethod: LoanScoreMethod,
   /** Score the loan-level method must meet. null = no floor (e.g. AUS-driven). */
   minScore: z.number().int().nullable(),
+  /** A different floor for a model, e.g. a higher minimum for VantageScore. Overrides minScore for that model. */
+  modelMinimums: z.array(z.object({ model: CreditModel, minScore: z.number().int() })).optional(),
   /** Per-role floors, e.g. a non-QM co-borrower allowed at 400. */
   roleMinimums: z
     .array(z.object({ role: BorrowerRole, minScore: z.number().int().nullable() }))
     .optional(),
   noScoreAllowed: z.enum(["no", "nontraditional_credit", "foreign_credit_letters"]).default("no"),
+}).superRefine((c, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  const mins = (c.modelMinimums ?? []).map((m) => m.model);
+  if (mins.some((m) => !c.models.includes(m))) issue(["modelMinimums"], "a model minimum names a model the product accepts");
+  if (new Set(mins).size !== mins.length) issue(["modelMinimums"], "one minimum per model");
+  if (c.bureaus && new Set(c.bureaus).size !== c.bureaus.length) issue(["bureaus"], "each bureau once");
+  const need = { tri: 3, bi: 2, single: 1 }[c.merge ?? "single"];
+  if (c.merge && c.bureaus && c.bureaus.length < need) issue(["bureaus"], `a ${c.merge}-merge needs ${need} accepted bureaus`);
+  if (c.merge === "single" && c.perBorrower === "lower_of_two") issue(["perBorrower"], "a single-bureau pull has one score per borrower");
 });
 
 export const IncomeDocOption = z.object({
@@ -534,6 +550,8 @@ export const FinancingProduct = z
     }).optional(),
     rules: z.array(ProductRule).optional(),
     questionnaire: Questionnaire.optional(),   // lender overlays beyond the typed fields
+    /** The guideline these terms follow. The product still states every term; compareToGuideline shows where it differs. */
+    basedOn: z.object({ guidelineId: RecordId, version: z.string().min(1) }).optional(),
     pricing: PricingRef.optional(),
   })
   .superRefine((p, ctx) => {

@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
-import { AttributeValue, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId } from "./primitives";
+import { AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId } from "./primitives";
 import { NonWarrantableReason } from "./financingProduct";
 
 // ---------------------------------------------------------------- valuations and assets
@@ -215,8 +215,8 @@ export const Transaction = z.object({
 
 export const CreditScoreFact = fact(z.object({
   score: z.number().int().min(300).max(900),
-  model: z.enum(["classic_fico", "vantage_4", "fico_10t"]),
-  bureau: z.enum(["equifax", "experian", "transunion"]).optional(),
+  model: CreditModel,
+  bureau: Bureau.optional(),
   pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]),
 }));
 
@@ -284,7 +284,7 @@ export const Scenario = z.object({
   geo: z.object({ state: z.string().length(2), county: z.string().length(5).optional(), zip: z.string().length(5).optional() }),
   amountCents: Cents.optional(),
   termMonths: z.number().int().optional(),
-  creditScore: z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]) }).optional(),
+  creditScore: z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]), model: CreditModel.optional() }).optional(),
   dti: z.number().optional(),
   incomeDocType: z.string().optional(),
   incomeDocMonths: z.number().int().optional(),

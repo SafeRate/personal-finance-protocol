@@ -28,6 +28,8 @@ import { buildJsonSchemas } from "../scripts/build-json-schema";
 import { getField, evaluateRules } from "../src/engine/evaluate";
 import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transactions";
 import { ruleIssues } from "../src/engine/ruleCheck";
+import { Guideline } from "../src/core/guideline";
+import { compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
 import { fromFdxTransaction } from "../src/mappings/fdx";
 import { fromPlaidTransaction } from "../src/mappings/plaid";
 import { Transaction } from "../src/core/shopper";
@@ -238,7 +240,17 @@ for (const c of EV.screening) {
     keys.reduce((o: Record<string, unknown>, k) => o[k] as Record<string, unknown>, record)[last] = v;
   }
   const product = FinancingProduct.parse(record);
-  checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), inputs: c.inputs }), c.expect);
+  // borrowers: each borrower's scores by bureau; the household is built from them and the scenario's own score is dropped.
+  type FixtureScore = { score: number; model: string; bureau?: string; asOf?: string };
+  let household;
+  if (c.borrowers) {
+    delete raw.creditScore;
+    household = Household.parse({ id: "example:hh_eval", income: [], assets: [], accounts: [],
+      people: (c.borrowers as FixtureScore[][]).map((scores, i) => ({ id: `example:borrower-${i + 1}`, roles: [i ? "coborrower" : "borrower"], attributes: [],
+        creditScores: scores.map((s) => ({ value: { score: s.score, model: s.model, bureau: s.bureau, pull: "hard" }, asOf: s.asOf ?? "2026-11-10",
+          recordedAt: "2026-11-10T12:00:00Z", source: { kind: "credit_bureau" }, verification: { status: "verified" } })) })) });
+  }
+  checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), household, inputs: c.inputs }), c.expect);
 }
 for (const c of EV.rules) checkEval(`evaluator rules: ${c.name}`, evaluateRules(z.array(EligibilityRule).parse(c.rules), { inputs: c.inputs }), c.expect);
 
@@ -286,7 +298,7 @@ for (const [p, type, cp] of plaidCases) {
     `plaid: ${p.name} → ${type}`, t.success ? "" : t.error.message);
 }
 
-// 15. Identity and references (0.8)
+// 16. Identity and references (0.8)
 const twoHomes = hhById("example:hh_two_homes");
 const scen = (extra: object) => Scenario.parse({ id: "example:sc-hh", asOf: "2026-11-17", family: "financing", geo: { state: "IL" }, householdRef: twoHomes.id, ...extra });
 report(getField({ household: twoHomes, scenario: scen({}) }, "appraisedValueCents").value === undefined,
@@ -304,7 +316,7 @@ report(referenceIssues([bankRec, { ...looseTx, accountId: "example:acct_gone" }]
 report(referenceIssues([{ ...w2, transactions: [], accounts: [{ ...w2.accounts[0], holderIds: ["example:ghost"] }] }]).some((x) => x.includes("holderIds")),
   "references: id lists (account holders) are checked too");
 
-// 16. Keyed terms: explanations and changes survive reordering.
+// 17. Keyed terms: explanations and changes survive reordering.
 const helocRec = load("financing-product.json").valid.find((c: { name: string }) => c.name === "heloc").record;
 const reordered = { ...helocRec, rules: [...helocRec.rules].reverse(), fees: [...(helocRec.fees ?? [])].reverse() };
 report(termChanges(helocRec, reordered).length === 0, "keys: reordering rules and fees is not a change");
@@ -313,6 +325,25 @@ const ch = termChanges(helocRec, edited);
 report(ch.length === 1 && ch[0].change === "changed" && ch[0].fieldPath === `rules[key=${helocRec.rules[0].key}]`, "keys: an edited rule is one change, by key", JSON.stringify(ch.map((c) => c.fieldPath)));
 const added = termChanges(helocRec, { ...helocRec, rules: [...helocRec.rules, { ...helocRec.rules[0], key: "new-rule" }] });
 report(added.length === 1 && added[0].change === "added", "keys: a new rule is one addition");
+
+// 18. Guidelines: every term's path exists in a financing product; comparisons match the expected relations.
+const productSchema = z.toJSONSchema(FinancingProduct, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
+const guidelines = load("guideline.json").valid as { name: string; record: unknown }[];
+for (const gc of guidelines) {
+  const g = Guideline.parse(gc.record);
+  const missing = g.terms.filter((t) => !hasPath(productSchema, productSchema, t.path.split(/\.(?![^\[]*\])/))).map((t) => t.path);
+  report(missing.length === 0, `guideline paths: ${gc.name}: every term is at a path in a financing product`, missing.join(", "));
+}
+for (const c of load("guideline-comparison.json")) {
+  const product = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === c.product).record);
+  const g = Guideline.parse(guidelines.find((x) => x.name === c.guideline)!.record);
+  const got = Object.fromEntries(compareToGuideline(product, g).filter((d) => d.key in c.expect).map((d) => [d.key, d.relation]));
+  const issues = guidelineIssues(product, g);
+  report(JSON.stringify(got) === JSON.stringify(Object.fromEntries(Object.keys(c.expect).map((k) => [k, got[k]]))) && Object.entries(c.expect).every(([k, v]) => got[k] === v)
+    && JSON.stringify(issues) === JSON.stringify(c.issues), `guideline comparison: ${c.name}`, `got ${JSON.stringify(got)} issues ${JSON.stringify(issues)}`);
+}
+const ov = overlays(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record), Guideline.parse(guidelines[0].record));
+report(ov.some((d) => d.key === "min-score" && d.product === 580 && d.guideline === null), "guideline overlays: a 580 floor on a guideline with no minimum is an overlay");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

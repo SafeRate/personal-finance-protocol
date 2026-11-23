@@ -49,6 +49,7 @@ It is designed for personal AI agents as much as for people. It is a companion t
 - **Shopper facts carry provenance:** household values are `Fact`s with an as-of date, a source, and verification status.
 - **Representing is not endorsing.** The schema describes products without taking a position on them. Which products a publisher lists, and how it rates institutions, are that publisher's own policies, kept outside the schema.
 - **No pricing.** Rate sheets and price adjustments stay private; products only point to where pricing lives.
+- **Guidelines and overlays:** a product can say it's `basedOn` a published guideline, such as a conventional program's standard terms, and still state every term itself. Comparing the two shows where the lender is stricter (its overlays) or looser, term by term. Each guideline term cites its source document, section, and the date it was checked.
 
 ## Quick start
 

@@ -91,6 +91,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.purpose_not_allowed` | The product doesn't allow this purpose. |
 | `eligibility.residency_not_allowed` | The product doesn't allow this residency. |
 | `eligibility.score_below_min` | Credit score is below the product's minimum. |
+| `eligibility.score_model_not_accepted` | The credit score is from a model the product doesn't accept. |
 | `eligibility.dti_above_max` | Debt-to-income is above the product's maximum. |
 | `eligibility.ltv_above_max` | Loan-to-value is above the product's maximum. |
 | `eligibility.cltv_above_max` | Combined loan-to-value is above the product's maximum. |

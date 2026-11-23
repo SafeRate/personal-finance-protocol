@@ -9,6 +9,7 @@ import type { FinancingProduct } from "../core/financingProduct";
 import { msg, type MessageT } from "../core/messages";
 import { resolvePath, type Context } from "./resolve";
 import { DERIVATIONS } from "./derivations";
+import { loanCreditScore, minimumFor } from "./credit";
 
 export type FieldUse = { field: string; value: unknown; from: string; estimate?: boolean };
 type Cache = Map<string, FieldUse>;
@@ -150,10 +151,21 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   const res = get("residency");
   if (res.value === undefined) { if (restricts("residency", p.borrower.residencies)) need(res); }
   else if (!p.borrower.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} borrowers aren't eligible.`);
-  const score = get("creditScore");
-  if (p.borrower.credit.minScore != null) {
-    if (score.value === undefined) need(score);
-    else if ((score.value as number) < p.borrower.credit.minScore) block("eligibility.score_below_min", score, `Score ${score.value} is below the ${p.borrower.credit.minScore} minimum.`);
+  // The loan's score under this product's credit policy (models, bureaus, merge), which rules and caps then use too.
+  const credit = p.borrower.credit;
+  const ls = loanCreditScore(credit, ctx);
+  if (ls.kind === "score") {
+    const score: FieldUse = { field: "creditScore", value: ls.value, from: ls.from };
+    cache.set("creditScore", score); used.push(score);
+    const min = minimumFor(credit, ls.model);
+    const forModel = credit.modelMinimums?.some((m) => m.model === ls.model) ? ` for ${ls.model}` : "";
+    if (min != null && ls.value < min) block("eligibility.score_below_min", score, `Score ${ls.value} is below the ${min} minimum${forModel}.`);
+  } else if (credit.minScore != null || credit.modelMinimums?.length) {
+    const missing: FieldUse = { field: "creditScore", value: undefined, from: "missing" };
+    cache.set("creditScore", missing); used.push(missing);
+    if (ls.kind === "model_not_accepted")
+      messages.push(msg("eligibility.score_model_not_accepted", { content: ls.content, field: "creditScore", type: "warning", severity: "advisory" }));
+    messages.push(msg("eligibility.needs_field", { content: ls.content, field: "creditScore", severity: "advisory", type: "warning" }));
   }
   if (p.borrower.dti?.max != null) {
     const dti = get("dti");

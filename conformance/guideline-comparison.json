@@ -1,0 +1,45 @@
+[
+  {
+    "name": "overlays on a conventional product",
+    "product": "conventionalWithOverlay",
+    "guideline": "illustrativeConventional",
+    "expect": {
+      "min-score": "stricter",
+      "score-models": "looser",
+      "max-dti": "stricter",
+      "max-ltv": "same",
+      "occupancies": "same",
+      "merge": "same"
+    },
+    "issues": []
+  },
+  {
+    "name": "a product that doesn't name the guideline",
+    "product": "wholesaleConforming",
+    "guideline": "illustrativeConventional",
+    "expect": {
+      "min-score": "stricter",
+      "score-models": "looser",
+      "max-dti": "stricter",
+      "max-ltv": "same",
+      "occupancies": "same",
+      "merge": "same"
+    },
+    "issues": [
+      "the product doesn't name a guideline"
+    ]
+  },
+  {
+    "name": "a HELOC against a conventional guideline",
+    "product": "helocSingleBureau",
+    "guideline": "illustrativeConventional",
+    "expect": {
+      "min-score": "stricter",
+      "score-models": "looser",
+      "merge": "different"
+    },
+    "issues": [
+      "the product doesn't name a guideline"
+    ]
+  }
+]

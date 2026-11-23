@@ -25,6 +25,13 @@ export const CentsRange = z
 export const Pct = z.number().min(0).max(100);
 
 /**
+ * Credit score models. classic_fico is the mortgage trio (FICO 2, 4 and 5, one per bureau); fico_8 and
+ * fico_9 are common for HELOCs and cards; vantage_3 and vantage_4 are VantageScore 3.0 and 4.0.
+ */
+export const CreditModel = z.enum(["classic_fico", "fico_8", "fico_9", "fico_10", "fico_10t", "vantage_3", "vantage_4"]);
+export const Bureau = z.enum(["equifax", "experian", "transunion"]);
+
+/**
  * Keys name product terms (rules, fees, coverages, earn rules, bonuses) within their product: lowercase slugs,
  * unique in their list. Explanations and change events reference terms by key, so reordering changes nothing.
  */

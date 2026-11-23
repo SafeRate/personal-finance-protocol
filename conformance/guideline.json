@@ -1,0 +1,646 @@
+{
+  "valid": [
+    {
+      "name": "illustrativeConventional",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": [
+          {
+            "key": "min-score",
+            "path": "borrower.credit.minScore",
+            "value": null,
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          },
+          {
+            "key": "score-models",
+            "path": "borrower.credit.models",
+            "value": [
+              "classic_fico"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.max",
+            "value": 50,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-ltv",
+            "path": "collateral[kind=real_property].ltv.max",
+            "value": 97,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "occupancies",
+            "path": "collateral[kind=real_property].occupancies",
+            "value": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "merge",
+            "path": "borrower.credit.merge",
+            "value": "tri",
+            "direction": "exact",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "two terms for one path",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": [
+          {
+            "key": "min-score",
+            "path": "borrower.credit.minScore",
+            "value": null,
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          },
+          {
+            "key": "score-models",
+            "path": "borrower.credit.models",
+            "value": [
+              "classic_fico"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.max",
+            "value": 50,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-ltv",
+            "path": "collateral[kind=real_property].ltv.max",
+            "value": 97,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "occupancies",
+            "path": "collateral[kind=real_property].occupancies",
+            "value": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "merge",
+            "path": "borrower.credit.merge",
+            "value": "tri",
+            "direction": "exact",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "min-score-again",
+            "path": "borrower.credit.minScore",
+            "value": null,
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate term keys",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": [
+          {
+            "key": "min-score",
+            "path": "borrower.credit.minScore",
+            "value": null,
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          },
+          {
+            "key": "score-models",
+            "path": "borrower.credit.models",
+            "value": [
+              "classic_fico"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.max",
+            "value": 50,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-ltv",
+            "path": "collateral[kind=real_property].ltv.max",
+            "value": 97,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "occupancies",
+            "path": "collateral[kind=real_property].occupancies",
+            "value": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "merge",
+            "path": "borrower.credit.merge",
+            "value": "tri",
+            "direction": "exact",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.min",
+            "value": 50,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a min term with a list value",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": [
+          {
+            "key": "min-score",
+            "path": "borrower.credit.minScore",
+            "value": [
+              "a"
+            ],
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          },
+          {
+            "key": "score-models",
+            "path": "borrower.credit.models",
+            "value": [
+              "classic_fico"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.max",
+            "value": 50,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-ltv",
+            "path": "collateral[kind=real_property].ltv.max",
+            "value": 97,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "occupancies",
+            "path": "collateral[kind=real_property].occupancies",
+            "value": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "merge",
+            "path": "borrower.credit.merge",
+            "value": "tri",
+            "direction": "exact",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a subset term with a number",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": [
+          {
+            "key": "min-score",
+            "path": "borrower.credit.minScore",
+            "value": null,
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          },
+          {
+            "key": "score-models",
+            "path": "borrower.credit.models",
+            "value": 3,
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.max",
+            "value": 50,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-ltv",
+            "path": "collateral[kind=real_property].ltv.max",
+            "value": 97,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "occupancies",
+            "path": "collateral[kind=real_property].occupancies",
+            "value": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "merge",
+            "path": "borrower.credit.merge",
+            "value": "tri",
+            "direction": "exact",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a term without its source",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": [
+          {
+            "key": "min-score",
+            "path": "borrower.credit.minScore",
+            "value": null,
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          },
+          {
+            "key": "score-models",
+            "path": "borrower.credit.models",
+            "value": [
+              "classic_fico"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.max",
+            "value": 50,
+            "direction": "max",
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-ltv",
+            "path": "collateral[kind=real_property].ltv.max",
+            "value": 97,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "occupancies",
+            "path": "collateral[kind=real_property].occupancies",
+            "value": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "merge",
+            "path": "borrower.credit.merge",
+            "value": "tri",
+            "direction": "exact",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a term without the date it was checked",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": [
+          {
+            "key": "min-score",
+            "path": "borrower.credit.minScore",
+            "value": null,
+            "direction": "min",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23",
+            "note": "Illustrative values, not any agency's actual terms."
+          },
+          {
+            "key": "score-models",
+            "path": "borrower.credit.models",
+            "value": [
+              "classic_fico"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-dti",
+            "path": "borrower.dti.max",
+            "value": 50,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-ltv",
+            "path": "collateral[kind=real_property].ltv.max",
+            "value": 97,
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            }
+          },
+          {
+            "key": "occupancies",
+            "path": "collateral[kind=real_property].occupancies",
+            "value": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "direction": "subset",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "merge",
+            "path": "borrower.credit.merge",
+            "value": "tri",
+            "direction": "exact",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no terms",
+      "record": {
+        "id": "example:conventional-guideline",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Conventional eligibility (illustrative)",
+        "vertical": "mortgage",
+        "maintainer": "example",
+        "effectiveDate": "2026-11-01",
+        "terms": []
+      }
+    }
+  ]
+}

@@ -4088,6 +4088,474 @@
           }
         ]
       }
+    },
+    {
+      "name": "conventionalWithOverlay",
+      "record": {
+        "id": "example:conventional-overlay",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Conventional with overlays",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 580,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "ref": "county_conforming"
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "conforming",
+          "investorChannel": "agency",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "key": "occupancy-cap"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        },
+        "basedOn": {
+          "guidelineId": "example:conventional-guideline",
+          "version": "2026-11"
+        }
+      }
+    },
+    {
+      "name": "helocSingleBureau",
+      "record": {
+        "id": "example:heloc-single-bureau",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "HELOC, single bureau",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "fico_8",
+              "vantage_3"
+            ],
+            "merge": "single",
+            "bureaus": [
+              "experian",
+              "transunion"
+            ],
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 680,
+            "modelMinimums": [
+              {
+                "model": "vantage_3",
+                "minScore": 700
+              }
+            ],
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "fee": 0,
+              "termMonths": [
+                60,
+                120,
+                180
+              ]
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
     }
   ],
   "invalid": [
@@ -9550,6 +10018,941 @@
         "pricing": {
           "source": "rate_sheet",
           "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "model minimum for a model the product doesn't accept",
+      "record": {
+        "id": "example:bad-model-min",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "HELOC, single bureau",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "fico_8",
+              "vantage_3"
+            ],
+            "merge": "single",
+            "bureaus": [
+              "experian",
+              "transunion"
+            ],
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 680,
+            "modelMinimums": [
+              {
+                "model": "classic_fico",
+                "minScore": 700
+              }
+            ],
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "fee": 0,
+              "termMonths": [
+                60,
+                120,
+                180
+              ]
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
+    },
+    {
+      "name": "tri-merge accepting two bureaus",
+      "record": {
+        "id": "example:bad-tri-two-bureaus",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Conforming",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 640,
+            "noScoreAllowed": "no",
+            "bureaus": [
+              "equifax",
+              "experian"
+            ]
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "ref": "county_conforming"
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "conforming",
+          "investorChannel": "agency",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "key": "occupancy-cap"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "single bureau with lower of two",
+      "record": {
+        "id": "example:bad-single-lower-of-two",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "HELOC, single bureau",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "fico_8",
+              "vantage_3"
+            ],
+            "merge": "single",
+            "bureaus": [
+              "experian",
+              "transunion"
+            ],
+            "perBorrower": "lower_of_two",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 680,
+            "modelMinimums": [
+              {
+                "model": "vantage_3",
+                "minScore": 700
+              }
+            ],
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "fee": 0,
+              "termMonths": [
+                60,
+                120,
+                180
+              ]
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
+    },
+    {
+      "name": "basedOn without a version",
+      "record": {
+        "id": "example:bad-based-on",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Conventional with overlays",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 580,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "ref": "county_conforming"
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "conforming",
+          "investorChannel": "agency",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "key": "occupancy-cap"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        },
+        "basedOn": {
+          "guidelineId": "example:conventional-guideline"
         }
       }
     }

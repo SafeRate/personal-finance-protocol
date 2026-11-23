@@ -29,3 +29,6 @@ export * from "./engine/variance";
 export * from "./core/attribution";
 export * from "./engine/bonus";
 export * from "./engine/options";
+export * from "./core/guideline";
+export * from "./engine/guidelines";
+export * from "./engine/credit";

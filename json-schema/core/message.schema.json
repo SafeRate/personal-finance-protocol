@@ -24,6 +24,7 @@
         "eligibility.purpose_not_allowed",
         "eligibility.residency_not_allowed",
         "eligibility.score_below_min",
+        "eligibility.score_model_not_accepted",
         "eligibility.dti_above_max",
         "eligibility.ltv_above_max",
         "eligibility.cltv_above_max",
