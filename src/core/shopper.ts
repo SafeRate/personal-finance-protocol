@@ -339,6 +339,18 @@ export const Application = z.object({
     ssn: z.boolean(),
     expiresAt: IsoDateTime.optional(),
     mandateId: z.string().optional(),            // the signed data-sharing consent it came from
+    revokedAt: IsoDateTime.optional(),           // the person withdrew consent; no further data may be shared or used
+    /** What the provider must delete after revocation, and what it keeps because the law requires it. */
+    deletion: z.object({
+      requestedAt: IsoDateTime,
+      dueBy: IsoDateTime,
+      confirmedAt: IsoDateTime.optional(),
+      retained: z.array(z.object({
+        category: z.string(),                    // e.g. "application record", "adverse action notice"
+        basis: z.enum(["legal_retention", "legal_hold", "regulatory_reporting"]),
+        until: IsoDate.optional(),
+      })).default([]),
+    }).optional(),
     transactions: z.object({                     // raw transactions shared; otherwise only derived facts
       months: z.number().int().min(1).max(24),
       accountIds: z.array(z.string()).optional(),

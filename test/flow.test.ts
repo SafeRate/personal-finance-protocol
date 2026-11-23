@@ -41,6 +41,8 @@ const household = { id: HH, people: [{ id: "example:p1", roles: ["borrower"] as 
 const provider = new ReferenceProvider({
   products: [conforming, heloc, minAppraisal], households: [household], personKeys: { "person-key-1": publicKey },
   now: () => NOW, identityVerificationRequired: true,
+  authenticate: (h) => h.authorization === "Bearer shopper-token" ? { role: "shopper", subjectId: HH, scopes: ["finance:read", "finance:apply", "finance:lock", "finance:message"] }
+    : h.authorization === "Bearer provider-token" ? { role: "provider", subjectId: conforming.institutionId, scopes: ["finance:read", "finance:underwrite", "finance:message", "finance:respond"] } : null,
   estimate: (s, p) => ({ id: `example:est-${p.id.split(":")[1]}`, kind: "estimate", productId: p.id, productVersion: 1, scenarioId: s.id,
     provider: { institutionId: p.institutionId, kindAtQuote: "independent_mortgage_bank", role: "lender", channel: "direct", affiliated: false, nmlsId: "000001" },
     createdAt: NOW, expiresAt: "2026-11-17T23:59:00Z", status: "active", headline: { value: 6.125, unit: "pct", basis: "apr" },
@@ -50,13 +52,15 @@ const provider = new ReferenceProvider({
 let seq = 0;
 const headers = (extra: Record<string, string> = {}) => ({ "agent-id": "agent:muse", "signature-input": 'sig1=("@method" "@path");keyid="agent-1"', signature: "sig1=:placeholder:",
   "request-id": `req-${++seq}`, "protocol-version": CAPABILITY_VERSION, ...extra });
-const call = (op: string, body: unknown, extra: Record<string, string> = {}) => provider.handle(op, headers(extra), body);
+const PROVIDER_OPS = ["open_conditions", "review_request", "confirm_deletion"];
+const call = (op: string, body: unknown, extra: Record<string, string> = {}) =>
+  provider.handle(op, headers({ authorization: PROVIDER_OPS.includes(op) ? "Bearer provider-token" : "Bearer shopper-token", ...extra }), body);
 const data = <T = Record<string, unknown>>(r: { body: Record<string, unknown> }) => r.body.data as T;
 const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { code: string }[]) ?? []).map((m) => m.code);
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.12.1",
+  protocol: "personal-finance", schemaVersion: "0.13.0",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -71,7 +75,7 @@ report(true, "manifest validates");
 report(mcpTools().length === Object.keys(OPERATIONS).length, "every operation is also an MCP tool");
 
 // ---- 1. protocol errors are HTTP errors; business outcomes are 200 + messages
-const noKey = provider.handle("create_application", headers(), { scenarioId: "example:sc", productId: conforming.id, providerId: conforming.institutionId, householdRef: HH });
+const noKey = provider.handle("create_application", headers({ authorization: "Bearer shopper-token" }), { scenarioId: "example:sc", productId: conforming.id, providerId: conforming.institutionId, householdRef: HH });
 report(noKey.httpStatus === 400 && ProtocolError.safeParse(noKey.body).success && (noKey.body.error as { detail: string }).detail === "idempotency-key", "missing idempotency key → 400 protocol error");
 const oldVersion = call("search_products", { scenario: { id: "example:s0", asOf: "2026-11-17", family: "financing", geo: { state: "IL" } } }, { "protocol-version": "2025-01-01" });
 report(oldVersion.httpStatus === 400, "unsupported capability version → 400");

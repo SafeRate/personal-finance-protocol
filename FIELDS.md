@@ -1,4 +1,4 @@
-# Field dictionary (v0.12.1)
+# Field dictionary (v0.13.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -107,6 +107,8 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `mandate.scope_mismatch` | The mandate doesn't cover this provider, quote, or data. |
 | `mandate.human_required` | This step needs the person present. |
 | `mandate.constraint_violation` | The result is outside the limits the person set. |
+| `mandate.revoked` | The person withdrew this consent. |
+| `consent.revoked` | Consent for this application was withdrawn; no further data can be shared or used. |
 | `disclosure.must_present` | Required disclosures must be shown to the person and acknowledged first. |
 | `human.required` | A step must be completed by the person. |
 | `quote.expired` | The quote's price is no longer valid. |

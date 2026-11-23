@@ -12,6 +12,7 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT } from "./mandates";
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
+import { accessIssue, verifyRequest, type Principal } from "./security";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -25,7 +26,10 @@ export type ProviderOptions = {
   now: () => string;
   estimate?: (scenario: z.infer<typeof Scenario>, product: FinancingProductT) => z.input<typeof Quote> | undefined;
   identityVerificationRequired?: boolean;                    // send the person to verify identity before delivery
-  verifyRequestSignature?: (headers: Record<string, string>, body: unknown) => boolean;   // RFC 9421 verifier
+  verifyRequestSignature?: (headers: Record<string, string>, body: unknown) => boolean;   // custom verifier (overridden by agentKeys)
+  agentKeys?: Record<string, { key: KeyObject; agentId: string }>;   // RFC 9421 request-signature keys, by key id
+  authenticate?: (headers: Record<string, string>) => Principal | null;   // who is calling: role, subject, scopes (e.g. from an OAuth token)
+  deletionDays?: number;                                     // after revocation, by when the provider must delete (default 45)
   humanStepUrl?: string;
 };
 
@@ -38,6 +42,7 @@ export class ReferenceProvider {
   quotesByApplication = new Map<string, string[]>();
   idempotency = new Map<string, { hash: string; result: Result }>();
   verifiedIdentity = new Set<string>();
+  revokedMandates = new Set<string>();
   private seq = 0;
 
   constructor(private o: ProviderOptions) {
@@ -57,7 +62,7 @@ export class ReferenceProvider {
   /** The person finished a human-only step (identity verification) via the continue URL. */
   completeIdentityVerification(householdId: string) { this.verifiedIdentity.add(householdId); }
 
-  handle(op: string, headers: Record<string, string>, body: unknown): Result {
+  handle(op: string, headers: Record<string, string>, body: unknown, target?: { method: string; path: string }): Result {
     const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
     const requestId = h["request-id"];
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
@@ -67,7 +72,19 @@ export class ReferenceProvider {
       if (!h[k]) return err(400, "protocol.missing_header", k);
     if (def.mutating && !h["idempotency-key"]) return err(400, "protocol.missing_header", "idempotency-key");
     if (h["protocol-version"] !== CAPABILITY_VERSION) return err(400, "protocol.unsupported_version", `supported: ${CAPABILITY_VERSION}`);
-    if (this.o.verifyRequestSignature && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
+    if (this.o.agentKeys) {
+      const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");
+      const bad = verifyRequest({ method, path, headers: h, body: JSON.stringify(body) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
+      if (bad.length) return err(401, "protocol.invalid_signature", bad.join("; "));
+    } else if (this.o.verifyRequestSignature && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
+    let principal: Principal | undefined;
+    if (this.o.authenticate) {
+      const p = this.o.authenticate(h);
+      const why = accessIssue(op as OperationName, p);
+      if (why) return err(p ? 403 : 401, p ? "protocol.forbidden" : "protocol.unauthorized", why);
+      principal = p!;
+    }
+    this.principal = principal;
     const parsed = def.request.safeParse(body);
     if (!parsed.success) return err(400, "protocol.invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
 
@@ -104,10 +121,23 @@ export class ReferenceProvider {
   private verify(m: unknown, types: MandateClaimsT["type"][], subject: string): { claims?: MandateClaimsT; messages: MessageT[] } {
     const v = verifyMandate(m as never, this.o.personKeys);
     if (!v.ok) return { messages: [v.message] };
+    if (this.revokedMandates.has(v.claims.id)) return { claims: v.claims, messages: [msg("mandate.revoked")] };
     return { claims: v.claims, messages: mandateBasics(v.claims, types, subject, this.o.now()) };
   }
 
+  private principal: Principal | undefined;
+  /** Ownership: a shopper's agent acts only for its household; a provider only on its own applications. */
+  private ownsApp(app: AppT | undefined): boolean {
+    const p = this.principal;
+    if (!p || !app) return true;
+    return p.role === "shopper" ? app.householdRef === p.subjectId : p.role === "provider" ? app.providerId === p.subjectId : true;
+  }
+
   private dispatch(op: OperationName, b: Json, requestId: string): Result {
+    const forbidden = (what: string): Result => ({ httpStatus: 403, body: { error: { code: "protocol.forbidden", detail: `not yours: ${what}` }, requestId } });
+    const appIdIn = (b.applicationId as string | undefined) ?? (b.quoteId ? this.quotes.get(b.quoteId as string)?.applicationId : undefined);
+    if (appIdIn && !this.ownsApp(this.applications.get(appIdIn))) return forbidden("application");
+    if (op === "create_application" && this.principal?.role === "shopper" && b.householdRef !== this.principal.subjectId) return forbidden("household");
     switch (op) {
       case "search_products": {
         const scenario = b.scenario as z.infer<typeof Scenario>;
@@ -215,6 +245,7 @@ export class ReferenceProvider {
         const app = this.applications.get(b.applicationId as string);
         const cond = app?.conditions.find((x) => x.key === b.key);
         if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", { condition: cond }, [msg("consent.revoked")]);
         const f = b.fulfilment as { documentIds?: string[]; values?: Record<string, unknown>; explanation?: { textHash: string } };
         const issues: MessageT[] = [];
         let consentOk = false, attestationHash: string | undefined;
@@ -270,6 +301,29 @@ export class ReferenceProvider {
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
         quote.loanEstimate.intentToProceedAt = this.o.now();
         return this.env(op, requestId, "ok", { quoteId: quote.id, intentToProceedAt: quote.loanEstimate.intentToProceedAt });
+      }
+      case "revoke_consent": {
+        const app = this.applications.get(b.applicationId as string);
+        if (!app?.consent) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "There's no consent on this application to revoke." })]);
+        const v = this.verify(b.revocation, ["revocation"], app.householdRef);
+        const c = v.claims as Extract<MandateClaimsT, { type: "revocation" }> | undefined;
+        const issues = [...v.messages];
+        if (c && (c.revokesMandateId !== app.consent.mandateId || (c.applicationId && c.applicationId !== app.id)))
+          issues.push(msg("mandate.scope_mismatch", { content: "The revocation names a different consent or application." }));
+        if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
+        const now = this.o.now();
+        const dueBy = new Date(Date.parse(now) + (this.o.deletionDays ?? 45) * 86400000).toISOString().replace(/\.\d{3}Z$/, "Z");
+        app.consent.revokedAt = now;
+        app.consent.deletion = { requestedAt: now, dueBy, retained: [] };
+        this.revokedMandates.add(app.consent.mandateId!);
+        return this.env(op, requestId, "ok", { revokedAt: now, deletionDueBy: dueBy });
+      }
+      case "confirm_deletion": {
+        const app = this.applications.get(b.applicationId as string);
+        if (!app?.consent?.revokedAt || !app.consent.deletion) return this.env(op, requestId, "rejected", undefined, [msg("application.invalid_transition", { content: "Deletion follows a revocation." })]);
+        app.consent.deletion.confirmedAt = this.o.now();
+        app.consent.deletion.retained = b.retained as never;
+        return this.env(op, requestId, "ok", { confirmedAt: app.consent.deletion.confirmedAt });
       }
       default:   // quote requests, responses, release of contact details, and provider profiles: see ReferenceRouter
         return { httpStatus: 501, body: { error: { code: "protocol.unknown_operation", detail: `${op} is implemented by the reference router, not this provider` }, requestId } };

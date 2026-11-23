@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.12.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.13.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -73,7 +73,9 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | Header | Rule |
 | --- | --- |
 | `Agent-Id` | Required. The calling agent; for personal agents, its Poppy agent id. |
-| `Signature-Input`, `Signature` | Required. RFC 9421 HTTP Message Signatures over the method, path, and body digest. |
+| `Signature-Input`, `Signature` | Required. RFC 9421 HTTP Message Signatures (`ecdsa-p256-sha256`) covering `@method`, `@path`, `content-digest`, `agent-id`, and `idempotency-key` when present, with `created` and `keyid`. Rejected when stale (over 5 minutes), unsigned for a covered component, signed by an unknown key, or signed by a key registered to a different agent. |
+| `Content-Digest` | Required with a body. RFC 9530 SHA-256 of the body; a changed body fails the signature. |
+| `Authorization` | OAuth bearer token: the caller's role, subject, and scopes. |
 | `Idempotency-Key` | Required on every state-changing operation. A replay with the same key and body returns the original result; the same key with a different body is `409 protocol.idempotency_conflict`. Keys are scoped per agent. |
 | `Request-Id` | Required. Echoed in every response. |
 | `Protocol-Version` | Required. The capability version the caller expects; unsupported versions are `400 protocol.unsupported_version`. |
@@ -252,7 +254,7 @@ The reference router (`src/protocol/router.ts`):
 2. requires an active license or exemption in the property's state, following network relationships where a principal delivers to its agents
 3. applies capacity and the routing mode; matched requests prefer the most prompt providers
 4. delivers by signed webhook with retries, then falls back to email or SMS
-5. tracks the provider's own acknowledgment and response commitments, emitting `response.overdue` on a miss
+5. tracks the provider's own acknowledgment and response commitments in **business time** when its profile publishes hours (a 30-minute commitment made Friday night falls due Monday morning), emitting `response.overdue` on a miss
 6. accepts responses from any channel, checking relationships, employment, and licenses
 7. measures promptness from the same events
 
@@ -268,14 +270,30 @@ A publisher's ranking, pricing, and exclusivity rules sit on top, privately.
 
 App-layer settings should still use the protocol's vocabulary, protocol event types and field-dictionary conditions, so they can move into the protocol or another system without translation. See the non-normative example in `examples/app-layer/lender-settings.json`.
 
-## 16. Security and privacy
+## 16. Roles and access
+
+Each operation names the roles that may call it and the scope it needs (`OPERATION_ACCESS`):
+
+| Role | Acts for | Examples |
+| --- | --- | --- |
+| `shopper` | The person, or an agent with their authorization | search, apply, fulfil conditions, accept a lock, revoke consent |
+| `provider` | A lender, bank, insurer, broker, or agency | respond to quote requests, open and review conditions, confirm deletion |
+| `publisher` | A marketplace or registry | search, send quote requests, maintain provider profiles |
+
+Scopes: `finance:read`, `finance:apply`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
+
+## 17. Withdrawing consent and deletion
+
+The person can withdraw a data-sharing consent at any time with a signed `revocation` mandate naming it (`revoke_consent`); the person needn't be present, so an agent can deliver it. From then on, nothing more can be shared on that application, and the withdrawn consent is refused anywhere it's presented. The application records when deletion is due (45 days by default; the applicable law sets the real deadline). The provider confirms deletion (`confirm_deletion`), listing anything it keeps and the legal basis (`legal_retention`, `legal_hold`, `regulatory_reporting`), such as an adverse action notice it must retain.
+
+## 18. Security and privacy
 
 - Scenarios are anonymous and strict: identity fields are rejected.
 - Household data is shared only under consent, only the fields named, only with the provider named.
 - `x-sensitivity` in the JSON Schema marks personal and sensitive fields so agents can keep them out of logs and model context.
 - Mandates are signed with keys held by the person (device or wallet), not by the agent.
 
-## 17. Conformance
+## 19. Conformance
 
 `test/flow.test.ts` runs the full mortgage flow against the reference provider (`src/protocol/reference.ts`). `test/routing.test.ts` routes requests to fake lenders and agencies through the reference router: signed delivery, retries and fallback, deadlines, responses from API, portal, and email, relationships, and franchise networks.
 
@@ -284,8 +302,7 @@ App-layer settings should still use the protocol's vocabulary, protocol event ty
 - **SD-JWT VC** selective disclosure for mandates. The current format is the plain-JWS subset.
 - **RFC 9421 verification** is a pluggable hook in the reference provider, not a built-in verifier.
 - **Watch, order, deposit, and insurance application operations.**
-- **Business hours** in deadline calculations (the reference router counts elapsed time).
-- **Role authentication** in the reference provider: it doesn't yet check that conditions are opened and reviewed by the provider and fulfilled by the borrower's side.
+- **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures, but how tokens are issued and agent keys registered belongs to the sign-in layer (Poppy, OAuth).
 - Closing Disclosures, the full MISMO Loan Estimate dataset, and TRID tolerance checks are out of scope.
 - **A2A binding** details.
 - **Registration with UCP's capability registry,** if its maintainers accept a financial-services namespace. Until then, the manifest mirrors UCP's shape at its own well-known path.

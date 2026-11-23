@@ -69,7 +69,7 @@ export const ProtocolError = z.object({
   error: z.object({
     code: z.enum([
       "protocol.missing_header", "protocol.invalid_signature", "protocol.unsupported_version", "protocol.unknown_operation",
-      "protocol.invalid_request", "protocol.not_found", "protocol.idempotency_conflict", "protocol.unauthorized",
+      "protocol.invalid_request", "protocol.not_found", "protocol.idempotency_conflict", "protocol.unauthorized", "protocol.forbidden",
     ]),
     detail: z.string(),
   }),
@@ -139,6 +139,11 @@ export const OPERATIONS = {
     request: z.object({ applicationId: RecordId, key: z.string(), message: ThreadMessage }), response: z.object({ condition: InfoRequest }) },
   indicate_intent_to_proceed: { capability: "org.personalfinanceprotocol.applications", rest: "POST /quotes/{id}/intent-to-proceed", mutating: true, mandate: "intent_to_proceed",
     request: z.object({ quoteId: RecordId, mandate: SignedMandate }), response: z.object({ quoteId: RecordId, intentToProceedAt: IsoDateTime }) },
+  revoke_consent: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/consent/revoke", mutating: true, mandate: "revocation",
+    request: z.object({ applicationId: RecordId, revocation: SignedMandate }), response: z.object({ revokedAt: IsoDateTime, deletionDueBy: IsoDateTime }) },
+  confirm_deletion: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/consent/deletion", mutating: true,
+    request: z.object({ applicationId: RecordId, retained: z.array(z.object({ category: z.string(), basis: z.enum(["legal_retention", "legal_hold", "regulatory_reporting"]), until: z.string().optional() })).default([]) }),
+    response: z.object({ confirmedAt: IsoDateTime }) },
   put_provider_profile: { capability: "org.personalfinanceprotocol.providers", rest: "PUT /providers/{id}/profile", mutating: true,
     request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
 } as const;

@@ -29,6 +29,8 @@ export const MESSAGE_CODES = {
   "mandate.scope_mismatch": "The mandate doesn't cover this provider, quote, or data.",
   "mandate.human_required": "This step needs the person present.",
   "mandate.constraint_violation": "The result is outside the limits the person set.",
+  "mandate.revoked": "The person withdrew this consent.",
+  "consent.revoked": "Consent for this application was withdrawn; no further data can be shared or used.",
   "disclosure.must_present": "Required disclosures must be shown to the person and acknowledged first.",
   "human.required": "A step must be completed by the person.",
   // sessions and quotes

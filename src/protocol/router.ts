@@ -20,6 +20,7 @@ import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
 import { baseOption, breakEvenMonths } from "../engine/options";
 import { buydownSteps } from "../core/quote";
+import { addBusinessMinutes, businessMinutesBetween } from "../engine/businessTime";
 import type { FinancingProductT } from "../core/financingProduct";
 import { FinancingProduct } from "../core/financingProduct";
 import { Institution, License, licenseIssues } from "../core/institution";
@@ -114,8 +115,9 @@ export class ReferenceRouter {
   promptness(providerId: string) {
     const keys = [...this.deliveredAt.keys()].filter((k) => k.endsWith(`|${providerId}`));
     const p = this.profiles.get(providerId)!;
-    const ack = keys.filter((k) => this.firstAck.has(k)).map((k) => minutesBetween(this.deliveredAt.get(k)!, this.firstAck.get(k)!));
-    const ans = keys.filter((k) => this.firstAnswer.has(k)).map((k) => minutesBetween(this.deliveredAt.get(k)!, this.firstAnswer.get(k)!));
+    const hours = p.commitments.hours;   // commitments count business time when the provider publishes hours
+    const ack = keys.filter((k) => this.firstAck.has(k)).map((k) => businessMinutesBetween(this.deliveredAt.get(k)!, this.firstAck.get(k)!, hours));
+    const ans = keys.filter((k) => this.firstAnswer.has(k)).map((k) => businessMinutesBetween(this.deliveredAt.get(k)!, this.firstAnswer.get(k)!, hours));
     const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
     return {
       delivered: keys.length,
@@ -175,8 +177,9 @@ export class ReferenceRouter {
             placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: r.routing.mode === "matched" ? "matched" : r.routing.mode === "exclusive" ? "exclusive" : "shopper_selected" } } : {}) });
       this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
       this.deliver(p, ev, 0);
-      this.timers.push({ at: addSeconds(this.o.now(), p.commitments.acknowledgeWithinMinutes * 60), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
-      this.timers.push({ at: addSeconds(this.o.now(), p.commitments.respondWithinHours * 3600), kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
+      const hours = p.commitments.hours;
+      this.timers.push({ at: addBusinessMinutes(this.o.now(), p.commitments.acknowledgeWithinMinutes, hours), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
+      this.timers.push({ at: addBusinessMinutes(this.o.now(), p.commitments.respondWithinHours * 60, hours), kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
     }
     return { matched: this.matched.get(r.id)!, excluded };
   }

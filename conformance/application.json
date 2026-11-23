@@ -151,6 +151,72 @@
           "decidedAt": "2026-11-17T15:00:00Z"
         }
       }
+    },
+    {
+      "name": "consentRevokedDeletionConfirmed",
+      "record": {
+        "id": "example:app-revoked",
+        "householdRef": "example:hh_1",
+        "scenarioRef": "example:sc_1",
+        "providerId": "example:inst_wholesale",
+        "consent": {
+          "fields": [
+            "income",
+            "assets",
+            "credit"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true,
+          "mandateId": "example:m-consent",
+          "revokedAt": "2026-11-18T10:00:00Z",
+          "deletion": {
+            "requestedAt": "2026-11-18T10:00:00Z",
+            "dueBy": "2027-01-02T10:00:00Z",
+            "confirmedAt": "2026-11-20T10:00:00Z",
+            "retained": [
+              {
+                "category": "adverse action notice",
+                "basis": "legal_retention",
+                "until": "2028-11-18"
+              }
+            ]
+          }
+        },
+        "export": {
+          "format": "mismo_3_4",
+          "documentRef": "example:doc_mismo_1"
+        },
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "status": "denied",
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "acknowledged",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          },
+          {
+            "status": "denied",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "denied",
+          "reasons": [
+            {
+              "code": "dti",
+              "text": "Debt-to-income ratio above program maximum"
+            }
+          ],
+          "adverseActionNoticeId": "example:doc_aan_1",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
     }
   ],
   "invalid": [
@@ -482,6 +548,71 @@
         "outcome": {
           "decision": "opened",
           "accountId": "example:acct-new",
+          "decidedAt": "2026-11-17T15:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "retention without a legal basis",
+      "record": {
+        "id": "example:app-revoked-bad",
+        "householdRef": "example:hh_1",
+        "scenarioRef": "example:sc_1",
+        "providerId": "example:inst_wholesale",
+        "consent": {
+          "fields": [
+            "income",
+            "assets",
+            "credit"
+          ],
+          "grantedAt": "2026-11-17T15:00:00Z",
+          "ssn": true,
+          "mandateId": "example:m-consent",
+          "revokedAt": "2026-11-18T10:00:00Z",
+          "deletion": {
+            "requestedAt": "2026-11-18T10:00:00Z",
+            "dueBy": "2027-01-02T10:00:00Z",
+            "confirmedAt": "2026-11-20T10:00:00Z",
+            "retained": [
+              {
+                "category": "everything",
+                "basis": "we_want_to"
+              }
+            ]
+          }
+        },
+        "export": {
+          "format": "mismo_3_4",
+          "documentRef": "example:doc_mismo_1"
+        },
+        "deliveredAt": "2026-11-17T15:00:00Z",
+        "status": "denied",
+        "events": [
+          {
+            "status": "delivered",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "publisher"
+          },
+          {
+            "status": "acknowledged",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          },
+          {
+            "status": "denied",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "provider"
+          }
+        ],
+        "outcome": {
+          "decision": "denied",
+          "reasons": [
+            {
+              "code": "dti",
+              "text": "Debt-to-income ratio above program maximum"
+            }
+          ],
+          "adverseActionNoticeId": "example:doc_aan_1",
           "decidedAt": "2026-11-17T15:00:00Z"
         }
       }

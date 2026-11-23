@@ -9,7 +9,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The evaluator** screens a product against a shopper's data and explains each decision.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes.
 
-**Status: draft v0.12.1.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.13.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 ## Why
 
@@ -58,7 +58,7 @@ import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
 const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
 ```
 
-Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.12.1/`.
+Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.13.0/`.
 
 ## Screening with explanations
 
@@ -104,8 +104,8 @@ Providers receive derived facts by default. Raw transactions are shared only und
 `conformance/` holds JSON fixtures — valid and invalid records for every type, plus order, rating, license, and regulatory cases. Any implementation, in any language, can run them. See [CONFORMANCE.md](CONFORMANCE.md).
 
 ```
-bun install
-bun run test    # conformance suite, then the end-to-end protocol flow
+bun install --frozen-lockfile
+bun run test    # conformance, flow, routing, attribution, and security suites
 bun run build   # compiles, writes json-schema/, and regenerates FIELDS.md
 ```
 

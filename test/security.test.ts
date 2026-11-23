@@ -1,0 +1,130 @@
+/**
+ * Who may call what, proof of who called, withdrawing consent, and business hours.
+ */
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import { ReferenceProvider } from "../src/protocol/reference";
+import { ReferenceRouter } from "../src/protocol/router";
+import { signMandate, type MandateClaimsT } from "../src/protocol/mandates";
+import { signRequest, OPERATION_ACCESS, type Principal } from "../src/protocol/security";
+import { CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
+import { addBusinessMinutes, businessMinutesBetween, isOpen } from "../src/engine/businessTime";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+const NOW = "2026-11-17T15:00:00Z", HH = "example:hh_sec", OTHER_HH = "example:hh_other";
+const conforming = load("financing-product.json").valid.find((c: { name: string }) => c.name === "wholesaleConforming").record;
+const LENDER = conforming.institutionId, OTHER_LENDER = "example:inst_someone_else";
+
+// ---- principals (in production these come from OAuth tokens)
+const ALL = ["finance:read", "finance:apply", "finance:lock", "finance:message", "finance:underwrite", "finance:respond", "finance:privacy"];
+const tokens: Record<string, Principal> = {
+  "shopper": { role: "shopper", subjectId: HH, scopes: ALL },
+  "shopper-readonly": { role: "shopper", subjectId: HH, scopes: ["finance:read", "finance:apply"] },
+  "other-shopper": { role: "shopper", subjectId: OTHER_HH, scopes: ALL },
+  "lender": { role: "provider", subjectId: LENDER, scopes: ALL },
+  "other-lender": { role: "provider", subjectId: OTHER_LENDER, scopes: ALL },
+};
+const { privateKey: personKey, publicKey: personPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const { privateKey: agentKey, publicKey: agentPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const { privateKey: strangerKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+let clock = NOW;
+const mk = (signed: boolean) => new ReferenceProvider({
+  products: [conforming], households: [], personKeys: { "person-1": personPub }, now: () => clock,
+  authenticate: (h) => tokens[(h.authorization ?? "").replace("Bearer ", "")] ?? null,
+  ...(signed ? { agentKeys: { "agent-key-1": { key: agentPub, agentId: "agent:muse" } } } : {}),
+});
+let seq = 0;
+const H = (token: string | null, extra: Record<string, string> = {}) => ({ "agent-id": "agent:muse", "signature-input": "x", signature: "x", "request-id": `r${++seq}`,
+  "protocol-version": CAPABILITY_VERSION, ...(token ? { authorization: `Bearer ${token}` } : {}), ...extra });
+const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { code: string }[]) ?? []).map((m) => m.code);
+const sign = (c: object) => signMandate({ subject: HH, issuedAt: NOW, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true, ...c } as MandateClaimsT, personKey, "person-1");
+
+// ---- 1. every operation declares who may call it
+report(Object.keys(OPERATIONS).every((op) => op in OPERATION_ACCESS), "access: every operation names its roles and scope");
+
+// ---- 2. roles, scopes, ownership
+const p = mk(false);
+const created = p.handle("create_application", H("shopper", { "idempotency-key": "c1" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH });
+const appId = (created.body.data as { application: { id: string } }).application.id;
+report(created.httpStatus === 200, "roles: a shopper's agent creates an application for its own household");
+report(p.handle("create_application", H("shopper", { "idempotency-key": "c2" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: OTHER_HH }).httpStatus === 403,
+  "ownership: it can't create one for another household");
+report(p.handle("get_application", H(null), { applicationId: appId }).httpStatus === 401, "roles: no credentials, no access");
+report(p.handle("get_application", H("other-shopper"), { applicationId: appId }).httpStatus === 403, "ownership: another household's agent can't read it");
+report(p.handle("get_application", H("other-lender"), { applicationId: appId }).httpStatus === 403, "ownership: another lender can't read it");
+report(p.handle("get_application", H("lender"), { applicationId: appId }).httpStatus === 200, "ownership: the lender it was sent to can");
+const consent = sign({ id: "example:m-consent", type: "data_sharing_consent", providerId: LENDER, applicationId: appId, fields: ["documents"], ssn: false, documents: { kinds: ["pay_stub"] } });
+p.handle("submit_application", H("shopper", { "idempotency-key": "s1" }), { applicationId: appId, consent });
+const cond = { key: "pay-stubs", stage: "prior_to_approval", kind: "document", document: { kind: "pay_stub", count: 2 }, reason: "Income", requestedOf: "borrower", status: "open", history: [{ status: "open", at: NOW, by: "underwriter" }] };
+report(p.handle("open_conditions", H("shopper", { "idempotency-key": "o0" }), { applicationId: appId, conditions: [cond] }).httpStatus === 403, "roles: a shopper's agent can't open underwriting conditions");
+report(p.handle("open_conditions", H("lender", { "idempotency-key": "o1" }), { applicationId: appId, conditions: [cond] }).httpStatus === 200, "roles: the lender opens a condition");
+const stubs = { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-1", "example:doc-2"] };
+report(p.handle("fulfil_request", H("lender", { "idempotency-key": "f0" }), { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent }).httpStatus === 403, "roles: a lender can't fulfil the borrower's condition for them");
+report(p.handle("review_request", H("shopper", { "idempotency-key": "rv0" }), { applicationId: appId, key: "pay-stubs", to: "cleared" }).httpStatus === 403, "roles: a shopper's agent can't clear its own condition");
+report(p.handle("request_lock", H("shopper-readonly", { "idempotency-key": "l0" }), { quoteId: "example:q", lockDays: 45, acceptance: consent }).httpStatus === 403, "scopes: locking needs the finance:lock scope");
+
+// ---- 3. withdrawing consent, and deletion
+report(p.handle("fulfil_request", H("shopper", { "idempotency-key": "f1" }), { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent }).body.status === "ok", "consent: documents sent under consent");
+report(codes(p.handle("revoke_consent", H("shopper", { "idempotency-key": "x0" }), { applicationId: appId, revocation: sign({ id: "example:m-rev0", type: "revocation", revokesMandateId: "example:m-other" }) })).includes("mandate.scope_mismatch"),
+  "revocation: must name the consent it withdraws");
+const rv = p.handle("revoke_consent", H("shopper", { "idempotency-key": "x1" }), { applicationId: appId, revocation: sign({ id: "example:m-rev", type: "revocation", revokesMandateId: "example:m-consent", reason: "Chose another lender", humanPresent: false }) });
+const due = (rv.body.data as { deletionDueBy: string }).deletionDueBy;
+report(rv.body.status === "ok" && due === "2027-01-01T15:00:00Z", "revocation: withdrawn without the person present (an agent can deliver it); deletion due in 45 days", due);
+p.handle("open_conditions", H("lender", { "idempotency-key": "o2" }), { applicationId: appId, conditions: [{ ...cond, key: "bank-statements", document: { kind: "bank_statement" } }] });
+report(codes(p.handle("fulfil_request", H("shopper", { "idempotency-key": "f2" }), { applicationId: appId, key: "bank-statements", fulfilment: stubs, consent })).includes("consent.revoked"),
+  "revocation: nothing more can be shared on that application");
+const app2 = (p.handle("create_application", H("shopper", { "idempotency-key": "c3" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH }).body.data as { application: { id: string } }).application.id;
+report(codes(p.handle("submit_application", H("shopper", { "idempotency-key": "s2" }), { applicationId: app2, consent })).includes("mandate.revoked"), "revocation: the withdrawn consent can't be reused anywhere");
+report(p.handle("confirm_deletion", H("lender", { "idempotency-key": "d0" }), { applicationId: app2, retained: [] }).body.status === "rejected", "deletion: only follows a revocation");
+const del = p.handle("confirm_deletion", H("lender", { "idempotency-key": "d1" }), { applicationId: appId, retained: [{ category: "adverse action notice", basis: "legal_retention", until: "2027-11-17" }] });
+const appAfter = p.applications.get(appId)!;
+report(del.body.status === "ok" && appAfter.consent!.deletion!.retained[0].basis === "legal_retention", "deletion: the lender confirms, listing what the law requires it to keep");
+
+// ---- 4. RFC 9421 request signatures
+const sp = mk(true);
+const body = { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH };
+const base = { "agent-id": "agent:muse", "request-id": "r-sig", "protocol-version": CAPABILITY_VERSION, authorization: "Bearer shopper", "idempotency-key": "sig-1" };
+const created_s = Math.floor(Date.parse(NOW) / 1000);
+const signedH = signRequest({ method: "POST", path: "/applications", headers: base, body: JSON.stringify(body) }, agentKey, "agent-key-1", created_s);
+report(sp.handle("create_application", signedH, body).httpStatus === 200, "signature: a signed request from the registered agent is accepted");
+const err = (r: { httpStatus: number; body: Record<string, unknown> }) => (r.body.error as { detail: string } | undefined)?.detail ?? "";
+const tampered = sp.handle("create_application", { ...signedH, "idempotency-key": "sig-1" }, { ...body, householdRef: OTHER_HH });
+report(tampered.httpStatus === 401 && err(tampered).includes("digest"), "signature: a changed body fails the content digest", err(tampered));
+const stale = signRequest({ method: "POST", path: "/applications", headers: { ...base, "idempotency-key": "sig-2" }, body: JSON.stringify(body) }, agentKey, "agent-key-1", created_s - 3600);
+report(err(sp.handle("create_application", stale, body)).includes("stale"), "signature: an hour-old signature is a replay");
+const forged = signRequest({ method: "POST", path: "/applications", headers: { ...base, "idempotency-key": "sig-3" }, body: JSON.stringify(body) }, strangerKey, "agent-key-1", created_s);
+report(err(sp.handle("create_application", forged, body)).includes("doesn't verify"), "signature: someone else's key fails");
+const imposter = signRequest({ method: "POST", path: "/applications", headers: { ...base, "agent-id": "agent:other", "idempotency-key": "sig-4" }, body: JSON.stringify(body) }, agentKey, "agent-key-1", created_s);
+report(err(sp.handle("create_application", imposter, body)).includes("different agent"), "signature: a key can't sign for another agent id");
+const noIdem = signRequest({ method: "POST", path: "/applications", headers: { ...base, "idempotency-key": undefined as never }, body: JSON.stringify(body) }, agentKey, "agent-key-1", created_s);
+report(err(sp.handle("create_application", { ...noIdem, "idempotency-key": "sig-5" }, body)).includes("idempotency-key"), "signature: must cover the idempotency key when there is one");
+
+// ---- 5. business hours
+const hours = { timezone: "America/Chicago", weekdays: "08:00-20:00" };
+const fridayNight = "2026-11-21T03:00:00Z";   // Friday 9:00 p.m. in Chicago
+report(!isOpen(new Date(fridayNight), hours) && isOpen(new Date("2026-11-23T14:30:00Z"), hours), "hours: closed Friday night, open Monday morning");
+report(addBusinessMinutes(fridayNight, 30, hours) === "2026-11-23T14:30:00Z", "hours: a 30-minute commitment made Friday night falls due Monday 8:30 a.m.", addBusinessMinutes(fridayNight, 30, hours));
+report(businessMinutesBetween(fridayNight, "2026-11-23T14:20:00Z", hours) === 20, "hours: answering Monday 8:20 a.m. took 20 business minutes");
+clock = fridayNight;
+const L = load("licenses.json");
+const router = new ReferenceRouter({
+  profiles: [{ institutionId: "example:inst_first_bank", version: 1, updatedAt: NOW, hostedBy: "registry",
+    accepts: [{ requestType: "quote_request", verticals: ["mortgage"], states: ["IL"] }], delivery: { fallback: { email: ["q@bank.example"] } },
+    responseChannels: ["portal"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4, hours } }] as never,
+  institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: {}, transport: () => 200, notify: () => {}, now: () => clock,
+  replySecret: "r", replyDomain: "reply.example", portalUrl: "https://publisher.example",
+});
+const scen = load("quote-request.json").valid[0].record.scenario;
+router.submit({ id: "example:qr-hours", scenario: scen, routing: { mode: "chosen", providerIds: ["example:inst_first_bank"] }, createdAt: clock } as never);
+clock = "2026-11-22T18:00:00Z"; router.tick();   // Sunday noon
+report(!router.events.some((e) => e.type === "response.overdue"), "hours: nothing is overdue over the weekend");
+clock = "2026-11-23T14:20:00Z";
+router.receive({ id: "example:resp-hours", requestId: "example:qr-hours", providerId: "example:inst_first_bank", respondedBy: { kind: "system", systemId: "x" }, status: "acknowledged", channel: "portal", entry: "manual", respondedAt: clock } as never);
+clock = "2026-11-23T15:00:00Z"; router.tick();
+report(!router.events.some((e) => e.type === "response.overdue" && e.data.missed === "acknowledge") && router.promptness("example:inst_first_bank").ackOnTimeRate === 1,
+  "hours: acknowledging Monday 8:20 a.m. counts as on time");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

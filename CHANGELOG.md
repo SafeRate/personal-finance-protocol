@@ -8,6 +8,14 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.13.0 — access, signatures, consent withdrawal, business hours
+
+- **Roles and scopes:** `OPERATION_ACCESS` names the roles (`shopper`, `provider`, `publisher`) and OAuth scope for every operation. The reference server authenticates (`authenticate` hook), checks role, scope, and ownership, and answers `401 protocol.unauthorized` or `403 protocol.forbidden`.
+- **RFC 9421 request signatures:** `signRequest` and `verifyRequest` (`ecdsa-p256-sha256`, RFC 9530 content digest), covering method, path, digest, agent id, and idempotency key, with replay and agent-binding checks. Enabled in the reference server with `agentKeys`.
+- **Withdrawing consent:** `revocation` mandate and `revoke_consent`; withdrawn consents are refused everywhere; `consent.revokedAt` and `consent.deletion` (due date, confirmation, retained categories with legal basis); `confirm_deletion`. Events `consent.revoked`, `data.deletion_confirmed`; messages `mandate.revoked`, `consent.revoked`.
+- **Business hours:** deadlines and promptness count business time when a provider publishes hours (`addBusinessMinutes`, `businessMinutesBetween`).
+- New test suite: `test/security.test.ts`.
+
 ## 0.12.1 — buydowns made explicit
 
 - `buydown.steps` (reduced rate by month range) and a `custom` schedule; standard schedules imply their steps (`buydownSteps`).

@@ -69,7 +69,12 @@ export const IntentToProceed = z.object({ ...Base, type: z.literal("intent_to_pr
   quoteId: RecordId, loanEstimateHash: z.string(),
 });
 
-export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed]);
+/** The person withdraws an earlier consent. Signed by the person; they needn't be present for an agent to deliver it. */
+export const Revocation = z.object({ ...Base, type: z.literal("revocation"),
+  revokesMandateId: z.string(), applicationId: RecordId.optional(), providerId: RecordId.optional(), reason: z.string().optional(),
+});
+
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation]);
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */
