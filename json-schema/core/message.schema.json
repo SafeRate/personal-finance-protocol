@@ -33,6 +33,7 @@
         "eligibility.rule_cap",
         "eligibility.cap_exceeded",
         "eligibility.needs_field",
+        "eligibility.limit_unknown",
         "eligibility.value_is_estimate",
         "mandate.required",
         "mandate.invalid_signature",

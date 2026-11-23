@@ -9,7 +9,8 @@
       "max-dti": "stricter",
       "max-ltv": "same",
       "occupancies": "same",
-      "merge": "same"
+      "merge": "same",
+      "max-amount": "same"
     },
     "issues": []
   },
@@ -37,6 +38,18 @@
       "min-score": "stricter",
       "score-models": "looser",
       "merge": "different"
+    },
+    "issues": [
+      "the product doesn't name a guideline"
+    ]
+  },
+  {
+    "name": "a jumbo product against a conventional guideline",
+    "product": "jumbo",
+    "guideline": "illustrativeConventional",
+    "expect": {
+      "max-amount": "different",
+      "min-score": "stricter"
     },
     "issues": [
       "the product doesn't name a guideline"

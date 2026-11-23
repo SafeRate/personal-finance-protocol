@@ -21,6 +21,7 @@ export const MESSAGE_CODES = {
   "eligibility.rule_cap": "A product rule caps this scenario.",
   "eligibility.cap_exceeded": "The scenario exceeds a cap a product rule applies.",
   "eligibility.needs_field": "A value needed to decide is missing.",
+  "eligibility.limit_unknown": "No published limit table covers this county, unit count, and date, so the amount can't be checked.",
   "eligibility.value_is_estimate": "A decision used an estimated value, not an appraisal.",
   // consent, mandates, humans
   "mandate.required": "This operation needs a signed mandate.",

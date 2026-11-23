@@ -45,6 +45,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `firstLienBalanceCents` | cents | `scenario.firstLien.balanceCents` | Existing first lien balance. |
 | `homeEquityLoansLast12mo` | integer | provided by caller (household) | Home equity loans in the past 12 months. |
 | `state` | string | `scenario.geo.state` | US state (USPS code) of the property or shopper. |
+| `countyFips` | string | `scenario.geo.county`<br>`household.assets[id=$scenario.subjectAssetId].fips`<br>`household.assets[kind=property][only].fips` | Five-digit county FIPS code of the property or shopper, e.g. 17031. Resolves county loan limits. |
 | `geoDesignation` | string | provided by caller (lookup) | Geographic designation (LMI tract, USDA rural...). |
 | `occupancy` | enum: primary, second_home, investment | `scenario.occupancy` | Occupancy. |
 | `propertyType` | string | `scenario.collateral[kind=property][role=subject|_][only].propertyType`<br>`household.assets[id=$scenario.subjectAssetId].propertyType`<br>`household.assets[kind=property][only].propertyType` |
@@ -100,6 +101,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.rule_cap` | A product rule caps this scenario. |
 | `eligibility.cap_exceeded` | The scenario exceeds a cap a product rule applies. |
 | `eligibility.needs_field` | A value needed to decide is missing. |
+| `eligibility.limit_unknown` | No published limit table covers this county, unit count, and date, so the amount can't be checked. |
 | `eligibility.value_is_estimate` | A decision used an estimated value, not an appraisal. |
 | `mandate.required` | This operation needs a signed mandate. |
 | `mandate.invalid_signature` | The mandate's signature doesn't verify. |

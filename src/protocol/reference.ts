@@ -2,6 +2,7 @@
  * Reference provider: an in-memory implementation of the Personal Finance Protocol operations for the mortgage flow.
  * It is the executable specification of how operations behave; production servers bind the same logic to HTTP and MCP.
  */
+import type { LimitTableT } from "../core/limits";
 import type { z } from "zod";
 import type { KeyObject } from "node:crypto";
 import { FinancingProduct, type FinancingProductT } from "../core/financingProduct";
@@ -31,6 +32,7 @@ export type ProviderOptions = {
   authenticate?: (headers: Record<string, string>) => Principal | null;   // who is calling: role, subject, scopes (e.g. from an OAuth token)
   deletionDays?: number;                                     // after revocation, by when the provider must delete (default 45)
   humanStepUrl?: string;
+  limits?: LimitTableT[];                                    // published loan limits, for products whose amounts refer to them
 };
 
 export class ReferenceProvider {
@@ -115,7 +117,7 @@ export class ReferenceProvider {
   }
 
   private ctxFor(scenario: z.infer<typeof Scenario>) {
-    return { scenario, household: scenario.householdRef ? this.households.get(scenario.householdRef) : undefined, asOf: scenario.asOf };
+    return { scenario, household: scenario.householdRef ? this.households.get(scenario.householdRef) : undefined, asOf: scenario.asOf, limits: this.o.limits };
   }
 
   private verify(m: unknown, types: MandateClaimsT["type"][], subject: string): { claims?: MandateClaimsT; messages: MessageT[] } {

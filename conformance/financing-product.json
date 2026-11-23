@@ -95,7 +95,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -2092,7 +2094,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "cost_of_attendance_minus_aid"
+            "max": {
+              "ref": "cost_of_attendance_minus_aid"
+            }
           },
           "termMonths": {
             "min": 60,
@@ -2475,7 +2479,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "installed_system_cost"
+            "max": {
+              "ref": "installed_system_cost"
+            }
           },
           "termMonths": {
             "min": 120,
@@ -2579,7 +2585,9 @@
         "terms": {
           "structure": "reverse",
           "maxClaimAmountCents": {
-            "ref": "hecm_national_limit"
+            "max": {
+              "ref": "hecm_national_limit"
+            }
           },
           "rate": {
             "type": "arm",
@@ -4232,7 +4240,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -4606,6 +4616,193 @@
         "pricing": {
           "source": "rate_sheet",
           "privateRef": "firstbank/heloc"
+        }
+      }
+    },
+    {
+      "name": "jumbo",
+      "record": {
+        "id": "example:jumbo",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Jumbo",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 640,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "min": {
+              "ref": "county_conforming",
+              "exclusive": true
+            },
+            "max": 300000000
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "jumbo",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "key": "occupancy-cap"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
         }
       }
     }
@@ -5918,7 +6115,9 @@
         "terms": {
           "structure": "reverse",
           "maxClaimAmountCents": {
-            "ref": "hecm_national_limit"
+            "max": {
+              "ref": "hecm_national_limit"
+            }
           },
           "rate": {
             "type": "arm",
@@ -7869,7 +8068,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -8035,7 +8236,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -8201,7 +8404,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -9201,7 +9406,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -9676,7 +9883,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -9856,7 +10065,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -10037,7 +10248,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -10509,7 +10722,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -10692,7 +10907,9 @@
         "terms": {
           "structure": "installment",
           "amountCents": {
-            "ref": "county_conforming"
+            "max": {
+              "ref": "county_conforming"
+            }
           },
           "termMonths": {
             "min": 96,
@@ -10780,6 +10997,561 @@
         },
         "basedOn": {
           "guidelineId": "example:conventional-guideline"
+        }
+      }
+    },
+    {
+      "name": "an amount limit that isn't published",
+      "record": {
+        "id": "example:bad-limit-ref",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Jumbo",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 640,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "max": {
+              "ref": "county_jumbo"
+            }
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "jumbo",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "key": "occupancy-cap"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "an amount limit with an unknown key",
+      "record": {
+        "id": "example:bad-limit-key",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Jumbo",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 640,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "max": {
+              "ref": "county_conforming",
+              "above": true
+            }
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "jumbo",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "key": "occupancy-cap"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "an amount range with min above max",
+      "record": {
+        "id": "example:bad-amount-order",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Jumbo",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 640,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "min": 300000000,
+            "max": 100000000
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "jumbo",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "key": "occupancy-cap"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
         }
       }
     }

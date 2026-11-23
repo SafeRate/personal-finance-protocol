@@ -29,6 +29,7 @@ import { getField, evaluateRules } from "../src/engine/evaluate";
 import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transactions";
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
+import { LimitTable } from "../src/core/limits";
 import { compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
 import { fromFdxTransaction } from "../src/mappings/fdx";
 import { fromPlaidTransaction } from "../src/mappings/plaid";
@@ -221,6 +222,7 @@ report(centsNotInt.length === 0, "money: every money field is integer cents", ce
 // 13. Evaluator: screening and rule decisions.
 type EvalExpect = { decision: string; codes: string[]; needs?: string[]; caps?: Record<string, number> };
 const EV = load("evaluator.json");
+const LIMITS = load("limit-table.json").valid.map((c: { record: unknown }) => LimitTable.parse(c.record));
 const sorted = (xs: string[]) => [...new Set(xs)].sort();
 const checkEval = (label: string, r: Evaluation, want: EvalExpect) => {
   const codes = sorted(r.messages.map((m) => m.code));
@@ -250,7 +252,7 @@ for (const c of EV.screening) {
         creditScores: scores.map((s) => ({ value: { score: s.score, model: s.model, bureau: s.bureau, pull: "hard" }, asOf: s.asOf ?? "2026-11-10",
           recordedAt: "2026-11-10T12:00:00Z", source: { kind: "credit_bureau" }, verification: { status: "verified" } })) })) });
   }
-  checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), household, inputs: c.inputs }), c.expect);
+  checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), household, inputs: c.inputs, limits: LIMITS }), c.expect);
 }
 for (const c of EV.rules) checkEval(`evaluator rules: ${c.name}`, evaluateRules(z.array(EligibilityRule).parse(c.rules), { inputs: c.inputs }), c.expect);
 
@@ -339,7 +341,7 @@ for (const c of load("guideline-comparison.json")) {
   const g = Guideline.parse(guidelines.find((x) => x.name === c.guideline)!.record);
   const got = Object.fromEntries(compareToGuideline(product, g).filter((d) => d.key in c.expect).map((d) => [d.key, d.relation]));
   const issues = guidelineIssues(product, g);
-  report(JSON.stringify(got) === JSON.stringify(Object.fromEntries(Object.keys(c.expect).map((k) => [k, got[k]]))) && Object.entries(c.expect).every(([k, v]) => got[k] === v)
+  report(Object.keys(got).length === Object.keys(c.expect).length && Object.entries(c.expect).every(([k, v]) => got[k] === v)
     && JSON.stringify(issues) === JSON.stringify(c.issues), `guideline comparison: ${c.name}`, `got ${JSON.stringify(got)} issues ${JSON.stringify(issues)}`);
 }
 const ov = overlays(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record), Guideline.parse(guidelines[0].record));

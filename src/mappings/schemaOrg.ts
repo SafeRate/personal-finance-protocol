@@ -25,7 +25,8 @@ const strip = (o: unknown): unknown =>
 export function financingToSchemaOrg(p: z.infer<typeof FinancingProduct>): Json {
   const type = p.extension.vertical === "mortgage" ? "MortgageLoan" : p.extension.vertical === "card" ? "CreditCard" : "LoanOrCredit";
   const t = p.terms;
-  const amount = t.structure === "installment" && !("ref" in t.amountCents) ? range(t.amountCents, p.currency)
+  const cents = (b: unknown) => (typeof b === "number" ? b : null);   // schema.org can't express a published limit
+  const amount = t.structure === "installment" ? range({ min: cents(t.amountCents.min), max: cents(t.amountCents.max) }, p.currency)
     : t.structure === "revolving" ? range(t.creditLimitCents, p.currency) : undefined;
   return strip({
     "@context": "https://schema.org", "@type": type, "@id": p.id,

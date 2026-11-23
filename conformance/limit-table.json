@@ -1,0 +1,238 @@
+{
+  "valid": [
+    {
+      "name": "conforming",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031-1": 50000000,
+          "17031-2": 64000000,
+          "17031-3": 77000000,
+          "17031-4": 96000000
+        }
+      }
+    },
+    {
+      "name": "highBalance",
+      "record": {
+        "id": "example:high-balance-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_high_balance",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031-1": 70000000,
+          "17031-2": 90000000,
+          "17031-3": 108000000,
+          "17031-4": 134000000
+        }
+      }
+    },
+    {
+      "name": "fha",
+      "record": {
+        "id": "example:fha-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_fha",
+        "publisher": "HUD",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not HUD's limits.",
+        "amountsCents": {
+          "17031-1": 45000000
+        }
+      }
+    },
+    {
+      "name": "hecm",
+      "record": {
+        "id": "example:hecm-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "hecm_national_limit",
+        "publisher": "HUD",
+        "effectiveFrom": "2026-01-01",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "nationalCents": 100000000
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "five units",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031-5": 50000000
+        }
+      }
+    },
+    {
+      "name": "a four-digit county",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "1703-1": 50000000
+        }
+      }
+    },
+    {
+      "name": "a negative amount",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031-1": -1
+        }
+      }
+    },
+    {
+      "name": "a county table with no amounts",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {}
+      }
+    },
+    {
+      "name": "a national table without its amount",
+      "record": {
+        "id": "example:hecm-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "hecm_national_limit",
+        "publisher": "HUD",
+        "effectiveFrom": "2026-01-01",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23"
+      }
+    },
+    {
+      "name": "a county table with a national amount",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031-1": 50000000,
+          "17031-2": 64000000,
+          "17031-3": 77000000,
+          "17031-4": 96000000
+        },
+        "nationalCents": 100000000
+      }
+    },
+    {
+      "name": "ends before it starts",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2025-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031-1": 50000000,
+          "17031-2": 64000000,
+          "17031-3": 77000000,
+          "17031-4": 96000000
+        }
+      }
+    },
+    {
+      "name": "no publisher",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031-1": 50000000,
+          "17031-2": 64000000,
+          "17031-3": 77000000,
+          "17031-4": 96000000
+        }
+      }
+    }
+  ]
+}

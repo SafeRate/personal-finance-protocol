@@ -4,7 +4,7 @@ An implementation conforms to a schema version when it:
 
 1. **Accepts** every record under `valid` in `conformance/<record-type>.json`, without discarding any field it was given.
 2. **Rejects** every record under `invalid`.
-3. Reproduces the cross-record results in `orders.json`, `ratings.json`, and `licenses.json`; the derived values in `derived.json` and `card-rewards.json` (computed independently by `scripts/gen-transaction-fixtures.ts`, which imports nothing from `src/`); the decisions in `evaluator.json` if it screens products; the relations in `guideline-comparison.json` if it compares products with guidelines; and the rule ids in `regulatory.json` if it implements the regulatory reference rules.
+3. Reproduces the cross-record results in `orders.json`, `ratings.json`, and `licenses.json`; the derived values in `derived.json` and `card-rewards.json` (computed independently by `scripts/gen-transaction-fixtures.ts`, which imports nothing from `src/`); the decisions in `evaluator.json` if it screens products, with the published limits in `limit-table.json`; the relations in `guideline-comparison.json` if it compares products with guidelines; and the rule ids in `regulatory.json` if it implements the regulatory reference rules.
 4. Treats every field ending in `Cents` as an integer number of the currency's minor unit.
 
 The reference implementation (`src/`) is checked against these fixtures by `bun run test`, along with drift guards: every quote field has a declared source, every scenario field is used or declared as context, every core field is documented in the JSON Schema, and every money field is an integer.

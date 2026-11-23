@@ -77,6 +77,30 @@
                 }
               },
               {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "enum": [
+                      "county_conforming",
+                      "county_high_balance",
+                      "county_fha",
+                      "county_va_none",
+                      "cost_of_attendance_minus_aid",
+                      "installed_system_cost",
+                      "hecm_national_limit"
+                    ]
+                  },
+                  "exclusive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              },
+              {
                 "type": "null"
               }
             ]

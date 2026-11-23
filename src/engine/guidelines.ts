@@ -16,6 +16,9 @@ export type GuidelineDifference = {
   product: unknown;
 };
 
+/** Published limits in the order they rise, where it holds in every county: conforming never exceeds high-balance. */
+const LIMIT_ORDER: Record<string, number> = { county_conforming: 1, county_high_balance: 2 };
+
 const same = (a: unknown, b: unknown) =>
   Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x) => b.includes(x)) : JSON.stringify(a) === JSON.stringify(b);
 
@@ -25,8 +28,13 @@ function relate(direction: string, g: unknown, p: unknown): GuidelineDifference[
   if (direction === "min" || direction === "max") {
     if (g === null) return "stricter";                 // the guideline sets no limit; the product sets one
     if (p === null) return "looser";                   // the product drops the guideline's limit
-    if (typeof g !== "number" || typeof p !== "number") return "different";
-    return (direction === "min" ? p > g : p < g) ? "stricter" : "looser";
+    const order = (x: unknown) => typeof x === "number" ? x : LIMIT_ORDER[(x as { ref?: string })?.ref ?? ""];
+    // Two numbers, or two published limits with a known order, compare; a number against a limit depends on the county.
+    if ((typeof g === "number") !== (typeof p === "number")) return "different";
+    const go = order(g), po = order(p);
+    if (go === undefined || po === undefined) return "different";
+    if (go === po) return "same";
+    return (direction === "min" ? po > go : po < go) ? "stricter" : "looser";
   }
   if (direction === "subset" && Array.isArray(g) && Array.isArray(p)) return p.every((x) => g.includes(x)) ? "stricter" : "looser";
   return "different";

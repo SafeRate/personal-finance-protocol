@@ -83,6 +83,19 @@
               "section": "Illustrative section"
             },
             "checkedAt": "2026-11-23"
+          },
+          {
+            "key": "max-amount",
+            "path": "terms.amountCents.max",
+            "value": {
+              "ref": "county_conforming"
+            },
+            "direction": "max",
+            "source": {
+              "document": "Example Agency Selling Guide (illustrative)",
+              "section": "Illustrative section"
+            },
+            "checkedAt": "2026-11-23"
           }
         ]
       }

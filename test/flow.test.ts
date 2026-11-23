@@ -7,6 +7,7 @@ import { z } from "zod";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceProvider } from "../src/protocol/reference";
+import { LimitTable } from "../src/core/limits";
 import { Manifest, Envelope, ProtocolError, CAPABILITY_VERSION, OPERATIONS, mcpTools } from "../src/protocol/protocol";
 import { signMandate, canonicalHash, type MandateClaimsT } from "../src/protocol/mandates";
 
@@ -41,6 +42,7 @@ const household = { id: HH, people: [{ id: "example:p1", roles: ["borrower"] as 
 const provider = new ReferenceProvider({
   products: [conforming, heloc, minAppraisal], households: [household], personKeys: { "person-key-1": publicKey },
   now: () => NOW, identityVerificationRequired: true,
+  limits: JSON.parse(readFileSync("conformance/limit-table.json", "utf8")).valid.map((c: { record: unknown }) => LimitTable.parse(c.record)),
   authenticate: (h) => h.authorization === "Bearer shopper-token" ? { role: "shopper", subjectId: HH, scopes: ["finance:read", "finance:apply", "finance:lock", "finance:message"] }
     : h.authorization === "Bearer provider-token" ? { role: "provider", subjectId: conforming.institutionId, scopes: ["finance:read", "finance:underwrite", "finance:message", "finance:respond"] } : null,
   estimate: (s, p) => ({ id: `example:est-${p.id.split(":")[1]}`, kind: "estimate", productId: p.id, productVersion: 1, scenarioId: s.id,
@@ -82,8 +84,8 @@ report(oldVersion.httpStatus === 400, "unsupported capability version → 400");
 
 // ---- 2. screening with explanations
 const scenario = { id: "example:sc_flow", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase",
-  geo: { state: "IL" }, amountCents: 40000000, termMonths: 360, creditScore: { score: 742, pull: "soft" }, dti: 36, residency: "us_citizen",
-  occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000, estimatedValueCents: 51000000 }] };
+  geo: { state: "IL", county: "17031" }, amountCents: 40000000, termMonths: 360, creditScore: { score: 742, pull: "soft" }, dti: 36, residency: "us_citizen",
+  occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: 50000000, estimatedValueCents: 51000000 }] };
 const search = call("search_products", { scenario });
 report(search.httpStatus === 200 && Envelope(z.any()).safeParse(search.body).success, "search: 200 envelope");
 const results = data<{ results: { productId: string; decision: string; messages: { code: string; content: string }[]; fieldsUsed: { field: string; from: string; value: unknown }[] }[] }>(search).results;

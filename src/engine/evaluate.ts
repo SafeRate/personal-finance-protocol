@@ -10,6 +10,7 @@ import { msg, type MessageT } from "../core/messages";
 import { resolvePath, type Context } from "./resolve";
 import { DERIVATIONS } from "./derivations";
 import { loanCreditScore, minimumFor } from "./credit";
+import { lookupLimit, TABLE_LIMITS } from "./limits";
 
 export type FieldUse = { field: string; value: unknown; from: string; estimate?: boolean };
 type Cache = Map<string, FieldUse>;
@@ -104,7 +105,7 @@ export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx
 
 function decide(messages: MessageT[]): Decision {
   if (messages.some((m) => m.type === "error" && m.severity === "blocking")) return "ineligible";
-  if (messages.some((m) => m.code === "eligibility.needs_field")) return "needs_info";
+  if (messages.some((m) => m.code === "eligibility.needs_field" || m.code === "eligibility.limit_unknown")) return "needs_info";
   return "eligible";
 }
 
@@ -175,11 +176,38 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     if (dti.value === undefined) need(dti);
     else if ((dti.value as number) > p.borrower.dti.max) block("eligibility.dti_above_max", dti, `DTI ${dti.value}% is above the ${p.borrower.dti.max}% maximum.`);
   }
-  if (p.terms.structure === "installment" && !("ref" in p.terms.amountCents)) {
-    const r = p.terms.amountCents, amt = get("loanAmountCents");
-    if (amt.value === undefined) need(amt);
-    else if ((r.min != null && (amt.value as number) < r.min) || (r.max != null && (amt.value as number) > r.max))
-      block("eligibility.amount_out_of_range", amt, `Loan amount ${fmt("loanAmountCents", amt.value)} is outside ${fmt("loanAmountCents", r.min ?? 0)}–${r.max != null ? fmt("loanAmountCents", r.max) : "no maximum"}.`);
+  if (p.terms.structure === "installment") {
+    // Each end of the range is cents or a published limit, resolved from limit tables by county and unit count.
+    type End = { cents: number; exclusive: boolean; label: string } | null | "unresolved";
+    const r = p.terms.amountCents;
+    const asOf = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined) ?? new Date().toISOString().slice(0, 10);
+    const resolveEnd = (b: typeof r.min): End => {
+      if (b == null) return null;
+      if (typeof b === "number") return { cents: b, exclusive: false, label: fmt("loanAmountCents", b) };
+      if (b.ref === "county_va_none") return null;
+      if (!(TABLE_LIMITS as readonly string[]).includes(b.ref)) return null;   // a shopper-specific figure: not checked here
+      const county = b.ref === "hecm_national_limit" ? undefined : get("countyFips"), units = b.ref === "hecm_national_limit" ? undefined : get("units");
+      if (county && county.value === undefined) { need(county); return "unresolved"; }
+      if (units && units.value === undefined) { need(units); return "unresolved"; }
+      const hit = lookupLimit(ctx.limits ?? [], b.ref, asOf, county?.value as string | undefined, units?.value as number | undefined);
+      if (!hit) {
+        messages.push(msg("eligibility.limit_unknown", { content: `No ${b.ref} table covers ${county ? `county ${county.value}, ${units!.value} unit(s), ` : ""}on ${asOf}.`, field: "loanAmountCents", type: "warning", severity: "advisory" }));
+        return "unresolved";
+      }
+      return { cents: hit.valueCents, exclusive: !!b.exclusive, label: `the ${b.ref.replace(/_/g, " ")} limit of ${fmt("loanAmountCents", hit.valueCents)}${hit.key ? ` (${hit.key}, ${hit.tableId})` : ` (${hit.tableId})`}` };
+    };
+    const lo = resolveEnd(r.min), hi = resolveEnd(r.max);
+    if (lo !== null || hi !== null) {
+      const amt = get("loanAmountCents");
+      if (amt.value === undefined) need(amt);
+      else if (lo !== "unresolved" && hi !== "unresolved") {
+        const a = amt.value as number;
+        if (lo && (lo.exclusive ? a <= lo.cents : a < lo.cents))
+          block("eligibility.amount_out_of_range", amt, `Loan amount ${fmt("loanAmountCents", a)} is not ${lo.exclusive ? "above" : "at least"} ${lo.label}.`);
+        if (hi && (hi.exclusive ? a >= hi.cents : a > hi.cents))
+          block("eligibility.amount_out_of_range", amt, `Loan amount ${fmt("loanAmountCents", a)} is above ${hi.label}.`);
+      }
+    }
   }
   const rules = evaluateRules(p.rules, ctx, cache);
   messages.push(...rules.messages); used.push(...rules.fieldsUsed);

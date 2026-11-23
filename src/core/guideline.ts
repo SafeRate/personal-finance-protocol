@@ -5,13 +5,14 @@
  */
 import { z } from "zod";
 import { IsoDate, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
+import { LimitRef } from "./financingProduct";
 
 export const GuidelineTerm = z.object({
   key: TermKey,
   /** Where the term sits in a financing product, in field-dictionary path syntax, e.g. collateral[kind=real_property].ltv.max. */
   path: z.string().min(1),
-  /** The guideline's value. null means the guideline sets no limit (e.g. no minimum score). */
-  value: z.union([z.number(), z.string(), z.boolean(), z.array(z.string()), z.null()]),
+  /** The guideline's value: a number, text, a list, a published limit (e.g. { ref: county_conforming }), or null for no limit. */
+  value: z.union([z.number(), z.string(), z.boolean(), z.array(z.string()), z.strictObject({ ref: LimitRef, exclusive: z.boolean().optional() }), z.null()]),
   /**
    * Which way a product can be stricter: min (a higher minimum), max (a lower maximum), subset (fewer allowed values),
    * or exact (no direction; any other value is a difference).
@@ -22,7 +23,8 @@ export const GuidelineTerm = z.object({
   note: z.string().optional(),
 }).superRefine((t, ctx) => {
   const issue = (message: string) => ctx.addIssue({ code: "custom", path: ["value"], message });
-  if ((t.direction === "min" || t.direction === "max") && !(typeof t.value === "number" || t.value === null)) issue(`a ${t.direction} term's value is a number or null`);
+  const bound = typeof t.value === "number" || t.value === null || (typeof t.value === "object" && !Array.isArray(t.value));
+  if ((t.direction === "min" || t.direction === "max") && !bound) issue(`a ${t.direction} term's value is a number, a published limit, or null`);
   if (t.direction === "subset" && !Array.isArray(t.value)) issue("a subset term's value is a list");
 });
 

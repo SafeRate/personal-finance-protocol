@@ -98,7 +98,9 @@
       "terms": {
         "structure": "installment",
         "amountCents": {
-          "ref": "county_conforming"
+          "max": {
+            "ref": "county_conforming"
+          }
         },
         "termMonths": {
           "min": 96,
@@ -279,7 +281,9 @@
       "terms": {
         "structure": "installment",
         "amountCents": {
-          "ref": "installed_system_cost"
+          "max": {
+            "ref": "installed_system_cost"
+          }
         },
         "termMonths": {
           "min": 120,
@@ -392,7 +396,9 @@
       "terms": {
         "structure": "reverse",
         "maxClaimAmountCents": {
-          "ref": "hecm_national_limit"
+          "max": {
+            "ref": "hecm_national_limit"
+          }
         },
         "rate": {
           "type": "fixed"
@@ -527,7 +533,9 @@
       "terms": {
         "structure": "installment",
         "amountCents": {
-          "ref": "county_conforming"
+          "max": {
+            "ref": "county_conforming"
+          }
         },
         "termMonths": {
           "min": 96,
@@ -706,7 +714,9 @@
       "terms": {
         "structure": "installment",
         "amountCents": {
-          "ref": "installed_system_cost"
+          "max": {
+            "ref": "installed_system_cost"
+          }
         },
         "termMonths": {
           "min": 120,
@@ -812,7 +822,9 @@
       "terms": {
         "structure": "reverse",
         "maxClaimAmountCents": {
-          "ref": "hecm_national_limit"
+          "max": {
+            "ref": "hecm_national_limit"
+          }
         },
         "rate": {
           "type": "arm",

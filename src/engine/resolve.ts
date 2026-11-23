@@ -1,8 +1,11 @@
 /** Resolves field-dictionary paths against a context of records. */
+import type { LimitTableT } from "../core/limits";
+
 export type Context = {
   scenario?: unknown; household?: unknown; condoProject?: unknown; application?: unknown; quote?: unknown;
   inputs?: Record<string, unknown>;   // values the caller provides (provided fields, lookups)
   asOf?: string;                      // for derivations like age; defaults to the scenario's asOf
+  limits?: LimitTableT[];             // published loan limits, for amounts that refer to them
 };
 
 type Seg = { key: string; selectors: string[] };

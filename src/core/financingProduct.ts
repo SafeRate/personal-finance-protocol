@@ -136,15 +136,24 @@ export const NonWarrantableReason = z.enum([
   "critical_repairs", "deferred_maintenance", "special_assessment", "inadequate_insurance",
 ]);
 
-/** Loan limits as references, resolved per county or program at quote time. */
-/** Loan amounts in cents, or a reference to a published limit resolved at quote time. */
-export const AmountLimit = z.union([
-  z.object({ ref: z.enum([
-    "county_conforming", "county_high_balance", "county_fha", "county_va_none",
-    "cost_of_attendance_minus_aid", "installed_system_cost", "hecm_national_limit",
-  ]) }),
-  CentsRange,
+/**
+ * Published limits a loan amount can refer to. The county and national ones resolve through limit tables
+ * (LimitTable); county_va_none means no limit; the rest come from the shopper's own figures.
+ */
+export const LimitRef = z.enum([
+  "county_conforming", "county_high_balance", "county_fha", "county_va_none",
+  "cost_of_attendance_minus_aid", "installed_system_cost", "hecm_national_limit",
 ]);
+/** One end of an amount range: cents, or a published limit. exclusive: strictly above (as a min) or below (as a max) it. */
+export const AmountBound = z.union([Cents, z.strictObject({ ref: LimitRef, exclusive: z.boolean().optional() })]);
+/**
+ * A loan amount range whose ends are cents or published limits, e.g. a conforming product's { max: { ref:
+ * county_conforming } } or a jumbo's { min: { ref: county_conforming, exclusive: true }, max: 300000000 }.
+ * Omitted or null means unbounded. Any other key is rejected, as for Range.
+ */
+export const AmountLimit = z
+  .strictObject({ min: AmountBound.nullable().optional(), max: AmountBound.nullable().optional() })
+  .refine((r) => typeof r.min !== "number" || typeof r.max !== "number" || r.min <= r.max, { message: "min must be <= max" });
 
 export const RealPropertyCollateral = z.object({
   kind: z.literal("real_property"),

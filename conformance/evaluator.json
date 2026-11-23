@@ -1,12 +1,12 @@
 {
-  "about": "Screening and rule decisions. A screening case builds its scenario from baseScenario: keys in `scenario` replace the base's, keys in `omit` are removed. It screens the named valid record from financing-product.json, after setting each dotted path in `productSet` to its value, with `inputs` as caller-provided values. A rules case evaluates `rules` with only `inputs` as context. A case may give `borrowers`: each borrower's credit scores (score, model, bureau, and asOf, default 2026-11-10); the household is built from them, the first borrower as borrower and the rest as coborrowers, and the scenario's own creditScore is removed. `codes` is the set of message codes expected, sorted; `needs` is the fields named by needs_field messages, sorted; `caps` is the caps in force.",
+  "about": "Screening and rule decisions. A screening case builds its scenario from baseScenario: keys in `scenario` replace the base's, keys in `omit` are removed. Published limits come from the valid records in limit-table.json. It screens the named valid record from financing-product.json, after setting each dotted path in `productSet` to its value, with `inputs` as caller-provided values. A rules case evaluates `rules` with only `inputs` as context. A case may give `borrowers`: each borrower's credit scores (score, model, bureau, and asOf, default 2026-11-10); the household is built from them, the first borrower as borrower and the rest as coborrowers, and the scenario's own creditScore is removed. `codes` is the set of message codes expected, sorted; `needs` is the fields named by needs_field messages, sorted; `caps` is the caps in force.",
   "baseScenario": {
     "id": "example:sc_eval",
     "asOf": "2026-11-17",
     "family": "financing",
     "vertical": "mortgage",
     "purpose": "purchase",
-    "geo": { "state": "IL" },
+    "geo": { "state": "IL", "county": "17031" },
     "occupancy": "primary",
     "creditScore": { "score": 760, "pull": "soft" },
     "dti": 30,
@@ -64,7 +64,7 @@
       "name": "no property described",
       "product": "wholesaleConforming",
       "omit": ["collateral"],
-      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["cltv", "ltv", "propertyType"] }
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["cltv", "ltv", "propertyType", "units"] }
     },
     {
       "name": "DTI given as null",
@@ -125,7 +125,13 @@
     { "name": "each borrower's highest bureau score", "product": "wholesaleConforming", "productSet": {"borrower.credit.borrowerScore": "highest"}, "borrowers": [[{"score": 630, "model": "classic_fico", "bureau": "equifax"}, {"score": 620, "model": "classic_fico", "bureau": "experian"}, {"score": 650, "model": "classic_fico", "bureau": "transunion"}]], "expect": {"decision": "eligible", "codes": []}},
     { "name": "the highest score across borrowers", "product": "wholesaleConforming", "productSet": {"borrower.credit.loanScore.eligibility": "highest"}, "borrowers": [[{"score": 700, "model": "classic_fico", "bureau": "equifax"}, {"score": 720, "model": "classic_fico", "bureau": "experian"}, {"score": 710, "model": "classic_fico", "bureau": "transunion"}], [{"score": 620, "model": "classic_fico", "bureau": "equifax"}, {"score": 635, "model": "classic_fico", "bureau": "experian"}, {"score": 650, "model": "classic_fico", "bureau": "transunion"}]], "expect": {"decision": "eligible", "codes": []}},
     { "name": "the borrower with the most income, with several borrowers", "product": "wholesaleConforming", "productSet": {"borrower.credit.loanScore.eligibility": "primary_wage_earner"}, "borrowers": [[{"score": 700, "model": "classic_fico", "bureau": "equifax"}, {"score": 720, "model": "classic_fico", "bureau": "experian"}, {"score": 710, "model": "classic_fico", "bureau": "transunion"}], [{"score": 620, "model": "classic_fico", "bureau": "equifax"}, {"score": 635, "model": "classic_fico", "bureau": "experian"}, {"score": 650, "model": "classic_fico", "bureau": "transunion"}]], "expect": {"decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["creditScore"]}},
-    { "name": "single bureau product, two accepted bureaus report: the lower", "product": "wholesaleConforming", "productSet": {"borrower.credit.models": ["fico_8"], "borrower.credit.merge": "single", "borrower.credit.bureaus": ["experian", "transunion"], "borrower.credit.minScore": 680}, "borrowers": [[{"score": 690, "model": "fico_8", "bureau": "experian"}, {"score": 670, "model": "fico_8", "bureau": "transunion"}]], "expect": {"decision": "ineligible", "codes": ["eligibility.score_below_min"]}}
+    { "name": "single bureau product, two accepted bureaus report: the lower", "product": "wholesaleConforming", "productSet": {"borrower.credit.models": ["fico_8"], "borrower.credit.merge": "single", "borrower.credit.bureaus": ["experian", "transunion"], "borrower.credit.minScore": 680}, "borrowers": [[{"score": 690, "model": "fico_8", "bureau": "experian"}, {"score": 670, "model": "fico_8", "bureau": "transunion"}]], "expect": {"decision": "ineligible", "codes": ["eligibility.score_below_min"]}},
+    { "name": "above the county conforming limit", "product": "wholesaleConforming", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}},
+    { "name": "two units: the two-unit limit", "product": "wholesaleConforming", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "two_to_four_unit", "units": 2, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "eligible", "codes": []}},
+    { "name": "county missing for a county limit", "product": "wholesaleConforming", "scenario": {"geo": {"state": "IL"}}, "expect": {"decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["countyFips"]}},
+    { "name": "no limit table for the county", "product": "wholesaleConforming", "scenario": {"geo": {"state": "IL", "county": "17043"}}, "expect": {"decision": "needs_info", "codes": ["eligibility.limit_unknown"]}},
+    { "name": "jumbo: above the conforming limit", "product": "jumbo", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "eligible", "codes": []}},
+    { "name": "jumbo: at or below the conforming limit", "product": "jumbo", "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}}
   ],
   "rules": [
     {

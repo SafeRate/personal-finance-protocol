@@ -1869,31 +1869,11 @@
               "const": "installment"
             },
             "amountCents": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "ref": {
-                      "type": "string",
-                      "enum": [
-                        "county_conforming",
-                        "county_high_balance",
-                        "county_fha",
-                        "county_va_none",
-                        "cost_of_attendance_minus_aid",
-                        "installed_system_cost",
-                        "hecm_national_limit"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "ref"
-                  ]
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "min": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "anyOf": [
+                    {
                       "anyOf": [
                         {
                           "type": "integer",
@@ -1901,11 +1881,39 @@
                           "maximum": 9007199254740991
                         },
                         {
-                          "type": "null"
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": "string",
+                              "enum": [
+                                "county_conforming",
+                                "county_high_balance",
+                                "county_fha",
+                                "county_va_none",
+                                "cost_of_attendance_minus_aid",
+                                "installed_system_cost",
+                                "hecm_national_limit"
+                              ]
+                            },
+                            "exclusive": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "ref"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     },
-                    "max": {
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "max": {
+                  "anyOf": [
+                    {
                       "anyOf": [
                         {
                           "type": "integer",
@@ -1913,14 +1921,38 @@
                           "maximum": 9007199254740991
                         },
                         {
-                          "type": "null"
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": "string",
+                              "enum": [
+                                "county_conforming",
+                                "county_high_balance",
+                                "county_fha",
+                                "county_va_none",
+                                "cost_of_attendance_minus_aid",
+                                "installed_system_cost",
+                                "hecm_national_limit"
+                              ]
+                            },
+                            "exclusive": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "ref"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
+                    },
+                    {
+                      "type": "null"
                     }
-                  },
-                  "additionalProperties": false
+                  ]
                 }
-              ]
+              },
+              "additionalProperties": false
             },
             "termMonths": {
               "type": "object",
@@ -2446,31 +2478,11 @@
               "const": "reverse"
             },
             "maxClaimAmountCents": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "ref": {
-                      "type": "string",
-                      "enum": [
-                        "county_conforming",
-                        "county_high_balance",
-                        "county_fha",
-                        "county_va_none",
-                        "cost_of_attendance_minus_aid",
-                        "installed_system_cost",
-                        "hecm_national_limit"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "ref"
-                  ]
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "min": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "anyOf": [
+                    {
                       "anyOf": [
                         {
                           "type": "integer",
@@ -2478,11 +2490,39 @@
                           "maximum": 9007199254740991
                         },
                         {
-                          "type": "null"
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": "string",
+                              "enum": [
+                                "county_conforming",
+                                "county_high_balance",
+                                "county_fha",
+                                "county_va_none",
+                                "cost_of_attendance_minus_aid",
+                                "installed_system_cost",
+                                "hecm_national_limit"
+                              ]
+                            },
+                            "exclusive": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "ref"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     },
-                    "max": {
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "max": {
+                  "anyOf": [
+                    {
                       "anyOf": [
                         {
                           "type": "integer",
@@ -2490,14 +2530,38 @@
                           "maximum": 9007199254740991
                         },
                         {
-                          "type": "null"
+                          "type": "object",
+                          "properties": {
+                            "ref": {
+                              "type": "string",
+                              "enum": [
+                                "county_conforming",
+                                "county_high_balance",
+                                "county_fha",
+                                "county_va_none",
+                                "cost_of_attendance_minus_aid",
+                                "installed_system_cost",
+                                "hecm_national_limit"
+                              ]
+                            },
+                            "exclusive": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "ref"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
+                    },
+                    {
+                      "type": "null"
                     }
-                  },
-                  "additionalProperties": false
+                  ]
                 }
-              ]
+              },
+              "additionalProperties": false
             },
             "rate": {
               "type": "object",
@@ -4659,6 +4723,7 @@
                           "firstLienBalanceCents",
                           "homeEquityLoansLast12mo",
                           "state",
+                          "countyFips",
                           "geoDesignation",
                           "occupancy",
                           "propertyType",
@@ -4865,6 +4930,7 @@
                               "firstLienBalanceCents",
                               "homeEquityLoansLast12mo",
                               "state",
+                              "countyFips",
                               "geoDesignation",
                               "occupancy",
                               "propertyType",
@@ -5125,6 +5191,7 @@
                           "firstLienBalanceCents",
                           "homeEquityLoansLast12mo",
                           "state",
+                          "countyFips",
                           "geoDesignation",
                           "occupancy",
                           "propertyType",
