@@ -36,9 +36,11 @@
             "vantage_4"
           ],
           "merge": "tri",
-          "perBorrower": "median",
-          "eligibilityMethod": "lowest",
-          "pricingMethod": "lowest",
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
           "minScore": 640,
           "noScoreAllowed": "no"
         },
@@ -240,9 +242,11 @@
             "vantage_4"
           ],
           "merge": "tri",
-          "perBorrower": "median",
-          "eligibilityMethod": "lowest",
-          "pricingMethod": "lowest",
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
           "minScore": 650,
           "noScoreAllowed": "no"
         },
@@ -343,9 +347,11 @@
           "models": [
             "classic_fico"
           ],
-          "perBorrower": "median",
-          "eligibilityMethod": "lowest",
-          "pricingMethod": "lowest",
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
           "minScore": null,
           "noScoreAllowed": "nontraditional_credit"
         },
@@ -459,9 +465,11 @@
             "vantage_4"
           ],
           "merge": "tri",
-          "perBorrower": "median",
-          "eligibilityMethod": "lowest",
-          "pricingMethod": "lowest",
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
           "minScore": 640,
           "noScoreAllowed": "no"
         },
@@ -661,9 +669,11 @@
             "vantage_4"
           ],
           "merge": "tri",
-          "perBorrower": "median",
-          "eligibilityMethod": "lowest",
-          "pricingMethod": "lowest",
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
           "minScore": 650,
           "noScoreAllowed": "no"
         },
@@ -757,9 +767,11 @@
           "models": [
             "classic_fico"
           ],
-          "perBorrower": "median",
-          "eligibilityMethod": "lowest",
-          "pricingMethod": "lowest",
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
           "minScore": null,
           "noScoreAllowed": "nontraditional_credit"
         },

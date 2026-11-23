@@ -160,6 +160,9 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     const min = minimumFor(credit, ls.model);
     const forModel = credit.modelMinimums?.some((m) => m.model === ls.model) ? ` for ${ls.model}` : "";
     if (min != null && ls.value < min) block("eligibility.score_below_min", score, `Score ${ls.value} is below the ${min} minimum${forModel}.`);
+    for (const r of ls.roleChecks) if (r.minScore != null && r.score < r.minScore)
+      block("eligibility.score_below_min", { field: "creditScore", value: r.score, from: `household.people[id=${r.personId}].creditScores` },
+        `The ${r.role.replace(/_/g, " ")}'s score ${r.score} is below the ${r.minScore} minimum for that role.`);
   } else if (credit.minScore != null || credit.modelMinimums?.length) {
     const missing: FieldUse = { field: "creditScore", value: undefined, from: "missing" };
     cache.set("creditScore", missing); used.push(missing);

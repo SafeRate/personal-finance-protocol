@@ -33,9 +33,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -250,9 +252,11 @@
               "classic_fico"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "primary_wage_earner",
-            "pricingMethod": "primary_wage_earner",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "primary_wage_earner",
+              "pricing": "primary_wage_earner"
+            },
             "minScore": 620,
             "roleMinimums": [
               {
@@ -511,9 +515,11 @@
               "classic_fico"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 700,
             "noScoreAllowed": "no"
           },
@@ -663,9 +669,11 @@
             "models": [
               "vantage_4"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "highest_income",
-            "pricingMethod": "highest_income",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "highest_income",
+              "pricing": "highest_income"
+            },
             "minScore": 580,
             "noScoreAllowed": "no"
           },
@@ -803,9 +811,11 @@
             "models": [
               "vantage_4"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -902,9 +912,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 650,
             "roleMinimums": [
               {
@@ -1037,9 +1049,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -1310,9 +1324,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -1505,9 +1521,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -1686,9 +1704,11 @@
               "classic_fico",
               "vantage_4"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 670,
             "noScoreAllowed": "no"
           },
@@ -1914,9 +1934,11 @@
               "classic_fico",
               "vantage_4"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -2036,9 +2058,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "highest_of_borrower_or_cosigner",
-            "pricingMethod": "highest_of_borrower_or_cosigner",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "highest",
+              "pricing": "highest"
+            },
             "minScore": 670,
             "roleMinimums": [
               {
@@ -2172,9 +2196,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 670,
             "roleMinimums": [],
             "noScoreAllowed": "no"
@@ -2292,9 +2318,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -2410,9 +2438,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 650,
             "noScoreAllowed": "no"
           },
@@ -2504,9 +2534,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -2658,9 +2690,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -2787,9 +2821,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 575,
             "noScoreAllowed": "no"
           },
@@ -2968,9 +3004,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 500,
             "noScoreAllowed": "no"
           },
@@ -3115,9 +3153,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -3257,9 +3297,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -3398,9 +3440,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -3574,9 +3618,11 @@
               "classic_fico"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "primary_wage_earner",
-            "pricingMethod": "primary_wage_earner",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "primary_wage_earner",
+              "pricing": "primary_wage_earner"
+            },
             "minScore": 620,
             "roleMinimums": [
               {
@@ -3849,9 +3895,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -4122,9 +4170,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 580,
             "noScoreAllowed": "no"
           },
@@ -4326,9 +4376,11 @@
               "experian",
               "transunion"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "modelMinimums": [
               {
@@ -4592,9 +4644,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -4779,9 +4833,11 @@
             "models": [
               "vantage_4"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -4896,9 +4952,11 @@
               "classic_fico",
               "vantage_4"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 670,
             "noScoreAllowed": "no"
           },
@@ -5125,9 +5183,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -5398,9 +5458,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -5677,9 +5739,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 500,
             "noScoreAllowed": "no"
           },
@@ -5809,9 +5873,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -5951,9 +6017,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -6091,9 +6159,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": null,
             "noScoreAllowed": "nontraditional_credit"
           },
@@ -6259,9 +6329,11 @@
               "classic_fico"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "primary_wage_earner",
-            "pricingMethod": "primary_wage_earner",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "primary_wage_earner",
+              "pricing": "primary_wage_earner"
+            },
             "minScore": 620,
             "roleMinimums": [
               {
@@ -6501,9 +6573,11 @@
             "models": [
               "classic_fico"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -6630,9 +6704,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -6903,9 +6979,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -7190,9 +7268,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -7464,9 +7544,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -7725,9 +7807,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -7889,9 +7973,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -8053,9 +8139,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -8232,9 +8320,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -8505,9 +8595,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -8787,9 +8879,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "noScoreAllowed": "no"
           },
@@ -9045,9 +9139,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -9262,9 +9358,11 @@
               "classic_fico"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "primary_wage_earner",
-            "pricingMethod": "primary_wage_earner",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "primary_wage_earner",
+              "pricing": "primary_wage_earner"
+            },
             "minScore": 620,
             "roleMinimums": [
               {
@@ -9516,9 +9614,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -9694,9 +9794,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -9873,9 +9975,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no"
           },
@@ -10073,9 +10177,11 @@
               "experian",
               "transunion"
             ],
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 680,
             "modelMinimums": [
               {
@@ -10337,9 +10443,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 640,
             "noScoreAllowed": "no",
             "bureaus": [
@@ -10490,289 +10598,6 @@
       }
     },
     {
-      "name": "single bureau with lower of two",
-      "record": {
-        "id": "example:bad-single-lower-of-two",
-        "schemaVersion": "0.13.0",
-        "meta": {
-          "version": 1,
-          "recordedAt": "2026-11-17T12:00:00Z",
-          "status": "active",
-          "sources": [
-            {
-              "kind": "rate_sheet",
-              "ref": "illustrative",
-              "retrievedAt": "2026-11-17T11:00:00Z"
-            }
-          ],
-          "freshness": {
-            "expected": "business_daily",
-            "staleAfterHours": 36
-          }
-        },
-        "instrument": "loan",
-        "institutionId": "example:inst_first_bank",
-        "programName": "HELOC, single bureau",
-        "effectiveDate": "2026-11-01",
-        "geo": {
-          "include": [
-            {
-              "kind": "state",
-              "code": "IL"
-            },
-            {
-              "kind": "state",
-              "code": "IN"
-            },
-            {
-              "kind": "state",
-              "code": "TX"
-            }
-          ]
-        },
-        "borrower": {
-          "credit": {
-            "models": [
-              "fico_8",
-              "vantage_3"
-            ],
-            "merge": "single",
-            "bureaus": [
-              "experian",
-              "transunion"
-            ],
-            "perBorrower": "lower_of_two",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
-            "minScore": 680,
-            "modelMinimums": [
-              {
-                "model": "vantage_3",
-                "minScore": 700
-              }
-            ],
-            "noScoreAllowed": "no"
-          },
-          "dti": {
-            "max": 45
-          },
-          "residencies": [
-            "us_citizen",
-            "permanent_resident"
-          ],
-          "incomeDocs": [
-            {
-              "type": "full_doc"
-            }
-          ]
-        },
-        "collateral": [
-          {
-            "kind": "real_property",
-            "occupancies": [
-              "primary",
-              "second_home"
-            ],
-            "propertyTypes": [
-              "sfr",
-              "townhome",
-              "pud",
-              "condo"
-            ],
-            "propertyStatuses": [
-              "existing"
-            ],
-            "ltv": {
-              "max": 85
-            },
-            "cltv": {
-              "max": 85
-            },
-            "hcltv": {
-              "max": 85
-            }
-          }
-        ],
-        "terms": {
-          "structure": "revolving",
-          "creditLimitCents": {
-            "min": 1000000,
-            "max": 50000000
-          },
-          "rate": {
-            "type": "variable",
-            "variable": {
-              "indexId": "prime",
-              "margin": {
-                "min": -0.25,
-                "max": 2
-              },
-              "resetMonths": 0,
-              "limits": {
-                "ceiling": {
-                  "basis": "absolute",
-                  "value": 18
-                },
-                "floor": {
-                  "basis": "absolute",
-                  "value": 3.99
-                }
-              }
-            }
-          },
-          "drawMonths": 120,
-          "repaymentMonths": 240,
-          "fixedRateLockOption": true
-        },
-        "extension": {
-          "vertical": "mortgage",
-          "mortgageType": "conventional",
-          "conformingClass": "na",
-          "investorChannel": "portfolio",
-          "atrQmStatus": "not_applicable_open_end",
-          "lienPosition": "second",
-          "purposes": [
-            "home_equity"
-          ],
-          "miType": "none",
-          "homeEquity": {
-            "acceptedFirstLiens": [
-              "conventional_fixed",
-              "conventional_arm",
-              "fha",
-              "va",
-              "usda",
-              "free_and_clear"
-            ],
-            "valuation": [
-              "avm",
-              "full_appraisal"
-            ],
-            "draw": {
-              "months": 120,
-              "interestOnly": true,
-              "minInitialDrawCents": 1000000,
-              "accessMethods": [
-                "online_transfer",
-                "checks",
-                "card"
-              ]
-            },
-            "repayment": {
-              "months": 240,
-              "structure": "amortizing"
-            },
-            "introRate": {
-              "rate": 5.99,
-              "months": 6
-            },
-            "fixedRateConversion": {
-              "maxActive": 3,
-              "minAmountCents": 500000,
-              "fee": 0,
-              "termMonths": [
-                60,
-                120,
-                180
-              ]
-            },
-            "fees": {
-              "annualCents": 5000,
-              "closingCostsPaidByLender": true,
-              "earlyClosure": {
-                "withinMonths": 36,
-                "recaptureClosingCosts": true
-              }
-            }
-          }
-        },
-        "rules": [
-          {
-            "when": {
-              "field": "state",
-              "checks": [
-                {
-                  "op": "eq",
-                  "value": "TX"
-                }
-              ]
-            },
-            "effect": "cap",
-            "caps": {
-              "maxCltv": 80
-            },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
-            "key": "texas-constitution-art-xvi-section-50"
-          },
-          {
-            "when": {
-              "join": "and",
-              "conditions": [
-                {
-                  "field": "state",
-                  "checks": [
-                    {
-                      "op": "eq",
-                      "value": "TX"
-                    }
-                  ]
-                },
-                {
-                  "field": "homeEquityLoansLast12mo",
-                  "checks": [
-                    {
-                      "op": "gte",
-                      "value": 1
-                    }
-                  ]
-                }
-              ]
-            },
-            "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months",
-            "key": "texas"
-          },
-          {
-            "when": {
-              "field": "creditScore",
-              "checks": [
-                {
-                  "op": "lt",
-                  "value": 720
-                }
-              ]
-            },
-            "effect": "cap",
-            "caps": {
-              "maxCltv": 80
-            },
-            "key": "creditscore-cap"
-          },
-          {
-            "when": {
-              "field": "firstLienType",
-              "checks": [
-                {
-                  "op": "in",
-                  "value": [
-                    "private",
-                    "reverse",
-                    "heloc"
-                  ]
-                }
-              ]
-            },
-            "effect": "ineligible",
-            "key": "firstlientype-ineligible"
-          }
-        ],
-        "pricing": {
-          "source": "rate_sheet",
-          "privateRef": "firstbank/heloc"
-        }
-      }
-    },
-    {
       "name": "basedOn without a version",
       "record": {
         "id": "example:bad-based-on",
@@ -10805,9 +10630,11 @@
               "vantage_4"
             ],
             "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
             "minScore": 580,
             "noScoreAllowed": "no"
           },

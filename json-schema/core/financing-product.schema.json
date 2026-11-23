@@ -593,32 +593,41 @@
                 ]
               }
             },
-            "perBorrower": {
-              "default": "median",
+            "borrowerScore": {
               "type": "string",
               "enum": [
-                "median",
-                "lower_of_two"
+                "middle",
+                "lowest",
+                "highest"
               ]
             },
-            "eligibilityMethod": {
-              "type": "string",
-              "enum": [
-                "lowest",
-                "average_median",
-                "primary_wage_earner",
-                "highest_income",
-                "highest_of_borrower_or_cosigner"
-              ]
-            },
-            "pricingMethod": {
-              "type": "string",
-              "enum": [
-                "lowest",
-                "average_median",
-                "primary_wage_earner",
-                "highest_income",
-                "highest_of_borrower_or_cosigner"
+            "loanScore": {
+              "type": "object",
+              "properties": {
+                "eligibility": {
+                  "type": "string",
+                  "enum": [
+                    "lowest",
+                    "highest",
+                    "average",
+                    "primary_wage_earner",
+                    "highest_income"
+                  ]
+                },
+                "pricing": {
+                  "type": "string",
+                  "enum": [
+                    "lowest",
+                    "highest",
+                    "average",
+                    "primary_wage_earner",
+                    "highest_income"
+                  ]
+                }
+              },
+              "required": [
+                "eligibility",
+                "pricing"
               ]
             },
             "minScore": {
@@ -708,8 +717,8 @@
           },
           "required": [
             "models",
-            "eligibilityMethod",
-            "pricingMethod",
+            "borrowerScore",
+            "loanScore",
             "minScore"
           ]
         },

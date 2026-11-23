@@ -12,9 +12,11 @@ import { ruleIssues } from "../engine/ruleCheck";
 
 // ---------------------------------------------------------------- borrower
 
-const LoanScoreMethod = z.enum([
-  "lowest", "average_median", "primary_wage_earner", "highest_income", "highest_of_borrower_or_cosigner",
-]);
+/**
+ * How the borrowers' scores (each already chosen by borrowerScore) become the loan's: the lowest, the highest, their
+ * average, or the score of the borrower with the most income (primary_wage_earner, highest_income).
+ */
+const LoanScoreMethod = z.enum(["lowest", "highest", "average", "primary_wage_earner", "highest_income"]);
 
 export const CreditPolicy = z.object({
   /** Accepted models, in order of preference: a loan is scored on the first one every borrower has a score for. */
@@ -23,11 +25,13 @@ export const CreditPolicy = z.object({
   merge: z.enum(["tri", "bi", "single"]).optional(),
   /** Bureaus whose scores count. Omitted: any. */
   bureaus: z.array(Bureau).min(1).optional(),
-  /** A borrower's score from several bureaus: the middle one (the lower of two when only two report), or the lower of two. */
-  perBorrower: z.enum(["median", "lower_of_two"]).default("median"),
-  /** How the loan's score is chosen for eligibility vs pricing. They can differ. */
-  eligibilityMethod: LoanScoreMethod,
-  pricingMethod: LoanScoreMethod,
+  /**
+   * Step one, each borrower's score from their bureau scores: the middle one (of three; when only two report, the
+   * lower), the lowest, or the highest. With a single bureau there is one score.
+   */
+  borrowerScore: z.enum(["middle", "lowest", "highest"]),
+  /** Step two, the loan's score from the borrowers' scores, for eligibility and for pricing. They can differ. */
+  loanScore: z.object({ eligibility: LoanScoreMethod, pricing: LoanScoreMethod }),
   /** Score the loan-level method must meet. null = no floor (e.g. AUS-driven). */
   minScore: z.number().int().nullable(),
   /** A different floor for a model, e.g. a higher minimum for VantageScore. Overrides minScore for that model. */
@@ -45,7 +49,6 @@ export const CreditPolicy = z.object({
   if (c.bureaus && new Set(c.bureaus).size !== c.bureaus.length) issue(["bureaus"], "each bureau once");
   const need = { tri: 3, bi: 2, single: 1 }[c.merge ?? "single"];
   if (c.merge && c.bureaus && c.bureaus.length < need) issue(["bureaus"], `a ${c.merge}-merge needs ${need} accepted bureaus`);
-  if (c.merge === "single" && c.perBorrower === "lower_of_two") issue(["perBorrower"], "a single-bureau pull has one score per borrower");
 });
 
 export const IncomeDocOption = z.object({
