@@ -153,6 +153,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       paymentSchedule: "Payment periods in cents, with PITI breakdown when housing.", documents: "Loan Estimate, policy quote, illustration, offer letter.",
       commitment: "Lock, bind, or rate guarantee; never on estimates.", lines: "One line per insured or pledged subject.",
       discounts: "Discounts in cents.", bundleId: "Links quotes sold together.", detail: "Family-specific detail.",
+      option: "One of several options for the same scenario: the provider's own label, plus an optional standard strategy (lowest_rate, par, no_points, lender_credit, buydown...).",
       basedOnQuoteId: "The earlier quote this one follows, e.g. the indicative quote behind a Loan Estimate.",
       varianceReasons: "Why this quote differs from the one it's based on: scenario changed, market moved, appraisal value, and so on.",
       loanEstimate: "The Loan Estimate behind a provider quote: document, issue and delivery dates, and when the person indicated intent to proceed." },

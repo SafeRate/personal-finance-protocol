@@ -18,6 +18,7 @@ import { canonicalHash, verifyMandate, mandateBasics } from "./mandates";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
+import { baseOption, breakEvenMonths } from "../engine/options";
 import type { FinancingProductT } from "../core/financingProduct";
 import { FinancingProduct } from "../core/financingProduct";
 import { Institution, License, licenseIssues } from "../core/institution";
@@ -72,9 +73,24 @@ export class ReferenceRouter {
     this.rels = (o.relationships ?? []).map((r) => Relationship.parse(r));
   }
 
-  /** Why a provider would not receive this request; [] means it would. */
+  /** Why a provider would not receive this request; [] means it would (it can serve at least one variant). */
   exclusions(profile: Profile, r: Req): string[] {
-    const s = r.scenario, out: string[] = [];
+    const all = [r.scenario, ...r.variants];
+    const per = all.map((s) => ({ id: s.id, why: this.exclusionsFor(profile, r, s) }));
+    const out: string[] = [];
+    if (!per.some((p) => p.why.length === 0)) out.push(...(all.length === 1 ? per[0].why : per.flatMap((p) => p.why.map((w) => `${p.id}: ${w}`))));
+    const day = `${profile.institutionId}|${this.o.now().slice(0, 10)}`;
+    if (profile.capacity && (this.perDay.get(day) ?? 0) >= profile.capacity.maxPerDay) out.push("at capacity today");
+    return out;
+  }
+
+  /** The variants a provider can serve. */
+  eligibleScenarioIds(profile: Profile, r: Req): string[] {
+    return [r.scenario, ...r.variants].filter((s) => this.exclusionsFor(profile, r, s).length === 0).map((s) => s.id);
+  }
+
+  private exclusionsFor(profile: Profile, r: Req, s: Req["scenario"]): string[] {
+    const out: string[] = [];
     const fit = profile.accepts.find((a) => a.requestType === r.requestType && a.verticals.includes(s.vertical ?? "")
       && (!a.purposes || (s.purpose != null && a.purposes.includes(s.purpose))) && a.states.includes(s.geo.state)
       && (!a.loanAmountCents || ((a.loanAmountCents.min == null || (s.amountCents ?? 0) >= a.loanAmountCents.min) && (a.loanAmountCents.max == null || (s.amountCents ?? 0) <= a.loanAmountCents.max)))
@@ -83,15 +99,13 @@ export class ReferenceRouter {
     const inst = this.institutions.get(profile.institutionId);
     if (!inst) out.push("institution not in registry");
     else {
-      const activity = r.scenario.family === "insurance" ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender";
+      const activity = s.family === "insurance" ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender";
       out.push(...licenseIssues(inst, activity, s.geo.state, s.asOf, this.licenses));
     }
     if (fit?.productIds?.length) {
       const ok = fit.productIds.some((id) => { const p = this.products.find((x) => x.id === id); return p && screenFinancingProduct(p, { scenario: s }).decision !== "ineligible"; });
       if (!ok) out.push("no eligible product for this scenario");
     }
-    const day = `${profile.institutionId}|${this.o.now().slice(0, 10)}`;
-    if (profile.capacity && (this.perDay.get(day) ?? 0) >= profile.capacity.maxPerDay) out.push("at capacity today");
     return out;
   }
 
@@ -154,7 +168,8 @@ export class ReferenceRouter {
       const day = `${p.institutionId}|${this.o.now().slice(0, 10)}`;
       this.perDay.set(day, (this.perDay.get(day) ?? 0) + 1);
       const ev = this.event("quote_request.created", { requestId: r.id, providerId: p.institutionId },
-        { scenario: r.scenario, respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`),
+        { scenario: r.scenario, variants: r.variants, eligibleScenarioIds: this.eligibleScenarioIds(p, r),
+          respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`),
           ...(r.attribution ? { referralId: r.attribution.referralId, originator: r.attribution.originator.publisherId,
             placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: r.routing.mode === "matched" ? "matched" : r.routing.mode === "exclusive" ? "exclusive" : "shopper_selected" } } : {}) });
       this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
@@ -224,9 +239,16 @@ export class ReferenceRouter {
     const resp = parsed.data, r = this.requests.get(resp.requestId);
     if (!r) return ["unknown request"];
     if (!(this.matched.get(r.id) ?? []).includes(resp.providerId)) return ["this provider wasn't sent the request"];
-    if (resp.quotes.some((q) => q.scenarioId !== r.scenario.id)) return ["quotes must reference the request's scenario"];
-    if (resp.entry === "priced" && resp.pricing!.scenarioHash !== canonicalHash(r.scenario) && !resp.assumptions.length)
-      return ["priced for a different scenario: declare the differences as assumptions"];
+    const all = new Map([r.scenario, ...r.variants].map((s) => [s.id, s]));
+    if (resp.quotes.some((q) => !all.has(q.scenarioId))) return ["quotes must reference one of the request's scenarios"];
+    if (resp.declinedScenarios.some((d) => !all.has(d.scenarioId))) return ["declined variants must be the request's scenarios"];
+    if (resp.entry === "priced") {
+      for (const id of new Set(resp.quotes.map((q) => q.scenarioId))) {
+        const stated = resp.pricing!.scenarioHashes?.[id] ?? (all.size === 1 ? resp.pricing!.scenarioHash : undefined);
+        const declared = resp.assumptions.some((a) => !a.scenarioId || a.scenarioId === id);
+        if (stated !== canonicalHash(all.get(id)) && !declared) return [`priced ${id} differently from the request: declare the differences as assumptions`];
+      }
+    }
     const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId: resp.quotes[0]?.productId, onDate: r.scenario.asOf };
     if (resp.onBehalfOf && !findRelationship(this.rels, resp.onBehalfOf, resp.providerId, ["wholesale_approval", "correspondent", "carrier_appointment", "franchise"], at))
       return [`no active relationship lets ${resp.providerId} quote for ${resp.onBehalfOf} here`];
@@ -291,6 +313,32 @@ export class ReferenceRouter {
     const events = [...this.events.filter((e) => e.data.referralId === referralId || (e.subject.requestId && this.requests.get(e.subject.requestId)?.attribution?.referralId === referralId)),
       ...(this.outcomes.get(referralId) ?? [])].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
     return events.map((e) => ({ at: e.occurredAt, type: e.type, providerId: e.subject.providerId, placement: (e.data.placement as { basis?: string } | undefined)?.basis ?? (e.data.engagement as { basis?: string } | undefined)?.basis }));
+  }
+
+  /**
+   * The shopper's grid: every visible option, by variant and provider, with its label and strategy, and how long its
+   * points take to pay off against that provider's no-points option. Declined variants are listed with their reasons.
+   */
+  compare(requestId: string) {
+    const r = this.requests.get(requestId)!;
+    const scen = new Map([r.scenario, ...r.variants].map((s) => [s.id, s]));
+    const rows: { scenarioId: string; providerId: string; quoteId?: string; label?: string; strategy?: string; noteRate?: number; apr?: number;
+      points?: number; lenderCredit?: number; buydown?: string; breakEvenMonths?: number | null; declined?: string[] }[] = [];
+    for (const resp of this.visibleResponses(requestId)) {
+      const byScenario = new Map<string, typeof resp.quotes>();
+      for (const q of resp.quotes) byScenario.set(q.scenarioId, [...(byScenario.get(q.scenarioId) ?? []), q]);
+      for (const [sid, quotes] of byScenario) {
+        const s = scen.get(sid)!, base = baseOption(quotes);
+        for (const q of quotes) {
+          const d = q.detail as { noteRate: number; apr?: number; discountPoints: number; lenderCredit: number; buydown?: { schedule: string } };
+          const be = base && q !== base && s.amountCents && s.termMonths ? breakEvenMonths(q, base, s.amountCents, s.termMonths) : null;
+          rows.push({ scenarioId: sid, providerId: resp.providerId, quoteId: q.id, label: q.option?.label, strategy: q.option?.strategy,
+            noteRate: d.noteRate, apr: d.apr, points: d.discountPoints, lenderCredit: d.lenderCredit, buydown: d.buydown?.schedule, breakEvenMonths: be?.months ?? null });
+        }
+      }
+      for (const dcl of resp.declinedScenarios) rows.push({ scenarioId: dcl.scenarioId, providerId: resp.providerId, declined: dcl.reasonCodes });
+    }
+    return rows;
   }
 
   /** What the shopper sees: confirmed responses only, the latest from each provider, with any pricing differences attached. */

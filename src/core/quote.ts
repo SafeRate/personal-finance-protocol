@@ -118,6 +118,14 @@ export const Quote = z.object({
   scenarioId: z.string(),
   applicationId: z.string().optional(),      // provider quotes follow an application delivery
   basedOnQuoteId: z.string().optional(),     // the earlier quote this one follows (e.g. the indicative quote behind a Loan Estimate)
+  /**
+   * One of several options for the same scenario. The label is the provider's own words ("Seller-paid 1/0 buydown");
+   * the optional strategy is a standard tag agents use to line options up across providers.
+   */
+  option: z.object({
+    label: z.string().min(1).max(80),
+    strategy: z.enum(["lowest_rate", "par", "no_points", "lender_credit", "buydown", "lowest_payment", "lowest_cash_to_close", "other"]).optional(),
+  }).optional(),
   varianceReasons: z.array(z.enum(["scenario_changed", "market_moved", "appraisal_value", "credit_different", "lock_expired",
     "program_changed", "fees_corrected", "other"])).optional(),   // why it differs from the quote it's based on
   /** The Loan Estimate behind a provider quote: the document is authoritative; the quote's fields make it comparable. */

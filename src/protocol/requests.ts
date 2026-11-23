@@ -14,7 +14,12 @@ import { Attribution } from "../core/attribution";
 export const QuoteRequest = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
-  scenario: Scenario,                                  // anonymous and strict
+  scenario: Scenario,                                  // anonymous and strict; the base case
+  /**
+   * Up to three more versions of the same shopper's situation: a different down payment, amount, term, product
+   * type, or purchase price. Same state, family, and vertical; one request, one referral, one delivery per provider.
+   */
+  variants: z.array(Scenario).max(3).default([]),
   requestType: z.enum(["quote_request", "application"]).default("quote_request"),
   routing: z.object({
     mode: z.enum(["chosen", "matched", "exclusive"]),  // providers the shopper picked, the best matches, or one provider only
@@ -26,6 +31,13 @@ export const QuoteRequest = z.object({
   respondBy: IsoDateTime.optional(),
   status: z.enum(["open", "closed", "withdrawn", "expired"]).default("open"),
 }).superRefine((r, ctx) => {
+  const all = [r.scenario, ...r.variants];
+  if (new Set(all.map((s) => s.id)).size !== all.length) ctx.addIssue({ code: "custom", path: ["variants"], message: "each variant has its own scenario id" });
+  for (const [i, v] of r.variants.entries()) {
+    if (v.geo.state !== r.scenario.geo.state || v.family !== r.scenario.family || v.vertical !== r.scenario.vertical)
+      ctx.addIssue({ code: "custom", path: ["variants", i], message: "variants share the base scenario's state, family, and vertical" });
+    if (v.householdRef !== r.scenario.householdRef) ctx.addIssue({ code: "custom", path: ["variants", i], message: "variants belong to the same household" });
+  }
   if (r.routing.mode !== "matched" && !r.routing.providerIds?.length) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "chosen and exclusive requests name their providers" });
   if (r.routing.mode === "exclusive" && (r.routing.providerIds?.length ?? 0) !== 1) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "exclusive requests name exactly one provider" });
 });
@@ -57,10 +69,16 @@ export const QuoteResponse = z.object({
   decline: z.object({ reasonCodes: z.array(z.enum(DECLINE_REASONS)).min(1), note: z.string().optional() }).optional(),
   referral: z.object({ institutionId: RecordId.optional(), productId: RecordId.optional() }).optional(),
   /** Where the provider priced something different from the request: shown to the shopper, never hidden in the rate. */
-  assumptions: z.array(z.object({ field: fieldId, requested: z.unknown(), used: z.unknown() })).default([]),
+  assumptions: z.array(z.object({ field: fieldId, requested: z.unknown(), used: z.unknown(), scenarioId: z.string().optional() })).default([]),
+  /** Variants this provider won't quote, each with reasons; it may quote the others. */
+  declinedScenarios: z.array(z.object({ scenarioId: z.string(), reasonCodes: z.array(z.enum(DECLINE_REASONS)).min(1), note: z.string().optional() })).default([]),
   channel: z.enum(["api", "portal", "email", "pricing_engine"]),
   entry: z.enum(["priced", "manual", "extracted"]),    // engine output, typed by a person, or parsed from an email or document
-  pricing: z.object({ engine: z.string().optional(), pricedAt: IsoDateTime, scenarioHash: z.string() }).optional(),
+  pricing: z.object({
+    engine: z.string().optional(), pricedAt: IsoDateTime,
+    scenarioHash: z.string().optional(),                 // one scenario
+    scenarioHashes: z.record(z.string(), z.string()).optional(),   // or one per variant, by scenario id
+  }).refine((p) => p.scenarioHash || p.scenarioHashes, { message: "say which scenario was priced" }).optional(),
   documents: z.array(RecordId).default([]),
   confirmedBy: z.string().optional(),                  // required before an extracted response is shown
   confirmedAt: IsoDateTime.optional(),
@@ -83,4 +101,6 @@ export const QuoteResponse = z.object({
   }
   if (r.entry === "extracted" && r.status !== "draft" && !r.confirmedAt) issue(["confirmedAt"], "a response parsed from email or a document is a draft until the provider confirms it");
   if (r.entry === "priced" && !r.pricing) issue(["pricing"], "engine-priced responses say when and for which scenario");
+  const declined = new Set(r.declinedScenarios.map((d) => d.scenarioId));
+  if (r.quotes.some((q) => declined.has(q.scenarioId))) issue(["declinedScenarios"], "a variant is either quoted or declined, not both");
 });

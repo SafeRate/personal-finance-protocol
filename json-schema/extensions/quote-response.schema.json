@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.11.0/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.12.0/quote-response.schema.json",
   "title": "Quote response",
   "description": "Experimental. A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.11.0",
+      "default": "0.12.0",
       "type": "string",
-      "pattern": "^0\\.11\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.12\\.(0|[1-9][0-9]*)$"
     },
     "requestId": {
       "type": "string",
@@ -106,9 +106,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.11.0",
+            "default": "0.12.0",
             "type": "string",
-            "pattern": "^0\\.11\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.12\\.(0|[1-9][0-9]*)$"
           },
           "currency": {
             "default": "USD",
@@ -211,6 +211,32 @@
           },
           "basedOnQuoteId": {
             "type": "string"
+          },
+          "option": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "strategy": {
+                "type": "string",
+                "enum": [
+                  "lowest_rate",
+                  "par",
+                  "no_points",
+                  "lender_credit",
+                  "buydown",
+                  "lowest_payment",
+                  "lowest_cash_to_close",
+                  "other"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ]
           },
           "varianceReasons": {
             "type": "array",
@@ -1405,12 +1431,54 @@
             "type": "string"
           },
           "requested": {},
-          "used": {}
+          "used": {},
+          "scenarioId": {
+            "type": "string"
+          }
         },
         "required": [
           "field",
           "requested",
           "used"
+        ]
+      }
+    },
+    "declinedScenarios": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scenarioId": {
+            "type": "string"
+          },
+          "reasonCodes": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "not_licensed_in_state",
+                "product_not_offered",
+                "loan_amount_out_of_range",
+                "credit_below_minimum",
+                "ltv_too_high",
+                "dti_too_high",
+                "property_type_not_eligible",
+                "occupancy_not_eligible",
+                "income_documentation",
+                "capacity",
+                "other"
+              ]
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenarioId",
+          "reasonCodes"
         ]
       }
     },
@@ -1444,11 +1512,19 @@
         },
         "scenarioHash": {
           "type": "string"
+        },
+        "scenarioHashes": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       },
       "required": [
-        "pricedAt",
-        "scenarioHash"
+        "pricedAt"
       ]
     },
     "documents": {

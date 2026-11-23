@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.11.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.12.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -145,6 +145,8 @@ A **quote response** is the same object whatever the channel: API, portal, email
 | `referred` | Try another product or provider | where to |
 | `draft` | Parsed from email or a document, not yet confirmed | hidden from the shopper |
 
+- **Several options per scenario.** A response can carry several quotes for the same scenario: the lowest rate with points, no points, a lender credit, a 1/0 buydown. Each carries an `option` with the provider's own `label` ("Seller-paid 1/0 buydown") and, optionally, a standard `strategy` (`lowest_rate`, `par`, `no_points`, `lender_credit`, `buydown`, `lowest_payment`, `lowest_cash_to_close`, `other`) so agents can line options up across providers. `breakEvenMonths` says how long points take to pay for themselves against the provider's no-points option; buydowns are compared on their payment schedule instead.
+- **Variants.** A quote request can carry up to three variants besides its base scenario: a different down payment, amount, term, product type, or purchase price, for the same shopper, state, family, and vertical. The router screens each variant and delivers once, telling each provider which variants it can serve (`eligibleScenarioIds`). Providers quote some variants and decline others with reason codes (`declinedScenarios`); engine pricing states a hash per variant. `compare` gives the shopper's grid: variant by provider by option, with labels, strategies, break-evens, and declines.
 - **Indicative quotes** are a provider's real but non-binding pricing for a scenario. They must carry the `indicative_not_binding` disclosure and can never hold a lock; locking requires an application and a provider quote.
 - **Assumptions:** where a provider priced something different from the request (a 760 score instead of 742), it declares the difference, and the shopper sees it. Engine-priced responses state the scenario hash they priced; a mismatch without declared assumptions is refused.
 - **Entry** says how far to trust a response: `priced` (engine output), `manual` (typed by a person), or `extracted` (parsed from email or a document, which must be confirmed by the provider before it's shown).

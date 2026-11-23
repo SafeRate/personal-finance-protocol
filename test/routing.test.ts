@@ -8,11 +8,13 @@
 import { readFileSync } from "node:fs";
 import { ReferenceRouter } from "../src/protocol/router";
 import { ProviderProfile } from "../src/protocol/providers";
-import { QuoteResponse } from "../src/protocol/requests";
+import { QuoteResponse, QuoteRequest } from "../src/protocol/requests";
+const QuoteRequestSchemaOk = (x: unknown) => QuoteRequest.safeParse(x).success;
 import { verifyWebhook, EVENT_TYPES } from "../src/protocol/events";
 import { verifyReplyAddress, parseEmailReply } from "../src/protocol/email";
 import { canonicalHash, signMandate } from "../src/protocol/mandates";
 import { quoteVariance, quoteFidelity } from "../src/engine/variance";
+import { breakEvenMonths, monthlyPrincipalAndInterestCents } from "../src/engine/options";
 import { generateKeyPairSync } from "node:crypto";
 import { Quote } from "../src/core/quote";
 import { ruleIssues } from "../src/engine/ruleCheck";
@@ -252,7 +254,47 @@ report(v4.outcome === "unexplained" && v4.worseThanTolerance.includes("fees") &&
 const fid = quoteFidelity([v1, v2, v3, v4]);
 report(fid.quotes === 4 && fid.withinTolerance === 0.25 && fid.unexplained === 0.5, "fidelity: a lender's record across its Loan Estimates", JSON.stringify(fid));
 
-// ---- 9. app-layer settings use the protocol's vocabulary (non-normative example)
+// ---- 9. several options per scenario, and variants of one shopper's situation
+at(160);
+const base = { ...scenario, id: "example:sc-v-base" };
+const tenDown = { ...scenario, id: "example:sc-v-10down", amountCents: 45000000, collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
+const jumbo = { ...scenario, id: "example:sc-v-jumbo", amountCents: 250000000, collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 320000000 }] };
+const varReq = { id: "example:qr-var", scenario: base, variants: [tenDown, jumbo], routing: { mode: "chosen", providerIds: [A, B] }, createdAt: clock };
+const beforeV = sent.length;
+const vr = router.submit(varReq as never);
+const toBank = sent.slice(beforeV).filter((x) => x.url.includes("bank.example"));
+report(vr.matched.length === 2 && toBank.length === 1, "variants: one request, delivered once to each lender");
+const vEvent = JSON.parse(toBank[0].body);
+report(JSON.stringify(vEvent.data.eligibleScenarioIds) === JSON.stringify(["example:sc-v-base", "example:sc-v-10down"]), "variants: each lender learns which variants it can serve (the $2.5M jumbo exceeds both profiles)", JSON.stringify(vEvent.data.eligibleScenarioIds));
+report(!QuoteRequestSchemaOk({ ...varReq, id: "example:qr-v-bad", variants: [{ ...tenDown, geo: { state: "WI" } }] }), "variants: must be the same state, family, and vertical");
+report(!QuoteRequestSchemaOk({ ...varReq, id: "example:qr-v-bad2", variants: [tenDown, tenDown] }), "variants: each has its own scenario id");
+const opt = (id: string, sid: string, rate: number, apr: number, points: number, credit: number, option: object, extra: object = {}) =>
+  indicative(id, bankProvider, rate, apr, { scenarioId: sid, option, detail: { family: "financing", noteRate: rate, apr, aprMethod: "reg_z_actuarial", discountPoints: points, lenderCredit: credit }, ...extra });
+const hashes = Object.fromEntries([base, tenDown, jumbo].map((x) => [x.id, canonicalHash(router.requests.get("example:qr-var")![x.id === base.id ? "scenario" : "variants"] instanceof Array
+  ? router.requests.get("example:qr-var")!.variants.find((v) => v.id === x.id) : router.requests.get("example:qr-var")!.scenario)]));
+const rVar = { id: "example:resp-var", requestId: "example:qr-var", providerId: A, respondedBy: { kind: "system", systemId: "bank-ppe" }, status: "quoted", channel: "pricing_engine", entry: "priced",
+  pricing: { engine: "bank-ppe", pricedAt: clock, scenarioHashes: hashes }, respondedAt: clock,
+  declinedScenarios: [{ scenarioId: "example:sc-v-jumbo", reasonCodes: ["loan_amount_out_of_range"] }],
+  quotes: [
+    opt("example:qv-1", base.id, 5.625, 5.81, 1.5, 0, { label: "Lowest rate", strategy: "lowest_rate" }),
+    opt("example:qv-2", base.id, 6.25, 6.3, 0, 0, { label: "No points", strategy: "no_points" }),
+    opt("example:qv-3", base.id, 6.25, 6.31, 0, 0, { label: "Seller-paid 1/0 buydown", strategy: "buydown" }, { detail: { family: "financing", noteRate: 6.25, apr: 6.31, aprMethod: "reg_z_actuarial", discountPoints: 0, lenderCredit: 0, buydown: { schedule: "1-0", fundedBy: "seller", subsidyCents: 330000 } } }),
+    opt("example:qv-4", tenDown.id, 6.375, 6.45, 0, 0, { label: "Our 10% down special" }),
+  ] };
+report(router.receive(rVar as never).length === 0, "options: three options for the base case, one for 10% down, and the jumbo variant declined");
+const grid = router.compare("example:qr-var");
+const row = (q: string) => grid.find((g) => g.quoteId === q)!;
+const expectedBE = breakEvenMonths(rVar.quotes[0] as never, rVar.quotes[1] as never, base.amountCents, base.termMonths)!;
+report(row("example:qv-1").breakEvenMonths === expectedBE.months && expectedBE.months > 0, "options: 1.5 points pays for itself in N months against the no-points option", `${expectedBE.months} months, ${expectedBE.extraCostCents} cents up front, ${expectedBE.monthlySavingsCents} cents a month`);
+report(row("example:qv-3").buydown === "1-0" && row("example:qv-3").breakEvenMonths === null, "options: the buydown is labeled and compared on its schedule, not a break-even");
+report(row("example:qv-4").label === "Our 10% down special" && row("example:qv-4").strategy === undefined, "options: a lender's own label, with no standard strategy, is kept as written");
+report(grid.some((g) => g.scenarioId === "example:sc-v-jumbo" && g.declined?.includes("loan_amount_out_of_range")), "variants: the declined jumbo variant shows in the grid with its reason");
+report(router.receive({ ...rVar, id: "example:resp-var-bad", declinedScenarios: [{ scenarioId: base.id, reasonCodes: ["other"] }] } as never).length > 0, "variants: a variant can't be both quoted and declined");
+report(router.receive({ ...rVar, id: "example:resp-var-bad2", pricing: { ...rVar.pricing, scenarioHashes: { ...hashes, [tenDown.id]: canonicalHash("x") } } } as never).some((x) => x.includes("example:sc-v-10down")),
+  "variants: engine pricing must match each variant it quotes");
+report(monthlyPrincipalAndInterestCents(40000000, 6.25, 360) === 246287, "math: $400,000 at 6.25% for 30 years is $2,462.87 a month");
+
+// ---- 10. app-layer settings use the protocol's vocabulary (non-normative example)
 const app = JSON.parse(readFileSync("examples/app-layer/lender-settings.json", "utf8"));
 const events = [...app.notifications, ...app.autoRespond].map((x: { on: string }) => x.on);
 report(events.every((e: string) => (EVENT_TYPES as readonly string[]).includes(e)), "app layer: notification and auto-respond rules use protocol event types");

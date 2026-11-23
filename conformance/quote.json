@@ -642,6 +642,171 @@
           "market_moved"
         ]
       }
+    },
+    {
+      "name": "optionLowestRate",
+      "record": {
+        "id": "example:q-opt-1",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc-route",
+        "provider": {
+          "institutionId": "example:inst_first_bank",
+          "kindAtQuote": "bank",
+          "role": "lender",
+          "channel": "retail",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          },
+          "discountPoints": 1.5,
+          "totalLoanCostsCents": 540000
+        },
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [],
+        "option": {
+          "label": "Lowest rate",
+          "strategy": "lowest_rate"
+        }
+      }
+    },
+    {
+      "name": "optionOwnLabel",
+      "record": {
+        "id": "example:q-opt-2",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc-route",
+        "provider": {
+          "institutionId": "example:inst_first_bank",
+          "kindAtQuote": "bank",
+          "role": "lender",
+          "channel": "retail",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "1-0",
+            "fundedBy": "seller",
+            "subsidyCents": 330000
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [],
+        "option": {
+          "label": "Our seller-paid 1/0 special"
+        }
+      }
     }
   ],
   "invalid": [
@@ -1620,6 +1785,171 @@
         "varianceReasons": [
           "market_moved"
         ]
+      }
+    },
+    {
+      "name": "option with an empty label",
+      "record": {
+        "id": "example:q-opt-b1",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc-route",
+        "provider": {
+          "institutionId": "example:inst_first_bank",
+          "kindAtQuote": "bank",
+          "role": "lender",
+          "channel": "retail",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [],
+        "option": {
+          "label": ""
+        }
+      }
+    },
+    {
+      "name": "option with an unknown strategy",
+      "record": {
+        "id": "example:q-opt-b2",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc-route",
+        "provider": {
+          "institutionId": "example:inst_first_bank",
+          "kindAtQuote": "bank",
+          "role": "lender",
+          "channel": "retail",
+          "affiliated": false,
+          "nmlsId": "0000002"
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1084800
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          }
+        ],
+        "documents": [],
+        "option": {
+          "label": "x",
+          "strategy": "cheapest_ever"
+        }
       }
     }
   ]

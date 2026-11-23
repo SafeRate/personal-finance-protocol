@@ -8,6 +8,14 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.12.0 — options and variants
+
+- **Quote options:** `Quote.option` with the provider's own `label` and an optional standard `strategy` (`lowest_rate`, `par`, `no_points`, `lender_credit`, `buydown`, `lowest_payment`, `lowest_cash_to_close`, `other`).
+- **Break-even:** `breakEvenMonths` (points versus the no-points option), `monthlyPrincipalAndInterestCents`, `baseOption`.
+- **Variants:** `QuoteRequest.variants` (up to three, same state, family, vertical, and household). Router screens each, delivers once with `eligibleScenarioIds`, and checks each quote's scenario and engine pricing per variant.
+- **Per-variant declines:** `QuoteResponse.declinedScenarios`; `pricing.scenarioHashes`; assumptions may name their `scenarioId`.
+- **`compare`:** the shopper's grid of variants, providers, and options, with break-evens and declines.
+
 ## 0.11.0 — account openings, attribution, and outcomes
 
 - **Account openings:** `Application.kind` (`loan` or `account_opening`) with `accountOpening` (deposit product, applicants with one primary, membership basis, funding, bonus enrollment). Outcomes `opened` (with `accountId`), `pending_review`, `denied`; `usedConsumerReport` on decisions. `bonusProgress` evaluates bonus requirements from transactions.

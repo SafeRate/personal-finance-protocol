@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.11.0/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.12.0/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.11.0",
+      "default": "0.12.0",
       "type": "string",
-      "pattern": "^0\\.11\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.12\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "currency": {
@@ -130,6 +130,33 @@
     "basedOnQuoteId": {
       "type": "string",
       "description": "The earlier quote this one follows, e.g. the indicative quote behind a Loan Estimate."
+    },
+    "option": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "lowest_rate",
+            "par",
+            "no_points",
+            "lender_credit",
+            "buydown",
+            "lowest_payment",
+            "lowest_cash_to_close",
+            "other"
+          ]
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "description": "One of several options for the same scenario: the provider's own label, plus an optional standard strategy (lowest_rate, par, no_points, lender_credit, buydown...)."
     },
     "varianceReasons": {
       "type": "array",

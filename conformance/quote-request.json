@@ -71,6 +71,66 @@
         "createdAt": "2026-11-17T15:00:00Z",
         "respondBy": "2026-11-18T15:00:00Z"
       }
+    },
+    {
+      "name": "withVariant",
+      "record": {
+        "id": "example:qr-variants",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "matched",
+          "maxProviders": 3
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z",
+        "variants": [
+          {
+            "id": "example:sc-route-10down",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "IL"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -180,6 +240,278 @@
         },
         "createdAt": "2026-11-17T15:00:00Z",
         "respondBy": "2026-11-18T15:00:00Z"
+      }
+    },
+    {
+      "name": "variant in another state",
+      "record": {
+        "id": "example:qr-v-b1",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "matched",
+          "maxProviders": 3
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z",
+        "variants": [
+          {
+            "id": "example:sc-route-10down",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "WI"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two variants with one id",
+      "record": {
+        "id": "example:qr-v-b2",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "matched",
+          "maxProviders": 3
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z",
+        "variants": [
+          {
+            "id": "example:sc-route-10down",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "IL"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          },
+          {
+            "id": "example:sc-route-10down",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "IL"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "more than three variants",
+      "record": {
+        "id": "example:qr-v-b3",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "matched",
+          "maxProviders": 3
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z",
+        "variants": [
+          {
+            "id": "example:v0",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "IL"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          },
+          {
+            "id": "example:v1",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "IL"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          },
+          {
+            "id": "example:v2",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "IL"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          },
+          {
+            "id": "example:v3",
+            "asOf": "2026-11-17",
+            "family": "financing",
+            "vertical": "mortgage",
+            "purpose": "purchase",
+            "geo": {
+              "state": "IL"
+            },
+            "amountCents": 45000000,
+            "creditScore": {
+              "score": 742,
+              "pull": "soft"
+            },
+            "occupancy": "primary",
+            "collateral": [
+              {
+                "kind": "property",
+                "propertyType": "sfr",
+                "purchasePriceCents": 50000000
+              }
+            ]
+          }
+        ]
       }
     }
   ]
