@@ -1,0 +1,259 @@
+{
+  "valid": [
+    {
+      "name": "payStubs",
+      "record": {
+        "key": "pay-stubs",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "document": {
+          "kind": "pay_stub",
+          "count": 2
+        },
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "letterOfExplanation",
+      "record": {
+        "key": "large-deposit",
+        "stage": "prior_to_approval",
+        "kind": "explanation",
+        "explanation": {
+          "topic": "The $8,000 deposit on 9/14"
+        },
+        "reason": "Large deposit",
+        "requestedOf": "borrower",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "verificationOfEmployment",
+      "record": {
+        "key": "voe",
+        "stage": "prior_to_docs",
+        "kind": "verification",
+        "verification": {
+          "by": "employer",
+          "what": "Employment and income"
+        },
+        "reason": "VOE",
+        "requestedOf": "third_party",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preQuoteField",
+      "record": {
+        "key": "appraised-value",
+        "stage": "pre_quote",
+        "kind": "field",
+        "field": "appraisedValueCents",
+        "reason": "To price",
+        "requestedOf": "borrower",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "submittedWithFulfilment",
+      "record": {
+        "key": "pay-stubs-2",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "document": {
+          "kind": "pay_stub"
+        },
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "submitted",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          },
+          {
+            "status": "submitted",
+            "at": "2026-11-17T16:00:00Z",
+            "by": "borrower"
+          }
+        ],
+        "fulfilments": [
+          {
+            "at": "2026-11-17T16:00:00Z",
+            "by": {
+              "kind": "agent",
+              "id": "agent:muse"
+            },
+            "documentIds": [
+              "example:doc-1"
+            ],
+            "consentMandateId": "example:m-docs"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "document request without the document",
+      "record": {
+        "key": "b1",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "verification asked of the borrower",
+      "record": {
+        "key": "b2",
+        "stage": "prior_to_docs",
+        "kind": "verification",
+        "verification": {
+          "by": "employer",
+          "what": "Employment and income"
+        },
+        "reason": "VOE",
+        "requestedOf": "borrower",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "field that isn't in the dictionary",
+      "record": {
+        "key": "b3",
+        "stage": "pre_quote",
+        "kind": "field",
+        "field": "appraisedValue",
+        "reason": "To price",
+        "requestedOf": "borrower",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "status that doesn't match history",
+      "record": {
+        "key": "b4",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "document": {
+          "kind": "pay_stub",
+          "count": 2
+        },
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "cleared",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "submitted with nothing sent",
+      "record": {
+        "key": "b5",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "document": {
+          "kind": "pay_stub"
+        },
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "submitted",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          },
+          {
+            "status": "submitted",
+            "at": "2026-11-17T16:00:00Z",
+            "by": "borrower"
+          }
+        ],
+        "fulfilments": []
+      }
+    },
+    {
+      "name": "key that isn't a slug",
+      "record": {
+        "key": "Pay Stubs",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "document": {
+          "kind": "pay_stub",
+          "count": 2
+        },
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "open",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -24,3 +24,5 @@ export * from "./mappings/fdx";
 export * from "./mappings/plaid";
 export * as protocol from "./protocol/index";
 export * from "./engine/termChanges";
+export * from "./core/infoRequests";
+export * from "./engine/variance";

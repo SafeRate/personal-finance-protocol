@@ -13,6 +13,7 @@ import { Quote } from "../core/quote";
 import { SignedMandate } from "./mandates";
 import { QuoteRequest, QuoteResponse } from "./requests";
 import { ProviderProfile } from "./providers";
+import { InfoRequest, Fulfilment, ThreadMessage } from "../core/infoRequests";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -124,6 +125,20 @@ export const OPERATIONS = {
     request: z.object({ response: QuoteResponse }), response: z.object({ responseId: RecordId, visible: z.boolean() }) },
   confirm_quote_response: { capability: "org.personalfinanceprotocol.responses", rest: "POST /quote-requests/{id}/responses/{responseId}/confirm", mutating: true,
     request: z.object({ requestId: RecordId, responseId: RecordId }), response: z.object({ responseId: RecordId, visible: z.boolean() }) },
+  release_contact: { capability: "org.personalfinanceprotocol.requests", rest: "POST /quote-requests/{id}/responses/{responseId}/release-contact", mutating: true, mandate: "data_sharing_consent",
+    request: z.object({ requestId: RecordId, providerId: RecordId, consent: SignedMandate }), response: z.object({ released: z.boolean() }) },
+  open_conditions: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/conditions", mutating: true,
+    request: z.object({ applicationId: RecordId, conditions: z.array(InfoRequest).min(1) }), response: z.object({ conditions: z.array(InfoRequest) }) },
+  fulfil_request: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/conditions/{key}/fulfil", mutating: true, mandate: "data_sharing_consent | attestation",
+    request: z.object({ applicationId: RecordId, key: z.string(), fulfilment: Fulfilment, consent: SignedMandate.optional(), attestation: SignedMandate.optional() }),
+    response: z.object({ condition: InfoRequest }) },
+  review_request: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/conditions/{key}/review", mutating: true,
+    request: z.object({ applicationId: RecordId, key: z.string(), to: z.enum(["under_review", "cleared", "rejected", "waived"]), note: z.string().optional() }),
+    response: z.object({ condition: InfoRequest }) },
+  post_message: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/conditions/{key}/messages", mutating: true,
+    request: z.object({ applicationId: RecordId, key: z.string(), message: ThreadMessage }), response: z.object({ condition: InfoRequest }) },
+  indicate_intent_to_proceed: { capability: "org.personalfinanceprotocol.applications", rest: "POST /quotes/{id}/intent-to-proceed", mutating: true, mandate: "intent_to_proceed",
+    request: z.object({ quoteId: RecordId, mandate: SignedMandate }), response: z.object({ quoteId: RecordId, intentToProceedAt: IsoDateTime }) },
   put_provider_profile: { capability: "org.personalfinanceprotocol.providers", rest: "PUT /providers/{id}/profile", mutating: true,
     request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
 } as const;

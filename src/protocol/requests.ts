@@ -8,6 +8,7 @@ import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { FIELDS } from "../core/fields";
 import { Scenario } from "../core/shopper";
 import { Quote } from "../core/quote";
+import { InfoRequest } from "../core/infoRequests";
 
 export const QuoteRequest = z.object({
   id: RecordId,
@@ -33,7 +34,7 @@ export const DECLINE_REASONS = [
   "dti_too_high", "property_type_not_eligible", "occupancy_not_eligible", "income_documentation", "capacity", "other",
 ] as const;
 
-const fieldId = z.string().refine((f) => f in FIELDS, { message: "not a field in the dictionary" });
+const fieldId = z.string().refine((f) => f in FIELDS, { message: "not a field in the dictionary" });   // for assumptions
 
 export const QuoteResponse = z.object({
   id: RecordId,
@@ -49,7 +50,8 @@ export const QuoteResponse = z.object({
   onBehalfOf: RecordId.optional(),
   status: z.enum(["draft", "acknowledged", "quoted", "needs_info", "declined", "referred", "withdrawn"]),
   quotes: z.array(Quote).default([]),                   // several options allowed, e.g. rate versus points
-  needsInfo: z.array(z.object({ field: fieldId, reason: z.string() })).default([]),
+  requests: z.array(InfoRequest).default([]),           // what the provider needs before it can quote (stage pre_quote)
+  supersedes: RecordId.optional(),                      // an earlier response from this provider that this one replaces
   decline: z.object({ reasonCodes: z.array(z.enum(DECLINE_REASONS)).min(1), note: z.string().optional() }).optional(),
   referral: z.object({ institutionId: RecordId.optional(), productId: RecordId.optional() }).optional(),
   /** Where the provider priced something different from the request: shown to the shopper, never hidden in the rate. */
@@ -65,7 +67,8 @@ export const QuoteResponse = z.object({
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (r.status === "quoted" && !r.quotes.length) issue(["quotes"], "a quoted response carries at least one quote");
   if (r.status !== "quoted" && r.status !== "draft" && r.quotes.length) issue(["quotes"], "only quoted responses carry quotes");
-  if (r.status === "needs_info" && !r.needsInfo.length) issue(["needsInfo"], "say which fields are needed");
+  if (r.status === "needs_info" && !r.requests.some((x) => x.status === "open")) issue(["requests"], "say what's needed, as open requests");
+  r.requests.forEach((x, i) => { if (x.stage !== "pre_quote") issue(["requests", String(i), "stage"], "requests on a quote response are pre_quote; later ones are application conditions"); });
   if (r.status === "declined" && !r.decline) issue(["decline"], "declines carry reason codes");
   if (r.status === "referred" && !r.referral) issue(["referral"], "referrals name where to");
   for (const [i, q] of r.quotes.entries()) {

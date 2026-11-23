@@ -39,7 +39,12 @@ export const IntentMandate = z.object({ ...Base, type: z.literal("intent"),
 
 /** Consent to share specific fields with one provider. SSN sharing always requires the person present. */
 export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_sharing_consent"),
-  providerId: RecordId, applicationId: RecordId, fields: z.array(z.string()).min(1), ssn: z.boolean(),
+  providerId: RecordId,
+  applicationId: RecordId.optional(),        // an application, or
+  requestId: RecordId.optional(),            // a quote request whose response the shopper chose (releasing contact details)
+  fields: z.array(z.string()).min(1), ssn: z.boolean(),
+  /** Documents, only when named here, by kind (for fulfilling requests and conditions). */
+  documents: z.object({ kinds: z.array(z.string()).min(1) }).optional(),
   /** Raw transactions, only when named here: how many months, which accounts. Without it, providers get derived facts. */
   transactions: z.object({ months: z.number().int().min(1).max(24), accountIds: z.array(z.string()).optional() }).optional(),
 });
@@ -54,7 +59,17 @@ export const LockAcceptance = z.object({ ...Base, type: z.literal("lock_acceptan
   quoteId: RecordId, quoteHash: z.string(), lockDays: z.number().int().positive(),
 });
 
-export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance]);
+/** The person stands behind this exact text (an explanation an agent may have drafted). */
+export const Attestation = z.object({ ...Base, type: z.literal("attestation"),
+  applicationId: RecordId.optional(), requestId: RecordId.optional(), requestKey: z.string(), textHash: z.string(),
+});
+
+/** After receiving a Loan Estimate, the person intends to proceed with it (bound to the Loan Estimate's hash). */
+export const IntentToProceed = z.object({ ...Base, type: z.literal("intent_to_proceed"),
+  quoteId: RecordId, loanEstimateHash: z.string(),
+});
+
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed]);
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */

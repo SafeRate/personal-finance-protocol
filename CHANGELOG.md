@@ -8,6 +8,14 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.10.0 — honoring responses, Loan Estimates, and conditions
+
+- **Honoring a response:** `supersedes` on responses (the shopper sees the latest from each provider); `basedOnQuoteId` and `varianceReasons` on quotes; `quoteVariance` (rate, APR, points, fees by Loan Estimate section; within tolerance, explained, or unexplained) and `quoteFidelity`.
+- **Choosing a provider:** `release_contact`, under a data-sharing consent that names the provider and the quote request. `DataSharingConsent.applicationId` is now optional, with `requestId` as the alternative.
+- **One request model** (`InfoRequest`) for pre-quote questions and underwriting conditions: field, document, explanation, verification, or signature; statuses with history; fulfilments; message threads. `QuoteResponse.needsInfo` is replaced by `requests`; `Application.conditions` added. Operations `open_conditions`, `fulfil_request`, `review_request`, `post_message`; router method `answerRequest` for pre-quote field values.
+- **Mandates:** `attestation` (the person stands behind this exact text) and `intent_to_proceed` (bound to the Loan Estimate's hash). Data-sharing consent can name document kinds.
+- **Loan Estimates:** a `loanEstimate` block on provider quotes, required to be a quote document bound as a must-present disclosure. Operation `indicate_intent_to_proceed`.
+
 ## 0.9.0 — requests, responses, routing, and relationships
 
 - **Quote requests** (`QuoteRequest`): anonymous scenarios routed as chosen, matched, or exclusive.

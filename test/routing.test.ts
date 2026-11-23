@@ -11,7 +11,9 @@ import { ProviderProfile } from "../src/protocol/providers";
 import { QuoteResponse } from "../src/protocol/requests";
 import { verifyWebhook, EVENT_TYPES } from "../src/protocol/events";
 import { verifyReplyAddress, parseEmailReply } from "../src/protocol/email";
-import { canonicalHash } from "../src/protocol/mandates";
+import { canonicalHash, signMandate } from "../src/protocol/mandates";
+import { quoteVariance, quoteFidelity } from "../src/engine/variance";
+import { generateKeyPairSync } from "node:crypto";
 import { Quote } from "../src/core/quote";
 import { ruleIssues } from "../src/engine/ruleCheck";
 
@@ -73,7 +75,9 @@ const secrets = { [A]: "whsec_" + Buffer.from("bank-secret-0123456789").toString
 const sent: { url: string; headers: Record<string, string>; body: string }[] = [];
 let brokerUp = false;
 const notes: { channel: string; to: string; subject: string; body: string }[] = [];
+const { privateKey: personKey, publicKey: personPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const router = new ReferenceRouter({
+  personKeys: { "person-key-1": personPub },
   profiles: profiles as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock,
   transport: (url, headers, body) => { sent.push({ url, headers, body }); return url.includes("broker.example") && !brokerUp ? 503 : 200; },
   notify: (channel, to, subject, body) => notes.push({ channel, to, subject, body }),
@@ -150,7 +154,8 @@ report(visible.length === 3 && visible.find((r) => r.providerId === B)!.assumpti
 // ---- 4. responses that must be refused
 const bad: [string, object][] = [
   ["quoted with no quotes", { ...rA, id: "example:bad1", quotes: [] }],
-  ["needs info on a field that doesn't exist", { ...rA, id: "example:bad2", status: "needs_info", quotes: [], needsInfo: [{ field: "appraisedValue", reason: "need it" }] }],
+  ["needs info on a field that doesn't exist", { ...rA, id: "example:bad2", status: "needs_info", quotes: [], requests: [{ key: "appraised", stage: "pre_quote", kind: "field", field: "appraisedValue",
+    reason: "need it", requestedOf: "borrower", status: "open", history: [{ status: "open", at: clock, by: "provider" }] }] }],
   ["email-parsed and shown without confirmation", { ...rC, id: "example:bad3", status: "quoted" }],
   ["an estimate instead of a provider's quote", { ...rA, id: "example:bad4", quotes: [{ ...rA.quotes[0], kind: "estimate", disclosures: [{ code: "estimate_not_quote" }] }] }],
   ["declined without a reason", { ...rA, id: "example:bad5", status: "declined", quotes: [] }],
@@ -208,7 +213,46 @@ const wiHome = router.submit({ id: "example:qr-home-wi", scenario: { ...home, id
 report(wiHome.matched.length === 0 && wiHome.excluded.some((e) => e.providerId === BRAND && e.reasons[0].includes("no active network agents")),
   "franchise: no franchisee in Wisconsin, so nobody is sent a request they can't serve");
 
-// ---- 8. app-layer settings use the protocol's vocabulary (non-normative example)
+// ---- 8. honoring the response: revisions, pre-quote questions, choosing a lender, fidelity
+at(150);
+const rB2 = { ...rB, id: "example:resp-b-rev", supersedes: "example:resp-b", respondedAt: clock,
+  quotes: [{ ...rB.quotes[0], id: "example:q-b1-rev", basedOnQuoteId: "example:q-b1", varianceReasons: ["market_moved"], detail: { ...rB.quotes[0].detail, noteRate: 5.875, apr: 6.0 } }] };
+report(router.receive(rB2 as never).length === 0, "revision: the broker revises its quote, linked to the original");
+const vis = router.visibleResponses(req.id);
+report(vis.filter((r) => r.providerId === B).length === 1 && vis.some((r) => r.id === "example:resp-b-rev"), "revision: the shopper sees only the latest response from each lender");
+report(router.receive({ ...rB2, id: "example:resp-x", providerId: C, supersedes: "example:resp-b", respondedBy: { kind: "person", personId: "example:lo_carl", role: "loan_officer" },
+  quotes: [{ ...rB2.quotes[0], id: "example:q-x", provider: broker(C, "0000003") }] } as never).some((x) => x.includes("same provider")),
+  "revision: a lender can't supersede another lender's response");
+
+const rAsk = { id: "example:resp-ask", requestId: req.id, providerId: A, respondedBy: { kind: "system", systemId: "bank-ppe" }, status: "needs_info", channel: "api", entry: "manual", respondedAt: clock,
+  requests: [{ key: "units", stage: "pre_quote", kind: "field", field: "units", reason: "Need the number of units to price", requestedOf: "borrower", status: "open", history: [{ status: "open", at: clock, by: "provider" }] }] };
+report(router.receive(rAsk as never).length === 0, "pre-quote: Example Bank asks for a field by its dictionary id");
+report(router.answerRequest(req.id, "example:resp-ask", "units", { units: 1 }, "agent:muse").length === 0, "pre-quote: the agent answers with the field value");
+report(router.responses.get(req.id)!.find((r) => r.id === "example:resp-ask")!.requests[0].status === "submitted", "pre-quote: the request is now submitted");
+
+const consentFor = (provider: string, over: object = {}) => signMandate({ id: "example:m-contact", subject: "example:hh_flow", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z",
+  humanPresent: true, type: "data_sharing_consent", providerId: provider, requestId: req.id, fields: ["contact"], ssn: false, ...over } as never, personKey, "person-key-1");
+const contact = { name: "Pat Shopper", email: "pat@example.com", phone: "+13125550123" };
+report(router.releaseContact(req.id, D, consentFor(D), "example:hh_flow", contact).some((x) => x.includes("hasn't responded")), "choosing: can't release contact to a lender that didn't respond");
+report(router.releaseContact(req.id, A, consentFor(A, { fields: ["income"] }), "example:hh_flow", contact).some((x) => x.includes("contact details")), "choosing: consent must include contact details");
+report(router.releaseContact(req.id, A, consentFor(B), "example:hh_flow", contact).some((x) => x.includes("different provider")), "choosing: consent must name the lender being chosen");
+const before = sent.length;
+report(router.releaseContact(req.id, A, consentFor(A), "example:hh_flow", contact).length === 0, "choosing: the shopper picks Example Bank and releases contact under consent");
+const released = sent.slice(before).find((x) => x.url.includes("bank.example"));
+report(!!released && JSON.parse(released.body).type === "contact.released" && JSON.parse(released.body).data.contact.email === "pat@example.com"
+  && !sent.slice(before).some((x) => x.url.includes("broker.example")), "choosing: only Example Bank receives the contact details");
+
+const qBase = rA.quotes[0] as never as Parameters<typeof quoteVariance>[0];
+const le = (rate: number, apr: number, reasons?: string[], fees = 0) => ({ ...(rA.quotes[0] as object), id: `example:le-${rate}`, kind: "provider_quote", applicationId: "example:app-x",
+  basedOnQuoteId: "example:q-a1", ...(reasons ? { varianceReasons: reasons } : {}), fees: [...(rA.quotes[0] as { fees: object[] }).fees, ...(fees ? [{ type: "processing", amountCents: fees, leSection: "A" }] : [])],
+  detail: { family: "financing", noteRate: rate, apr, aprMethod: "reg_z_actuarial", discountPoints: 0.25 } }) as never as Parameters<typeof quoteVariance>[1];
+const v1 = quoteVariance(qBase, le(5.875, 6.01)), v2 = quoteVariance(qBase, le(6.25, 6.4, ["market_moved"])), v3 = quoteVariance(qBase, le(6.25, 6.4)), v4 = quoteVariance(qBase, le(5.875, 6.01, undefined, 120000));
+report(v1.outcome === "within_tolerance" && v2.outcome === "explained" && v3.outcome === "unexplained", "fidelity: within tolerance, explained (market moved), and unexplained", `${v1.outcome}, ${v2.outcome}, ${v3.outcome}`);
+report(v4.outcome === "unexplained" && v4.worseThanTolerance.includes("fees") && v4.deltas.feesBySectionCents.A === 120000, "fidelity: $1,200 of new origination fees is caught, by Loan Estimate section");
+const fid = quoteFidelity([v1, v2, v3, v4]);
+report(fid.quotes === 4 && fid.withinTolerance === 0.25 && fid.unexplained === 0.5, "fidelity: a lender's record across its Loan Estimates", JSON.stringify(fid));
+
+// ---- 9. app-layer settings use the protocol's vocabulary (non-normative example)
 const app = JSON.parse(readFileSync("examples/app-layer/lender-settings.json", "utf8"));
 const events = [...app.notifications, ...app.autoRespond].map((x: { on: string }) => x.on);
 report(events.every((e: string) => (EVENT_TYPES as readonly string[]).includes(e)), "app layer: notification and auto-respond rules use protocol event types");

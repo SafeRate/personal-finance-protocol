@@ -20,6 +20,7 @@ import { QuoteRequest, QuoteResponse } from "./protocol/requests";
 import { ProviderProfile } from "./protocol/providers";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
+import { InfoRequest } from "./core/infoRequests";
 
 export type Stability = "stable" | "experimental";
 export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> = {
@@ -58,4 +59,5 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "provider-profile": { schema: ProviderProfile, stability: "experimental" },
   "event": { schema: Event, stability: "experimental" },
   "relationship": { schema: Relationship, stability: "experimental" },
+  "info-request": { schema: InfoRequest, stability: "experimental" },
 };

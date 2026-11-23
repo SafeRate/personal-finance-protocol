@@ -7,9 +7,9 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The schema** describes products, shoppers, quotes, and institutions.
 - **The [field dictionary](FIELDS.md)** names every value a rule or screener can test, with its type, MISMO term, and where to find it.
 - **The evaluator** screens a product against a shopper's data and explains each decision.
-- **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands.
+- **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name.
 
-**Status: draft v0.9.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.10.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 ## Why
 
@@ -58,7 +58,7 @@ import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
 const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
 ```
 
-Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.9.0/`.
+Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.10.0/`.
 
 ## Screening with explanations
 

@@ -56,7 +56,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.9.0",
+  protocol: "personal-finance", schemaVersion: "0.10.0",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -131,6 +131,8 @@ const leHash = canonicalHash({ document: "loan-estimate-v1", noteRate: 5.99 });
 const providerQuote = (id: string, noteRate: number) => ({ ...find("quote.json", "providerQuote"), id, applicationId: appId, scenarioId: scenario.id,
   productId: conforming.id, expiresAt: "2026-11-30T00:00:00Z", commitment: undefined,
   disclosures: [{ code: "tila", mustPresent: true, contentHash: leHash, documentId: "example:doc_le_1" }],
+  documents: [{ kind: "loan_estimate", ref: "example:doc_le_1", issuedAt: NOW }],
+  loanEstimate: { documentId: "example:doc_le_1", issuedAt: NOW, deliveredAt: NOW },
   detail: { ...find("quote.json", "providerQuote").detail, noteRate } });
 provider.receiveProviderQuote(providerQuote("example:q-a", 5.99));
 const quotes = data<{ quotes: Record<string, unknown>[] }>(call("list_quotes", { applicationId: appId })).quotes;
@@ -166,6 +168,54 @@ const l7 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: inte
 report(codes(l7).includes("mandate.expired"), "intent: an expired mandate is rejected");
 const l8 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: intent({ allowedOperations: ["estimate"] }), disclosureAcknowledgment: ack(qc.id) }, { "idempotency-key": "lock-8" });
 report(codes(l8).includes("mandate.scope_mismatch"), "intent: a mandate that doesn't allow locking can't lock");
+
+// ---- 7a. Loan Estimate: intent to proceed, bound to the Loan Estimate's hash
+const itp = (quoteId: string, hash: string, over: Partial<MandateClaimsT> = {}) => sign({ ...base("example:m-itp"), type: "intent_to_proceed", quoteId, loanEstimateHash: hash, ...over } as MandateClaimsT);
+const i1 = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", canonicalHash("other")) }, { "idempotency-key": "itp-1" });
+report(codes(i1).includes("mandate.scope_mismatch"), "intent to proceed: for a different Loan Estimate is rejected");
+const i2 = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash, { humanPresent: false }) }, { "idempotency-key": "itp-2" });
+report(codes(i2).includes("mandate.scope_mismatch"), "intent to proceed: needs the person present");
+const i3 = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash) }, { "idempotency-key": "itp-3" });
+report(i3.body.status === "ok" && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === NOW, "intent to proceed: recorded on the Loan Estimate quote");
+
+// ---- 7c. underwriting conditions: one request model, agents fulfil, the person attests
+const cond = (key: string, kind: string, extra: object, requestedOf = "borrower") => ({ key, stage: "prior_to_approval", kind, reason: "Underwriting", requestedOf, status: "open",
+  history: [{ status: "open", at: NOW, by: "underwriter" }], ...extra });
+const opened = call("open_conditions", { applicationId: appId, conditions: [
+  cond("pay-stubs", "document", { document: { kind: "pay_stub", count: 2 } }),
+  cond("large-deposit", "explanation", { explanation: { topic: "The $8,000 deposit on 9/14" } }),
+  cond("voe", "verification", { verification: { by: "employer", what: "Current employment and income" } }, "third_party"),
+] }, { "idempotency-key": "cond-open-1" });
+report(opened.body.status === "ok" && data<{ conditions: unknown[] }>(opened).conditions.length === 3, "conditions: the underwriter opens three (documents, an explanation, a verification)");
+const preQuote = call("open_conditions", { applicationId: appId, conditions: [cond("late", "field", { field: "units", stage: "pre_quote" })] }, { "idempotency-key": "cond-open-2" });
+report(preQuote.body.status === "rejected", "conditions: application conditions can't be pre-quote requests");
+const stubs = { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-stub-1", "example:doc-stub-2"] };
+const docConsent = (kinds: string[] | null) => sign({ ...base("example:m-docs"), type: "data_sharing_consent", providerId: conforming.institutionId, applicationId: appId,
+  fields: ["documents"], ssn: false, ...(kinds ? { documents: { kinds } } : {}) } as MandateClaimsT);
+const c1 = call("fulfil_request", { applicationId: appId, key: "pay-stubs", fulfilment: stubs }, { "idempotency-key": "ful-1" });
+report(c1.body.status === "rejected" && codes(c1).includes("request.not_fulfilled"), "conditions: documents without consent are refused");
+const c2 = call("fulfil_request", { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent: docConsent(["bank_statement"]) }, { "idempotency-key": "ful-2" });
+report(codes(c2).includes("mandate.scope_mismatch"), "conditions: consent for bank statements doesn't cover pay stubs");
+const c3 = call("fulfil_request", { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent: docConsent(["pay_stub"]) }, { "idempotency-key": "ful-3" });
+report(data<{ condition: { status: string } }>(c3).condition.status === "submitted", "conditions: the agent sends the pay stubs under a documents consent");
+const loe = "The $8,000 deposit on 9/14 was a gift from my sister for the down payment; a gift letter is attached.";
+const loeFul = (text: string) => ({ at: NOW, by: { kind: "agent", id: "agent:muse" }, explanation: { text, textHash: canonicalHash(text), attestationMandateId: "example:m-attest" } });
+const attest = (text: string, key = "large-deposit") => sign({ ...base("example:m-attest"), type: "attestation", applicationId: appId, requestKey: key, textHash: canonicalHash(text) } as MandateClaimsT);
+const c4 = call("fulfil_request", { applicationId: appId, key: "large-deposit", fulfilment: loeFul(loe) }, { "idempotency-key": "ful-4" });
+report(codes(c4).includes("request.attestation_required"), "conditions: an agent-drafted explanation needs the person's attestation");
+const c5 = call("fulfil_request", { applicationId: appId, key: "large-deposit", fulfilment: loeFul(loe), attestation: attest("A different explanation.") }, { "idempotency-key": "ful-5" });
+report(codes(c5).includes("request.attestation_required"), "conditions: attesting to different text doesn't count");
+const c6 = call("fulfil_request", { applicationId: appId, key: "large-deposit", fulfilment: loeFul(loe), attestation: attest(loe) }, { "idempotency-key": "ful-6" });
+report(data<{ condition: { status: string } }>(c6).condition.status === "submitted", "conditions: submitted once the person attests to the exact text");
+const m1 = call("post_message", { applicationId: appId, key: "large-deposit", message: { id: "msg-1", at: NOW, from: { kind: "agent", id: "agent:muse" }, text: "Gift letter attached." } }, { "idempotency-key": "msg-1" });
+report(m1.httpStatus === 400, "thread: an agent's message must say whom it acts for");
+const m2 = call("post_message", { applicationId: appId, key: "large-deposit", message: { id: "msg-2", at: NOW, from: { kind: "agent", id: "agent:muse", onBehalfOf: HH }, text: "Gift letter attached.", documentIds: ["example:doc-gift"] } }, { "idempotency-key": "msg-2" });
+report(m2.body.status === "ok", "thread: the agent's message is posted, labeled with whom it acts for");
+const r1 = call("review_request", { applicationId: appId, key: "large-deposit", to: "rejected" }, { "idempotency-key": "rev-1" });
+report(codes(r1).includes("request.invalid_transition"), "review: rejecting needs a note saying what's still needed");
+const r2 = call("review_request", { applicationId: appId, key: "pay-stubs", to: "cleared" }, { "idempotency-key": "rev-2" });
+const r3 = call("review_request", { applicationId: appId, key: "pay-stubs", to: "rejected", note: "too late" }, { "idempotency-key": "rev-3" });
+report(data<{ condition: { status: string } }>(r2).condition.status === "cleared" && codes(r3).includes("request.invalid_transition"), "review: cleared, and a cleared condition can't be reopened by rejection");
 
 // ---- 7b. raw transactions need their own consent scope (bank-statement loans)
 const app2 = data<{ application: { id: string } }>(call("create_application", { scenarioId: scenario.id, productId: conforming.id, providerId: conforming.institutionId, householdRef: HH }, { "idempotency-key": "create-0002" })).application.id;

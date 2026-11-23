@@ -11,6 +11,7 @@ import { msg, type MessageT } from "../core/messages";
 import { screenFinancingProduct } from "../engine/evaluate";
 import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT } from "./mandates";
+import { InfoRequest, fulfil, review } from "../core/infoRequests";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -197,7 +198,80 @@ export class ReferenceProvider {
         quote.commitment = { kind: "lock", status: "locked", lockedAt, lockDays: b.lockDays as number, expiresAt, extensions: [] };
         return this.env(op, requestId, "ok", { quoteId: quote.id, lock: { status: "locked", lockedAt, expiresAt } });
       }
-      default:   // quote requests, responses, and provider profiles: see ReferenceRouter
+      case "open_conditions": {
+        const app = this.applications.get(b.applicationId as string);
+        if (!app) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "application" }, requestId } };
+        const incoming = (b.conditions as unknown[]).map((c) => InfoRequest.parse(c));
+        const issues: MessageT[] = [];
+        for (const c of incoming) {
+          if (c.stage === "pre_quote") issues.push(msg("request.invalid_transition", { content: `${c.key}: application conditions are prior_to_approval, prior_to_docs, or prior_to_funding` }));
+          if (app.conditions.some((x) => x.key === c.key)) issues.push(msg("request.invalid_transition", { content: `${c.key}: a condition with this key already exists` }));
+        }
+        if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
+        app.conditions.push(...incoming);
+        return this.env(op, requestId, "ok", { conditions: app.conditions });
+      }
+      case "fulfil_request": {
+        const app = this.applications.get(b.applicationId as string);
+        const cond = app?.conditions.find((x) => x.key === b.key);
+        if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        const f = b.fulfilment as { documentIds?: string[]; values?: Record<string, unknown>; explanation?: { textHash: string } };
+        const issues: MessageT[] = [];
+        let consentOk = false, attestationHash: string | undefined;
+        if (b.consent) {
+          const v = this.verify(b.consent, ["data_sharing_consent"], app.householdRef);
+          const c = v.claims as Extract<MandateClaimsT, { type: "data_sharing_consent" }> | undefined;
+          issues.push(...v.messages);
+          if (c) {
+            if (c.providerId !== app.providerId || c.applicationId !== app.id) issues.push(msg("mandate.scope_mismatch", { content: "Consent names a different provider or application." }));
+            if (f.documentIds?.length && (!c.documents || (cond.document && !c.documents.kinds.includes(cond.document.kind)))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these documents." }));
+            if (f.documentIds?.length && !c.humanPresent) issues.push(msg("mandate.human_required", { content: "Sharing documents needs the person present." }));
+            if (f.values && Object.keys(f.values).some((k) => !c.fields.includes(k))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these fields." }));
+            consentOk = !issues.length;
+          }
+        }
+        if (b.attestation) {
+          const v = this.verify(b.attestation, ["attestation"], app.householdRef);
+          const a = v.claims as Extract<MandateClaimsT, { type: "attestation" }> | undefined;
+          issues.push(...v.messages);
+          if (a && (!a.humanPresent || a.requestKey !== cond.key || a.applicationId !== app.id)) issues.push(msg("mandate.scope_mismatch", { content: "The attestation is for a different request, or the person wasn't present." }));
+          else if (a) attestationHash = a.textHash;
+        }
+        if (issues.length) return this.env(op, requestId, "rejected", { condition: cond }, issues);
+        const problems = fulfil(cond, b.fulfilment as never, { consent: consentOk, attestationHash }, this.o.now(), "borrower");
+        if (problems.length) return this.env(op, requestId, "rejected", { condition: cond }, problems.map((p) =>
+          msg(p.includes("attest") ? "request.attestation_required" : "request.not_fulfilled", { content: p })));
+        return this.env(op, requestId, "ok", { condition: cond });
+      }
+      case "review_request": {
+        const app = this.applications.get(b.applicationId as string);
+        const cond = app?.conditions.find((x) => x.key === b.key);
+        if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        const problems = review(cond, b.to as "cleared", this.o.now(), "provider", b.note as string | undefined);
+        return problems.length ? this.env(op, requestId, "rejected", { condition: cond }, problems.map((p) => msg("request.invalid_transition", { content: p })))
+          : this.env(op, requestId, "ok", { condition: cond });
+      }
+      case "post_message": {
+        const app = this.applications.get(b.applicationId as string);
+        const cond = app?.conditions.find((x) => x.key === b.key);
+        if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        cond.thread.push(b.message as never);
+        return this.env(op, requestId, "ok", { condition: cond });
+      }
+      case "indicate_intent_to_proceed": {
+        const quote = this.quotes.get(b.quoteId as string);
+        const app = quote?.applicationId ? this.applications.get(quote.applicationId) : undefined;
+        if (!quote || !app || !quote.loanEstimate) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Intent to proceed needs a provider quote with a Loan Estimate." })]);
+        const v = this.verify(b.mandate, ["intent_to_proceed"], app.householdRef);
+        const c = v.claims as Extract<MandateClaimsT, { type: "intent_to_proceed" }> | undefined;
+        const issues = [...v.messages];
+        const leHash = quote.disclosures.find((d) => d.documentId === quote.loanEstimate!.documentId)?.contentHash;
+        if (c && (!c.humanPresent || c.quoteId !== quote.id || c.loanEstimateHash !== leHash)) issues.push(msg("mandate.scope_mismatch", { content: "The intent to proceed is for a different Loan Estimate, or the person wasn't present." }));
+        if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
+        quote.loanEstimate.intentToProceedAt = this.o.now();
+        return this.env(op, requestId, "ok", { quoteId: quote.id, intentToProceedAt: quote.loanEstimate.intentToProceedAt });
+      }
+      default:   // quote requests, responses, release of contact details, and provider profiles: see ReferenceRouter
         return { httpStatus: 501, body: { error: { code: "protocol.unknown_operation", detail: `${op} is implemented by the reference router, not this provider` }, requestId } };
     }
   }

@@ -14,7 +14,9 @@ import { QuoteRequest, QuoteResponse } from "./requests";
 import { ProviderProfile } from "./providers";
 import { Event, signWebhook } from "./events";
 import { replyAddress } from "./email";
-import { canonicalHash } from "./mandates";
+import { canonicalHash, verifyMandate, mandateBasics } from "./mandates";
+import type { KeyObject } from "node:crypto";
+import { fulfil } from "../core/infoRequests";
 import type { FinancingProductT } from "../core/financingProduct";
 import { FinancingProduct } from "../core/financingProduct";
 import { Institution, License, licenseIssues } from "../core/institution";
@@ -32,6 +34,7 @@ export type RouterOptions = {
   licenses: z.input<typeof License>[];
   products: FinancingProductT[];
   relationships?: z.input<typeof Relationship>[];                  // approvals, appointments, franchises, employment
+  personKeys?: Record<string, KeyObject>;                          // verify shoppers' mandates (e.g. releasing contact details)
   webhookSecrets: Record<string, string>;                          // per provider, exchanged privately
   transport: (url: string, headers: Record<string, string>, body: string) => number;   // returns HTTP status
   notify: (channel: "email" | "sms", to: string, subject: string, body: string) => void;
@@ -225,6 +228,10 @@ export class ReferenceRouter {
         r.scenario.geo.state, r.scenario.asOf, this.licenses, { id: person, activity: insurance ? "insurance_producer" : "mortgage_loan_originator" }) : ["provider not in registry"];
       if (issues.length) return issues;
     }
+    if (resp.supersedes) {
+      const prior = (this.responses.get(r.id) ?? []).find((x) => x.id === resp.supersedes);
+      if (!prior || prior.providerId !== resp.providerId) return ["a response can only supersede an earlier response from the same provider"];
+    }
     const list = (this.responses.get(r.id) ?? []).filter((x) => x.id !== resp.id);
     list.push(resp);
     this.responses.set(r.id, list);
@@ -237,7 +244,7 @@ export class ReferenceRouter {
   confirm(requestId: string, responseId: string, by: string): string[] {
     const resp = (this.responses.get(requestId) ?? []).find((x) => x.id === responseId);
     if (!resp || resp.status !== "draft") return ["no draft to confirm"];
-    resp.status = resp.quotes.length ? "quoted" : resp.needsInfo.length ? "needs_info" : "acknowledged";
+    resp.status = resp.quotes.length ? "quoted" : resp.requests.length ? "needs_info" : "acknowledged";
     resp.confirmedBy = by; resp.confirmedAt = this.o.now();
     const re = QuoteResponse.safeParse(resp);
     if (!re.success) return re.error.issues.map((i) => i.message);
@@ -253,8 +260,48 @@ export class ReferenceRouter {
     if (type) this.event(type, { requestId: resp.requestId, providerId: resp.providerId, responseId: resp.id });
   }
 
-  /** What the shopper sees: confirmed responses only, with any pricing differences attached. */
+  /** What the shopper sees: confirmed responses only, the latest from each provider, with any pricing differences attached. */
   visibleResponses(requestId: string) {
-    return (this.responses.get(requestId) ?? []).filter((x) => x.status !== "draft");
+    const all = this.responses.get(requestId) ?? [];
+    const replaced = new Set(all.filter((x) => x.status !== "draft").map((x) => x.supersedes).filter(Boolean));
+    return all.filter((x) => x.status !== "draft" && !replaced.has(x.id));
+  }
+
+  /**
+   * The shopper answers a provider's pre-quote request. Before contact details are released, only anonymous field
+   * values may be sent (the same kind of facts the scenario holds); documents wait for an application.
+   */
+  answerRequest(requestId: string, responseId: string, key: string, values: Record<string, unknown>, by: string): string[] {
+    const resp = (this.responses.get(requestId) ?? []).find((x) => x.id === responseId);
+    const req = resp?.requests.find((x) => x.key === key);
+    if (!resp || !req) return ["no such request"];
+    if (req.kind !== "field") return ["before an application, only field values can be sent; documents wait for an application"];
+    const problems = fulfil(req, { at: this.o.now(), by: { kind: "agent", id: by }, values }, { consent: true }, this.o.now(), by);
+    if (problems.length) return problems;
+    this.event("response.needs_info", { requestId, providerId: resp.providerId, responseId }, { answered: key });
+    return [];
+  }
+
+  /**
+   * The shopper chose a response: release contact details to that provider only, under a signed data-sharing consent
+   * that names the provider and this request and includes "contact". The provider receives contact.released.
+   */
+  releaseContact(requestId: string, providerId: string, consent: { format: "jws-es256"; token: string }, subject: string, contact: Record<string, string>): string[] {
+    if (!this.o.personKeys) return ["no keys to verify consent"];
+    const v = verifyMandate(consent, this.o.personKeys);
+    if (!v.ok) return [v.message.content];
+    const c = v.claims;
+    const problems = mandateBasics(c, ["data_sharing_consent"], subject, this.o.now()).map((m) => m.content);
+    if (c.type === "data_sharing_consent") {
+      if (c.providerId !== providerId || c.requestId !== requestId) problems.push("consent names a different provider or request");
+      if (!c.fields.includes("contact")) problems.push("consent doesn't include contact details");
+      if (!c.humanPresent) problems.push("releasing contact details needs the person present");
+    }
+    if (!this.visibleResponses(requestId).some((x) => x.providerId === providerId)) problems.push("that provider hasn't responded");
+    if (problems.length) return problems;
+    const p = this.profiles.get(providerId)!;
+    const ev = this.event("contact.released", { requestId, providerId }, { contact, scenario: this.requests.get(requestId)!.scenario });
+    this.deliver(p, ev, 0);
+    return [];
   }
 }

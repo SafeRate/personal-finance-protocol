@@ -112,15 +112,27 @@
           "nmlsId": "1000001"
         },
         "status": "needs_info",
-        "needsInfo": [
-          {
-            "field": "appraisedValueCents",
-            "reason": "Need the appraised value to price"
-          }
-        ],
         "channel": "portal",
         "entry": "manual",
-        "respondedAt": "2026-11-17T15:20:00Z"
+        "respondedAt": "2026-11-17T15:20:00Z",
+        "requests": [
+          {
+            "key": "appraised-value",
+            "stage": "pre_quote",
+            "kind": "field",
+            "field": "appraisedValueCents",
+            "reason": "Need the appraised value to price",
+            "requestedOf": "borrower",
+            "status": "open",
+            "history": [
+              {
+                "status": "open",
+                "at": "2026-11-17T15:20:00Z",
+                "by": "provider"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -136,7 +148,6 @@
           "nmlsId": "1000001"
         },
         "status": "declined",
-        "needsInfo": [],
         "channel": "portal",
         "entry": "manual",
         "respondedAt": "2026-11-17T15:20:00Z",
@@ -377,15 +388,27 @@
           "nmlsId": "1000001"
         },
         "status": "needs_info",
-        "needsInfo": [
-          {
-            "field": "appraisedValue",
-            "reason": "x"
-          }
-        ],
         "channel": "portal",
         "entry": "manual",
-        "respondedAt": "2026-11-17T15:20:00Z"
+        "respondedAt": "2026-11-17T15:20:00Z",
+        "requests": [
+          {
+            "key": "missing-field",
+            "stage": "pre_quote",
+            "kind": "field",
+            "field": "appraisedValue",
+            "reason": "x",
+            "requestedOf": "borrower",
+            "status": "open",
+            "history": [
+              {
+                "status": "open",
+                "at": "2026-11-17T15:20:00Z",
+                "by": "provider"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -401,7 +424,6 @@
           "nmlsId": "1000001"
         },
         "status": "declined",
-        "needsInfo": [],
         "channel": "portal",
         "entry": "manual",
         "respondedAt": "2026-11-17T15:20:00Z"

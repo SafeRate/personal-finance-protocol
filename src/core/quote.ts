@@ -117,6 +117,16 @@ export const Quote = z.object({
   servicerId: z.string().optional(),       // when known at quote time
   scenarioId: z.string(),
   applicationId: z.string().optional(),      // provider quotes follow an application delivery
+  basedOnQuoteId: z.string().optional(),     // the earlier quote this one follows (e.g. the indicative quote behind a Loan Estimate)
+  varianceReasons: z.array(z.enum(["scenario_changed", "market_moved", "appraisal_value", "credit_different", "lock_expired",
+    "program_changed", "fees_corrected", "other"])).optional(),   // why it differs from the quote it's based on
+  /** The Loan Estimate behind a provider quote: the document is authoritative; the quote's fields make it comparable. */
+  loanEstimate: z.object({
+    documentId: z.string(),
+    issuedAt: IsoDateTime,
+    deliveredAt: IsoDateTime.optional(),
+    intentToProceedAt: IsoDateTime.optional(),   // recorded from the person's signed intent-to-proceed mandate
+  }).optional(),
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,                    // price validity, not the lock
   status: z.enum(["active", "expired", "superseded", "accepted", "declined"]),
@@ -154,6 +164,14 @@ export const Quote = z.object({
     if (q.documents?.some((d) => d.kind === "loan_estimate")) issue(["documents"], "a Loan Estimate follows an application");
     if (!q.disclosures.some((d) => d.code === "indicative_not_binding")) issue(["disclosures"], "indicative quotes must say they are not binding");
   }
+  if (q.loanEstimate) {
+    if (q.kind !== "provider_quote" || !q.applicationId) issue(["loanEstimate"], "a Loan Estimate belongs to a provider quote on an application");
+    const doc = q.documents?.find((d) => d.ref === q.loanEstimate!.documentId);
+    if (!doc || doc.kind !== "loan_estimate") issue(["loanEstimate", "documentId"], "the Loan Estimate is one of the quote's documents");
+    if (!q.disclosures.some((d) => d.mustPresent && d.documentId === q.loanEstimate!.documentId && d.contentHash))
+      issue(["disclosures"], "the Loan Estimate is a must-present disclosure bound to its hash");
+  }
+  if (q.varianceReasons?.length && !q.basedOnQuoteId) issue(["varianceReasons"], "variance reasons explain a difference from basedOnQuoteId");
   if (q.kind === "provider_quote" && !q.applicationId && q.detail.family === "financing")
     issue(["applicationId"], "financing provider quotes follow an application delivery");
   if (q.kind === "provider_quote" && q.detail.family === "financing" && q.detail.apr == null)

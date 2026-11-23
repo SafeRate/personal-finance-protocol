@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.9.0/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.10.0/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.9.0",
+      "default": "0.10.0",
       "type": "string",
-      "pattern": "^0\\.9\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.10\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "currency": {
@@ -126,6 +126,55 @@
     "applicationId": {
       "type": "string",
       "description": "Application id; provider quotes for financing follow one."
+    },
+    "basedOnQuoteId": {
+      "type": "string",
+      "description": "The earlier quote this one follows, e.g. the indicative quote behind a Loan Estimate."
+    },
+    "varianceReasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "scenario_changed",
+          "market_moved",
+          "appraisal_value",
+          "credit_different",
+          "lock_expired",
+          "program_changed",
+          "fees_corrected",
+          "other"
+        ]
+      },
+      "description": "Why this quote differs from the one it's based on: scenario changed, market moved, appraisal value, and so on."
+    },
+    "loanEstimate": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "deliveredAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "intentToProceedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        }
+      },
+      "required": [
+        "documentId",
+        "issuedAt"
+      ],
+      "description": "The Loan Estimate behind a provider quote: document, issue and delivery dates, and when the person indicated intent to proceed."
     },
     "createdAt": {
       "type": "string",

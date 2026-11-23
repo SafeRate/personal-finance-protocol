@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.9.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.10.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -60,6 +60,12 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `list_quote_responses` | `GET /quote-requests/{id}/responses` | no | — |
 | `submit_quote_response` | `POST /quote-requests/{id}/responses` | yes | the provider was sent the request |
 | `confirm_quote_response` | `POST /quote-requests/{id}/responses/{responseId}/confirm` | yes | a draft parsed from email or a document |
+| `release_contact` | `POST /quote-requests/{id}/responses/{responseId}/release-contact` | yes | data-sharing consent naming the provider and request, including contact |
+| `open_conditions` | `POST /applications/{id}/conditions` | yes | the provider |
+| `fulfil_request` | `POST /applications/{id}/conditions/{key}/fulfil` | yes | data-sharing consent for documents or values; attestation for explanations |
+| `review_request` | `POST /applications/{id}/conditions/{key}/review` | yes | the provider |
+| `post_message` | `POST /applications/{id}/conditions/{key}/messages` | yes | — |
+| `indicate_intent_to_proceed` | `POST /quotes/{id}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
 | `put_provider_profile` | `PUT /providers/{id}/profile` | yes | the provider, or a registry hosting for it |
 
 ## 3. Headers
@@ -134,7 +140,7 @@ A **quote response** is the same object whatever the channel: API, portal, email
 | --- | --- | --- |
 | `acknowledged` | Received, working on it | — |
 | `quoted` | One or more quotes (options such as rate versus points) | quotes of kind `indicative` (before an application) or `provider_quote` (after) |
-| `needs_info` | Can't price without more | the fields needed, by field-dictionary id |
+| `needs_info` | Can't price without more | open requests (see below) |
 | `declined` | Won't quote | reason codes (`credit_below_minimum`, `not_licensed_in_state`, …) |
 | `referred` | Try another product or provider | where to |
 | `draft` | Parsed from email or a document, not yet confirmed | hidden from the shopper |
@@ -142,6 +148,38 @@ A **quote response** is the same object whatever the channel: API, portal, email
 - **Indicative quotes** are a provider's real but non-binding pricing for a scenario. They must carry the `indicative_not_binding` disclosure and can never hold a lock; locking requires an application and a provider quote.
 - **Assumptions:** where a provider priced something different from the request (a 760 score instead of 742), it declares the difference, and the shopper sees it. Engine-priced responses state the scenario hash they priced; a mismatch without declared assumptions is refused.
 - **Entry** says how far to trust a response: `priced` (engine output), `manual` (typed by a person), or `extracted` (parsed from email or a document, which must be confirmed by the provider before it's shown).
+
+### Honoring a response
+
+Indicative quotes are non-binding; honoring means deviations are visible and measured, not forbidden.
+
+- A revised response names the one it `supersedes`; the shopper sees only the latest from each provider.
+- A later quote, whether a revision or the Loan Estimate, names the quote it's `basedOnQuoteId`, and gives `varianceReasons` when it differs: `scenario_changed`, `market_moved`, `appraisal_value`, `credit_different`, `lock_expired`, `program_changed`, `fees_corrected`.
+- `quoteVariance` compares the two: rate, APR, points, and fees by Loan Estimate section. Each difference is within tolerance, explained, or unexplained. `quoteFidelity` summarizes a provider's record, an input to ratings.
+
+### Choosing a provider
+
+The shopper picks a response and calls `release_contact` with a data-sharing consent that names that provider and the request and includes `contact`, with the person present. Only that provider receives `contact.released`, carrying the contact details and the scenario. Providers that didn't respond can't be chosen.
+
+### Requests and conditions
+
+"The provider needs something from you" is one model at every stage. Before a quote, a response's open requests are at the `pre_quote` stage. After an application, underwriting conditions are requests at `prior_to_approval`, `prior_to_docs`, or `prior_to_funding`.
+
+| Kind | Asks for | Fulfilled by |
+| --- | --- | --- |
+| `field` | A field-dictionary value | A value; before an application, only anonymous field values |
+| `document` | A document kind (pay stubs, bank statements, the homeowners policy…) | Documents, under a consent that names those kinds, with the person present |
+| `explanation` | A letter of explanation on a topic | Text the person attests to; an agent may draft it, but the `attestation` mandate binds to its exact hash |
+| `verification` | Something a third party confirms (employer, bank, insurer, title, appraiser) | The third party |
+| `signature` | A signed document | The person |
+
+Statuses run `open` → `submitted` → `under_review` → `cleared`, or `rejected` with a note saying what's still needed (then resubmitted), or `waived`. Each request has a message thread, and every message says who sent it: a person, an agent (with whom it acts for), or a system. Events (`request.opened`, `request.submitted`, `request.cleared`) feed the same deadline and promptness measures in both directions.
+
+### Loan Estimates
+
+A provider quote on an application can carry a `loanEstimate` block: the Loan Estimate document, issue and delivery dates. The document must be among the quote's documents and bound as a must-present disclosure by its hash. The quote's fields (rate, APR, points, fees by section, totals, cash to close) make it comparable to the indicative quote it's based on; the document stays authoritative.
+
+After receiving it, the person can sign an `intent_to_proceed` mandate bound to the Loan Estimate's hash, with the person present. Under TRID, a lender generally can't charge fees beyond a credit report until then; counsel should confirm the rules an implementation enforces.
 
 ## 10. Acting for someone else
 
@@ -215,5 +253,7 @@ App-layer settings should still use the protocol's vocabulary, protocol event ty
 - **RFC 9421 verification** is a pluggable hook in the reference provider, not a built-in verifier.
 - **Watch, order, deposit, and insurance application operations.**
 - **Business hours** in deadline calculations (the reference router counts elapsed time).
+- **Role authentication** in the reference provider: it doesn't yet check that conditions are opened and reviewed by the provider and fulfilled by the borrower's side.
+- Closing Disclosures, the full MISMO Loan Estimate dataset, and TRID tolerance checks are out of scope.
 - **A2A binding** details.
 - **Registration with UCP's capability registry,** if its maintainers accept a financial-services namespace. Until then, the manifest mirrors UCP's shape at its own well-known path.

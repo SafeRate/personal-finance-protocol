@@ -6,6 +6,7 @@
  * Household and Business values are Facts (as-of date, source, verification).
  */
 import { z } from "zod";
+import { InfoRequest } from "./infoRequests";
 import { AttributeValue, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId } from "./primitives";
 import { NonWarrantableReason } from "./financingProduct";
 
@@ -329,6 +330,7 @@ export const Application = z.object({
   export: z.object({ format: z.enum(["mismo_3_4", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered
   deliveredAt: IsoDateTime.optional(),
   status: ApplicationStatus,
+  conditions: z.array(InfoRequest).default([]),   // underwriting conditions: requests at prior_to_approval, _docs, _funding
   events: z.array(z.object({ status: ApplicationStatus, at: IsoDateTime, by: z.enum(["shopper", "publisher", "provider"]) })).min(1),
   /** The provider's decision. Denials carry specific reasons and the adverse action notice. */
   outcome: z.object({

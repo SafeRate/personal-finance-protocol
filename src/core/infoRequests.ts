@@ -1,0 +1,95 @@
+/**
+ * Requests: "the provider needs something from you", the same way before a quote and after an application.
+ * A quote response's open questions are requests at the pre_quote stage; an application's underwriting conditions
+ * are requests at the later stages. Agents can fulfil most of them; explanations need the person's attestation.
+ */
+import { z } from "zod";
+import { IsoDate, IsoDateTime, RecordId, TermKey } from "./primitives";
+import { FIELDS } from "./fields";
+
+export const RequestStage = z.enum(["pre_quote", "prior_to_approval", "prior_to_docs", "prior_to_funding"]);
+export const RequestStatus = z.enum(["open", "submitted", "under_review", "cleared", "rejected", "waived"]);
+const DocumentKind = z.enum([
+  "pay_stub", "w2", "1099", "tax_return", "bank_statement", "account_statement", "profit_loss", "identity_document",
+  "homeowners_policy", "hoa_questionnaire", "appraisal", "purchase_contract", "gift_letter", "other",
+]);
+
+/** A message on a request's thread. Every message says who sent it, and agents identify themselves. */
+export const ThreadMessage = z.object({
+  id: z.string(),
+  at: IsoDateTime,
+  from: z.object({ kind: z.enum(["person", "agent", "system"]), id: z.string(), onBehalfOf: z.string().optional() }),
+  text: z.string().min(1),
+  documentIds: z.array(RecordId).default([]),
+}).refine((m) => m.from.kind !== "agent" || !!m.from.onBehalfOf, { message: "an agent's message says whom it acts for" });
+
+/** What was sent to satisfy a request. */
+export const Fulfilment = z.object({
+  at: IsoDateTime,
+  by: z.object({ kind: z.enum(["person", "agent", "system", "third_party"]), id: z.string() }),
+  values: z.record(z.string(), z.unknown()).optional(),                  // field id → value
+  documentIds: z.array(RecordId).optional(),
+  explanation: z.object({ text: z.string().min(1), textHash: z.string(), attestationMandateId: z.string() }).optional(),
+  consentMandateId: z.string().optional(),                               // the data-sharing consent covering documents or values
+});
+
+export const InfoRequest = z.object({
+  key: TermKey,                                                          // stable within the response or application
+  stage: RequestStage,
+  kind: z.enum(["field", "document", "explanation", "verification", "signature"]),
+  field: z.string().refine((f) => f in FIELDS, { message: "not a field in the dictionary" }).optional(),
+  document: z.object({ kind: DocumentKind, months: z.number().int().positive().optional(), personId: RecordId.optional(), count: z.number().int().positive().optional() }).optional(),
+  explanation: z.object({ topic: z.string().min(1) }).optional(),        // a letter of explanation: "the $8,000 deposit on 9/14"
+  verification: z.object({ by: z.enum(["employer", "bank", "insurer", "title", "appraiser", "other"]), what: z.string() }).optional(),
+  signature: z.object({ documentId: RecordId }).optional(),
+  reason: z.string().min(1),
+  requestedOf: z.enum(["borrower", "third_party"]),
+  status: RequestStatus,
+  dueBy: IsoDate.optional(),
+  history: z.array(z.object({ status: RequestStatus, at: IsoDateTime, by: z.string(), note: z.string().optional() })).min(1),
+  fulfilments: z.array(Fulfilment).default([]),
+  thread: z.array(ThreadMessage).default([]),
+}).superRefine((r, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  const needs: Record<string, unknown> = { field: r.field, document: r.document, explanation: r.explanation, verification: r.verification, signature: r.signature };
+  if (needs[r.kind] === undefined) issue([r.kind], `a ${r.kind} request says which ${r.kind}`);
+  if (r.kind === "verification" && r.requestedOf !== "third_party") issue(["requestedOf"], "verifications are asked of a third party");
+  if (r.history[r.history.length - 1].status !== r.status) issue(["status"], "status equals the latest history entry");
+  if (["submitted", "under_review", "cleared"].includes(r.status) && r.kind !== "verification" && !r.fulfilments.length && r.status !== "cleared")
+    issue(["fulfilments"], "a submitted request carries what was sent");
+});
+export type InfoRequestT = z.infer<typeof InfoRequest>;
+
+const LEGAL: Record<string, string[]> = {
+  open: ["submitted", "waived"], submitted: ["under_review", "cleared", "rejected"], under_review: ["cleared", "rejected"],
+  rejected: ["submitted", "waived"], cleared: [], waived: [],
+};
+
+/**
+ * Applies a fulfilment. `verified` says what the caller has already checked: a data-sharing consent covering the
+ * documents or values, and, for explanations, an attestation mandate signed by the person over exactly this text.
+ */
+export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified: { consent?: boolean; attestationHash?: string }, at: string, by: string): string[] {
+  const ful = Fulfilment.parse(f);
+  if (!LEGAL[r.status].includes("submitted")) return [`can't fulfil a request that is ${r.status}`];
+  if (r.kind === "field" && (ful.values?.[r.field!] === undefined)) return [`send a value for ${r.field}`];
+  if (r.kind === "document" && !ful.documentIds?.length) return ["attach the requested documents"];
+  if ((ful.documentIds?.length || ful.values) && !verified.consent) return ["documents and values need a data-sharing consent covering them"];
+  if (r.kind === "explanation") {
+    if (!ful.explanation) return ["send the explanation"];
+    if (!verified.attestationHash || verified.attestationHash !== ful.explanation.textHash) return ["the person must attest to this exact explanation"];
+  }
+  r.fulfilments.push(ful);
+  r.status = "submitted";
+  r.history.push({ status: "submitted", at, by });
+  return [];
+}
+
+/** The provider reviews: under_review, cleared, rejected (with a note saying what's still needed), or waived. */
+export function review(r: InfoRequestT, to: "under_review" | "cleared" | "rejected" | "waived", at: string, by: string, note?: string): string[] {
+  if (!LEGAL[r.status].includes(to)) return [`can't go from ${r.status} to ${to}`];
+  if (to === "rejected" && !note) return ["say what's still needed"];
+  r.status = to;
+  r.history.push({ status: to, at, by, note });
+  return [];
+}
