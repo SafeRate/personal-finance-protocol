@@ -1,0 +1,104 @@
+{
+  "valid": [
+    {
+      "name": "wholesaleApproval",
+      "record": {
+        "id": "example:rel-w-b",
+        "principalId": "example:inst_wholesale",
+        "agentId": "example:inst_chicago_broker",
+        "kind": "wholesale_approval",
+        "scope": {
+          "verticals": [
+            "mortgage"
+          ],
+          "states": [
+            "IL"
+          ]
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "principal_attested",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "employment",
+      "record": {
+        "id": "example:rel-b-jane",
+        "principalId": "example:inst_chicago_broker",
+        "agentId": "example:lo_jane",
+        "kind": "employment",
+        "scope": {},
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "nmls_sponsorship",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "franchise",
+      "record": {
+        "id": "example:rel-brand-ag",
+        "principalId": "example:inst_brand_insurance",
+        "agentId": "example:inst_lakeside_agency",
+        "kind": "franchise",
+        "scope": {
+          "verticals": [
+            "homeowners"
+          ],
+          "states": [
+            "IL"
+          ]
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "agreement_on_file",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "relationship with itself",
+      "record": {
+        "id": "example:rel-self",
+        "principalId": "example:inst_wholesale",
+        "agentId": "example:inst_wholesale",
+        "kind": "wholesale_approval",
+        "scope": {
+          "verticals": [
+            "mortgage"
+          ],
+          "states": [
+            "IL"
+          ]
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "principal_attested",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "unknown kind",
+      "record": {
+        "id": "example:rel-bad",
+        "principalId": "example:inst_wholesale",
+        "agentId": "example:inst_chicago_broker",
+        "kind": "partnership",
+        "scope": {
+          "verticals": [
+            "mortgage"
+          ],
+          "states": [
+            "IL"
+          ]
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "principal_attested",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    }
+  ]
+}

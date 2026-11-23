@@ -1,0 +1,186 @@
+{
+  "valid": [
+    {
+      "name": "matched",
+      "record": {
+        "id": "example:qr-1",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "matched",
+          "maxProviders": 3
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z"
+      }
+    },
+    {
+      "name": "exclusive",
+      "record": {
+        "id": "example:qr-ex",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "exclusive",
+          "providerIds": [
+            "example:inst_chicago_broker"
+          ]
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "chosen without providers",
+      "record": {
+        "id": "example:qr-b1",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "chosen"
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z"
+      }
+    },
+    {
+      "name": "exclusive to two providers",
+      "record": {
+        "id": "example:qr-b2",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "routing": {
+          "mode": "exclusive",
+          "providerIds": [
+            "example:a",
+            "example:b"
+          ]
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity in the scenario",
+      "record": {
+        "id": "example:qr-b3",
+        "scenario": {
+          "id": "example:sc-route",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ],
+          "name": "Jane Doe"
+        },
+        "routing": {
+          "mode": "matched",
+          "maxProviders": 3
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-18T15:00:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "$comment": "Non-normative. App-layer settings a lender keeps in the app it uses (e.g. a lender dashboard). Not part of the protocol, but written in its vocabulary: protocol event types and field-dictionary conditions. Nothing here is shared with other parties.",
+  "institutionId": "example:inst_chicago_broker",
+  "notifications": [
+    { "key": "jumbo-to-senior-lo", "on": "quote_request.created",
+      "when": { "field": "loanAmountCents", "checks": [{ "op": "gt", "value": 76655000 }] },
+      "notify": [{ "person": "senior_lo", "channel": "sms" }] },
+    { "key": "everything-to-team-inbox", "on": "quote_request.created", "notify": [{ "person": "team", "channel": "email" }] },
+    { "key": "overdue-to-manager", "on": "response.overdue", "notify": [{ "person": "manager", "channel": "sms" }] },
+    { "key": "morning-digest", "on": "response.quoted", "digest": "daily_8am" }
+  ],
+  "autoRespond": [
+    { "key": "conforming-instant", "on": "quote_request.created",
+      "when": { "join": "and", "conditions": [
+        { "field": "loanAmountCents", "checks": [{ "op": "lte", "value": 76655000 }] },
+        { "field": "creditScore", "checks": [{ "op": "gte", "value": 680 }] },
+        { "field": "occupancy", "checks": [{ "op": "eq", "value": "primary" }] } ] },
+      "action": { "kind": "price_with_engine", "engine": "our-pricing-engine", "options": 3 } },
+    { "key": "decline-out-of-state", "on": "quote_request.created",
+      "when": { "field": "state", "checks": [{ "op": "not_in", "value": ["IL", "WI", "IN"] }] },
+      "action": { "kind": "decline", "reasonCode": "not_licensed_in_state" } }
+  ],
+  "quietHours": { "timezone": "America/Chicago", "from": "21:00", "to": "07:30", "except": ["overdue-to-manager"] },
+  "emailConfirmers": ["senior_lo", "processor"]
+}

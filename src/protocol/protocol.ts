@@ -11,6 +11,8 @@ import { Message } from "../core/messages";
 import { Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
 import { SignedMandate } from "./mandates";
+import { QuoteRequest, QuoteResponse } from "./requests";
+import { ProviderProfile } from "./providers";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -22,6 +24,9 @@ export const CAPABILITIES = {
   "org.personalfinanceprotocol.quotes": "Retrieve provider quotes for an application.",
   "org.personalfinanceprotocol.locks": "Accept a quote's rate lock under a signed mandate.",
   "org.personalfinanceprotocol.watches": "Alerts when products, quotes, or rates change.",
+  "org.personalfinanceprotocol.requests": "Send anonymous quote requests to providers and collect their responses.",
+  "org.personalfinanceprotocol.responses": "For providers: acknowledge, quote, ask for information, or decline a quote request.",
+  "org.personalfinanceprotocol.providers": "Publish a provider's public profile: what it accepts, delivery, response channels, commitments.",
 } as const;
 export type Capability = keyof typeof CAPABILITIES;
 
@@ -111,6 +116,16 @@ export const OPERATIONS = {
     request: z.object({ quoteId: RecordId, lockDays: z.number().int().positive(), acceptance: SignedMandate,
                         disclosureAcknowledgment: SignedMandate.optional() }),
     response: z.object({ quoteId: RecordId, lock: z.object({ status: z.string(), lockedAt: IsoDateTime.optional(), expiresAt: IsoDateTime.optional() }) }) },
+  create_quote_request: { capability: "org.personalfinanceprotocol.requests", rest: "POST /quote-requests", mutating: true,
+    request: z.object({ request: QuoteRequest }), response: z.object({ requestId: RecordId, matched: z.array(RecordId) }) },
+  list_quote_responses: { capability: "org.personalfinanceprotocol.requests", rest: "GET /quote-requests/{id}/responses", mutating: false,
+    request: z.object({ requestId: RecordId }), response: z.object({ responses: z.array(QuoteResponse) }) },
+  submit_quote_response: { capability: "org.personalfinanceprotocol.responses", rest: "POST /quote-requests/{id}/responses", mutating: true,
+    request: z.object({ response: QuoteResponse }), response: z.object({ responseId: RecordId, visible: z.boolean() }) },
+  confirm_quote_response: { capability: "org.personalfinanceprotocol.responses", rest: "POST /quote-requests/{id}/responses/{responseId}/confirm", mutating: true,
+    request: z.object({ requestId: RecordId, responseId: RecordId }), response: z.object({ responseId: RecordId, visible: z.boolean() }) },
+  put_provider_profile: { capability: "org.personalfinanceprotocol.providers", rest: "PUT /providers/{id}/profile", mutating: true,
+    request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
 } as const;
 export type OperationName = keyof typeof OPERATIONS;
 

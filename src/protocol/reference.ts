@@ -197,6 +197,8 @@ export class ReferenceProvider {
         quote.commitment = { kind: "lock", status: "locked", lockedAt, lockDays: b.lockDays as number, expiresAt, extensions: [] };
         return this.env(op, requestId, "ok", { quoteId: quote.id, lock: { status: "locked", lockedAt, expiresAt } });
       }
+      default:   // quote requests, responses, and provider profiles: see ReferenceRouter
+        return { httpStatus: 501, body: { error: { code: "protocol.unknown_operation", detail: `${op} is implemented by the reference router, not this provider` }, requestId } };
     }
   }
 }

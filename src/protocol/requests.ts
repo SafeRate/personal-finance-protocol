@@ -1,0 +1,81 @@
+/**
+ * Quote requests and responses. A quote request is anonymous: providers see the scenario, never who the shopper is.
+ * The shopper reveals contact details to a specific provider only by consent, after seeing responses.
+ * Every response, whether it arrives by API, portal, email, or a pricing engine, is the same QuoteResponse.
+ */
+import { z } from "zod";
+import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { FIELDS } from "../core/fields";
+import { Scenario } from "../core/shopper";
+import { Quote } from "../core/quote";
+
+export const QuoteRequest = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  scenario: Scenario,                                  // anonymous and strict
+  requestType: z.enum(["quote_request", "application"]).default("quote_request"),
+  routing: z.object({
+    mode: z.enum(["chosen", "matched", "exclusive"]),  // providers the shopper picked, the best matches, or one provider only
+    providerIds: z.array(RecordId).optional(),
+    maxProviders: z.number().int().min(1).max(10).default(3),
+  }),
+  createdAt: IsoDateTime,
+  respondBy: IsoDateTime.optional(),
+  status: z.enum(["open", "closed", "withdrawn", "expired"]).default("open"),
+}).superRefine((r, ctx) => {
+  if (r.routing.mode !== "matched" && !r.routing.providerIds?.length) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "chosen and exclusive requests name their providers" });
+  if (r.routing.mode === "exclusive" && (r.routing.providerIds?.length ?? 0) !== 1) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "exclusive requests name exactly one provider" });
+});
+
+/** Why a provider declined. Stable codes; they feed pull-through ratings and tell the shopper why. */
+export const DECLINE_REASONS = [
+  "not_licensed_in_state", "product_not_offered", "loan_amount_out_of_range", "credit_below_minimum", "ltv_too_high",
+  "dti_too_high", "property_type_not_eligible", "occupancy_not_eligible", "income_documentation", "capacity", "other",
+] as const;
+
+const fieldId = z.string().refine((f) => f in FIELDS, { message: "not a field in the dictionary" });
+
+export const QuoteResponse = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  requestId: RecordId,
+  providerId: RecordId,
+  /** Who actually did it: a person (a manual response) or the company's system (an engine, rating system, or automation). */
+  respondedBy: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("person"), personId: RecordId, role: z.enum(["loan_officer", "processor", "agent", "manager"]), nmlsId: z.string().optional(), npn: z.string().optional() }),
+    z.object({ kind: z.literal("system"), systemId: z.string(), description: z.string().optional() }),
+  ]),
+  /** The principal whose product is quoted: the wholesale lender, carrier, or franchise brand, when not the provider itself. */
+  onBehalfOf: RecordId.optional(),
+  status: z.enum(["draft", "acknowledged", "quoted", "needs_info", "declined", "referred", "withdrawn"]),
+  quotes: z.array(Quote).default([]),                   // several options allowed, e.g. rate versus points
+  needsInfo: z.array(z.object({ field: fieldId, reason: z.string() })).default([]),
+  decline: z.object({ reasonCodes: z.array(z.enum(DECLINE_REASONS)).min(1), note: z.string().optional() }).optional(),
+  referral: z.object({ institutionId: RecordId.optional(), productId: RecordId.optional() }).optional(),
+  /** Where the provider priced something different from the request: shown to the shopper, never hidden in the rate. */
+  assumptions: z.array(z.object({ field: fieldId, requested: z.unknown(), used: z.unknown() })).default([]),
+  channel: z.enum(["api", "portal", "email", "pricing_engine"]),
+  entry: z.enum(["priced", "manual", "extracted"]),    // engine output, typed by a person, or parsed from an email or document
+  pricing: z.object({ engine: z.string().optional(), pricedAt: IsoDateTime, scenarioHash: z.string() }).optional(),
+  documents: z.array(RecordId).default([]),
+  confirmedBy: z.string().optional(),                  // required before an extracted response is shown
+  confirmedAt: IsoDateTime.optional(),
+  respondedAt: IsoDateTime,
+}).superRefine((r, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (r.status === "quoted" && !r.quotes.length) issue(["quotes"], "a quoted response carries at least one quote");
+  if (r.status !== "quoted" && r.status !== "draft" && r.quotes.length) issue(["quotes"], "only quoted responses carry quotes");
+  if (r.status === "needs_info" && !r.needsInfo.length) issue(["needsInfo"], "say which fields are needed");
+  if (r.status === "declined" && !r.decline) issue(["decline"], "declines carry reason codes");
+  if (r.status === "referred" && !r.referral) issue(["referral"], "referrals name where to");
+  for (const [i, q] of r.quotes.entries()) {
+    if (q.kind === "estimate") issue(["quotes", String(i), "kind"], "providers send indicative or provider quotes, not estimates");
+    if (q.provider.institutionId !== r.providerId) issue(["quotes", String(i), "provider"], "quotes come from the responding provider");
+    const principal = q.lenderOfRecordId ?? q.carrierId;
+    if (principal && principal !== r.providerId && principal !== r.onBehalfOf)
+      issue(["onBehalfOf"], `the quote's ${q.lenderOfRecordId ? "lender of record" : "carrier"} ${principal} must be named in onBehalfOf`);
+    if (r.onBehalfOf && principal !== r.onBehalfOf) issue(["quotes", String(i)], "quotes made on behalf of a principal name it as lender of record or carrier");
+  }
+  if (r.entry === "extracted" && r.status !== "draft" && !r.confirmedAt) issue(["confirmedAt"], "a response parsed from email or a document is a draft until the provider confirms it");
+  if (r.entry === "priced" && !r.pricing) issue(["pricing"], "engine-priced responses say when and for which scenario");
+});

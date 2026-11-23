@@ -1,0 +1,219 @@
+/**
+ * Routing a quote request to four fake lenders, end to end:
+ *   A  Example Bank: national bank, signed webhook, answers instantly from its pricing engine
+ *   B  Example Mortgage Brokers: broker, webhook down at first, answers late through the portal, priced a different score
+ *   C  Email Broker: broker without a webhook, answers by email; the parsed draft is hidden until confirmed
+ *   D  Wisconsin Lender: profile claims Illinois, but holds no Illinois license, so it never receives the request
+ */
+import { readFileSync } from "node:fs";
+import { ReferenceRouter } from "../src/protocol/router";
+import { ProviderProfile } from "../src/protocol/providers";
+import { QuoteResponse } from "../src/protocol/requests";
+import { verifyWebhook, EVENT_TYPES } from "../src/protocol/events";
+import { verifyReplyAddress, parseEmailReply } from "../src/protocol/email";
+import { canonicalHash } from "../src/protocol/mandates";
+import { Quote } from "../src/core/quote";
+import { ruleIssues } from "../src/engine/ruleCheck";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+
+// ---- clock
+let clock = "2026-11-17T15:00:00Z";
+const at = (minutes: number) => { clock = new Date(Date.parse("2026-11-17T15:00:00Z") + minutes * 60000).toISOString().replace(/\.\d{3}Z$/, "Z"); };
+const nowSec = () => Math.floor(Date.parse(clock) / 1000);
+
+// ---- registry: institutions and licenses
+const L = load("licenses.json");
+const A = "example:inst_first_bank", B = "example:inst_chicago_broker", C = "example:inst_email_broker", D = "example:inst_wi_lender";
+const brokerTemplate = L.institutions.find((i: { id: string }) => i.id === B);
+const institutions = [...L.institutions, { ...brokerTemplate, id: "example:inst_brand_insurance", legalName: "Example Insurance Co", kind: "insurer", identifiers: [{ scheme: "naic", value: "99999" }] },
+  { ...brokerTemplate, id: C, legalName: "Email Broker LLC", identifiers: [{ scheme: "nmls", value: "0000003" }] },
+  { ...brokerTemplate, id: D, legalName: "Wisconsin Lender Inc", kind: "independent_mortgage_bank", identifiers: [{ scheme: "nmls", value: "0000004" }] }];
+const lic = (holder: string, state: string, type: string) => ({ holder: { institutionId: holder }, state, regulator: `${state} regulator`, type,
+  number: `${state}-${holder}`, status: "approved", source: "nmls_consumer_access", verifiedAt: "2026-11-17T12:00:00Z", expiresAt: "2027-12-31" });
+const W = "example:inst_wholesale", W2 = "example:inst_other_wholesale", BRAND = "example:inst_brand_insurance", AG = "example:inst_lakeside_agency";
+const personLic = (person: string, state: string, type: string, lines?: string[]) => ({ holder: { personId: person }, state, regulator: `${state} regulator`, type,
+  number: `${state}-${person}`, status: "approved", source: "nmls_consumer_access", verifiedAt: "2026-11-17T12:00:00Z", expiresAt: "2027-12-31", ...(lines ? { linesOfAuthority: lines } : {}) });
+const licenses = [...L.licenses, lic(C, "IL", "mortgage_broker"), lic(D, "WI", "mortgage_lender"), personLic("example:lo_carl", "IL", "mortgage_loan_originator")];
+const rel = (id: string, principalId: string, agentId: string, kind: string, scope: object = {}, status = "active") =>
+  ({ id: `example:rel-${id}`, principalId, agentId, kind, scope, status, effectiveFrom: "2026-01-01", source: kind === "employment" ? "nmls_sponsorship" : "principal_attested", verifiedAt: "2026-11-01T00:00:00Z" });
+const relationships = [
+  rel("w-b", W, B, "wholesale_approval", { verticals: ["mortgage"], states: ["IL", "WI"] }),
+  rel("w-c", W, C, "wholesale_approval", { verticals: ["mortgage"], states: ["IL"] }),
+  rel("w2-b", W2, B, "wholesale_approval", { verticals: ["mortgage"], states: ["IL"] }, "suspended"),
+  rel("b-jane", B, "example:lo_jane", "employment"),
+  rel("b-newbie", B, "example:lo_newbie", "employment"),
+  rel("c-carl", C, "example:lo_carl", "employment"),
+  rel("brand-ag", BRAND, AG, "franchise", { verticals: ["homeowners"], states: ["IL"] }),
+  rel("ag-sam", AG, "example:agent_sam", "employment"),
+];
+
+// ---- public provider profiles
+const accepts = (states: string[]) => [{ requestType: "quote_request", verticals: ["mortgage"], purposes: ["purchase", "rate_term_refi"], states,
+  loanAmountCents: { min: 10000000, max: 200000000 }, minCreditScore: 620 }];
+const profile = (id: string, over: object) => ({ institutionId: id, version: 1, updatedAt: "2026-11-01T00:00:00Z", hostedBy: "registry",
+  accepts: accepts(["IL"]), delivery: { fallback: { email: [`quotes@${id.split(":")[1].replace(/_/g, "-")}.example`] } },
+  responseChannels: ["portal"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4 }, ...over });
+const profiles = [
+  profile(A, { delivery: { webhook: { url: "https://bank.example/hooks", signing: "standard-webhooks" }, fallback: { email: ["mortgage@bank.example"] } }, responseChannels: ["api", "pricing_engine"], commitments: { acknowledgeWithinMinutes: 5, respondWithinHours: 1 } }),
+  profile(B, { delivery: { webhook: { url: "https://broker.example/hooks", signing: "standard-webhooks" }, fallback: { email: ["team@broker.example"], sms: ["+13125550100"] } }, responseChannels: ["portal", "api"] }),
+  profile(C, { responseChannels: ["email", "portal"], capacity: { maxPerDay: 2 }, commitments: { acknowledgeWithinMinutes: 60, respondWithinHours: 4 } }),
+  profile(D, { accepts: accepts(["IL", "WI"]) }),
+  profile(BRAND, { accepts: [{ requestType: "quote_request", verticals: ["homeowners"], states: ["IL", "WI"] }], network: { deliverTo: "network", relationshipKinds: ["franchise"] } }),
+  profile(AG, { accepts: [{ requestType: "quote_request", verticals: ["homeowners"], states: ["IL"] }], responseChannels: ["portal", "api"] }),
+];
+report(profiles.every((p) => ProviderProfile.safeParse(p).success), "profiles: all six validate");
+report(!ProviderProfile.safeParse({ ...profiles[0], delivery: { fallback: { email: [] } } }).success, "profiles: a provider with no way to reach it is rejected");
+report(!ProviderProfile.safeParse({ ...profiles[2], delivery: { fallback: { email: [], sms: ["+13125550199"] } } }).success, "profiles: answering by email needs an email address");
+
+// ---- transport and notifications (captured)
+const secrets = { [A]: "whsec_" + Buffer.from("bank-secret-0123456789").toString("base64"), [B]: "broker-secret-abcdef", [C]: "unused", [D]: "unused", [BRAND]: "unused", [AG]: "unused" };
+const sent: { url: string; headers: Record<string, string>; body: string }[] = [];
+let brokerUp = false;
+const notes: { channel: string; to: string; subject: string; body: string }[] = [];
+const router = new ReferenceRouter({
+  profiles: profiles as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock,
+  transport: (url, headers, body) => { sent.push({ url, headers, body }); return url.includes("broker.example") && !brokerUp ? 503 : 200; },
+  notify: (channel, to, subject, body) => notes.push({ channel, to, subject, body }),
+  replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders",
+});
+
+// ---- 1. the request
+const scenario = { id: "example:sc-route", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" },
+  amountCents: 40000000, termMonths: 360, creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary",
+  collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
+const req = { id: "example:qr-1", scenario, routing: { mode: "matched", maxProviders: 3 }, createdAt: clock, respondBy: "2026-11-18T15:00:00Z" };
+const { matched, excluded } = router.submit(req as never);
+report(matched.length === 3 && [A, B, C].every((x) => matched.includes(x)), "routing: the three licensed, matching lenders receive it", matched.join(", "));
+const dWhy = excluded.find((e) => e.providerId === D)?.reasons.join("; ") ?? "";
+report(!matched.includes(D) && /license/i.test(dWhy), "routing: a profile that claims Illinois without an Illinois license is excluded", dWhy);
+
+// ---- 2. delivery: signed webhooks, retries, fallback
+const toA = sent.find((s) => s.url.includes("bank.example"))!;
+report(verifyWebhook(secrets[A], toA.headers, toA.body, nowSec()), "webhook: Example Bank's delivery verifies with its secret");
+report(!verifyWebhook(secrets[A], toA.headers, toA.body.replace("742", "800"), nowSec()), "webhook: a tampered body fails verification");
+report(!verifyWebhook(secrets[A], toA.headers, toA.body, nowSec() + 3600), "webhook: an old delivery is rejected (replay)");
+const evA = JSON.parse(toA.body);
+report(evA.type === "quote_request.created" && evA.data.scenario.amountCents === 40000000 && !JSON.stringify(evA).includes("@"), "webhook: carries the anonymous scenario, no contact details");
+const cNote = notes.find((n) => n.to.startsWith("quotes@inst-email-broker"))!;
+report(!!cNote && cNote.body.includes("https://publisher.example/lenders/requests/") && !cNote.body.includes("40000000") && !cNote.body.includes("742"),
+  "fallback: Email Broker gets a link, never the request data");
+const replyTo = cNote.to.split("|reply-to:")[1];
+report(verifyReplyAddress("reply-secret", replyTo, clock)?.requestId === req.id && verifyReplyAddress("reply-secret", replyTo.replace("respond+", "respond+x"), clock) === null,
+  "email: the reply address is signed to this request and provider");
+for (const m of [1, 6, 21]) { at(m); router.tick(); }
+const bAttempts = router.deliveries.filter((d) => d.providerId === B && d.via === "webhook").length;
+report(bAttempts === 4 && notes.some((n) => n.to === "team@broker.example") && notes.some((n) => n.channel === "sms"),
+  "retries: Example Mortgage Brokers' webhook is retried three times, then email and SMS fallback", `${bAttempts} attempts`);
+
+// ---- 3. responses from three channels
+const hash = canonicalHash(router.requests.get(req.id)!.scenario);
+const quoteBase = load("quote.json").valid.find((c: { name: string }) => c.name === "providerQuote").record;
+const indicative = (id: string, provider: object, rate: number, apr: number, extra: object = {}) => ({ ...quoteBase, id, kind: "indicative", applicationId: undefined, lenderOfRecordId: undefined, scenarioId: scenario.id,
+  provider, documents: [], commitment: undefined, disclosures: [{ code: "indicative_not_binding" }], headline: { value: apr, unit: "pct", basis: "apr" },
+  detail: { family: "financing", noteRate: rate, apr, aprMethod: "reg_z_actuarial", discountPoints: 0.25 }, ...extra });
+const bankProvider = { institutionId: A, kindAtQuote: "bank", role: "lender", channel: "retail", affiliated: false, nmlsId: "0000002" };
+const broker = (id: string, nmls: string) => ({ institutionId: id, kindAtQuote: "mortgage_broker", role: "broker", channel: "wholesale_broker", affiliated: false, nmlsId: nmls });
+
+at(22);   // Example Bank's engine answers (already acknowledged by its 2xx; the answer is the response)
+const rA = { id: "example:resp-a", requestId: req.id, providerId: A, respondedBy: { kind: "system", systemId: "bank-ppe" }, status: "quoted", channel: "pricing_engine", entry: "priced",
+  pricing: { engine: "bank-ppe", pricedAt: clock, scenarioHash: hash }, respondedAt: clock,
+  quotes: [indicative("example:q-a1", bankProvider, 5.875, 6.01), indicative("example:q-a2", bankProvider, 6.125, 6.19)] };
+report(router.receive(rA as never).length === 0, "pricing engine: two options for exactly the requested scenario");
+at(30); router.tick();
+report(router.events.some((e) => e.type === "response.overdue" && e.subject.providerId === B && e.data.missed === "acknowledge"), "deadline: Example Mortgage Brokers missed its 30-minute acknowledgment");
+report(!router.events.some((e) => e.type === "response.overdue" && e.subject.providerId === A), "deadline: Example Bank is not overdue");
+
+at(45);
+const rB = { id: "example:resp-b", requestId: req.id, providerId: B, respondedBy: { kind: "person", personId: "example:lo_jane", role: "loan_officer", nmlsId: "1000001" }, onBehalfOf: W, status: "quoted", channel: "portal", entry: "manual",
+  respondedAt: clock, assumptions: [{ field: "creditScore", requested: 742, used: 760 }],
+  quotes: [indicative("example:q-b1", broker(B, "0000001"), 5.75, 5.9, { lenderOfRecordId: "example:inst_wholesale" })] };
+report(router.receive(rB as never).length === 0, "portal: a manual quote priced at 760 instead of 742 is accepted, with the difference declared");
+
+at(120);
+const email = "Hi! For this one we can do a rate of 5.990% (APR 6.080%) with 0.5 points, 45-day lock. Thanks, Sam";
+const parsed = parseEmailReply(email);
+report(parsed.noteRate === 5.99 && parsed.apr === 6.08 && parsed.discountPoints === 0.5 && parsed.lockDays === 45, "email: rate, APR, points, and lock read from the reply", JSON.stringify(parsed));
+const rC = { id: "example:resp-c", requestId: req.id, providerId: C, respondedBy: { kind: "person", personId: "example:lo_carl", role: "loan_officer", nmlsId: "1000003" }, onBehalfOf: W, status: "draft", channel: "email", entry: "extracted",
+  respondedAt: clock, quotes: [indicative("example:q-c1", broker(C, "0000003"), parsed.noteRate!, parsed.apr!, { lenderOfRecordId: "example:inst_wholesale",
+    detail: { family: "financing", noteRate: parsed.noteRate, apr: parsed.apr, aprMethod: "reg_z_actuarial", discountPoints: parsed.discountPoints } })] };
+report(router.receive(rC as never).length === 0 && !router.visibleResponses(req.id).some((r) => r.providerId === C), "email: the parsed reply is a hidden draft");
+at(125);
+report(router.confirm(req.id, "example:resp-c", "sam@email_broker.example").length === 0 && router.visibleResponses(req.id).some((r) => r.providerId === C && r.status === "quoted"),
+  "email: shown only after the broker confirms it");
+
+const visible = router.visibleResponses(req.id);
+report(visible.length === 3 && visible.find((r) => r.providerId === B)!.assumptions[0].used === 760, "shopper sees three responses, with the broker's pricing difference attached");
+
+// ---- 4. responses that must be refused
+const bad: [string, object][] = [
+  ["quoted with no quotes", { ...rA, id: "example:bad1", quotes: [] }],
+  ["needs info on a field that doesn't exist", { ...rA, id: "example:bad2", status: "needs_info", quotes: [], needsInfo: [{ field: "appraisedValue", reason: "need it" }] }],
+  ["email-parsed and shown without confirmation", { ...rC, id: "example:bad3", status: "quoted" }],
+  ["an estimate instead of a provider's quote", { ...rA, id: "example:bad4", quotes: [{ ...rA.quotes[0], kind: "estimate", disclosures: [{ code: "estimate_not_quote" }] }] }],
+  ["declined without a reason", { ...rA, id: "example:bad5", status: "declined", quotes: [] }],
+];
+for (const [label, r] of bad) report(!QuoteResponse.safeParse(r).success, `response refused: ${label}`);
+report(router.receive({ ...rA, id: "example:bad6", providerId: D, quotes: [], status: "acknowledged" } as never).includes("this provider wasn't sent the request"), "response refused: from a lender that wasn't sent the request");
+report(router.receive({ ...rA, id: "example:bad7", pricing: { ...rA.pricing, scenarioHash: canonicalHash({ other: true }) } } as never).some((x) => x.includes("assumptions")),
+  "response refused: engine-priced for a different scenario without declaring how");
+report(!Quote.safeParse({ ...rA.quotes[0], commitment: { kind: "lock", status: "locked", lockedAt: clock, lockDays: 45, expiresAt: "2027-01-01T00:00:00Z", extensions: [] } }).success,
+  "indicative quotes can't carry a lock");
+
+// ---- 5. promptness, measured from events
+const pa = router.promptness(A), pb = router.promptness(B), pc = router.promptness(C);
+report(pa.ackOnTimeRate === 1 && pa.answerOnTimeRate === 1, "promptness: Example Bank met both commitments", JSON.stringify(pa));
+report(pb.ackOnTimeRate === 0 && pb.answerOnTimeRate === 1, "promptness: the broker acknowledged late but answered within 4 hours", JSON.stringify(pb));
+report(pc.ackOnTimeRate === 0 && pc.answerOnTimeRate === 1, "promptness: Email Broker's confirmation came after its 60-minute window", JSON.stringify(pc));
+
+// ---- 6. routing modes and capacity
+at(130); brokerUp = true;
+const second = router.submit({ ...req, id: "example:qr-2", createdAt: clock } as never);
+report(second.matched[0] === A, "matched routing prefers the most prompt lender first", second.matched.join(", "));
+const exclusive = router.submit({ ...req, id: "example:qr-3", createdAt: clock, routing: { mode: "exclusive", providerIds: [B] } } as never);
+report(exclusive.matched.length === 1 && exclusive.matched[0] === B, "exclusive routing sends to one lender only");
+const third = router.submit({ ...req, id: "example:qr-4", createdAt: clock } as never);
+report(!third.matched.includes(C) && third.excluded.some((e) => e.providerId === C && e.reasons.includes("at capacity today")), "capacity: Email Broker's limit of 2 a day is respected");
+
+// ---- 7. acting for someone else: brokers for wholesale lenders, agents for franchise brands
+at(140);
+const req5 = router.submit({ ...req, id: "example:qr-5", createdAt: clock, routing: { mode: "chosen", providerIds: [B] } } as never);
+const forB = (id: string, over: object) => ({ ...rB, id, requestId: "example:qr-5", ...over });
+report(router.receive(forB("example:resp-b2", {}) as never).length === 0 && req5.matched[0] === B, "broker quotes for an approved wholesale lender");
+report(router.receive(forB("example:resp-b3", { onBehalfOf: W2, quotes: [{ ...rB.quotes[0], id: "example:q-b3", lenderOfRecordId: W2 }] }) as never).some((x) => x.includes("no active relationship")),
+  "broker refused for a lender whose approval is suspended");
+report(router.receive(forB("example:resp-b4", { respondedBy: { kind: "person", personId: "example:lo_carl", role: "loan_officer" } }) as never).some((x) => x.includes("doesn't work for")),
+  "a loan officer can't respond for a broker they don't work for");
+report(router.receive(forB("example:resp-b5", { respondedBy: { kind: "person", personId: "example:lo_newbie", role: "loan_officer" } }) as never).some((x) => x.includes("loan_originator")),
+  "an employee without a loan originator license can't respond");
+report(router.receive(forB("example:resp-b6", { respondedBy: { kind: "system", systemId: "broker-engine" }, channel: "pricing_engine", entry: "priced",
+  pricing: { engine: "broker-engine", pricedAt: clock, scenarioHash: canonicalHash(router.requests.get("example:qr-5")!.scenario) } }) as never).length === 0,
+  "a company response from the broker's engine, for the wholesale lender");
+report(!QuoteResponse.safeParse(forB("example:resp-b7", { onBehalfOf: undefined })).success, "a broker's quote must name the lender it's quoting for");
+
+const home = { id: "example:sc-home", asOf: "2026-11-17", family: "insurance", vertical: "homeowners", geo: { state: "IL" }, collateral: [{ kind: "property", propertyType: "sfr" }] };
+const toBrand = router.submit({ id: "example:qr-home", scenario: home, routing: { mode: "exclusive", providerIds: [BRAND] }, createdAt: clock } as never);
+report(toBrand.matched.length === 1 && toBrand.matched[0] === AG, "franchise: a request to the brand reaches its local franchisee, not the brand", toBrand.matched.join(", "));
+const homeEv = router.events.filter((e) => e.subject.requestId === "example:qr-home" && e.type === "quote_request.created")[0];
+report(homeEv?.data.onBehalfOf === BRAND, "franchise: the delivery says which brand it's for");
+const homeQuote = load("quote.json").valid.find((c: { name: string }) => c.name === "homeQuote").record;
+const agentQuote = { ...homeQuote, id: "example:q-home-1", kind: "indicative", applicationId: undefined, scenarioId: "example:sc-home", commitment: undefined,
+  disclosures: [{ code: "indicative_not_binding" }], provider: { ...homeQuote.provider, institutionId: AG, role: "agent" }, carrierId: BRAND };
+const rHome = { id: "example:resp-home", requestId: "example:qr-home", providerId: AG, onBehalfOf: BRAND, respondedBy: { kind: "person", personId: "example:agent_sam", role: "agent", npn: "123456" },
+  status: "quoted", channel: "portal", entry: "manual", respondedAt: clock, quotes: [agentQuote] };
+report(router.receive(rHome as never).length === 0, "franchise: the agent quotes for the brand, licensed and employed by the agency", router.receive({ ...rHome, id: "example:resp-home-x" } as never).join("; "));
+const wiHome = router.submit({ id: "example:qr-home-wi", scenario: { ...home, id: "example:sc-home-wi", geo: { state: "WI" } }, routing: { mode: "exclusive", providerIds: [BRAND] }, createdAt: clock } as never);
+report(wiHome.matched.length === 0 && wiHome.excluded.some((e) => e.providerId === BRAND && e.reasons[0].includes("no active network agents")),
+  "franchise: no franchisee in Wisconsin, so nobody is sent a request they can't serve");
+
+// ---- 8. app-layer settings use the protocol's vocabulary (non-normative example)
+const app = JSON.parse(readFileSync("examples/app-layer/lender-settings.json", "utf8"));
+const events = [...app.notifications, ...app.autoRespond].map((x: { on: string }) => x.on);
+report(events.every((e: string) => (EVENT_TYPES as readonly string[]).includes(e)), "app layer: notification and auto-respond rules use protocol event types");
+const conditions = [...app.notifications, ...app.autoRespond].filter((x: { when?: unknown }) => x.when).map((x: { key: string; when: unknown }) => ({ key: x.key, when: x.when, effect: "ineligible" }));
+report(ruleIssues(conditions).length === 0, "app layer: their conditions are valid field-dictionary rules", ruleIssues(conditions).join("; "));
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

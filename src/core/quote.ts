@@ -104,7 +104,11 @@ export const Quote = z.object({
   schemaVersion: SchemaVersion,
   currency: Currency.default("USD"),         // every money field in the quote
   lang: LanguageTag.default("en-US"),        // language the quote and its disclosures are presented in
-  kind: z.enum(["estimate", "provider_quote"]),
+  /**
+   * estimate: a publisher's calculation. indicative: a provider's real but non-binding pricing for a scenario,
+   * in answer to a quote request; never lockable. provider_quote: a provider's quote after an application.
+   */
+  kind: z.enum(["estimate", "indicative", "provider_quote"]),
   productId: z.string(),
   productVersion: z.number().int(),
   provider: Provider,
@@ -144,6 +148,11 @@ export const Quote = z.object({
     if (q.commitment) issue(["commitment"], "estimates carry no commitment");
     if (q.documents?.some((d) => d.kind === "loan_estimate")) issue(["documents"], "a Loan Estimate is a provider document");
     if (!q.disclosures.some((d) => d.code === "estimate_not_quote")) issue(["disclosures"], "estimates must say they are not quotes");
+  }
+  if (q.kind === "indicative") {
+    if (q.commitment) issue(["commitment"], "indicative quotes carry no commitment; lock after an application");
+    if (q.documents?.some((d) => d.kind === "loan_estimate")) issue(["documents"], "a Loan Estimate follows an application");
+    if (!q.disclosures.some((d) => d.code === "indicative_not_binding")) issue(["disclosures"], "indicative quotes must say they are not binding");
   }
   if (q.kind === "provider_quote" && !q.applicationId && q.detail.family === "financing")
     issue(["applicationId"], "financing provider quotes follow an application delivery");

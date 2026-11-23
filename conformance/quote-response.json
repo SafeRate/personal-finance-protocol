@@ -1,0 +1,795 @@
+{
+  "valid": [
+    {
+      "name": "pricingEngineQuote",
+      "record": {
+        "id": "example:resp-a",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_first_bank",
+        "respondedBy": {
+          "kind": "system",
+          "systemId": "bank-ppe"
+        },
+        "status": "quoted",
+        "channel": "pricing_engine",
+        "entry": "priced",
+        "pricing": {
+          "engine": "bank-ppe",
+          "pricedAt": "2026-11-17T15:01:00Z",
+          "scenarioHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "respondedAt": "2026-11-17T15:01:00Z",
+        "quotes": [
+          {
+            "id": "example:q-a1",
+            "kind": "indicative",
+            "productId": "example:wholesale-conforming-30",
+            "productVersion": 1,
+            "scenarioId": "example:sc-route",
+            "provider": {
+              "institutionId": "example:inst_first_bank",
+              "kindAtQuote": "bank",
+              "role": "lender",
+              "channel": "retail",
+              "affiliated": false,
+              "nmlsId": "0000002"
+            },
+            "createdAt": "2026-11-17T12:00:00Z",
+            "expiresAt": "2026-11-17T23:59:00Z",
+            "status": "active",
+            "headline": {
+              "value": 6.125,
+              "unit": "pct",
+              "basis": "apr"
+            },
+            "disclosures": [
+              {
+                "code": "indicative_not_binding"
+              }
+            ],
+            "paymentSchedule": [
+              {
+                "fromMonth": 1,
+                "toMonth": 12,
+                "rate": 3.99,
+                "paymentCents": 228900
+              },
+              {
+                "fromMonth": 13,
+                "toMonth": 24,
+                "rate": 4.99,
+                "paymentCents": 257400
+              },
+              {
+                "fromMonth": 25,
+                "toMonth": 360,
+                "rate": 5.99,
+                "paymentCents": 287500
+              }
+            ],
+            "detail": {
+              "family": "financing",
+              "noteRate": 5.99,
+              "apr": 6.125,
+              "aprMethod": "reg_z_actuarial",
+              "buydown": {
+                "schedule": "2-1",
+                "fundedBy": "seller",
+                "subsidyCents": 1084800
+              },
+              "discountPoints": 0.25,
+              "totalLoanCostsCents": 540000
+            },
+            "fees": [
+              {
+                "type": "origination",
+                "pct": 0.5,
+                "leSection": "A",
+                "inApr": true
+              },
+              {
+                "type": "appraisal",
+                "amountCents": 65000,
+                "leSection": "B",
+                "inApr": false
+              }
+            ],
+            "documents": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "needsInfo",
+      "record": {
+        "id": "example:resp-n",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_chicago_broker",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer",
+          "nmlsId": "1000001"
+        },
+        "status": "needs_info",
+        "needsInfo": [
+          {
+            "field": "appraisedValueCents",
+            "reason": "Need the appraised value to price"
+          }
+        ],
+        "channel": "portal",
+        "entry": "manual",
+        "respondedAt": "2026-11-17T15:20:00Z"
+      }
+    },
+    {
+      "name": "declined",
+      "record": {
+        "id": "example:resp-d",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_chicago_broker",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer",
+          "nmlsId": "1000001"
+        },
+        "status": "declined",
+        "needsInfo": [],
+        "channel": "portal",
+        "entry": "manual",
+        "respondedAt": "2026-11-17T15:20:00Z",
+        "decline": {
+          "reasonCodes": [
+            "credit_below_minimum"
+          ]
+        }
+      }
+    },
+    {
+      "name": "emailDraft",
+      "record": {
+        "id": "example:resp-e",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_first_bank",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer"
+        },
+        "status": "draft",
+        "channel": "email",
+        "entry": "extracted",
+        "respondedAt": "2026-11-17T17:00:00Z",
+        "quotes": [
+          {
+            "id": "example:q-a1",
+            "kind": "indicative",
+            "productId": "example:wholesale-conforming-30",
+            "productVersion": 1,
+            "scenarioId": "example:sc-route",
+            "provider": {
+              "institutionId": "example:inst_first_bank",
+              "kindAtQuote": "bank",
+              "role": "lender",
+              "channel": "retail",
+              "affiliated": false,
+              "nmlsId": "0000002"
+            },
+            "createdAt": "2026-11-17T12:00:00Z",
+            "expiresAt": "2026-11-17T23:59:00Z",
+            "status": "active",
+            "headline": {
+              "value": 6.125,
+              "unit": "pct",
+              "basis": "apr"
+            },
+            "disclosures": [
+              {
+                "code": "indicative_not_binding"
+              }
+            ],
+            "paymentSchedule": [
+              {
+                "fromMonth": 1,
+                "toMonth": 12,
+                "rate": 3.99,
+                "paymentCents": 228900
+              },
+              {
+                "fromMonth": 13,
+                "toMonth": 24,
+                "rate": 4.99,
+                "paymentCents": 257400
+              },
+              {
+                "fromMonth": 25,
+                "toMonth": 360,
+                "rate": 5.99,
+                "paymentCents": 287500
+              }
+            ],
+            "detail": {
+              "family": "financing",
+              "noteRate": 5.99,
+              "apr": 6.125,
+              "aprMethod": "reg_z_actuarial",
+              "buydown": {
+                "schedule": "2-1",
+                "fundedBy": "seller",
+                "subsidyCents": 1084800
+              },
+              "discountPoints": 0.25,
+              "totalLoanCostsCents": 540000
+            },
+            "fees": [
+              {
+                "type": "origination",
+                "pct": 0.5,
+                "leSection": "A",
+                "inApr": true
+              },
+              {
+                "type": "appraisal",
+                "amountCents": 65000,
+                "leSection": "B",
+                "inApr": false
+              }
+            ],
+            "documents": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "brokerForWholesaleLender",
+      "record": {
+        "id": "example:resp-obo",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_chicago_broker",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer",
+          "nmlsId": "1000001"
+        },
+        "status": "quoted",
+        "channel": "portal",
+        "entry": "manual",
+        "respondedAt": "2026-11-17T15:01:00Z",
+        "quotes": [
+          {
+            "id": "example:q-brk",
+            "kind": "indicative",
+            "productId": "example:wholesale-conforming-30",
+            "productVersion": 1,
+            "scenarioId": "example:sc-route",
+            "provider": {
+              "institutionId": "example:inst_chicago_broker",
+              "kindAtQuote": "mortgage_broker",
+              "role": "broker",
+              "channel": "wholesale_broker",
+              "affiliated": false,
+              "nmlsId": "0000001"
+            },
+            "createdAt": "2026-11-17T12:00:00Z",
+            "expiresAt": "2026-11-17T23:59:00Z",
+            "status": "active",
+            "headline": {
+              "value": 6.125,
+              "unit": "pct",
+              "basis": "apr"
+            },
+            "disclosures": [
+              {
+                "code": "indicative_not_binding"
+              }
+            ],
+            "paymentSchedule": [
+              {
+                "fromMonth": 1,
+                "toMonth": 12,
+                "rate": 3.99,
+                "paymentCents": 228900
+              },
+              {
+                "fromMonth": 13,
+                "toMonth": 24,
+                "rate": 4.99,
+                "paymentCents": 257400
+              },
+              {
+                "fromMonth": 25,
+                "toMonth": 360,
+                "rate": 5.99,
+                "paymentCents": 287500
+              }
+            ],
+            "detail": {
+              "family": "financing",
+              "noteRate": 5.99,
+              "apr": 6.125,
+              "aprMethod": "reg_z_actuarial",
+              "buydown": {
+                "schedule": "2-1",
+                "fundedBy": "seller",
+                "subsidyCents": 1084800
+              },
+              "discountPoints": 0.25,
+              "totalLoanCostsCents": 540000
+            },
+            "fees": [
+              {
+                "type": "origination",
+                "pct": 0.5,
+                "leSection": "A",
+                "inApr": true
+              },
+              {
+                "type": "appraisal",
+                "amountCents": 65000,
+                "leSection": "B",
+                "inApr": false
+              }
+            ],
+            "documents": [],
+            "lenderOfRecordId": "example:inst_wholesale"
+          }
+        ],
+        "onBehalfOf": "example:inst_wholesale"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "quoted with no quotes",
+      "record": {
+        "id": "example:rb1",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_first_bank",
+        "respondedBy": {
+          "kind": "system",
+          "systemId": "bank-ppe"
+        },
+        "status": "quoted",
+        "channel": "pricing_engine",
+        "entry": "priced",
+        "pricing": {
+          "engine": "bank-ppe",
+          "pricedAt": "2026-11-17T15:01:00Z",
+          "scenarioHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "respondedAt": "2026-11-17T15:01:00Z",
+        "quotes": []
+      }
+    },
+    {
+      "name": "needs info on an unknown field",
+      "record": {
+        "id": "example:rb2",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_chicago_broker",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer",
+          "nmlsId": "1000001"
+        },
+        "status": "needs_info",
+        "needsInfo": [
+          {
+            "field": "appraisedValue",
+            "reason": "x"
+          }
+        ],
+        "channel": "portal",
+        "entry": "manual",
+        "respondedAt": "2026-11-17T15:20:00Z"
+      }
+    },
+    {
+      "name": "declined without a reason",
+      "record": {
+        "id": "example:rb3",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_chicago_broker",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer",
+          "nmlsId": "1000001"
+        },
+        "status": "declined",
+        "needsInfo": [],
+        "channel": "portal",
+        "entry": "manual",
+        "respondedAt": "2026-11-17T15:20:00Z"
+      }
+    },
+    {
+      "name": "email-parsed and shown without confirmation",
+      "record": {
+        "id": "example:rb4",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_first_bank",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer"
+        },
+        "status": "quoted",
+        "channel": "email",
+        "entry": "extracted",
+        "respondedAt": "2026-11-17T17:00:00Z",
+        "quotes": [
+          {
+            "id": "example:q-a1",
+            "kind": "indicative",
+            "productId": "example:wholesale-conforming-30",
+            "productVersion": 1,
+            "scenarioId": "example:sc-route",
+            "provider": {
+              "institutionId": "example:inst_first_bank",
+              "kindAtQuote": "bank",
+              "role": "lender",
+              "channel": "retail",
+              "affiliated": false,
+              "nmlsId": "0000002"
+            },
+            "createdAt": "2026-11-17T12:00:00Z",
+            "expiresAt": "2026-11-17T23:59:00Z",
+            "status": "active",
+            "headline": {
+              "value": 6.125,
+              "unit": "pct",
+              "basis": "apr"
+            },
+            "disclosures": [
+              {
+                "code": "indicative_not_binding"
+              }
+            ],
+            "paymentSchedule": [
+              {
+                "fromMonth": 1,
+                "toMonth": 12,
+                "rate": 3.99,
+                "paymentCents": 228900
+              },
+              {
+                "fromMonth": 13,
+                "toMonth": 24,
+                "rate": 4.99,
+                "paymentCents": 257400
+              },
+              {
+                "fromMonth": 25,
+                "toMonth": 360,
+                "rate": 5.99,
+                "paymentCents": 287500
+              }
+            ],
+            "detail": {
+              "family": "financing",
+              "noteRate": 5.99,
+              "apr": 6.125,
+              "aprMethod": "reg_z_actuarial",
+              "buydown": {
+                "schedule": "2-1",
+                "fundedBy": "seller",
+                "subsidyCents": 1084800
+              },
+              "discountPoints": 0.25,
+              "totalLoanCostsCents": 540000
+            },
+            "fees": [
+              {
+                "type": "origination",
+                "pct": 0.5,
+                "leSection": "A",
+                "inApr": true
+              },
+              {
+                "type": "appraisal",
+                "amountCents": 65000,
+                "leSection": "B",
+                "inApr": false
+              }
+            ],
+            "documents": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "engine-priced without pricing details",
+      "record": {
+        "id": "example:rb5",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_first_bank",
+        "respondedBy": {
+          "kind": "system",
+          "systemId": "bank-ppe"
+        },
+        "status": "quoted",
+        "channel": "pricing_engine",
+        "entry": "priced",
+        "respondedAt": "2026-11-17T15:01:00Z",
+        "quotes": [
+          {
+            "id": "example:q-a1",
+            "kind": "indicative",
+            "productId": "example:wholesale-conforming-30",
+            "productVersion": 1,
+            "scenarioId": "example:sc-route",
+            "provider": {
+              "institutionId": "example:inst_first_bank",
+              "kindAtQuote": "bank",
+              "role": "lender",
+              "channel": "retail",
+              "affiliated": false,
+              "nmlsId": "0000002"
+            },
+            "createdAt": "2026-11-17T12:00:00Z",
+            "expiresAt": "2026-11-17T23:59:00Z",
+            "status": "active",
+            "headline": {
+              "value": 6.125,
+              "unit": "pct",
+              "basis": "apr"
+            },
+            "disclosures": [
+              {
+                "code": "indicative_not_binding"
+              }
+            ],
+            "paymentSchedule": [
+              {
+                "fromMonth": 1,
+                "toMonth": 12,
+                "rate": 3.99,
+                "paymentCents": 228900
+              },
+              {
+                "fromMonth": 13,
+                "toMonth": 24,
+                "rate": 4.99,
+                "paymentCents": 257400
+              },
+              {
+                "fromMonth": 25,
+                "toMonth": 360,
+                "rate": 5.99,
+                "paymentCents": 287500
+              }
+            ],
+            "detail": {
+              "family": "financing",
+              "noteRate": 5.99,
+              "apr": 6.125,
+              "aprMethod": "reg_z_actuarial",
+              "buydown": {
+                "schedule": "2-1",
+                "fundedBy": "seller",
+                "subsidyCents": 1084800
+              },
+              "discountPoints": 0.25,
+              "totalLoanCostsCents": 540000
+            },
+            "fees": [
+              {
+                "type": "origination",
+                "pct": 0.5,
+                "leSection": "A",
+                "inApr": true
+              },
+              {
+                "type": "appraisal",
+                "amountCents": 65000,
+                "leSection": "B",
+                "inApr": false
+              }
+            ],
+            "documents": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "broker quote without naming the lender it quotes for",
+      "record": {
+        "id": "example:resp-noobo",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_chicago_broker",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer",
+          "nmlsId": "1000001"
+        },
+        "status": "quoted",
+        "channel": "portal",
+        "entry": "manual",
+        "respondedAt": "2026-11-17T15:01:00Z",
+        "quotes": [
+          {
+            "id": "example:q-brk",
+            "kind": "indicative",
+            "productId": "example:wholesale-conforming-30",
+            "productVersion": 1,
+            "scenarioId": "example:sc-route",
+            "provider": {
+              "institutionId": "example:inst_chicago_broker",
+              "kindAtQuote": "mortgage_broker",
+              "role": "broker",
+              "channel": "wholesale_broker",
+              "affiliated": false,
+              "nmlsId": "0000001"
+            },
+            "createdAt": "2026-11-17T12:00:00Z",
+            "expiresAt": "2026-11-17T23:59:00Z",
+            "status": "active",
+            "headline": {
+              "value": 6.125,
+              "unit": "pct",
+              "basis": "apr"
+            },
+            "disclosures": [
+              {
+                "code": "indicative_not_binding"
+              }
+            ],
+            "paymentSchedule": [
+              {
+                "fromMonth": 1,
+                "toMonth": 12,
+                "rate": 3.99,
+                "paymentCents": 228900
+              },
+              {
+                "fromMonth": 13,
+                "toMonth": 24,
+                "rate": 4.99,
+                "paymentCents": 257400
+              },
+              {
+                "fromMonth": 25,
+                "toMonth": 360,
+                "rate": 5.99,
+                "paymentCents": 287500
+              }
+            ],
+            "detail": {
+              "family": "financing",
+              "noteRate": 5.99,
+              "apr": 6.125,
+              "aprMethod": "reg_z_actuarial",
+              "buydown": {
+                "schedule": "2-1",
+                "fundedBy": "seller",
+                "subsidyCents": 1084800
+              },
+              "discountPoints": 0.25,
+              "totalLoanCostsCents": 540000
+            },
+            "fees": [
+              {
+                "type": "origination",
+                "pct": 0.5,
+                "leSection": "A",
+                "inApr": true
+              },
+              {
+                "type": "appraisal",
+                "amountCents": 65000,
+                "leSection": "B",
+                "inApr": false
+              }
+            ],
+            "documents": [],
+            "lenderOfRecordId": "example:inst_wholesale"
+          }
+        ]
+      }
+    },
+    {
+      "name": "onBehalfOf doesn't match the quote's lender of record",
+      "record": {
+        "id": "example:resp-mis",
+        "requestId": "example:qr-1",
+        "providerId": "example:inst_chicago_broker",
+        "respondedBy": {
+          "kind": "person",
+          "personId": "example:lo_jane",
+          "role": "loan_officer",
+          "nmlsId": "1000001"
+        },
+        "status": "quoted",
+        "channel": "portal",
+        "entry": "manual",
+        "respondedAt": "2026-11-17T15:01:00Z",
+        "quotes": [
+          {
+            "id": "example:q-brk",
+            "kind": "indicative",
+            "productId": "example:wholesale-conforming-30",
+            "productVersion": 1,
+            "scenarioId": "example:sc-route",
+            "provider": {
+              "institutionId": "example:inst_chicago_broker",
+              "kindAtQuote": "mortgage_broker",
+              "role": "broker",
+              "channel": "wholesale_broker",
+              "affiliated": false,
+              "nmlsId": "0000001"
+            },
+            "createdAt": "2026-11-17T12:00:00Z",
+            "expiresAt": "2026-11-17T23:59:00Z",
+            "status": "active",
+            "headline": {
+              "value": 6.125,
+              "unit": "pct",
+              "basis": "apr"
+            },
+            "disclosures": [
+              {
+                "code": "indicative_not_binding"
+              }
+            ],
+            "paymentSchedule": [
+              {
+                "fromMonth": 1,
+                "toMonth": 12,
+                "rate": 3.99,
+                "paymentCents": 228900
+              },
+              {
+                "fromMonth": 13,
+                "toMonth": 24,
+                "rate": 4.99,
+                "paymentCents": 257400
+              },
+              {
+                "fromMonth": 25,
+                "toMonth": 360,
+                "rate": 5.99,
+                "paymentCents": 287500
+              }
+            ],
+            "detail": {
+              "family": "financing",
+              "noteRate": 5.99,
+              "apr": 6.125,
+              "aprMethod": "reg_z_actuarial",
+              "buydown": {
+                "schedule": "2-1",
+                "fundedBy": "seller",
+                "subsidyCents": 1084800
+              },
+              "discountPoints": 0.25,
+              "totalLoanCostsCents": 540000
+            },
+            "fees": [
+              {
+                "type": "origination",
+                "pct": 0.5,
+                "leSection": "A",
+                "inApr": true
+              },
+              {
+                "type": "appraisal",
+                "amountCents": 65000,
+                "leSection": "B",
+                "inApr": false
+              }
+            ],
+            "documents": [],
+            "lenderOfRecordId": "example:inst_wholesale"
+          }
+        ],
+        "onBehalfOf": "example:inst_other_wholesale"
+      }
+    }
+  ]
+}

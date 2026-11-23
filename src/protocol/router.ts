@@ -1,0 +1,260 @@
+/**
+ * Reference router: the executable spec for routing quote requests to providers.
+ *   1. match: each provider's public profile (request type, vertical, purpose, state, amount, score) and products
+ *   2. license: an active license (or exemption) in the property's state, or the provider is excluded
+ *   3. capacity and routing mode (chosen, matched, exclusive); matched requests prefer the most prompt providers
+ *   4. deliver: signed webhook with retries; after the last retry, or with no webhook, a fallback email or SMS
+ *   5. deadlines: acknowledge and respond by the provider's own commitments; misses emit response.overdue.
+ *      A 2xx to a signed webhook is the acknowledgment; providers reached by fallback acknowledge by acting.
+ *   6. responses: one QuoteResponse format from any channel; email-parsed drafts stay hidden until confirmed
+ * Promptness comes straight from these events. A publisher's ranking and pricing rules sit on top, privately.
+ */
+import type { z } from "zod";
+import { QuoteRequest, QuoteResponse } from "./requests";
+import { ProviderProfile } from "./providers";
+import { Event, signWebhook } from "./events";
+import { replyAddress } from "./email";
+import { canonicalHash } from "./mandates";
+import type { FinancingProductT } from "../core/financingProduct";
+import { FinancingProduct } from "../core/financingProduct";
+import { Institution, License, licenseIssues } from "../core/institution";
+import { screenFinancingProduct } from "../engine/evaluate";
+import { Relationship, findRelationship, type RelationshipT } from "./relationships";
+
+type Req = z.infer<typeof QuoteRequest>;
+type Resp = z.infer<typeof QuoteResponse>;
+type Profile = z.infer<typeof ProviderProfile>;
+type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline"; requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event> };
+
+export type RouterOptions = {
+  profiles: z.input<typeof ProviderProfile>[];
+  institutions: z.input<typeof Institution>[];
+  licenses: z.input<typeof License>[];
+  products: FinancingProductT[];
+  relationships?: z.input<typeof Relationship>[];                  // approvals, appointments, franchises, employment
+  webhookSecrets: Record<string, string>;                          // per provider, exchanged privately
+  transport: (url: string, headers: Record<string, string>, body: string) => number;   // returns HTTP status
+  notify: (channel: "email" | "sms", to: string, subject: string, body: string) => void;
+  now: () => string;
+  replySecret: string; replyDomain: string; portalUrl: string;
+  retryBackoffSeconds?: number[];                                  // default 60, 300, 900
+};
+
+const addSeconds = (iso: string, s: number) => new Date(Date.parse(iso) + s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+const minutesBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 60000;
+
+export class ReferenceRouter {
+  profiles = new Map<string, Profile>();
+  requests = new Map<string, Req>();
+  matched = new Map<string, string[]>();
+  responses = new Map<string, Resp[]>();
+  deliveries: { providerId: string; requestId: string; via: string; status: string; at: string }[] = [];
+  events: z.infer<typeof Event>[] = [];
+  private timers: Timer[] = [];
+  private firstAck = new Map<string, string>();      // request|provider → time
+  private firstAnswer = new Map<string, string>();
+  private deliveredAt = new Map<string, string>();
+  private perDay = new Map<string, number>();
+  private seq = 0;
+  private institutions; private licenses; private products: FinancingProductT[]; private rels: RelationshipT[];
+  private via = new Map<string, string>();           // request|agent → principal it was delivered for
+
+  constructor(private o: RouterOptions) {
+    for (const p of o.profiles) { const pp = ProviderProfile.parse(p); this.profiles.set(pp.institutionId, pp); }
+    this.institutions = new Map(o.institutions.map((i) => { const x = Institution.parse(i); return [x.id, x]; }));
+    this.licenses = o.licenses.map((l) => License.parse(l));
+    this.products = o.products.map((p) => FinancingProduct.parse(p));
+    this.rels = (o.relationships ?? []).map((r) => Relationship.parse(r));
+  }
+
+  /** Why a provider would not receive this request; [] means it would. */
+  exclusions(profile: Profile, r: Req): string[] {
+    const s = r.scenario, out: string[] = [];
+    const fit = profile.accepts.find((a) => a.requestType === r.requestType && a.verticals.includes(s.vertical ?? "")
+      && (!a.purposes || (s.purpose != null && a.purposes.includes(s.purpose))) && a.states.includes(s.geo.state)
+      && (!a.loanAmountCents || ((a.loanAmountCents.min == null || (s.amountCents ?? 0) >= a.loanAmountCents.min) && (a.loanAmountCents.max == null || (s.amountCents ?? 0) <= a.loanAmountCents.max)))
+      && (a.minCreditScore == null || (s.creditScore?.score ?? 0) >= a.minCreditScore));
+    if (!fit) out.push("profile doesn't accept this request");
+    const inst = this.institutions.get(profile.institutionId);
+    if (!inst) out.push("institution not in registry");
+    else {
+      const activity = r.scenario.family === "insurance" ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender";
+      out.push(...licenseIssues(inst, activity, s.geo.state, s.asOf, this.licenses));
+    }
+    if (fit?.productIds?.length) {
+      const ok = fit.productIds.some((id) => { const p = this.products.find((x) => x.id === id); return p && screenFinancingProduct(p, { scenario: s }).decision !== "ineligible"; });
+      if (!ok) out.push("no eligible product for this scenario");
+    }
+    const day = `${profile.institutionId}|${this.o.now().slice(0, 10)}`;
+    if (profile.capacity && (this.perDay.get(day) ?? 0) >= profile.capacity.maxPerDay) out.push("at capacity today");
+    return out;
+  }
+
+  /** Average minutes to acknowledge, for ordering matched requests (unknown providers last but not excluded). */
+  promptness(providerId: string) {
+    const keys = [...this.deliveredAt.keys()].filter((k) => k.endsWith(`|${providerId}`));
+    const p = this.profiles.get(providerId)!;
+    const ack = keys.filter((k) => this.firstAck.has(k)).map((k) => minutesBetween(this.deliveredAt.get(k)!, this.firstAck.get(k)!));
+    const ans = keys.filter((k) => this.firstAnswer.has(k)).map((k) => minutesBetween(this.deliveredAt.get(k)!, this.firstAnswer.get(k)!));
+    const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
+    return {
+      delivered: keys.length,
+      acknowledged: ack.length, avgAckMinutes: avg(ack),
+      ackOnTimeRate: keys.length ? ack.filter((m) => m <= p.commitments.acknowledgeWithinMinutes).length / keys.length : undefined,
+      answered: ans.length, avgAnswerMinutes: avg(ans),
+      answerOnTimeRate: keys.length ? ans.filter((m) => m <= p.commitments.respondWithinHours * 60).length / keys.length : undefined,
+    };
+  }
+
+  submit(input: z.input<typeof QuoteRequest>) {
+    const r = QuoteRequest.parse(input);
+    this.requests.set(r.id, r);
+    const excluded: { providerId: string; reasons: string[] }[] = [];
+    const pool = [...this.profiles.values()].filter((p) => r.routing.mode === "matched" || r.routing.providerIds!.includes(p.institutionId));
+    let candidates: Profile[] = [];
+    const add = (p: Profile, principal?: string) => {
+      if (candidates.some((c) => c.institutionId === p.institutionId)) return true;
+      const why = this.exclusions(p, r);
+      if (why.length) { excluded.push({ providerId: p.institutionId, reasons: principal ? why.map((w) => `via ${principal}: ${w}`) : why }); return false; }
+      candidates.push(p);
+      if (principal) this.via.set(`${r.id}|${p.institutionId}`, principal);
+      return true;
+    };
+    for (const p of pool) {
+      const net = p.network;
+      if (!net || net.deliverTo !== "network") add(p);
+      if (net && net.deliverTo !== "self") {   // a principal routes to its approved brokers, appointed agents, or franchisees
+        const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, onDate: r.scenario.asOf };
+        const agents = this.rels.filter((x) => x.principalId === p.institutionId && findRelationship([x], p.institutionId, x.agentId, net.relationshipKinds, at))
+          .map((x) => this.profiles.get(x.agentId)).filter(Boolean) as Profile[];
+        agents.sort((a, b) => (this.promptness(a.institutionId).avgAckMinutes ?? 1e9) - (this.promptness(b.institutionId).avgAckMinutes ?? 1e9));
+        let n = 0;
+        for (const a of agents) { if (n >= net.maxAgents) break; if (add(a, p.institutionId)) n++; }
+        if (!n) excluded.push({ providerId: p.institutionId, reasons: ["no active network agents for this request"] });
+      }
+    }
+    if (r.routing.mode === "matched") {
+      candidates.sort((a, b) => (this.promptness(a.institutionId).avgAckMinutes ?? 1e9) - (this.promptness(b.institutionId).avgAckMinutes ?? 1e9));
+      candidates = candidates.slice(0, r.routing.maxProviders);
+    }
+    this.matched.set(r.id, candidates.map((c) => c.institutionId));
+    for (const p of candidates) {
+      const day = `${p.institutionId}|${this.o.now().slice(0, 10)}`;
+      this.perDay.set(day, (this.perDay.get(day) ?? 0) + 1);
+      const ev = this.event("quote_request.created", { requestId: r.id, providerId: p.institutionId },
+        { scenario: r.scenario, respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`) });
+      this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
+      this.deliver(p, ev, 0);
+      this.timers.push({ at: addSeconds(this.o.now(), p.commitments.acknowledgeWithinMinutes * 60), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
+      this.timers.push({ at: addSeconds(this.o.now(), p.commitments.respondWithinHours * 3600), kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
+    }
+    return { matched: this.matched.get(r.id)!, excluded };
+  }
+
+  private event(type: z.infer<typeof Event>["type"], subject: z.infer<typeof Event>["subject"], data: Record<string, unknown> = {}) {
+    const ev = Event.parse({ id: `evt_${String(++this.seq).padStart(6, "0")}`, type, occurredAt: this.o.now(), subject, data });
+    this.events.push(ev);
+    return ev;
+  }
+
+  private fallback(p: Profile, requestId: string, why: string) {
+    const r = this.requests.get(requestId)!;
+    const link = `${this.o.portalUrl}/requests/${encodeURIComponent(requestId)}`;
+    const reply = p.responseChannels.includes("email") ? replyAddress(this.o.replySecret, this.o.replyDomain, requestId, p.institutionId, r.respondBy ?? addSeconds(this.o.now(), 7 * 86400)) : undefined;
+    const body = `${why}\nView and respond: ${link}${reply ? `\nOr reply to this email with your rate, APR, points, and lock period.` : ""}`;   // no request data in the message
+    for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, "New quote request", body);
+    for (const to of p.delivery.fallback.sms) this.o.notify("sms", to, "New quote request", link);
+    this.deliveries.push({ providerId: p.institutionId, requestId, via: "fallback", status: "notified", at: this.o.now() });
+  }
+
+  private deliver(p: Profile, ev: z.infer<typeof Event>, attempt: number) {
+    const requestId = ev.subject.requestId!;
+    if (!p.delivery.webhook) return this.fallback(p, requestId, "A shopper requested a quote.");
+    const body = JSON.stringify(ev);
+    const headers = { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, Math.floor(Date.parse(this.o.now()) / 1000), body) };
+    const status = this.o.transport(p.delivery.webhook.url, headers, body);
+    const ok = status >= 200 && status < 300;
+    this.deliveries.push({ providerId: p.institutionId, requestId, via: "webhook", status: ok ? "delivered" : `failed ${status}`, at: this.o.now() });
+    if (ok) {   // a 2xx from the provider's system is its acknowledgment (see events.ts)
+      const key = `${requestId}|${p.institutionId}`;
+      if (!this.firstAck.has(key)) { this.firstAck.set(key, this.o.now()); this.event("response.acknowledged", { requestId, providerId: p.institutionId }, { via: "webhook" }); }
+      return;
+    }
+    const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
+    if (attempt < backoff.length) this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "retry", requestId, providerId: p.institutionId, attempt: attempt + 1, event: ev });
+    else this.fallback(p, requestId, "We couldn't reach your system. A shopper requested a quote.");
+  }
+
+  /** Processes everything due by now: retries and deadlines. */
+  tick() {
+    const now = this.o.now();
+    const due = this.timers.filter((t) => t.at <= now).sort((a, b) => a.at.localeCompare(b.at));
+    this.timers = this.timers.filter((t) => t.at > now);
+    for (const t of due) {
+      const p = this.profiles.get(t.providerId)!, key = `${t.requestId}|${t.providerId}`;
+      if (t.kind === "retry") this.deliver(p, t.event!, t.attempt!);
+      if (t.kind === "ack_deadline" && !this.firstAck.has(key)) {
+        this.event("response.overdue", { requestId: t.requestId, providerId: t.providerId }, { missed: "acknowledge" });
+        this.fallback(p, t.requestId, `This request is past your ${p.commitments.acknowledgeWithinMinutes}-minute acknowledgment commitment.`);
+      }
+      if (t.kind === "respond_deadline" && !this.firstAnswer.has(key)) {
+        this.event("response.overdue", { requestId: t.requestId, providerId: t.providerId }, { missed: "respond" });
+      }
+    }
+  }
+
+  /** Takes a response from any channel. Returns problems; [] means accepted. */
+  receive(input: z.input<typeof QuoteResponse>): string[] {
+    const parsed = QuoteResponse.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const resp = parsed.data, r = this.requests.get(resp.requestId);
+    if (!r) return ["unknown request"];
+    if (!(this.matched.get(r.id) ?? []).includes(resp.providerId)) return ["this provider wasn't sent the request"];
+    if (resp.quotes.some((q) => q.scenarioId !== r.scenario.id)) return ["quotes must reference the request's scenario"];
+    if (resp.entry === "priced" && resp.pricing!.scenarioHash !== canonicalHash(r.scenario) && !resp.assumptions.length)
+      return ["priced for a different scenario: declare the differences as assumptions"];
+    const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId: resp.quotes[0]?.productId, onDate: r.scenario.asOf };
+    if (resp.onBehalfOf && !findRelationship(this.rels, resp.onBehalfOf, resp.providerId, ["wholesale_approval", "correspondent", "carrier_appointment", "franchise"], at))
+      return [`no active relationship lets ${resp.providerId} quote for ${resp.onBehalfOf} here`];
+    if (resp.respondedBy.kind === "person") {
+      const person = resp.respondedBy.personId;
+      if (!findRelationship(this.rels, resp.providerId, person, ["employment"], at)) return [`${person} doesn't work for ${resp.providerId}`];
+      const inst = this.institutions.get(resp.providerId);
+      const insurance = r.scenario.family === "insurance";
+      const issues = inst ? licenseIssues(inst, insurance ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender",
+        r.scenario.geo.state, r.scenario.asOf, this.licenses, { id: person, activity: insurance ? "insurance_producer" : "mortgage_loan_originator" }) : ["provider not in registry"];
+      if (issues.length) return issues;
+    }
+    const list = (this.responses.get(r.id) ?? []).filter((x) => x.id !== resp.id);
+    list.push(resp);
+    this.responses.set(r.id, list);
+    if (resp.status === "draft") return [];
+    this.recordStatus(resp);
+    return [];
+  }
+
+  /** The provider confirms a draft parsed from email or a document; only then is it shown. */
+  confirm(requestId: string, responseId: string, by: string): string[] {
+    const resp = (this.responses.get(requestId) ?? []).find((x) => x.id === responseId);
+    if (!resp || resp.status !== "draft") return ["no draft to confirm"];
+    resp.status = resp.quotes.length ? "quoted" : resp.needsInfo.length ? "needs_info" : "acknowledged";
+    resp.confirmedBy = by; resp.confirmedAt = this.o.now();
+    const re = QuoteResponse.safeParse(resp);
+    if (!re.success) return re.error.issues.map((i) => i.message);
+    this.recordStatus(resp);
+    return [];
+  }
+
+  private recordStatus(resp: Resp) {
+    const key = `${resp.requestId}|${resp.providerId}`, now = this.o.now();
+    if (!this.firstAck.has(key)) this.firstAck.set(key, now);
+    if (["quoted", "needs_info", "declined", "referred"].includes(resp.status) && !this.firstAnswer.has(key)) this.firstAnswer.set(key, now);
+    const type = ({ acknowledged: "response.acknowledged", quoted: "response.quoted", needs_info: "response.needs_info", declined: "response.declined" } as const)[resp.status as "quoted"];
+    if (type) this.event(type, { requestId: resp.requestId, providerId: resp.providerId, responseId: resp.id });
+  }
+
+  /** What the shopper sees: confirmed responses only, with any pricing differences attached. */
+  visibleResponses(requestId: string) {
+    return (this.responses.get(requestId) ?? []).filter((x) => x.status !== "draft");
+  }
+}

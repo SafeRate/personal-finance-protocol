@@ -8,6 +8,19 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.9.0 — requests, responses, routing, and relationships
+
+- **Quote requests** (`QuoteRequest`): anonymous scenarios routed as chosen, matched, or exclusive.
+- **Quote responses** (`QuoteResponse`): one format from API, portal, email, or a pricing engine. Statuses: acknowledged, quoted, needs info (by field), declined (reason codes), referred, draft. Declared pricing assumptions; how the response was entered; email drafts hidden until confirmed.
+- **`indicative` quote kind:** a provider's non-binding pricing before an application; never lockable; carries `indicative_not_binding`.
+- **Three parties on a response:** the respondent (a person or a system), the provider, and the principal (`onBehalfOf`: wholesale lender, carrier, franchise brand). A quote whose lender of record or carrier isn't the provider must name it.
+- **`Relationship`:** wholesale approvals, correspondents, carrier appointments, franchises, and employment, scoped by vertical, product, and state.
+- **`ProviderProfile`:** a provider's public settings: what it accepts, delivery, response channels, commitments, capacity, and network routing for principals.
+- **Events** (`Event`) signed per Standard Webhooks conventions, with a verifier; a 2xx is the acknowledgment.
+- **Email binding:** signed reply addresses and a reference reply parser.
+- **Reference router:** profile and product matching, license checks, network routing, capacity, signed delivery with retries and fallback, deadline timers, response checks (relationships, employment, licenses), and promptness from events.
+- **Protocol docs:** what belongs in the protocol, a publisher's policy, or an app, with a non-normative example of app-layer lender settings.
+
 ## 0.8.0 — identity and references
 
 - **Household children have namespaced ids.** People, assets, accounts, and businesses use `<namespace>:<local>`, like records, so every reference in the schema has one format. Households check that their ids are unique and that holders, secured and covered assets, income, holdings, transactions, business owners, and business assets resolve inside them.
