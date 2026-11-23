@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.6.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.7.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -98,7 +98,7 @@ A mandate is a signed record of what a person authorized (schemas: `mandate`, `s
 | Type | Person present | Binds to | Used by |
 | --- | --- | --- | --- |
 | `intent` | No | Allowed operations, limits written as field conditions (e.g. `quoteNoteRate ≤ 6.0`), provider scope, expiry, the agent's restatement of the request | Delegated actions, e.g. "lock if 6% or lower" |
-| `data_sharing_consent` | Yes if `ssn` is true | One provider, one application, named fields | `submit_application` |
+| `data_sharing_consent` | Yes if `ssn` is true or raw transactions are shared | One provider, one application, named fields; raw transactions only with a `transactions` scope (months, accounts) | `submit_application` |
 | `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure | `request_lock` |
 | `lock_acceptance` | Yes | A quote id and the hash of the exact quote | `request_lock` |
 
@@ -112,7 +112,7 @@ Some steps belong to the person, not the agent: identity verification, e-signatu
 
 - **Estimates are not quotes.** A publisher's estimate has `kind: estimate`, carries the `estimate_not_quote` disclosure, and can never hold a lock. Only a provider's quote, issued after an application, can be locked.
 - **Required disclosures reach the person intact.** Disclosures marked `mustPresent` (Loan Estimate, APR, deposit disclosures, not-FDIC-insured notices) must be shown as published; the acknowledgment mandate binds to their content hash. Agents must not summarize them away.
-- **Consent is per provider and per field,** and sharing an SSN needs the person present.
+- **Consent is per provider and per field,** and sharing an SSN needs the person present. Transactions are shared as derived facts (average deposits, direct deposit, NSF count) unless the consent names the `transactions` field with a scope of months and accounts.
 - **Decisions belong to providers.** Denials carry reasons and an adverse action notice for the person.
 - **Neutrality is inspectable.** Each result says how it was decided; a publisher's listing policy and rating methodology are published separately from the schema.
 

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "W-2 earner",
+    "household": "example:hh_w2",
+    "asOf": "2026-11-17",
+    "expect": {
+      "directDepositCents": 620000,
+      "avgMonthlyDepositsCents": 620000,
+      "nsfCount12mo": 1,
+      "recurringDebtPaymentsCents": 195000,
+      "balanceLowCents": 1684200
+    }
+  },
+  {
+    "name": "Self-employed, 12 months of statements",
+    "household": "example:hh_self",
+    "asOf": "2026-11-17",
+    "inputs": {
+      "incomeDocMonths": 12
+    },
+    "expect": {
+      "avgMonthlyDepositsCents": 1575000,
+      "directDepositCents": 0,
+      "nsfCount12mo": 0
+    }
+  },
+  {
+    "name": "Self-employed, 24 months of statements",
+    "household": "example:hh_self",
+    "asOf": "2026-11-17",
+    "inputs": {
+      "incomeDocMonths": 24
+    },
+    "expect": {
+      "avgMonthlyDepositsCents": 1455000
+    }
+  },
+  {
+    "name": "Card spender",
+    "household": "example:hh_card",
+    "asOf": "2026-11-17",
+    "expect": {
+      "spendByCategoryCents": {
+        "groceries": 720000,
+        "dining": 595000,
+        "gas": 180000,
+        "everything_else": 600000,
+        "airfare": 180000
+      }
+    }
+  }
+]

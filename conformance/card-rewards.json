@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Card spender on rewardsCard",
+    "household": "example:hh_card",
+    "asOf": "2026-11-17",
+    "card": "rewardsCard",
+    "expect": {
+      "units": 48450.0,
+      "valueCents": 48450
+    }
+  }
+]

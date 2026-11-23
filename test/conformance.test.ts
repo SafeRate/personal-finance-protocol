@@ -25,6 +25,12 @@ import { regulatoryIssues } from "../src/rules/usRegulatory";
 import { referenceIssues } from "../src/checks/references";
 import { financingToSchemaOrg, depositToSchemaOrg, instrumentToSchemaOrg } from "../src/mappings/schemaOrg";
 import { buildJsonSchemas } from "../scripts/build-json-schema";
+import { getField, evaluateRules } from "../src/engine/evaluate";
+import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transactions";
+import { ruleIssues } from "../src/engine/ruleCheck";
+import { fromFdxTransaction } from "../src/mappings/fdx";
+import { fromPlaidTransaction } from "../src/mappings/plaid";
+import { Transaction } from "../src/core/shopper";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => {
@@ -231,6 +237,50 @@ for (const c of EV.screening) {
   checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), inputs: c.inputs }), c.expect);
 }
 for (const c of EV.rules) checkEval(`evaluator rules: ${c.name}`, evaluateRules(z.array(EligibilityRule).parse(c.rules), { inputs: c.inputs }), c.expect);
+
+// 14. Transactions: derived facts match independently computed expectations.
+const households = load("household.json").valid as { name: string; record: { id: string } }[];
+const hhById = (id: string) => Household.parse(households.find((h) => h.record.id === id)!.record);
+for (const c of load("derived.json")) {
+  const ctx = { household: hhById(c.household), asOf: c.asOf, inputs: c.inputs ?? {} };
+  for (const [field, want] of Object.entries(c.expect)) {
+    const got = getField(ctx, field).value;
+    report(JSON.stringify(got) === JSON.stringify(want), `derived: ${c.name}: ${field}`, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  }
+}
+const fin12 = load("financing-product.json").valid;
+for (const c of load("card-rewards.json")) {
+  const card = FinancingProduct.parse(fin12.find((x: { name: string }) => x.name === c.card).record);
+  const spend = annualSpendByCategory(hhById(c.household).transactions, c.asOf).valueCents;
+  const r = card.extension.vertical === "card" ? estimateCardRewards(card.extension, spend) : null;
+  report(r?.units === c.expect.units && r?.valueCents === c.expect.valueCents, `card rewards: ${c.name}`, JSON.stringify(r));
+}
+const bonusChecking = DepositProduct.parse(load("deposit-product.json").valid.find((x: { name: string }) => x.name === "bonusChecking").record);
+const bonusEval = evaluateRules(bonusChecking.bonuses[0].requirements, { household: hhById("example:hh_w2"), asOf: "2026-11-17" });
+report(bonusEval.messages.some((m) => m.code === "eligibility.rule_cap") && bonusEval.fieldsUsed.some((u) => u.field === "directDepositCents" && u.value === 620000),
+  "deposit bonus: $1,000 direct deposit requirement met from transactions ($6,200 a month)");
+const noDD = evaluateRules(bonusChecking.bonuses[0].requirements, { household: hhById("example:hh_card"), asOf: "2026-11-17" });
+report(!noDD.messages.some((m) => m.code === "eligibility.rule_cap"), "deposit bonus: card-only household doesn't meet it");
+report(ruleIssues([{ when: { field: "spendByCategoryCents", checks: [{ op: "gt", value: 100 }] }, effect: "ineligible" }]).length > 0, "rules: category maps can't be compared in rules");
+report(getField({ household: Household.parse({ id: "example:empty", people: [{ id: "example:p0", roles: ["borrower"], attributes: [] }], income: [], assets: [], accounts: [] }), asOf: "2026-11-17" }, "directDepositCents").value === undefined,
+  "derived: no transactions → unknown, not zero");
+
+// 15. Mappings from FDX and Plaid produce valid transactions.
+const fdx = fromFdxTransaction({ transactionId: "f-1", postedTimestamp: "2026-10-15T12:00:00Z", description: "ACME PAYROLL", debitCreditMemo: "CREDIT",
+  status: "POSTED", amount: 3100, transactionType: "DIRECTDEPOSIT", runningBalance: 8423.17 }, "example:acct_chk_a");
+const fdxT = fdx && Transaction.safeParse(fdx);
+report(!!fdxT?.success && fdxT.data.type === "deposit" && fdxT.data.amountCents === 310000 && fdxT.data.runningBalanceCents === 842317, "fdx: direct deposit maps to a deposit in cents");
+report(fromFdxTransaction({ transactionId: "f-2", debitCreditMemo: "MEMO", amount: 0 }, "a") === null, "fdx: memo entries are skipped");
+const plaidCases: [Parameters<typeof fromPlaidTransaction>[0], string, string?][] = [
+  [{ transaction_id: "p-1", account_id: "example:acct", amount: 42.5, date: "2026-10-03", name: "Taqueria", pending: false, personal_finance_category: { primary: "FOOD_AND_DRINK", detailed: "FOOD_AND_DRINK_RESTAURANT" } }, "purchase"],
+  [{ transaction_id: "p-2", account_id: "example:acct", amount: -3100, date: "2026-10-15", name: "ACME PAYROLL", pending: false, personal_finance_category: { primary: "INCOME", detailed: "INCOME_WAGES" } }, "deposit", "employer"],
+  [{ transaction_id: "p-3", account_id: "example:acct", amount: 35, date: "2026-10-20", name: "OVERDRAFT FEE", pending: false, personal_finance_category: { primary: "BANK_FEES", detailed: "BANK_FEES_OVERDRAFT_FEES" } }, "fee"],
+];
+for (const [p, type, cp] of plaidCases) {
+  const t = Transaction.safeParse(fromPlaidTransaction(p));
+  report(t.success && t.data.type === type && (!cp || t.data.counterparty?.kind === cp) && t.data.amountCents === Math.round(Math.abs(p.amount) * 100),
+    `plaid: ${p.name} → ${type}`, t.success ? "" : t.error.message);
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

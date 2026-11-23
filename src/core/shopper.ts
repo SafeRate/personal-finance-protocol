@@ -166,6 +166,44 @@ export const Holding = z.object({
   lots: z.array(z.object({ acquiredOn: IsoDate, quantity: z.number(), costBasisCents: Cents })).optional(),
 });
 
+// ---------------------------------------------------------------- transactions
+
+/**
+ * A bank, card, or investment transaction, aligned to FDX (Financial Data Exchange) and the aggregators' formats.
+ * Lives only in the household and is always sensitive. Mainly an input to derived facts (deposits, direct deposit,
+ * spend by category, NSF count, recurring debt); shared raw only under a consent's `transactions` scope.
+ */
+export const Transaction = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  accountId: z.string(),
+  amountCents: Cents.positive(),              // always positive; direction says which way
+  direction: z.enum(["debit", "credit"]),     // relative to the account: money out, money in
+  currency: Currency.default("USD"),
+  status: z.enum(["pending", "posted"]).default("posted"),
+  date: IsoDate,                              // posted date when posted, otherwise the authorized date
+  authorizedDate: IsoDate.optional(),
+  type: z.enum(["purchase", "payment", "transfer", "deposit", "withdrawal", "fee", "interest", "dividend", "refund", "trade", "adjustment", "other"]),
+  feeKind: z.enum(["nsf", "overdraft", "monthly_service", "atm", "foreign_transaction", "late", "annual", "other"]).optional(),
+  description: z.string(),
+  merchant: z.object({ name: z.string().optional(), mcc: z.string().regex(/^\d{4}$/).optional() }).optional(),   // MCC: ISO 18245
+  counterparty: z.object({
+    kind: z.enum(["employer", "government", "merchant", "person", "own_account", "financial_institution", "other"]),
+    name: z.string().optional(),
+  }).optional(),
+  category: z.object({ scheme: z.enum(["mcc", "fdx", "plaid_pfc", "publisher"]), code: z.string() }).optional(),
+  recurring: z.object({ frequency: z.enum(["weekly", "biweekly", "semimonthly", "monthly", "quarterly", "annual"]), groupId: z.string() }).optional(),
+  instrument: z.object({ instrumentId: z.string(), quantity: z.number(), price: z.number() }).optional(),   // trades and dividends
+  runningBalanceCents: Cents.optional(),      // balance after this transaction, when the source provides it
+  source: z.object({ kind: z.enum(["fdx", "plaid", "mx", "akoya", "finicity", "statement", "manual"]), externalId: z.string().optional() }),
+}).superRefine((t, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (["deposit", "interest", "dividend", "refund"].includes(t.type) && t.direction !== "credit") issue(["direction"], `${t.type} is a credit`);
+  if (["purchase", "fee", "withdrawal"].includes(t.type) && t.direction !== "debit") issue(["direction"], `${t.type} is a debit`);
+  if (t.feeKind && t.type !== "fee") issue(["feeKind"], "feeKind is for fees");
+  if (t.type === "trade" && !t.instrument) issue(["instrument"], "trades name their instrument");
+});
+
 // ---------------------------------------------------------------- household
 
 export const CreditScoreFact = fact(z.object({
@@ -195,6 +233,7 @@ export const Household = z.object({
   assets: z.array(Asset),
   accounts: z.array(Account),                     // deposits, investments, held loans, held policies
   holdings: z.array(Holding).default([]),
+  transactions: z.array(Transaction).default([]),
   businesses: z.array(Business).optional(),
 });
 
@@ -245,6 +284,10 @@ export const Application = z.object({
     ssn: z.boolean(),
     expiresAt: IsoDateTime.optional(),
     mandateId: z.string().optional(),            // the signed data-sharing consent it came from
+    transactions: z.object({                     // raw transactions shared; otherwise only derived facts
+      months: z.number().int().min(1).max(24),
+      accountIds: z.array(z.string()).optional(),
+    }).optional(),
   }).optional(),                                 // required once past draft
   governmentMonitoring: z.object({ collected: z.boolean() }).optional(),   // HMDA data: export only, never a quote field
   export: z.object({ format: z.enum(["mismo_3_4", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered

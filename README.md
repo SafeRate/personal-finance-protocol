@@ -9,7 +9,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The evaluator** screens a product against a shopper's data and explains each decision.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff.
 
-**Status: draft v0.6.1.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.7.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 ## Why
 
@@ -53,7 +53,7 @@ import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
 const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
 ```
 
-Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.6.1/`.
+Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.7.0/`.
 
 ## Screening with explanations
 
@@ -67,6 +67,21 @@ const result = screenFinancingProduct(product, { scenario, household });
 ```
 
 Rules name fields from the dictionary (`appraisedValueCents`, `ltv`, `purchasePriceCents`, …), never raw paths, and are type-checked: money must be integer cents, enum values must exist, unknown fields are rejected. Property values are kept apart: appraised value (with method and effective date), purchase price, and estimated value are distinct, and LTV uses the lesser of price and appraisal on a purchase.
+
+## Transactions
+
+Bank, card, and investment transactions are `Transaction` records in the household, aligned to FDX (the CFPB-recognized standard for consumer-permissioned data), with converters from FDX and Plaid (`fromFdxTransaction`, `fromPlaidTransaction`). They're mainly inputs to derived facts, each computed over whole calendar months before the as-of date:
+
+| Field | Meaning |
+| --- | --- |
+| `avgMonthlyDepositsCents` | Income deposits, excluding transfers between the person's own accounts, over `incomeDocMonths` (bank-statement loans use 12 or 24) |
+| `directDepositCents` | Payroll and benefits over the last 3 months (deposit bonuses) |
+| `spendByCategoryCents` | Annualized purchases net of refunds by category, from MCC or the aggregator's category (card recommendations, via `estimateCardRewards`) |
+| `nsfCount12mo` | Overdraft and NSF fees in the last 12 months |
+| `recurringDebtPaymentsCents` | Recurring payments to lenders over the last 3 months |
+| `balanceLowCents` | Lowest running balance over the last 3 months |
+
+Providers receive derived facts by default. Raw transactions are shared only under a consent's `transactions` scope (months and accounts), with the person present.
 
 ## Validation layers
 

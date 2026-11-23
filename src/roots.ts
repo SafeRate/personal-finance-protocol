@@ -6,7 +6,7 @@ import { Institution, License } from "./core/institution";
 import { FinancingProduct } from "./core/financingProduct";
 import { DepositProduct } from "./core/depositProduct";
 import { Instrument } from "./core/instrument";
-import { Scenario, Household, Holding, Application, CondoProject } from "./core/shopper";
+import { Scenario, Household, Holding, Application, CondoProject, Transaction } from "./core/shopper";
 import { Quote } from "./core/quote";
 import { InsuranceProduct } from "./extensions/insurance";
 import { InvestmentProduct } from "./extensions/investmentProduct";
@@ -29,6 +29,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "scenario": { schema: Scenario, stability: "stable" },
   "household": { schema: Household, stability: "stable" },
   "holding": { schema: Holding, stability: "stable" },
+  "transaction": { schema: Transaction, stability: "stable" },
   "application": { schema: Application, stability: "stable" },
   "condo-project": { schema: CondoProject, stability: "stable" },
   "quote": { schema: Quote, stability: "stable" },

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.7.0/mandate.schema.json",
   "title": "Mandate claims",
   "description": "Experimental. What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
   "x-stability": "experimental",
@@ -130,7 +130,12 @@
                               "quoteDiscountPoints",
                               "quoteTotalLoanCostsCents",
                               "balanceCents",
-                              "directDepositCents"
+                              "directDepositCents",
+                              "avgMonthlyDepositsCents",
+                              "spendByCategoryCents",
+                              "nsfCount12mo",
+                              "recurringDebtPaymentsCents",
+                              "balanceLowCents"
                             ]
                           },
                           {
@@ -289,6 +294,25 @@
         },
         "ssn": {
           "type": "boolean"
+        },
+        "transactions": {
+          "type": "object",
+          "properties": {
+            "months": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "accountIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "months"
+          ]
         }
       },
       "required": [
@@ -514,7 +538,12 @@
                           "quoteDiscountPoints",
                           "quoteTotalLoanCostsCents",
                           "balanceCents",
-                          "directDepositCents"
+                          "directDepositCents",
+                          "avgMonthlyDepositsCents",
+                          "spendByCategoryCents",
+                          "nsfCount12mo",
+                          "recurringDebtPaymentsCents",
+                          "balanceLowCents"
                         ]
                       },
                       {

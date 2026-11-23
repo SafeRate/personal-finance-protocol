@@ -1,4 +1,4 @@
-# Field dictionary (v0.6.1)
+# Field dictionary (v0.7.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -74,7 +74,12 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `quoteDiscountPoints` | number | `quote.detail.discountPoints` | Quoted discount points. |
 | `quoteTotalLoanCostsCents` | cents | `quote.detail.totalLoanCostsCents` | Quoted total loan costs. |
 | `balanceCents` | cents | `scenario.amountCents` | Deposit balance. |
-| `directDepositCents` | cents | provided by caller (household) | Monthly direct deposits. |
+| `directDepositCents` | cents | derived from `household.transactions` | Average monthly direct deposits (payroll, benefits) over the last 3 whole months. |
+| `avgMonthlyDepositsCents` | cents | derived from `household.transactions`, `incomeDocMonths` | Average monthly income deposits, excluding transfers between own accounts; over incomeDocMonths (default 12). |
+| `spendByCategoryCents` | cents_map | derived from `household.transactions` | Annualized purchases net of refunds, by spend category (MCC, then aggregator category). For calculators, not rules. |
+| `nsfCount12mo` | integer | derived from `household.transactions` | Overdraft and NSF fees in the last 12 whole months. |
+| `recurringDebtPaymentsCents` | cents | derived from `household.transactions` | Average monthly recurring payments to lenders over the last 3 whole months. |
+| `balanceLowCents` | cents | derived from `household.transactions` | Lowest running balance in the last 3 whole months, when sources report balances. |
 
 ## Message codes
 

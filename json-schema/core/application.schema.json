@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.6.1/application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.7.0/application.schema.json",
   "title": "Application",
   "description": "What a shopper shares with one provider under consent, its status history, and the provider's decision.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.6.1",
+      "default": "0.7.0",
       "type": "string",
-      "pattern": "^0\\.6\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.7\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "householdRef": {
@@ -54,6 +54,25 @@
         },
         "mandateId": {
           "type": "string"
+        },
+        "transactions": {
+          "type": "object",
+          "properties": {
+            "months": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            "accountIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "months"
+          ]
         }
       },
       "required": [

@@ -1,0 +1,239 @@
+{
+  "valid": [
+    {
+      "name": "tx0",
+      "record": {
+        "id": "example:tx-1",
+        "accountId": "example:acct_chk_a",
+        "amountCents": 310000,
+        "direction": "credit",
+        "date": "2024-11-01",
+        "type": "deposit",
+        "description": "ACME CORP PAYROLL",
+        "source": {
+          "kind": "manual"
+        },
+        "counterparty": {
+          "kind": "employer",
+          "name": "Acme Corp"
+        },
+        "recurring": {
+          "frequency": "semimonthly",
+          "groupId": "payroll"
+        },
+        "runningBalanceCents": 810000
+      }
+    },
+    {
+      "name": "tx1",
+      "record": {
+        "id": "example:tx-4",
+        "accountId": "example:acct_chk_a",
+        "amountCents": 50000,
+        "direction": "credit",
+        "date": "2024-11-10",
+        "type": "transfer",
+        "description": "TRANSFER FROM SAVINGS",
+        "source": {
+          "kind": "manual"
+        },
+        "counterparty": {
+          "kind": "own_account"
+        },
+        "runningBalanceCents": 575000
+      }
+    },
+    {
+      "name": "tx2",
+      "record": {
+        "id": "example:tx-193",
+        "accountId": "example:acct_chk_a",
+        "amountCents": 3500,
+        "direction": "debit",
+        "date": "2026-03-12",
+        "type": "fee",
+        "description": "NSF FEE",
+        "source": {
+          "kind": "manual"
+        },
+        "feeKind": "nsf",
+        "runningBalanceCents": 1821300
+      }
+    },
+    {
+      "name": "tx3",
+      "record": {
+        "id": "example:tx-269",
+        "accountId": "example:acct_card_c",
+        "amountCents": 60000,
+        "direction": "debit",
+        "date": "2024-11-04",
+        "type": "purchase",
+        "description": "GROCER",
+        "source": {
+          "kind": "manual"
+        },
+        "merchant": {
+          "name": "Grocer",
+          "mcc": "5411"
+        }
+      }
+    },
+    {
+      "name": "tx4",
+      "record": {
+        "id": "example:tx-273",
+        "accountId": "example:acct_card_c",
+        "amountCents": 10000,
+        "direction": "debit",
+        "date": "2024-11-22",
+        "type": "purchase",
+        "description": "TAQUERIA",
+        "source": {
+          "kind": "plaid"
+        },
+        "category": {
+          "scheme": "plaid_pfc",
+          "code": "FOOD_AND_DRINK_RESTAURANT"
+        }
+      }
+    },
+    {
+      "name": "tx5",
+      "record": {
+        "id": "example:tx-401",
+        "accountId": "example:acct_card_c",
+        "amountCents": 5000,
+        "direction": "credit",
+        "date": "2026-05-10",
+        "type": "refund",
+        "description": "BISTRO REFUND",
+        "source": {
+          "kind": "manual"
+        },
+        "merchant": {
+          "name": "Bistro",
+          "mcc": "5812"
+        }
+      }
+    },
+    {
+      "name": "trade",
+      "record": {
+        "id": "example:tx-trade",
+        "accountId": "example:acct_brokerage",
+        "amountCents": 2468750,
+        "direction": "debit",
+        "date": "2026-11-03",
+        "type": "trade",
+        "description": "BUY 25,000 UST",
+        "instrument": {
+          "instrumentId": "example:ust-tips",
+          "quantity": 25000,
+          "price": 98.75
+        },
+        "source": {
+          "kind": "fdx"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "deposit as a debit",
+      "record": {
+        "id": "example:b1",
+        "accountId": "example:acct_chk_a",
+        "amountCents": 310000,
+        "direction": "debit",
+        "date": "2024-11-01",
+        "type": "deposit",
+        "description": "ACME CORP PAYROLL",
+        "source": {
+          "kind": "manual"
+        },
+        "counterparty": {
+          "kind": "employer",
+          "name": "Acme Corp"
+        },
+        "recurring": {
+          "frequency": "semimonthly",
+          "groupId": "payroll"
+        },
+        "runningBalanceCents": 810000
+      }
+    },
+    {
+      "name": "fee kind on a purchase",
+      "record": {
+        "id": "example:b2",
+        "accountId": "example:acct_card_c",
+        "amountCents": 60000,
+        "direction": "debit",
+        "date": "2024-11-04",
+        "type": "purchase",
+        "description": "GROCER",
+        "source": {
+          "kind": "manual"
+        },
+        "merchant": {
+          "name": "Grocer",
+          "mcc": "5411"
+        },
+        "feeKind": "nsf"
+      }
+    },
+    {
+      "name": "trade without its instrument",
+      "record": {
+        "id": "example:b3",
+        "accountId": "example:acct_brokerage",
+        "amountCents": 2468750,
+        "direction": "debit",
+        "date": "2026-11-03",
+        "type": "trade",
+        "description": "BUY 25,000 UST",
+        "source": {
+          "kind": "fdx"
+        }
+      }
+    },
+    {
+      "name": "negative amount",
+      "record": {
+        "id": "example:b4",
+        "accountId": "example:acct_card_c",
+        "amountCents": -60000,
+        "direction": "debit",
+        "date": "2024-11-04",
+        "type": "purchase",
+        "description": "GROCER",
+        "source": {
+          "kind": "manual"
+        },
+        "merchant": {
+          "name": "Grocer",
+          "mcc": "5411"
+        }
+      }
+    },
+    {
+      "name": "three-digit MCC",
+      "record": {
+        "id": "example:b5",
+        "accountId": "example:acct_card_c",
+        "amountCents": 60000,
+        "direction": "debit",
+        "date": "2024-11-04",
+        "type": "purchase",
+        "description": "GROCER",
+        "source": {
+          "kind": "manual"
+        },
+        "merchant": {
+          "mcc": "541"
+        }
+      }
+    }
+  ]
+}

@@ -56,7 +56,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.6.1",
+  protocol: "personal-finance", schemaVersion: "0.7.0",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -165,6 +165,18 @@ const l7 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: inte
 report(codes(l7).includes("mandate.expired"), "intent: an expired mandate is rejected");
 const l8 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: intent({ allowedOperations: ["estimate"] }), disclosureAcknowledgment: ack(qc.id) }, { "idempotency-key": "lock-8" });
 report(codes(l8).includes("mandate.scope_mismatch"), "intent: a mandate that doesn't allow locking can't lock");
+
+// ---- 7b. raw transactions need their own consent scope (bank-statement loans)
+const app2 = data<{ application: { id: string } }>(call("create_application", { scenarioId: scenario.id, productId: conforming.id, providerId: conforming.institutionId, householdRef: HH }, { "idempotency-key": "create-0002" })).application.id;
+const txConsent = (over: Partial<MandateClaimsT> = {}) => sign({ ...base("example:m-consent-tx"), type: "data_sharing_consent",
+  providerId: conforming.institutionId, applicationId: app2, fields: ["income", "assets", "transactions"], ssn: false, ...over } as MandateClaimsT);
+const t1 = call("submit_application", { applicationId: app2, consent: txConsent() }, { "idempotency-key": "submit-tx-1" });
+report(codes(t1).includes("mandate.scope_mismatch"), "transactions: naming the field without months and accounts is rejected");
+const t2 = call("submit_application", { applicationId: app2, consent: txConsent({ transactions: { months: 24 }, humanPresent: false } as Partial<MandateClaimsT>) }, { "idempotency-key": "submit-tx-2" });
+report(codes(t2).includes("mandate.human_required"), "transactions: sharing raw transactions needs the person present");
+const t3 = call("submit_application", { applicationId: app2, consent: txConsent({ transactions: { months: 24, accountIds: ["example:acct_biz_b"] } } as Partial<MandateClaimsT>) }, { "idempotency-key": "submit-tx-3" });
+const a3 = data<{ application: { status: string; consent: { transactions?: { months: number } } } }>(t3).application;
+report(a3.status === "delivered" && a3.consent.transactions?.months === 24, "transactions: 24 months of statements shared under an explicit scope");
 
 // ---- 8. every response is a valid envelope or protocol error
 const all = [search, est, created, s1, s4, s5, l1, l3, l4, l5, l6];

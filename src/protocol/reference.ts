@@ -144,8 +144,11 @@ export class ReferenceProvider {
         const issues = [...v.messages];
         if (c && (c.providerId !== app.providerId || c.applicationId !== app.id)) issues.push(msg("mandate.scope_mismatch", { content: "Consent names a different provider or application." }));
         if (c?.ssn && !c.humanPresent) issues.push(msg("mandate.human_required", { content: "Sharing an SSN needs the person present." }));
+        if (c && c.fields.includes("transactions") !== (c.transactions != null))
+          issues.push(msg("mandate.scope_mismatch", { content: "Raw transactions need a transactions scope (months and accounts), and a scope needs the transactions field." }));
+        if (c?.transactions && !c.humanPresent) issues.push(msg("mandate.human_required", { content: "Sharing raw transactions needs the person present." }));
         if (issues.length) return this.env(op, requestId, "rejected", { application: app }, issues);
-        app.consent = { fields: c!.fields, grantedAt: c!.issuedAt, ssn: c!.ssn, expiresAt: c!.expiresAt, mandateId: c!.id };
+        app.consent = { fields: c!.fields, grantedAt: c!.issuedAt, ssn: c!.ssn, expiresAt: c!.expiresAt, mandateId: c!.id, transactions: c!.transactions };
         if (app.status === "draft") this.transition(app, "consented", "shopper");
         if (this.o.identityVerificationRequired && !this.verifiedIdentity.has(app.householdRef))
           return this.env(op, requestId, "needs_human", { application: app }, [msg("human.required", { type: "info", severity: "advisory", content: "The person must verify their identity with the provider." })], this.human("identity_verification"));

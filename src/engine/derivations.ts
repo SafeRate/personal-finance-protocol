@@ -1,6 +1,15 @@
 /** Derived fields. Each returns undefined when its inputs are missing, so the rule becomes "unknown". */
 import type { Context } from "./resolve";
 import { resolvePath } from "./resolve";
+import { avgMonthlyDeposits, avgMonthlyDirectDeposit, annualSpendByCategory, nsfCount, avgMonthlyRecurringDebt, lowBalance } from "./transactions";
+
+type TxCtx = { txs: Parameters<typeof avgMonthlyDeposits>[0]; asOf: string };
+/** Transactions and as-of date from the context, or undefined when there are none to derive from. */
+function txContext(ctx: Context): TxCtx | undefined {
+  const txs = (ctx.household as { transactions?: TxCtx["txs"] } | undefined)?.transactions;
+  const asOf = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined);
+  return txs?.length && asOf ? { txs, asOf } : undefined;
+}
 
 type Get = (field: string) => { value: unknown };
 
@@ -27,6 +36,16 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const first = (get("firstLienBalanceCents").value as number | undefined) ?? 0;
     return loan != null && basis ? { value: Math.round(((loan + first) / basis) * 100 * 1000) / 1000 } : undefined;
   },
+  avgMonthlyDeposits(get, ctx) {
+    const t = txContext(ctx); if (!t) return undefined;
+    const months = (get("incomeDocMonths").value as number | undefined) ?? 12;
+    return { value: avgMonthlyDeposits(t.txs, t.asOf, months).valueCents };
+  },
+  directDeposit(_get, ctx) { const t = txContext(ctx); return t && { value: avgMonthlyDirectDeposit(t.txs, t.asOf).valueCents }; },
+  spendByCategory(_get, ctx) { const t = txContext(ctx); return t && { value: annualSpendByCategory(t.txs, t.asOf).valueCents }; },
+  nsfCount(_get, ctx) { const t = txContext(ctx); return t && { value: nsfCount(t.txs, t.asOf).value }; },
+  recurringDebt(_get, ctx) { const t = txContext(ctx); return t && { value: avgMonthlyRecurringDebt(t.txs, t.asOf).valueCents }; },
+  lowBalance(_get, ctx) { const t = txContext(ctx); const v = t && lowBalance(t.txs, t.asOf).valueCents; return v == null ? undefined : { value: v }; },
   ageYears(_get, ctx, inputs) {
     const year = resolvePath(ctx, inputs[0]) as number | undefined;
     const asOf = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined);

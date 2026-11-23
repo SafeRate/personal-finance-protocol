@@ -40,6 +40,8 @@ export const IntentMandate = z.object({ ...Base, type: z.literal("intent"),
 /** Consent to share specific fields with one provider. SSN sharing always requires the person present. */
 export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_sharing_consent"),
   providerId: RecordId, applicationId: RecordId, fields: z.array(z.string()).min(1), ssn: z.boolean(),
+  /** Raw transactions, only when named here: how many months, which accounts. Without it, providers get derived facts. */
+  transactions: z.object({ months: z.number().int().min(1).max(24), accountIds: z.array(z.string()).optional() }).optional(),
 });
 
 /** The person saw these required disclosures, exactly as hashed. */

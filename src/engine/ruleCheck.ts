@@ -27,6 +27,7 @@ export function ruleIssues(rules: unknown[] | undefined, at = "rules"): string[]
     if (!w.field || w.field.startsWith("attr:")) return;   // attributes are checked against their registry
     const def = (FIELDS as Record<string, FieldDef>)[w.field];
     if (!def) return out.push(`${path}: unknown field ${w.field}`);
+    if (def.type === "cents_map") return out.push(`${path}: ${w.field} is a map for calculators and can't be compared in a rule`);
     w.checks?.forEach((c, i) => { const p = valueIssues(def, c.op, c.value); if (p) out.push(`${path}.checks[${i}] (${w.field}): ${p}`); });
   };
   (rules ?? []).forEach((r, i) => walk((r as { when: unknown }).when, `${at}[${i}].when`));

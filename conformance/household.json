@@ -1,450 +1,7425 @@
 {
-  "valid": [
-    {
-      "name": "household",
-      "record": {
-        "id": "example:hh_1",
-        "people": [
-          {
-            "id": "example:p1",
-            "roles": [
-              "borrower",
-              "account_holder"
-            ],
-            "creditScores": [
-              {
-                "value": {
-                  "score": 742,
-                  "model": "classic_fico",
-                  "pull": "self_reported"
-                },
-                "asOf": "2026-11-10",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "self_reported"
-                },
-                "verification": {
-                  "status": "unverified"
-                }
-              }
-            ]
-          }
-        ],
-        "income": [
-          {
-            "personId": "example:p1",
-            "kind": "wage",
-            "monthlyCents": {
-              "value": 1150000,
-              "asOf": "2026-10-31",
-              "recordedAt": "2026-11-17T12:00:00Z",
-              "source": {
-                "kind": "document"
-              },
-              "verification": {
-                "status": "verified",
-                "method": "linked_account_report",
-                "verifiedAt": "2026-11-17T12:00:00Z"
-              }
-            }
-          }
-        ],
-        "assets": [
-          {
-            "id": "example:a1",
-            "kind": "account",
-            "accountId": "example:acct_401k"
-          },
-          {
-            "id": "example:a2",
-            "kind": "vessel",
-            "hin": "ABC12345D606",
-            "year": 2019,
-            "make": "Illustrative",
-            "model": "Bowrider 21",
-            "lengthFt": 21,
-            "hull": "fiberglass",
-            "propulsion": "sterndrive",
-            "registration": "state_titled",
-            "valuations": [
-              {
-                "valueCents": 3800000,
-                "effectiveDate": "2026-11-01",
-                "method": "pricing_guide",
-                "provider": "jd_power_marine"
-              }
-            ]
-          }
-        ],
-        "accounts": [
-          {
-            "id": "example:acct_401k",
-            "holderIds": [
-              "example:p1"
-            ],
-            "institutionId": "example:inst_recordkeeper",
-            "family": "investment",
-            "wrapper": "401k",
-            "balanceCents": {
-              "value": 21400000,
-              "asOf": "2026-10-31",
-              "recordedAt": "2026-11-17T12:00:00Z",
-              "source": {
-                "kind": "linked_account"
-              },
-              "verification": {
-                "status": "verified",
-                "method": "linked_account_report",
-                "verifiedAt": "2026-11-17T12:00:00Z"
-              }
-            },
-            "vestedBalanceCents": {
-              "value": 19800000,
-              "asOf": "2026-10-31",
-              "recordedAt": "2026-11-17T12:00:00Z",
-              "source": {
-                "kind": "linked_account"
-              },
-              "verification": {
-                "status": "verified",
-                "method": "linked_account_report",
-                "verifiedAt": "2026-11-17T12:00:00Z"
-              }
-            },
-            "planLoanAvailable": true,
-            "sync": {
-              "source": "plaid",
-              "lastSyncedAt": "2026-11-17T12:00:00Z"
-            }
-          }
-        ]
+ "valid": [
+  {
+   "name": "household",
+   "record": {
+    "id": "example:hh_1",
+    "people": [
+     {
+      "id": "example:p1",
+      "roles": [
+       "borrower",
+       "account_holder"
+      ],
+      "creditScores": [
+       {
+        "value": {
+         "score": 742,
+         "model": "classic_fico",
+         "pull": "self_reported"
+        },
+        "asOf": "2026-11-10",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      ]
+     }
+    ],
+    "income": [
+     {
+      "personId": "example:p1",
+      "kind": "wage",
+      "monthlyCents": {
+       "value": 1150000,
+       "asOf": "2026-10-31",
+       "recordedAt": "2026-11-17T12:00:00Z",
+       "source": {
+        "kind": "document"
+       },
+       "verification": {
+        "status": "verified",
+        "method": "linked_account_report",
+        "verifiedAt": "2026-11-17T12:00:00Z"
+       }
       }
-    },
-    {
-      "name": "household2",
-      "record": {
-        "id": "example:hh_2",
-        "people": [
-          {
-            "id": "example:d1",
-            "roles": [
-              "insured",
-              "driver",
-              "account_holder"
-            ],
-            "attributes": [
-              {
-                "value": {
-                  "attributeId": "years_licensed",
-                  "value": 22
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "self_reported"
-                },
-                "verification": {
-                  "status": "unverified"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "violations_3y",
-                  "value": 0
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "public_record"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "at_fault_accidents_5y",
-                  "value": 0
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "public_record"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              }
-            ]
-          },
-          {
-            "id": "example:d2",
-            "roles": [
-              "insured",
-              "driver"
-            ],
-            "attributes": [
-              {
-                "value": {
-                  "attributeId": "violations_3y",
-                  "value": 1
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "public_record"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "at_fault_accidents_5y",
-                  "value": 0
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "public_record"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              }
-            ]
-          }
-        ],
-        "income": [],
-        "assets": [
-          {
-            "id": "example:home",
-            "kind": "property",
-            "propertyId": "example:prop_123",
-            "address": "Illustrative address",
-            "fips": "17031",
-            "propertyType": "sfr",
-            "valuations": [
-              {
-                "valueCents": 52500000,
-                "effectiveDate": "2026-11-01",
-                "method": "automated_valuation_model",
-                "provider": "publisher"
-              }
-            ],
-            "attributes": [
-              {
-                "value": {
-                  "attributeId": "distance_to_hydrant_ft",
-                  "value": 220
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "publisher_derived"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "flood_zone",
-                  "value": "X"
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "public_record"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "construction_type",
-                  "value": "frame"
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "public_record"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "roof_material",
-                  "value": "asphalt_shingle"
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "publisher_derived"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "has_pool",
-                  "value": false
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "publisher_derived"
-                },
-                "verification": {
-                  "status": "verified",
-                  "method": "public_record_match",
-                  "verifiedAt": "2026-11-17T12:00:00Z"
-                }
-              }
-            ]
-          },
-          {
-            "id": "example:car1",
-            "kind": "vehicle",
-            "vin": "1HGCM82633A004352",
-            "year": 2022,
-            "make": "Illustrative",
-            "model": "Sedan",
-            "mileage": {
-              "value": 31000,
-              "asOf": "2026-11-01",
-              "recordedAt": "2026-11-17T12:00:00Z",
-              "source": {
-                "kind": "self_reported"
-              },
-              "verification": {
-                "status": "unverified"
-              }
-            },
-            "vehicleType": "car",
-            "titleStatus": "clean",
-            "valuations": [
-              {
-                "valueCents": 2150000,
-                "effectiveDate": "2026-11-01",
-                "method": "pricing_guide",
-                "provider": "jd_power"
-              }
-            ],
-            "attributes": [
-              {
-                "value": {
-                  "attributeId": "annual_mileage",
-                  "value": 12000
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "self_reported"
-                },
-                "verification": {
-                  "status": "unverified"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "primary_use",
-                  "value": "commute"
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "self_reported"
-                },
-                "verification": {
-                  "status": "unverified"
-                }
-              }
-            ]
-          },
-          {
-            "id": "example:car2",
-            "kind": "vehicle",
-            "vin": "2T1BURHE0JC123456",
-            "year": 2018,
-            "make": "Illustrative",
-            "model": "Compact",
-            "mileage": {
-              "value": 88000,
-              "asOf": "2026-11-01",
-              "recordedAt": "2026-11-17T12:00:00Z",
-              "source": {
-                "kind": "self_reported"
-              },
-              "verification": {
-                "status": "unverified"
-              }
-            },
-            "vehicleType": "car",
-            "titleStatus": "clean",
-            "valuations": [
-              {
-                "valueCents": 1120000,
-                "effectiveDate": "2026-11-01",
-                "method": "pricing_guide",
-                "provider": "jd_power"
-              }
-            ],
-            "attributes": [
-              {
-                "value": {
-                  "attributeId": "annual_mileage",
-                  "value": 6000
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "self_reported"
-                },
-                "verification": {
-                  "status": "unverified"
-                }
-              },
-              {
-                "value": {
-                  "attributeId": "primary_use",
-                  "value": "pleasure"
-                },
-                "asOf": "2026-11-15",
-                "recordedAt": "2026-11-17T12:00:00Z",
-                "source": {
-                  "kind": "self_reported"
-                },
-                "verification": {
-                  "status": "unverified"
-                }
-              }
-            ]
-          }
-        ],
-        "accounts": []
+     }
+    ],
+    "assets": [
+     {
+      "id": "example:a1",
+      "kind": "account",
+      "accountId": "example:acct_401k"
+     },
+     {
+      "id": "example:a2",
+      "kind": "vessel",
+      "hin": "ABC12345D606",
+      "year": 2019,
+      "make": "Illustrative",
+      "model": "Bowrider 21",
+      "lengthFt": 21,
+      "hull": "fiberglass",
+      "propulsion": "sterndrive",
+      "registration": "state_titled",
+      "valuations": [
+       {
+        "valueCents": 3800000,
+        "effectiveDate": "2026-11-01",
+        "method": "pricing_guide",
+        "provider": "jd_power_marine"
+       }
+      ]
+     }
+    ],
+    "accounts": [
+     {
+      "id": "example:acct_401k",
+      "holderIds": [
+       "example:p1"
+      ],
+      "institutionId": "example:inst_recordkeeper",
+      "family": "investment",
+      "wrapper": "401k",
+      "balanceCents": {
+       "value": 21400000,
+       "asOf": "2026-10-31",
+       "recordedAt": "2026-11-17T12:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "method": "linked_account_report",
+        "verifiedAt": "2026-11-17T12:00:00Z"
+       }
+      },
+      "vestedBalanceCents": {
+       "value": 19800000,
+       "asOf": "2026-10-31",
+       "recordedAt": "2026-11-17T12:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "method": "linked_account_report",
+        "verifiedAt": "2026-11-17T12:00:00Z"
+       }
+      },
+      "planLoanAvailable": true,
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-17T12:00:00Z"
       }
-    }
-  ],
-  "invalid": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "household2",
+   "record": {
+    "id": "example:hh_2",
+    "people": [
+     {
+      "id": "example:d1",
+      "roles": [
+       "insured",
+       "driver",
+       "account_holder"
+      ],
+      "attributes": [
+       {
+        "value": {
+         "attributeId": "years_licensed",
+         "value": 22
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "violations_3y",
+         "value": 0
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "public_record"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "at_fault_accidents_5y",
+         "value": 0
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "public_record"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       }
+      ]
+     },
+     {
+      "id": "example:d2",
+      "roles": [
+       "insured",
+       "driver"
+      ],
+      "attributes": [
+       {
+        "value": {
+         "attributeId": "violations_3y",
+         "value": 1
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "public_record"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "at_fault_accidents_5y",
+         "value": 0
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "public_record"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       }
+      ]
+     }
+    ],
+    "income": [],
+    "assets": [
+     {
+      "id": "example:home",
+      "kind": "property",
+      "propertyId": "example:prop_123",
+      "address": "Illustrative address",
+      "fips": "17031",
+      "propertyType": "sfr",
+      "valuations": [
+       {
+        "valueCents": 52500000,
+        "effectiveDate": "2026-11-01",
+        "method": "automated_valuation_model",
+        "provider": "publisher"
+       }
+      ],
+      "attributes": [
+       {
+        "value": {
+         "attributeId": "distance_to_hydrant_ft",
+         "value": 220
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "publisher_derived"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "flood_zone",
+         "value": "X"
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "public_record"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "construction_type",
+         "value": "frame"
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "public_record"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "roof_material",
+         "value": "asphalt_shingle"
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "publisher_derived"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "has_pool",
+         "value": false
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "publisher_derived"
+        },
+        "verification": {
+         "status": "verified",
+         "method": "public_record_match",
+         "verifiedAt": "2026-11-17T12:00:00Z"
+        }
+       }
+      ]
+     },
+     {
+      "id": "example:car1",
+      "kind": "vehicle",
+      "vin": "1HGCM82633A004352",
+      "year": 2022,
+      "make": "Illustrative",
+      "model": "Sedan",
+      "mileage": {
+       "value": 31000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-17T12:00:00Z",
+       "source": {
+        "kind": "self_reported"
+       },
+       "verification": {
+        "status": "unverified"
+       }
+      },
+      "vehicleType": "car",
+      "titleStatus": "clean",
+      "valuations": [
+       {
+        "valueCents": 2150000,
+        "effectiveDate": "2026-11-01",
+        "method": "pricing_guide",
+        "provider": "jd_power"
+       }
+      ],
+      "attributes": [
+       {
+        "value": {
+         "attributeId": "annual_mileage",
+         "value": 12000
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "primary_use",
+         "value": "commute"
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      ]
+     },
+     {
+      "id": "example:car2",
+      "kind": "vehicle",
+      "vin": "2T1BURHE0JC123456",
+      "year": 2018,
+      "make": "Illustrative",
+      "model": "Compact",
+      "mileage": {
+       "value": 88000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-17T12:00:00Z",
+       "source": {
+        "kind": "self_reported"
+       },
+       "verification": {
+        "status": "unverified"
+       }
+      },
+      "vehicleType": "car",
+      "titleStatus": "clean",
+      "valuations": [
+       {
+        "valueCents": 1120000,
+        "effectiveDate": "2026-11-01",
+        "method": "pricing_guide",
+        "provider": "jd_power"
+       }
+      ],
+      "attributes": [
+       {
+        "value": {
+         "attributeId": "annual_mileage",
+         "value": 6000
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       },
+       {
+        "value": {
+         "attributeId": "primary_use",
+         "value": "pleasure"
+        },
+        "asOf": "2026-11-15",
+        "recordedAt": "2026-11-17T12:00:00Z",
+        "source": {
+         "kind": "self_reported"
+        },
+        "verification": {
+         "status": "unverified"
+        }
+       }
+      ]
+     }
+    ],
+    "accounts": []
+   }
+  },
+  {
+   "name": "w2Earner",
+   "record": {
+    "id": "example:hh_w2",
+    "people": [
+     {
+      "id": "example:pa",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "assets": [],
+    "accounts": [
+     {
+      "id": "example:acct_chk_a",
+      "holderIds": [
+       "example:pa"
+      ],
+      "institutionId": "example:inst_first_bank",
+      "family": "deposit",
+      "wrapper": "checking",
+      "balanceCents": {
+       "value": 500000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-01T00:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+       }
+      },
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-16T00:00:00Z"
+      }
+     }
+    ],
+    "transactions": [
+     {
+      "id": "example:tx-1",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-11-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 810000
+     },
+     {
+      "id": "example:tx-2",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2024-11-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 570000
+     },
+     {
+      "id": "example:tx-3",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2024-11-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 525000
+     },
+     {
+      "id": "example:tx-4",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2024-11-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 575000
+     },
+     {
+      "id": "example:tx-5",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-11-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 885000
+     },
+     {
+      "id": "example:tx-6",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2024-11-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 735000
+     },
+     {
+      "id": "example:tx-7",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2024-11-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 555000
+     },
+     {
+      "id": "example:tx-8",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2024-11-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 555200
+     },
+     {
+      "id": "example:tx-9",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-12-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 865200
+     },
+     {
+      "id": "example:tx-10",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2024-12-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 625200
+     },
+     {
+      "id": "example:tx-11",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2024-12-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 580200
+     },
+     {
+      "id": "example:tx-12",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2024-12-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 630200
+     },
+     {
+      "id": "example:tx-13",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-12-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 940200
+     },
+     {
+      "id": "example:tx-14",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2024-12-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 790200
+     },
+     {
+      "id": "example:tx-15",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2024-12-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 610200
+     },
+     {
+      "id": "example:tx-16",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2024-12-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 610400
+     },
+     {
+      "id": "example:tx-17",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-01-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 920400
+     },
+     {
+      "id": "example:tx-18",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-01-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 680400
+     },
+     {
+      "id": "example:tx-19",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-01-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 635400
+     },
+     {
+      "id": "example:tx-20",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-01-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 685400
+     },
+     {
+      "id": "example:tx-21",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-01-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 995400
+     },
+     {
+      "id": "example:tx-22",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-01-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 845400
+     },
+     {
+      "id": "example:tx-23",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-01-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 665400
+     },
+     {
+      "id": "example:tx-24",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-01-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 665600
+     },
+     {
+      "id": "example:tx-25",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-02-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 975600
+     },
+     {
+      "id": "example:tx-26",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-02-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 735600
+     },
+     {
+      "id": "example:tx-27",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-02-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 690600
+     },
+     {
+      "id": "example:tx-28",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-02-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 740600
+     },
+     {
+      "id": "example:tx-29",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-02-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1050600
+     },
+     {
+      "id": "example:tx-30",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-02-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 900600
+     },
+     {
+      "id": "example:tx-31",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-02-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 720600
+     },
+     {
+      "id": "example:tx-32",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-02-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 720800
+     },
+     {
+      "id": "example:tx-33",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-03-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1030800
+     },
+     {
+      "id": "example:tx-34",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-03-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 790800
+     },
+     {
+      "id": "example:tx-35",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-03-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 745800
+     },
+     {
+      "id": "example:tx-36",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-03-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 795800
+     },
+     {
+      "id": "example:tx-37",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-03-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1105800
+     },
+     {
+      "id": "example:tx-38",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-03-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 955800
+     },
+     {
+      "id": "example:tx-39",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-03-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 775800
+     },
+     {
+      "id": "example:tx-40",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-03-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 776000
+     },
+     {
+      "id": "example:tx-41",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-04-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1086000
+     },
+     {
+      "id": "example:tx-42",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-04-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 846000
+     },
+     {
+      "id": "example:tx-43",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-04-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 801000
+     },
+     {
+      "id": "example:tx-44",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-04-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 851000
+     },
+     {
+      "id": "example:tx-45",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-04-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1161000
+     },
+     {
+      "id": "example:tx-46",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-04-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1011000
+     },
+     {
+      "id": "example:tx-47",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-04-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 831000
+     },
+     {
+      "id": "example:tx-48",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-04-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 831200
+     },
+     {
+      "id": "example:tx-49",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-05-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1141200
+     },
+     {
+      "id": "example:tx-50",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-05-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 901200
+     },
+     {
+      "id": "example:tx-51",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-05-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 856200
+     },
+     {
+      "id": "example:tx-52",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-05-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 906200
+     },
+     {
+      "id": "example:tx-53",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-05-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1216200
+     },
+     {
+      "id": "example:tx-54",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-05-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1066200
+     },
+     {
+      "id": "example:tx-55",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-05-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 886200
+     },
+     {
+      "id": "example:tx-56",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-05-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 886400
+     },
+     {
+      "id": "example:tx-57",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-06-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1196400
+     },
+     {
+      "id": "example:tx-58",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-06-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 956400
+     },
+     {
+      "id": "example:tx-59",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-06-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 911400
+     },
+     {
+      "id": "example:tx-60",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-06-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 961400
+     },
+     {
+      "id": "example:tx-61",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-06-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1271400
+     },
+     {
+      "id": "example:tx-62",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-06-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1121400
+     },
+     {
+      "id": "example:tx-63",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-06-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 941400
+     },
+     {
+      "id": "example:tx-64",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-06-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 941600
+     },
+     {
+      "id": "example:tx-65",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-07-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1251600
+     },
+     {
+      "id": "example:tx-66",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-07-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1011600
+     },
+     {
+      "id": "example:tx-67",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-07-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 966600
+     },
+     {
+      "id": "example:tx-68",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-07-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1016600
+     },
+     {
+      "id": "example:tx-69",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-07-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1326600
+     },
+     {
+      "id": "example:tx-70",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-07-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1176600
+     },
+     {
+      "id": "example:tx-71",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-07-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 996600
+     },
+     {
+      "id": "example:tx-72",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-07-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 996800
+     },
+     {
+      "id": "example:tx-73",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-08-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1306800
+     },
+     {
+      "id": "example:tx-74",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-08-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1066800
+     },
+     {
+      "id": "example:tx-75",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-08-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1021800
+     },
+     {
+      "id": "example:tx-76",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-08-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1071800
+     },
+     {
+      "id": "example:tx-77",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-08-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1381800
+     },
+     {
+      "id": "example:tx-78",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-08-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1231800
+     },
+     {
+      "id": "example:tx-79",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-08-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1051800
+     },
+     {
+      "id": "example:tx-80",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-08-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1052000
+     },
+     {
+      "id": "example:tx-81",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-09-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1362000
+     },
+     {
+      "id": "example:tx-82",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-09-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1122000
+     },
+     {
+      "id": "example:tx-83",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-09-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1077000
+     },
+     {
+      "id": "example:tx-84",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-09-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1127000
+     },
+     {
+      "id": "example:tx-85",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-09-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1437000
+     },
+     {
+      "id": "example:tx-86",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-09-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1287000
+     },
+     {
+      "id": "example:tx-87",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-09-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1107000
+     },
+     {
+      "id": "example:tx-88",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-09-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1107200
+     },
+     {
+      "id": "example:tx-89",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-10-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1417200
+     },
+     {
+      "id": "example:tx-90",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-10-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1177200
+     },
+     {
+      "id": "example:tx-91",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-10-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1132200
+     },
+     {
+      "id": "example:tx-92",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-10-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1182200
+     },
+     {
+      "id": "example:tx-93",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-10-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1492200
+     },
+     {
+      "id": "example:tx-94",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-10-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1342200
+     },
+     {
+      "id": "example:tx-95",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-10-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1162200
+     },
+     {
+      "id": "example:tx-96",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-10-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1162400
+     },
+     {
+      "id": "example:tx-97",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-11-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1472400
+     },
+     {
+      "id": "example:tx-98",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-11-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1232400
+     },
+     {
+      "id": "example:tx-99",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-11-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1187400
+     },
+     {
+      "id": "example:tx-100",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-11-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1237400
+     },
+     {
+      "id": "example:tx-101",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-11-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1547400
+     },
+     {
+      "id": "example:tx-102",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-11-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1397400
+     },
+     {
+      "id": "example:tx-103",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-11-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1217400
+     },
+     {
+      "id": "example:tx-104",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-11-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1217600
+     },
+     {
+      "id": "example:tx-105",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-12-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1527600
+     },
+     {
+      "id": "example:tx-106",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2025-12-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1287600
+     },
+     {
+      "id": "example:tx-107",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2025-12-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1242600
+     },
+     {
+      "id": "example:tx-108",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2025-12-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1292600
+     },
+     {
+      "id": "example:tx-109",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2025-12-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1602600
+     },
+     {
+      "id": "example:tx-110",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2025-12-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1452600
+     },
+     {
+      "id": "example:tx-111",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2025-12-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1272600
+     },
+     {
+      "id": "example:tx-112",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2025-12-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1272800
+     },
+     {
+      "id": "example:tx-113",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-01-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1582800
+     },
+     {
+      "id": "example:tx-114",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-01-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1342800
+     },
+     {
+      "id": "example:tx-115",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-01-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1297800
+     },
+     {
+      "id": "example:tx-116",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-01-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1347800
+     },
+     {
+      "id": "example:tx-117",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-01-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1657800
+     },
+     {
+      "id": "example:tx-118",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-01-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1507800
+     },
+     {
+      "id": "example:tx-119",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-01-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1327800
+     },
+     {
+      "id": "example:tx-120",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-01-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1328000
+     },
+     {
+      "id": "example:tx-121",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-02-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1638000
+     },
+     {
+      "id": "example:tx-122",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-02-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1398000
+     },
+     {
+      "id": "example:tx-123",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-02-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1353000
+     },
+     {
+      "id": "example:tx-124",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-02-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1403000
+     },
+     {
+      "id": "example:tx-125",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-02-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1713000
+     },
+     {
+      "id": "example:tx-126",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-02-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1563000
+     },
+     {
+      "id": "example:tx-127",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-02-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1383000
+     },
+     {
+      "id": "example:tx-128",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-02-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1383200
+     },
+     {
+      "id": "example:tx-129",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-03-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1693200
+     },
+     {
+      "id": "example:tx-130",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-03-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1453200
+     },
+     {
+      "id": "example:tx-131",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-03-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1408200
+     },
+     {
+      "id": "example:tx-132",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-03-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1458200
+     },
+     {
+      "id": "example:tx-133",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-03-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1768200
+     },
+     {
+      "id": "example:tx-134",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-03-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1618200
+     },
+     {
+      "id": "example:tx-135",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-03-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1438200
+     },
+     {
+      "id": "example:tx-136",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-03-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1438400
+     },
+     {
+      "id": "example:tx-137",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-04-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1748400
+     },
+     {
+      "id": "example:tx-138",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-04-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1508400
+     },
+     {
+      "id": "example:tx-139",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-04-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1463400
+     },
+     {
+      "id": "example:tx-140",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-04-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1513400
+     },
+     {
+      "id": "example:tx-141",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-04-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1823400
+     },
+     {
+      "id": "example:tx-142",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-04-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1673400
+     },
+     {
+      "id": "example:tx-143",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-04-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1493400
+     },
+     {
+      "id": "example:tx-144",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-04-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1493600
+     },
+     {
+      "id": "example:tx-145",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-05-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1803600
+     },
+     {
+      "id": "example:tx-146",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-05-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1563600
+     },
+     {
+      "id": "example:tx-147",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-05-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1518600
+     },
+     {
+      "id": "example:tx-148",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-05-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1568600
+     },
+     {
+      "id": "example:tx-149",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-05-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1878600
+     },
+     {
+      "id": "example:tx-150",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-05-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1728600
+     },
+     {
+      "id": "example:tx-151",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-05-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1548600
+     },
+     {
+      "id": "example:tx-152",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-05-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1548800
+     },
+     {
+      "id": "example:tx-153",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-06-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1858800
+     },
+     {
+      "id": "example:tx-154",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-06-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1618800
+     },
+     {
+      "id": "example:tx-155",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-06-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1573800
+     },
+     {
+      "id": "example:tx-156",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-06-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1623800
+     },
+     {
+      "id": "example:tx-157",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-06-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1933800
+     },
+     {
+      "id": "example:tx-158",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-06-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1783800
+     },
+     {
+      "id": "example:tx-159",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-06-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1603800
+     },
+     {
+      "id": "example:tx-160",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-06-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1604000
+     },
+     {
+      "id": "example:tx-161",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-07-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1914000
+     },
+     {
+      "id": "example:tx-162",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-07-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1674000
+     },
+     {
+      "id": "example:tx-163",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-07-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1629000
+     },
+     {
+      "id": "example:tx-164",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-07-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1679000
+     },
+     {
+      "id": "example:tx-165",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-07-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1989000
+     },
+     {
+      "id": "example:tx-166",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-07-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1839000
+     },
+     {
+      "id": "example:tx-167",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-07-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1659000
+     },
+     {
+      "id": "example:tx-168",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-07-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1659200
+     },
+     {
+      "id": "example:tx-169",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-08-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 1969200
+     },
+     {
+      "id": "example:tx-170",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-08-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1729200
+     },
+     {
+      "id": "example:tx-171",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-08-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1684200
+     },
+     {
+      "id": "example:tx-172",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-08-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1734200
+     },
+     {
+      "id": "example:tx-173",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-08-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 2044200
+     },
+     {
+      "id": "example:tx-174",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-08-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1894200
+     },
+     {
+      "id": "example:tx-175",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-08-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1714200
+     },
+     {
+      "id": "example:tx-176",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-08-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1714400
+     },
+     {
+      "id": "example:tx-177",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-09-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 2024400
+     },
+     {
+      "id": "example:tx-178",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-09-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1784400
+     },
+     {
+      "id": "example:tx-179",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-09-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1739400
+     },
+     {
+      "id": "example:tx-180",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-09-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1789400
+     },
+     {
+      "id": "example:tx-181",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-09-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 2099400
+     },
+     {
+      "id": "example:tx-182",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-09-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 1949400
+     },
+     {
+      "id": "example:tx-183",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-09-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1769400
+     },
+     {
+      "id": "example:tx-184",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-09-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1769600
+     },
+     {
+      "id": "example:tx-185",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-10-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 2079600
+     },
+     {
+      "id": "example:tx-186",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2026-10-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 1839600
+     },
+     {
+      "id": "example:tx-187",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2026-10-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 1794600
+     },
+     {
+      "id": "example:tx-188",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 50000,
+      "direction": "credit",
+      "date": "2026-10-10",
+      "type": "transfer",
+      "description": "TRANSFER FROM SAVINGS",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      },
+      "runningBalanceCents": 1844600
+     },
+     {
+      "id": "example:tx-189",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2026-10-15",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 2154600
+     },
+     {
+      "id": "example:tx-190",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 150000,
+      "direction": "debit",
+      "date": "2026-10-20",
+      "type": "payment",
+      "description": "CARD PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Card"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "card"
+      },
+      "runningBalanceCents": 2004600
+     },
+     {
+      "id": "example:tx-191",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 180000,
+      "direction": "debit",
+      "date": "2026-10-25",
+      "type": "withdrawal",
+      "description": "ATM WITHDRAWAL",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1824600
+     },
+     {
+      "id": "example:tx-192",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 200,
+      "direction": "credit",
+      "date": "2026-10-28",
+      "type": "interest",
+      "description": "INTEREST PAID",
+      "source": {
+       "kind": "manual"
+      },
+      "runningBalanceCents": 1824800
+     },
+     {
+      "id": "example:tx-193",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 3500,
+      "direction": "debit",
+      "date": "2026-03-12",
+      "type": "fee",
+      "description": "NSF FEE",
+      "source": {
+       "kind": "manual"
+      },
+      "feeKind": "nsf",
+      "runningBalanceCents": 1821300
+     },
+     {
+      "id": "example:tx-194",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 3500,
+      "direction": "debit",
+      "date": "2025-06-12",
+      "type": "fee",
+      "description": "OVERDRAFT FEE",
+      "source": {
+       "kind": "manual"
+      },
+      "feeKind": "overdraft",
+      "runningBalanceCents": 1817800
+     },
+     {
+      "id": "example:tx-195",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 9999,
+      "direction": "debit",
+      "date": "2026-11-02",
+      "type": "purchase",
+      "description": "PENDING COFFEE",
+      "source": {
+       "kind": "manual"
+      },
+      "status": "pending"
+     }
+    ]
+   }
+  },
+  {
+   "name": "selfEmployedBankStatements",
+   "record": {
+    "id": "example:hh_self",
+    "people": [
+     {
+      "id": "example:pb",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "assets": [],
+    "accounts": [
+     {
+      "id": "example:acct_biz_b",
+      "holderIds": [
+       "example:pb"
+      ],
+      "institutionId": "example:inst_first_bank",
+      "family": "deposit",
+      "wrapper": "checking",
+      "balanceCents": {
+       "value": 500000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-01T00:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+       }
+      },
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-16T00:00:00Z"
+      }
+     }
+    ],
+    "transactions": [
+     {
+      "id": "example:tx-196",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 800000,
+      "direction": "credit",
+      "date": "2024-11-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 0"
+      }
+     },
+     {
+      "id": "example:tx-197",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2024-11-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-198",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2024-11-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-199",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 920000,
+      "direction": "credit",
+      "date": "2024-12-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 1"
+      }
+     },
+     {
+      "id": "example:tx-200",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2024-12-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-201",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2024-12-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-202",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1040000,
+      "direction": "credit",
+      "date": "2025-01-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 2"
+      }
+     },
+     {
+      "id": "example:tx-203",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2025-01-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-204",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-01-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-205",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1160000,
+      "direction": "credit",
+      "date": "2025-02-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 3"
+      }
+     },
+     {
+      "id": "example:tx-206",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2025-02-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-207",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-02-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-208",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1280000,
+      "direction": "credit",
+      "date": "2025-03-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 0"
+      }
+     },
+     {
+      "id": "example:tx-209",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2025-03-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-210",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-03-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-211",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1400000,
+      "direction": "credit",
+      "date": "2025-04-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 1"
+      }
+     },
+     {
+      "id": "example:tx-212",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2025-04-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-213",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-04-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-214",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 920000,
+      "direction": "credit",
+      "date": "2025-05-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 2"
+      }
+     },
+     {
+      "id": "example:tx-215",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2025-05-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-216",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-05-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-217",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1040000,
+      "direction": "credit",
+      "date": "2025-06-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 3"
+      }
+     },
+     {
+      "id": "example:tx-218",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2025-06-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-219",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-06-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-220",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1160000,
+      "direction": "credit",
+      "date": "2025-07-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 0"
+      }
+     },
+     {
+      "id": "example:tx-221",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2025-07-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-222",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-07-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-223",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1280000,
+      "direction": "credit",
+      "date": "2025-08-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 1"
+      }
+     },
+     {
+      "id": "example:tx-224",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2025-08-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-225",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-08-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-226",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1400000,
+      "direction": "credit",
+      "date": "2025-09-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 2"
+      }
+     },
+     {
+      "id": "example:tx-227",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2025-09-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-228",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-09-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-229",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1520000,
+      "direction": "credit",
+      "date": "2025-10-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 3"
+      }
+     },
+     {
+      "id": "example:tx-230",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2025-10-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-231",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-10-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-232",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1040000,
+      "direction": "credit",
+      "date": "2025-11-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 0"
+      }
+     },
+     {
+      "id": "example:tx-233",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2025-11-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-234",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-11-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-235",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1160000,
+      "direction": "credit",
+      "date": "2025-12-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 1"
+      }
+     },
+     {
+      "id": "example:tx-236",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2025-12-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-237",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2025-12-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-238",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1280000,
+      "direction": "credit",
+      "date": "2026-01-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 2"
+      }
+     },
+     {
+      "id": "example:tx-239",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2026-01-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-240",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-01-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-241",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1400000,
+      "direction": "credit",
+      "date": "2026-02-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 3"
+      }
+     },
+     {
+      "id": "example:tx-242",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2026-02-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-243",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-02-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-244",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1520000,
+      "direction": "credit",
+      "date": "2026-03-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 0"
+      }
+     },
+     {
+      "id": "example:tx-245",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2026-03-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-246",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-03-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-247",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1640000,
+      "direction": "credit",
+      "date": "2026-04-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 1"
+      }
+     },
+     {
+      "id": "example:tx-248",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2026-04-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-249",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-04-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-250",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1160000,
+      "direction": "credit",
+      "date": "2026-05-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 2"
+      }
+     },
+     {
+      "id": "example:tx-251",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2026-05-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-252",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-05-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-253",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1280000,
+      "direction": "credit",
+      "date": "2026-06-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 3"
+      }
+     },
+     {
+      "id": "example:tx-254",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2026-06-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-255",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-06-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-256",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1400000,
+      "direction": "credit",
+      "date": "2026-07-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 0"
+      }
+     },
+     {
+      "id": "example:tx-257",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2026-07-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-258",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-07-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-259",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1520000,
+      "direction": "credit",
+      "date": "2026-08-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 1"
+      }
+     },
+     {
+      "id": "example:tx-260",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 150000,
+      "direction": "credit",
+      "date": "2026-08-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-261",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-08-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-262",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1640000,
+      "direction": "credit",
+      "date": "2026-09-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 2"
+      }
+     },
+     {
+      "id": "example:tx-263",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 175000,
+      "direction": "credit",
+      "date": "2026-09-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-264",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-09-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-265",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 1760000,
+      "direction": "credit",
+      "date": "2026-10-07",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client 3"
+      }
+     },
+     {
+      "id": "example:tx-266",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 200000,
+      "direction": "credit",
+      "date": "2026-10-21",
+      "type": "deposit",
+      "description": "CLIENT PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "other",
+       "name": "Client X"
+      }
+     },
+     {
+      "id": "example:tx-267",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 300000,
+      "direction": "debit",
+      "date": "2026-10-25",
+      "type": "transfer",
+      "description": "OWNER DRAW",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "own_account"
+      }
+     },
+     {
+      "id": "example:tx-268",
+      "accountId": "example:acct_biz_b",
+      "amountCents": 20000,
+      "direction": "credit",
+      "date": "2026-04-09",
+      "type": "refund",
+      "description": "VENDOR REFUND",
+      "source": {
+       "kind": "manual"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "cardSpender",
+   "record": {
+    "id": "example:hh_card",
+    "people": [
+     {
+      "id": "example:pc",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "assets": [],
+    "accounts": [
+     {
+      "id": "example:acct_card_c",
+      "holderIds": [
+       "example:pc"
+      ],
+      "institutionId": "example:inst_first_bank",
+      "family": "financing",
+      "wrapper": "card",
+      "balanceCents": {
+       "value": 500000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-01T00:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+       }
+      },
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-16T00:00:00Z"
+      }
+     }
+    ],
+    "transactions": [
+     {
+      "id": "example:tx-269",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2024-11-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-270",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2024-11-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-271",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2024-11-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-272",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2024-11-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-273",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2024-11-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-274",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2024-11-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-275",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2024-12-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-276",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2024-12-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-277",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2024-12-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-278",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2024-12-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-279",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2024-12-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-280",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-01-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-281",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-01-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-282",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-01-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-283",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-01-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-284",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-01-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-285",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2025-01-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-286",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-02-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-287",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-02-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-288",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-02-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-289",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-02-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-290",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-02-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-291",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-03-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-292",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-03-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-293",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-03-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-294",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-03-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-295",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-03-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-296",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2025-03-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-297",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-04-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-298",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-04-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-299",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-04-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-300",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-04-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-301",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-04-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-302",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-05-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-303",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-05-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-304",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-05-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-305",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-05-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-306",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-05-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-307",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2025-05-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-308",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-06-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-309",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-06-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-310",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-06-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-311",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-06-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-312",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-06-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-313",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-07-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-314",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-07-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-315",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-07-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-316",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-07-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-317",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-07-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-318",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2025-07-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-319",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-08-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-320",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-08-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-321",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-08-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-322",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-08-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-323",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-08-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-324",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-09-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-325",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-09-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-326",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-09-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-327",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-09-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-328",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-09-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-329",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2025-09-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-330",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-10-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-331",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-10-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-332",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-10-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-333",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-10-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-334",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-10-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-335",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-11-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-336",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-11-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-337",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-11-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-338",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-11-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-339",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-11-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-340",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2025-11-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-341",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2025-12-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-342",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2025-12-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-343",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2025-12-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-344",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2025-12-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-345",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2025-12-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-346",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-01-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-347",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-01-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-348",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-01-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-349",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-01-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-350",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-01-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-351",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2026-01-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-352",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-02-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-353",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-02-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-354",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-02-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-355",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-02-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-356",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-02-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-357",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-03-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-358",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-03-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-359",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-03-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-360",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-03-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-361",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-03-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-362",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2026-03-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-363",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-04-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-364",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-04-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-365",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-04-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-366",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-04-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-367",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-04-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-368",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-05-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-369",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-05-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-370",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-05-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-371",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-05-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-372",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-05-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-373",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2026-05-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-374",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-06-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-375",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-06-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-376",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-06-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-377",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-06-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-378",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-06-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-379",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-07-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-380",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-07-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-381",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-07-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-382",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-07-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-383",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-07-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-384",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2026-07-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-385",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-08-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-386",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-08-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-387",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-08-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-388",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-08-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-389",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-08-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-390",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-09-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-391",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-09-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-392",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-09-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-393",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-09-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-394",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-09-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-395",
+      "accountId": "example:acct_card_c",
+      "amountCents": 30000,
+      "direction": "debit",
+      "date": "2026-09-26",
+      "type": "purchase",
+      "description": "AIRLINE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Air",
+       "mcc": "4511"
+      }
+     },
+     {
+      "id": "example:tx-396",
+      "accountId": "example:acct_card_c",
+      "amountCents": 60000,
+      "direction": "debit",
+      "date": "2026-10-04",
+      "type": "purchase",
+      "description": "GROCER",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Grocer",
+       "mcc": "5411"
+      }
+     },
+     {
+      "id": "example:tx-397",
+      "accountId": "example:acct_card_c",
+      "amountCents": 40000,
+      "direction": "debit",
+      "date": "2026-10-09",
+      "type": "purchase",
+      "description": "BISTRO",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     },
+     {
+      "id": "example:tx-398",
+      "accountId": "example:acct_card_c",
+      "amountCents": 15000,
+      "direction": "debit",
+      "date": "2026-10-12",
+      "type": "purchase",
+      "description": "FUEL",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Fuel",
+       "mcc": "5541"
+      }
+     },
+     {
+      "id": "example:tx-399",
+      "accountId": "example:acct_card_c",
+      "amountCents": 50000,
+      "direction": "debit",
+      "date": "2026-10-18",
+      "type": "purchase",
+      "description": "GENERAL STORE",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "General",
+       "mcc": "5999"
+      }
+     },
+     {
+      "id": "example:tx-400",
+      "accountId": "example:acct_card_c",
+      "amountCents": 10000,
+      "direction": "debit",
+      "date": "2026-10-22",
+      "type": "purchase",
+      "description": "TAQUERIA",
+      "source": {
+       "kind": "plaid"
+      },
+      "category": {
+       "scheme": "plaid_pfc",
+       "code": "FOOD_AND_DRINK_RESTAURANT"
+      }
+     },
+     {
+      "id": "example:tx-401",
+      "accountId": "example:acct_card_c",
+      "amountCents": 5000,
+      "direction": "credit",
+      "date": "2026-05-10",
+      "type": "refund",
+      "description": "BISTRO REFUND",
+      "source": {
+       "kind": "manual"
+      },
+      "merchant": {
+       "name": "Bistro",
+       "mcc": "5812"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "invalid": []
 }

@@ -13,7 +13,7 @@
  * Arrays with no selector use their first element.
  */
 
-export type FieldType = "cents" | "pct" | "ratio" | "integer" | "number" | "boolean" | "enum" | "enum_set" | "string" | "date";
+export type FieldType = "cents" | "pct" | "ratio" | "integer" | "number" | "boolean" | "enum" | "enum_set" | "string" | "date" | "cents_map";
 
 export type FieldDef = {
   type: FieldType;
@@ -104,7 +104,13 @@ export const FIELDS = {
   quoteTotalLoanCostsCents: { type: "cents", description: "Quoted total loan costs.", resolve: ["quote.detail.totalLoanCostsCents"] },
   // ---- deposits
   balanceCents: { type: "cents", description: "Deposit balance.", resolve: ["scenario.amountCents"] },
-  directDepositCents: { type: "cents", description: "Monthly direct deposits.", provided: "household" },
+  directDepositCents: { type: "cents", description: "Average monthly direct deposits (payroll, benefits) over the last 3 whole months.", derive: "directDeposit", inputs: ["household.transactions"] },
+  // ---- derived from transactions (whole calendar months before the as-of date)
+  avgMonthlyDepositsCents: { type: "cents", description: "Average monthly income deposits, excluding transfers between own accounts; over incomeDocMonths (default 12).", derive: "avgMonthlyDeposits", inputs: ["household.transactions", "incomeDocMonths"] },
+  spendByCategoryCents: { type: "cents_map", description: "Annualized purchases net of refunds, by spend category (MCC, then aggregator category). For calculators, not rules.", derive: "spendByCategory", inputs: ["household.transactions"] },
+  nsfCount12mo: { type: "integer", description: "Overdraft and NSF fees in the last 12 whole months.", derive: "nsfCount", inputs: ["household.transactions"] },
+  recurringDebtPaymentsCents: { type: "cents", description: "Average monthly recurring payments to lenders over the last 3 whole months.", derive: "recurringDebt", inputs: ["household.transactions"] },
+  balanceLowCents: { type: "cents", description: "Lowest running balance in the last 3 whole months, when sources report balances.", derive: "lowBalance", inputs: ["household.transactions"] },
 } as const satisfies Record<string, FieldDef>;
 
 export type FieldId = keyof typeof FIELDS;

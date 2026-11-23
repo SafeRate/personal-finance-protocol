@@ -4,7 +4,7 @@
       "name": "homeowners",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.6.1",
+        "schemaVersion": "0.7.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -87,7 +87,7 @@
       "name": "myga",
       "record": {
         "id": "example:heartland-life-myga5",
-        "schemaVersion": "0.6.1",
+        "schemaVersion": "0.7.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -169,7 +169,7 @@
       "name": "listedRila",
       "record": {
         "id": "example:rila_bad",
-        "schemaVersion": "0.6.1",
+        "schemaVersion": "0.7.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -251,7 +251,7 @@
       "name": "homeownersWithQuestions",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.6.1",
+        "schemaVersion": "0.7.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -424,7 +424,7 @@
       "name": "autoPolicy",
       "record": {
         "id": "example:prairie-mutual-auto",
-        "schemaVersion": "0.6.1",
+        "schemaVersion": "0.7.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -546,7 +546,7 @@
       "name": "illinoisAuto",
       "record": {
         "id": "example:prairie-mutual-auto-il",
-        "schemaVersion": "0.6.1",
+        "schemaVersion": "0.7.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -672,7 +672,7 @@
       "name": "michiganAuto",
       "record": {
         "id": "example:prairie-mutual-auto-mi",
-        "schemaVersion": "0.6.1",
+        "schemaVersion": "0.7.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",

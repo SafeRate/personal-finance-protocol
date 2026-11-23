@@ -8,6 +8,14 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.7.0 — transactions
+
+- **`Transaction`** (core): bank, card, and investment transactions, aligned to FDX, with positive `amountCents` and a `direction`; type, fee kind, merchant and MCC, counterparty, category scheme (`mcc`, `fdx`, `plaid_pfc`, `publisher`), recurring groups, running balance, and source. `Household.transactions`.
+- **Derived fields:** `avgMonthlyDepositsCents`, `spendByCategoryCents` (a map for calculators, not rules), `nsfCount12mo`, `recurringDebtPaymentsCents`, `balanceLowCents`; `directDepositCents` is now derived from transactions rather than supplied. Windows are whole calendar months before the as-of date.
+- **`estimateCardRewards`:** a card's annual rewards for a spending pattern, with caps per period.
+- **Mappings:** `fromFdxTransaction`, `fromPlaidTransaction`.
+- **Consent scope:** `transactions: { months, accountIds }` on data-sharing consent mandates and applications. Naming the field requires the scope, and sharing raw transactions requires the person present.
+- **Fixtures:** a W-2 earner, a self-employed borrower with 24 months of statements, and a card spender, with expected values computed independently in `scripts/gen-transaction-fixtures.py`.
 
 ## 0.6.1 — Personal Finance Protocol
 
