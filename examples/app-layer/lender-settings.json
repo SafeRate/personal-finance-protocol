@@ -1,5 +1,5 @@
 {
-  "$comment": "Non-normative. App-layer settings a lender keeps in the app it uses (e.g. a lender dashboard). Not part of the protocol, but written in its vocabulary: protocol event types and field-dictionary conditions. Nothing here is shared with other parties.",
+  "$comment": "Non-normative. App-layer settings a lender keeps in the app it uses (e.g. a lender dashboard). Not part of the protocol, but written in its vocabulary: protocol event types and field-dictionary conditions. Nothing here is shared with other parties. Figures are illustrative: 76655000 cents ($766,550) stands in for a conforming loan limit and is not a current or sourced limit.",
   "institutionId": "example:inst_chicago_broker",
   "notifications": [
     { "key": "jumbo-to-senior-lo", "on": "quote_request.created",
