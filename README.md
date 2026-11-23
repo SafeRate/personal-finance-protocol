@@ -9,7 +9,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The evaluator** screens a product against a shopper's data and explains each decision.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff.
 
-**Status: draft v0.7.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.8.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 ## Why
 
@@ -39,7 +39,12 @@ It is designed for personal AI agents as much as for people. It is a companion t
 - **Money is integer cents.** Every money field ends in `Cents` and holds an integer in the currency's minor unit (for USD, 1/100 dollar). `amountCents: 45000000` is $450,000. Each record has a `currency` (ISO 4217, default `USD`).
 - **Rates are percentages, 0–100.** A headline number always states its unit (`pct`, `bps`, `cents`) and basis (`apr`, `apy`, `note_rate`, `annual_premium`, …), so an APR is never compared with an APY.
 - **Codes:** countries ISO 3166-1, regions ISO 3166-2 (`US-IL`), languages BCP 47 (`es-US`), currencies ISO 4217, dates ISO 8601. Durations are months unless named otherwise.
-- **Ids:** records use publisher-scoped ids, `<namespace>:<local>` (e.g. `acme:heloc-2026`). Shared identifiers — reference index ids (`sofr_30d_avg`) and attribute ids (`roof_age_years`) — are bare snake_case.
+- **Identity, in four tiers:**
+  - **Records and household children** (people, assets, accounts, businesses) have publisher-scoped ids, `<namespace>:<local>` (e.g. `acme:heloc-2026`, `acme:acct-123`). Every reference uses that one format, and `referenceIssues` checks them across a bundle; a household also checks its own internal references.
+  - **Shared vocabulary** (reference indices like `sofr_30d_avg`, attributes like `roof_age_years`) uses bare snake_case ids.
+  - **Product terms** (rules, fees, coverages, earn rules, bonuses) have a `key`, a slug unique in its list (`condo-ltv-cap`). Explanations and change events point to `rules[key=condo-ltv-cap]`, so reordering changes nothing; `termChanges` compares two versions by key.
+  - **Value objects** (ranges, facts, valuations, checks) have no ids; they're reached through their parent.
+- **Which asset is the subject:** scenario collateral has a `role` (`subject`, the default; `additional`; `existing`), with at most one subject per kind. With a household, `subjectAssetId` names the asset. If a household has several properties and none is named, property fields are *unknown*, never guessed.
 - **Variable rates are formulas,** never stored numbers: an index id plus margin, lookback, rounding, and caps and floors per adjustment and over the life of the loan.
 - **Shopper facts carry provenance:** household values are `Fact`s with an as-of date, a source, and verification status.
 - **Representing is not endorsing.** The schema describes products without taking a position on them. Which products a publisher lists, and how it rates institutions, are that publisher's own policies, kept outside the schema.
@@ -53,7 +58,7 @@ import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
 const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
 ```
 
-Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.7.0/`.
+Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.8.0/`.
 
 ## Screening with explanations
 

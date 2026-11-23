@@ -4,7 +4,7 @@
       "name": "homeowners",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -53,7 +53,8 @@
               "min": 100000,
               "max": 500000
             },
-            "valuation": "replacement"
+            "valuation": "replacement",
+            "key": "dwelling"
           },
           {
             "kind": "personal_property",
@@ -61,14 +62,16 @@
               "ref": "pct_of_dwelling",
               "pct": 50
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "personal-property"
           },
           {
             "kind": "liability",
             "limitCents": {
               "min": 30000000,
               "max": 50000000
-            }
+            },
+            "key": "liability"
           }
         ],
         "endorsements": [
@@ -87,7 +90,7 @@
       "name": "myga",
       "record": {
         "id": "example:heartland-life-myga5",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -169,7 +172,7 @@
       "name": "listedRila",
       "record": {
         "id": "example:rila_bad",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -251,7 +254,7 @@
       "name": "homeownersWithQuestions",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -300,7 +303,8 @@
               "min": 100000,
               "max": 500000
             },
-            "valuation": "replacement"
+            "valuation": "replacement",
+            "key": "dwelling"
           },
           {
             "kind": "personal_property",
@@ -308,14 +312,16 @@
               "ref": "pct_of_dwelling",
               "pct": 50
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "personal-property"
           },
           {
             "kind": "liability",
             "limitCents": {
               "min": 30000000,
               "max": 50000000
-            }
+            },
+            "key": "liability"
           }
         ],
         "endorsements": [
@@ -389,7 +395,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "roof too old for this program"
+            "note": "roof too old for this program",
+            "key": "roof-too-old-for-this-program"
           },
           {
             "when": {
@@ -415,7 +422,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "has-pool-ineligible"
           }
         ]
       }
@@ -424,7 +432,7 @@
       "name": "autoPolicy",
       "record": {
         "id": "example:prairie-mutual-auto",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -460,14 +468,16 @@
             "limitCents": {
               "min": 10000000,
               "max": 50000000
-            }
+            },
+            "key": "bodily-injury-liability"
           },
           {
             "kind": "property_damage_liability",
             "limitCents": {
               "min": 5000000,
               "max": 25000000
-            }
+            },
+            "key": "property-damage-liability"
           },
           {
             "kind": "collision",
@@ -478,7 +488,8 @@
               "min": 25000,
               "max": 200000
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "collision"
           },
           {
             "kind": "comprehensive",
@@ -489,7 +500,8 @@
               "min": 0,
               "max": 200000
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "comprehensive"
           }
         ],
         "discounts": [
@@ -546,7 +558,7 @@
       "name": "illinoisAuto",
       "record": {
         "id": "example:prairie-mutual-auto-il",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -582,14 +594,16 @@
             "limitCents": {
               "min": 10000000,
               "max": 50000000
-            }
+            },
+            "key": "bodily-injury-liability"
           },
           {
             "kind": "property_damage_liability",
             "limitCents": {
               "min": 5000000,
               "max": 25000000
-            }
+            },
+            "key": "property-damage-liability"
           },
           {
             "kind": "collision",
@@ -600,7 +614,8 @@
               "min": 25000,
               "max": 200000
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "collision"
           },
           {
             "kind": "comprehensive",
@@ -611,7 +626,8 @@
               "min": 0,
               "max": 200000
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "comprehensive"
           }
         ],
         "discounts": [
@@ -672,7 +688,7 @@
       "name": "michiganAuto",
       "record": {
         "id": "example:prairie-mutual-auto-mi",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -708,14 +724,16 @@
             "limitCents": {
               "min": 10000000,
               "max": 50000000
-            }
+            },
+            "key": "bodily-injury-liability"
           },
           {
             "kind": "property_damage_liability",
             "limitCents": {
               "min": 5000000,
               "max": 25000000
-            }
+            },
+            "key": "property-damage-liability"
           },
           {
             "kind": "collision",
@@ -726,7 +744,8 @@
               "min": 25000,
               "max": 200000
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "collision"
           },
           {
             "kind": "comprehensive",
@@ -737,7 +756,8 @@
               "min": 0,
               "max": 200000
             },
-            "valuation": "acv"
+            "valuation": "acv",
+            "key": "comprehensive"
           }
         ],
         "discounts": [

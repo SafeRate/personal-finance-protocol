@@ -280,12 +280,14 @@
               {
                 "kind": "collision",
                 "limitCents": 2150000,
-                "deductibleCents": 50000
+                "deductibleCents": 50000,
+                "key": "collision"
               },
               {
                 "kind": "comprehensive",
                 "limitCents": 2150000,
-                "deductibleCents": 25000
+                "deductibleCents": 25000,
+                "key": "comprehensive"
               }
             ]
           },
@@ -297,7 +299,8 @@
               {
                 "kind": "collision",
                 "limitCents": 1120000,
-                "deductibleCents": 100000
+                "deductibleCents": 100000,
+                "key": "collision"
               }
             ]
           },
@@ -328,11 +331,13 @@
           "coverages": [
             {
               "kind": "bodily_injury_liability",
-              "limitCents": 25000000
+              "limitCents": 25000000,
+              "key": "bodily-injury-liability"
             },
             {
               "kind": "property_damage_liability",
-              "limitCents": 10000000
+              "limitCents": 10000000,
+              "key": "property-damage-liability"
             }
           ]
         }
@@ -372,11 +377,13 @@
               {
                 "kind": "dwelling",
                 "limitCents": 41000000,
-                "deductibleCents": 100000
+                "deductibleCents": 100000,
+                "key": "dwelling"
               },
               {
                 "kind": "liability",
-                "limitCents": 30000000
+                "limitCents": 30000000,
+                "key": "liability"
               }
             ]
           }
@@ -873,12 +880,14 @@
               {
                 "kind": "collision",
                 "limitCents": 2150000,
-                "deductibleCents": 50000
+                "deductibleCents": 50000,
+                "key": "collision"
               },
               {
                 "kind": "comprehensive",
                 "limitCents": 2150000,
-                "deductibleCents": 25000
+                "deductibleCents": 25000,
+                "key": "comprehensive"
               }
             ]
           },
@@ -890,7 +899,8 @@
               {
                 "kind": "collision",
                 "limitCents": 1120000,
-                "deductibleCents": 100000
+                "deductibleCents": 100000,
+                "key": "collision"
               }
             ]
           },
@@ -921,11 +931,13 @@
           "coverages": [
             {
               "kind": "bodily_injury_liability",
-              "limitCents": 25000000
+              "limitCents": 25000000,
+              "key": "bodily-injury-liability"
             },
             {
               "kind": "property_damage_liability",
-              "limitCents": 10000000
+              "limitCents": 10000000,
+              "key": "property-damage-liability"
             }
           ]
         }
@@ -965,11 +977,13 @@
               {
                 "kind": "dwelling",
                 "limitCents": 41000000,
-                "deductibleCents": 100000
+                "deductibleCents": 100000,
+                "key": "dwelling"
               },
               {
                 "kind": "liability",
-                "limitCents": 30000000
+                "limitCents": 30000000,
+                "key": "liability"
               }
             ]
           }

@@ -6,10 +6,12 @@
  * Resolution order: the first `resolve` path that yields a value wins; otherwise `derive`; otherwise the
  * caller must provide it in `inputs`. An unresolved field makes a rule "unknown", never a silent pass or fail.
  *
- * Path syntax: dotted keys, with selectors on arrays:
- *   [key=a|b]       elements whose key equals a or b
+ * Path syntax: dotted keys, with selectors on arrays, applied left to right:
+ *   [key=a|b]       elements whose key equals a or b; "_" matches a missing key
+ *   [key=$path]     elements whose key equals the value at another path in the context
  *   [key~value]     elements whose array `key` contains value
  *   [latest:key]    the element with the greatest key (dates compare as ISO strings)
+ *   [only]          the single remaining element, or nothing when there are several (never a guess)
  * Arrays with no selector use their first element.
  */
 
@@ -58,9 +60,9 @@ export const FIELDS = {
   termMonths: { type: "integer", description: "Term in months.", resolve: ["scenario.termMonths"] },
   purpose: { type: "string", description: "Purpose, e.g. purchase, rate_term_refi, cash_out_refi.", resolve: ["scenario.purpose"] },
   lockDays: { type: "integer", description: "Requested lock period.", provided: "quote" },
-  purchasePriceCents: { type: "cents", description: "Contract purchase price.", resolve: ["scenario.collateral[kind=property].purchasePriceCents", "household.assets[kind=property].purchasePriceCents"] },
-  appraisedValueCents: { type: "cents", description: "Most recent appraised value of the subject property.", resolve: [`household.assets[kind=property].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, "scenario.collateral[kind=property].appraisedValueCents"] },
-  estimatedValueCents: { type: "cents", description: "Estimated value before any appraisal.", resolve: ["scenario.collateral[kind=property].estimatedValueCents", "household.assets[kind=property].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents"] },
+  purchasePriceCents: { type: "cents", description: "Contract purchase price.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents", "household.assets[id=$scenario.subjectAssetId].purchasePriceCents", "household.assets[kind=property][only].purchasePriceCents"] },
+  appraisedValueCents: { type: "cents", description: "Most recent appraised value of the subject property.", resolve: [`household.assets[id=$scenario.subjectAssetId].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, `household.assets[kind=property][only].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, "scenario.collateral[kind=property][role=subject|_][only].appraisedValueCents"] },
+  estimatedValueCents: { type: "cents", description: "Estimated value before any appraisal.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].estimatedValueCents", "household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents", "household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents"] },
   ltvValueBasisCents: { type: "cents", description: "Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate.",
     derive: "ltvValueBasis", inputs: ["purpose", "purchasePriceCents", "appraisedValueCents", "estimatedValueCents"] },
   ltv: { type: "pct", description: "Loan-to-value.", derive: "ltv", inputs: ["loanAmountCents", "ltvValueBasisCents"] },
@@ -73,24 +75,24 @@ export const FIELDS = {
   state: { type: "string", description: "US state (USPS code) of the property or shopper.", resolve: ["scenario.geo.state"] },
   geoDesignation: { type: "string", description: "Geographic designation (LMI tract, USDA rural...).", provided: "lookup" },
   occupancy: { type: "enum", values: OCCUPANCY, description: "Occupancy.", resolve: ["scenario.occupancy"] },
-  propertyType: { type: "string", description: "Property type.", resolve: ["scenario.collateral[kind=property].propertyType", "household.assets[kind=property].propertyType"] },
+  propertyType: { type: "string", description: "Property type.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].propertyType", "household.assets[id=$scenario.subjectAssetId].propertyType", "household.assets[kind=property][only].propertyType"] },
   propertyStatus: { type: "string", description: "Existing, new, proposed, or under construction.", provided: "household" },
-  units: { type: "integer", description: "Units.", resolve: ["scenario.collateral[kind=property].units", "household.assets[kind=property].units"] },
-  condoReasons: { type: "enum_set", description: "Non-warrantable condo reasons.", resolve: ["scenario.collateral[kind=property].condo.reasons", "condoProject.nonWarrantableReasons"] },
-  condoReserveBudgetPct: { type: "pct", description: "Condo reserves as percent of budget.", resolve: ["scenario.collateral[kind=property].condo.reserveBudgetPct", "condoProject.facts.reserveBudgetPct.value"] },
+  units: { type: "integer", description: "Units.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].units", "household.assets[id=$scenario.subjectAssetId].units", "household.assets[kind=property][only].units"] },
+  condoReasons: { type: "enum_set", description: "Non-warrantable condo reasons.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].condo.reasons", "condoProject.nonWarrantableReasons"] },
+  condoReserveBudgetPct: { type: "pct", description: "Condo reserves as percent of budget.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].condo.reserveBudgetPct", "condoProject.facts.reserveBudgetPct.value"] },
   condoLitigationType: { type: "string", description: "Most serious pending condo litigation type.", provided: "condo_project" },
   condotelUnitSqft: { type: "number", description: "Condotel unit size.", provided: "condo_project" },
   condoSpecialAssessmentPct: { type: "pct", description: "Special assessments as percent of unit value.", provided: "condo_project" },
   // ---- other collateral
-  vehicleAgeYears: { type: "integer", description: "Vehicle age.", derive: "ageYears", inputs: ["scenario.collateral[kind=vehicle].year"] },
-  vehicleMileage: { type: "integer", description: "Vehicle mileage.", resolve: ["scenario.collateral[kind=vehicle].mileage"] },
+  vehicleAgeYears: { type: "integer", description: "Vehicle age.", derive: "ageYears", inputs: ["scenario.collateral[kind=vehicle][role=subject|_][only].year"] },
+  vehicleMileage: { type: "integer", description: "Vehicle mileage.", resolve: ["scenario.collateral[kind=vehicle][role=subject|_][only].mileage"] },
   vehicleEquityCents: { type: "cents", description: "Vehicle value less liens.", provided: "household" },
   vehicleOwnership: { type: "string", description: "Owned free and clear, owned with lien, or leased.", provided: "household" },
-  vesselLengthFt: { type: "number", description: "Vessel length.", resolve: ["scenario.collateral[kind=vessel].lengthFt"] },
-  vesselAgeYears: { type: "integer", description: "Vessel age.", derive: "ageYears", inputs: ["scenario.collateral[kind=vessel].year"] },
-  homeAgeYears: { type: "integer", description: "Manufactured home age.", derive: "ageYears", inputs: ["scenario.collateral[kind=manufactured_home].year"] },
-  landArrangement: { type: "string", description: "Manufactured home land arrangement.", resolve: ["scenario.collateral[kind=manufactured_home].landArrangement"] },
-  titling: { type: "enum", values: ["personal_property", "real_property"], description: "Manufactured home titling.", resolve: ["scenario.collateral[kind=manufactured_home].titling"] },
+  vesselLengthFt: { type: "number", description: "Vessel length.", resolve: ["scenario.collateral[kind=vessel][role=subject|_][only].lengthFt"] },
+  vesselAgeYears: { type: "integer", description: "Vessel age.", derive: "ageYears", inputs: ["scenario.collateral[kind=vessel][role=subject|_][only].year"] },
+  homeAgeYears: { type: "integer", description: "Manufactured home age.", derive: "ageYears", inputs: ["scenario.collateral[kind=manufactured_home][role=subject|_][only].year"] },
+  landArrangement: { type: "string", description: "Manufactured home land arrangement.", resolve: ["scenario.collateral[kind=manufactured_home][role=subject|_][only].landArrangement"] },
+  titling: { type: "enum", values: ["personal_property", "real_property"], description: "Manufactured home titling.", resolve: ["scenario.collateral[kind=manufactured_home][role=subject|_][only].titling"] },
   installerId: { type: "string", description: "Installer.", provided: "application" },
   equipmentType: { type: "string", description: "Financed equipment type.", provided: "application" },
   // ---- business

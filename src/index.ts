@@ -23,3 +23,4 @@ export * from "./engine/transactions";
 export * from "./mappings/fdx";
 export * from "./mappings/plaid";
 export * as protocol from "./protocol/index";
+export * from "./engine/termChanges";

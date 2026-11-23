@@ -1,10 +1,10 @@
-# Field dictionary (v0.7.0)
+# Field dictionary (v0.8.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
 - **cents** fields are integer cents; **pct** fields are 0–100 percentages.
 - Resolution: the first path that has a value wins; otherwise the field is derived; otherwise the caller provides it in `inputs`. A field with no value makes its rule *unknown* (decision `needs_info`), never a silent pass or fail.
-- Path selectors: `[key=a|b]` filters an array, `[key~value]` matches arrays containing a value, `[latest:key]` takes the most recent.
+- Path selectors, applied left to right: `[key=a|b]` filters an array (`_` matches a missing key); `[key=$path]` matches a value elsewhere in the context; `[key~value]` matches arrays containing a value; `[latest:key]` takes the most recent; `[only]` takes the single match, or nothing when there are several.
 - MISMO names are references to MISMO 3.4 data points for mapping; definitions remain MISMO's.
 
 | Field | Type | Source | Meaning |
@@ -34,9 +34,9 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `termMonths` | integer | `scenario.termMonths` | Term in months. |
 | `purpose` | string | `scenario.purpose` | Purpose, e.g. purchase, rate_term_refi, cash_out_refi. |
 | `lockDays` | integer | provided by caller (quote) | Requested lock period. |
-| `purchasePriceCents` | cents | `scenario.collateral[kind=property].purchasePriceCents`<br>`household.assets[kind=property].purchasePriceCents` | Contract purchase price. |
-| `appraisedValueCents` | cents | `household.assets[kind=property].valuations[method=full_appraisal|desktop_appraisal|
-| `estimatedValueCents` | cents | `scenario.collateral[kind=property].estimatedValueCents`<br>`household.assets[kind=property].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` | Estimated value before any appraisal. |
+| `purchasePriceCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents`<br>`household.assets[id=$scenario.subjectAssetId].purchasePriceCents`<br>`household.assets[kind=property][only].purchasePriceCents` |
+| `appraisedValueCents` | cents | `household.assets[id=$scenario.subjectAssetId].valuations[method=full_appraisal|desktop_appraisal|
+| `estimatedValueCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].estimatedValueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` |
 | `ltvValueBasisCents` | cents | derived from `purpose`, `purchasePriceCents`, `appraisedValueCents`, `estimatedValueCents` | Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate. |
 | `ltv` | pct | derived from `loanAmountCents`, `ltvValueBasisCents` | Loan-to-value. |
 | `cltv` | pct | derived from `loanAmountCents`, `firstLienBalanceCents`, `ltvValueBasisCents` | Combined loan-to-value. |
@@ -47,23 +47,23 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `state` | string | `scenario.geo.state` | US state (USPS code) of the property or shopper. |
 | `geoDesignation` | string | provided by caller (lookup) | Geographic designation (LMI tract, USDA rural...). |
 | `occupancy` | enum: primary, second_home, investment | `scenario.occupancy` | Occupancy. |
-| `propertyType` | string | `scenario.collateral[kind=property].propertyType`<br>`household.assets[kind=property].propertyType` | Property type. |
+| `propertyType` | string | `scenario.collateral[kind=property][role=subject|_][only].propertyType`<br>`household.assets[id=$scenario.subjectAssetId].propertyType`<br>`household.assets[kind=property][only].propertyType` |
 | `propertyStatus` | string | provided by caller (household) | Existing, new, proposed, or under construction. |
-| `units` | integer | `scenario.collateral[kind=property].units`<br>`household.assets[kind=property].units` | Units. |
-| `condoReasons` | enum_set | `scenario.collateral[kind=property].condo.reasons`<br>`condoProject.nonWarrantableReasons` | Non-warrantable condo reasons. |
-| `condoReserveBudgetPct` | pct | `scenario.collateral[kind=property].condo.reserveBudgetPct`<br>`condoProject.facts.reserveBudgetPct.value` | Condo reserves as percent of budget. |
+| `units` | integer | `scenario.collateral[kind=property][role=subject|_][only].units`<br>`household.assets[id=$scenario.subjectAssetId].units`<br>`household.assets[kind=property][only].units` |
+| `condoReasons` | enum_set | `scenario.collateral[kind=property][role=subject|_][only].condo.reasons`<br>`condoProject.nonWarrantableReasons` |
+| `condoReserveBudgetPct` | pct | `scenario.collateral[kind=property][role=subject|_][only].condo.reserveBudgetPct`<br>`condoProject.facts.reserveBudgetPct.value` |
 | `condoLitigationType` | string | provided by caller (condo_project) | Most serious pending condo litigation type. |
 | `condotelUnitSqft` | number | provided by caller (condo_project) | Condotel unit size. |
 | `condoSpecialAssessmentPct` | pct | provided by caller (condo_project) | Special assessments as percent of unit value. |
-| `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle].year` | Vehicle age. |
-| `vehicleMileage` | integer | `scenario.collateral[kind=vehicle].mileage` | Vehicle mileage. |
+| `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle][role=subject|_][only].year` |
+| `vehicleMileage` | integer | `scenario.collateral[kind=vehicle][role=subject|_][only].mileage` |
 | `vehicleEquityCents` | cents | provided by caller (household) | Vehicle value less liens. |
 | `vehicleOwnership` | string | provided by caller (household) | Owned free and clear, owned with lien, or leased. |
-| `vesselLengthFt` | number | `scenario.collateral[kind=vessel].lengthFt` | Vessel length. |
-| `vesselAgeYears` | integer | derived from `scenario.collateral[kind=vessel].year` | Vessel age. |
-| `homeAgeYears` | integer | derived from `scenario.collateral[kind=manufactured_home].year` | Manufactured home age. |
-| `landArrangement` | string | `scenario.collateral[kind=manufactured_home].landArrangement` | Manufactured home land arrangement. |
-| `titling` | enum: personal_property, real_property | `scenario.collateral[kind=manufactured_home].titling` | Manufactured home titling. |
+| `vesselLengthFt` | number | `scenario.collateral[kind=vessel][role=subject|_][only].lengthFt` |
+| `vesselAgeYears` | integer | derived from `scenario.collateral[kind=vessel][role=subject|_][only].year` |
+| `homeAgeYears` | integer | derived from `scenario.collateral[kind=manufactured_home][role=subject|_][only].year` |
+| `landArrangement` | string | `scenario.collateral[kind=manufactured_home][role=subject|_][only].landArrangement` |
+| `titling` | enum: personal_property, real_property | `scenario.collateral[kind=manufactured_home][role=subject|_][only].titling` |
 | `installerId` | string | provided by caller (application) | Installer. |
 | `equipmentType` | string | provided by caller (application) | Financed equipment type. |
 | `businessAgeMonths` | integer | `scenario.business.ageMonths` | Business age. |

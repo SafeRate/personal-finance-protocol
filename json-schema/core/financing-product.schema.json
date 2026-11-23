@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.7.0/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.8.0/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.7.0",
+      "default": "0.8.0",
       "type": "string",
-      "pattern": "^0\\.7\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.8\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "instrument": {
@@ -3860,6 +3860,10 @@
                   "items": {
                     "type": "object",
                     "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                      },
                       "category": {
                         "type": "string",
                         "enum": [
@@ -3934,6 +3938,7 @@
                       }
                     },
                     "required": [
+                      "key",
                       "category",
                       "multiplier"
                     ]
@@ -4389,6 +4394,10 @@
       "items": {
         "type": "object",
         "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
           "type": {
             "type": "string"
           },
@@ -4540,6 +4549,10 @@
       "items": {
         "type": "object",
         "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
           "when": {
             "anyOf": [
               {
@@ -4724,6 +4737,7 @@
           }
         },
         "required": [
+          "key",
           "when",
           "effect"
         ]

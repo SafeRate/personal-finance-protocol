@@ -15,7 +15,8 @@ Open an issue describing the real product or workflow the change is for. Include
 
 You don't need a change to this repository to carry your own data:
 
-- **Record ids** use your own namespace: `yourcompany:product-123`.
+- **Record ids** use your own namespace: `yourcompany:product-123`. So do ids for household people, assets, and accounts.
+- **Product terms** need a `key`: a lowercase slug, unique in its list, that stays the same across versions. Change a term's content, never its key; a new key means a new term.
 - **Risk questions** go in the attribute registry under a namespaced id: `x_yourcompany:attribute_id`.
 - **Publisher policy** — what you list, how you rate institutions — belongs in your own code, applied on top of the schema. The schema never encodes one publisher's editorial choices.
 

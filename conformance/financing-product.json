@@ -4,7 +4,7 @@
       "name": "wholesaleConforming",
       "record": {
         "id": "example:wholesale-conforming-30",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -171,7 +171,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 75
-            }
+            },
+            "key": "occupancy-cap"
           }
         ],
         "pricing": {
@@ -184,7 +185,7 @@
       "name": "nonQmBankStatement",
       "record": {
         "id": "example:acme-nqm-bank-stmt",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -437,7 +438,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 85
-            }
+            },
+            "key": "incomedocmonths-cap"
           },
           {
             "when": {
@@ -463,7 +465,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "creditscore-ineligible"
           }
         ]
       }
@@ -472,7 +475,7 @@
       "name": "doctorLoan",
       "record": {
         "id": "example:firstbank-physician",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -616,7 +619,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 90
-            }
+            },
+            "key": "loanamountcents-cap"
           }
         ]
       }
@@ -625,7 +629,7 @@
       "name": "cuAuto",
       "record": {
         "id": "example:lakeshore-cu-auto",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -748,7 +752,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 100
-            }
+            },
+            "key": "vehicleageyears-cap"
           }
         ],
         "pricing": {
@@ -764,7 +769,7 @@
       "name": "personal",
       "record": {
         "id": "example:lakeshore-cu-personal",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -859,7 +864,7 @@
       "name": "sba7a",
       "record": {
         "id": "example:firstbank-sba-7a",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -988,7 +993,7 @@
       "name": "heloc",
       "record": {
         "id": "example:firstbank-heloc",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1186,7 +1191,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -1213,7 +1219,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -1228,7 +1235,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -1244,7 +1252,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -1257,7 +1266,7 @@
       "name": "heloan",
       "record": {
         "id": "example:firstbank-heloan",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1410,7 +1419,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -1437,7 +1447,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           }
         ],
         "pricing": {
@@ -1450,7 +1461,7 @@
       "name": "piggybackHeloc",
       "record": {
         "id": "example:firstbank-piggyback",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1640,7 +1651,7 @@
       "name": "rewardsCard",
       "record": {
         "id": "example:lakeshore-cu-rewards-visa",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1792,7 +1803,8 @@
               {
                 "category": "dining",
                 "multiplier": 3,
-                "channel": "any"
+                "channel": "any",
+                "key": "dining"
               },
               {
                 "category": "groceries",
@@ -1806,17 +1818,20 @@
                 "excludes": [
                   "superstores",
                   "wholesale_clubs"
-                ]
+                ],
+                "key": "groceries"
               },
               {
                 "category": "gas",
                 "multiplier": 2,
-                "channel": "any"
+                "channel": "any",
+                "key": "gas"
               },
               {
                 "category": "ev_charging",
                 "multiplier": 2,
-                "channel": "any"
+                "channel": "any",
+                "key": "ev-charging"
               }
             ],
             "signupBonus": {
@@ -1847,7 +1862,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "issuer velocity rule"
+            "note": "issuer velocity rule",
+            "key": "issuer-velocity-rule"
           }
         ],
         "pricing": {
@@ -1863,7 +1879,7 @@
       "name": "securedCard",
       "record": {
         "id": "example:lakeshore-cu-secured-visa",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1993,7 +2009,7 @@
       "name": "gradLoan",
       "record": {
         "id": "example:acme-edu-grad",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2112,7 +2128,8 @@
             "effect": "cap",
             "caps": {
               "minCreditScore": 720
-            }
+            },
+            "key": "loanamountcents-cap"
           }
         ],
         "pricing": {
@@ -2128,7 +2145,7 @@
       "name": "residentRefi",
       "record": {
         "id": "example:acme-edu-resident-refi",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2248,7 +2265,7 @@
       "name": "federalGradUnsub",
       "record": {
         "id": "example:ed-direct-unsub-grad",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2345,7 +2362,7 @@
       "name": "solarLoan",
       "record": {
         "id": "example:sunlend-solar-25",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2460,7 +2477,7 @@
       "name": "hecm",
       "record": {
         "id": "example:silverline-hecm-arm",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2591,7 +2608,7 @@
       "name": "jumboReverse",
       "record": {
         "id": "example:silverline-jumbo-reverse",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2722,7 +2739,7 @@
       "name": "mhChattel",
       "record": {
         "id": "example:prairie-mh-chattel",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2865,7 +2882,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 80
-            }
+            },
+            "key": "homeageyears-cap"
           },
           {
             "when": {
@@ -2880,7 +2898,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 85
-            }
+            },
+            "key": "creditscore-cap"
           }
         ]
       }
@@ -2889,7 +2908,7 @@
       "name": "hei",
       "record": {
         "id": "example:keystone-hei",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3017,7 +3036,8 @@
         "fees": [
           {
             "type": "origination",
-            "pct": 3.9
+            "pct": 3.9,
+            "key": "origination"
           }
         ],
         "extension": {
@@ -3053,7 +3073,7 @@
       "name": "titleLoan",
       "record": {
         "id": "example:fastlane-title-installment",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3182,7 +3202,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Military Lending Act: product exceeds the 36% MAPR cap"
+            "note": "Military Lending Act: product exceeds the 36% MAPR cap",
+            "key": "military-lending-act"
           }
         ],
         "pricing": {
@@ -3198,7 +3219,7 @@
       "name": "carSecuredCard",
       "record": {
         "id": "example:carline-vehicle-card",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3339,7 +3360,7 @@
       "name": "boatLoan",
       "record": {
         "id": "example:harbor-cu-boat",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3460,7 +3481,8 @@
         "fees": [
           {
             "type": "documentation",
-            "amountCents": 15000
+            "amountCents": 15000,
+            "key": "documentation"
           }
         ],
         "rules": [
@@ -3477,7 +3499,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 80
-            }
+            },
+            "key": "vesselageyears-cap"
           }
         ]
       }
@@ -3486,7 +3509,7 @@
       "name": "assetDepletion",
       "record": {
         "id": "example:acme-nqm-asset-depletion",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3739,7 +3762,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "condolitigationtype-ineligible"
           },
           {
             "when": {
@@ -3757,7 +3781,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 75
-            }
+            },
+            "key": "condoreasons-cap"
           },
           {
             "when": {
@@ -3770,7 +3795,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "condotel minimum unit size"
+            "note": "condotel minimum unit size",
+            "key": "condotel-minimum-unit-size"
           }
         ]
       }
@@ -3779,7 +3805,7 @@
       "name": "bilingualHeloc",
       "record": {
         "id": "example:firstbank-heloc-bilingual",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3977,7 +4003,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -4004,7 +4031,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -4019,7 +4047,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -4035,7 +4064,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -4065,7 +4095,7 @@
       "name": "badInvertedRange",
       "record": {
         "id": "example:wholesale-elite-high-balance-as-stored",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4233,7 +4263,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 75
-            }
+            },
+            "key": "occupancy-cap"
           }
         ],
         "pricing": {
@@ -4246,7 +4277,7 @@
       "name": "badPersonalCollateral",
       "record": {
         "id": "example:personal-with-vehicle",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4362,7 +4393,7 @@
       "name": "badCardInstallment",
       "record": {
         "id": "example:card-installment",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4506,7 +4537,8 @@
               {
                 "category": "dining",
                 "multiplier": 3,
-                "channel": "any"
+                "channel": "any",
+                "key": "dining"
               },
               {
                 "category": "groceries",
@@ -4520,17 +4552,20 @@
                 "excludes": [
                   "superstores",
                   "wholesale_clubs"
-                ]
+                ],
+                "key": "groceries"
               },
               {
                 "category": "gas",
                 "multiplier": 2,
-                "channel": "any"
+                "channel": "any",
+                "key": "gas"
               },
               {
                 "category": "ev_charging",
                 "multiplier": 2,
-                "channel": "any"
+                "channel": "any",
+                "key": "ev-charging"
               }
             ],
             "signupBonus": {
@@ -4561,7 +4596,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "issuer velocity rule"
+            "note": "issuer velocity rule",
+            "key": "issuer-velocity-rule"
           }
         ],
         "pricing": {
@@ -4577,7 +4613,7 @@
       "name": "badHelocQm",
       "record": {
         "id": "example:heloc-qm",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4775,7 +4811,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -4802,7 +4839,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -4817,7 +4855,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -4833,7 +4872,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -4846,7 +4886,7 @@
       "name": "badHelocNoCap",
       "record": {
         "id": "example:heloc-no-cap",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5034,7 +5074,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -5061,7 +5102,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -5076,7 +5118,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -5092,7 +5135,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -5105,7 +5149,7 @@
       "name": "badHeiAsLoan",
       "record": {
         "id": "example:hei-as-loan",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5233,7 +5277,8 @@
         "fees": [
           {
             "type": "origination",
-            "pct": 3.9
+            "pct": 3.9,
+            "key": "origination"
           }
         ],
         "extension": {
@@ -5269,7 +5314,7 @@
       "name": "badReverseInvestment",
       "record": {
         "id": "example:reverse-rental",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5400,7 +5445,7 @@
       "name": "badCarCardNoLien",
       "record": {
         "id": "example:car-card-no-lien",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5540,7 +5585,7 @@
       "name": "badCarCardType",
       "record": {
         "id": "example:car-card-consumer",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5681,7 +5726,7 @@
       "name": "badDepletionNoTerms",
       "record": {
         "id": "example:dep_terms_bad",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5907,7 +5952,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "condolitigationtype-ineligible"
           },
           {
             "when": {
@@ -5925,7 +5971,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 75
-            }
+            },
+            "key": "condoreasons-cap"
           },
           {
             "when": {
@@ -5938,7 +5985,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "condotel minimum unit size"
+            "note": "condotel minimum unit size",
+            "key": "condotel-minimum-unit-size"
           }
         ]
       }
@@ -5947,7 +5995,7 @@
       "name": "badBoatOnVehicle",
       "record": {
         "id": "example:boat_bad",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -6050,7 +6098,8 @@
         "fees": [
           {
             "type": "documentation",
-            "amountCents": 15000
+            "amountCents": 15000,
+            "key": "documentation"
           }
         ],
         "rules": [
@@ -6067,7 +6116,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 80
-            }
+            },
+            "key": "vesselageyears-cap"
           }
         ]
       }
@@ -6076,7 +6126,7 @@
       "name": "badSubdivision",
       "record": {
         "id": "example:heloc-bad-subdivision",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -6266,7 +6316,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -6293,7 +6344,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -6308,7 +6360,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -6324,7 +6377,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -6337,7 +6391,7 @@
       "name": "badLocalizedLang",
       "record": {
         "id": "example:heloc-bad-lang",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -6535,7 +6589,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -6562,7 +6617,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -6577,7 +6633,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -6593,7 +6650,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -6620,7 +6678,7 @@
       "name": "badCurrency",
       "record": {
         "id": "example:heloc-bad-currency",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -6818,7 +6876,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -6845,7 +6904,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -6860,7 +6920,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -6876,7 +6937,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -6890,7 +6952,7 @@
       "name": "badLanguageTag",
       "record": {
         "id": "example:heloc-bad-tag",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7088,7 +7150,8 @@
             "caps": {
               "maxCltv": 80
             },
-            "note": "Texas Constitution Art. XVI, Section 50(a)(6)"
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
           },
           {
             "when": {
@@ -7115,7 +7178,8 @@
               ]
             },
             "effect": "ineligible",
-            "note": "Texas: one home equity loan per 12 months"
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
           },
           {
             "when": {
@@ -7130,7 +7194,8 @@
             "effect": "cap",
             "caps": {
               "maxCltv": 80
-            }
+            },
+            "key": "creditscore-cap"
           },
           {
             "when": {
@@ -7146,7 +7211,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
           }
         ],
         "pricing": {
@@ -7162,7 +7228,7 @@
       "name": "ruleMoneyNotIntegerCents",
       "record": {
         "id": "example:rule-dollars",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7312,7 +7378,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "loanamountcents-ineligible"
           }
         ],
         "pricing": {
@@ -7325,7 +7392,7 @@
       "name": "ruleEnumValueMisspelled",
       "record": {
         "id": "example:rule-bad-enum",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7475,7 +7542,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "occupancy-ineligible"
           }
         ],
         "pricing": {
@@ -7488,7 +7556,7 @@
       "name": "ruleUnknownField",
       "record": {
         "id": "example:rule-unknown-field",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7638,7 +7706,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "appraisedvalue-ineligible"
           }
         ],
         "pricing": {
@@ -7648,10 +7717,838 @@
       }
     },
     {
+      "name": "duplicate rule keys",
+      "record": {
+        "id": "example:dup-keys",
+        "schemaVersion": "0.8.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "fee": 0,
+              "termMonths": [
+                60,
+                120,
+                180
+              ]
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
+    },
+    {
+      "name": "product fee without a key",
+      "record": {
+        "id": "example:fee-no-key",
+        "schemaVersion": "0.8.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "fee": 0,
+              "termMonths": [
+                60,
+                120,
+                180
+              ]
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        },
+        "fees": [
+          {
+            "type": "annual",
+            "amountCents": 5000,
+            "paidBy": "borrower",
+            "waivable": false,
+            "recurring": "annual"
+          }
+        ]
+      }
+    },
+    {
+      "name": "key that isn't a slug",
+      "record": {
+        "id": "example:bad-key",
+        "schemaVersion": "0.8.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "fee": 0,
+              "termMonths": [
+                60,
+                120,
+                180
+              ]
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "Condo LTV Cap"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
+    },
+    {
       "name": "badRangeMisspeltKey",
       "record": {
         "id": "example:bad-range-key",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7818,7 +8715,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 75
-            }
+            },
+            "key": "rule-1"
           }
         ],
         "pricing": {
@@ -7831,7 +8729,7 @@
       "name": "badAmountRangeMisspeltKey",
       "record": {
         "id": "example:bad-amount-range-key",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8084,7 +8982,8 @@
             "effect": "cap",
             "caps": {
               "maxLtv": 85
-            }
+            },
+            "key": "rule-1"
           },
           {
             "when": {
@@ -8110,7 +9009,8 @@
                 }
               ]
             },
-            "effect": "ineligible"
+            "effect": "ineligible",
+            "key": "rule-2"
           }
         ]
       }
@@ -8119,184 +9019,7 @@
       "name": "badCapRuleWithoutCaps",
       "record": {
         "id": "example:bad-cap-rule-without-caps",
-        "schemaVersion": "0.7.0",
-        "meta": {
-          "version": 1,
-          "recordedAt": "2026-11-17T12:00:00Z",
-          "status": "active",
-          "sources": [
-            {
-              "kind": "rate_sheet",
-              "ref": "illustrative",
-              "retrievedAt": "2026-11-17T11:00:00Z"
-            }
-          ],
-          "freshness": {
-            "expected": "business_daily",
-            "staleAfterHours": 36
-          }
-        },
-        "instrument": "loan",
-        "institutionId": "example:inst_wholesale",
-        "programName": "Conforming",
-        "effectiveDate": "2026-11-13",
-        "geo": {},
-        "borrower": {
-          "credit": {
-            "models": [
-              "classic_fico",
-              "vantage_4"
-            ],
-            "merge": "tri",
-            "perBorrower": "median",
-            "eligibilityMethod": "lowest",
-            "pricingMethod": "lowest",
-            "minScore": 640,
-            "noScoreAllowed": "no"
-          },
-          "dti": {
-            "max": 43
-          },
-          "residencies": [
-            "us_citizen",
-            "permanent_resident",
-            "non_permanent_resident"
-          ],
-          "incomeDocs": [
-            {
-              "type": "full_doc"
-            }
-          ]
-        },
-        "collateral": [
-          {
-            "kind": "real_property",
-            "occupancies": [
-              "primary",
-              "second_home",
-              "investment"
-            ],
-            "propertyTypes": [
-              "sfr",
-              "townhome",
-              "pud",
-              "condo",
-              "two_to_four_unit",
-              "manufactured"
-            ],
-            "units": {
-              "min": 1,
-              "max": 4
-            },
-            "propertyStatuses": [
-              "existing",
-              "new_complete"
-            ],
-            "condo": {
-              "warrantable": true,
-              "nonWarrantable": false
-            },
-            "ltv": {
-              "max": 97
-            },
-            "cltv": {
-              "max": 97
-            },
-            "maxCashOutLtv": 80
-          }
-        ],
-        "terms": {
-          "structure": "installment",
-          "amountCents": {
-            "ref": "county_conforming"
-          },
-          "termMonths": {
-            "min": 96,
-            "max": 360
-          },
-          "rate": {
-            "type": "fixed"
-          }
-        },
-        "extension": {
-          "vertical": "mortgage",
-          "mortgageType": "conventional",
-          "conformingClass": "conforming",
-          "investorChannel": "agency",
-          "atrQmStatus": "qm_safe_harbor",
-          "lienPosition": "first",
-          "purposes": [
-            "purchase",
-            "rate_term_refi",
-            "cash_out_refi"
-          ],
-          "miType": "borrower_paid",
-          "locks": {
-            "days": [
-              15,
-              30,
-              45
-            ],
-            "extensions": [
-              {
-                "days": 7,
-                "costPct": 0.125
-              }
-            ],
-            "relockPolicy": "worst_case"
-          },
-          "temporaryBuydowns": {
-            "schedules": [
-              "2-1",
-              "1-0"
-            ],
-            "fundedBy": [
-              "seller",
-              "builder",
-              "lender"
-            ],
-            "qualifyAt": "note_rate"
-          }
-        },
-        "rules": [
-          {
-            "when": {
-              "join": "and",
-              "conditions": [
-                {
-                  "field": "occupancy",
-                  "checks": [
-                    {
-                      "op": "eq",
-                      "value": "investment"
-                    }
-                  ]
-                },
-                {
-                  "field": "purpose",
-                  "checks": [
-                    {
-                      "op": "eq",
-                      "value": "cash_out_refi"
-                    }
-                  ]
-                }
-              ]
-            },
-            "effect": "cap"
-          }
-        ],
-        "pricing": {
-          "source": "rate_sheet",
-          "privateRef": "wholesale/conventional/conforming"
-        }
-      }
-    },
-    {
-      "name": "badCapRuleEmptyCaps",
-      "record": {
-        "id": "example:bad-cap-rule-empty-caps",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8461,7 +9184,186 @@
               ]
             },
             "effect": "cap",
-            "caps": {}
+            "key": "rule-1"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "badCapRuleEmptyCaps",
+      "record": {
+        "id": "example:bad-cap-rule-empty-caps",
+        "schemaVersion": "0.8.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Conforming",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "perBorrower": "median",
+            "eligibilityMethod": "lowest",
+            "pricingMethod": "lowest",
+            "minScore": 640,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 43
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home",
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "two_to_four_unit",
+              "manufactured"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 97
+            },
+            "cltv": {
+              "max": 97
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "ref": "county_conforming"
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "conforming",
+          "investorChannel": "agency",
+          "atrQmStatus": "qm_safe_harbor",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {},
+            "key": "rule-1"
           }
         ],
         "pricing": {
@@ -8474,7 +9376,7 @@
       "name": "badCapRuleMisspeltCap",
       "record": {
         "id": "example:bad-cap-rule-misspelt-cap",
-        "schemaVersion": "0.7.0",
+        "schemaVersion": "0.8.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8641,7 +9543,8 @@
             "effect": "cap",
             "caps": {
               "maxLTV": 75
-            }
+            },
+            "key": "rule-1"
           }
         ],
         "pricing": {

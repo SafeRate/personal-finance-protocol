@@ -31,6 +31,7 @@ import { ruleIssues } from "../src/engine/ruleCheck";
 import { fromFdxTransaction } from "../src/mappings/fdx";
 import { fromPlaidTransaction } from "../src/mappings/plaid";
 import { Transaction } from "../src/core/shopper";
+import { termChanges } from "../src/engine/termChanges";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => {
@@ -151,7 +152,10 @@ const badPaths = allPaths.filter((p) => {
 });
 report(badPaths.length === 0, "fields: every resolution path exists in the published schemas", badPaths.join(", "));
 report(Object.values(FIELDS as Record<string, FieldDef>).every((d) => d.resolve || d.derive || d.provided), "fields: every field resolves, derives, or is provided");
-const usedTop = new Set(allPaths.filter((p) => p.startsWith("scenario.")).map((p) => p.split(".")[1].replace(/\[.*$/, "")));
+const usedTop = new Set([
+  ...allPaths.filter((p) => p.startsWith("scenario.")).map((p) => p.split(".")[1].replace(/\[.*$/, "")),
+  ...allPaths.flatMap((p) => [...p.matchAll(/\$scenario\.([A-Za-z]+)/g)].map((m) => m[1])),   // used inside selectors
+]);
 const unused = Object.keys(schemaFor.scenario.properties as object).filter((k) => !usedTop.has(k) && !SCENARIO_CONTEXT_FIELDS.includes(k));
 report(unused.length === 0, "fields: every scenario field feeds a field or is declared context", unused.join(", "));
 
@@ -281,6 +285,34 @@ for (const [p, type, cp] of plaidCases) {
   report(t.success && t.data.type === type && (!cp || t.data.counterparty?.kind === cp) && t.data.amountCents === Math.round(Math.abs(p.amount) * 100),
     `plaid: ${p.name} → ${type}`, t.success ? "" : t.error.message);
 }
+
+// 15. Identity and references (0.8)
+const twoHomes = hhById("example:hh_two_homes");
+const scen = (extra: object) => Scenario.parse({ id: "example:sc-hh", asOf: "2026-11-17", family: "financing", geo: { state: "IL" }, householdRef: twoHomes.id, ...extra });
+report(getField({ household: twoHomes, scenario: scen({}) }, "appraisedValueCents").value === undefined,
+  "subject: two properties and no subject named → appraised value unknown, never a guess");
+const pick = getField({ household: twoHomes, scenario: scen({ subjectAssetId: "example:rental-b" }) }, "appraisedValueCents");
+report(pick.value === 61000000 && pick.from.includes("$scenario.subjectAssetId"), "subject: subjectAssetId picks the rental's appraisal", pick.from);
+const scTwo = Scenario.parse(load("scenario.json").valid.find((c: { name: string }) => c.name === "subjectAndExistingProperty").record);
+report(getField({ scenario: scTwo }, "purchasePriceCents").value === 50000000 && getField({ scenario: scTwo }, "propertyType").value === "sfr",
+  "subject: scenario's subject property is used, the existing rental ignored");
+const w2 = hhById("example:hh_w2");
+const looseTx = { ...w2.transactions[0], id: "example:tx-loose" };
+const bankRec = load("institution.json").valid.find((c: { name: string }) => c.name === "firstBank").record;
+report(referenceIssues([bankRec, w2, looseTx]).length === 0, "references: a standalone transaction resolves to an account inside a household", referenceIssues([bankRec, w2, looseTx]).join("; "));
+report(referenceIssues([bankRec, { ...looseTx, accountId: "example:acct_gone" }]).some((x) => x.includes("accountId")), "references: a transaction on a missing account is caught");
+report(referenceIssues([{ ...w2, transactions: [], accounts: [{ ...w2.accounts[0], holderIds: ["example:ghost"] }] }]).some((x) => x.includes("holderIds")),
+  "references: id lists (account holders) are checked too");
+
+// 16. Keyed terms: explanations and changes survive reordering.
+const helocRec = load("financing-product.json").valid.find((c: { name: string }) => c.name === "heloc").record;
+const reordered = { ...helocRec, rules: [...helocRec.rules].reverse(), fees: [...(helocRec.fees ?? [])].reverse() };
+report(termChanges(helocRec, reordered).length === 0, "keys: reordering rules and fees is not a change");
+const edited = { ...helocRec, rules: helocRec.rules.map((r: { key: string; caps?: object }, i: number) => (i === 0 ? { ...r, note: "tightened" } : r)) };
+const ch = termChanges(helocRec, edited);
+report(ch.length === 1 && ch[0].change === "changed" && ch[0].fieldPath === `rules[key=${helocRec.rules[0].key}]`, "keys: an edited rule is one change, by key", JSON.stringify(ch.map((c) => c.fieldPath)));
+const added = termChanges(helocRec, { ...helocRec, rules: [...helocRec.rules, { ...helocRec.rules[0], key: "new-rule" }] });
+report(added.length === 1 && added[0].change === "added", "keys: a new rule is one addition");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

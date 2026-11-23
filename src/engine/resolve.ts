@@ -12,7 +12,8 @@ const parse = (path: string): Seg[] => path.split(/\.(?![^\[]*\])/).map((p) => {
   return { key, selectors };
 });
 
-function applySelector(arr: unknown[], sel: string): unknown[] {
+function applySelector(arr: unknown[], sel: string, ctx: Context): unknown[] {
+  if (sel === "only") return arr.length === 1 ? arr : [];   // exactly one match, or nothing: ambiguity is never guessed
   const latest = sel.match(/^latest:(.+)$/);
   if (latest) {
     const k = latest[1];
@@ -23,7 +24,14 @@ function applySelector(arr: unknown[], sel: string): unknown[] {
   const contains = sel.match(/^([^~=]+)~(.+)$/);
   if (contains) return arr.filter((x) => Array.isArray((x as Record<string, unknown>)?.[contains[1]]) && ((x as Record<string, unknown[]>)[contains[1]]).includes(contains[2]));
   const eq = sel.match(/^([^=]+)=(.+)$/);
-  if (eq) { const vals = eq[2].split("|"); return arr.filter((x) => vals.includes(String((x as Record<string, unknown>)?.[eq[1]]))); }
+  if (eq) {
+    if (eq[2].startsWith("$")) {                              // [id=$scenario.subjectAssetId]: match a value elsewhere in the context
+      const target = resolvePath(ctx, eq[2].slice(1));
+      return target === undefined ? [] : arr.filter((x) => (x as Record<string, unknown>)?.[eq[1]] === target);
+    }
+    const vals = eq[2].split("|");                            // "_" matches a missing value
+    return arr.filter((x) => { const v = (x as Record<string, unknown>)?.[eq[1]]; return v === undefined ? vals.includes("_") : vals.includes(String(v)); });
+  }
   throw new Error(`bad selector ${sel}`);
 }
 
@@ -35,7 +43,7 @@ export function resolvePath(ctx: Context, path: string): unknown {
     cur = (cur as Record<string, unknown>)[key];
     if (Array.isArray(cur)) {
       let arr: unknown[] = cur;
-      for (const s of selectors) arr = applySelector(arr, s);
+      for (const s of selectors) arr = applySelector(arr, s, ctx);
       cur = arr[0];
     } else if (selectors.length) return undefined;
   }

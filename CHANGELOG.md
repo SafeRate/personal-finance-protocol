@@ -8,6 +8,16 @@
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
 - Fixed: `schemaVersion` accepted only `0.6.1`, so a record written against 0.6.0 failed although 0.6.1 changed no record shapes. It now accepts any patch of the current minor version (`0.6.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+## 0.8.0 — identity and references
+
+- **Household children have namespaced ids.** People, assets, accounts, and businesses use `<namespace>:<local>`, like records, so every reference in the schema has one format. Households check that their ids are unique and that holders, secured and covered assets, income, holdings, transactions, business owners, and business assets resolve inside them.
+- **`referenceIssues`** also checks `personId`, `assetId`, `businessId`, `subjectRef`, `subjectAssetId`, and id lists (`holderIds`, `securesAssetIds`, `coversAssetIds`, `assetIds`, `programBanks`).
+- **Product terms have keys.** `key` is required on rules (`EligibilityRule`, including fee waivers and bonus requirements), coverages, card earn rules, and deposit bonuses, and on a product's own fees; keys are unique in their list. Quote coverages may carry the key of the product coverage they price.
+- **Explanations reference rules by key** (`rules[key=…]`), not position. **`termChanges`** compares two versions of a product by key: reordering is no change; each added, removed, or edited term is one.
+- **Which asset is the subject:** scenario collateral has a `role` (`subject` by default, `additional`, `existing`), at most one subject per kind; `Scenario.subjectAssetId` names the household asset. Property fields resolve to the subject, and are unknown when a household has several properties and none is named.
+- **Path selectors:** `[only]`, `[key=$path]`, and `_` for a missing value.
+- Migration script for keys: `scripts/migrate-0.8-keys.py`.
+
 ## 0.7.0 — transactions
 
 - **`Transaction`** (core): bank, card, and investment transactions, aligned to FDX, with positive `amountCents` and a `direction`; type, fee kind, merchant and MCC, counterparty, category scheme (`mcc`, `fdx`, `plaid_pfc`, `publisher`), recurring groups, running balance, and source. `Household.transactions`.

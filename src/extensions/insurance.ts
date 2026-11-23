@@ -2,7 +2,7 @@
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "../core/primitives";
+  EligibilityRule, ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion, TermKey, duplicateKeys } from "../core/primitives";
 import { BorrowerQualifiers } from "../core/financingProduct";
 
 
@@ -37,6 +37,7 @@ export const InsuranceProduct = z.object({
     maxClaims5y: z.number().int().optional(),
   }).optional(),
   coverages: z.array(z.object({
+    key: TermKey,
     kind: z.string(),
     limitCents: z.union([z.object({ ref: z.enum(["replacement_cost", "loan_amount", "pct_of_dwelling"]), pct: z.number().optional() }), CentsRange]),   // ref first: a plain range would swallow it
     deductibleCents: CentsRange.optional(),
@@ -52,6 +53,8 @@ export const InsuranceProduct = z.object({
   rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),
 }).superRefine((p, ctx) => {
+  for (const [list, items] of [["coverages", p.coverages], ["rules", p.rules]] as [string, { key?: string }[] | undefined][])
+    for (const k of duplicateKeys(items)) ctx.addIssue({ code: "custom", path: [list], message: `duplicate key ${k}` });
   if ((p.line === "annuity") !== (p.annuity != null)) ctx.addIssue({ code: "custom", path: ["annuity"], message: "annuity lines, and only they, carry annuity terms" });
   if (p.annuity && p.annuity.registeredSecurity !== ["rila", "variable"].includes(p.annuity.kind))
     ctx.addIssue({ code: "custom", path: ["annuity", "registeredSecurity"], message: "RILAs and variable annuities are registered securities" });

@@ -7419,7 +7419,495 @@
      }
     ]
    }
+  },
+  {
+   "name": "twoProperties",
+   "record": {
+    "id": "example:hh_two_homes",
+    "people": [
+     {
+      "id": "example:pt",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "accounts": [],
+    "assets": [
+     {
+      "id": "example:home-a",
+      "kind": "property",
+      "propertyId": "example:prop-a",
+      "address": "Illustrative A",
+      "fips": "17031",
+      "propertyType": "sfr",
+      "attributes": [],
+      "valuations": [
+       {
+        "valueCents": 42000000,
+        "effectiveDate": "2026-09-01",
+        "method": "full_appraisal"
+       }
+      ]
+     },
+     {
+      "id": "example:rental-b",
+      "kind": "property",
+      "propertyId": "example:prop-b",
+      "address": "Illustrative B",
+      "fips": "17031",
+      "propertyType": "2_unit",
+      "attributes": [],
+      "valuations": [
+       {
+        "valueCents": 61000000,
+        "effectiveDate": "2026-10-01",
+        "method": "full_appraisal"
+       }
+      ]
+     }
+    ]
+   }
   }
  ],
- "invalid": []
+ "invalid": [
+  {
+   "name": "transaction on an account not in the household",
+   "record": {
+    "id": "example:hh_bad_acct",
+    "people": [
+     {
+      "id": "example:pa",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "assets": [],
+    "accounts": [
+     {
+      "id": "example:acct_chk_a",
+      "holderIds": [
+       "example:pa"
+      ],
+      "institutionId": "example:inst_first_bank",
+      "family": "deposit",
+      "wrapper": "checking",
+      "balanceCents": {
+       "value": 500000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-01T00:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+       }
+      },
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-16T00:00:00Z"
+      }
+     }
+    ],
+    "transactions": [
+     {
+      "id": "example:tx-1",
+      "accountId": "example:acct_missing",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-11-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 810000
+     },
+     {
+      "id": "example:tx-2",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2024-11-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 570000
+     },
+     {
+      "id": "example:tx-3",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2024-11-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 525000
+     }
+    ]
+   }
+  },
+  {
+   "name": "repeated id within the household",
+   "record": {
+    "id": "example:hh_bad_dup",
+    "people": [
+     {
+      "id": "example:pa",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "assets": [],
+    "accounts": [
+     {
+      "id": "example:acct_chk_a",
+      "holderIds": [
+       "example:pa"
+      ],
+      "institutionId": "example:inst_first_bank",
+      "family": "deposit",
+      "wrapper": "checking",
+      "balanceCents": {
+       "value": 500000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-01T00:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+       }
+      },
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-16T00:00:00Z"
+      }
+     }
+    ],
+    "transactions": [
+     {
+      "id": "example:tx-1",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-11-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 810000
+     },
+     {
+      "id": "example:tx-1",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2024-11-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 570000
+     },
+     {
+      "id": "example:tx-3",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2024-11-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 525000
+     }
+    ]
+   }
+  },
+  {
+   "name": "account holder not in the household",
+   "record": {
+    "id": "example:hh_bad_holder",
+    "people": [
+     {
+      "id": "example:pa",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "assets": [],
+    "accounts": [
+     {
+      "id": "example:acct_chk_a",
+      "holderIds": [
+       "example:nobody"
+      ],
+      "institutionId": "example:inst_first_bank",
+      "family": "deposit",
+      "wrapper": "checking",
+      "balanceCents": {
+       "value": 500000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-01T00:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+       }
+      },
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-16T00:00:00Z"
+      }
+     }
+    ],
+    "transactions": [
+     {
+      "id": "example:tx-1",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-11-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 810000
+     },
+     {
+      "id": "example:tx-2",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2024-11-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 570000
+     },
+     {
+      "id": "example:tx-3",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2024-11-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 525000
+     }
+    ]
+   }
+  },
+  {
+   "name": "un-namespaced child id",
+   "record": {
+    "id": "example:hh_bad_local",
+    "people": [
+     {
+      "id": "pa",
+      "roles": [
+       "borrower"
+      ],
+      "attributes": []
+     }
+    ],
+    "income": [],
+    "assets": [],
+    "accounts": [
+     {
+      "id": "example:acct_chk_a",
+      "holderIds": [
+       "pa"
+      ],
+      "institutionId": "example:inst_first_bank",
+      "family": "deposit",
+      "wrapper": "checking",
+      "balanceCents": {
+       "value": 500000,
+       "asOf": "2026-11-01",
+       "recordedAt": "2026-11-01T00:00:00Z",
+       "source": {
+        "kind": "linked_account"
+       },
+       "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+       }
+      },
+      "sync": {
+       "source": "plaid",
+       "lastSyncedAt": "2026-11-16T00:00:00Z"
+      }
+     }
+    ],
+    "transactions": [
+     {
+      "id": "example:tx-1",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 310000,
+      "direction": "credit",
+      "date": "2024-11-01",
+      "type": "deposit",
+      "description": "ACME CORP PAYROLL",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "employer",
+       "name": "Acme Corp"
+      },
+      "recurring": {
+       "frequency": "semimonthly",
+       "groupId": "payroll"
+      },
+      "runningBalanceCents": 810000
+     },
+     {
+      "id": "example:tx-2",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 240000,
+      "direction": "debit",
+      "date": "2024-11-03",
+      "type": "payment",
+      "description": "RENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "person",
+       "name": "Landlord"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "rent"
+      },
+      "runningBalanceCents": 570000
+     },
+     {
+      "id": "example:tx-3",
+      "accountId": "example:acct_chk_a",
+      "amountCents": 45000,
+      "direction": "debit",
+      "date": "2024-11-05",
+      "type": "payment",
+      "description": "AUTO LOAN PAYMENT",
+      "source": {
+       "kind": "manual"
+      },
+      "counterparty": {
+       "kind": "financial_institution",
+       "name": "Example Auto Finance"
+      },
+      "recurring": {
+       "frequency": "monthly",
+       "groupId": "auto"
+      },
+      "runningBalanceCents": 525000
+     }
+    ]
+   }
+  }
+ ]
 }

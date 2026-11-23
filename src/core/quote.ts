@@ -4,7 +4,7 @@
  * Instruments have no quotes: prices are Observations.
  */
 import { z } from "zod";
-import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId } from "./primitives";
+import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey } from "./primitives";
 
 export const Lock = z.object({
   kind: z.literal("lock"),
@@ -57,7 +57,7 @@ export const InsuranceQuoteDetail = z.object({
   family: z.literal("insurance"),
   premiumAnnualCents: Cents,
   policyFeesCents: Cents.default(0),
-  coverages: z.array(z.object({ kind: z.string(), limitCents: Cents, deductibleCents: Cents.optional() })).default([]),  // policy-level; per-subject in lines
+  coverages: z.array(z.object({ key: TermKey.optional(), kind: z.string(), limitCents: Cents, deductibleCents: Cents.optional() })).default([]),   // key: the product coverage it prices  // policy-level; per-subject in lines
   endorsements: z.array(z.string()).default([]),
   discountsApplied: z.array(z.string()).default([]),
 });
@@ -130,7 +130,7 @@ export const Quote = z.object({
   lines: z.array(z.object({
     subjectRef: z.string(),                // asset id, or person id for drivers
     role: z.enum(["insured_vehicle", "dwelling", "driver", "insured_vessel", "collateral"]),
-    coverages: z.array(z.object({ kind: z.string(), limitCents: Cents, deductibleCents: Cents.optional() })).default([]),
+    coverages: z.array(z.object({ key: TermKey.optional(), kind: z.string(), limitCents: Cents, deductibleCents: Cents.optional() })).default([]),   // key: the product coverage it prices
     premiumCents: Cents.optional(),
   })).optional(),
   discounts: z.array(z.object({ kind: z.string(), amountCents: Cents.nonnegative() })).default([]),

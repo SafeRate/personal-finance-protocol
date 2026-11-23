@@ -8,7 +8,10 @@ export const REFERENCE_KEYS = [
   "scenarioRef", "accountId", "instrumentId", "carrierId", "lenderOfRecordId", "servicerId", "targetActionId",
   "condoProjectId", "issuingBankId", "publisherId", "methodologyId", "fundingAccountId", "fromAccountId", "toAccountId",
   "counterofferQuoteId", "adverseActionNoticeId", "confirmationDocumentId", "onBehalfOf", "issuedBy", "parentId",
+  "personId", "assetId", "businessId", "subjectRef", "subjectAssetId",
 ] as const;
+/** Fields holding lists of record ids. */
+export const REFERENCE_LIST_KEYS = ["holderIds", "securesAssetIds", "coversAssetIds", "assetIds", "programBanks"] as const;
 
 const RECORD_ID = /^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/;
 
@@ -29,9 +32,10 @@ export function referenceIssues(records: unknown[], external: string[] = []): st
     if (Array.isArray(o)) return o.forEach((x, i) => walk(x, `${path}[${i}]`));
     if (!o || typeof o !== "object") return;
     for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
-      if ((REFERENCE_KEYS as readonly string[]).includes(k) && typeof v === "string" && RECORD_ID.test(v)
-          && !ids.has(v) && !external.some((ns) => v.startsWith(`${ns}:`)))
-        out.push(`${path}.${k} → ${v}`);
+      const missing = (x: unknown) => typeof x === "string" && RECORD_ID.test(x) && !ids.has(x) && !external.some((ns) => x.startsWith(`${ns}:`));
+      if ((REFERENCE_KEYS as readonly string[]).includes(k) && missing(v)) out.push(`${path}.${k} → ${v}`);
+      if ((REFERENCE_LIST_KEYS as readonly string[]).includes(k) && Array.isArray(v))
+        v.forEach((x, i) => { if (missing(x)) out.push(`${path}.${k}[${i}] → ${x}`); });
       walk(v, `${path}.${k}`);
     }
   };

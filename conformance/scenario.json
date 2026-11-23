@@ -46,6 +46,39 @@
         },
         "amountCents": 30000000
       }
+    },
+    {
+      "name": "subjectAndExistingProperty",
+      "record": {
+        "id": "example:sc_two",
+        "asOf": "2026-11-17",
+        "family": "financing",
+        "vertical": "mortgage",
+        "purpose": "purchase",
+        "geo": {
+          "state": "IL",
+          "zip": "60614"
+        },
+        "amountCents": 48000000,
+        "creditScore": {
+          "score": 742,
+          "pull": "self_reported"
+        },
+        "occupancy": "primary",
+        "collateral": [
+          {
+            "kind": "property",
+            "propertyType": "sfr",
+            "purchasePriceCents": 50000000
+          },
+          {
+            "kind": "property",
+            "role": "existing",
+            "propertyType": "2_unit",
+            "estimatedValueCents": 61000000
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -81,6 +114,72 @@
           }
         ],
         "name": "Jane Doe"
+      }
+    },
+    {
+      "name": "two subject properties",
+      "record": {
+        "id": "example:sc_two_subjects",
+        "asOf": "2026-11-17",
+        "family": "financing",
+        "vertical": "mortgage",
+        "purpose": "purchase",
+        "geo": {
+          "state": "IL",
+          "zip": "60614"
+        },
+        "amountCents": 48000000,
+        "creditScore": {
+          "score": 742,
+          "pull": "self_reported"
+        },
+        "occupancy": "primary",
+        "collateral": [
+          {
+            "kind": "property",
+            "propertyType": "sfr",
+            "purchasePriceCents": 50000000
+          },
+          {
+            "kind": "property",
+            "propertyType": "2_unit",
+            "estimatedValueCents": 61000000
+          }
+        ]
+      }
+    },
+    {
+      "name": "subjectAssetId without a household",
+      "record": {
+        "id": "example:sc_subject_no_household",
+        "asOf": "2026-11-17",
+        "family": "financing",
+        "vertical": "mortgage",
+        "purpose": "purchase",
+        "geo": {
+          "state": "IL",
+          "zip": "60614"
+        },
+        "amountCents": 48000000,
+        "creditScore": {
+          "score": 742,
+          "pull": "self_reported"
+        },
+        "occupancy": "primary",
+        "collateral": [
+          {
+            "kind": "property",
+            "propertyType": "sfr",
+            "purchasePriceCents": 50000000
+          },
+          {
+            "kind": "property",
+            "role": "existing",
+            "propertyType": "2_unit",
+            "estimatedValueCents": 61000000
+          }
+        ],
+        "subjectAssetId": "example:home-a"
       }
     }
   ]

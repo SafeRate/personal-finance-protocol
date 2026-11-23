@@ -90,12 +90,12 @@ export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx
     const detail = these.map((u) => `${u.field} = ${fmt(u.field, u.value)}`).join(", ");
     if (res === "unknown") {
       for (const u of these.filter((x) => x.value === undefined))
-        messages.push(msg("eligibility.needs_field", { content: `Need ${u.field} to apply rule ${i + 1}.`, field: u.field, severity: "advisory", type: "warning" }));
+        messages.push(msg("eligibility.needs_field", { content: `Need ${u.field} to apply rule ${r.key}.`, field: u.field, path: `rules[key=${r.key}]`, severity: "advisory", type: "warning" }));
     } else if (res && r.effect === "ineligible") {
-      messages.push(msg("eligibility.rule_ineligible", { content: `${r.note ?? `Rule ${i + 1}`}: ${detail}.`, path: `rules[${i}]` }));
+      messages.push(msg("eligibility.rule_ineligible", { content: `${r.note ?? `Rule ${r.key}`}: ${detail}.`, path: `rules[key=${r.key}]` }));
     } else if (res && r.effect === "cap") {
       for (const [k, v] of Object.entries(r.caps ?? {})) caps[k] = k.startsWith("min") ? Math.max(caps[k] ?? -Infinity, v as number) : Math.min(caps[k] ?? Infinity, v as number);
-      messages.push(msg("eligibility.rule_cap", { content: `${r.note ?? `Rule ${i + 1}`} applies (${detail}): ${JSON.stringify(r.caps)}.`, path: `rules[${i}]`, type: "info", severity: "advisory" }));
+      messages.push(msg("eligibility.rule_cap", { content: `${r.note ?? `Rule ${r.key}`} applies (${detail}): ${JSON.stringify(r.caps)}.`, path: `rules[key=${r.key}]`, type: "info", severity: "advisory" }));
     }
   });
   return { decision: decide(messages), messages, fieldsUsed: used, caps };

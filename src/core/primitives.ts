@@ -25,6 +25,19 @@ export const CentsRange = z
 export const Pct = z.number().min(0).max(100);
 
 /**
+ * Keys name product terms (rules, fees, coverages, earn rules, bonuses) within their product: lowercase slugs,
+ * unique in their list. Explanations and change events reference terms by key, so reordering changes nothing.
+ */
+export const TermKey = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "keys are lowercase slugs, e.g. condo-ltv-cap");
+
+/** Duplicate keys in a list of keyed terms. */
+export function duplicateKeys(items: { key?: string }[] | undefined): string[] {
+  const seen = new Set<string>(), dup = new Set<string>();
+  for (const k of (items ?? []).map((i) => i.key).filter(Boolean) as string[]) (seen.has(k) ? dup : seen).add(k);
+  return [...dup];
+}
+
+/**
  * Record ids are publisher-scoped: "<namespace>:<local>", e.g. "lender:prod-123" or "example:first-bank".
  * Shared, well-known identifiers (reference index ids, attribute ids) are bare snake_case instead.
  */
@@ -33,7 +46,7 @@ export const Months = z.number().int().min(0);
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.7.0" as const;
+export const SCHEMA_VERSION = "0.8.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor
@@ -163,6 +176,7 @@ export const Headline = z.object({
 }).refine((h) => h.unit !== "cents" || Number.isInteger(h.value), { message: "cents are integers" });
 
 export const Fee = z.object({
+  key: TermKey.optional(),                 // required on a product's own fee schedule
   type: z.string(),                        // "origination", "underwriting", "appraisal", "annual", "overdraft"...
   amountCents: Cents.optional(),
   pct: z.number().optional(),
@@ -237,6 +251,7 @@ export const ConditionGroup: z.ZodType<ConditionGroupT> = z.lazy(() =>
 
 /** Matrix rule: when the condition matches, the quote is ineligible or capped. A misspelt cap name is rejected. */
 export const EligibilityRule = z.object({
+  key: TermKey,
   when: z.union([Condition, ConditionGroup]),
   effect: z.enum(["ineligible", "cap"]),
   caps: z.strictObject({

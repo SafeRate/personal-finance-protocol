@@ -3,7 +3,7 @@ import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  EligibilityRule, ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "./primitives";
+  EligibilityRule, ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
 import { BorrowerQualifiers } from "./financingProduct";
 
 
@@ -38,6 +38,7 @@ export const DepositProduct = z.object({
   feeWaivers: z.array(EligibilityRule).optional(),
   /** Account-opening bonuses, e.g. "$300 with direct deposit". */
   bonuses: z.array(z.object({
+    key: TermKey,
     amountCents: Cents.positive(),
     requirements: z.array(EligibilityRule),       // conditions on balance, directDeposit, etc.
     withinDays: z.number().int().positive(),      // to meet the requirements
@@ -60,6 +61,9 @@ export const DepositProduct = z.object({
   rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),
 }).superRefine((d, ctx) => {
+  for (const [list, items] of [["rules", d.rules], ["fees", d.fees], ["feeWaivers", d.feeWaivers], ["bonuses", d.bonuses]] as [string, { key?: string }[] | undefined][])
+    for (const k of duplicateKeys(items)) ctx.addIssue({ code: "custom", path: [list], message: `duplicate key ${k}` });
+  d.fees.forEach((f, i) => { if (!f.key) ctx.addIssue({ code: "custom", path: ["fees", i, "key"], message: "a product's fees are keyed" }); });
   for (const m of [...ruleIssues(d.rules), ...ruleIssues(d.feeWaivers, "feeWaivers"), ...d.bonuses.flatMap((b, i) => ruleIssues(b.requirements, `bonuses[${i}].requirements`))])
     ctx.addIssue({ code: "custom", path: ["rules"], message: m });
   if ((d.accountType === "cd") !== (d.cd != null)) ctx.addIssue({ code: "custom", path: ["cd"], message: "CDs, and only CDs, carry cd terms" });

@@ -19,10 +19,31 @@
     {
       "name": "duplicateDimensionIds",
       "record": {
-        "id": "example:dup", "publisher": "example", "version": "1", "vertical": "mortgage",
+        "id": "example:dup",
+        "publisher": "example",
+        "version": "1",
+        "vertical": "mortgage",
         "dimensions": [
-          { "id": "pricing", "label": "A", "definition": "A", "scale": { "min": 1, "max": 5 }, "inputs": [] },
-          { "id": "pricing", "label": "B", "definition": "B", "scale": { "min": 1, "max": 5 }, "inputs": [] }
+          {
+            "id": "pricing",
+            "label": "A",
+            "definition": "A",
+            "scale": {
+              "min": 1,
+              "max": 5
+            },
+            "inputs": []
+          },
+          {
+            "id": "pricing",
+            "label": "B",
+            "definition": "B",
+            "scale": {
+              "min": 1,
+              "max": 5
+            },
+            "inputs": []
+          }
         ]
       }
     }

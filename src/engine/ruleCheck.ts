@@ -30,6 +30,6 @@ export function ruleIssues(rules: unknown[] | undefined, at = "rules"): string[]
     if (def.type === "cents_map") return out.push(`${path}: ${w.field} is a map for calculators and can't be compared in a rule`);
     w.checks?.forEach((c, i) => { const p = valueIssues(def, c.op, c.value); if (p) out.push(`${path}.checks[${i}] (${w.field}): ${p}`); });
   };
-  (rules ?? []).forEach((r, i) => walk((r as { when: unknown }).when, `${at}[${i}].when`));
+  (rules ?? []).forEach((r, i) => { const k = (r as { key?: string }).key; walk((r as { when: unknown }).when, `${at}[${k ? `key=${k}` : i}].when`); });
   return out;
 }

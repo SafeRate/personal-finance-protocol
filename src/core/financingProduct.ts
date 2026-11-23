@@ -6,7 +6,7 @@
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
-  Fee, Disclosure, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion } from "./primitives";
+  Fee, Disclosure, EligibilityRule, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
 import { RateSpec } from "./referenceIndex";
 import { ruleIssues } from "../engine/ruleCheck";
 
@@ -391,6 +391,7 @@ export const SpendCategory = z.enum([
 ]);
 
 export const EarnRule = z.object({
+  key: TermKey,
   category: SpendCategory,
   multiplier: z.number().positive(),
   cap: z.object({ spendCents: Cents, period: z.enum(["month", "quarter", "year"]) }).optional(),
@@ -614,6 +615,13 @@ export const FinancingProduct = z
       if (m.temporaryBuydowns && p.terms.structure !== "installment") issue(["extension", "temporaryBuydowns"], "temporary buydowns apply to closed-end loans");
       if (m.locks == null && p.terms.structure === "installment") issue(["extension", "locks"], "closed-end mortgages state their lock options");
     }
+
+    // product terms are keyed, and keys are unique in their list
+    for (const [list, items] of [["rules", p.rules], ["fees", p.fees]] as [string, { key?: string }[] | undefined][])
+      for (const k of duplicateKeys(items)) issue([list], `duplicate key ${k}`);
+    p.fees.forEach((f, i) => { if (!f.key) issue(["fees", String(i), "key"], "a product's fees are keyed"); });
+    if (p.extension.vertical === "card" && p.extension.rewards)
+      for (const k of duplicateKeys(p.extension.rewards.earn)) issue(["extension", "rewards", "earn"], `duplicate key ${k}`);
 
     // rules must use real fields with values of the right type (integer cents, valid enum values...)
     for (const m of ruleIssues(p.rules)) issue(["rules"], m);

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.7.0/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.8.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.7.0",
+      "default": "0.8.0",
       "type": "string",
-      "pattern": "^0\\.7\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.8\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "country": {
@@ -179,6 +179,14 @@
           {
             "type": "object",
             "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "subject",
+                  "additional",
+                  "existing"
+                ]
+              },
               "kind": {
                 "type": "string",
                 "const": "property"
@@ -249,6 +257,14 @@
           {
             "type": "object",
             "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "subject",
+                  "additional",
+                  "existing"
+                ]
+              },
               "kind": {
                 "type": "string",
                 "const": "vehicle"
@@ -300,6 +316,14 @@
           {
             "type": "object",
             "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "subject",
+                  "additional",
+                  "existing"
+                ]
+              },
               "kind": {
                 "type": "string",
                 "const": "vessel"
@@ -336,6 +360,14 @@
           {
             "type": "object",
             "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "subject",
+                  "additional",
+                  "existing"
+                ]
+              },
               "kind": {
                 "type": "string",
                 "const": "manufactured_home"
@@ -372,6 +404,14 @@
           {
             "type": "object",
             "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "subject",
+                  "additional",
+                  "existing"
+                ]
+              },
               "kind": {
                 "type": "string",
                 "const": "account"
@@ -394,6 +434,14 @@
           {
             "type": "object",
             "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "subject",
+                  "additional",
+                  "existing"
+                ]
+              },
               "kind": {
                 "type": "string",
                 "const": "business_assets"
@@ -452,6 +500,11 @@
     "householdRef": {
       "type": "string",
       "description": "Household id, only when the shopper chose to price from it."
+    },
+    "subjectAssetId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "With householdRef: the household asset being financed or insured. Without it, a household with several properties leaves property fields unknown."
     }
   },
   "required": [

@@ -96,7 +96,7 @@ export function mandateBasics(c: MandateClaimsT, types: MandateClaimsT["type"][]
 /** An intent mandate's constraints hold for this result (e.g. the quote's rate is within the person's limit). */
 export function intentConstraintIssues(c: z.infer<typeof IntentMandate>, op: string, ctx: Parameters<typeof evaluateRules>[1]): MessageT[] {
   if (!c.allowedOperations.includes(op as never)) return [msg("mandate.scope_mismatch", { content: `The intent mandate doesn't allow ${op}.` })];
-  const rules = c.constraints.map((k) => ({ when: k.when, effect: "ineligible" as const, note: k.note }));
+  const rules = c.constraints.map((k, i) => ({ key: `limit-${i + 1}`, when: k.when, effect: "ineligible" as const, note: k.note }));
   // a constraint holds when its condition is true; evaluate each as "violated when NOT true"
   const out: MessageT[] = [];
   for (const [i, r] of rules.entries()) {

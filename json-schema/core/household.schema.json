@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.7.0/household.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.8.0/household.schema.json",
   "title": "Household",
   "description": "A shopper's private picture: people, income, assets, accounts, holdings, businesses. Values are Facts with as-of dates, sources, and verification.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.7.0",
+      "default": "0.8.0",
       "type": "string",
-      "pattern": "^0\\.7\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.8\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "locale": {
@@ -35,7 +35,8 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "roles": {
             "type": "array",
@@ -773,7 +774,8 @@
                 }
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -1085,7 +1087,8 @@
                 }
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -1303,7 +1306,8 @@
                 }
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -1514,7 +1518,8 @@
                 }
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -1643,7 +1648,8 @@
                 "type": "string"
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -1862,7 +1868,8 @@
                 ]
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -1994,7 +2001,8 @@
                 "maximum": 100
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -2213,7 +2221,8 @@
                 ]
               },
               "id": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
               },
               "attributes": {
                 "default": [],
@@ -2339,7 +2348,8 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "holderIds": {
             "minItems": 1,
@@ -2657,9 +2667,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.7.0",
+            "default": "0.8.0",
             "type": "string",
-            "pattern": "^0\\.7\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.8\\.(0|[1-9][0-9]*)$"
           },
           "accountId": {
             "type": "string"
@@ -2829,9 +2839,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.7.0",
+            "default": "0.8.0",
             "type": "string",
-            "pattern": "^0\\.7\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.8\\.(0|[1-9][0-9]*)$"
           },
           "accountId": {
             "type": "string"
@@ -3051,7 +3061,8 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "legalName": {
             "type": "string"

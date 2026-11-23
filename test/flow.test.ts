@@ -27,7 +27,7 @@ const base = (id: string, humanPresent = true) => ({ id, subject: HH, agentId: "
 const conforming = find("financing-product.json", "wholesaleConforming");
 const heloc = find("financing-product.json", "heloc");
 const minAppraisal = { ...structuredClone(conforming), id: "example:min-appraisal-30",
-  rules: [{ when: { field: "appraisedValueCents", checks: [{ op: "lt", value: 10000000 }] }, effect: "ineligible", note: "Minimum appraised value $100,000" }] };
+  rules: [{ key: "min-appraised-value", when: { field: "appraisedValueCents", checks: [{ op: "lt", value: 10000000 }] }, effect: "ineligible", note: "Minimum appraised value $100,000" }] };
 
 // ---- a household whose property has an appraisal and an AVM
 const household = { id: HH, people: [{ id: "example:p1", roles: ["borrower"] as ["borrower"], attributes: [] }], income: [], accounts: [],
@@ -56,7 +56,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.7.0",
+  protocol: "personal-finance", schemaVersion: "0.8.0",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -96,6 +96,7 @@ const appraisedUse = search2.fieldsUsed.find((u) => u.field === "appraisedValueC
 report(search2.decision === "ineligible" && search2.messages.some((m) => m.code === "eligibility.rule_ineligible" && m.content.includes("$95,000")),
   "screener: minimum appraised value applied, with the value in the explanation", search2.messages.map((m) => m.content).join(" | "));
 report(!!appraisedUse && appraisedUse.from.includes("valuations[method=full_appraisal"), "screener: says where the appraised value came from", appraisedUse?.from);
+report(search2.messages.some((m) => (m as { path?: string }).path === "rules[key=min-appraised-value]"), "screener: explanation points to the rule by key, not position");
 
 // ---- 3. estimate
 const est = call("estimate", { scenario, productId: conforming.id });

@@ -30,7 +30,7 @@ export const Valuation = z.object({
 });
 
 export const Account = z.object({
-  id: z.string(),
+  id: RecordId,
   holderIds: z.array(z.string()).min(1),
   institutionId: z.string(),
   family: z.enum(["deposit", "investment", "financing", "insurance"]),
@@ -102,27 +102,32 @@ const BusinessOnlyAsset = z.object({
   description: z.string(), valueCents: fact(Cents),
 });
 
-const id = { id: z.string(), attributes: z.array(AttributeValue).default([]) };   // registered risk attributes
+const id = { id: RecordId, attributes: z.array(AttributeValue).default([]) };   // registered risk attributes
 export const Asset = z.union([
   PropertyAsset.extend(id), VehicleAsset.extend(id), VesselAsset.extend(id), ManufacturedHomeAsset.extend(id),
   AccountAsset.extend(id), DigitalAsset.extend(id), BusinessInterest.extend(id), BusinessOnlyAsset.extend(id),
 ]);
 
-/** What a Scenario may carry about collateral: no address, VIN, HIN, serial, or account ids. */
+/**
+ * What a Scenario may carry about collateral: no address, VIN, HIN, serial, or account ids.
+ * role: the subject being financed or insured (the default), additional collateral, or an existing asset that
+ * matters to the decision (e.g. a current rental). At most one subject per kind.
+ */
+const role = { role: z.enum(["subject", "additional", "existing"]).optional() };
 export const AssetDescription = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("property"), propertyType: z.string(), units: z.number().int().optional(),
+  z.object({ ...role, kind: z.literal("property"), propertyType: z.string(), units: z.number().int().optional(),
              estimatedValueCents: Cents.optional(),   // the shopper's estimate
              purchasePriceCents: Cents.optional(),
              appraisedValueCents: Cents.optional(),   // if already appraised
              condo: z.object({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
-  z.object({ kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
+  z.object({ ...role, kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
              vehicleType: z.string(), titleStatus: z.enum(["clean", "salvage", "rebuilt"]), valueCents: Cents }),
-  z.object({ kind: z.literal("vessel"), year: z.number().int(), lengthFt: z.number(),
+  z.object({ ...role, kind: z.literal("vessel"), year: z.number().int(), lengthFt: z.number(),
              registration: z.enum(["state_titled", "uscg_documented"]), valueCents: Cents }),
-  z.object({ kind: z.literal("manufactured_home"), titling: z.enum(["personal_property", "real_property"]),
+  z.object({ ...role, kind: z.literal("manufactured_home"), titling: z.enum(["personal_property", "real_property"]),
              landArrangement: z.string(), year: z.number().int(), valueCents: Cents }),
-  z.object({ kind: z.literal("account"), wrapper: z.string(), balanceCents: Cents }),
-  z.object({ kind: z.literal("business_assets"), types: z.array(z.string()), valueCents: Cents }),
+  z.object({ ...role, kind: z.literal("account"), wrapper: z.string(), balanceCents: Cents }),
+  z.object({ ...role, kind: z.literal("business_assets"), types: z.array(z.string()), valueCents: Cents }),
 ]);
 
 // ---------------------------------------------------------------- income and businesses
@@ -144,7 +149,7 @@ export const FinancialStatement = z.object({
 });
 
 export const Business = z.object({
-  id: z.string(),
+  id: RecordId,
   legalName: z.string(),
   entityType: z.enum(["sole_prop", "llc", "s_corp", "c_corp", "partnership"]),
   naics: z.string().length(6),
@@ -214,7 +219,7 @@ export const CreditScoreFact = fact(z.object({
 }));
 
 export const Person = z.object({
-  id: z.string(),
+  id: RecordId,
   roles: z.array(z.enum(["borrower", "coborrower", "cosigner", "guarantor", "insured", "driver", "account_holder"])),
   residency: fact(Residency).optional(),          // sensitive
   creditScores: z.array(CreditScoreFact).optional(),
@@ -235,6 +240,30 @@ export const Household = z.object({
   holdings: z.array(Holding).default([]),
   transactions: z.array(Transaction).default([]),
   businesses: z.array(Business).optional(),
+}).superRefine((h, ctx) => {
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  const ids = (xs: { id: string }[] | undefined) => new Set((xs ?? []).map((x) => x.id));
+  const people = ids(h.people), assets = ids(h.assets), accounts = ids(h.accounts), businesses = ids(h.businesses);
+  const all = [...h.people, ...h.assets, ...h.accounts, ...h.holdings, ...h.transactions, ...(h.businesses ?? [])].map((x) => x.id);
+  const dup = all.filter((x, i) => all.indexOf(x) !== i);
+  if (dup.length) issue(["id"], `ids repeat within the household: ${[...new Set(dup)].join(", ")}`);
+  const need = (set: Set<string>, id: string | undefined, path: (string | number)[], what: string) => { if (id && !set.has(id)) issue(path, `no ${what} ${id} in this household`); };
+  h.accounts.forEach((a, i) => {
+    a.holderIds.forEach((p) => need(people, p, ["accounts", i, "holderIds"], "person"));
+    (a.securesAssetIds ?? []).forEach((x) => need(assets, x, ["accounts", i, "securesAssetIds"], "asset"));
+    (a.coversAssetIds ?? []).forEach((x) => need(assets, x, ["accounts", i, "coversAssetIds"], "asset"));
+  });
+  h.income.forEach((x, i) => { need(people, x.personId, ["income", i, "personId"], "person"); need(businesses, x.businessId, ["income", i, "businessId"], "business"); });
+  h.holdings.forEach((x, i) => need(accounts, x.accountId, ["holdings", i, "accountId"], "account"));
+  h.transactions.forEach((x, i) => need(accounts, x.accountId, ["transactions", i, "accountId"], "account"));
+  h.assets.forEach((a, i) => {
+    if (a.kind === "account") need(accounts, a.accountId, ["assets", i, "accountId"], "account");
+    if (a.kind === "business_interest") need(businesses, a.businessId, ["assets", i, "businessId"], "business");
+  });
+  (h.businesses ?? []).forEach((b, i) => {
+    b.owners.forEach((o) => need(people, o.personId, ["businesses", i, "owners"], "person"));
+    b.assetIds.forEach((x) => need(assets, x, ["businesses", i, "assetIds"], "asset"));
+  });
 });
 
 // ---------------------------------------------------------------- scenario (anonymous)
@@ -263,7 +292,14 @@ export const Scenario = z.object({
   collateral: z.array(AssetDescription).optional(),
   business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional() }).optional(),
   householdRef: z.string().optional(),            // set only when the shopper chose to price from their household
-}).strict();                                       // no extra fields: identity can't slip in
+  subjectAssetId: RecordId.optional(),            // with householdRef: which household asset is being financed or insured
+}).strict()                                        // no extra fields: identity can't slip in
+  .superRefine((s, ctx) => {
+    const subjects = (s.collateral ?? []).filter((c) => (c.role ?? "subject") === "subject").map((c) => c.kind);
+    const dup = subjects.filter((k, i) => subjects.indexOf(k) !== i);
+    if (dup.length) ctx.addIssue({ code: "custom", path: ["collateral"], message: `more than one subject ${dup[0]}: mark the others additional or existing` });
+    if (s.subjectAssetId && !s.householdRef) ctx.addIssue({ code: "custom", path: ["subjectAssetId"], message: "subjectAssetId points into a household: set householdRef" });
+  });
 
 // ---------------------------------------------------------------- application (consented)
 
