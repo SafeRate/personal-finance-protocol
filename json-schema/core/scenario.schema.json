@@ -298,7 +298,15 @@
                 "maximum": 9007199254740991
               },
               "vehicleType": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "car",
+                  "truck",
+                  "suv",
+                  "motorcycle",
+                  "rv",
+                  "ev"
+                ]
               },
               "titleStatus": {
                 "type": "string",
@@ -312,6 +320,29 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "used",
+                  "certified_pre_owned"
+                ]
+              },
+              "sellerType": {
+                "type": "string",
+                "enum": [
+                  "dealer",
+                  "private_party"
+                ]
+              },
+              "ownership": {
+                "type": "string",
+                "enum": [
+                  "owned_free_and_clear",
+                  "owned_with_lien",
+                  "leased"
+                ]
               }
             },
             "required": [
@@ -347,6 +378,37 @@
               },
               "lengthFt": {
                 "type": "number"
+              },
+              "make": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "vesselType": {
+                "type": "string",
+                "enum": [
+                  "powerboat",
+                  "sailboat",
+                  "pontoon",
+                  "personal_watercraft",
+                  "yacht"
+                ]
+              },
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "used"
+                ]
+              },
+              "sellerType": {
+                "type": "string",
+                "enum": [
+                  "dealer",
+                  "private_party",
+                  "broker"
+                ]
               },
               "registration": {
                 "type": "string",
@@ -392,7 +454,13 @@
                 ]
               },
               "landArrangement": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "owned_land",
+                  "family_land",
+                  "leased_lot",
+                  "land_lease_community"
+                ]
               },
               "year": {
                 "type": "integer",
@@ -403,6 +471,22 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "sections": {
+                "type": "string",
+                "enum": [
+                  "single",
+                  "multi"
+                ]
+              },
+              "saleType": {
+                "type": "string",
+                "enum": [
+                  "new_from_retailer",
+                  "used_retailer",
+                  "used_private",
+                  "in_place_refinance"
+                ]
               }
             },
             "required": [
@@ -508,6 +592,88 @@
         "annualRevenueCents"
       ],
       "description": "Business NAICS, age, revenue and income in cents."
+    },
+    "borrower": {
+      "type": "object",
+      "properties": {
+        "firstTimeBuyer": {
+          "type": "boolean"
+        },
+        "veteran": {
+          "type": "boolean"
+        },
+        "profession": {
+          "type": "string",
+          "enum": [
+            "md",
+            "do",
+            "dds",
+            "dmd",
+            "dvm",
+            "pharmd",
+            "od",
+            "dpm",
+            "crna",
+            "jd",
+            "cpa"
+          ]
+        },
+        "careerStage": {
+          "type": "string",
+          "enum": [
+            "student",
+            "resident",
+            "fellow",
+            "attending"
+          ]
+        },
+        "youngestAge": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "financedProperties": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties."
+    },
+    "student": {
+      "type": "object",
+      "properties": {
+        "degreeLevel": {
+          "type": "string",
+          "enum": [
+            "undergrad",
+            "graduate",
+            "mba",
+            "law",
+            "medical",
+            "dental",
+            "health_professions",
+            "certificate"
+          ]
+        },
+        "enrollment": {
+          "type": "string",
+          "enum": [
+            "full_time",
+            "half_time_plus",
+            "less_than_half_time",
+            "not_enrolled"
+          ]
+        },
+        "borrowerType": {
+          "type": "string",
+          "enum": [
+            "student",
+            "parent"
+          ]
+        }
+      },
+      "description": "For student loans: degree level, enrollment, and whether the student or a parent borrows."
     },
     "householdRef": {
       "type": "string",

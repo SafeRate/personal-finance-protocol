@@ -9,7 +9,7 @@ import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
 import { AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId } from "./primitives";
-import { NonWarrantableReason } from "./financingProduct";
+import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
 
 // ---------------------------------------------------------------- valuations and assets
 
@@ -123,11 +123,18 @@ export const AssetDescription = z.discriminatedUnion("kind", [
              appraisedValueCents: Cents.optional(),   // if already appraised
              condo: z.object({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
   z.object({ ...role, kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
-             vehicleType: z.string(), titleStatus: z.enum(["clean", "salvage", "rebuilt"]), valueCents: Cents }),
-  z.object({ ...role, kind: z.literal("vessel"), year: z.number().int(), lengthFt: z.number(),
+             vehicleType: z.enum(["car", "truck", "suv", "motorcycle", "rv", "ev"]), titleStatus: z.enum(["clean", "salvage", "rebuilt"]), valueCents: Cents,
+             condition: z.enum(["new", "used", "certified_pre_owned"]).optional(),
+             sellerType: z.enum(["dealer", "private_party"]).optional(),                       // for a purchase
+             ownership: z.enum(["owned_free_and_clear", "owned_with_lien", "leased"]).optional() }),
+  z.object({ ...role, kind: z.literal("vessel"), year: z.number().int(), lengthFt: z.number(), make: z.string().optional(), model: z.string().optional(),
+             vesselType: z.enum(["powerboat", "sailboat", "pontoon", "personal_watercraft", "yacht"]).optional(),
+             condition: z.enum(["new", "used"]).optional(), sellerType: z.enum(["dealer", "private_party", "broker"]).optional(),
              registration: z.enum(["state_titled", "uscg_documented"]), valueCents: Cents }),
   z.object({ ...role, kind: z.literal("manufactured_home"), titling: z.enum(["personal_property", "real_property"]),
-             landArrangement: z.string(), year: z.number().int(), valueCents: Cents }),
+             landArrangement: z.enum(["owned_land", "family_land", "leased_lot", "land_lease_community"]), year: z.number().int(), valueCents: Cents,
+             sections: z.enum(["single", "multi"]).optional(),
+             saleType: z.enum(["new_from_retailer", "used_retailer", "used_private", "in_place_refinance"]).optional() }),
   z.object({ ...role, kind: z.literal("account"), wrapper: z.string(), balanceCents: Cents }),
   z.object({ ...role, kind: z.literal("business_assets"), types: z.array(z.string()), valueCents: Cents }),
 ]);
@@ -293,6 +300,19 @@ export const Scenario = z.object({
   firstLien: z.object({ type: z.string(), balanceCents: Cents }).optional(),
   collateral: z.array(AssetDescription).optional(),
   business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional() }).optional(),
+  /** What qualifies the shopper for some products, without saying who they are. */
+  borrower: z.object({
+    firstTimeBuyer: z.boolean().optional(), veteran: z.boolean().optional(),
+    profession: Profession.optional(), careerStage: CareerStage.optional(),
+    youngestAge: z.number().int().optional(),           // the youngest borrower's age (reverse mortgages)
+    financedProperties: z.number().int().optional(),
+  }).optional(),
+  /** For student loans. */
+  student: z.object({
+    degreeLevel: z.enum(["undergrad", "graduate", "mba", "law", "medical", "dental", "health_professions", "certificate"]).optional(),
+    enrollment: z.enum(["full_time", "half_time_plus", "less_than_half_time", "not_enrolled"]).optional(),
+    borrowerType: z.enum(["student", "parent"]).optional(),
+  }).optional(),
   householdRef: z.string().optional(),            // set only when the shopper chose to price from their household
   subjectAssetId: RecordId.optional(),            // with householdRef: which household asset is being financed or insured
 }).strict()                                        // no extra fields: identity can't slip in

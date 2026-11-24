@@ -11,6 +11,7 @@ import { resolvePath, type Context } from "./resolve";
 import { DERIVATIONS } from "./derivations";
 import { loanCreditScore, minimumFor } from "./credit";
 import { lookupLimit, TABLE_LIMITS } from "./limits";
+import { productChecks } from "./productChecks";
 
 export type FieldUse = { field: string; value: unknown; from: string; estimate?: boolean };
 type Cache = Map<string, FieldUse>;
@@ -128,11 +129,8 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     const stateLevel = inc?.some((g) => ["state", "subdivision", "country"].includes(g.kind));
     if ((inc && stateLevel && !coversState(inc)) || exc.some(match)) block("eligibility.state_not_offered", state, `Not offered in ${state.value}.`);
   }
-  if (p.extension.vertical === "mortgage") {
-    const purpose = get("purpose");
-    if (purpose.value === undefined) need(purpose);
-    else if (!(p.extension.purposes as string[]).includes(String(purpose.value))) block("eligibility.purpose_not_allowed", purpose, `Purpose ${purpose.value} isn't offered.`);
-  }
+  // Purpose for every vertical, qualifiers, revolving limits, and each kind of collateral: see productChecks.ts.
+  productChecks(p, { get, need, block, note: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })) });
   if (rp?.kind === "real_property") {
     const occ = get("occupancy");
     if (occ.value === undefined) need(occ); else if (!rp.occupancies.includes(occ.value as never)) block("eligibility.occupancy_not_allowed", occ, `${occ.value} occupancy isn't allowed.`);
@@ -154,8 +152,10 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   else if (!p.borrower.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} borrowers aren't eligible.`);
   // The loan's score under this product's credit policy (models, bureaus, merge), which rules and caps then use too.
   const credit = p.borrower.credit;
-  const ls = loanCreditScore(credit, ctx);
-  if (ls.kind === "score") {
+  const noCreditCheck = p.extension.vertical === "student" && p.extension.source === "federal";   // federal student loans don't check credit
+  const ls = noCreditCheck ? { kind: "missing" as const, content: "" } : loanCreditScore(credit, ctx);
+  if (noCreditCheck) { /* nothing to check */ }
+  else if (ls.kind === "score") {
     const score: FieldUse = { field: "creditScore", value: ls.value, from: ls.from };
     cache.set("creditScore", score); used.push(score);
     const min = minimumFor(credit, ls.model);
@@ -212,7 +212,10 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   const rules = evaluateRules(p.rules, ctx, cache);
   messages.push(...rules.messages); used.push(...rules.fieldsUsed);
   for (const [cap, limit] of Object.entries(rules.caps)) {
-    const field = ({ maxLtv: "ltv", maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore" } as Record<string, FieldId>)[cap];
+    // An LTV cap applies to the LTV of the collateral the product lends against: a home, a vehicle, a vessel, a manufactured home.
+    const kinds = p.collateral.map((c) => c.kind);
+    const ltvField: FieldId = kinds.includes("real_property") ? "ltv" : kinds.includes("vehicle") ? "vehicleLtv" : kinds.includes("vessel") ? "vesselLtv" : kinds.includes("manufactured_home") ? "homeLtv" : "ltv";
+    const field = ({ maxLtv: ltvField, maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore" } as Record<string, FieldId>)[cap];
     const u = field && getField(ctx, field, cache);
     if (u && u.value !== undefined && (cap.startsWith("min") ? (u.value as number) < limit : (u.value as number) > limit))
       block("eligibility.cap_exceeded", u, `${field} ${fmt(field, u.value)} exceeds a rule's cap of ${fmt(field, limit)}.`);

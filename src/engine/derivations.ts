@@ -36,6 +36,11 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const first = (get("firstLienBalanceCents").value as number | undefined) ?? 0;
     return loan != null && basis ? { value: Math.round(((loan + first) / basis) * 100 * 1000) / 1000 } : undefined;
   },
+  /** Loan amount over a collateral value (vehicle, vessel, manufactured home): inputs are the loan and the value field. */
+  collateralLtv(get, _ctx, inputs) {
+    const loan = get(inputs[0]).value as number | undefined, value = get(inputs[1]).value as number | undefined;
+    return loan != null && value ? { value: Math.round((loan / value) * 100 * 1000) / 1000 } : undefined;
+  },
   avgMonthlyDeposits(get, ctx) {
     const t = txContext(ctx); if (!t) return undefined;
     const months = (get("incomeDocMonths").value as number | undefined) ?? 12;

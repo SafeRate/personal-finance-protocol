@@ -88,9 +88,11 @@ export const CreditEventRule = z.object({
   minMonthsSince: Months,                                 // 0 = "1 day out"
 });
 
+export const Profession = z.enum(["md", "do", "dds", "dmd", "dvm", "pharmd", "od", "dpm", "crna", "jd", "cpa"]);
+export const CareerStage = z.enum(["student", "resident", "fellow", "attending"]);
 export const BorrowerQualifiers = z.object({
-  professions: z.array(z.enum(["md", "do", "dds", "dmd", "dvm", "pharmd", "od", "dpm", "crna", "jd", "cpa"])).optional(),
-  careerStages: z.array(z.enum(["student", "resident", "fellow", "attending"])).optional(),
+  professions: z.array(Profession).optional(),
+  careerStages: z.array(CareerStage).optional(),
   firstTimeBuyer: z.enum(["required", "allowed", "excluded"]).optional(),
   firstTimeInvestor: z.enum(["allowed", "excluded"]).optional(),
   veteranRequired: z.boolean().optional(),

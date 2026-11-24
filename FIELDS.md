@@ -21,13 +21,18 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `dscr` | ratio | provided by caller (household) | Debt service coverage ratio. |
 | `creditEventMonths` | integer | provided by caller (household) | Months since the most recent major credit event. |
 | `reservesMonths` | number | provided by caller (household) | Months of payment reserves. |
-| `financedProperties` | integer | provided by caller (household) | Financed properties owned. |
-| `youngestBorrowerAge` | integer | provided by caller (household) | Age of the youngest borrower. |
+| `financedProperties` | integer | `scenario.borrower.financedProperties` | Financed properties owned. |
+| `youngestBorrowerAge` | integer | `scenario.borrower.youngestAge` | Age of the youngest borrower. |
+| `firstTimeBuyer` | boolean | `scenario.borrower.firstTimeBuyer`<br>`household.people[roles~borrower].firstTimeBuyer.value` | Whether the borrower is a first-time homebuyer. |
+| `veteran` | boolean | `scenario.borrower.veteran` | Whether the borrower is a veteran or service member. |
+| `profession` | enum: md, do, dds, dmd, dvm, pharmd, od, dpm, crna, jd, cpa | `scenario.borrower.profession` | The borrower's profession, for professional loan programs. |
+| `careerStage` | enum: student, resident, fellow, attending | `scenario.borrower.careerStage` | The borrower's career stage, for professional loan programs. |
+| `studentBorrowerType` | enum: student, parent | `scenario.student.borrowerType` | Whether the student or a parent borrows. |
 | `mlaCoveredBorrower` | boolean | provided by caller (identity_check) | Covered by the Military Lending Act. |
 | `newAccounts24mo` | integer | provided by caller (household) | New credit accounts in 24 months. |
 | `heldProductBefore` | boolean | provided by caller (household) | Held this product before. |
-| `degreeLevel` | string | provided by caller (application) | Degree level. |
-| `enrollment` | string | provided by caller (application) | Enrollment status. |
+| `degreeLevel` | enum: undergrad, graduate, mba, law, medical, dental, health_professions, certificate | `scenario.student.degreeLevel` | Degree level. |
+| `enrollment` | enum: full_time, half_time_plus, less_than_half_time, not_enrolled | `scenario.student.enrollment` | Enrollment status. |
 | `schoolId` | string | provided by caller (application) | School. |
 | `eligibleDepletionAssetsCents` | cents | provided by caller (household) | Assets eligible for depletion income, after haircuts. |
 | `loanAmountCents` | cents | `scenario.amountCents` | Loan amount. |
@@ -59,12 +64,28 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle][role=subject|_][only].year` |
 | `vehicleMileage` | integer | `scenario.collateral[kind=vehicle][role=subject|_][only].mileage` |
 | `vehicleEquityCents` | cents | provided by caller (household) | Vehicle value less liens. |
-| `vehicleOwnership` | string | provided by caller (household) | Owned free and clear, owned with lien, or leased. |
+| `vehicleOwnership` | enum: owned_free_and_clear, owned_with_lien, leased | `scenario.collateral[kind=vehicle][role=subject|_][only].ownership` |
+| `vehicleType` | enum: car, truck, suv, motorcycle, rv, ev | `scenario.collateral[kind=vehicle][role=subject|_][only].vehicleType`<br>`household.assets[id=$scenario.subjectAssetId].vehicleType` |
+| `vehicleCondition` | enum: new, used, certified_pre_owned | `scenario.collateral[kind=vehicle][role=subject|_][only].condition` |
+| `vehicleSellerType` | enum: dealer, private_party | `scenario.collateral[kind=vehicle][role=subject|_][only].sellerType` |
+| `vehicleTitleStatus` | enum: clean, salvage, rebuilt | `scenario.collateral[kind=vehicle][role=subject|_][only].titleStatus`<br>`household.assets[id=$scenario.subjectAssetId].titleStatus` |
+| `vehicleValueCents` | cents | `scenario.collateral[kind=vehicle][role=subject|_][only].valueCents` |
+| `vehicleLtv` | pct | derived from `loanAmountCents`, `vehicleValueCents` | Loan amount over the vehicle's value. |
 | `vesselLengthFt` | number | `scenario.collateral[kind=vessel][role=subject|_][only].lengthFt` |
 | `vesselAgeYears` | integer | derived from `scenario.collateral[kind=vessel][role=subject|_][only].year` |
+| `vesselType` | enum: powerboat, sailboat, pontoon, personal_watercraft, yacht | `scenario.collateral[kind=vessel][role=subject|_][only].vesselType` |
+| `vesselCondition` | enum: new, used | `scenario.collateral[kind=vessel][role=subject|_][only].condition` |
+| `vesselSellerType` | enum: dealer, private_party, broker | `scenario.collateral[kind=vessel][role=subject|_][only].sellerType` |
+| `vesselRegistration` | enum: state_titled, uscg_documented | `scenario.collateral[kind=vessel][role=subject|_][only].registration` |
+| `vesselValueCents` | cents | `scenario.collateral[kind=vessel][role=subject|_][only].valueCents` |
+| `vesselLtv` | pct | derived from `loanAmountCents`, `vesselValueCents` | Loan amount over the vessel's value. |
 | `homeAgeYears` | integer | derived from `scenario.collateral[kind=manufactured_home][role=subject|_][only].year` |
-| `landArrangement` | string | `scenario.collateral[kind=manufactured_home][role=subject|_][only].landArrangement` |
+| `landArrangement` | enum: owned_land, family_land, leased_lot, land_lease_community | `scenario.collateral[kind=manufactured_home][role=subject|_][only].landArrangement` |
 | `titling` | enum: personal_property, real_property | `scenario.collateral[kind=manufactured_home][role=subject|_][only].titling` |
+| `homeSections` | enum: single, multi | `scenario.collateral[kind=manufactured_home][role=subject|_][only].sections` |
+| `homeSaleType` | enum: new_from_retailer, used_retailer, used_private, in_place_refinance | `scenario.collateral[kind=manufactured_home][role=subject|_][only].saleType` |
+| `homeValueCents` | cents | `scenario.collateral[kind=manufactured_home][role=subject|_][only].valueCents` |
+| `homeLtv` | pct | derived from `loanAmountCents`, `homeValueCents` | Loan amount over the manufactured home's value. |
 | `installerId` | string | provided by caller (application) | Installer. |
 | `equipmentType` | string | provided by caller (application) | Financed equipment type. |
 | `businessAgeMonths` | integer | `scenario.business.ageMonths` | Business age. |
@@ -101,6 +122,11 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.account_type_not_offered` | The product is a different kind of deposit account. |
 | `eligibility.term_not_offered` | The product's term is different. |
 | `eligibility.below_min_deposit` | The deposit is below the minimum to open the account. |
+| `eligibility.qualifier_not_met` | The borrower doesn't meet a program requirement (profession, first-time buyer, veteran, age, business age, degree, enrollment). |
+| `eligibility.collateral_not_eligible` | The collateral isn't a kind the product takes (type, condition, title, seller, registration, length, land, first lien). |
+| `eligibility.collateral_too_old` | The collateral is older than the product allows. |
+| `eligibility.mileage_above_max` | The vehicle's mileage is above the product's maximum. |
+| `eligibility.membership_required` | Opening the product requires membership; the shopper should confirm they're eligible. |
 | `eligibility.rule_ineligible` | A product rule makes this scenario ineligible. |
 | `eligibility.rule_cap` | A product rule caps this scenario. |
 | `eligibility.cap_exceeded` | The scenario exceeds a cap a product rule applies. |

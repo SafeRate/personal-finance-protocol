@@ -107,7 +107,10 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       dti: "Debt-to-income ratio, percent.", incomeDocType: "Income documentation type.", incomeDocMonths: "Months of documentation.",
       residency: "Residency type.", occupancy: "Occupancy.", firstLien: "Existing first lien type and balance in cents.",
       collateral: "Anonymous collateral descriptions; no address, VIN, HIN, serial, or account id.",
-      business: "Business NAICS, age, revenue and income in cents.", householdRef: "Household id, only when the shopper chose to price from it.",
+      business: "Business NAICS, age, revenue and income in cents.",
+      borrower: "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties.",
+      student: "For student loans: degree level, enrollment, and whether the student or a parent borrows.",
+      householdRef: "Household id, only when the shopper chose to price from it.",
       subjectAssetId: "With householdRef: the household asset being financed or insured. Without it, a household with several properties leaves property fields unknown." },
   },
   household: {
