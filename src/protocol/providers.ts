@@ -19,6 +19,7 @@ export const ProviderProfile = z.object({
     productIds: z.array(RecordId).optional(),
     states: z.array(z.string().length(2)).min(1),        // routers also require an active license in the state
     loanAmountCents: z.object({ min: Cents.optional(), max: Cents.optional() }).optional(),
+    depositAmountCents: z.object({ min: Cents.optional(), max: Cents.optional() }).optional(),   // for deposit requests: the amounts it takes
     minCreditScore: z.number().int().optional(),
   })).min(1),
   delivery: z.object({

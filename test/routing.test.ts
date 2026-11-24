@@ -351,5 +351,28 @@ openRouter.submit(toWithdraw as never);
 report(openRouter.withdraw(toWithdraw.id).length === 0 && openRouter.receive({ ...engineQuote("example:wd-a", A, bankProvider), requestId: toWithdraw.id } as never).some((x) => x.includes("withdrawn")),
   "withdraw: the shopper withdraws, and responses stop");
 
+// ---- deposits: a 1-year CD for $10,000, routed by charter rather than a mortgage license
+at(3000);
+const cdAccepts = [{ requestType: "quote_request", verticals: ["cd", "savings"], states: ["IL"], depositAmountCents: { min: 100000 } }];
+const depositRouter = new ReferenceRouter({ profiles: [profile(A, { accepts: cdAccepts, responseChannels: ["api"] }), profile(B, { accepts: cdAccepts })] as never,
+  institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {},
+  replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders" });
+const cdScenario = { id: "example:sc-cd", asOf: "2026-11-17", family: "deposit", vertical: "cd", geo: { state: "IL" }, amountCents: 1000000, termMonths: 12 };
+const cdReq = { id: "example:qr-cd", scenario: cdScenario, routing: { mode: "open" }, createdAt: clock, respondBy: later(24 * 60) };
+const cdRouted = depositRouter.submit(cdReq as never);
+report(cdRouted.matched.includes(A), "deposits: an FDIC-insured bank receives a CD request without a state mortgage license", cdRouted.matched.join(", "));
+report(!cdRouted.matched.includes(B) && /insured bank or credit union/.test(cdRouted.excluded.find((e) => e.providerId === B)?.reasons.join("; ") ?? ""),
+  "deposits: a mortgage broker can't take deposits, so it's excluded");
+report(depositRouter.submit({ ...cdReq, id: "example:qr-cd-small", scenario: { ...cdScenario, id: "example:sc-cd-small", amountCents: 50000 } } as never).matched.length === 0,
+  "deposits: a profile's deposit minimum filters the request");
+const cdQuote = { ...indicative("example:q-cd", bankProvider, 0, 0), scenarioId: cdScenario.id, headline: { value: 4.25, unit: "pct", basis: "apy" },
+  disclosures: [{ code: "indicative_not_binding" }], detail: { family: "deposit", apy: 4.25, termMonths: 12, minDepositCents: 100000 } };
+const cdResp = { id: "example:resp-cd", requestId: cdReq.id, providerId: A, respondedBy: { kind: "system", systemId: "bank-rates" }, status: "quoted", channel: "api", entry: "manual",
+  respondedAt: clock, quotes: [cdQuote] };
+const cdIssues = depositRouter.receive(cdResp as never);
+report(cdIssues.length === 0, "deposits: the bank quotes its APY with the minimum to open", cdIssues.join("; "));
+report(!QuoteResponse.safeParse({ ...cdResp, quotes: [{ ...cdQuote, detail: { family: "deposit", apy: 4.25, termMonths: 12 } }] }).success,
+  "deposits: a deposit quote without its minimum deposit is refused");
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

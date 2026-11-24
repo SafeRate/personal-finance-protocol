@@ -110,6 +110,8 @@ Message codes are stable and listed in [FIELDS.md](FIELDS.md#message-codes). Age
 
 Rules and screeners name fields from the dictionary, never raw paths. The dictionary defines each field's type, MISMO term, and resolution. For example, `ltvValueBasisCents` is the lesser of purchase price and appraised value for a purchase, the appraised value for a refinance, and a flagged estimate before any appraisal.
 
+**Deposits.** A deposit scenario (`family: "deposit"`, its `vertical` the account type wanted, `amountCents` the deposit, and `termMonths` for a CD) screens deposit products for account type, term, state, residency, the minimum to open, and a rate tier for the amount. Each result carries `deposit`: the APY for the amount, any promotional APY, the minimum to open (`minDepositCents`) and to earn the APY, the interest over the term (12 months for accounts without one), and a CD's early-withdrawal penalty in cents. Deposit quotes state their minimum to open too. A deposit quote request goes only to insured banks (FDIC) and credit unions (NCUA), which take deposits under their charter rather than a state license, and profiles filter it by `depositAmountCents`.
+
 ## 6. Mandates
 
 A mandate is a signed record of what a person authorized (schemas: `mandate`, `signed-mandate`). Wire format: compact JWS, ES256 (P-256), `typ: pf-mandate+jwt`, with the person's key id. This is a subset of SD-JWT VC, so selective disclosure can be added without changing claims.

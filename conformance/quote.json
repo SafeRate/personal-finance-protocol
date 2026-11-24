@@ -898,6 +898,42 @@
           "expiresAt": "2027-01-01T23:59:00Z"
         }
       }
+    },
+    {
+      "name": "cdEstimate",
+      "record": {
+        "id": "example:q_cd",
+        "kind": "estimate",
+        "productId": "example:lakeshore-cu-12m-cert",
+        "productVersion": 1,
+        "scenarioId": "example:sc_cd",
+        "provider": {
+          "institutionId": "example:inst_lakeshore_cu",
+          "kindAtQuote": "credit_union",
+          "role": "lender",
+          "channel": "retail",
+          "affiliated": false
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 4.25,
+          "unit": "pct",
+          "basis": "apy"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "detail": {
+          "family": "deposit",
+          "apy": 4.25,
+          "termMonths": 12,
+          "minDepositCents": 100000
+        }
+      }
     }
   ],
   "invalid": [
@@ -2651,6 +2687,41 @@
           "lockedAt": "2026-11-17T12:00:00Z",
           "lockDays": 45,
           "expiresAt": "2027-01-01T23:59:00Z"
+        }
+      }
+    },
+    {
+      "name": "deposit quote without its minimum deposit",
+      "record": {
+        "id": "example:q_cd_no_min",
+        "kind": "estimate",
+        "productId": "example:lakeshore-cu-12m-cert",
+        "productVersion": 1,
+        "scenarioId": "example:sc_cd",
+        "provider": {
+          "institutionId": "example:inst_lakeshore_cu",
+          "kindAtQuote": "credit_union",
+          "role": "lender",
+          "channel": "retail",
+          "affiliated": false
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 4.25,
+          "unit": "pct",
+          "basis": "apy"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "detail": {
+          "family": "deposit",
+          "apy": 4.25,
+          "termMonths": 12
         }
       }
     }

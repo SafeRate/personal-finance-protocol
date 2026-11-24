@@ -106,7 +106,8 @@ export const FIELDS = {
   quoteDiscountPoints: { type: "number", description: "Quoted discount points.", resolve: ["quote.detail.discountPoints"] },
   quoteTotalLoanCostsCents: { type: "cents", description: "Quoted total loan costs.", resolve: ["quote.detail.totalLoanCostsCents"] },
   // ---- deposits
-  balanceCents: { type: "cents", description: "Deposit balance.", resolve: ["scenario.amountCents"] },
+  balanceCents: { type: "cents", description: "Deposit balance: the amount to deposit.", resolve: ["scenario.amountCents"] },
+  depositAccountType: { type: "enum", values: ["checking", "savings", "money_market", "cd"], description: "The kind of deposit account wanted; a deposit scenario's vertical.", resolve: ["scenario.vertical"] },
   directDepositCents: { type: "cents", description: "Average monthly direct deposits (payroll, benefits) over the last 3 whole months.", derive: "directDeposit", inputs: ["household.transactions"] },
   // ---- derived from transactions (whole calendar months before the as-of date)
   avgMonthlyDepositsCents: { type: "cents", description: "Average monthly income deposits, excluding transfers between own accounts; over incomeDocMonths (default 12).", derive: "avgMonthlyDeposits", inputs: ["household.transactions", "incomeDocMonths"] },

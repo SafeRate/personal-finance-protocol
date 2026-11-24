@@ -89,6 +89,21 @@
               }
             }
           },
+          "depositAmountCents": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "max": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            }
+          },
           "minCreditScore": {
             "type": "integer",
             "minimum": -9007199254740991,

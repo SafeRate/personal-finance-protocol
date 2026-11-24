@@ -911,6 +911,11 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
+            "minDepositCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
             "minBalanceCents": {
               "type": "integer",
               "minimum": -9007199254740991,
@@ -919,7 +924,8 @@
           },
           "required": [
             "family",
-            "apy"
+            "apy",
+            "minDepositCents"
           ]
         },
         {

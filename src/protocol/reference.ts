@@ -10,6 +10,8 @@ import { Household, Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
 import { msg, type MessageT } from "../core/messages";
 import { screenFinancingProduct } from "../engine/evaluate";
+import { screenDepositProduct } from "../engine/deposits";
+import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT } from "./mandates";
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
@@ -33,10 +35,12 @@ export type ProviderOptions = {
   deletionDays?: number;                                     // after revocation, by when the provider must delete (default 45)
   humanStepUrl?: string;
   limits?: LimitTableT[];                                    // published loan limits, for products whose amounts refer to them
+  depositProducts?: z.input<typeof DepositProduct>[];        // checking, savings, money market, and CDs, searched for deposit scenarios
 };
 
 export class ReferenceProvider {
   products = new Map<string, FinancingProductT>();
+  depositProducts = new Map<string, DepositProductT>();
   households = new Map<string, z.infer<typeof Household>>();
   scenarios = new Map<string, z.infer<typeof Scenario>>();
   applications = new Map<string, AppT>();
@@ -49,6 +53,7 @@ export class ReferenceProvider {
 
   constructor(private o: ProviderOptions) {
     for (const p of o.products) this.products.set(p.id, FinancingProduct.parse(p));
+    for (const p of o.depositProducts ?? []) { const d = DepositProduct.parse(p); this.depositProducts.set(d.id, d); }
     for (const h of o.households) { const hh = Household.parse(h); this.households.set(hh.id, hh); }
   }
 
@@ -144,6 +149,13 @@ export class ReferenceProvider {
       case "search_products": {
         const scenario = b.scenario as z.infer<typeof Scenario>;
         this.scenarios.set(scenario.id, scenario);
+        if (scenario.family === "deposit") {   // deposit scenarios search deposit products, with what each pays and its minimums
+          const ids = (b.productIds as string[] | undefined) ?? [...this.depositProducts.keys()];
+          const results = ids.flatMap((id) => { const p = this.depositProducts.get(id); if (!p) return [];
+            const e = screenDepositProduct(p, this.ctxFor(scenario));
+            return [{ productId: p.id, institutionId: p.institutionId, decision: e.decision, messages: e.messages, fieldsUsed: e.fieldsUsed, ...(e.deposit ? { deposit: e.deposit } : {}) }]; });
+          return this.env(op, requestId, "ok", { results });
+        }
         const ids = (b.productIds as string[] | undefined) ?? [...this.products.keys()];
         const results = ids.flatMap((id) => { const p = this.products.get(id); if (!p) return [];
           const e = screenFinancingProduct(p, this.ctxFor(scenario));

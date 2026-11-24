@@ -27,6 +27,8 @@ import type { FinancingProductT } from "../core/financingProduct";
 import { FinancingProduct } from "../core/financingProduct";
 import { Institution, License, licenseIssues } from "../core/institution";
 import { screenFinancingProduct } from "../engine/evaluate";
+import { screenDepositProduct } from "../engine/deposits";
+import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { Relationship, findRelationship, type RelationshipT } from "./relationships";
 
 type Req = z.infer<typeof QuoteRequest>;
@@ -39,6 +41,7 @@ export type RouterOptions = {
   institutions: z.input<typeof Institution>[];
   licenses: z.input<typeof License>[];
   products: FinancingProductT[];
+  depositProducts?: z.input<typeof DepositProduct>[];             // checking, savings, money market, and CDs, for deposit requests
   relationships?: z.input<typeof Relationship>[];                  // approvals, appointments, franchises, employment
   personKeys?: Record<string, KeyObject>;                          // verify shoppers' mandates (e.g. releasing contact details)
   publisherKeys?: Record<string, KeyObject>;                       // verify attribution signed by originating publishers
@@ -66,7 +69,7 @@ export class ReferenceRouter {
   private deliveredAt = new Map<string, string>();
   private perDay = new Map<string, number>();
   private seq = 0;
-  private institutions; private licenses; private products: FinancingProductT[]; private rels: RelationshipT[];
+  private institutions; private licenses; private products: FinancingProductT[]; private depositProducts: DepositProductT[]; private rels: RelationshipT[];
   private via = new Map<string, string>();           // request|agent → principal it was delivered for
 
   constructor(private o: RouterOptions) {
@@ -74,6 +77,7 @@ export class ReferenceRouter {
     this.institutions = new Map(o.institutions.map((i) => { const x = Institution.parse(i); return [x.id, x]; }));
     this.licenses = o.licenses.map((l) => License.parse(l));
     this.products = o.products.map((p) => FinancingProduct.parse(p));
+    this.depositProducts = (o.depositProducts ?? []).map((p) => DepositProduct.parse(p));
     this.rels = (o.relationships ?? []).map((r) => Relationship.parse(r));
   }
 
@@ -95,19 +99,28 @@ export class ReferenceRouter {
 
   private exclusionsFor(profile: Profile, r: Req, s: Req["scenario"]): string[] {
     const out: string[] = [];
+    const deposit = s.family === "deposit";
+    const within = (r?: { min?: number; max?: number }) => !r || ((r.min == null || (s.amountCents ?? 0) >= r.min) && (r.max == null || (s.amountCents ?? 0) <= r.max));
     const fit = profile.accepts.find((a) => a.requestType === r.requestType && a.verticals.includes(s.vertical ?? "")
       && (!a.purposes || (s.purpose != null && a.purposes.includes(s.purpose))) && a.states.includes(s.geo.state)
-      && (!a.loanAmountCents || ((a.loanAmountCents.min == null || (s.amountCents ?? 0) >= a.loanAmountCents.min) && (a.loanAmountCents.max == null || (s.amountCents ?? 0) <= a.loanAmountCents.max)))
-      && (a.minCreditScore == null || (s.creditScore?.score ?? 0) >= a.minCreditScore));
+      && (deposit ? within(a.depositAmountCents) : within(a.loanAmountCents))
+      && (deposit || a.minCreditScore == null || (s.creditScore?.score ?? 0) >= a.minCreditScore));
     if (!fit) out.push("profile doesn't accept this request");
     const inst = this.institutions.get(profile.institutionId);
     if (!inst) out.push("institution not in registry");
-    else {
+    else if (deposit) {
+      // Deposits are taken under a charter, not a state license: an insured bank (FDIC) or credit union (NCUA).
+      const insured = (inst.kind === "bank" && inst.identifiers.some((i) => i.scheme === "fdic_cert"))
+        || (inst.kind === "credit_union" && inst.identifiers.some((i) => i.scheme === "ncua_charter"));
+      if (!insured) out.push(`${inst.id} isn't an insured bank or credit union`);
+    } else {
       const activity = s.family === "insurance" ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender";
       out.push(...licenseIssues(inst, activity, s.geo.state, s.asOf, this.licenses));
     }
     if (fit?.productIds?.length) {
-      const ok = fit.productIds.some((id) => { const p = this.products.find((x) => x.id === id); return p && screenFinancingProduct(p, { scenario: s }).decision !== "ineligible"; });
+      const ok = fit.productIds.some((id) => {
+        if (deposit) { const d = this.depositProducts.find((x) => x.id === id); return d && screenDepositProduct(d, { scenario: s }).decision !== "ineligible"; }
+        const p = this.products.find((x) => x.id === id); return p && screenFinancingProduct(p, { scenario: s }).decision !== "ineligible"; });
       if (!ok) out.push("no eligible product for this scenario");
     }
     return out;
@@ -330,6 +343,9 @@ export class ReferenceRouter {
     if (resp.respondedBy.kind === "person") {
       const person = resp.respondedBy.personId;
       if (!findRelationship(this.rels, resp.providerId, person, ["employment"], at)) return [`${person} doesn't work for ${resp.providerId}`];
+    }
+    if (resp.respondedBy.kind === "person" && r.scenario.family !== "deposit") {   // deposit staff need no originator or producer license
+      const person = resp.respondedBy.personId;
       const inst = this.institutions.get(resp.providerId);
       const insurance = r.scenario.family === "insurance";
       const issues = inst ? licenseIssues(inst, insurance ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender",

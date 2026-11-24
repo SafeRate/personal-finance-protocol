@@ -75,3 +75,4 @@ export const DepositProduct = z.object({
     ctx.addIssue({ code: "custom", path: ["disclosures"], message: "uninsured products must disclose it" });
 });
 
+export type DepositProductT = z.infer<typeof DepositProduct>;

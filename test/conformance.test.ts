@@ -30,6 +30,7 @@ import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transa
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
 import { LimitTable } from "../src/core/limits";
+import { screenDepositProduct } from "../src/engine/deposits";
 import { compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
 import { fromFdxTransaction } from "../src/mappings/fdx";
 import { fromPlaidTransaction } from "../src/mappings/plaid";
@@ -253,6 +254,23 @@ for (const c of EV.screening) {
           recordedAt: "2026-11-10T12:00:00Z", source: { kind: "credit_bureau" }, verification: { status: "verified" } })) })) });
   }
   checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), household, inputs: c.inputs, limits: LIMITS }), c.expect);
+}
+// Deposit screening: decisions, and the APY, minimums, interest, and penalty expected for the amount.
+const deps = load("deposit-product.json").valid as { name: string; record: Record<string, unknown> }[];
+for (const c of EV.deposits) {
+  const raw = { ...EV.depositScenario, ...(c.scenario ?? {}) };
+  for (const k of c.omit ?? []) delete raw[k];
+  const record = structuredClone(deps.find((x) => x.name === c.product)!.record);
+  for (const [path, v] of Object.entries(c.productSet ?? {})) {
+    const keys = path.split("."), last = keys.pop()!;
+    keys.reduce((o: Record<string, unknown>, k) => o[k] as Record<string, unknown>, record)[last] = v;
+  }
+  const r = screenDepositProduct(DepositProduct.parse(record), { scenario: Scenario.parse(raw) });
+  checkEval(`deposit screening: ${c.name}`, r, c.expect);
+  if (c.expect.deposit) {
+    const off = Object.entries(c.expect.deposit as Record<string, unknown>).filter(([k, v]) => JSON.stringify((r.deposit as Record<string, unknown> | undefined)?.[k]) !== JSON.stringify(v));
+    report(off.length === 0, `deposit terms: ${c.name}`, off.map(([k, v]) => `${k}: got ${JSON.stringify((r.deposit as Record<string, unknown> | undefined)?.[k])}, want ${JSON.stringify(v)}`).join("; "));
+  }
 }
 for (const c of EV.rules) checkEval(`evaluator rules: ${c.name}`, evaluateRules(z.array(EligibilityRule).parse(c.rules), { inputs: c.inputs }), c.expect);
 

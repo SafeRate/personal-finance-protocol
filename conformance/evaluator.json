@@ -1,5 +1,5 @@
 {
-  "about": "Screening and rule decisions. A screening case builds its scenario from baseScenario: keys in `scenario` replace the base's, keys in `omit` are removed. Published limits come from the valid records in limit-table.json. It screens the named valid record from financing-product.json, after setting each dotted path in `productSet` to its value, with `inputs` as caller-provided values. A rules case evaluates `rules` with only `inputs` as context. A case may give `borrowers`: each borrower's credit scores (score, model, bureau, and asOf, default 2026-11-10); the household is built from them, the first borrower as borrower and the rest as coborrowers, and the scenario's own creditScore is removed. `codes` is the set of message codes expected, sorted; `needs` is the fields named by needs_field messages, sorted; `caps` is the caps in force.",
+  "about": "Screening and rule decisions. A screening case builds its scenario from baseScenario: keys in `scenario` replace the base's, keys in `omit` are removed. Published limits come from the valid records in limit-table.json. It screens the named valid record from financing-product.json, after setting each dotted path in `productSet` to its value, with `inputs` as caller-provided values. A rules case evaluates `rules` with only `inputs` as context. A case may give `borrowers`: each borrower's credit scores (score, model, bureau, and asOf, default 2026-11-10); the household is built from them, the first borrower as borrower and the rest as coborrowers, and the scenario's own creditScore is removed. `codes` is the set of message codes expected, sorted; `needs` is the fields named by needs_field messages, sorted; `caps` is the caps in force. Deposit cases screen the named record in deposit-product.json against depositScenario the same way; `deposit` lists the figures expected, computed independently: interest = amount × ((1 + APY)^(months/12) − 1), with any promotional APY for its months first, rounded to the cent, over the CD's term or 12 months; a days-of-interest penalty = amount × nominal rate × days / 365, where the nominal rate is n × ((1 + APY)^(1/n) − 1) at the product's compounding (n = 12 monthly, 365 daily).",
   "baseScenario": {
     "id": "example:sc_eval",
     "asOf": "2026-11-17",
@@ -197,5 +197,19 @@
       "inputs": { "creditScore": 660 },
       "expect": { "decision": "eligible", "codes": ["eligibility.rule_cap"], "caps": { "maxLtv": 75 } }
     }
+  ],
+  "depositScenario": {"id": "example:sc_deposit", "asOf": "2026-11-17", "family": "deposit", "vertical": "cd", "geo": {"state": "IL"}, "amountCents": 1000000, "termMonths": 12, "residency": "us_citizen"},
+  "deposits": [
+    {"name": "a 1-year CD for $10,000", "product": "bankCd", "expect": {"decision": "eligible", "codes": [], "deposit": {"apy": 4.25, "minDepositCents": 100000, "termMonths": 12, "earningsMonths": 12, "earningsCents": 42500, "earlyWithdrawalPenaltyCents": 20561}}},
+    {"name": "$150,000 earns the higher tier", "product": "bankCd", "scenario": {"amountCents": 15000000}, "expect": {"decision": "eligible", "codes": [], "deposit": {"apy": 4.35, "earningsCents": 652500, "earlyWithdrawalPenaltyCents": 315538}}},
+    {"name": "below the minimum to open", "product": "bankCd", "scenario": {"amountCents": 50000}, "expect": {"decision": "ineligible", "codes": ["eligibility.below_min_deposit"]}},
+    {"name": "a different CD term", "product": "bankCd", "scenario": {"termMonths": 24}, "expect": {"decision": "ineligible", "codes": ["eligibility.term_not_offered"], "deposit": {"minDepositCents": 100000}}},
+    {"name": "a CD when the shopper wants savings", "product": "bankCd", "scenario": {"vertical": "savings"}, "expect": {"decision": "ineligible", "codes": ["eligibility.account_type_not_offered"]}},
+    {"name": "not offered in the state", "product": "bankCd", "scenario": {"geo": {"state": "WI"}}, "expect": {"decision": "ineligible", "codes": ["eligibility.state_not_offered"]}},
+    {"name": "the amount missing", "product": "bankCd", "omit": ["amountCents"], "expect": {"decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["balanceCents"]}},
+    {"name": "a CD's term missing", "product": "bankCd", "omit": ["termMonths"], "expect": {"decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["termMonths"]}},
+    {"name": "savings for $10,000: 12 months of interest", "product": "sweepSavings", "scenario": {"vertical": "savings"}, "omit": ["termMonths"], "expect": {"decision": "eligible", "codes": [], "deposit": {"apy": 4.1, "minDepositCents": 0, "earningsMonths": 12, "earningsCents": 41000}}},
+    {"name": "savings with a 3-month promotional rate", "product": "sweepSavings", "scenario": {"vertical": "savings"}, "omit": ["termMonths"], "productSet": {"rate.promo": {"apy": 5.0, "months": 3, "newMoneyOnly": false}}, "expect": {"decision": "eligible", "codes": [], "deposit": {"apy": 4.1, "promo": {"apy": 5.0, "months": 3}, "earningsCents": 43243}}},
+    {"name": "residency the account doesn't allow", "product": "sweepSavings", "scenario": {"vertical": "savings", "residency": "foreign_national"}, "omit": ["termMonths"], "expect": {"decision": "ineligible", "codes": ["eligibility.residency_not_allowed"]}}
   ]
 }

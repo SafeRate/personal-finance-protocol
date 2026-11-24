@@ -108,7 +108,8 @@ export const DepositQuoteDetail = z.object({
   family: z.literal("deposit"),
   apy: z.number(),
   termMonths: z.number().int().optional(),
-  minBalanceCents: Cents.optional(),
+  minDepositCents: Cents,                 // to open the account
+  minBalanceCents: Cents.optional(),      // to earn the APY or avoid fees
 });
 
 export const AnnuityQuoteDetail = z.object({

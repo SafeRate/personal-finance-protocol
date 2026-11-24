@@ -7,7 +7,7 @@
  */
 import { PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { z } from "zod";
-import { IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
+import { Cents, IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
 import { Message } from "../core/messages";
 import { Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
@@ -112,6 +112,12 @@ export const Envelope = <T extends z.ZodType>(data: T) => z.object({
 const Screening = z.object({
   productId: RecordId, institutionId: RecordId, decision: z.enum(["eligible", "ineligible", "needs_info"]),
   messages: z.array(Message), fieldsUsed: z.array(z.object({ field: z.string(), value: z.unknown(), from: z.string(), estimate: z.boolean().optional() })),
+  /** Deposit products: what the account pays for the scenario's amount, and the minimums. */
+  deposit: z.object({
+    apy: z.number(), promo: z.object({ apy: z.number(), months: z.number().int() }).optional(),
+    minDepositCents: Cents, minBalanceForApyCents: Cents.optional(), termMonths: z.number().int().optional(),
+    earningsMonths: z.number().int(), earningsCents: Cents, earlyWithdrawalPenaltyCents: Cents.optional(),
+  }).optional(),
 });
 
 export const OPERATIONS = {

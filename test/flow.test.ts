@@ -239,5 +239,17 @@ report(a3.status === "delivered" && a3.consent.transactions?.months === 24, "tra
 const all = [search, est, created, s1, s4, s5, l1, l3, l4, l5, l6];
 report(all.every((x) => (x.httpStatus === 200 ? Envelope(z.any()) : ProtocolError).safeParse(x.body).success), "every response is a valid envelope");
 
+// ---- deposits: searching for a 1-year CD for $10,000
+const depositProvider = new ReferenceProvider({ products: [], households: [], personKeys: {}, now: () => NOW,
+  authenticate: () => ({ role: "shopper", subjectId: HH, scopes: ["finance:read"] }),
+  depositProducts: JSON.parse(readFileSync("conformance/deposit-product.json", "utf8")).valid.map((c: { record: unknown }) => c.record) });
+const cdSearch = depositProvider.handle("search_products", headers({ authorization: "Bearer shopper-token" }),
+  { scenario: { id: "example:sc-cd-flow", asOf: "2026-11-17", family: "deposit", vertical: "cd", geo: { state: "IL" }, amountCents: 1000000, termMonths: 12, residency: "us_citizen" } });
+const cdResults = (cdSearch.body as { data: { results: { productId: string; decision: string; deposit?: { apy: number; minDepositCents: number; earningsCents: number } }[] } }).data.results;
+const lakeshoreCd = cdResults.find((x) => x.decision === "eligible");
+report(cdSearch.httpStatus === 200 && !!lakeshoreCd && lakeshoreCd.deposit?.minDepositCents === 100000 && lakeshoreCd.deposit.apy === 4.25,
+  "deposits: search returns eligible CDs with their APY and the minimum to open", JSON.stringify(lakeshoreCd));
+report(cdResults.some((x) => x.decision === "ineligible"), "deposits: savings and checking accounts are screened out of a CD search");
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

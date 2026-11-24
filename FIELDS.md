@@ -74,7 +74,8 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `quoteApr` | pct | `quote.detail.apr` | Quoted APR. |
 | `quoteDiscountPoints` | number | `quote.detail.discountPoints` | Quoted discount points. |
 | `quoteTotalLoanCostsCents` | cents | `quote.detail.totalLoanCostsCents` | Quoted total loan costs. |
-| `balanceCents` | cents | `scenario.amountCents` | Deposit balance. |
+| `balanceCents` | cents | `scenario.amountCents` | Deposit balance: the amount to deposit. |
+| `depositAccountType` | enum: checking, savings, money_market, cd | `scenario.vertical` | The kind of deposit account wanted; a deposit scenario's vertical. |
 | `directDepositCents` | cents | derived from `household.transactions` | Average monthly direct deposits (payroll, benefits) over the last 3 whole months. |
 | `avgMonthlyDepositsCents` | cents | derived from `household.transactions`, `incomeDocMonths` | Average monthly income deposits, excluding transfers between own accounts; over incomeDocMonths (default 12). |
 | `spendByCategoryCents` | cents_map | derived from `household.transactions` | Annualized purchases net of refunds, by spend category (MCC, then aggregator category). For calculators, not rules. |
@@ -96,7 +97,10 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.dti_above_max` | Debt-to-income is above the product's maximum. |
 | `eligibility.ltv_above_max` | Loan-to-value is above the product's maximum. |
 | `eligibility.cltv_above_max` | Combined loan-to-value is above the product's maximum. |
-| `eligibility.amount_out_of_range` | Loan amount is outside the product's range. |
+| `eligibility.amount_out_of_range` | The amount is outside the product's range. |
+| `eligibility.account_type_not_offered` | The product is a different kind of deposit account. |
+| `eligibility.term_not_offered` | The product's term is different. |
+| `eligibility.below_min_deposit` | The deposit is below the minimum to open the account. |
 | `eligibility.rule_ineligible` | A product rule makes this scenario ineligible. |
 | `eligibility.rule_cap` | A product rule caps this scenario. |
 | `eligibility.cap_exceeded` | The scenario exceeds a cap a product rule applies. |
