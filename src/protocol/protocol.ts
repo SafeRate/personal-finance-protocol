@@ -135,6 +135,13 @@ export const OPERATIONS = {
     request: z.object({ request: QuoteRequest }), response: z.object({ requestId: RecordId, matched: z.array(RecordId) }) },
   list_quote_responses: { capability: "org.personalfinanceprotocol.requests", rest: "GET /quote-requests/{id}/responses", mutating: false,
     request: z.object({ requestId: RecordId }), response: z.object({ responses: z.array(QuoteResponse) }) },
+  update_quote_request: { capability: "org.personalfinanceprotocol.requests", rest: "PATCH /quote-requests/{id}", mutating: true,
+    request: z.object({ requestId: RecordId, action: z.enum(["extend", "withdraw"]), respondBy: IsoDateTime.optional() })
+      .refine((x) => x.action !== "extend" || !!x.respondBy, { message: "extending names the new deadline", path: ["respondBy"] }),
+    response: z.object({ requestId: RecordId, status: z.enum(["open", "closed", "withdrawn", "expired"]), respondBy: IsoDateTime.optional() }) },
+  list_open_requests: { capability: "org.personalfinanceprotocol.responses", rest: "GET /quote-requests/open", mutating: false,
+    request: z.object({}), response: z.object({ requests: z.array(z.object({ requestId: RecordId, scenario: Scenario, variants: z.array(Scenario),
+      respondBy: IsoDateTime, eligibleScenarioIds: z.array(RecordId) })) }) },
   submit_quote_response: { capability: "org.personalfinanceprotocol.responses", rest: "POST /quote-requests/{id}/responses", mutating: true,
     request: z.object({ response: QuoteResponse }), response: z.object({ responseId: RecordId, visible: z.boolean() }) },
   confirm_quote_response: { capability: "org.personalfinanceprotocol.responses", rest: "POST /quote-requests/{id}/responses/{responseId}/confirm", mutating: true,

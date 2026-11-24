@@ -12,7 +12,7 @@ import { IsoDateTime, RecordId } from "./primitives";
  */
 export const Placement = z.object({
   providerId: RecordId,
-  basis: z.enum(["recommended", "shopper_selected", "matched", "agent_selected", "exclusive", "provider_direct"]),
+  basis: z.enum(["recommended", "shopper_selected", "matched", "agent_selected", "exclusive", "provider_direct", "open"]),
   rank: z.number().int().positive().optional(),
   shownWith: z.number().int().nonnegative().optional(),   // how many other providers were shown alongside
   methodology: z.object({ id: z.string(), version: z.string() }).optional(),

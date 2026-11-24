@@ -11,6 +11,9 @@ import { Quote } from "../core/quote";
 import { InfoRequest } from "../core/infoRequests";
 import { Attribution } from "../core/attribution";
 
+/** The shortest time a request can give providers to respond. */
+export const MIN_RESPONSE_WINDOW_MINUTES = 60;
+
 export const QuoteRequest = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
@@ -22,9 +25,15 @@ export const QuoteRequest = z.object({
   variants: z.array(Scenario).max(3).default([]),
   requestType: z.enum(["quote_request", "application"]).default("quote_request"),
   routing: z.object({
-    mode: z.enum(["chosen", "matched", "exclusive"]),  // providers the shopper picked, the best matches, or one provider only
-    providerIds: z.array(RecordId).optional(),
+    /**
+     * chosen: the providers the shopper picked. matched: the best matches, up to maxProviders. exclusive: one provider.
+     * open: every provider licensed in the state whose profile and products fit, until respondBy or maxResponses quotes.
+     */
+    mode: z.enum(["chosen", "matched", "exclusive", "open"]),
+    providerIds: z.array(RecordId).optional(),          // for open requests, providers invited by name; others may still respond
     maxProviders: z.number().int().min(1).max(10).default(3),
+    /** The request closes to new providers once this many have quoted. */
+    maxResponses: z.number().int().min(1).max(50).default(10),
   }),
   attribution: Attribution.optional(),               // which source originated it, and each provider's placement
   createdAt: IsoDateTime,
@@ -38,8 +47,11 @@ export const QuoteRequest = z.object({
       ctx.addIssue({ code: "custom", path: ["variants", i], message: "variants share the base scenario's state, family, and vertical" });
     if (v.householdRef !== r.scenario.householdRef) ctx.addIssue({ code: "custom", path: ["variants", i], message: "variants belong to the same household" });
   }
-  if (r.routing.mode !== "matched" && !r.routing.providerIds?.length) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "chosen and exclusive requests name their providers" });
+  if ((r.routing.mode === "chosen" || r.routing.mode === "exclusive") && !r.routing.providerIds?.length) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "chosen and exclusive requests name their providers" });
   if (r.routing.mode === "exclusive" && (r.routing.providerIds?.length ?? 0) !== 1) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "exclusive requests name exactly one provider" });
+  if (r.routing.mode === "open" && !r.respondBy) ctx.addIssue({ code: "custom", path: ["respondBy"], message: "open requests have a deadline" });
+  if (r.respondBy && Date.parse(r.respondBy) - Date.parse(r.createdAt) < MIN_RESPONSE_WINDOW_MINUTES * 60000)
+    ctx.addIssue({ code: "custom", path: ["respondBy"], message: `providers get at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes to respond` });
 });
 
 /** Why a provider declined. Stable codes; they feed pull-through ratings and tell the shopper why. */

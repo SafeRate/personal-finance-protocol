@@ -735,7 +735,8 @@
                   "matched",
                   "agent_selected",
                   "exclusive",
-                  "provider_direct"
+                  "provider_direct",
+                  "open"
                 ]
               },
               "rank": {

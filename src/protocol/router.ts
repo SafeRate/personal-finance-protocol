@@ -2,15 +2,17 @@
  * Reference router: the executable spec for routing quote requests to providers.
  *   1. match: each provider's public profile (request type, vertical, purpose, state, amount, score) and products
  *   2. license: an active license (or exemption) in the property's state, or the provider is excluded
- *   3. capacity and routing mode (chosen, matched, exclusive); matched requests prefer the most prompt providers
+ *   3. capacity and routing mode (chosen, matched, exclusive, open); matched requests prefer the most prompt providers;
+ *      open requests reach every provider that passes 1 and 2, and providers that join later can still find them
  *   4. deliver: signed webhook with retries; after the last retry, or with no webhook, a fallback email or SMS
- *   5. deadlines: acknowledge and respond by the provider's own commitments; misses emit response.overdue.
+ *   5. deadlines: acknowledge and respond by the provider's own commitments, and never after the request's respondBy;
+ *      misses emit response.overdue. At respondBy the request expires; once maxResponses providers have quoted it closes.
  *      A 2xx to a signed webhook is the acknowledgment; providers reached by fallback acknowledge by acting.
  *   6. responses: one QuoteResponse format from any channel; email-parsed drafts stay hidden until confirmed
  * Promptness comes straight from these events. A publisher's ranking and pricing rules sit on top, privately.
  */
 import type { z } from "zod";
-import { QuoteRequest, QuoteResponse } from "./requests";
+import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
 import { ProviderProfile } from "./providers";
 import { Event, signWebhook } from "./events";
 import { replyAddress } from "./email";
@@ -30,7 +32,7 @@ import { Relationship, findRelationship, type RelationshipT } from "./relationsh
 type Req = z.infer<typeof QuoteRequest>;
 type Resp = z.infer<typeof QuoteResponse>;
 type Profile = z.infer<typeof ProviderProfile>;
-type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline"; requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event> };
+type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline"; requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event> };
 
 export type RouterOptions = {
   profiles: z.input<typeof ProviderProfile>[];
@@ -139,7 +141,8 @@ export class ReferenceRouter {
     }
     this.requests.set(r.id, r);
     const excluded: { providerId: string; reasons: string[] }[] = [];
-    const pool = [...this.profiles.values()].filter((p) => r.routing.mode === "matched" || r.routing.providerIds!.includes(p.institutionId));
+    const everyone = r.routing.mode === "matched" || r.routing.mode === "open";
+    const pool = [...this.profiles.values()].filter((p) => everyone || r.routing.providerIds!.includes(p.institutionId));
     let candidates: Profile[] = [];
     const add = (p: Profile, principal?: string) => {
       if (candidates.some((c) => c.institutionId === p.institutionId)) return true;
@@ -174,14 +177,70 @@ export class ReferenceRouter {
         { scenario: r.scenario, variants: r.variants, eligibleScenarioIds: this.eligibleScenarioIds(p, r),
           respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`),
           ...(r.attribution ? { referralId: r.attribution.referralId, originator: r.attribution.originator.publisherId,
-            placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: r.routing.mode === "matched" ? "matched" : r.routing.mode === "exclusive" ? "exclusive" : "shopper_selected" } } : {}) });
+            placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: this.basis(r, p.institutionId) } } : {}) });
       this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
       this.deliver(p, ev, 0);
       const hours = p.commitments.hours;
       this.timers.push({ at: addBusinessMinutes(this.o.now(), p.commitments.acknowledgeWithinMinutes, hours), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
-      this.timers.push({ at: addBusinessMinutes(this.o.now(), p.commitments.respondWithinHours * 60, hours), kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
+      const committed = addBusinessMinutes(this.o.now(), p.commitments.respondWithinHours * 60, hours);
+      this.timers.push({ at: r.respondBy && r.respondBy < committed ? r.respondBy : committed, kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
     }
+    if (r.respondBy) this.timers.push({ at: r.respondBy, kind: "request_deadline", requestId: r.id, providerId: "" });
     return { matched: this.matched.get(r.id)!, excluded };
+  }
+
+  /** How a provider came to receive a request, when the attribution doesn't say. */
+  private basis(r: Req, providerId: string) {
+    if (r.routing.mode === "open") return r.routing.providerIds?.includes(providerId) ? "shopper_selected" : "open";
+    return r.routing.mode === "matched" ? "matched" : r.routing.mode === "exclusive" ? "exclusive" : "shopper_selected";
+  }
+
+  /** Expires a request whose deadline has passed. */
+  private expireIfDue(r: Req) {
+    if ((r.status === "open" || r.status === "closed") && r.respondBy && r.respondBy <= this.o.now()) {
+      r.status = "expired";
+      this.event("quote_request.expired", { requestId: r.id }, { respondBy: r.respondBy });
+    }
+  }
+
+  /** Providers whose latest shown response quotes. */
+  private quotedProviders(requestId: string) {
+    const latest = new Map<string, Resp>();
+    for (const x of this.responses.get(requestId) ?? []) if (x.status !== "draft") latest.set(x.providerId, x);
+    return [...latest.values()].filter((x) => x.status === "quoted").map((x) => x.providerId);
+  }
+
+  /** The shopper gives providers longer: a later deadline, at least the minimum window from now. */
+  extend(requestId: string, respondBy: string): string[] {
+    const r = this.requests.get(requestId);
+    if (!r) return ["unknown request"];
+    this.expireIfDue(r);
+    if (r.status !== "open") return [`the request is ${r.status}`];
+    if (r.respondBy && respondBy <= r.respondBy) return ["a new deadline is later than the current one"];
+    if (Date.parse(respondBy) - Date.parse(this.o.now()) < MIN_RESPONSE_WINDOW_MINUTES * 60000) return [`providers get at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes to respond`];
+    r.respondBy = respondBy;
+    this.timers.push({ at: respondBy, kind: "request_deadline", requestId, providerId: "" });
+    this.event("quote_request.extended", { requestId }, { respondBy });
+    return [];
+  }
+
+  /** The shopper withdraws the request; no more responses are taken. */
+  withdraw(requestId: string): string[] {
+    const r = this.requests.get(requestId);
+    if (!r) return ["unknown request"];
+    this.expireIfDue(r);
+    if (r.status !== "open" && r.status !== "closed") return [`the request is ${r.status}`];
+    r.status = "withdrawn";
+    this.event("quote_request.withdrawn", { requestId });
+    return [];
+  }
+
+  /** Open requests a provider can respond to: licensed in the state, with a profile and products that fit. Anonymous. */
+  openRequestsFor(providerId: string) {
+    const p = this.profiles.get(providerId);
+    if (!p) return [];
+    return [...this.requests.values()].filter((r) => { this.expireIfDue(r); return r.routing.mode === "open" && r.status === "open" && this.exclusionsFor(p, r, r.scenario).length === 0; })
+      .map((r) => ({ requestId: r.id, scenario: r.scenario, variants: r.variants, respondBy: r.respondBy!, eligibleScenarioIds: this.eligibleScenarioIds(p, r) }));
   }
 
   private event(type: z.infer<typeof Event>["type"], subject: z.infer<typeof Event>["subject"], data: Record<string, unknown> = {}) {
@@ -225,6 +284,7 @@ export class ReferenceRouter {
     this.timers = this.timers.filter((t) => t.at > now);
     for (const t of due) {
       const p = this.profiles.get(t.providerId)!, key = `${t.requestId}|${t.providerId}`;
+      if (t.kind === "request_deadline") { const r = this.requests.get(t.requestId); if (r) this.expireIfDue(r); continue; }
       if (t.kind === "retry") this.deliver(p, t.event!, t.attempt!);
       if (t.kind === "ack_deadline" && !this.firstAck.has(key)) {
         this.event("response.overdue", { requestId: t.requestId, providerId: t.providerId }, { missed: "acknowledge" });
@@ -242,7 +302,18 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const resp = parsed.data, r = this.requests.get(resp.requestId);
     if (!r) return ["unknown request"];
-    if (!(this.matched.get(r.id) ?? []).includes(resp.providerId)) return ["this provider wasn't sent the request"];
+    this.expireIfDue(r);
+    if (r.status === "expired" || r.status === "withdrawn") return [`the request is ${r.status}${r.status === "expired" ? ` (it was due ${r.respondBy})` : ""}`];
+    const answeredBefore = (this.responses.get(r.id) ?? []).some((x) => x.providerId === resp.providerId && x.status !== "draft");
+    if (r.status === "closed" && !answeredBefore) return [`the request closed after ${r.routing.maxResponses} providers quoted`];
+    const sent = this.matched.get(r.id) ?? [];
+    if (!sent.includes(resp.providerId)) {
+      // An open request takes a response from any provider that qualifies, including one that found it later.
+      const p = this.profiles.get(resp.providerId);
+      if (r.routing.mode !== "open" || !p || this.exclusionsFor(p, r, r.scenario).length) return ["this provider wasn't sent the request"];
+      this.matched.set(r.id, [...sent, resp.providerId]);
+      this.deliveredAt.set(`${r.id}|${resp.providerId}`, this.o.now());
+    }
     const all = new Map([r.scenario, ...r.variants].map((s) => [s.id, s]));
     if (resp.quotes.some((q) => !all.has(q.scenarioId))) return ["quotes must reference one of the request's scenarios"];
     if (resp.declinedScenarios.some((d) => !all.has(d.scenarioId))) return ["declined variants must be the request's scenarios"];
@@ -295,6 +366,11 @@ export class ReferenceRouter {
     if (["quoted", "needs_info", "declined", "referred"].includes(resp.status) && !this.firstAnswer.has(key)) this.firstAnswer.set(key, now);
     const type = ({ acknowledged: "response.acknowledged", quoted: "response.quoted", needs_info: "response.needs_info", declined: "response.declined" } as const)[resp.status as "quoted"];
     if (type) this.event(type, { requestId: resp.requestId, providerId: resp.providerId, responseId: resp.id });
+    const r = this.requests.get(resp.requestId)!;
+    if (r.status === "open" && this.quotedProviders(r.id).length >= r.routing.maxResponses) {
+      r.status = "closed";
+      this.event("quote_request.closed", { requestId: r.id }, { quotedBy: this.quotedProviders(r.id).length });
+    }
   }
 
   /**

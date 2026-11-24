@@ -21,6 +21,8 @@
         "quote_request.created",
         "quote_request.withdrawn",
         "quote_request.expired",
+        "quote_request.closed",
+        "quote_request.extended",
         "application.delivered",
         "application.withdrawn",
         "response.acknowledged",

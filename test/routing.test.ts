@@ -306,5 +306,50 @@ report(events.every((e: string) => (EVENT_TYPES as readonly string[]).includes(e
 const conditions = [...app.notifications, ...app.autoRespond].filter((x: { when?: unknown }) => x.when).map((x: { key: string; when: unknown }) => ({ key: x.key, when: x.when, effect: "ineligible" }));
 report(ruleIssues(conditions).length === 0, "app layer: their conditions are valid field-dictionary rules", ruleIssues(conditions).join("; "));
 
+// ---- open requests: every qualifying provider, a cap on quotes, and an enforced deadline
+at(2000);
+const later = (minutes: number) => new Date(Date.parse(clock) + minutes * 60000).toISOString().replace(/\.\d{3}Z$/, "Z");
+const openBase = { id: "example:qr-open", scenario, routing: { mode: "open", providerIds: [B], maxResponses: 2 }, createdAt: clock, respondBy: later(180) };
+report(!QuoteRequestSchemaOk({ ...openBase, respondBy: undefined }), "open: an open request needs a deadline");
+report(!QuoteRequestSchemaOk({ ...openBase, respondBy: later(30) }), "deadline: providers get at least an hour to respond");
+report(QuoteRequestSchemaOk({ ...openBase, routing: { mode: "open" } }) && QuoteRequest.parse({ ...openBase, routing: { mode: "open" } }).routing.maxResponses === 10,
+  "open: invitations are optional, and the cap defaults to 10 quotes");
+const openRouter = new ReferenceRouter({ profiles: profiles.filter((p) => [A, B, C, D].includes(p.institutionId)) as never, institutions, licenses, relationships, products: [],
+  webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {}, replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders" });
+const opened = openRouter.submit({ ...openBase, routing: { mode: "open", providerIds: [B], maxResponses: 2 } } as never);
+report([A, B, C].every((x) => opened.matched.includes(x)) && !opened.matched.includes(D), "open: every licensed, matching provider receives it, with no cap on deliveries", opened.matched.join(", "));
+report(openRouter.openRequestsFor(A).some((x) => x.requestId === openBase.id) && openRouter.openRequestsFor(D).length === 0,
+  "open: providers licensed in the state with a matching profile can list it; an unlicensed one can't");
+const openHash = canonicalHash(openRouter.requests.get(openBase.id)!.scenario);
+const engineQuote = (id: string, providerId: string, provider: object, extra: object = {}) => ({ id, requestId: openBase.id, providerId, respondedBy: { kind: "system", systemId: "ppe" },
+  status: "quoted", channel: "pricing_engine", entry: "priced", pricing: { engine: "ppe", pricedAt: clock, scenarioHash: openHash }, respondedAt: clock,
+  quotes: [indicative(`example:q-${id.split(":")[1]}`, provider, 6, 6.1, "lenderOfRecordId" in extra ? { lenderOfRecordId: (extra as { lenderOfRecordId: string }).lenderOfRecordId } : {})], ...extra });
+at(2010);
+report(openRouter.receive(engineQuote("example:open-a", A, bankProvider) as never).length === 0, "open: the first quote is accepted");
+report(openRouter.requests.get(openBase.id)!.status === "open", "open: still open after one of two quotes");
+const bQuote = engineQuote("example:open-b", B, broker(B, "0000001"), { onBehalfOf: W, lenderOfRecordId: W });
+const bIssues = openRouter.receive(bQuote as never);
+report(bIssues.length === 0 && openRouter.requests.get(openBase.id)!.status === "closed" && openRouter.events.some((e) => e.type === "quote_request.closed"),
+  "cap: the request closes once two providers have quoted", bIssues.join("; "));
+const late = openRouter.receive(engineQuote("example:open-c", C, broker(C, "0000003"), { onBehalfOf: W, lenderOfRecordId: W }) as never);
+report(late.some((x) => x.includes("closed after 2")), "cap: a third provider is turned away", late.join("; "));
+report(openRouter.receive({ ...engineQuote("example:open-a2", A, bankProvider), supersedes: "example:open-a" } as never).length === 0, "cap: a provider that already quoted can still revise");
+
+// deadlines on a chosen request: extend, then expire
+at(2100);
+const chosen = { id: "example:qr-deadline", scenario, routing: { mode: "chosen", providerIds: [A] }, createdAt: clock, respondBy: later(90) };
+openRouter.submit(chosen as never);
+report(openRouter.extend(chosen.id, later(60)).length > 0, "extend: a new deadline must be later than the current one");
+report(openRouter.extend(chosen.id, later(240)).length === 0 && openRouter.requests.get(chosen.id)!.respondBy === later(240), "extend: the shopper gives providers longer");
+at(2100 + 241); openRouter.tick();
+report(openRouter.requests.get(chosen.id)!.status === "expired" && openRouter.events.some((e) => e.type === "quote_request.expired" && e.subject.requestId === chosen.id),
+  "deadline: the request expires at respondBy");
+const tooLate = openRouter.receive({ ...engineQuote("example:late-a", A, bankProvider), requestId: chosen.id } as never);
+report(tooLate.some((x) => x.includes("expired")), "deadline: a response after it is refused", tooLate.join("; "));
+const toWithdraw = { ...chosen, id: "example:qr-withdraw", createdAt: clock, respondBy: later(120) };
+openRouter.submit(toWithdraw as never);
+report(openRouter.withdraw(toWithdraw.id).length === 0 && openRouter.receive({ ...engineQuote("example:wd-a", A, bankProvider), requestId: toWithdraw.id } as never).some((x) => x.includes("withdrawn")),
+  "withdraw: the shopper withdraws, and responses stop");
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

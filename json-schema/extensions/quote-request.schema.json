@@ -1038,7 +1038,8 @@
           "enum": [
             "chosen",
             "matched",
-            "exclusive"
+            "exclusive",
+            "open"
           ]
         },
         "providerIds": {
@@ -1053,6 +1054,12 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 10
+        },
+        "maxResponses": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
         }
       },
       "required": [
@@ -1149,7 +1156,8 @@
                   "matched",
                   "agent_selected",
                   "exclusive",
-                  "provider_direct"
+                  "provider_direct",
+                  "open"
                 ]
               },
               "rank": {

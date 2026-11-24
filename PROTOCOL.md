@@ -137,7 +137,11 @@ Some steps belong to the person, not the agent: identity verification, e-signatu
 
 ## 9. Quote requests and responses
 
-A **quote request** is anonymous: providers receive the scenario, never who the shopper is. Routing is `chosen` (providers the shopper picked), `matched` (the best matches, up to `maxProviders`), or `exclusive` (one provider). The shopper reveals contact details to a specific provider only by consent, after seeing responses (`contact.released`).
+A **quote request** is anonymous: providers receive the scenario, never who the shopper is. Routing is `chosen` (providers the shopper picked), `matched` (the best matches, up to `maxProviders`), `exclusive` (one provider), or `open`. The shopper reveals contact details to a specific provider only by consent, after seeing responses (`contact.released`).
+
+- **Open requests** reach every provider licensed in the property's state whose profile and products fit, with no cap on deliveries; providers that qualify later can find them (`list_open_requests`). Nobody else sees them. `providerIds` on an open request invites providers by name (their placement is `shopper_selected`; the rest are `open`), and others may still respond. An open request must have a deadline.
+- **Deadlines.** `respondBy` gives providers at least an hour. At the deadline the request expires (`quote_request.expired`) and later responses are refused; a provider's own response commitment never falls after it. The shopper can extend the deadline or withdraw the request (`update_quote_request`).
+- **Enough quotes.** Once `maxResponses` providers have quoted (10 unless the shopper says otherwise), the request closes to new providers (`quote_request.closed`); those that already quoted can still revise.
 
 A **quote response** is the same object whatever the channel: API, portal, email, or a pricing engine.
 
@@ -267,9 +271,9 @@ The reference router (`src/protocol/router.ts`):
 
 1. matches each provider's public profile and products
 2. requires an active license or exemption in the property's state, following network relationships where a principal delivers to its agents
-3. applies capacity and the routing mode; matched requests prefer the most prompt providers
+3. applies capacity and the routing mode; matched requests prefer the most prompt providers, and open requests go to every provider that qualifies
 4. delivers by signed webhook with retries, then falls back to email or SMS
-5. tracks the provider's own acknowledgment and response commitments in **business time** when its profile publishes hours (a 30-minute commitment made Friday night falls due Monday morning), emitting `response.overdue` on a miss
+5. tracks the provider's own acknowledgment and response commitments in **business time** when its profile publishes hours (a 30-minute commitment made Friday night falls due Monday morning), emitting `response.overdue` on a miss; no commitment falls after the request's `respondBy`, when the request expires
 6. accepts responses from any channel, checking relationships, employment, and licenses
 7. measures promptness from the same events
 
