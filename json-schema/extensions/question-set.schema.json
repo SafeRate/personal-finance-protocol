@@ -1,0 +1,785 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.13.0/question-set.schema.json",
+  "title": "Question set",
+  "description": "Experimental. Shared insurance risk questions for a line. A national set lists the questions most carriers ask; a state set, based on a national set, lists only the state's differences (questions it removes as prohibited or not applicable, and questions it requires), each with its source, the date checked, and whether counsel has reviewed it. Products point to a set in their questionnaire and add or omit questions.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "schemaVersion": {
+      "default": "0.13.0",
+      "type": "string",
+      "pattern": "^0\\.13\\.(0|[1-9][0-9]*)$"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "line": {
+      "type": "string",
+      "enum": [
+        "homeowners",
+        "condo",
+        "renters",
+        "landlord",
+        "flood",
+        "earthquake",
+        "umbrella",
+        "auto",
+        "boat"
+      ]
+    },
+    "maintainer": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "national",
+        "state"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2
+    },
+    "basedOn": {
+      "type": "object",
+      "properties": {
+        "setId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "setId",
+        "version"
+      ]
+    },
+    "items": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "attributeId": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "creditScore",
+                          "coborrowerCreditScore",
+                          "cosignerCreditScore",
+                          "creditPull",
+                          "dti",
+                          "annualIncomeCents",
+                          "censusTract",
+                          "residency",
+                          "incomeDocType",
+                          "incomeDocMonths",
+                          "incomeAccountType",
+                          "dscr",
+                          "creditEventMonths",
+                          "reservesMonths",
+                          "financedProperties",
+                          "youngestBorrowerAge",
+                          "firstTimeBuyer",
+                          "veteran",
+                          "profession",
+                          "careerStage",
+                          "studentBorrowerType",
+                          "mlaCoveredBorrower",
+                          "newAccounts24mo",
+                          "heldProductBefore",
+                          "degreeLevel",
+                          "enrollment",
+                          "schoolId",
+                          "eligibleDepletionAssetsCents",
+                          "loanAmountCents",
+                          "termMonths",
+                          "purpose",
+                          "lockDays",
+                          "purchasePriceCents",
+                          "appraisedValueCents",
+                          "estimatedValueCents",
+                          "ltvValueBasisCents",
+                          "ltv",
+                          "cltv",
+                          "hcltv",
+                          "firstLienType",
+                          "firstLienBalanceCents",
+                          "homeEquityLoansLast12mo",
+                          "state",
+                          "countyFips",
+                          "geoDesignation",
+                          "occupancy",
+                          "propertyType",
+                          "propertyStatus",
+                          "units",
+                          "condoReasons",
+                          "condoReserveBudgetPct",
+                          "condoLitigationType",
+                          "condotelUnitSqft",
+                          "condoSpecialAssessmentPct",
+                          "vehicleAgeYears",
+                          "vehicleMileage",
+                          "vehicleEquityCents",
+                          "vehicleOwnership",
+                          "vehicleType",
+                          "vehicleCondition",
+                          "vehicleSellerType",
+                          "vehicleTitleStatus",
+                          "vehicleValueCents",
+                          "vehicleLtv",
+                          "vesselLengthFt",
+                          "vesselAgeYears",
+                          "vesselType",
+                          "vesselCondition",
+                          "vesselSellerType",
+                          "vesselRegistration",
+                          "vesselValueCents",
+                          "vesselLtv",
+                          "homeAgeYears",
+                          "landArrangement",
+                          "titling",
+                          "homeSections",
+                          "homeSaleType",
+                          "homeValueCents",
+                          "homeLtv",
+                          "installerId",
+                          "equipmentType",
+                          "businessAgeMonths",
+                          "naics",
+                          "annualRevenueCents",
+                          "quoteNoteRate",
+                          "quoteApr",
+                          "quoteDiscountPoints",
+                          "quoteTotalLoanCostsCents",
+                          "balanceCents",
+                          "depositAccountType",
+                          "directDepositCents",
+                          "avgMonthlyDepositsCents",
+                          "spendByCategoryCents",
+                          "nsfCount12mo",
+                          "recurringDebtPaymentsCents",
+                          "balanceLowCents"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                      }
+                    ]
+                  },
+                  "checks": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte",
+                            "in",
+                            "not_in",
+                            "between"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": [
+                                  "number",
+                                  "string"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "checks"
+                ]
+              },
+              {
+                "$ref": "#/$defs/__schema0"
+              }
+            ]
+          },
+          "shopperMustAttest": {
+            "default": false,
+            "type": "boolean"
+          },
+          "subjectRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "attributeId",
+          "required"
+        ]
+      }
+    },
+    "removes": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "attributeId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "prohibited",
+              "not_applicable"
+            ]
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "document": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "document",
+              "section"
+            ]
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "sourced",
+              "needs_counsel_review"
+            ]
+          }
+        },
+        "required": [
+          "attributeId",
+          "reason",
+          "source",
+          "checkedAt",
+          "reviewStatus"
+        ]
+      }
+    },
+    "adds": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "object",
+            "properties": {
+              "attributeId": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "when": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "creditScore",
+                              "coborrowerCreditScore",
+                              "cosignerCreditScore",
+                              "creditPull",
+                              "dti",
+                              "annualIncomeCents",
+                              "censusTract",
+                              "residency",
+                              "incomeDocType",
+                              "incomeDocMonths",
+                              "incomeAccountType",
+                              "dscr",
+                              "creditEventMonths",
+                              "reservesMonths",
+                              "financedProperties",
+                              "youngestBorrowerAge",
+                              "firstTimeBuyer",
+                              "veteran",
+                              "profession",
+                              "careerStage",
+                              "studentBorrowerType",
+                              "mlaCoveredBorrower",
+                              "newAccounts24mo",
+                              "heldProductBefore",
+                              "degreeLevel",
+                              "enrollment",
+                              "schoolId",
+                              "eligibleDepletionAssetsCents",
+                              "loanAmountCents",
+                              "termMonths",
+                              "purpose",
+                              "lockDays",
+                              "purchasePriceCents",
+                              "appraisedValueCents",
+                              "estimatedValueCents",
+                              "ltvValueBasisCents",
+                              "ltv",
+                              "cltv",
+                              "hcltv",
+                              "firstLienType",
+                              "firstLienBalanceCents",
+                              "homeEquityLoansLast12mo",
+                              "state",
+                              "countyFips",
+                              "geoDesignation",
+                              "occupancy",
+                              "propertyType",
+                              "propertyStatus",
+                              "units",
+                              "condoReasons",
+                              "condoReserveBudgetPct",
+                              "condoLitigationType",
+                              "condotelUnitSqft",
+                              "condoSpecialAssessmentPct",
+                              "vehicleAgeYears",
+                              "vehicleMileage",
+                              "vehicleEquityCents",
+                              "vehicleOwnership",
+                              "vehicleType",
+                              "vehicleCondition",
+                              "vehicleSellerType",
+                              "vehicleTitleStatus",
+                              "vehicleValueCents",
+                              "vehicleLtv",
+                              "vesselLengthFt",
+                              "vesselAgeYears",
+                              "vesselType",
+                              "vesselCondition",
+                              "vesselSellerType",
+                              "vesselRegistration",
+                              "vesselValueCents",
+                              "vesselLtv",
+                              "homeAgeYears",
+                              "landArrangement",
+                              "titling",
+                              "homeSections",
+                              "homeSaleType",
+                              "homeValueCents",
+                              "homeLtv",
+                              "installerId",
+                              "equipmentType",
+                              "businessAgeMonths",
+                              "naics",
+                              "annualRevenueCents",
+                              "quoteNoteRate",
+                              "quoteApr",
+                              "quoteDiscountPoints",
+                              "quoteTotalLoanCostsCents",
+                              "balanceCents",
+                              "depositAccountType",
+                              "directDepositCents",
+                              "avgMonthlyDepositsCents",
+                              "spendByCategoryCents",
+                              "nsfCount12mo",
+                              "recurringDebtPaymentsCents",
+                              "balanceLowCents"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                          }
+                        ]
+                      },
+                      "checks": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "lte",
+                                "gt",
+                                "gte",
+                                "in",
+                                "not_in",
+                                "between"
+                              ]
+                            },
+                            "value": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": [
+                                      "number",
+                                      "string"
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "value"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "checks"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                ]
+              },
+              "shopperMustAttest": {
+                "default": false,
+                "type": "boolean"
+              },
+              "subjectRoles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "attributeId",
+              "required"
+            ]
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "document": {
+                "type": "string",
+                "minLength": 1
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "document",
+              "section"
+            ]
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "sourced",
+              "needs_counsel_review"
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "source",
+          "checkedAt",
+          "reviewStatus"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title",
+    "line",
+    "maintainer",
+    "scope"
+  ],
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "join": {
+          "type": "string",
+          "enum": [
+            "and",
+            "or"
+          ]
+        },
+        "conditions": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "creditScore",
+                          "coborrowerCreditScore",
+                          "cosignerCreditScore",
+                          "creditPull",
+                          "dti",
+                          "annualIncomeCents",
+                          "censusTract",
+                          "residency",
+                          "incomeDocType",
+                          "incomeDocMonths",
+                          "incomeAccountType",
+                          "dscr",
+                          "creditEventMonths",
+                          "reservesMonths",
+                          "financedProperties",
+                          "youngestBorrowerAge",
+                          "firstTimeBuyer",
+                          "veteran",
+                          "profession",
+                          "careerStage",
+                          "studentBorrowerType",
+                          "mlaCoveredBorrower",
+                          "newAccounts24mo",
+                          "heldProductBefore",
+                          "degreeLevel",
+                          "enrollment",
+                          "schoolId",
+                          "eligibleDepletionAssetsCents",
+                          "loanAmountCents",
+                          "termMonths",
+                          "purpose",
+                          "lockDays",
+                          "purchasePriceCents",
+                          "appraisedValueCents",
+                          "estimatedValueCents",
+                          "ltvValueBasisCents",
+                          "ltv",
+                          "cltv",
+                          "hcltv",
+                          "firstLienType",
+                          "firstLienBalanceCents",
+                          "homeEquityLoansLast12mo",
+                          "state",
+                          "countyFips",
+                          "geoDesignation",
+                          "occupancy",
+                          "propertyType",
+                          "propertyStatus",
+                          "units",
+                          "condoReasons",
+                          "condoReserveBudgetPct",
+                          "condoLitigationType",
+                          "condotelUnitSqft",
+                          "condoSpecialAssessmentPct",
+                          "vehicleAgeYears",
+                          "vehicleMileage",
+                          "vehicleEquityCents",
+                          "vehicleOwnership",
+                          "vehicleType",
+                          "vehicleCondition",
+                          "vehicleSellerType",
+                          "vehicleTitleStatus",
+                          "vehicleValueCents",
+                          "vehicleLtv",
+                          "vesselLengthFt",
+                          "vesselAgeYears",
+                          "vesselType",
+                          "vesselCondition",
+                          "vesselSellerType",
+                          "vesselRegistration",
+                          "vesselValueCents",
+                          "vesselLtv",
+                          "homeAgeYears",
+                          "landArrangement",
+                          "titling",
+                          "homeSections",
+                          "homeSaleType",
+                          "homeValueCents",
+                          "homeLtv",
+                          "installerId",
+                          "equipmentType",
+                          "businessAgeMonths",
+                          "naics",
+                          "annualRevenueCents",
+                          "quoteNoteRate",
+                          "quoteApr",
+                          "quoteDiscountPoints",
+                          "quoteTotalLoanCostsCents",
+                          "balanceCents",
+                          "depositAccountType",
+                          "directDepositCents",
+                          "avgMonthlyDepositsCents",
+                          "spendByCategoryCents",
+                          "nsfCount12mo",
+                          "recurringDebtPaymentsCents",
+                          "balanceLowCents"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                      }
+                    ]
+                  },
+                  "checks": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte",
+                            "in",
+                            "not_in",
+                            "between"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": [
+                                  "number",
+                                  "string"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "checks"
+                ]
+              },
+              {
+                "$ref": "#/$defs/__schema0"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "join",
+        "conditions"
+      ]
+    }
+  }
+}

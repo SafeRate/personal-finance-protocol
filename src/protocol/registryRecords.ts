@@ -3,7 +3,7 @@ import { z } from "zod";
 import { IsoDateTime, RecordId } from "../core/primitives";
 
 /** Record types a provider can publish to a registry. */
-export const PUBLISHABLE = ["financing-product", "deposit-product", "provider-profile", "institution", "license", "guideline", "limit-table"] as const;
+export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set"] as const;
 
 export const PublishedRecord = z.object({
   kind: z.enum(PUBLISHABLE),

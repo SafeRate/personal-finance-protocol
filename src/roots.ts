@@ -25,6 +25,7 @@ import { Attribution } from "./core/attribution";
 import { Guideline } from "./core/guideline";
 import { LimitTable } from "./core/limits";
 import { PublishedRecord } from "./protocol/registryRecords";
+import { QuestionSet } from "./extensions/questionSets";
 
 export type Stability = "stable" | "experimental";
 export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> = {
@@ -67,5 +68,6 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "guideline": { schema: Guideline, stability: "experimental" },
   "limit-table": { schema: LimitTable, stability: "experimental" },
   "published-record": { schema: PublishedRecord, stability: "experimental" },
+  "question-set": { schema: QuestionSet, stability: "experimental" },
   "attribution": { schema: Attribution, stability: "experimental" },
 };

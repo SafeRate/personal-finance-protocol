@@ -36,6 +36,8 @@
         "eligibility.collateral_not_eligible",
         "eligibility.collateral_too_old",
         "eligibility.mileage_above_max",
+        "eligibility.line_not_offered",
+        "eligibility.risk_not_accepted",
         "eligibility.membership_required",
         "eligibility.rule_ineligible",
         "eligibility.rule_cap",

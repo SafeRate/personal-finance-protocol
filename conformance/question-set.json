@@ -1,0 +1,453 @@
+{
+  "valid": [
+    {
+      "name": "autoNational",
+      "record": {
+        "id": "example:auto-national",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: common risk questions",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "national",
+        "items": [
+          {
+            "attributeId": "years_licensed",
+            "required": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "violations_3y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "at_fault_accidents_5y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "annual_mileage",
+            "required": true
+          },
+          {
+            "attributeId": "primary_use",
+            "required": true
+          },
+          {
+            "attributeId": "anti_theft_device",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "stateDifferences",
+      "record": {
+        "id": "example:auto-zz",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: state ZZ differences (illustrative)",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "state",
+        "state": "ZZ",
+        "basedOn": {
+          "setId": "pfp:auto",
+          "version": "2026-11"
+        },
+        "removes": [
+          {
+            "attributeId": "marital_status",
+            "reason": "prohibited",
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ],
+        "adds": [
+          {
+            "item": {
+              "attributeId": "anti_theft_device",
+              "required": true
+            },
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "a national set with differences",
+      "record": {
+        "id": "example:auto-national",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: common risk questions",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "national",
+        "items": [
+          {
+            "attributeId": "years_licensed",
+            "required": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "violations_3y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "at_fault_accidents_5y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "annual_mileage",
+            "required": true
+          },
+          {
+            "attributeId": "primary_use",
+            "required": true
+          },
+          {
+            "attributeId": "anti_theft_device",
+            "required": false
+          }
+        ],
+        "removes": [
+          {
+            "attributeId": "marital_status",
+            "reason": "prohibited",
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a national set with a state",
+      "record": {
+        "id": "example:auto-national",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: common risk questions",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "national",
+        "items": [
+          {
+            "attributeId": "years_licensed",
+            "required": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "violations_3y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "at_fault_accidents_5y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "annual_mileage",
+            "required": true
+          },
+          {
+            "attributeId": "primary_use",
+            "required": true
+          },
+          {
+            "attributeId": "anti_theft_device",
+            "required": false
+          }
+        ],
+        "state": "ZZ"
+      }
+    },
+    {
+      "name": "a state set without the set it's based on",
+      "record": {
+        "id": "example:auto-zz",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: state ZZ differences (illustrative)",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "state",
+        "state": "ZZ",
+        "removes": [
+          {
+            "attributeId": "marital_status",
+            "reason": "prohibited",
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ],
+        "adds": [
+          {
+            "item": {
+              "attributeId": "anti_theft_device",
+              "required": true
+            },
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a state set listing questions instead of differences",
+      "record": {
+        "id": "example:auto-zz",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: state ZZ differences (illustrative)",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "state",
+        "state": "ZZ",
+        "basedOn": {
+          "setId": "pfp:auto",
+          "version": "2026-11"
+        },
+        "removes": [
+          {
+            "attributeId": "marital_status",
+            "reason": "prohibited",
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ],
+        "adds": [
+          {
+            "item": {
+              "attributeId": "anti_theft_device",
+              "required": true
+            },
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ],
+        "items": [
+          {
+            "attributeId": "annual_mileage",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a removal without its source",
+      "record": {
+        "id": "example:auto-zz",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: state ZZ differences (illustrative)",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "state",
+        "state": "ZZ",
+        "basedOn": {
+          "setId": "pfp:auto",
+          "version": "2026-11"
+        },
+        "removes": [
+          {
+            "attributeId": "marital_status",
+            "reason": "prohibited",
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ],
+        "adds": [
+          {
+            "item": {
+              "attributeId": "anti_theft_device",
+              "required": true
+            },
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a removal without a review status",
+      "record": {
+        "id": "example:auto-zz",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: state ZZ differences (illustrative)",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "state",
+        "state": "ZZ",
+        "basedOn": {
+          "setId": "pfp:auto",
+          "version": "2026-11"
+        },
+        "removes": [
+          {
+            "attributeId": "marital_status",
+            "reason": "prohibited",
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25"
+          }
+        ],
+        "adds": [
+          {
+            "item": {
+              "attributeId": "anti_theft_device",
+              "required": true
+            },
+            "source": {
+              "document": "Illustrative state rule (test fixture, not a real state's law)",
+              "section": "n/a"
+            },
+            "checkedAt": "2026-11-25",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a state set with no differences",
+      "record": {
+        "id": "example:auto-zz",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: state ZZ differences (illustrative)",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "state",
+        "state": "ZZ",
+        "basedOn": {
+          "setId": "pfp:auto",
+          "version": "2026-11"
+        },
+        "removes": [],
+        "adds": []
+      }
+    },
+    {
+      "name": "a question listed twice",
+      "record": {
+        "id": "example:auto-national",
+        "schemaVersion": "0.13.0",
+        "version": "2026-11",
+        "title": "Auto: common risk questions",
+        "line": "auto",
+        "maintainer": "example",
+        "scope": "national",
+        "items": [
+          {
+            "attributeId": "years_licensed",
+            "required": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "violations_3y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "at_fault_accidents_5y",
+            "required": true,
+            "shopperMustAttest": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          },
+          {
+            "attributeId": "annual_mileage",
+            "required": true
+          },
+          {
+            "attributeId": "primary_use",
+            "required": true
+          },
+          {
+            "attributeId": "anti_theft_device",
+            "required": false
+          },
+          {
+            "attributeId": "years_licensed",
+            "required": true,
+            "subjectRoles": [
+              "driver"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

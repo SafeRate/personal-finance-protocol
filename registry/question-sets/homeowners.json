@@ -1,0 +1,22 @@
+{
+  "id": "pfp:homeowners",
+  "schemaVersion": "0.13.0",
+  "version": "2026-11",
+  "title": "Homeowners: common risk questions",
+  "line": "homeowners",
+  "maintainer": "Personal Finance Protocol",
+  "scope": "national",
+  "items": [
+    { "attributeId": "construction_type", "required": true },
+    { "attributeId": "year_built", "required": true },
+    { "attributeId": "roof_material", "required": true },
+    { "attributeId": "roof_age_years", "required": true },
+    { "attributeId": "distance_to_hydrant_ft", "required": true },
+    { "attributeId": "distance_to_fire_station_mi", "required": true },
+    { "attributeId": "flood_zone", "required": true },
+    { "attributeId": "has_pool", "required": true },
+    { "attributeId": "pool_fenced", "required": true, "when": { "field": "attr:has_pool", "checks": [{ "op": "eq", "value": true }] } },
+    { "attributeId": "monitored_alarm", "required": false },
+    { "attributeId": "claims_5y", "required": true, "shopperMustAttest": true }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "pfp:auto",
+  "schemaVersion": "0.13.0",
+  "version": "2026-11",
+  "title": "Auto: common risk questions",
+  "line": "auto",
+  "maintainer": "Personal Finance Protocol",
+  "scope": "national",
+  "items": [
+    { "attributeId": "years_licensed", "required": true, "subjectRoles": ["driver"] },
+    { "attributeId": "violations_3y", "required": true, "shopperMustAttest": true, "subjectRoles": ["driver"] },
+    { "attributeId": "at_fault_accidents_5y", "required": true, "shopperMustAttest": true, "subjectRoles": ["driver"] },
+    { "attributeId": "annual_mileage", "required": true },
+    { "attributeId": "primary_use", "required": true },
+    { "attributeId": "anti_theft_device", "required": false }
+  ]
+}

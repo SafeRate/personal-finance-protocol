@@ -893,8 +893,31 @@
     "questionnaire": {
       "type": "object",
       "properties": {
+        "basedOn": {
+          "type": "object",
+          "properties": {
+            "setId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "setId",
+            "version"
+          ]
+        },
+        "omit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "items": {
-          "minItems": 1,
+          "default": [],
           "type": "array",
           "items": {
             "type": "object",
@@ -1096,10 +1119,7 @@
             ]
           }
         }
-      },
-      "required": [
-        "items"
-      ]
+      }
     },
     "subjectsPerPolicy": {
       "type": "object",

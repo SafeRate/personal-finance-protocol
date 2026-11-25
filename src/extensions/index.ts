@@ -6,3 +6,4 @@ export * from "./identity";
 export * from "./rating";
 export * from "./attributeRegistry";
 export * from "./mccCategories";
+export * from "./questionSets";

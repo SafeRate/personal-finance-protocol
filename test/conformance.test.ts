@@ -20,6 +20,8 @@ import { Household, Scenario } from "../src/core/shopper";
 import { Order, orderIssues } from "../src/extensions/action";
 import { Rating, RatingMethodology, ratingIssues } from "../src/extensions/rating";
 import { InsuranceProduct } from "../src/extensions/insurance";
+import { QUESTION_SETS, QuestionSet, resolveQuestionnaire } from "../src/extensions/questionSets";
+import { screenInsuranceProduct } from "../src/engine/insurance";
 import { REGISTRY, checkAttributeValue, checkReferences, checkStateUse, planQuestions, NOT_COLLECTED, LENDING_PROHIBITED, type Subject } from "../src/extensions/attributeRegistry";
 import { regulatoryIssues } from "../src/rules/usRegulatory";
 import { referenceIssues } from "../src/checks/references";
@@ -119,12 +121,36 @@ const subjects: Subject[] = [
   ...hh.people.map((p) => ({ ref: p.id, kind: "person" as const, roles: p.roles, known: new Map(p.attributes.map((v) => [v.value.attributeId, v.value.value] as [string, unknown])) })),
   ...hh.assets.map((a) => ({ ref: a.id, kind: (a.kind === "property" ? "property" : "vehicle") as Subject["kind"], known: new Map(a.attributes.map((v) => [v.value.attributeId, v.value.value] as [string, unknown])) })),
 ];
-const testRegistry = REGISTRY.map((a) => (a.id === "marital_status" ? { ...a, jurisdictions: { prohibitedIn: ["MI"], source: "test fixture", asOf: "2026-11-17" } } : a));
-const plan = (st: string) => planQuestions(testRegistry, [home.questionnaire!, auto.questionnaire!], subjects, st);
+// State rules come from state question sets with their sources. "ZZ" is an illustrative state, not a real one's law.
+const SETS = [...QUESTION_SETS, ...load("question-set.json").valid.map((c: { record: unknown }) => QuestionSet.parse(c.record))];
+const plan = (st: string) => planQuestions(REGISTRY, [home.questionnaire!, auto.questionnaire!], subjects, st, SETS);
 const act = (st: string, ref: string, id: string) => plan(st).find((p) => p.subjectRef === ref && p.attributeId === id)?.action;
 report(act("IL", "example:d1", "years_licensed") === "known" && ["prefill", "ask"].includes(act("IL", "example:d2", "years_licensed") ?? ""), "plan: per subject (driver 1 known, driver 2 needed)");
-report(act("MI", "example:d1", "marital_status") === "not_permitted_in_state", "plan: restricted attribute skipped where prohibited");
-report(checkStateUse(testRegistry, ["MI"], [], auto.questionnaire).length > 0, "state gating: product asking a prohibited attribute rejected");
+report(act("ZZ", "example:d1", "marital_status") === "not_permitted_in_state", "plan: a question the state's set prohibits is not asked there");
+report(act("IL", "example:d1", "marital_status") !== "not_permitted_in_state", "plan: the same question is asked where it's allowed");
+report(checkStateUse(SETS, ["ZZ"], [], auto.questionnaire).some((i) => i.message.includes("marital_status") && i.message.includes("needs counsel review")),
+  "state gating: a product asking a prohibited question in a state it's offered in is flagged, with the source and review status");
+
+// Question sets: every question is registered and usable in insurance; products resolve per state.
+for (const s of SETS) {
+  const bad = [...s.items.map((i) => i.attributeId), ...s.adds.map((a) => a.item.attributeId), ...s.removes.map((r) => r.attributeId)]
+    .filter((id) => !REGISTRY.some((a) => a.id === id && a.usableIn.includes("insurance")));
+  report(bad.length === 0, `question set: ${s.id} asks only registered insurance questions`, bad.join(", "));
+}
+report(QUESTION_SETS.every((s) => s.items.every((i) => !["sex", "marital_status"].includes(i.attributeId))), "question sets: national sets leave out questions some states prohibit");
+const onSet = InsuranceProduct.parse(ins.find((c: { name: string }) => c.name === "homeownersOnSet").record);
+const rIL = resolveQuestionnaire(onSet.questionnaire, SETS, "IL");
+report(rIL.items.some((i) => i.attributeId === "flood_zone") && !rIL.items.some((i) => i.attributeId === "distance_to_fire_station_mi")
+  && rIL.items.some((i) => i.attributeId === "x_prairie:trampoline_on_premises") && rIL.issues.length === 0,
+  "questionnaire: the set's questions, less what the product omits, plus its own", JSON.stringify(rIL));
+const autoOnSet = InsuranceProduct.parse(ins.find((c: { name: string }) => c.name === "autoOnSet").record);
+const rZZ = resolveQuestionnaire(autoOnSet.questionnaire, SETS, "ZZ"), rAutoIL = resolveQuestionnaire(autoOnSet.questionnaire, SETS, "IL");
+report(rZZ.items.find((i) => i.attributeId === "anti_theft_device")?.required === true && rAutoIL.items.find((i) => i.attributeId === "anti_theft_device")?.required === false,
+  "questionnaire: a state's added question replaces the national version (optional becomes required in ZZ)");
+report(!rZZ.items.some((i) => i.attributeId === "marital_status") && rZZ.dropped.some((d) => d.attributeId === "marital_status")
+  && rAutoIL.items.some((i) => i.attributeId === "marital_status"), "questionnaire: a carrier's own question is dropped where the state prohibits it, and kept elsewhere");
+report(resolveQuestionnaire({ ...autoOnSet.questionnaire!, basedOn: { setId: "pfp:auto", version: "2025-01" } }, SETS, "IL").issues.some((i) => i.includes("version")),
+  "questionnaire: following an old version of a set is reported");
 
 // 7. Field dictionary: every path exists in the published schemas; every field has a source; every scenario field is used.
 const schemaFor: Record<string, Record<string, unknown>> = {
@@ -271,6 +297,16 @@ for (const c of EV.deposits) {
     const off = Object.entries(c.expect.deposit as Record<string, unknown>).filter(([k, v]) => JSON.stringify((r.deposit as Record<string, unknown> | undefined)?.[k]) !== JSON.stringify(v));
     report(off.length === 0, `deposit terms: ${c.name}`, off.map(([k, v]) => `${k}: got ${JSON.stringify((r.deposit as Record<string, unknown> | undefined)?.[k])}, want ${JSON.stringify(v)}`).join("; "));
   }
+}
+// Insurance screening: line, state, risk appetite, rules, and the risk questions as asked in the state.
+const insFix = load("insurance-product.json").valid as { name: string; record: unknown }[];
+const insSets = [...QUESTION_SETS, ...load("question-set.json").valid.map((c: { record: unknown }) => QuestionSet.parse(c.record))];
+for (const c of EV.insurance) {
+  const raw = { ...EV.insuranceScenario, ...(c.scenario ?? {}) };
+  const r = screenInsuranceProduct(InsuranceProduct.parse(insFix.find((x) => x.name === c.product)!.record), { scenario: Scenario.parse(raw), inputs: c.inputs }, insSets);
+  checkEval(`insurance screening: ${c.name}`, r, c.expect);
+  if (c.expect.notPermitted) report(JSON.stringify(r.questions.notPermitted.map((q) => q.attributeId).sort()) === JSON.stringify([...c.expect.notPermitted].sort()),
+    `insurance questions: ${c.name}`, JSON.stringify(r.questions));
 }
 for (const c of EV.rules) checkEval(`evaluator rules: ${c.name}`, evaluateRules(z.array(EligibilityRule).parse(c.rules), { inputs: c.inputs }), c.expect);
 

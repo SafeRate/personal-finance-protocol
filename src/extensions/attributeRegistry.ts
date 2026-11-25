@@ -4,69 +4,20 @@
  * which is data (versioned), not code.
  */
 import { z } from "zod";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Attribute, AttributeValue, Questionnaire, EligibilityRule, ConditionGroupT } from "../core/primitives";
+import { prohibitedIn, resolveQuestionnaire, type QuestionSetT } from "./questionSets";
 
 type AttributeT = z.infer<typeof Attribute>;
-const derived = ["publisher_derived", "public_record", "self_reported"] as const;
-const attr = (a: Omit<AttributeT, "version" | "status" | "schemaVersion"> & Partial<Pick<AttributeT, "version" | "status">>): AttributeT =>
-  Attribute.parse({ version: 1, status: "registered", ...a });
 
-export const REGISTRY: AttributeT[] = [
-  // property: mostly derivable from a publisher's property data
-  attr({ id: "distance_to_hydrant_ft", label: "Distance to nearest fire hydrant", subject: "property", type: "number", unit: "ft",
-         preferredSources: [...derived], sensitivity: "public", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "distance_to_fire_station_mi", label: "Distance to nearest fire station", subject: "property", type: "number", unit: "mi",
-         preferredSources: [...derived], sensitivity: "public", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "distance_to_coast_mi", label: "Distance to coast", subject: "property", type: "number", unit: "mi",
-         preferredSources: [...derived], sensitivity: "public", usableIn: ["insurance", "financing"] }),
-  attr({ id: "flood_zone", label: "FEMA flood zone", subject: "property", type: "enum",
-         values: ["A", "AE", "AH", "AO", "AR", "A99", "V", "VE", "X", "D"],
-         preferredSources: ["public_record", "publisher_derived"], sensitivity: "public", usableIn: ["insurance", "financing"], status: "core" }),
-  attr({ id: "wildfire_risk_score", label: "Wildfire risk score", subject: "property", type: "number", unit: "score", range: { min: 0, max: 100 },
-         preferredSources: ["publisher_derived"], sensitivity: "public", usableIn: ["insurance"] }),
-  attr({ id: "roof_material", label: "Roof material", subject: "property", type: "enum",
-         values: ["asphalt_shingle", "metal", "tile", "slate", "wood_shake", "flat_membrane"],
-         preferredSources: ["publisher_derived", "self_reported"], sensitivity: "public", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "roof_age_years", label: "Roof age", subject: "property", type: "number", unit: "years", range: { min: 0, max: 150 },
-         preferredSources: ["self_reported", "document", "publisher_derived"], sensitivity: "public", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "roof_impact_rating", label: "Roof impact resistance (UL 2218 class)", subject: "property", type: "enum",
-         values: ["none", "class_1", "class_2", "class_3", "class_4"],
-         preferredSources: ["document", "self_reported"], sensitivity: "public", usableIn: ["insurance"] }),
-  attr({ id: "construction_type", label: "Construction type", subject: "property", type: "enum",
-         values: ["frame", "masonry", "masonry_veneer", "steel", "icf"],
-         preferredSources: ["public_record", "self_reported"], sensitivity: "public", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "year_built", label: "Year built", subject: "property", type: "number", range: { min: 1700, max: 2100 },
-         preferredSources: ["public_record"], sensitivity: "public", usableIn: ["insurance", "financing"], status: "core" }),
-  attr({ id: "has_pool", label: "Swimming pool on premises", subject: "property", type: "boolean",
-         preferredSources: ["publisher_derived", "self_reported"], sensitivity: "public", usableIn: ["insurance"] }),
-  attr({ id: "pool_fenced", label: "Pool fenced with self-latching gate", subject: "property", type: "boolean",
-         preferredSources: ["self_reported"], sensitivity: "public", usableIn: ["insurance"] }),
-  attr({ id: "monitored_alarm", label: "Centrally monitored alarm", subject: "property", type: "boolean",
-         preferredSources: ["self_reported", "document"], sensitivity: "public", usableIn: ["insurance"] }),
-  attr({ id: "x_prairie:trampoline_on_premises", label: "Trampoline on premises", subject: "property", type: "boolean",
-         preferredSources: ["self_reported"], sensitivity: "public", usableIn: ["insurance"], status: "carrier_specific" }),
-  // vehicles
-  attr({ id: "annual_mileage", label: "Annual miles driven", subject: "vehicle", type: "number", unit: "mi", range: { min: 0, max: 100000 },
-         preferredSources: ["self_reported"], sensitivity: "personal", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "primary_use", label: "Primary use", subject: "vehicle", type: "enum", values: ["commute", "pleasure", "business", "rideshare"],
-         preferredSources: ["self_reported"], sensitivity: "personal", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "anti_theft_device", label: "Anti-theft device", subject: "vehicle", type: "boolean",
-         preferredSources: ["self_reported", "public_record"], sensitivity: "public", usableIn: ["insurance"] }),
-  // drivers
-  attr({ id: "years_licensed", label: "Years licensed", subject: "person", type: "number", unit: "years", range: { min: 0, max: 90 },
-         preferredSources: ["self_reported", "public_record"], sensitivity: "personal", usableIn: ["insurance"], status: "core" }),
-  attr({ id: "violations_3y", label: "Moving violations, last 3 years", subject: "person", type: "number", unit: "count", range: { min: 0 },
-         preferredSources: ["public_record", "self_reported"], sensitivity: "sensitive", usableIn: ["insurance"], status: "core" }),
-  // restricted: insurance-only and sensitive. Per-state prohibitions are jurisdiction data a publisher adds after
-  // legal review (see Attribute.jurisdictions); none are asserted here.
-  attr({ id: "marital_status", label: "Marital status", subject: "person", type: "enum",
-         values: ["single", "married", "domestic_partner", "divorced", "widowed"],
-         preferredSources: ["self_reported"], sensitivity: "sensitive", usableIn: ["insurance"] }),
-  attr({ id: "sex", label: "Sex (as listed on driver's license)", subject: "person", type: "enum", values: ["female", "male", "x"],
-         preferredSources: ["self_reported", "document"], sensitivity: "sensitive", usableIn: ["insurance"] }),
-  attr({ id: "at_fault_accidents_5y", label: "At-fault accidents, last 5 years", subject: "person", type: "number", unit: "count", range: { min: 0 },
-         preferredSources: ["public_record", "self_reported"], sensitivity: "sensitive", usableIn: ["insurance"], status: "core" }),
-];
+/**
+ * The shared attribute registry: every question a product can ask, as data in registry/attributes.json (published and
+ * versioned with the protocol). Carrier-specific attributes use the x_<carrier>: namespace. Which states prohibit an
+ * attribute lives in state question sets (questionSets.ts), each with its source, not on the attribute.
+ */
+export const REGISTRY: AttributeT[] = (JSON.parse(readFileSync(join(__dirname, "..", "..", "registry", "attributes.json"), "utf8")) as unknown[])
+  .map((a) => Attribute.parse(a));
 
 const byId = (registry: AttributeT[]) => new Map(registry.map((a) => [a.id, a]));
 export type Issue = { path: string; message: string };
@@ -127,45 +78,54 @@ function holds(when: unknown, known: Map<string, unknown>): boolean {
 }
 
 /**
- * Ask once, per subject: merge every product's questionnaire, apply each item to the subjects it is about
- * (each driver, each car, the home), evaluate conditions on that subject, skip attributes not permitted in the
- * shopper's state, and split the rest into known, prefillable from publisher data, and asked of the shopper.
+ * Ask once, per subject: resolve every product's questionnaire for the shopper's state (its question set, the state's
+ * differences, what it omits and adds), apply each item to the subjects it is about (each driver, each car, the home),
+ * evaluate conditions on that subject, and split the rest into known, prefillable from publisher data, and asked of the
+ * shopper. A question the state prohibits is listed as not_permitted_in_state and never asked.
  */
 export function planQuestions(
-  registry: AttributeT[], questionnaires: z.infer<typeof Questionnaire>[], subjects: Subject[], state: string,
+  registry: AttributeT[], questionnaires: z.infer<typeof Questionnaire>[], subjects: Subject[], state: string, sets: QuestionSetT[] = [],
 ): PlannedQuestion[] {
   const reg = byId(registry);
   const plan = new Map<string, PlannedQuestion>();
-  for (const q of questionnaires) for (const item of q.items) {
-    const a = reg.get(item.attributeId);
-    if (!a || !item.required) continue;
-    const roles = item.subjectRoles ?? (a.subject === "person" ? ["driver"] : undefined);
-    for (const s of subjects) {
-      if (s.kind !== a.subject) continue;
-      if (roles && !roles.some((r) => s.roles?.includes(r))) continue;
-      if (item.when && !holds(item.when, s.known)) continue;
-      const key = `${s.ref}|${a.id}`;
-      if (plan.has(key)) continue;
-      const action: PlannedQuestion["action"] = a.jurisdictions?.prohibitedIn.includes(state) ? "not_permitted_in_state"
-        : s.known.has(a.id) ? "known"
-        : a.preferredSources.some((x) => x === "publisher_derived" || x === "public_record") ? "prefill" : "ask";
-      plan.set(key, { subjectRef: s.ref, attributeId: a.id, action });
+  for (const q of questionnaires) {
+    const r = resolveQuestionnaire(q, sets, state);
+    const dropped = new Set(r.dropped.map((d) => d.attributeId));
+    for (const item of [...r.items, ...r.dropped.map((d) => d.item)]) {
+      const a = reg.get(item.attributeId);
+      if (!a || !item.required) continue;
+      const roles = item.subjectRoles ?? (a.subject === "person" ? ["driver"] : undefined);
+      for (const s of subjects) {
+        if (s.kind !== a.subject) continue;
+        if (roles && !roles.some((x) => s.roles?.includes(x))) continue;
+        if (item.when && !holds(item.when, s.known)) continue;
+        const key = `${s.ref}|${a.id}`;
+        if (plan.has(key) && !dropped.has(a.id)) continue;
+        const action: PlannedQuestion["action"] = dropped.has(a.id) ? "not_permitted_in_state"
+          : s.known.has(a.id) ? "known"
+          : a.preferredSources.some((x) => x === "publisher_derived" || x === "public_record") ? "prefill" : "ask";
+        plan.set(key, { subjectRef: s.ref, attributeId: a.id, action });
+      }
     }
   }
   return [...plan.values()].sort((x, y) => (x.subjectRef + x.attributeId).localeCompare(y.subjectRef + y.attributeId));
 }
 
-/** A product may not ask for or rate on an attribute in a state where it is prohibited. */
+/** A product may not ask for, or rate on, an attribute a state it's offered in prohibits (per that state's question set). */
 export function checkStateUse(
-  registry: AttributeT[], productStates: string[],
+  sets: QuestionSetT[], productStates: string[],
   rules: z.infer<typeof EligibilityRule>[] = [], questionnaire?: z.infer<typeof Questionnaire>,
 ): Issue[] {
-  const reg = byId(registry);
-  const used = new Set([...rules.flatMap((r) => attrRefsIn(r.when)), ...(questionnaire?.items ?? []).map((i) => i.attributeId)]);
-  return [...used].flatMap((id) => {
-    const banned = reg.get(id)?.jurisdictions?.prohibitedIn.filter((st) => productStates.includes(st)) ?? [];
-    return banned.length ? [{ path: "questionnaire", message: `${id} is not permitted in ${banned.join(", ")}` }] : [];
-  });
+  const out: Issue[] = [];
+  for (const st of productStates) {
+    const banned = prohibitedIn(sets, st);
+    const asked = new Set([...rules.flatMap((r) => attrRefsIn(r.when)), ...(questionnaire?.items ?? []).map((i) => i.attributeId)]);
+    for (const id of asked) if (banned.has(id)) {
+      const b = banned.get(id)!;
+      out.push({ path: "questionnaire", message: `${id} is not permitted in ${st} (${b.source.document}, ${b.source.section}${b.reviewStatus === "needs_counsel_review" ? "; needs counsel review" : ""})` });
+    }
+  }
+  return out;
 }
 
 /** Never collected, in any family. */

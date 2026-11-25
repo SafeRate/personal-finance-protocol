@@ -11,11 +11,13 @@
       "enum": [
         "financing-product",
         "deposit-product",
+        "insurance-product",
         "provider-profile",
         "institution",
         "license",
         "guideline",
-        "limit-table"
+        "limit-table",
+        "question-set"
       ]
     },
     "record": {

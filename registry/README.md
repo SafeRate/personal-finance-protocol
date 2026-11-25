@@ -1,0 +1,19 @@
+# Registry
+
+Reference data the protocol maintains, as JSON validated by the schemas in `src/` on every `bun run test`. It is
+published and versioned with the protocol, and is readable without the code.
+
+| Path | What | Schema |
+| --- | --- | --- |
+| `attributes.json` | Every risk question a product can ask: type, values, unit, sources, sensitivity, where it may be used. Carrier-specific attributes use `x_<carrier>:`. | `Attribute` |
+| `question-sets/` | Shared insurance question sets. National sets (`pfp:homeowners`, `pfp:auto`) list the questions most carriers ask. State sets list a state's differences: questions it removes or requires. | `question-set` |
+
+Rules for what goes in:
+
+- **Every state difference cites its source** (document and section), the date it was checked, and a review status:
+  `sourced`, or `needs_counsel_review` until someone qualified confirms it. A difference with no source doesn't go in.
+- **National sets leave out questions some states prohibit**, such as sex or marital status for auto. A carrier that
+  may ask one adds it to its own questionnaire; state sets remove it where it isn't allowed.
+- **No guide or regulation text is copied.** Record the fact and cite where it comes from.
+- **Change a set by publishing a new version.** Products name the version they follow, and screening reports a product
+  that follows an old one.

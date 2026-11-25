@@ -35,3 +35,4 @@ export * from "./engine/credit";
 export * from "./core/limits";
 export * from "./engine/limits";
 export * from "./engine/deposits";
+export * from "./engine/insurance";

@@ -301,12 +301,6 @@ export const Attribute = z.object({
   mappings: z.array(z.object({ scheme: z.enum(["acord", "openids", "mismo"]), code: z.string() })).optional(),
   status: z.enum(["core", "registered", "carrier_specific"]),
   version: z.number().int().min(1),
-  /** States where the attribute may not be used. Data, verified by counsel, because the rules change. */
-  jurisdictions: z.object({
-    prohibitedIn: z.array(z.string().length(2)),
-    source: z.string(),
-    asOf: IsoDate,
-  }).optional(),
 }).superRefine((a, ctx) => {
   if ((a.type === "enum") !== (a.values != null && a.values.length > 0))
     ctx.addIssue({ code: "custom", path: ["values"], message: "enum attributes, and only they, list values" });
@@ -321,15 +315,24 @@ export const AttributeValue = fact(z.object({
 }));
 
 /** What a product needs answered, and when. Lets a publisher ask each question once across providers. */
-export const Questionnaire = z.object({
-  items: z.array(z.object({
-    attributeId: z.string(),
-    required: z.boolean(),
-    when: z.union([Condition, ConditionGroup]).optional(),   // e.g. pool questions only if attr:has_pool
-    shopperMustAttest: z.boolean().default(false),           // even when the publisher can derive it
-    subjectRoles: z.array(z.string()).optional(),            // person questions: which people, e.g. ["driver"]
-  })).min(1),
+export const QuestionnaireItem = z.object({
+  attributeId: z.string(),
+  required: z.boolean(),
+  when: z.union([Condition, ConditionGroup]).optional(),   // e.g. pool questions only if attr:has_pool
+  shopperMustAttest: z.boolean().default(false),           // even when the publisher can derive it
+  subjectRoles: z.array(z.string()).optional(),            // person questions: which people, e.g. ["driver"]
 });
+/**
+ * A product's risk questions: a shared question set it follows (basedOn), the set's questions it doesn't ask (omit),
+ * and its own (items), which may be carrier-specific (x_<carrier>:). The questions asked in a state are the set's,
+ * after that state's set removes and adds, less omit, plus items; a question the state prohibits is never asked.
+ */
+export const Questionnaire = z.object({
+  basedOn: z.object({ setId: RecordId, version: z.string().min(1) }).optional(),
+  omit: z.array(z.string()).optional(),
+  items: z.array(QuestionnaireItem).default([]),
+}).refine((q) => q.items.length > 0 || !!q.basedOn, { message: "a questionnaire follows a question set or asks its own questions" })
+  .refine((q) => !q.omit || !!q.basedOn, { message: "omit applies to a question set's questions", path: ["omit"] });
 
 // ---------------------------------------------------------------- documents, metrics, change events, calendar
 

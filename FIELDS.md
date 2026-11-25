@@ -128,6 +128,8 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.collateral_not_eligible` | The collateral isn't a kind the product takes (type, condition, title, seller, registration, length, land, first lien). |
 | `eligibility.collateral_too_old` | The collateral is older than the product allows. |
 | `eligibility.mileage_above_max` | The vehicle's mileage is above the product's maximum. |
+| `eligibility.line_not_offered` | The policy is a different line of insurance. |
+| `eligibility.risk_not_accepted` | The carrier doesn't write this risk (property type, construction, roof age, claims). |
 | `eligibility.membership_required` | Opening the product requires membership; the shopper should confirm they're eligible. |
 | `eligibility.rule_ineligible` | A product rule makes this scenario ineligible. |
 | `eligibility.rule_cap` | A product rule caps this scenario. |

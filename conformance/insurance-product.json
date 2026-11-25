@@ -813,7 +813,536 @@
           "listed": true
         }
       }
+    },
+    {
+      "name": "homeownersOnSet",
+      "record": {
+        "id": "example:homeowners-on-set",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Homeowners on the shared question set",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "risk": {
+          "propertyTypes": [
+            "sfr",
+            "townhome"
+          ],
+          "maxRoofAgeYears": 20,
+          "maxClaims5y": 2
+        },
+        "coverages": [
+          {
+            "kind": "dwelling",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 100000,
+              "max": 500000
+            },
+            "valuation": "replacement",
+            "key": "dwelling"
+          },
+          {
+            "kind": "personal_property",
+            "limitCents": {
+              "ref": "pct_of_dwelling",
+              "pct": 50
+            },
+            "valuation": "acv",
+            "key": "personal-property"
+          },
+          {
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            },
+            "key": "liability"
+          }
+        ],
+        "endorsements": [
+          "water_backup"
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "questionnaire": {
+          "basedOn": {
+            "setId": "pfp:homeowners",
+            "version": "2026-11"
+          },
+          "omit": [
+            "distance_to_fire_station_mi"
+          ],
+          "items": [
+            {
+              "attributeId": "x_prairie:trampoline_on_premises",
+              "required": true
+            }
+          ]
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "attr:roof_age_years",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "roof too old for this program",
+            "key": "roof-too-old-for-this-program"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "attr:has_pool",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "attr:pool_fenced",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "has-pool-ineligible"
+          }
+        ]
+      }
+    },
+    {
+      "name": "autoOnSet",
+      "record": {
+        "id": "example:auto-on-set",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Auto on the shared question set",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "ZZ"
+            }
+          ]
+        },
+        "line": "auto",
+        "market": "admitted",
+        "coverages": [
+          {
+            "kind": "bodily_injury_liability",
+            "limitCents": {
+              "min": 10000000,
+              "max": 50000000
+            },
+            "key": "bodily-injury-liability"
+          },
+          {
+            "kind": "property_damage_liability",
+            "limitCents": {
+              "min": 5000000,
+              "max": 25000000
+            },
+            "key": "property-damage-liability"
+          },
+          {
+            "kind": "collision",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 25000,
+              "max": 200000
+            },
+            "valuation": "acv",
+            "key": "collision"
+          },
+          {
+            "kind": "comprehensive",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 0,
+              "max": 200000
+            },
+            "valuation": "acv",
+            "key": "comprehensive"
+          }
+        ],
+        "discounts": [
+          "multi_vehicle",
+          "multi_policy",
+          "anti_theft"
+        ],
+        "subjectsPerPolicy": {
+          "vehicles": {
+            "min": 1,
+            "max": 4
+          },
+          "drivers": {
+            "min": 1,
+            "max": 6
+          }
+        },
+        "questionnaire": {
+          "basedOn": {
+            "setId": "pfp:auto",
+            "version": "2026-11"
+          },
+          "items": [
+            {
+              "attributeId": "marital_status",
+              "required": true
+            }
+          ]
+        },
+        "listing": {
+          "listed": true
+        }
+      }
     }
   ],
-  "invalid": []
+  "invalid": [
+    {
+      "name": "omitting from a set it doesn't follow",
+      "record": {
+        "id": "example:bad-omit",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Homeowners on the shared question set",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "risk": {
+          "propertyTypes": [
+            "sfr",
+            "townhome"
+          ],
+          "maxRoofAgeYears": 20,
+          "maxClaims5y": 2
+        },
+        "coverages": [
+          {
+            "kind": "dwelling",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 100000,
+              "max": 500000
+            },
+            "valuation": "replacement",
+            "key": "dwelling"
+          },
+          {
+            "kind": "personal_property",
+            "limitCents": {
+              "ref": "pct_of_dwelling",
+              "pct": 50
+            },
+            "valuation": "acv",
+            "key": "personal-property"
+          },
+          {
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            },
+            "key": "liability"
+          }
+        ],
+        "endorsements": [
+          "water_backup"
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "questionnaire": {
+          "omit": [
+            "flood_zone"
+          ],
+          "items": [
+            {
+              "attributeId": "roof_age_years",
+              "required": true
+            }
+          ]
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "attr:roof_age_years",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "roof too old for this program",
+            "key": "roof-too-old-for-this-program"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "attr:has_pool",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "attr:pool_fenced",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "has-pool-ineligible"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a questionnaire with no set and no questions",
+      "record": {
+        "id": "example:bad-empty-q",
+        "schemaVersion": "0.13.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Homeowners on the shared question set",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "risk": {
+          "propertyTypes": [
+            "sfr",
+            "townhome"
+          ],
+          "maxRoofAgeYears": 20,
+          "maxClaims5y": 2
+        },
+        "coverages": [
+          {
+            "kind": "dwelling",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 100000,
+              "max": 500000
+            },
+            "valuation": "replacement",
+            "key": "dwelling"
+          },
+          {
+            "kind": "personal_property",
+            "limitCents": {
+              "ref": "pct_of_dwelling",
+              "pct": 50
+            },
+            "valuation": "acv",
+            "key": "personal-property"
+          },
+          {
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            },
+            "key": "liability"
+          }
+        ],
+        "endorsements": [
+          "water_backup"
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "questionnaire": {
+          "items": []
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "attr:roof_age_years",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "roof too old for this program",
+            "key": "roof-too-old-for-this-program"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "attr:has_pool",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "attr:pool_fenced",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "has-pool-ineligible"
+          }
+        ]
+      }
+    }
+  ]
 }

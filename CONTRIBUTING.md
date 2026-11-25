@@ -17,7 +17,8 @@ You don't need a change to this repository to carry your own data:
 
 - **Record ids** use your own namespace: `yourcompany:product-123`. So do ids for household people, assets, and accounts.
 - **Product terms** need a `key`: a lowercase slug, unique in its list, that stays the same across versions. Change a term's content, never its key; a new key means a new term.
-- **Risk questions** go in the attribute registry under a namespaced id: `x_yourcompany:attribute_id`.
+- **Risk questions** go in the attribute registry (`registry/attributes.json`) under a namespaced id: `x_yourcompany:attribute_id`. An insurance product's questionnaire can follow a shared question set (`registry/question-sets/`), omit the set's questions it doesn't use, and add its own.
+- **State rules about questions** (a question a state prohibits or requires) go in a state question set, with the source, the date checked, and whether counsel has reviewed it. See `registry/README.md`.
 - **Publisher policy** — what you list, how you rate institutions — belongs in your own code, applied on top of the schema. The schema never encodes one publisher's editorial choices.
 
 Widely used namespaced additions are good candidates to propose for the shared schema.
