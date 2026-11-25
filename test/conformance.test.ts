@@ -365,5 +365,10 @@ for (const c of load("guideline-comparison.json")) {
 const ov = overlays(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record), Guideline.parse(guidelines[0].record));
 report(ov.some((d) => d.key === "min-score" && d.product === 580 && d.guideline === null), "guideline overlays: a 580 floor on a guideline with no minimum is an overlay");
 
+// Income for income limits: stated in the scenario, or the borrowers' monthly income in the household × 12.
+const incomeHh = { people: [{ id: "example:p1", roles: ["borrower"] }, { id: "example:p2", roles: ["coborrower"] }, { id: "example:p3", roles: ["account_holder"] }],
+  income: [{ personId: "example:p1", monthlyCents: { value: 500000 } }, { personId: "example:p2", monthlyCents: { value: 250000 } }, { personId: "example:p3", monthlyCents: { value: 900000 } }] };
+report(getField({ household: incomeHh }, "annualIncomeCents").value === (500000 + 250000) * 12, "income: the borrowers' monthly income × 12, without other household members");
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

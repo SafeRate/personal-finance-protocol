@@ -14,6 +14,8 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `cosignerCreditScore` | integer | provided by caller (household) | Cosigner's credit score. |
 | `creditPull` | enum: self_reported, soft, hard, tri_merge | `scenario.creditScore.pull` | How the score was obtained. |
 | `dti` | pct | `scenario.dti` | Debt-to-income ratio. |
+| `annualIncomeCents` | cents | `scenario.annualIncomeCents` | Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12. |
+| `censusTract` | string | `scenario.geo.tract` | Eleven-digit census tract of the property, for tract-level area median income. |
 | `residency` | enum: us_citizen, permanent_resident, non_permanent_resident, daca, itin, foreign_national | `scenario.residency`<br>`household.people[roles~borrower].residency.value` | Primary borrower's residency. |
 | `incomeDocType` | string | `scenario.incomeDocType` | Income documentation type. |
 | `incomeDocMonths` | integer | `scenario.incomeDocMonths` | Months of income documentation. |

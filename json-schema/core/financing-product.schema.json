@@ -1026,23 +1026,44 @@
             "veteranRequired": {
               "type": "boolean"
             },
-            "amiPct": {
+            "incomeLimit": {
               "type": "object",
               "properties": {
-                "min": {
-                  "type": [
-                    "number",
-                    "null"
+                "ref": {
+                  "type": "string",
+                  "const": "area_median_income"
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "county",
+                    "census_tract"
                   ]
                 },
-                "max": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
+                "pctOfAmi": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "max": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
-              "additionalProperties": false
+              "required": [
+                "ref",
+                "basis",
+                "pctOfAmi"
+              ]
             },
             "membershipRequired": {
               "type": "string"
@@ -1890,6 +1911,7 @@
                                 "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
+                                "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
                                 "hecm_national_limit"
@@ -1930,6 +1952,7 @@
                                 "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
+                                "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
                                 "hecm_national_limit"
@@ -2499,6 +2522,7 @@
                                 "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
+                                "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
                                 "hecm_national_limit"
@@ -2539,6 +2563,7 @@
                                 "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
+                                "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
                                 "hecm_national_limit"
@@ -4692,6 +4717,8 @@
                           "cosignerCreditScore",
                           "creditPull",
                           "dti",
+                          "annualIncomeCents",
+                          "censusTract",
                           "residency",
                           "incomeDocType",
                           "incomeDocMonths",
@@ -4921,6 +4948,8 @@
                               "cosignerCreditScore",
                               "creditPull",
                               "dti",
+                              "annualIncomeCents",
+                              "censusTract",
                               "residency",
                               "incomeDocType",
                               "incomeDocMonths",
@@ -5204,6 +5233,8 @@
                           "cosignerCreditScore",
                           "creditPull",
                           "dti",
+                          "annualIncomeCents",
+                          "censusTract",
                           "residency",
                           "incomeDocType",
                           "incomeDocMonths",

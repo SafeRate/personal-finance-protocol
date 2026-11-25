@@ -76,12 +76,16 @@
           "type": "string",
           "minLength": 5,
           "maxLength": 5
+        },
+        "tract": {
+          "type": "string",
+          "pattern": "^\\d{11}$"
         }
       },
       "required": [
         "state"
       ],
-      "description": "State, county FIPS, ZIP."
+      "description": "State, county FIPS, ZIP, and census tract."
     },
     "amountCents": {
       "type": "integer",
@@ -134,6 +138,12 @@
     "dti": {
       "type": "number",
       "description": "Debt-to-income ratio, percent."
+    },
+    "annualIncomeCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Qualifying annual income in cents, for income limits such as a share of area median income."
     },
     "incomeDocType": {
       "type": "string",

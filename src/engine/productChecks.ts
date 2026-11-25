@@ -9,6 +9,8 @@ import type { FinancingProduct } from "../core/financingProduct";
 import type { FieldId } from "../core/fields";
 import type { msg } from "../core/messages";
 import type { FieldUse } from "./evaluate";
+import type { LimitTableT } from "../core/limits";
+import { lookupLimit } from "./limits";
 
 type Product = z.infer<typeof FinancingProduct>;
 type Code = Parameters<typeof msg>[0];
@@ -17,6 +19,9 @@ export type CheckKit = {
   need: (u: FieldUse) => void;
   block: (code: Code, u: FieldUse, content: string) => void;
   note: (code: Code, content: string) => void;   // advisory, never changes the decision
+  flag: (code: Code, content: string) => void;   // advisory, but the decision needs it resolved (needs_info)
+  limits: LimitTableT[];                          // published limits, for income limits as a share of AMI
+  asOf: string;
 };
 
 const label = (v: unknown) => String(v).replace(/_/g, " ");
@@ -69,6 +74,23 @@ export function productChecks(p: Product, k: CheckKit) {
     atLeast("businessAgeMonths", q.businessAgeMonths?.min, "eligibility.qualifier_not_met", "Business age", " months");
     atMost("businessAgeMonths", q.businessAgeMonths?.max, "eligibility.qualifier_not_met", "Business age", " months");
     atMost("financedProperties", q.maxFinancedProperties, "eligibility.qualifier_not_met", "Financed properties");
+    if (q.incomeLimit) {
+      // Income as a share of area median income, from the published AMI table for the county or census tract.
+      const income = get("annualIncomeCents"), where = get(q.incomeLimit.basis === "census_tract" ? "censusTract" : "countyFips");
+      if (income.value === undefined) need(income);
+      if (where.value === undefined) need(where);
+      if (income.value !== undefined && where.value !== undefined) {
+        const tract = q.incomeLimit.basis === "census_tract" ? String(where.value) : undefined;
+        const ami = lookupLimit(k.limits, "area_median_income", k.asOf, tract ? undefined : String(where.value), undefined, { keyedBy: q.incomeLimit.basis, tract });
+        if (!ami) k.flag("eligibility.limit_unknown", `No area median income table covers ${q.incomeLimit.basis.replace("_", " ")} ${where.value} on ${k.asOf}.`);
+        else {
+          const pct = Math.round(((income.value as number) / ami.valueCents) * 100 * 1000) / 1000, r = q.incomeLimit.pctOfAmi;
+          const of = `${dollars(income.value as number)} is ${pct}% of the ${dollars(ami.valueCents)} area median income (${ami.key}, ${ami.tableId})`;
+          if (r.max != null && pct > r.max) block("eligibility.qualifier_not_met", income, `${of}, above the ${r.max}% limit.`);
+          if (r.min != null && pct < r.min) block("eligibility.qualifier_not_met", income, `${of}, below the ${r.min}% minimum.`);
+        }
+      }
+    }
     if (q.membershipRequired) k.note("eligibility.membership_required", `Membership required: ${q.membershipRequired}.`);
   }
 

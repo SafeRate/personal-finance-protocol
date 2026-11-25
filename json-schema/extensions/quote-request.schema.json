@@ -79,6 +79,10 @@
               "type": "string",
               "minLength": 5,
               "maxLength": 5
+            },
+            "tract": {
+              "type": "string",
+              "pattern": "^\\d{11}$"
             }
           },
           "required": [
@@ -132,6 +136,11 @@
         },
         "dti": {
           "type": "number"
+        },
+        "annualIncomeCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
         },
         "incomeDocType": {
           "type": "string"
@@ -748,6 +757,10 @@
                 "type": "string",
                 "minLength": 5,
                 "maxLength": 5
+              },
+              "tract": {
+                "type": "string",
+                "pattern": "^\\d{11}$"
               }
             },
             "required": [
@@ -801,6 +814,11 @@
           },
           "dti": {
             "type": "number"
+          },
+          "annualIncomeCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "incomeDocType": {
             "type": "string"

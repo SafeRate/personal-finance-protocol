@@ -39,6 +39,8 @@ export const FIELDS = {
   cosignerCreditScore: { type: "integer", description: "Cosigner's credit score.", provided: "household" },
   creditPull: { type: "enum", values: ["self_reported", "soft", "hard", "tri_merge"], description: "How the score was obtained.", resolve: ["scenario.creditScore.pull"] },
   dti: { type: "pct", description: "Debt-to-income ratio.", resolve: ["scenario.dti"] },
+  annualIncomeCents: { type: "cents", description: "Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12.", resolve: ["scenario.annualIncomeCents"], derive: "annualIncome", inputs: ["household.income"] },
+  censusTract: { type: "string", description: "Eleven-digit census tract of the property, for tract-level area median income.", resolve: ["scenario.geo.tract"] },
   residency: { type: "enum", values: RESIDENCY, description: "Primary borrower's residency.", resolve: ["scenario.residency", "household.people[roles~borrower].residency.value"] },
   incomeDocType: { type: "string", description: "Income documentation type.", resolve: ["scenario.incomeDocType"] },
   incomeDocMonths: { type: "integer", description: "Months of income documentation.", resolve: ["scenario.incomeDocMonths"] },

@@ -829,6 +829,8 @@
                           "cosignerCreditScore",
                           "creditPull",
                           "dti",
+                          "annualIncomeCents",
+                          "censusTract",
                           "residency",
                           "incomeDocType",
                           "incomeDocMonths",
@@ -1067,6 +1069,8 @@
                                 "cosignerCreditScore",
                                 "creditPull",
                                 "dti",
+                                "annualIncomeCents",
+                                "censusTract",
                                 "residency",
                                 "incomeDocType",
                                 "incomeDocMonths",
@@ -1438,23 +1442,44 @@
             "veteranRequired": {
               "type": "boolean"
             },
-            "amiPct": {
+            "incomeLimit": {
               "type": "object",
               "properties": {
-                "min": {
-                  "type": [
-                    "number",
-                    "null"
+                "ref": {
+                  "type": "string",
+                  "const": "area_median_income"
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "county",
+                    "census_tract"
                   ]
                 },
-                "max": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
+                "pctOfAmi": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "max": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
-              "additionalProperties": false
+              "required": [
+                "ref",
+                "basis",
+                "pctOfAmi"
+              ]
             },
             "membershipRequired": {
               "type": "string"
@@ -1625,6 +1650,8 @@
                           "cosignerCreditScore",
                           "creditPull",
                           "dti",
+                          "annualIncomeCents",
+                          "censusTract",
                           "residency",
                           "incomeDocType",
                           "incomeDocMonths",
@@ -1910,6 +1937,8 @@
                           "cosignerCreditScore",
                           "creditPull",
                           "dti",
+                          "annualIncomeCents",
+                          "censusTract",
                           "residency",
                           "incomeDocType",
                           "incomeDocMonths",

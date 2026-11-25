@@ -86,6 +86,7 @@
                       "county_high_balance",
                       "county_fha",
                       "county_va_none",
+                      "area_median_income",
                       "cost_of_attendance_minus_aid",
                       "installed_system_cost",
                       "hecm_national_limit"

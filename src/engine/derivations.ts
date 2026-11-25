@@ -36,6 +36,13 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const first = (get("firstLienBalanceCents").value as number | undefined) ?? 0;
     return loan != null && basis ? { value: Math.round(((loan + first) / basis) * 100 * 1000) / 1000 } : undefined;
   },
+  /** The borrowers' (and coborrowers') monthly income in the household, × 12. */
+  annualIncome(_get, ctx) {
+    const h = ctx.household as { people?: { id: string; roles: string[] }[]; income?: { personId: string; monthlyCents: { value: number } }[] } | undefined;
+    const borrowers = new Set((h?.people ?? []).filter((p) => p.roles.some((r) => r === "borrower" || r === "coborrower")).map((p) => p.id));
+    const rows = (h?.income ?? []).filter((i) => borrowers.has(i.personId));
+    return rows.length ? { value: rows.reduce((a, i) => a + i.monthlyCents.value, 0) * 12 } : undefined;
+  },
   /** Loan amount over a collateral value (vehicle, vessel, manufactured home): inputs are the loan and the value field. */
   collateralLtv(get, _ctx, inputs) {
     const loan = get(inputs[0]).value as number | undefined, value = get(inputs[1]).value as number | undefined;

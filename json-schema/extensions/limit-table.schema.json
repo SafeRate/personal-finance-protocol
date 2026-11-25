@@ -21,7 +21,17 @@
         "county_conforming",
         "county_high_balance",
         "county_fha",
-        "hecm_national_limit"
+        "hecm_national_limit",
+        "area_median_income"
+      ]
+    },
+    "keyedBy": {
+      "default": "county_units",
+      "type": "string",
+      "enum": [
+        "county_units",
+        "county",
+        "census_tract"
       ]
     },
     "publisher": {
@@ -68,8 +78,7 @@
     "amountsCents": {
       "type": "object",
       "propertyNames": {
-        "type": "string",
-        "pattern": "^\\d{5}-[1-4]$"
+        "type": "string"
       },
       "additionalProperties": {
         "type": "integer",

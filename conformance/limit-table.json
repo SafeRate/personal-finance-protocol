@@ -77,6 +77,46 @@
         "checkedAt": "2026-11-23",
         "nationalCents": 100000000
       }
+    },
+    {
+      "name": "amiCounty",
+      "record": {
+        "id": "example:ami-county-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "area_median_income",
+        "publisher": "HUD",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not a published area median income.",
+        "amountsCents": {
+          "17031": 10000000
+        },
+        "keyedBy": "county"
+      }
+    },
+    {
+      "name": "amiTract",
+      "record": {
+        "id": "example:ami-tract-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "area_median_income",
+        "publisher": "FFIEC",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not a published area median income.",
+        "amountsCents": {
+          "17031010100": 9000000
+        },
+        "keyedBy": "census_tract"
+      }
     }
   ],
   "invalid": [
@@ -232,6 +272,66 @@
           "17031-3": 77000000,
           "17031-4": 96000000
         }
+      }
+    },
+    {
+      "name": "an AMI table keyed by county with a county-and-units key",
+      "record": {
+        "id": "example:ami-county-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "area_median_income",
+        "publisher": "HUD",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not a published area median income.",
+        "amountsCents": {
+          "17031-1": 10000000
+        },
+        "keyedBy": "county"
+      }
+    },
+    {
+      "name": "AMI keyed by units",
+      "record": {
+        "id": "example:ami-county-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "area_median_income",
+        "publisher": "HUD",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not a published area median income.",
+        "amountsCents": {
+          "17031-1": 10000000
+        },
+        "keyedBy": "county_units"
+      }
+    },
+    {
+      "name": "a loan limit keyed by county alone",
+      "record": {
+        "id": "example:conforming-2026",
+        "schemaVersion": "0.13.0",
+        "limit": "county_conforming",
+        "publisher": "FHFA",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-23",
+        "note": "Illustrative amounts for tests; not FHFA's limits.",
+        "amountsCents": {
+          "17031": 50000000
+        },
+        "keyedBy": "county"
       }
     }
   ]

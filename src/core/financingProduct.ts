@@ -96,7 +96,11 @@ export const BorrowerQualifiers = z.object({
   firstTimeBuyer: z.enum(["required", "allowed", "excluded"]).optional(),
   firstTimeInvestor: z.enum(["allowed", "excluded"]).optional(),
   veteranRequired: z.boolean().optional(),
-  amiPct: Range.optional(),                               // % of area median income
+  /**
+   * An income limit as a share of area median income, e.g. at most 80% of AMI. It points to a published AMI table
+   * (LimitTable, limit area_median_income) keyed by county or by census tract, as the program measures it.
+   */
+  incomeLimit: z.object({ ref: z.literal("area_median_income"), basis: z.enum(["county", "census_tract"]), pctOfAmi: Range }).optional(),
   membershipRequired: z.string().optional(),              // CU field of membership, described
   businessAgeMonths: Range.optional(),                    // SBA / business lending
   vestingTypes: z.array(z.enum(["individual", "llc", "corporation", "trust"])).optional(),
@@ -143,7 +147,7 @@ export const NonWarrantableReason = z.enum([
  * (LimitTable); county_va_none means no limit; the rest come from the shopper's own figures.
  */
 export const LimitRef = z.enum([
-  "county_conforming", "county_high_balance", "county_fha", "county_va_none",
+  "county_conforming", "county_high_balance", "county_fha", "county_va_none", "area_median_income",
   "cost_of_attendance_minus_aid", "installed_system_cost", "hecm_national_limit",
 ]);
 /** One end of an amount range: cents, or a published limit. exclusive: strictly above (as a min) or below (as a max) it. */

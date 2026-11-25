@@ -130,7 +130,10 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     if ((inc && stateLevel && !coversState(inc)) || exc.some(match)) block("eligibility.state_not_offered", state, `Not offered in ${state.value}.`);
   }
   // Purpose for every vertical, qualifiers, revolving limits, and each kind of collateral: see productChecks.ts.
-  productChecks(p, { get, need, block, note: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })) });
+  const asOfDate = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined) ?? new Date().toISOString().slice(0, 10);
+  productChecks(p, { get, need, block, limits: ctx.limits ?? [], asOf: asOfDate,
+    note: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })),
+    flag: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })) });
   if (rp?.kind === "real_property") {
     const occ = get("occupancy");
     if (occ.value === undefined) need(occ); else if (!rp.occupancies.includes(occ.value as never)) block("eligibility.occupancy_not_allowed", occ, `${occ.value} occupancy isn't allowed.`);

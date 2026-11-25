@@ -288,11 +288,13 @@ export const Scenario = z.object({
   family: z.enum(["financing", "insurance", "deposit", "annuity", "equity_share"]),
   vertical: z.string().optional(),
   purpose: z.string().optional(),
-  geo: z.object({ state: z.string().length(2), county: z.string().length(5).optional(), zip: z.string().length(5).optional() }),
+  geo: z.object({ state: z.string().length(2), county: z.string().length(5).optional(), zip: z.string().length(5).optional(),
+    tract: z.string().regex(/^\d{11}$/).optional() }),                       // census tract, for tract-level area median income
   amountCents: Cents.optional(),
   termMonths: z.number().int().optional(),
   creditScore: z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]), model: CreditModel.optional() }).optional(),
   dti: z.number().optional(),
+  annualIncomeCents: Cents.optional(),             // qualifying income, for income limits
   incomeDocType: z.string().optional(),
   incomeDocMonths: z.number().int().optional(),
   residency: Residency.optional(),
