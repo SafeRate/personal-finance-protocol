@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.13.0/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.14.0/quote-request.schema.json",
   "title": "Quote request",
   "description": "Experimental. An anonymous request for quotes: a scenario, how to route it (chosen, matched, exclusive), and when responses are due. Providers never see who the shopper is.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.13.0",
+      "default": "0.14.0",
       "type": "string",
-      "pattern": "^0\\.13\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.14\\.(0|[1-9][0-9]*)$"
     },
     "scenario": {
       "type": "object",
@@ -23,9 +23,9 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "schemaVersion": {
-          "default": "0.13.0",
+          "default": "0.14.0",
           "type": "string",
-          "pattern": "^0\\.13\\.(0|[1-9][0-9]*)$"
+          "pattern": "^0\\.14\\.(0|[1-9][0-9]*)$"
         },
         "country": {
           "default": "US",
@@ -725,9 +725,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.13.0",
+            "default": "0.14.0",
             "type": "string",
-            "pattern": "^0\\.13\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.14\\.(0|[1-9][0-9]*)$"
           },
           "country": {
             "default": "US",

@@ -1,13 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 — registries, routing, and screening across products
+
+Published 2026-11-27. Breaking changes are marked; with no published records yet, none needs a migration beyond renaming fields as described.
 
 - **Evaluator fixtures** (`conformance/evaluator.json`): screening and rule decisions, with the message codes, missing fields, and caps each case must produce. The conformance suite runs them.
 - Fixed: screening returned `eligible` when DTI, residency, or property type was missing. It now returns `needs_info` naming the field, as it already did for credit score and occupancy. Residency is asked for only when the product does not accept every residency.
 - Fixed: a value given as `null` was compared as if it were zero, so a null credit score failed a minimum and a null DTI passed a maximum. `null` now counts as missing.
 - **Breaking:** `Range` and `CentsRange` reject any key other than `min` and `max`. Before, a misspelt bound such as `{ "maximum": 80 }` was dropped and read as unbounded. This is a deliberate exception to ignoring unknown fields: a range key added in a later version would change what the range means, so an older consumer should reject it rather than guess.
 - **Breaking:** a rule's `caps` rejects names other than the five caps, so `maxLTV` is an error instead of a cap that never applies. In a product's `rules`, a rule with `effect: "cap"` must name at least one cap (`ProductRule`). Deposit fee waivers and bonus requirements keep the plain `EligibilityRule`, since `effect` has no meaning there.
-- Fixed: `schemaVersion` accepted only the exact current version, so a record written against an earlier patch (0.12.0 under 0.12.1) failed although a patch changes no record shapes. It now accepts any patch of the current minor version (`0.13.x`); the JSON Schemas carry a `pattern` instead of a `const`.
+- Fixed: `schemaVersion` accepted only the exact current version, so a record written against an earlier patch (0.12.0 under 0.12.1) failed although a patch changes no record shapes. It now accepts any patch of the current minor version (`0.14.x`); the JSON Schemas carry a `pattern` instead of a `const`.
 - **Guidelines** (`Guideline`, experimental): a program's standard terms, such as an agency's conventional eligibility, as facts at paths in a financing product. Each term says which way a product can be stricter (`min`, `max`, `subset`, or `exact`) and cites the document, section, and date checked. Guidelines the protocol maintains will use the `pfp:` namespace.
 - **`basedOn`** on financing products names the guideline and version the terms follow. The product still states every term. `compareToGuideline` reports each term as the same, stricter (an overlay, such as a 580 score floor where the guideline sets none), looser (such as a jumbo product allowing what the guideline doesn't), or different; `overlays` lists the departures and `guidelineIssues` checks the claim.
 - **Credit policy:** more score models (`fico_8`, `fico_9`, `fico_10`, `vantage_3` alongside `classic_fico`, `fico_10t`, and `vantage_4`), single-bureau pulls (`merge: "single"`), accepted `bureaus`, and `modelMinimums` for a different floor per model. Checks: model minimums name accepted models, and a tri- or bi-merge accepts enough bureaus. Scenario credit scores can name their model.

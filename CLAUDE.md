@@ -1,9 +1,11 @@
 # Personal Finance Protocol: working rules
 
-An open schema and agentic protocol for personal finance products. The code is the
-v0.13.0 package. v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to
-v0.13.0 followed on 2026-11-23, one commit and one `vX.Y.Z` tag per release. Release
-the same way: one commit with its changelog entry, tagged.
+An open schema and agentic protocol for personal finance products, now at v0.14.0.
+v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to v0.13.0 followed on
+2026-11-23, and v0.14.0 was released here on 2026-11-27. One commit and one `vX.Y.Z`
+tag per release: release the same way, with its changelog entry. Bumping the schema
+version means republishing the registry (scripts/deploy-data.ts), since every record
+carries its schemaVersion.
 
 `README.md`, `PROTOCOL.md`, `FIELDS.md`, `VERSIONING.md`, `CONFORMANCE.md` and
 `CONTRIBUTING.md` are authoritative. Read `README.md` and `test/flow.test.ts` first.

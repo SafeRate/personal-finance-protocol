@@ -53,7 +53,7 @@ export const Months = z.number().int().min(0);
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.13.0" as const;
+export const SCHEMA_VERSION = "0.14.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor

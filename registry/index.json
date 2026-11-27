@@ -12,14 +12,14 @@
       "id": "pfp:auto",
       "file": "question-sets/auto.json",
       "version": "2026-11",
-      "hash": "sha256:89df663bf71629fb30c12b41b486252a6a9962904ed24a2bb3c86c1378224f0d"
+      "hash": "sha256:ef34860c1f0d897c74598d5309a84e5b12c99a51a9de7b6a1a775090a57bfbcd"
     },
     {
       "kind": "question-set",
       "id": "pfp:homeowners",
       "file": "question-sets/homeowners.json",
       "version": "2026-11",
-      "hash": "sha256:45374b4d3f365ad78258787d281d7055d492395f922049bfbb0c414802356a8d"
+      "hash": "sha256:9c0b32ee371f9b4c8c262874ea827936650ffaafa2893d852ec66aeba7fc0965"
     }
   ]
 }

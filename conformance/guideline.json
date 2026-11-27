@@ -4,7 +4,7 @@
       "name": "illustrativeConventional",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
@@ -106,7 +106,7 @@
       "name": "two terms for one path",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
@@ -205,7 +205,7 @@
       "name": "duplicate term keys",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
@@ -303,7 +303,7 @@
       "name": "a min term with a list value",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
@@ -392,7 +392,7 @@
       "name": "a subset term with a number",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
@@ -477,7 +477,7 @@
       "name": "a term without its source",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
@@ -560,7 +560,7 @@
       "name": "a term without the date it was checked",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
@@ -646,7 +646,7 @@
       "name": "no terms",
       "record": {
         "id": "example:conventional-guideline",
-        "schemaVersion": "0.13.0",
+        "schemaVersion": "0.14.0",
         "version": "2026-11",
         "title": "Conventional eligibility (illustrative)",
         "vertical": "mortgage",
