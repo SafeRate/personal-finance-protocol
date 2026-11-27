@@ -172,6 +172,7 @@
           "api",
           "portal",
           "email",
+          "sms",
           "pricing_engine"
         ]
       }

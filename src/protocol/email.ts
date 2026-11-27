@@ -51,3 +51,10 @@ export function verifySignedLink(secret: string, url: string, now: string): { re
   const p = JSON.parse(dec(m[1])) as { r: string; p: string; e: string };
   return p.e > now ? { requestId: p.r, providerId: p.p } : null;
 }
+
+/** A six-character code a provider puts in a text reply, binding it to one request and one provider. */
+export function replyCode(secret: string, requestId: string, providerId: string): string {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O or 1/I/L, so it survives being typed on a phone
+  const h = createHmac("sha256", `sms:${secret}`).update(`${requestId}|${providerId}`).digest();
+  return [...h.subarray(0, 6)].map((b) => alphabet[b % alphabet.length]).join("");
+}

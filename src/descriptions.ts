@@ -77,7 +77,8 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       legalName: "Legal name.", kind: "Institution kind, e.g. bank, credit_union, mortgage_broker.",
       identifiers: "NMLS, LEI, RSSD, FDIC cert, NCUA charter, NAIC, NPN, CRD, SEC file numbers.",
       charter: "Charter type, chartering authority, primary federal regulator.", depositInsurance: "Deposit insurer, status, source.",
-      exemptions: "Licensing exemptions, e.g. federally chartered depositories.", parentId: "Holding company record id." },
+      exemptions: "Licensing exemptions, e.g. federally chartered depositories.", parentId: "Holding company record id.",
+      domain: "The domain whose /.well-known/personal-finance.json is its manifest, and where it may host its signed provider profile." },
   },
   license: {
     title: "License", description: "A state license held by an institution or a person.",

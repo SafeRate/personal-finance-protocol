@@ -46,7 +46,7 @@ export const ProviderProfile = z.object({
     webhook: z.object({ url: z.url(), signing: z.literal("standard-webhooks") }).optional(),   // the secret is exchanged privately
     fallback: z.object({ email: z.array(z.email()).default([]), sms: z.array(z.string()).default([]) }),   // a link to a portal; never request data
   }),
-  responseChannels: z.array(z.enum(["api", "portal", "email", "pricing_engine"])).min(1),
+  responseChannels: z.array(z.enum(["api", "portal", "email", "sms", "pricing_engine"])).min(1),
   commitments: z.object({
     acknowledgeWithinMinutes: z.number().int().positive(),
     respondWithinHours: z.number().positive(),

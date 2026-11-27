@@ -107,8 +107,9 @@ report(!verifyWebhook(secrets[A], toA.headers, toA.body, nowSec() + 3600), "webh
 const evA = JSON.parse(toA.body);
 report(evA.type === "quote_request.created" && evA.data.scenario.amountCents === 40000000 && !JSON.stringify(evA).includes("@"), "webhook: carries the anonymous scenario, no contact details");
 const cNote = notes.find((n) => n.to.startsWith("quotes@inst-email-broker"))!;
-report(!!cNote && cNote.body.includes("https://publisher.example/lenders/requests/") && !cNote.body.includes("40000000") && !cNote.body.includes("742"),
-  "fallback: Email Broker gets a link, never the request data");
+const cLink = cNote?.body.match(/https:\/\/publisher\.example\/lenders\/r\/\S+/)?.[0] ?? "";
+report(!!cNote && verifySignedLink("reply-secret", cLink, clock)?.requestId === req.id && !cNote.body.includes("40000000") && !cNote.body.includes("742"),
+  "fallback: Email Broker gets a signed link to the request, never the request data");
 const replyTo = cNote.to.split("|reply-to:")[1];
 report(verifyReplyAddress("reply-secret", replyTo, clock)?.requestId === req.id && verifyReplyAddress("reply-secret", replyTo.replace("respond+", "respond+x"), clock) === null,
   "email: the reply address is signed to this request and provider");
@@ -447,6 +448,66 @@ report(routed.loadHostedProfile(brokerManifest, signRecord({ kind: "provider-pro
 const portalReq = { id: "example:qr-route-portal", scenario: { ...scenario, id: "example:sc-route-portal" }, routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: later(24 * 60) };
 routed.submit(portalReq as never);
 report(routed.deliveries.some((d) => d.requestId === portalReq.id && d.via === "portal" && d.route === "all-by-portal"), "hosted profile: its routes take effect");
+
+// ---- fetching hosted profiles from the provider's domain, sharing applications, and replying by text
+at(5000);
+const hostedInstitutions = institutions.map((i: { id: string }) => (i.id === B ? { ...i, domain: "broker.example" } : i));
+const hostedProfile = { ...profile(B, { version: 3, hostedBy: "provider", responseChannels: ["portal", "sms"], routes: [
+  { key: "quotes-by-text", on: ["quote_request.created"], channels: [{ kind: "sms", to: ["+13125550100"] }] },
+  { key: "applications-by-email", on: ["application.delivered"], channels: [{ kind: "email", to: ["processing@broker.example"] }] }] }) };
+const hostedFiles: Record<string, { status: number; body: string; maxAgeSeconds?: number }> = {
+  "https://broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify(brokerManifest), maxAgeSeconds: 600 },
+  "https://broker.example/.well-known/personal-finance/profile.json": { status: 200, body: JSON.stringify(signRecord({ kind: "provider-profile", record: hostedProfile, publisherId: B, publishedAt: clock }, brokerKey, "broker-2026")) },
+};
+let fetches = 0;
+const fnotes: { channel: string; to: string; body: string }[] = [];
+const fetching = new ReferenceRouter({ profiles: [profile(A, {}), profile(B, {})] as never, institutions: hostedInstitutions, licenses, relationships, products: [], webhookSecrets: secrets,
+  now: () => clock, transport: () => 200, notify: (channel, to, _s, body) => fnotes.push({ channel, to, body }), personKeys: { "person-key-1": personPub },
+  replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders",
+  fetch: (url) => { fetches++; return hostedFiles[url] ?? { status: 404, body: "" }; } });
+const textReq = { id: "example:qr-text", scenario: { ...scenario, id: "example:sc-text" }, routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: later(24 * 60) };
+fetching.submit(textReq as never);
+report(fetching.profiles.get(B)!.version === 3 && fetches === 2, "fetching: the router fetches the broker's manifest and hosted profile from its domain, and uses it");
+const textMsg = fnotes.find((n) => n.channel === "sms");
+const code = textMsg?.body.match(/reply ([A-Z0-9]{6})/)?.[1];
+report(!!code && !textMsg!.body.includes("400,000"), "fetching: the hosted routes take effect: the quote request goes by text, with a reply code and no details", textMsg?.body);
+fetching.submit({ ...textReq, id: "example:qr-text-2", scenario: { ...scenario, id: "example:sc-text-2" } } as never);
+report(fetches === 2, "fetching: within the profile's max-age, the cached copy is used");
+at(5011);
+fetching.submit({ ...textReq, id: "example:qr-text-3", scenario: { ...scenario, id: "example:sc-text-3" } } as never);
+report(fetches === 4, "fetching: after the max-age (600 seconds here), it's fetched again");
+const wrongDomain = { ...hostedFiles, "https://broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify({ ...brokerManifest, profile: "https://cdn.example/broker/profile.json" }) } };
+const probe = (files: typeof hostedFiles) => new ReferenceRouter({ profiles: [profile(B, {})] as never, institutions: hostedInstitutions, licenses, relationships, products: [], webhookSecrets: secrets,
+  now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "d", portalUrl: "https://p.example", fetch: (url) => files[url] ?? { status: 404, body: "" } });
+const wd = probe(wrongDomain), wdIssues = wd.refreshProvider(B);
+report(wdIssues.some((x) => x.includes("cdn.example")) && wd.profiles.get(B)!.version === 1, "fetching: a profile hosted on another domain is refused; the registry's copy stays", wdIssues.join("; "));
+const otherInstManifest = { ...hostedFiles, "https://broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify({ ...brokerManifest, publisher: { ...brokerManifest.publisher, institutionId: A } }) } };
+report(probe(otherInstManifest).refreshProvider(B).some((x) => x.includes("is for")), "fetching: a manifest naming another institution is refused");
+const down = probe({}), downIssues = down.refreshProvider(B);
+report(downIssues.some((x) => x.includes("404")) && down.profiles.get(B)!.version === 1, "fetching: when the domain can't be reached, the registry's copy stays in use");
+
+// replying by text
+report(fetching.receiveSms("+15555550199", `${code} rate 6.125% APR 6.19%`).some((x) => x.includes("number")), "text replies: refused from a number the request wasn't sent to");
+report(fetching.receiveSms("+13125550100", "rate 6.125% APR 6.19%").some((x) => x.includes("code")), "text replies: refused without the reply code");
+report(fetching.receiveSms("+13125550100", `${code.toLowerCase()} rate 6.125% APR 6.19% 0.5 points`).length === 0
+  && fetching.textReplies.at(-1)!.requestId === textReq.id && fetching.textReplies.at(-1)!.extracted.noteRate === 6.125 && fetching.textReplies.at(-1)!.extracted.apr === 6.19,
+  "text replies: tied to the request by its code, with the rate and APR it seems to state, waiting for the broker to confirm");
+report(fetching.visibleResponses(textReq.id).length === 0, "text replies: nothing reaches the shopper until it's confirmed");
+fetching.withdraw(textReq.id);
+report(fetching.receiveSms("+13125550100", `${code} rate 6.0%`).some((x) => x.includes("withdrawn")), "text replies: refused once the request is withdrawn");
+
+// sharing an application: a link to fetch it, never the data
+const appRec = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id: "example:app-share", providerId: B };
+const appConsent = (over: object = {}) => signMandate({ id: "example:m-app", subject: appRec.householdRef, issuedAt: clock, expiresAt: later(60 * 24 * 30), humanPresent: true,
+  type: "data_sharing_consent", providerId: B, applicationId: appRec.id, fields: ["income", "assets"], ssn: false, ...over } as never, personKey, "person-key-1");
+report(fetching.shareApplication(appRec, B, appConsent({ providerId: A })).some((x) => x.includes("different provider")), "applications: consent must name the provider it's shared with");
+const shareIssues = fetching.shareApplication(appRec, B, appConsent());
+const appMail = fnotes.find((n) => n.to.startsWith("processing@broker.example"));
+report(shareIssues.length === 0 && !!appMail && verifySignedLink("reply-secret", appMail.body.match(/https:\/\/\S+/)?.[0] ?? "", clock)?.requestId === appRec.id
+  && !appMail.body.includes(appRec.householdRef), "applications: the broker's processor is emailed a signed link, with nothing from the application", shareIssues.join("; "));
+report(fetching.getApplication(B, appRec.id)?.id === appRec.id && fetching.getApplication(A, appRec.id) === undefined, "applications: only the provider it was shared with can fetch it");
+at(5000 + 60 * 24 * 31);
+report(fetching.getApplication(B, appRec.id) === undefined, "applications: not after the consent expires");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

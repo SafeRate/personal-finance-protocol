@@ -84,7 +84,7 @@ export const QuoteResponse = z.object({
   assumptions: z.array(z.object({ field: fieldId, requested: z.unknown(), used: z.unknown(), scenarioId: z.string().optional() })).default([]),
   /** Variants this provider won't quote, each with reasons; it may quote the others. */
   declinedScenarios: z.array(z.object({ scenarioId: z.string(), reasonCodes: z.array(z.enum(DECLINE_REASONS)).min(1), note: z.string().optional() })).default([]),
-  channel: z.enum(["api", "portal", "email", "pricing_engine"]),
+  channel: z.enum(["api", "portal", "email", "sms", "pricing_engine"]),
   entry: z.enum(["priced", "manual", "extracted"]),    // engine output, typed by a person, or parsed from an email or document
   pricing: z.object({
     engine: z.string().optional(), pricedAt: IsoDateTime,

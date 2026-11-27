@@ -15,7 +15,11 @@ import type { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
 import { ProviderProfile } from "./providers";
 import { Event, signWebhook } from "./events";
-import { replyAddress, signedLink } from "./email";
+import { replyAddress, replyCode, signedLink, parseEmailReply } from "./email";
+import { PublishedRecord } from "./registryRecords";
+import { Manifest as ManifestSchema } from "./protocol";
+import { Application } from "../core/shopper";
+import { SignedMandate } from "./mandates";
 import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
 import { verifyRecord, keysFromManifest, type PublishedRecordT } from "./registry";
@@ -57,6 +61,9 @@ export type RouterOptions = {
   now: () => string;
   replySecret: string; replyDomain: string; portalUrl: string;
   retryBackoffSeconds?: number[];                                  // default 60, 300, 900
+  /** Fetches a URL over HTTPS (manifests and hosted profiles). Without it, hosted profiles are loaded with loadHostedProfile. */
+  fetch?: (url: string) => { status: number; body: string; maxAgeSeconds?: number };
+  profileTtlSeconds?: number;                                      // how long a fetched profile is used before fetching again (default 3600)
   /** Signs rfc9421 webhook deliveries; providers verify against deliveryKeys in this publisher's manifest. */
   deliveryKey?: { key: KeyObject; kid: string; agentId: string };
 };
@@ -71,6 +78,11 @@ export class ReferenceRouter {
   responses = new Map<string, Resp[]>();
   deliveries: { providerId: string; requestId: string; via: string; status: string; at: string; route?: string; event?: string }[] = [];
   private queues = new Map<string, z.infer<typeof Event>[]>();   // events waiting for providers that pull
+  private smsCodes = new Map<string, { requestId: string; providerId: string; numbers: Set<string> }>();
+  /** Text replies captured and tied to a request; shown to the shopper only once the provider confirms them in the portal. */
+  textReplies: { requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string }[] = [];
+  private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string }>();   // application|provider
+  private hostedAt = new Map<string, number>();   // institution → when its hosted profile was last fetched (ms)
   events: z.infer<typeof Event>[] = [];
   private timers: Timer[] = [];
   private firstAck = new Map<string, string>();      // request|provider → time
@@ -162,6 +174,7 @@ export class ReferenceRouter {
       if (bad.length) throw new Error(`attribution: ${bad.join("; ")}`);
     }
     this.requests.set(r.id, r);
+    this.refreshHostedProfiles();
     const excluded: { providerId: string; reasons: string[] }[] = [];
     const everyone = r.routing.mode === "matched" || r.routing.mode === "open";
     const pool = [...this.profiles.values()].filter((p) => everyone || r.routing.providerIds!.includes(p.institutionId));
@@ -274,19 +287,37 @@ export class ReferenceRouter {
     return ev;
   }
 
-  private fallback(p: Profile, requestId: string, why: string) {
-    const r = this.requests.get(requestId)!;
-    const link = `${this.o.portalUrl}/requests/${encodeURIComponent(requestId)}`;
-    const reply = p.responseChannels.includes("email") ? replyAddress(this.o.replySecret, this.o.replyDomain, requestId, p.institutionId, r.respondBy ?? addSeconds(this.o.now(), 7 * 86400)) : undefined;
+  /** What an event is about: a quote request or an application. */
+  private subjectOf(ev: z.infer<typeof Event>) { return ev.subject.requestId ?? ev.subject.applicationId!; }
+  /** When a link or reply for an event stops working: the request's deadline, or the consent's expiry for an application. */
+  private expiryOf(ev: z.infer<typeof Event>, providerId: string) {
+    const r = ev.subject.requestId ? this.requests.get(ev.subject.requestId) : undefined;
+    const share = ev.subject.applicationId ? this.shared.get(`${ev.subject.applicationId}|${providerId}`) : undefined;
+    return r?.respondBy ?? share?.expiresAt ?? addSeconds(this.o.now(), 7 * 86400);
+  }
+  /** A text's body: what it's about, a signed link, and for a quote request, the code to reply with. */
+  private textFor(p: Profile, ev: z.infer<typeof Event>, to: string[], subject: string, link: string) {
+    if (ev.type !== "quote_request.created" || !p.responseChannels.includes("sms")) return `${subject}: ${link}`;
+    const code = replyCode(this.o.replySecret, ev.subject.requestId!, p.institutionId);
+    this.smsCodes.set(code, { requestId: ev.subject.requestId!, providerId: p.institutionId, numbers: new Set(to) });
+    return `${subject}: ${link} Or reply ${code} with your rate, APR, and points.`;
+  }
+
+  private fallback(p: Profile, ev: z.infer<typeof Event>, why: string) {
+    const id = this.subjectOf(ev), expires = this.expiryOf(ev, p.institutionId);
+    const link = signedLink(this.o.replySecret, this.o.portalUrl, id, p.institutionId, expires);
+    const subject = ev.type === "application.delivered" ? "An application was shared with you" : "New quote request";
+    const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? replyAddress(this.o.replySecret, this.o.replyDomain, id, p.institutionId, expires) : undefined;
     const body = `${why}\nView and respond: ${link}${reply ? `\nOr reply to this email with your rate, APR, points, and lock period.` : ""}`;   // no request data in the message
-    for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, "New quote request", body);
-    for (const to of p.delivery.fallback.sms) this.o.notify("sms", to, "New quote request", signedLink(this.o.replySecret, this.o.portalUrl, requestId, p.institutionId, r.respondBy ?? addSeconds(this.o.now(), 7 * 86400)));
-    this.deliveries.push({ providerId: p.institutionId, requestId, via: "fallback", status: "notified", at: this.o.now() });
+    for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, body);
+    if (p.delivery.fallback.sms.length) for (const to of p.delivery.fallback.sms) this.o.notify("sms", to, subject, this.textFor(p, ev, p.delivery.fallback.sms, subject, link));
+    this.deliveries.push({ providerId: p.institutionId, requestId: id, via: "fallback", status: "notified", at: this.o.now(), event: ev.type });
   }
 
   private deliver(p: Profile, ev: z.infer<typeof Event>, attempt: number) {
-    const requestId = ev.subject.requestId!;
-    if (!p.delivery.webhook) return this.fallback(p, requestId, "A shopper requested a quote.");
+    const requestId = this.subjectOf(ev);
+    const why = ev.type === "application.delivered" ? "A shopper shared an application with you." : "A shopper requested a quote.";
+    if (!p.delivery.webhook) return this.fallback(p, ev, why);
     const body = JSON.stringify(ev);
     const headers = { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, Math.floor(Date.parse(this.o.now()) / 1000), body) };
     const status = this.o.transport(p.delivery.webhook.url, headers, body);
@@ -299,7 +330,7 @@ export class ReferenceRouter {
     }
     const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
     if (attempt < backoff.length) this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "retry", requestId, providerId: p.institutionId, attempt: attempt + 1, event: ev });
-    else this.fallback(p, requestId, "We couldn't reach your system. A shopper requested a quote.");
+    else this.fallback(p, ev, `We couldn't reach your system. ${why}`);
   }
 
   /** The provider's route for an event: the first whose events include it and whose condition holds on the scenario. */
@@ -316,17 +347,18 @@ export class ReferenceRouter {
   private dispatch(p: Profile, ev: z.infer<typeof Event>): void {
     const route = this.routeFor(p, ev);
     if (route) return this.sendRoute(p, ev, route, 0, 0);
-    if (ev.type === "quote_request.created" || ev.type === "contact.released") this.deliver(p, ev, 0);
+    if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered") this.deliver(p, ev, 0);
   }
 
   private sendRoute(p: Profile, ev: z.infer<typeof Event>, route: Route, channel: number, attempt: number): void {
-    const requestId = ev.subject.requestId!, c = route.channels[channel];
+    const requestId = this.subjectOf(ev), c = route.channels[channel];
     if (!c) return;
     const log = (via: string, status: string) => this.deliveries.push({ providerId: p.institutionId, requestId, via, status, at: this.o.now(), route: route.key, event: ev.type });
-    const r = this.requests.get(requestId);
-    const expires = r?.respondBy ?? addSeconds(this.o.now(), 7 * 86400);
+    const r = ev.subject.requestId ? this.requests.get(ev.subject.requestId) : undefined;
+    const expires = this.expiryOf(ev, p.institutionId);
     const link = signedLink(this.o.replySecret, this.o.portalUrl, requestId, p.institutionId, expires);
-    const subject = ev.type === "contact.released" ? "A shopper chose you and shared their contact details" : ev.type === "quote_request.created" ? "New quote request" : `Quote request ${ev.type.split(".")[1]}`;
+    const subject = ev.type === "contact.released" ? "A shopper chose you and shared their contact details" : ev.type === "quote_request.created" ? "New quote request"
+      : ev.type === "application.delivered" ? "An application was shared with you" : `Quote request ${ev.type.split(".")[1]}`;
     if (c.kind === "webhook") {
       const body = JSON.stringify(ev), created = Math.floor(Date.parse(this.o.now()) / 1000);
       const headers = c.signing === "rfc9421" && this.o.deliveryKey
@@ -348,7 +380,8 @@ export class ReferenceRouter {
       for (const to of c.to) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, `${subject}.${details}\nView and respond: ${link}`);
       log("email", "notified");
     } else if (c.kind === "sms") {
-      for (const to of c.to) this.o.notify("sms", to, subject, `${subject}: ${link}`);
+      const body = this.textFor(p, ev, c.to, subject, link);
+      for (const to of c.to) this.o.notify("sms", to, subject, body);
       log("sms", "notified");
     } else if (c.kind === "portal") log("portal", "listed");
     else if (c.kind === "pull") {
@@ -401,6 +434,83 @@ export class ReferenceRouter {
     return [];
   }
 
+  /**
+   * Fetches a provider's manifest from its domain, and from it the signed profile it hosts, and uses that profile in
+   * place of the registry's copy. The profile must be hosted on the same domain. On any failure the registry's copy
+   * stays in use and the problems are returned.
+   */
+  refreshProvider(institutionId: string): string[] {
+    const inst = this.institutions.get(institutionId);
+    if (!inst?.domain) return [`${institutionId} has no domain`];
+    if (!this.o.fetch) return ["no fetch configured"];
+    const get = (url: string) => { const r = this.o.fetch!(url); if (r.status < 200 || r.status >= 300) throw new Error(`${url}: HTTP ${r.status}`); return r; };
+    try {
+      const m = get(`https://${inst.domain}/.well-known/personal-finance.json`);
+      const manifest = ManifestSchema.parse(JSON.parse(m.body));
+      if (manifest.publisher.institutionId !== institutionId) return [`the manifest at ${inst.domain} is for ${manifest.publisher.institutionId ?? "no institution"}`];
+      if (!manifest.profile) return [`the manifest at ${inst.domain} doesn't point to a profile`];
+      const host = new URL(manifest.profile).hostname;
+      if (host !== inst.domain && !host.endsWith(`.${inst.domain}`)) return [`the profile is hosted on ${host}, not ${inst.domain}`];
+      const prof = get(manifest.profile);
+      const issues = this.loadHostedProfile(manifest, PublishedRecord.parse(JSON.parse(prof.body)));
+      if (!issues.length) this.hostedAt.set(institutionId, Date.parse(this.o.now()) - ((this.o.profileTtlSeconds ?? 3600) - (prof.maxAgeSeconds ?? m.maxAgeSeconds ?? this.o.profileTtlSeconds ?? 3600)) * 1000);
+      return issues;
+    } catch (e) { return [e instanceof Error ? e.message : String(e)]; }
+  }
+
+  /** Refreshes the hosted profile of every institution with a domain whose copy is older than the time-to-live. */
+  private refreshHostedProfiles() {
+    if (!this.o.fetch) return;
+    const ttl = (this.o.profileTtlSeconds ?? 3600) * 1000, now = Date.parse(this.o.now());
+    for (const [id, inst] of this.institutions) if (inst.domain && now - (this.hostedAt.get(id) ?? -Infinity) >= ttl) {
+      const issues = this.refreshProvider(id);
+      if (issues.length) this.hostedAt.set(id, now - ttl + 300000);   // try again in five minutes; the registry's copy stays in use
+    }
+  }
+
+  /**
+   * Shares an application with a provider under the shopper's signed data-sharing consent, which must name the provider
+   * and the application. The provider is notified with a link; the application itself is fetched through the API by
+   * that provider (getApplication), never sent in a webhook, email, or text.
+   */
+  shareApplication(input: z.input<typeof Application>, providerId: string, consent: z.infer<typeof SignedMandate>): string[] {
+    const app = Application.parse(input), p = this.profiles.get(providerId);
+    if (!p) return [`${providerId} has no profile`];
+    if (!this.o.personKeys) return ["no person keys to verify consent"];
+    const v = verifyMandate(consent, this.o.personKeys);
+    if (!v.ok) return [v.message.content];
+    const c = v.claims, problems = mandateBasics(c, ["data_sharing_consent"], app.householdRef, this.o.now()).map((m) => m.content);
+    if (c.type === "data_sharing_consent" && (c.providerId !== providerId || c.applicationId !== app.id)) problems.push("consent names a different provider or application");
+    if (problems.length) return problems;
+    this.shared.set(`${app.id}|${providerId}`, { application: app, expiresAt: c.expiresAt });
+    this.dispatch(p, this.event("application.delivered", { applicationId: app.id, providerId }, { fetch: `${this.o.portalUrl}/applications/${encodeURIComponent(app.id)}` }));
+    return [];
+  }
+
+  /** The application, for the provider it was shared with, while the consent lasts. */
+  getApplication(providerId: string, applicationId: string): z.infer<typeof Application> | undefined {
+    const s = this.shared.get(`${applicationId}|${providerId}`);
+    return s && s.expiresAt > this.o.now() ? s.application : undefined;
+  }
+
+  /**
+   * A text reply: tied to its request by the code the text carried, and accepted only from a number the text went to.
+   * It's kept as an unconfirmed reply with what it seems to say; like an email reply, it reaches the shopper only once
+   * the provider confirms it in the portal.
+   */
+  receiveSms(from: string, text: string): string[] {
+    const code = text.toUpperCase().match(/\b[A-HJ-NP-Z2-9]{6}\b/g)?.find((c) => this.smsCodes.has(c));
+    if (!code) return ["no reply code for a request"];
+    const b = this.smsCodes.get(code)!;
+    if (!b.numbers.has(from)) return ["the reply didn't come from a number the request was sent to"];
+    const r = this.requests.get(b.requestId);
+    if (!r || r.status === "expired" || r.status === "withdrawn") return [`the request is ${r?.status ?? "unknown"}`];
+    this.textReplies.push({ requestId: b.requestId, providerId: b.providerId, from, text, extracted: parseEmailReply(text), receivedAt: this.o.now() });
+    const p = this.profiles.get(b.providerId);
+    if (p) this.acknowledge(p, { type: "quote_request.created", subject: { requestId: b.requestId } } as z.infer<typeof Event>, "sms");
+    return [];
+  }
+
   /** Processes everything due by now: retries and deadlines. */
   tick() {
     const now = this.o.now();
@@ -412,8 +522,9 @@ export class ReferenceRouter {
       if (t.kind === "retry" && t.route) { const route = p.routes?.find((r) => r.key === t.route); if (route) this.sendRoute(p, t.event!, route, t.channel ?? 0, t.attempt!); continue; }
       if (t.kind === "retry") this.deliver(p, t.event!, t.attempt!);
       if (t.kind === "ack_deadline" && !this.firstAck.has(key)) {
-        this.event("response.overdue", { requestId: t.requestId, providerId: t.providerId }, { missed: "acknowledge" });
-        this.fallback(p, t.requestId, `This request is past your ${p.commitments.acknowledgeWithinMinutes}-minute acknowledgment commitment.`);
+        const overdue = this.event("response.overdue", { requestId: t.requestId, providerId: t.providerId }, { missed: "acknowledge" });
+        // The reminder is about the quote request: its link, and its reply address or code.
+        this.fallback(p, { ...overdue, type: "quote_request.created" }, `This request is past your ${p.commitments.acknowledgeWithinMinutes}-minute acknowledgment commitment.`);
       }
       if (t.kind === "respond_deadline" && !this.firstAnswer.has(key)) {
         this.event("response.overdue", { requestId: t.requestId, providerId: t.providerId }, { missed: "respond" });

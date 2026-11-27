@@ -69,6 +69,8 @@ export const Institution = z.object({
   depositInsurance: DepositInsurance.optional(),
   exemptions: z.array(Exemption).default([]),
   parentId: z.string().optional(),                          // holding company (FFIEC NIC)
+  /** Where its protocol manifest lives: https://<domain>/.well-known/personal-finance.json. */
+  domain: z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "a lowercase hostname, e.g. bank.example").optional(),
 }).superRefine((i, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const depository = ["national_bank", "state_member_bank", "state_nonmember_bank", "federal_savings", "state_savings",
