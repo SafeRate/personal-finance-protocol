@@ -41,6 +41,16 @@ get br_loans.yml \
 # FIRE loan schema (Apache-2.0).
 get fire_loan.json https://raw.githubusercontent.com/SuadeLabs/fire/master/schemas/loan.json
 
+# US loan limits, converted into registry/limits/ by scripts/build-limit-tables.ts.
+# FHFA conforming loan limits by county, by year (the HERA-based full county list).
+for y in 2026 2027; do
+	get "fhfa-cll-$y.xlsx" "https://www.fhfa.gov/document/d/cll/fullcountyloanlimitlist${y}_hera-based_final_flat.xlsx"
+done
+# HUD FHA forward mortgage limits by county, and the file layout (CHUMS data files).
+get hud-fha-forward-2026.txt https://apps.hud.gov/pub/chums/cy2026-forward-limits.txt
+get hud-chums-index.html https://apps.hud.gov/pub/chums/
+get hud-ml-2025-23.pdf https://www.hud.gov/sites/dfiles/hudclips/documents/2025-23hsgml.pdf
+
 if [ "$failed" -gt 0 ]; then
 	echo "$failed file(s) failed"
 	exit 1

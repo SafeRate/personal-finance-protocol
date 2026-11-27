@@ -1,0 +1,51 @@
+{
+  "about": "Every record in this registry, with a sha256 of its canonical JSON. Rebuilt by scripts/build-registry-index.ts.",
+  "records": [
+    {
+      "kind": "attributes",
+      "id": "pfp:attributes",
+      "file": "attributes.json",
+      "hash": "sha256:846f70c75612ecec0d06d9734c66e48c6527c0d7fcb424d00c11d515c5070f5b"
+    },
+    {
+      "kind": "question-set",
+      "id": "pfp:auto",
+      "file": "question-sets/auto.json",
+      "version": "2026-11",
+      "hash": "sha256:89df663bf71629fb30c12b41b486252a6a9962904ed24a2bb3c86c1378224f0d"
+    },
+    {
+      "kind": "question-set",
+      "id": "pfp:homeowners",
+      "file": "question-sets/homeowners.json",
+      "version": "2026-11",
+      "hash": "sha256:45374b4d3f365ad78258787d281d7055d492395f922049bfbb0c414802356a8d"
+    },
+    {
+      "kind": "limit-table",
+      "id": "pfp:fhfa-conforming-2026",
+      "file": "limits/fhfa-conforming-2026.json",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "checkedAt": "2026-11-25",
+      "hash": "sha256:d650d0d4fca16cefcbbaa2d68862fa71ad1257c28d0e0e9fe29d1d85bf372158"
+    },
+    {
+      "kind": "limit-table",
+      "id": "pfp:fhfa-conforming-2027",
+      "file": "limits/fhfa-conforming-2027.json",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "checkedAt": "2026-11-25",
+      "hash": "sha256:bf46908b610d3f39fc87f3659b8c1c16191a2349a60969d9c6ff455dac4b9881"
+    },
+    {
+      "kind": "limit-table",
+      "id": "pfp:hud-fha-forward-2026",
+      "file": "limits/hud-fha-forward-2026.json",
+      "effectiveFrom": "2026-01-01",
+      "checkedAt": "2026-11-25",
+      "hash": "sha256:565dde2b75fc1293dffb1c7f85dd43a69380e397974e46c271aa76e0fee781ab"
+    }
+  ]
+}

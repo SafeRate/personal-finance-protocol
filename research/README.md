@@ -15,6 +15,9 @@ bash research/fetch.sh
 | `anz-fixed.json`, `cba-fixed5.json`, `westpac-variable.json` | Full detail for one product per bank | The same APIs |
 | `br_loans.yml` | Brazil's Open Finance open-data loans API, version 1.0.1 | github.com/OpenBanking-Brasil/openapi |
 | `fire_loan.json` | The FIRE loan schema (Apache-2.0) | github.com/SuadeLabs/fire |
+| `fhfa-cll-2026.xlsx`, `fhfa-cll-2027.xlsx` | FHFA's conforming loan limits by county (HERA-based full county list). Converted into `registry/limits/`. | fhfa.gov |
+| `hud-fha-forward-2026.txt`, `hud-chums-index.html` | HUD's 2026 FHA forward limits by county (fixed width) and the CHUMS page with its layout. Converted into `registry/limits/`. | apps.hud.gov/pub/chums |
+| `hud-ml-2025-23.pdf` | HUD Mortgagee Letter 2025-23, 2026 Nationwide Forward Mortgage Loan Limits: effective date, floor, ceilings | hud.gov |
 
 ## Notes
 

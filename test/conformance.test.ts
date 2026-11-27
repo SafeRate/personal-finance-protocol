@@ -31,7 +31,9 @@ import { getField, evaluateRules } from "../src/engine/evaluate";
 import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transactions";
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
-import { LimitTable } from "../src/core/limits";
+import { LimitTable, type LimitTableT } from "../src/core/limits";
+import { REGISTRY_LIMITS } from "../src/engine/limits";
+import { canonicalHash } from "../src/protocol/mandates";
 import { screenDepositProduct } from "../src/engine/deposits";
 import { compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
 import { fromFdxTransaction } from "../src/mappings/fdx";
@@ -405,6 +407,31 @@ report(ov.some((d) => d.key === "min-score" && d.product === 580 && d.guideline 
 const incomeHh = { people: [{ id: "example:p1", roles: ["borrower"] }, { id: "example:p2", roles: ["coborrower"] }, { id: "example:p3", roles: ["account_holder"] }],
   income: [{ personId: "example:p1", monthlyCents: { value: 500000 } }, { personId: "example:p2", monthlyCents: { value: 250000 } }, { personId: "example:p3", monthlyCents: { value: 900000 } }] };
 report(getField({ household: incomeHh }, "annualIncomeCents").value === (500000 + 250000) * 12, "income: the borrowers' monthly income × 12, without other household members");
+
+// 19. The registry: published limit tables, complete and consistent, and an index that matches the files.
+const byYear = (id: string) => REGISTRY_LIMITS.find((t) => t.id === id)!;
+const counties = (t: LimitTableT) => new Set(Object.keys(t.amountsCents ?? {}).map((k) => k.split("-")[0]));
+for (const t of REGISTRY_LIMITS) {
+  const keys = Object.keys(t.amountsCents ?? {}), cs = counties(t);
+  report(keys.length === cs.size * 4 && [...cs].every((c) => [1, 2, 3, 4].every((u) => (t.amountsCents ?? {})[`${c}-${u}`] > 0)), `registry limits: ${t.id} has all four unit counts for every county`, `${cs.size} counties`);
+  report([...cs].every((c) => { const a = t.amountsCents!; return a[`${c}-1`] < a[`${c}-2`] && a[`${c}-2`] < a[`${c}-3`] && a[`${c}-3`] < a[`${c}-4`]; }), `registry limits: ${t.id} rises with each unit`);
+  report(!!t.source.url && !!t.checkedAt, `registry limits: ${t.id} cites its source and when it was checked`);
+}
+const fhfa26 = byYear("pfp:fhfa-conforming-2026"), fhfa27 = byYear("pfp:fhfa-conforming-2027"), fha26 = byYear("pfp:hud-fha-forward-2026");
+report(JSON.stringify([...counties(fhfa26)].sort()) === JSON.stringify([...counties(fha26)].sort()) && counties(fhfa27).size === counties(fhfa26).size,
+  "registry limits: FHFA and HUD cover the same counties");
+const cook = (asOf: string, amountCents: number) => screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "wholesaleConforming").record),
+  { scenario: Scenario.parse({ ...EV.baseScenario, asOf, amountCents, collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: Math.ceil(amountCents / 0.8), appraisedValueCents: Math.ceil(amountCents / 0.8) }] }), limits: REGISTRY_LIMITS });
+const cook26 = fhfa26.amountsCents!["17031-1"], cook27 = fhfa27.amountsCents!["17031-1"];
+report(cook("2026-11-25", cook26).decision === "eligible" && cook("2026-11-25", cook26 + 100).messages.some((m) => m.code === "eligibility.amount_out_of_range"),
+  "registry limits: Cook County in 2026, at the FHFA limit and $1 over");
+report(cook27 > cook26 && cook("2027-01-15", cook26 + 100).decision === "eligible", "registry limits: in 2027 the 2027 table applies");
+const index = JSON.parse(readFileSync("registry/index.json", "utf8")).records as { file: string; hash: string; kind: string }[];
+const stale = index.filter((r) => {
+  const rec = JSON.parse(readFileSync(`registry/${r.file}`, "utf8"));
+  return canonicalHash(r.kind === "attributes" ? { id: "pfp:attributes", count: rec.length, attributes: rec } : rec) !== r.hash;
+});
+report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + REGISTRY_LIMITS.length, "registry index: every record listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
