@@ -17,6 +17,10 @@ Staging is `data-staging.` and `api-staging.`.
 | `GET /v1/loan-limit-class?amount=90000000&county=06037&units=1` | `conforming`, `high_balance`, or `jumbo`, with the baseline and county limit used. |
 | `GET /v1/ami?tract=17031010100&publisher=Fannie%20Mae&date=2026-07-01` | Area median income for a tract (or `county=`) under a publisher's table (`Fannie Mae`, `Freddie Mac`, `FHFA`), with its 80% and 50% figures. |
 | `GET /v1/question-sets/resolve?set=pfp:auto&state=MI` | The set's questions as asked in that state, and any the state prohibits. |
+| `GET /v1/guidelines` | The guidelines published, with their versions and how many terms and rules each has. |
+| `GET /v1/guidelines/pfp:fannie-mae-conventional-du` | A guideline as published: every term and rule with its source and check date. |
+| `GET /v1/guidelines/pfp:fannie-mae-conventional-du/cell?occupancy=investment&units=2&purpose=purchase&rateType=fixed&firstTimeBuyer=false&loanLimitClass=conforming` | The guideline's limits in one cell of its matrix (here 75% LTV), whether a cap must not be reached (`exclusiveCaps`), the rules behind it with their sources, and any field the rules still need. Parameters are field-dictionary ids. |
+| `POST /v1/guidelines/pfp:fannie-mae-conventional-du/compare` | Body: a financing product (up to 256 KB). Its terms compared with the guideline's, and its rules cell by cell, grouped into regions with a one-line summary each; `?cells=true` adds every differing cell. |
 | `GET /v1/index` | The signed index. |
 
 `date` defaults to today. Anything outside the published tables is a 404, not a guess.

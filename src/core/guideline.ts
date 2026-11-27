@@ -4,8 +4,10 @@
  * product, with the document and section it comes from and the date it was last checked. Guide text is never copied.
  */
 import { z } from "zod";
-import { IsoDate, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
+import { EligibilityRule, IsoDate, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
 import { LimitRef } from "./financingProduct";
+
+const Source = z.object({ document: z.string().min(1), section: z.string().min(1), url: z.url().optional() });
 
 export const GuidelineTerm = z.object({
   key: TermKey,
@@ -18,7 +20,7 @@ export const GuidelineTerm = z.object({
    * or exact (no direction; any other value is a difference).
    */
   direction: z.enum(["min", "max", "subset", "exact"]),
-  source: z.object({ document: z.string().min(1), section: z.string().min(1), url: z.url().optional() }),
+  source: Source,
   checkedAt: IsoDate,
   note: z.string().optional(),
 }).superRefine((t, ctx) => {
@@ -27,6 +29,14 @@ export const GuidelineTerm = z.object({
   if ((t.direction === "min" || t.direction === "max") && !bound) issue(`a ${t.direction} term's value is a number, a published limit, or null`);
   if (t.direction === "subset" && !Array.isArray(t.value)) issue("a subset term's value is a list");
 });
+
+/**
+ * A limit that holds only for some loans, e.g. 95% LTV for two to four units: a product rule (a condition over the field
+ * dictionary that caps or rules out), cited like a term. The terms hold the widest limit; rules narrow it, and where
+ * several match the tightest wins, as in a product.
+ */
+export const GuidelineRule = EligibilityRule.extend({ source: Source, checkedAt: IsoDate })
+  .refine((r) => r.effect !== "cap" || Object.keys(r.caps ?? {}).length > 0, { path: ["caps"], message: "a cap rule names at least one cap" });
 
 export const Guideline = z.object({
   id: RecordId,
@@ -38,8 +48,9 @@ export const Guideline = z.object({
   maintainer: z.string(),
   effectiveDate: IsoDate,
   terms: z.array(GuidelineTerm).min(1),
+  rules: z.array(GuidelineRule).optional(),
 }).superRefine((g, ctx) => {
-  for (const k of duplicateKeys(g.terms)) ctx.addIssue({ code: "custom", path: ["terms"], message: `duplicate key ${k}` });
+  for (const k of duplicateKeys([...g.terms, ...(g.rules ?? [])])) ctx.addIssue({ code: "custom", path: ["terms"], message: `duplicate key ${k}` });
   const paths = g.terms.map((t) => t.path);
   for (const p of new Set(paths.filter((p, i) => paths.indexOf(p) !== i))) ctx.addIssue({ code: "custom", path: ["terms"], message: `two terms for ${p}` });
 });

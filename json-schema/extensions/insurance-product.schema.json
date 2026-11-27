@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.14.0/insurance-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.15.0/insurance-product.schema.json",
   "title": "Insurance product",
   "description": "Experimental. A policy or annuity an insurer offers: line, market, coverages (cents), risk questions, annuity terms.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.14.0",
+      "default": "0.15.0",
       "type": "string",
-      "pattern": "^0\\.14\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.15\\.(0|[1-9][0-9]*)$"
     },
     "institutionId": {
       "type": "string"
@@ -969,6 +969,7 @@
                               "loanAmountCents",
                               "termMonths",
                               "purpose",
+                              "rateType",
                               "lockDays",
                               "purchasePriceCents",
                               "appraisedValueCents",
@@ -1276,6 +1277,7 @@
                           "loanAmountCents",
                           "termMonths",
                           "purpose",
+                          "rateType",
                           "lockDays",
                           "purchasePriceCents",
                           "appraisedValueCents",
@@ -1421,21 +1423,128 @@
             "type": "object",
             "properties": {
               "maxLtv": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               },
               "maxCltv": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               },
               "maxLoanAmountCents": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               },
               "maxDti": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               },
               "minCreditScore": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               }
             },
             "additionalProperties": false
@@ -1559,6 +1668,7 @@
                           "loanAmountCents",
                           "termMonths",
                           "purpose",
+                          "rateType",
                           "lockDays",
                           "purchasePriceCents",
                           "appraisedValueCents",

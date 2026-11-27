@@ -66,6 +66,7 @@ export const FIELDS = {
   loanAmountCents: { type: "cents", description: "Loan amount.", resolve: ["scenario.amountCents"] },
   termMonths: { type: "integer", description: "Term in months.", resolve: ["scenario.termMonths"] },
   purpose: { type: "string", description: "Purpose, e.g. purchase, rate_term_refi, cash_out_refi.", resolve: ["scenario.purpose"] },
+  rateType: { type: "enum", values: ["fixed", "arm", "variable"], description: "The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type.", resolve: ["scenario.rateType"] },
   lockDays: { type: "integer", description: "Requested lock period.", provided: "quote" },
   purchasePriceCents: { type: "cents", description: "Contract purchase price.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents", "household.assets[id=$scenario.subjectAssetId].purchasePriceCents", "household.assets[kind=property][only].purchasePriceCents"] },
   appraisedValueCents: { type: "cents", description: "Most recent appraised value of the subject property.", resolve: [`household.assets[id=$scenario.subjectAssetId].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, `household.assets[kind=property][only].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, "scenario.collateral[kind=property][role=subject|_][only].appraisedValueCents"] },

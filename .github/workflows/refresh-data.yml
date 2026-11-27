@@ -1,6 +1,7 @@
-# Weekly: re-download the registry's sources (FHFA, HUD, Fannie Mae, Freddie Mac). If any file's content changed, rebuild
-# the tables (scripts/build-limit-tables.ts checks each against the rules its source states) and open a pull request
-# with the changed receipts. This job never publishes: a person reviews the change and deploys with scripts/deploy-data.ts.
+# Weekly: re-download the registry's sources (FHFA, HUD, Fannie Mae, Freddie Mac, and the Selling Guide sections and
+# Eligibility Matrix the Fannie Mae guideline cites). If any file's content changed, rebuild the tables
+# (scripts/build-limit-tables.ts checks each against the rules its source states) and open a pull request with the
+# changed receipts. A changed fannie-sel-* or fannie-eligibility-matrix receipt means the guideline needs rechecking. This job never publishes: a person reviews the change and deploys with scripts/deploy-data.ts.
 # Sources usually change: FHFA conforming limits in late November, HUD FHA and HECM limits in December, Fannie Mae and
 # Freddie Mac AMI around June. FFIEC and HUD USER income limits block scripted downloads and aren't fetched here.
 name: refresh-data
@@ -41,4 +42,4 @@ jobs:
           git add research/receipts
           git commit -m "New source data for the registry" -m "Receipts for source files whose content changed since the last download. The rebuilt tables passed scripts/build-limit-tables.ts. Review the sources, then publish with scripts/deploy-data.ts."
           git push -u origin "$branch"
-          gh pr create --title "New source data for the registry ($(date -u +%Y-%m-%d))" --body "$(printf 'These registry sources changed:\n\n```\n%s\n```\n\nThe rebuilt tables passed every check in scripts/build-limit-tables.ts. Nothing is published until someone runs:\n\n    doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts staging\n\nthen production.' "$(git diff --stat HEAD~1 -- research/receipts)")"
+          gh pr create --title "New source data for the registry ($(date -u +%Y-%m-%d))" --body "$(printf 'These registry sources changed:\n\n```\n%s\n```\n\nThe rebuilt tables passed every check in scripts/build-limit-tables.ts. If a fannie-sel-* or fannie-eligibility-matrix receipt changed, recheck registry/guidelines/fannie-mae-du.json against the source and update each checkedAt. Nothing is published until someone runs:\n\n    doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts staging\n\nthen production.' "$(git diff --stat HEAD~1 -- research/receipts)")"

@@ -7,6 +7,8 @@ import type { z } from "zod";
 import type { FinancingProduct } from "../core/financingProduct";
 import type { GuidelineT } from "../core/guideline";
 import { resolvePath } from "./resolve";
+import { evaluateRules } from "./evaluate";
+import { FIELDS, type FieldDef } from "../core/fields";
 
 export type GuidelineDifference = {
   key: string;
@@ -36,7 +38,8 @@ function relate(direction: string, g: unknown, p: unknown): GuidelineDifference[
     if (go === po) return "same";
     return (direction === "min" ? po > go : po < go) ? "stricter" : "looser";
   }
-  if (direction === "subset" && Array.isArray(g) && Array.isArray(p)) return p.every((x) => g.includes(x)) ? "stricter" : "looser";
+  // A product offering one value (a fixed-rate product's terms.rate.type) is a one-item subset.
+  if (direction === "subset" && Array.isArray(g)) { const ps = Array.isArray(p) ? p : [p]; return ps.every((x) => g.includes(x)) ? "stricter" : "looser"; }
   return "different";
 }
 
@@ -68,4 +71,184 @@ export function guidelineIssues(product: z.infer<typeof FinancingProduct>, guide
   else if (product.basedOn.version !== guideline.version) out.push(`the product follows version ${product.basedOn.version}; this guideline is version ${guideline.version}`);
   if (product.extension.vertical !== guideline.vertical) out.push(`a ${guideline.vertical} guideline can't cover a ${product.extension.vertical} product`);
   return out;
+}
+
+// ---------------------------------------------------------------- rules, cell by cell
+
+type CapName = "maxLtv" | "maxCltv" | "maxDti" | "minCreditScore" | "maxLoanAmountCents";
+/** A limit in one cell: a number it may reach, { value, exclusive: true } for one it must stay short of, or null for none. */
+export type CellCap = number | { value: number; exclusive: true } | null;
+type Caps = Partial<Record<CapName, CellCap>>;
+type When = { field?: string; checks?: { op: string; value: unknown }[]; conditions?: When[] };
+type RuleLike = { when: unknown; effect: "ineligible" | "cap"; caps?: Partial<Record<CapName, CellCap>> };
+
+/** Where each cap's widest value sits, in a product and in a guideline's terms. */
+const CAP_PATHS: Record<CapName, string> = {
+  maxLtv: "collateral[kind=real_property].ltv.max", maxCltv: "collateral[kind=real_property].cltv.max",
+  maxDti: "borrower.dti.max", minCreditScore: "borrower.credit.minScore", maxLoanAmountCents: "terms.amountCents.max",
+};
+/** Residential mortgages finance one to four units; five or more is commercial lending. */
+const DOMAINS: Record<string, unknown[]> = { units: [1, 2, 3, 4] };
+
+export type CellComparison = {
+  /** The values that pick out this cell, e.g. { occupancy: "primary", units: 2, purpose: "purchase", rateType: "fixed" }. */
+  cell: Record<string, unknown>;
+  guideline: Caps | "ineligible";
+  product: Caps | "not_offered";
+  /** Per cap: stricter (the product's overlay), looser, or the cell is offered by only one side. */
+  differences: { cap: CapName | "offered"; relation: "stricter" | "looser"; guideline: unknown; product: unknown }[];
+};
+
+/** Cells that differ the same way, described by the values that pick them out. A dimension left out takes every value. */
+export type Region = {
+  where: Record<string, unknown[]>;
+  cells: number;
+  differences: CellComparison["differences"];
+  /** One line, e.g. "occupancy primary; units 2 to 4: maxLtv 85 (product) vs 95 (guideline), stricter". */
+  summary: string;
+};
+
+function fieldsIn(w: When, out: Map<string, unknown[]>) {
+  if (w.conditions) { for (const c of w.conditions) fieldsIn(c, out); return; }
+  const vals = out.get(w.field!) ?? [];
+  for (const c of w.checks ?? []) vals.push(...(Array.isArray(c.value) ? c.value : [c.value]));
+  out.set(w.field!, vals);
+}
+
+/** The values to try for a field: its enum values, both booleans, or each number a check names and its neighbours. */
+function candidates(field: string, named: unknown[]): unknown[] {
+  if (DOMAINS[field]) return DOMAINS[field];
+  const def = (FIELDS as Record<string, FieldDef>)[field];
+  if (def?.values) return [...def.values];
+  if (def?.type === "boolean") return [true, false];
+  if (named.every((v) => typeof v === "number")) {
+    const step = def?.type === "integer" ? 1 : 0.01;
+    return [...new Set((named as number[]).flatMap((v) => [v - step, v, v + step]))].filter((v) => v >= 0).sort((a, b) => a - b);
+  }
+  return [...new Set(named)];
+}
+
+/** Values a product or guideline offers for a dimension; undefined when it doesn't restrict it. */
+function offered(src: Record<string, unknown>, field: string, kind: "product" | "guideline", terms: GuidelineT["terms"]): ((v: unknown) => boolean) | undefined {
+  if (kind === "guideline") {
+    const path = { occupancy: "collateral[kind=real_property].occupancies", purpose: "extension.purposes", rateType: "terms.rate.type" }[field];
+    const t = path && terms.find((x) => x.path === path);
+    if (!t) return undefined;
+    return Array.isArray(t.value) ? (v) => (t.value as unknown[]).includes(v) : (v) => t.value === v;
+  }
+  const p = src as { collateral?: { kind: string; occupancies?: string[]; units?: { min?: number; max?: number } }[]; extension?: { purposes?: string[] }; terms?: { rate?: { type?: string } } };
+  const rp = p.collateral?.find((c) => c.kind === "real_property");
+  if (field === "occupancy" && rp?.occupancies) return (v) => rp.occupancies!.includes(v as string);
+  if (field === "units" && rp?.units) return (v) => (rp.units!.min ?? -Infinity) <= (v as number) && (v as number) <= (rp.units!.max ?? Infinity);
+  if (field === "purpose" && p.extension?.purposes) return (v) => p.extension!.purposes!.includes(v as string);
+  if (field === "rateType" && p.terms?.rate?.type) return (v) => p.terms!.rate!.type === v;
+  if (field === "loanLimitClass") {
+    // Loan sizes a product's amount limits allow, where they're the published limits (a fixed amount depends on the county).
+    const amt = (p.terms as { amountCents?: { min?: unknown; max?: unknown } } | undefined)?.amountCents;
+    const ref = (b: unknown) => (b as { ref?: string; exclusive?: boolean } | null | undefined);
+    const order = ["conforming", "high_balance", "jumbo"], at = { conforming_baseline: 0, county_conforming: 1 } as Record<string, number>;
+    const lo = ref(amt?.min), hi = ref(amt?.max);
+    const from = lo?.ref && lo.ref in at ? at[lo.ref] + (lo.exclusive ? 1 : 0) : 0;
+    const to = hi?.ref && hi.ref in at ? at[hi.ref] : order.length - 1;
+    if (from === 0 && to === order.length - 1) return undefined;
+    return (v) => { const i = order.indexOf(v as string); return i >= from && i <= to; };
+  }
+  return undefined;
+}
+
+const val = (c: CellCap) => c === null ? null : typeof c === "number" ? c : c.value;
+const excl = (c: CellCap) => c !== null && typeof c !== "number";
+/** Whether limit a is tighter than b for this cap. No limit is the loosest; at the same number, exclusive is tighter. */
+function tighterThan(cap: CapName, a: CellCap, b: CellCap): boolean {
+  if (a === null) return false;
+  if (b === null) return true;
+  if (val(a) === val(b)) return excl(a) && !excl(b);
+  return cap.startsWith("min") ? val(a)! > val(b)! : val(a)! < val(b)!;
+}
+const sameCap = (a: CellCap, b: CellCap) => val(a) === val(b) && excl(a) === excl(b);
+
+/** The caps in one cell: the widest values, narrowed by every rule that matches; or null when a rule rules it out. */
+function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, names: CapName[]): Caps | null {
+  const ev = evaluateRules(rules as never, { inputs: cell } as never);
+  if (ev.decision === "ineligible") return null;
+  return Object.fromEntries(names.map((n) => {
+    const r: CellCap = ev.caps[n] === undefined ? null : ev.exclusiveCaps?.includes(n) ? { value: ev.caps[n], exclusive: true } : ev.caps[n];
+    const b = base[n] ?? null;
+    return [n, tighterThan(n, r, b) ? r : b];
+  }));
+}
+
+const show = (c: unknown) => c === null ? "no limit" : typeof c === "object" && c && "value" in c ? `under ${(c as { value: number }).value}` : String(c);
+
+/** Groups cells that differ the same way into regions, merging along one dimension at a time. */
+function regionsOf(differences: CellComparison[], dims: (readonly [string, unknown[]])[]): Region[] {
+  const groups = new Map<string, CellComparison[]>();
+  for (const d of differences) {
+    const sig = JSON.stringify(d.differences);
+    groups.set(sig, [...(groups.get(sig) ?? []), d]);
+  }
+  const out: Region[] = [];
+  for (const cells of groups.values()) {
+    // Start with one box per cell, then merge boxes that match on every dimension but one.
+    let boxes = cells.map((c) => Object.fromEntries(dims.map(([f]) => [f, [c.cell[f]]])) as Record<string, unknown[]>);
+    for (let before = Infinity; boxes.length < before;) {
+      before = boxes.length;
+      for (const [f] of dims) {  // merge boxes that match on every dimension but f
+        const merged = new Map<string, Record<string, unknown[]>>();
+        for (const b of boxes) {
+          const key = JSON.stringify(dims.filter(([g]) => g !== f).map(([g]) => b[g]));
+          const m = merged.get(key);
+          if (m) m[f] = [...new Set([...m[f], ...b[f]])]; else merged.set(key, { ...b, [f]: [...b[f]] });
+        }
+        boxes = [...merged.values()];
+      }
+    }
+    const first = cells[0];
+    for (const b of boxes) {
+      const where = Object.fromEntries(dims.filter(([f, all]) => b[f].length < all.length).map(([f, all]) => [f, all.filter((v) => b[f].includes(v))]));
+      const n = Object.values(b).reduce((x, v) => x * v.length, 1);
+      const place = Object.entries(where).map(([f, vs]) => `${f} ${vs.join(", ")}`).join("; ") || "every case";
+      const what = first.differences.map((x) => x.cap === "offered"
+        ? (x.relation === "stricter" ? "the product doesn't lend here" : "the guideline doesn't allow it")
+        : `${x.cap} ${show(x.product)} (product) vs ${show(x.guideline)} (guideline), ${x.relation}`).join("; ");
+      out.push({ where, cells: n, differences: first.differences, summary: `${place}: ${what}` });
+    }
+  }
+  return out.sort((a, b) => b.cells - a.cells);
+}
+
+/**
+ * Compares a product's limits with a guideline's in every combination of the values their rules test (units,
+ * occupancy, purpose, rate type, loan size...). Returns the cells that differ, where the product's limit is lower (an
+ * overlay), higher, or where only one of them lends, and the same differences grouped into regions with a one-line
+ * summary each. Caps compared are those either side's rules name.
+ */
+export function compareRules(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT): { cellsCompared: number; differences: CellComparison[]; regions: Region[] } {
+  const prules = (product.rules ?? []) as RuleLike[], grules = (guideline.rules ?? []) as RuleLike[];
+  const named = new Map<string, unknown[]>();
+  for (const r of [...prules, ...grules]) fieldsIn(r.when as When, named);
+  const names = [...new Set([...prules, ...grules].flatMap((r) => Object.keys(r.caps ?? {})))] as CapName[];
+  const num = (v: unknown) => typeof v === "number" ? v : null;
+  const gBase: Caps = Object.fromEntries(names.map((n) => [n, num(guideline.terms.find((t) => t.path === CAP_PATHS[n])?.value)]));
+  const pBase: Caps = Object.fromEntries(names.map((n) => [n, num(valueAt(product, CAP_PATHS[n]))]));
+  const dims = [...named].map(([f, vals]) => [f, candidates(f, vals)] as const);
+  let cells: Record<string, unknown>[] = [{}];
+  for (const [f, vals] of dims) cells = cells.flatMap((c) => vals.map((v) => ({ ...c, [f]: v })));
+
+  const differences: CellComparison[] = [];
+  for (const cell of cells) {
+    const inScope = (kind: "product" | "guideline") => dims.every(([f]) => offered(kind === "product" ? product as never : {}, f, kind, guideline.terms)?.(cell[f]) ?? true);
+    const g = inScope("guideline") ? capsIn(gBase, grules, cell, names) : null;
+    const p = inScope("product") ? capsIn(pBase, prules, cell, names) : null;
+    if (!g && !p) continue;
+    const diffs: CellComparison["differences"] = [];
+    if (!g || !p) diffs.push({ cap: "offered", relation: p ? "looser" : "stricter", guideline: !!g, product: !!p });
+    else for (const n of names) {
+      const gv = g[n] ?? null, pv = p[n] ?? null;
+      if (sameCap(gv, pv)) continue;
+      diffs.push({ cap: n, relation: tighterThan(n, pv, gv) ? "stricter" : "looser", guideline: gv, product: pv });
+    }
+    if (diffs.length) differences.push({ cell, guideline: g ?? "ineligible", product: p ?? "not_offered", differences: diffs });
+  }
+  return { cellsCompared: cells.length, differences, regions: regionsOf(differences, dims) };
 }

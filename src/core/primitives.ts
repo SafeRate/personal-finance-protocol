@@ -53,7 +53,7 @@ export const Months = z.number().int().min(0);
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.14.0" as const;
+export const SCHEMA_VERSION = "0.15.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor
@@ -256,13 +256,21 @@ export const ConditionGroup: z.ZodType<ConditionGroupT> = z.lazy(() =>
   z.object({ join: z.enum(["and", "or"]), conditions: z.array(z.union([Condition, ConditionGroup])).min(1) }),
 );
 
+/**
+ * A cap's limit: a number the value may reach, or { value, exclusive: true } for a limit it must stay short of (a
+ * matrix's "less than 85%", or a minimum the score must exceed).
+ */
+export const CapLimit = <T extends z.ZodNumber>(n: T) => z.union([n, z.strictObject({ value: n, exclusive: z.literal(true) })]);
+export const capValue = (c: number | { value: number; exclusive: true }) => typeof c === "number" ? c : c.value;
+export const capExclusive = (c: number | { value: number; exclusive: true }) => typeof c !== "number";
+
 /** Matrix rule: when the condition matches, the quote is ineligible or capped. A misspelt cap name is rejected. */
 export const EligibilityRule = z.object({
   key: TermKey,
   when: z.union([Condition, ConditionGroup]),
   effect: z.enum(["ineligible", "cap"]),
   caps: z.strictObject({
-    maxLtv: z.number(), maxCltv: z.number(), maxLoanAmountCents: Cents, maxDti: z.number(), minCreditScore: z.number(),
+    maxLtv: CapLimit(z.number()), maxCltv: CapLimit(z.number()), maxLoanAmountCents: CapLimit(Cents), maxDti: CapLimit(z.number()), minCreditScore: CapLimit(z.number()),
   }).partial().optional(),
   note: z.string().optional(),
 });

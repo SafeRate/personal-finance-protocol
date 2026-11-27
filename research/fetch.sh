@@ -2,7 +2,7 @@
 # Downloads third-party files into research/raw/: the registry's sources, and (in "all", the default) the research
 # files the plan refers to.
 #   bash research/fetch.sh            everything
-#   bash research/fetch.sh registry   only the files registry/limits/ is built from (what the weekly refresh job runs)
+#   bash research/fetch.sh registry   only the registry's sources: limit tables and guidelines (what the weekly refresh job runs)
 # They are not committed: their licences differ and some are live bank data.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -47,14 +47,27 @@ get() {
 		if looks_right "$file" "raw/$file.part"; then
 			mv "raw/$file.part" "raw/$file"
 			echo "ok      $file"
-			receipt "$file" "$url"
-			return
+			[ -z "${NO_RECEIPT:-}" ] && receipt "$file" "$url"
+			return 0
 		fi
 		echo "WRONG   $file (not the expected kind of file; the existing copy is kept)"
 	fi
 	rm -f "raw/$file.part"
 	echo "FAILED  $file"
 	failed=$((failed + 1))
+	return 1
+}
+
+# guide <name> <url>: a Selling Guide page. The receipt is of the section's own text (scripts/guide-text.ts), since the
+# page's HTML changes on every download.
+guide() {
+	NO_RECEIPT=1 get "$1.html" "$2" || return
+	if bun run ../scripts/guide-text.ts "raw/$1.html" "raw/$1.txt"; then
+		receipt "$1.txt" "$2"
+	else
+		echo "WRONG   $1 (the page's layout changed; see scripts/guide-text.ts)"
+		failed=$((failed + 1))
+	fi
 }
 
 MODE=${1:-all}
@@ -101,6 +114,15 @@ get fannie-ami-tract.xlsx https://singlefamily.fanniemae.com/media/document/xlsx
 get freddie-home-possible-eligible-2026-ami-with-tracts.xlsx https://sf.freddiemac.com/docs/xlsx/home-possible-eligible-2026-ami-with-tracts.xlsx
 get freddie-2026-mfi-raw-file.csv https://sf.freddiemac.com/docs/csv/2026-mfi-raw-file.csv
 get freddie-medinc-readme-2025.pdf https://sf.freddiemac.com/docs/pdf/medinc_readme_2025.pdf
+# The sources of registry/guidelines/fannie-mae-du.json. A changed receipt means a cited section or the Eligibility
+# Matrix changed: recheck the guideline's terms and rules against it and update their checkedAt.
+get fannie-eligibility-matrix.pdf https://singlefamily.fanniemae.com/media/20786/display
+get fannie-ll-2026-06.pdf https://singlefamily.fanniemae.com/media/document/pdf/lender-letter-ll-2026-06-vantagescore-40-broad-lender-availability
+guide fannie-sel-b2-1.5-01 https://selling-guide.fanniemae.com/sel/b2-1.5-01/loan-limits
+guide fannie-sel-b3-5.1-01 https://selling-guide.fanniemae.com/sel/b3-5.1-01/general-requirements-credit-scores
+guide fannie-sel-b3-5.1-02 https://selling-guide.fanniemae.com/sel/b3-5.1-02/determining-credit-score-mortgage-loan
+guide fannie-sel-b3-6-02 https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios
+
 # FFIEC's census flat file and HUD USER's income limits refuse scripted downloads (a CAPTCHA, an empty response).
 # Download them in a browser into research/raw/: see research/README.md.
 

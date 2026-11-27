@@ -1,5 +1,5 @@
 /**
- * The protocol's registry, read from registry/ on disk: published limit tables and question sets. Node only: a Worker
+ * The protocol's registry, read from registry/ on disk: published limit tables, question sets and guidelines. Node only: a Worker
  * or browser reads the same data from the published distribution instead (see workers/api). The lookup code it feeds
  * (engine/limits.ts, extensions/questionSets.ts) touches no files, so it runs anywhere.
  */
@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LimitTable, type LimitTableT } from "./core/limits";
 import { QuestionSet, type QuestionSetT } from "./extensions/questionSets";
+import { Guideline, type GuidelineT } from "./core/guideline";
 
 const dir = (...p: string[]) => join(__dirname, "..", "registry", ...p);
 const jsonFiles = (sub: string) => readdirSync(dir(sub)).filter((f) => f.endsWith(".json")).sort();
@@ -19,3 +20,9 @@ export const REGISTRY_LIMITS: LimitTableT[] = jsonFiles("limits").map((f) => Lim
  * status for auto); a carrier that may ask one adds it itself, and state sets with a cited source remove it.
  */
 export const QUESTION_SETS: QuestionSetT[] = jsonFiles("question-sets").map((f) => QuestionSet.parse(JSON.parse(readFileSync(dir("question-sets", f), "utf8"))));
+
+/**
+ * Guidelines the protocol maintains, each term a fact cited to its document, section and check date (no guide text
+ * is copied). A product names one in basedOn; engine/guidelines.ts shows where the product differs.
+ */
+export const GUIDELINES: GuidelineT[] = jsonFiles("guidelines").map((f) => Guideline.parse(JSON.parse(readFileSync(dir("guidelines", f), "utf8"))));

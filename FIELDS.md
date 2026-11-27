@@ -1,4 +1,4 @@
-# Field dictionary (v0.14.0)
+# Field dictionary (v0.15.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -40,6 +40,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `loanAmountCents` | cents | `scenario.amountCents` | Loan amount. |
 | `termMonths` | integer | `scenario.termMonths` | Term in months. |
 | `purpose` | string | `scenario.purpose` | Purpose, e.g. purchase, rate_term_refi, cash_out_refi. |
+| `rateType` | enum: fixed, arm, variable | `scenario.rateType` | The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type. |
 | `lockDays` | integer | provided by caller (quote) | Requested lock period. |
 | `purchasePriceCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents`<br>`household.assets[id=$scenario.subjectAssetId].purchasePriceCents`<br>`household.assets[kind=property][only].purchasePriceCents` |
 | `appraisedValueCents` | cents | `household.assets[id=$scenario.subjectAssetId].valuations[method=full_appraisal|desktop_appraisal|
@@ -116,6 +117,8 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.property_type_not_allowed` | The product doesn't allow this property type. |
 | `eligibility.purpose_not_allowed` | The product doesn't allow this purpose. |
 | `eligibility.residency_not_allowed` | The product doesn't allow this residency. |
+| `eligibility.units_out_of_range` | The property has more or fewer units than the product allows. |
+| `eligibility.rate_type_not_offered` | The product has a different rate type (fixed, ARM, or variable) from the one the shopper wants. |
 | `eligibility.score_below_min` | Credit score is below the product's minimum. |
 | `eligibility.score_model_not_accepted` | The credit score is from a model the product doesn't accept. |
 | `eligibility.dti_above_max` | Debt-to-income is above the product's maximum. |

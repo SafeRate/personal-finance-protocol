@@ -301,6 +301,7 @@ export const Scenario = z.object({
   incomeDocMonths: z.number().int().optional(),
   residency: Residency.optional(),
   occupancy: z.enum(["primary", "second_home", "investment"]).optional(),
+  rateType: z.enum(["fixed", "arm", "variable"]).optional(),
   firstLien: z.object({ type: z.string(), balanceCents: Cents }).optional(),
   collateral: z.array(AssetDescription).optional(),
   business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional() }).optional(),

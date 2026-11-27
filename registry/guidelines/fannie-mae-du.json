@@ -1,0 +1,735 @@
+{
+  "id": "pfp:fannie-mae-conventional-du",
+  "schemaVersion": "0.15.0",
+  "version": "2026-11-04",
+  "title": "Fannie Mae conventional eligibility, Desktop Underwriter",
+  "vertical": "mortgage",
+  "maintainer": "pfp",
+  "effectiveDate": "2026-11-04",
+  "terms": [
+    {
+      "key": "min-score",
+      "path": "borrower.credit.minScore",
+      "value": null,
+      "direction": "min",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-5.1-01, General Requirements for Credit Scores (section dated 2026-11-04): Minimum Credit Score Requirements",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-5.1-01/general-requirements-credit-scores"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "No minimum credit score for DU loan casefiles; DU assesses credit itself. Manually underwritten loans have minimums (620 fixed-rate, 640 ARM, higher by LTV and DTI per the Eligibility Matrix), which this guideline doesn't cover."
+    },
+    {
+      "key": "score-models",
+      "path": "borrower.credit.models",
+      "value": [
+        "classic_fico",
+        "vantage_4"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04); Lender Letter LL-2026-06 (updated 2026-09-30)",
+        "section": "B3-5.1-01, General Requirements for Credit Scores (section dated 2026-11-04): Credit Score Versions",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-5.1-01/general-requirements-credit-scores"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Classic FICO (Equifax Beacon 5.0, Experian/Fair Isaac Risk Model V2, TransUnion FICO Risk Score Classic 04) or VantageScore 4.0 from each bureau. The same model is used for every borrower on a loan. FICO 10T is approved for future use but can't be delivered yet. LL-2026-06 opened VantageScore 4.0 to all lenders for loans purchased or in MBS issued on or after 2026-10-01."
+    },
+    {
+      "key": "merge",
+      "path": "borrower.credit.merge",
+      "value": "tri",
+      "direction": "exact",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-5.1-01, General Requirements for Credit Scores (section dated 2026-11-04): Credit Score Versions and DU Credit Score Requirements",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-5.1-01/general-requirements-credit-scores"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "A new credit report requests a score from each of the three repositories for each borrower."
+    },
+    {
+      "key": "borrower-score",
+      "path": "borrower.credit.borrowerScore",
+      "value": "middle",
+      "direction": "exact",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-5.1-02, Determining the Credit Score for a Mortgage Loan (section dated 2026-04-22): Representative Credit Score",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-5.1-02/determining-credit-score-mortgage-loan"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The middle of three scores, or the lower of two."
+    },
+    {
+      "key": "pricing-score",
+      "path": "borrower.credit.loanScore.pricing",
+      "value": "lowest",
+      "direction": "exact",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-5.1-02, Determining the Credit Score for a Mortgage Loan (section dated 2026-04-22): Representative Credit Score",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-5.1-02/determining-credit-score-mortgage-loan"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The representative score for pricing (loan-level price adjustments) is the lowest of the borrowers' scores, leaving out a borrower with no score."
+    },
+    {
+      "key": "max-dti",
+      "path": "borrower.dti.max",
+      "value": 50,
+      "direction": "max",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-6-02, Debt-to-Income Ratios (section dated 2025-04-02): Maximum DTI Ratios",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "50% for DU loan casefiles; DU may require less for some cash-out refinances. Manually underwritten loans: 36%, up to 45% with the Eligibility Matrix's credit score and reserves."
+    },
+    {
+      "key": "max-ltv",
+      "path": "collateral[kind=real_property].ltv.max",
+      "value": 97,
+      "direction": "max",
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1; Notes, (1)",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The widest limit: a fixed-rate, one-unit principal residence purchase or limited cash-out refinance. The rules hold every other row of the DU matrix and the notes on loans above 95% and high-balance loans. Purpose rate_term_refi stands for Fannie Mae's limited cash-out refinance. The same limits apply to CLTV and HCLTV, except up to 105% CLTV with Community Seconds; only LTV is recorded. Not modelled: the requirement that Fannie Mae own the existing loan for a limited cash-out refinance above 95%, non-occupant borrowers (below 95%), condos and co-ops, and manufactured, HomeReady, HomeStyle and high LTV refinance loans, which have their own matrices."
+    },
+    {
+      "key": "occupancies",
+      "path": "collateral[kind=real_property].occupancies",
+      "value": [
+        "primary",
+        "second_home",
+        "investment"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27"
+    },
+    {
+      "key": "rate-types",
+      "path": "terms.rate.type",
+      "value": [
+        "fixed",
+        "arm"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The matrix covers fully amortizing fixed-rate mortgages and ARMs; which ARM plans are allowed is in the Selling Guide, not checked here."
+    },
+    {
+      "key": "max-amount",
+      "path": "terms.amountCents.max",
+      "value": {
+        "ref": "county_conforming"
+      },
+      "direction": "max",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B2-1.5-01, Loan Limits (section dated 2022-02-02): Loan Limits Defined",
+        "url": "https://selling-guide.fanniemae.com/sel/b2-1.5-01/loan-limits"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The baseline limit, or the high-cost area limit FHFA sets for the county, by number of units, at delivery. Loans above the baseline are high-balance: they must be underwritten with DU (Eligibility Matrix notes) and have their own requirements (Selling Guide chapter B5-1, not checked here)."
+    },
+    {
+      "key": "min-amount",
+      "path": "terms.amountCents.min",
+      "value": null,
+      "direction": "min",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B2-1.5-01, Loan Limits (section dated 2022-02-02): Loan Limits Defined",
+        "url": "https://selling-guide.fanniemae.com/sel/b2-1.5-01/loan-limits"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "No minimum original loan amount."
+    }
+  ],
+  "rules": [
+    {
+      "key": "arm",
+      "when": {
+        "field": "rateType",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "arm"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 95
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "ARMs: 95% at most (principal residence, one unit, purchase or limited cash-out refinance); every other cell is lower anyway."
+    },
+    {
+      "key": "primary-2-4-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "primary"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "gte",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 95
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Principal residence, two to four units, purchase or limited cash-out refinance."
+    },
+    {
+      "key": "cash-out-1-unit",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "cash_out_refi"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "eq",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 80
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Cash-out refinance, one unit (principal residence)."
+    },
+    {
+      "key": "cash-out-2-4-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "cash_out_refi"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "gte",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 75
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Cash-out refinance, two to four units (principal residence)."
+    },
+    {
+      "key": "second-home",
+      "when": {
+        "field": "occupancy",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "second_home"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 90
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Second home, purchase or limited cash-out refinance."
+    },
+    {
+      "key": "second-home-cash-out",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "second_home"
+              }
+            ]
+          },
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "cash_out_refi"
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 75
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Second home, cash-out refinance."
+    },
+    {
+      "key": "second-home-2-4-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "second_home"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "gte",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Second homes: one unit only; the matrix has no row for two to four units."
+    },
+    {
+      "key": "investment",
+      "when": {
+        "field": "occupancy",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "investment"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 85
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Investment property, purchase, one unit."
+    },
+    {
+      "key": "investment-2-4-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "investment"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "gte",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 75
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Investment property, purchase, two to four units."
+    },
+    {
+      "key": "investment-limited-cash-out",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "investment"
+              }
+            ]
+          },
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "rate_term_refi"
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 75
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Investment property, limited cash-out refinance, one to four units."
+    },
+    {
+      "key": "investment-cash-out",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "investment"
+              }
+            ]
+          },
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "cash_out_refi"
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 75
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Investment property, cash-out refinance, one unit."
+    },
+    {
+      "key": "investment-cash-out-2-4-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "investment"
+              }
+            ]
+          },
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "cash_out_refi"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "gte",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 70
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Standard Eligibility Requirements, Desktop Underwriter Version 12.1",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Investment property, cash-out refinance, two to four units."
+    },
+    {
+      "key": "over-95-first-time-buyer",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "purchase"
+              }
+            ]
+          },
+          {
+            "field": "firstTimeBuyer",
+            "checks": [
+              {
+                "op": "eq",
+                "value": false
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 95
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Notes, (1) LTV, CLTV, or HCLTV Ratios Greater than 95%",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Above 95% a purchase needs at least one first-time buyer. Not modelled: the exception for a purchase with Community Seconds, and HomeReady, which this guideline doesn't cover."
+    },
+    {
+      "key": "over-95-high-balance",
+      "when": {
+        "field": "loanLimitClass",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "high_balance"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 95
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Notes, (1) LTV, CLTV, or HCLTV Ratios Greater than 95%",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "High-balance loans can't exceed 95%."
+    },
+    {
+      "key": "high-balance-2-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "loanLimitClass",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "high_balance"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "eq",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": {
+          "value": 85,
+          "exclusive": true
+        }
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Notes, (2) LTV, CLTV, or HCLTV Ratios for High-Balance 2-4 Unit Properties",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "High-balance, two units: LTV less than 85%."
+    },
+    {
+      "key": "high-balance-3-4-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "loanLimitClass",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "high_balance"
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "gte",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": {
+          "value": 75,
+          "exclusive": true
+        }
+      },
+      "source": {
+        "document": "Fannie Mae Eligibility Matrix (2026-08-05), incorporated by reference into the Selling Guide",
+        "section": "Notes, (2) LTV, CLTV, or HCLTV Ratios for High-Balance 2-4 Unit Properties",
+        "url": "https://singlefamily.fanniemae.com/media/20786/display"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "High-balance, three or four units: LTV less than 75%."
+    },
+    {
+      "key": "above-county-limit",
+      "when": {
+        "field": "loanLimitClass",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "jumbo"
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B2-1.5-01, Loan Limits (section dated 2022-02-02): Loan Limits Defined",
+        "url": "https://selling-guide.fanniemae.com/sel/b2-1.5-01/loan-limits"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Above the county's conforming limit (a jumbo loan) isn't eligible."
+    }
+  ]
+}

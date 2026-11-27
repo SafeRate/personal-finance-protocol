@@ -14,7 +14,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { canonicalHash } from "../src/protocol/mandates";
-import { REGISTRY_LIMITS, QUESTION_SETS } from "../src/registryData";
+import { REGISTRY_LIMITS, QUESTION_SETS, GUIDELINES } from "../src/registryData";
 import type { LimitTableT } from "../src/core/limits";
 
 export type FileRef = { path: string; sha256: string; bytes: number };
@@ -74,6 +74,7 @@ export function buildDistribution(out: string, opts: { key?: KeyObject; kid?: st
     entries.push(entry);
   }
   for (const s of QUESTION_SETS) entries.push({ kind: "question-set", id: s.id, version: s.version, recordHash: canonicalHash(s), files: { full: put(`registry/question-sets/${s.id.split(":")[1]}`, "json", JSON.stringify(s)) } });
+  for (const g of GUIDELINES) entries.push({ kind: "guideline", id: g.id, version: g.version, recordHash: canonicalHash(g), files: { full: put(`registry/guidelines/${g.id.split(":")[1]}`, "json", JSON.stringify(g)) } });
   const attributes = JSON.parse(readFileSync("registry/attributes.json", "utf8"));
   entries.push({ kind: "attributes", id: "pfp:attributes", recordHash: canonicalHash(attributes), files: { full: put("registry/attributes", "json", JSON.stringify(attributes)) } });
   let index: DistributionIndex = { protocol: "personal-finance", kind: "registry-index", publishedAt: opts.publishedAt, entries };

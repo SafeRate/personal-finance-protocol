@@ -11,6 +11,8 @@ export const MESSAGE_CODES = {
   "eligibility.property_type_not_allowed": "The product doesn't allow this property type.",
   "eligibility.purpose_not_allowed": "The product doesn't allow this purpose.",
   "eligibility.residency_not_allowed": "The product doesn't allow this residency.",
+  "eligibility.units_out_of_range": "The property has more or fewer units than the product allows.",
+  "eligibility.rate_type_not_offered": "The product has a different rate type (fixed, ARM, or variable) from the one the shopper wants.",
   "eligibility.score_below_min": "Credit score is below the product's minimum.",
   "eligibility.score_model_not_accepted": "The credit score is from a model the product doesn't accept.",
   "eligibility.dti_above_max": "Debt-to-income is above the product's maximum.",

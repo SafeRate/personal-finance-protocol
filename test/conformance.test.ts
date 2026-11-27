@@ -21,7 +21,7 @@ import { Order, orderIssues } from "../src/extensions/action";
 import { Rating, RatingMethodology, ratingIssues } from "../src/extensions/rating";
 import { InsuranceProduct } from "../src/extensions/insurance";
 import { QuestionSet, resolveQuestionnaire } from "../src/extensions/questionSets";
-import { QUESTION_SETS, REGISTRY_LIMITS } from "../src/registryData";
+import { GUIDELINES, QUESTION_SETS, REGISTRY_LIMITS } from "../src/registryData";
 import { screenInsuranceProduct } from "../src/engine/insurance";
 import { REGISTRY, checkAttributeValue, checkReferences, checkStateUse, planQuestions, NOT_COLLECTED, LENDING_PROHIBITED, type Subject } from "../src/extensions/attributeRegistry";
 import { regulatoryIssues } from "../src/rules/usRegulatory";
@@ -36,7 +36,7 @@ import { LimitTable, type LimitTableT } from "../src/core/limits";
 import { lookupLimit } from "../src/engine/limits";
 import { canonicalHash } from "../src/protocol/mandates";
 import { screenDepositProduct } from "../src/engine/deposits";
-import { compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
+import { compareRules, compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
 import { fromFdxTransaction } from "../src/mappings/fdx";
 import { fromPlaidTransaction } from "../src/mappings/plaid";
 import { Transaction } from "../src/core/shopper";
@@ -413,6 +413,68 @@ for (const c of load("guideline-comparison.json")) {
 const ov = overlays(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record), Guideline.parse(guidelines[0].record));
 report(ov.some((d) => d.key === "min-score" && d.product === 580 && d.guideline === null), "guideline overlays: a 580 floor on a guideline with no minimum is an overlay");
 
+// The protocol's own guidelines: every term at a product path, cited to a document, section and URL, and checked.
+for (const g of GUIDELINES) {
+  const missing = g.terms.filter((t) => !hasPath(productSchema, productSchema, t.path.split(/\.(?![^\[]*\])/))).map((t) => t.path);
+  report(missing.length === 0, `registry guideline ${g.id}: every term is at a path in a financing product`, missing.join(", "));
+  report(g.id.startsWith("pfp:") && g.terms.every((t) => t.source.url && t.checkedAt), `registry guideline ${g.id}: every term has its source URL and the date it was checked`);
+}
+const fannie = GUIDELINES.find((g) => g.id === "pfp:fannie-mae-conventional-du")!;
+const rel = (name: string) => Object.fromEntries(compareToGuideline(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === name).record), fannie).map((d) => [d.key, d.relation]));
+const overlayRel = rel("conventionalWithOverlay"), jumboRel = rel("jumbo");
+report(overlayRel["min-score"] === "stricter" && overlayRel["max-dti"] === "stricter" && overlayRel["score-models"] === "same" && overlayRel["max-amount"] === "same",
+  "Fannie Mae DU guideline: a 580 floor and a 43% DTI are overlays; the score models and the county limit match", JSON.stringify(overlayRel));
+report(jumboRel["min-amount"] === "stricter" && jumboRel["max-amount"] === "different",
+  "Fannie Mae DU guideline: a jumbo starts above the county limit and has its own fixed maximum", JSON.stringify(jumboRel));
+
+// The DU matrix as rules: each cell's LTV limit, as the Eligibility Matrix (2026-08-05) states it.
+const duCell = (o: Record<string, unknown>) => {
+  const e = evaluateRules(fannie.rules as never, { inputs: { occupancy: "primary", purpose: "purchase", units: 1, rateType: "fixed", firstTimeBuyer: true, loanLimitClass: "conforming", ...o } });
+  return e.decision === "ineligible" ? "ineligible" : Math.min(97, e.caps.maxLtv ?? 97);
+};
+for (const [cell, want] of [
+  [{}, 97], [{ rateType: "arm" }, 95], [{ firstTimeBuyer: false }, 95], [{ purpose: "rate_term_refi", firstTimeBuyer: false }, 97],
+  [{ units: 2 }, 95], [{ units: 4 }, 95], [{ purpose: "cash_out_refi" }, 80], [{ purpose: "cash_out_refi", units: 3 }, 75],
+  [{ occupancy: "second_home" }, 90], [{ occupancy: "second_home", purpose: "cash_out_refi" }, 75], [{ occupancy: "second_home", units: 2 }, "ineligible"],
+  [{ occupancy: "investment" }, 85], [{ occupancy: "investment", units: 2 }, 75], [{ occupancy: "investment", purpose: "rate_term_refi" }, 75],
+  [{ occupancy: "investment", purpose: "cash_out_refi" }, 75], [{ occupancy: "investment", purpose: "cash_out_refi", units: 4 }, 70],
+  [{ loanLimitClass: "high_balance" }, 95], [{ loanLimitClass: "high_balance", units: 2 }, 85], [{ loanLimitClass: "high_balance", units: 3 }, 75],
+  [{ loanLimitClass: "jumbo" }, "ineligible"],
+] as [Record<string, unknown>, number | string][]) report(duCell(cell) === want, `Fannie Mae DU matrix: ${JSON.stringify(cell)} → ${want}`, String(duCell(cell)));
+
+// Exclusive caps: the matrix's "less than 85%" for high-balance two-unit loans stops a loan at exactly 85%.
+const hb2 = evaluateRules(fannie.rules as never, { inputs: { occupancy: "primary", purpose: "purchase", units: 2, rateType: "fixed", firstTimeBuyer: true, loanLimitClass: "high_balance" } });
+report(hb2.caps.maxLtv === 85 && !!hb2.exclusiveCaps?.includes("maxLtv"), "exclusive caps: high-balance two units is capped below 85%, not at it", JSON.stringify(hb2));
+const tight = evaluateRules([{ key: "a", when: { field: "units", checks: [{ op: "eq", value: 2 }] }, effect: "cap", caps: { maxLtv: 85 } },
+  { key: "b", when: { field: "units", checks: [{ op: "eq", value: 2 }] }, effect: "cap", caps: { maxLtv: { value: 85, exclusive: true } } },
+  { key: "c", when: { field: "units", checks: [{ op: "eq", value: 2 }] }, effect: "cap", caps: { maxLtv: 90 } }], { inputs: { units: 2 } });
+report(tight.caps.maxLtv === 85 && tight.exclusiveCaps?.includes("maxLtv") === true, "exclusive caps: at the same number, the exclusive limit is the tighter one");
+const at85 = screenFinancingProduct(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "wholesaleConforming").record,
+  rules: [{ key: "lt85", when: { field: "units", checks: [{ op: "gte", value: 1 }] }, effect: "cap", caps: { maxLtv: { value: 85, exclusive: true } } }] }),
+  { scenario: Scenario.parse({ ...EV.baseScenario, amountCents: 34000000 }), limits: REGISTRY_LIMITS });
+report(at85.messages.some((m) => m.code === "eligibility.cap_exceeded"), "exclusive caps: screening refuses an LTV of exactly 85% under a less-than-85% cap", JSON.stringify(at85.messages.map((m) => m.content)));
+
+// Comparing cell by cell: a product that follows the matrix differs only where it doesn't lend; an overlay shows in its cells.
+const withMatrix = (extra: unknown[] = []) => FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record,
+  rules: [...fannie.rules!.map(({ source: _s, checkedAt: _c, ...r }) => r), ...extra] });
+const follows = compareRules(withMatrix(), fannie);
+report(follows.cellsCompared > 0 && follows.differences.every((d) => d.differences.every((x) => x.cap === "offered" && x.relation === "stricter") && d.cell.rateType === "arm"),
+  "compare rules: a fixed-rate product with the DU matrix differs only in the ARM cells it doesn't offer", JSON.stringify(follows.differences.slice(0, 2)));
+const overlay = compareRules(withMatrix([{ key: "two-to-four-overlay", when: { join: "and", conditions: [{ field: "occupancy", checks: [{ op: "eq", value: "primary" }] }, { field: "units", checks: [{ op: "gte", value: 2 }] }] }, effect: "cap", caps: { maxLtv: 85 } }]), fannie);
+const ltvDiffs = overlay.differences.filter((d) => d.differences.some((x) => x.cap === "maxLtv"));
+report(ltvDiffs.length > 0 && ltvDiffs.every((d) => d.cell.occupancy === "primary" && (d.cell.units as number) >= 2 && d.cell.purpose !== "cash_out_refi"
+  && d.differences.every((x) => x.relation === "stricter" && x.product === 85 && x.guideline === 95)),
+  "compare rules: an 85% overlay on two to four units shows only in the cells where the guideline allows 95%", JSON.stringify(ltvDiffs.slice(0, 2)));
+report(!overlay.differences.some((d) => d.cell.loanLimitClass === "jumbo"), "compare rules: a product capped at the county limit isn't compared in jumbo cells");
+report(overlay.regions.length > 0 && overlay.regions.length < overlay.differences.length && overlay.regions.reduce((n, r) => n + r.cells, 0) === overlay.differences.length,
+  "compare rules: regions group the differing cells, and account for every one", overlay.regions.map((r) => r.summary).join(" | "));
+const r85 = overlay.regions.find((r) => r.differences.some((x) => x.cap === "maxLtv"));
+report(!!r85 && JSON.stringify(r85.where.occupancy) === '["primary"]' && JSON.stringify(r85.where.units) === "[2,3,4]" && JSON.stringify(r85.where.rateType) === "[\"fixed\"]" && r85.summary.includes("maxLtv 85 (product) vs 95 (guideline), stricter"),
+  "compare rules: the overlay's region reads as primary, two to four units", r85?.summary);
+const flat = compareRules(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record, rules: [] }), fannie);
+report(flat.differences.some((d) => d.cell.occupancy === "second_home" && d.cell.units === 2 && d.differences[0].cap === "offered" && d.differences[0].relation === "looser"),
+  "compare rules: a product with no matrix is looser where the guideline doesn't lend (second homes with two units)");
+
 // Income for income limits: stated in the scenario, or the borrowers' monthly income in the household × 12.
 const incomeHh = { people: [{ id: "example:p1", roles: ["borrower"] }, { id: "example:p2", roles: ["coborrower"] }, { id: "example:p3", roles: ["account_holder"] }],
   income: [{ personId: "example:p1", monthlyCents: { value: 500000 } }, { personId: "example:p2", monthlyCents: { value: 250000 } }, { personId: "example:p3", monthlyCents: { value: 900000 } }] };
@@ -484,7 +546,7 @@ else {
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
-report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
+report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELINES.length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

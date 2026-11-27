@@ -178,7 +178,13 @@
     { "name": "income limit: no AMI table for the tract", "product": "affordableConventional", "productSet": {"borrower.qualifiers.incomeLimit.basis": "census_tract"}, "scenario": {"annualIncomeCents": 7000000, "geo": {"state": "IL", "county": "17031", "tract": "17031999999"}}, "expect": {"decision": "needs_info", "codes": ["eligibility.limit_unknown"]}},
     { "name": "high balance: above the baseline, within the county limit", "product": "highBalance", "scenario": {"amountCents": 45000000, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "eligible", "codes": []}},
     { "name": "high balance: at the baseline is standard conforming, not high balance", "product": "highBalance", "scenario": {"amountCents": 40000000, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}},
-    { "name": "high balance: above the county limit is jumbo", "product": "highBalance", "scenario": {"amountCents": 50000100, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 70000000, "appraisedValueCents": 70000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}}
+    { "name": "high balance: above the county limit is jumbo", "product": "highBalance", "scenario": {"amountCents": 50000100, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 70000000, "appraisedValueCents": 70000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}},
+    { "name": "units above the product's range", "product": "wholesaleConforming", "productSet": { "collateral.0.units": { "min": 1, "max": 2 } }, "scenario": { "collateral": [{ "kind": "property", "propertyType": "two_to_four_unit", "units": 3, "purchasePriceCents": 40000000, "appraisedValueCents": 40000000 }] },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.units_out_of_range"] } },
+    { "name": "units within the product's range", "product": "wholesaleConforming", "productSet": { "collateral.0.units": { "min": 1, "max": 2 } }, "scenario": { "collateral": [{ "kind": "property", "propertyType": "two_to_four_unit", "units": 2, "purchasePriceCents": 40000000, "appraisedValueCents": 40000000 }] },
+      "expect": { "decision": "eligible", "codes": [] } },
+    { "name": "an ARM wanted from a fixed-rate product", "product": "wholesaleConforming", "scenario": { "rateType": "arm" }, "expect": { "decision": "ineligible", "codes": ["eligibility.rate_type_not_offered"] } },
+    { "name": "the rate type the product has", "product": "wholesaleConforming", "scenario": { "rateType": "fixed" }, "expect": { "decision": "eligible", "codes": [] } }
   ],
   "rules": [
     {

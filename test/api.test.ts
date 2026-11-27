@@ -11,7 +11,7 @@ import { gunzipSync } from "node:zlib";
 import worker from "../workers/api/src/index";
 import { buildDistribution } from "../scripts/build-distribution";
 import { verifyRegistryIndex, fileMatches } from "../src/protocol/registryIndex";
-import { REGISTRY_LIMITS } from "../src/registryData";
+import { GUIDELINES, REGISTRY_LIMITS } from "../src/registryData";
 import { lookupLimit } from "../src/engine/limits";
 import { signV4 } from "../scripts/s3";
 
@@ -87,6 +87,29 @@ const tract = Object.keys(REGISTRY_LIMITS.find((t) => t.id === "pfp:fannie-ami-2
 report((await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-07-01`)).status === 404, "api: AMI that isn't published isn't served");
 const qs = await api("/v1/question-sets/resolve?set=pfp:auto&state=IL");
 report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).some((q) => q.attributeId === "years_licensed"), "api: a question set resolved for a state");
+// Guidelines: list, fetch, one cell of the matrix, and a product compared with one.
+const GID = "pfp:fannie-mae-conventional-du";
+const gl = await api("/v1/guidelines");
+report(gl.status === 200 && (gl.body.guidelines as { id: string; rules: number }[]).some((g) => g.id === GID && g.rules > 0), "api: guidelines are listed with their rule counts");
+const gfull = await api(`/v1/guidelines/${GID}`);
+report(gfull.status === 200 && JSON.stringify(gfull.body) === JSON.stringify(GUIDELINES.find((g) => g.id === GID)), "api: a guideline as published, identical to the registry's");
+const cellQ = (q: string) => api(`/v1/guidelines/${GID}/cell?${q}`);
+const inv2 = await cellQ("occupancy=investment&units=2&purpose=purchase&rateType=fixed&firstTimeBuyer=false&loanLimitClass=conforming");
+report(inv2.status === 200 && (inv2.body.caps as { maxLtv: number }).maxLtv === 75 && (inv2.body.rules as { source: unknown }[]).every((r) => !!r.source),
+  "api: a cell's limits (investment, two units, purchase: 75%), with the rules and sources behind them", JSON.stringify(inv2.body.caps));
+const hbc = await cellQ("occupancy=primary&units=2&purpose=purchase&rateType=fixed&firstTimeBuyer=true&loanLimitClass=high_balance");
+report((hbc.body.caps as { maxLtv: number }).maxLtv === 85 && JSON.stringify(hbc.body.exclusiveCaps) === '["maxLtv"]', "api: a cell with a less-than limit says so");
+report((await cellQ("occupancy=second_home&units=3&purpose=purchase&rateType=fixed&firstTimeBuyer=true&loanLimitClass=conforming")).body.decision === "ineligible", "api: a cell the guideline doesn't allow");
+const partial = await cellQ("occupancy=primary");
+report(partial.body.decision === "needs_info" && (partial.body.needs as string[]).includes("units"), "api: a cell with fields missing names what the rules need");
+report((await cellQ("occupancy=castle")).status === 400 && (await cellQ("notAField=1")).status === 400 && (await api("/v1/guidelines/pfp:nope")).status === 404, "api: a bad cell is 400; an unknown guideline is 404");
+const fixture = JSON.parse(readFileSync("conformance/financing-product.json", "utf8")).valid.find((x: { name: string }) => x.name === "conventionalWithOverlay").record;
+const cmp = await call(`https://api.personalfinanceprotocol.org/v1/guidelines/${GID}/compare`, { method: "POST", body: JSON.stringify(fixture), headers: { "content-type": "application/json" } });
+const cmpBody = await cmp.json() as { terms: { key: string; relation: string }[]; regions: { summary: string }[]; cellsCompared: number };
+report(cmp.status === 200 && cmpBody.terms.find((t) => t.key === "max-dti")?.relation === "stricter" && cmpBody.cellsCompared > 0 && cmpBody.regions.length > 0,
+  "api: a product compared with a guideline, term by term and in regions", cmpBody.regions?.[0]?.summary);
+const badCmp = await call(`https://api.personalfinanceprotocol.org/v1/guidelines/${GID}/compare`, { method: "POST", body: JSON.stringify({ id: "x" }) });
+report(badCmp.status === 400, "api: comparing something that isn't a financing product is 400");
 report((await api("/v1/limits?limit=county_conforming&county=6037&units=1")).status === 400 && (await api("/v1/ami?publisher=FHFA")).status === 400
   && (await api("/v1/limits?limit=county_conforming&county=99999&units=1&date=2026-11-27")).status === 404, "api: bad parameters are 400; an unknown county is 404");
 report(!!(await api("/health")).headers.get("strict-transport-security"), "api: responses carry HSTS");

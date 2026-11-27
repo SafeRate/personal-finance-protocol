@@ -4,7 +4,7 @@
  */
 import type { z } from "zod";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
-import type { EligibilityRule, Range } from "../core/primitives";
+import { capExclusive, capValue, type EligibilityRule, type Range } from "../core/primitives";
 import type { FinancingProduct } from "../core/financingProduct";
 import { msg, type MessageT } from "../core/messages";
 import { resolvePath, type Context } from "./resolve";
@@ -81,11 +81,12 @@ const fmt = (field: string, v: unknown) => {
 };
 
 export type Decision = "eligible" | "ineligible" | "needs_info";
-export type Evaluation = { decision: Decision; messages: MessageT[]; fieldsUsed: FieldUse[]; caps: Record<string, number> };
+/** caps: the tightest limit per cap; exclusiveCaps: the caps whose tightest limit must not be reached. */
+export type Evaluation = { decision: Decision; messages: MessageT[]; fieldsUsed: FieldUse[]; caps: Record<string, number>; exclusiveCaps?: string[] };
 
 /** Rules only: ineligible matches, caps (tightest wins), and unknowns. */
 export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx: Context, cache: Cache = new Map()): Evaluation {
-  const messages: MessageT[] = [], used: FieldUse[] = [], caps: Record<string, number> = {};
+  const messages: MessageT[] = [], used: FieldUse[] = [], caps: Record<string, number> = {}, exclusive = new Set<string>();
   rules.forEach((r, i) => {
     const before = used.length;
     const res = evalWhen(r.when, ctx, cache, used);
@@ -97,11 +98,16 @@ export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx
     } else if (res && r.effect === "ineligible") {
       messages.push(msg("eligibility.rule_ineligible", { content: `${r.note ?? `Rule ${r.key}`}: ${detail}.`, path: `rules[key=${r.key}]` }));
     } else if (res && r.effect === "cap") {
-      for (const [k, v] of Object.entries(r.caps ?? {})) caps[k] = k.startsWith("min") ? Math.max(caps[k] ?? -Infinity, v as number) : Math.min(caps[k] ?? Infinity, v as number);
+      for (const [k, c] of Object.entries(r.caps ?? {})) {
+        const v = capValue(c), x = capExclusive(c), cur = caps[k];
+        // Tighter wins; at the same number, a limit the value must stay short of is tighter.
+        const tighter = cur === undefined || (k.startsWith("min") ? v > cur : v < cur) || (v === cur && x);
+        if (tighter) { caps[k] = v; if (x) exclusive.add(k); else exclusive.delete(k); }
+      }
       messages.push(msg("eligibility.rule_cap", { content: `${r.note ?? `Rule ${r.key}`} applies (${detail}): ${JSON.stringify(r.caps)}.`, path: `rules[key=${r.key}]`, type: "info", severity: "advisory" }));
     }
   });
-  return { decision: decide(messages), messages, fieldsUsed: used, caps };
+  return { decision: decide(messages), messages, fieldsUsed: used, caps, ...(exclusive.size ? { exclusiveCaps: [...exclusive] } : {}) };
 }
 
 function decide(messages: MessageT[]): Decision {
@@ -220,9 +226,10 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     const ltvField: FieldId = kinds.includes("real_property") ? "ltv" : kinds.includes("vehicle") ? "vehicleLtv" : kinds.includes("vessel") ? "vesselLtv" : kinds.includes("manufactured_home") ? "homeLtv" : "ltv";
     const field = ({ maxLtv: ltvField, maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore" } as Record<string, FieldId>)[cap];
     const u = field && getField(ctx, field, cache);
-    if (u && u.value !== undefined && (cap.startsWith("min") ? (u.value as number) < limit : (u.value as number) > limit))
-      block("eligibility.cap_exceeded", u, `${field} ${fmt(field, u.value)} exceeds a rule's cap of ${fmt(field, limit)}.`);
+    const strict = rules.exclusiveCaps?.includes(cap), v = u?.value as number;
+    if (u && u.value !== undefined && (cap.startsWith("min") ? (strict ? v <= limit : v < limit) : (strict ? v >= limit : v > limit)))
+      block("eligibility.cap_exceeded", u, `${field} ${fmt(field, u.value)} ${strict ? `isn't ${cap.startsWith("min") ? "above" : "below"}` : "exceeds"} a rule's cap of ${fmt(field, limit)}.`);
   }
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
-  return { decision: decide(messages), messages, fieldsUsed: dedup, caps: rules.caps };
+  return { decision: decide(messages), messages, fieldsUsed: dedup, caps: rules.caps, ...(rules.exclusiveCaps ? { exclusiveCaps: rules.exclusiveCaps } : {}) };
 }

@@ -55,6 +55,22 @@ export function productChecks(p: Product, k: CheckKit) {
     : "purposes" in e ? (e.purposes as readonly string[]) : undefined;
   if (purposes && !purposes.includes("any")) oneOf("purpose", purposes, "eligibility.purpose_not_allowed", "purpose");
 
+  // ---- units, where the product limits them (a fact about the property, so asked for when missing)
+  const rp = p.collateral.find((c) => c.kind === "real_property");
+  if (rp?.kind === "real_property" && rp.units && (rp.units.min != null || rp.units.max != null)) {
+    const u = get("units");
+    if (u.value === undefined) need(u);
+    else if ((rp.units.min != null && (u.value as number) < rp.units.min) || (rp.units.max != null && (u.value as number) > rp.units.max))
+      block("eligibility.units_out_of_range", u, `${u.value} unit(s) is outside the product's ${rp.units.min ?? 1} to ${rp.units.max ?? "any"}.`);
+  }
+
+  // ---- rate type: a choice, not a fact about the shopper, so checked only when the scenario states one
+  const rate = "rate" in p.terms ? (p.terms.rate as { type?: string } | undefined) : undefined;
+  if (rate?.type) {
+    const u = get("rateType");
+    if (u.value !== undefined && u.value !== rate.type) block("eligibility.rate_type_not_offered", u, `The product is ${label(rate.type)} rate; the shopper wants ${label(u.value)}.`);
+  }
+
   // ---- borrower qualifiers
   const q = p.borrower.qualifiers;
   if (q) {

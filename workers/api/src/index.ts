@@ -8,13 +8,19 @@
  * object instead).
  *
  * api.* answers lookups with the protocol's own lookup code, from the same files: the index says which tables are in
- * force, and each lookup fetches only the state it needs.
+ * force, and each lookup fetches only the state it needs. Guidelines: list, fetch, the limits in one cell of a
+ * guideline's matrix, and a product compared with a guideline, term by term and cell by cell.
  */
 import { Hono } from "hono";
 import { z } from "zod";
 import { lookupLimit, TABLE_LIMITS } from "../../../src/engine/limits";
 import type { LimitTableT } from "../../../src/core/limits";
 import { resolveQuestionnaire, type QuestionSetT } from "../../../src/extensions/questionSets";
+import { Guideline, type GuidelineT } from "../../../src/core/guideline";
+import { FinancingProduct } from "../../../src/core/financingProduct";
+import { FIELDS, type FieldDef } from "../../../src/core/fields";
+import { compareRules, compareToGuideline } from "../../../src/engine/guidelines";
+import { evaluateRules } from "../../../src/engine/evaluate";
 
 type Env = { DATA: R2Bucket; APP_ENV: string };
 type FileRef = { path: string; sha256: string; bytes: number };
@@ -108,6 +114,24 @@ const ZQueryClass = z.object({ amount: z.coerce.number().int().positive(), count
 const ZQueryAmi = z.object({ tract: z.string().regex(/^\d{11}$/).optional(), county: ZCounty.optional(), publisher: z.string().min(1), date: ZDate })
   .refine((q) => !!q.tract !== !!q.county, { message: "give a tract or a county, not both" });
 const ZQueryResolve = z.object({ set: z.string().min(1), state: z.string().length(2) });
+/** A cell of a guideline's matrix: any dictionary fields its rules test, as query parameters, typed by the dictionary. */
+function cellFrom(query: Record<string, string>): { cell: Record<string, unknown> } | { error: string } {
+  const cell: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(query)) {
+    const def = (FIELDS as Record<string, FieldDef>)[k];
+    if (!def) return { error: `${k} isn't a field in the dictionary` };
+    if (def.values && !def.values.includes(v)) return { error: `${k} is one of ${def.values.join(", ")}` };
+    if (def.type === "boolean") { if (v !== "true" && v !== "false") return { error: `${k} is true or false` }; cell[k] = v === "true"; }
+    else if (["integer", "number", "pct", "cents", "ratio"].includes(def.type)) { const n = Number(v); if (!Number.isFinite(n)) return { error: `${k} is a number` }; cell[k] = n; }
+    else cell[k] = v;
+  }
+  return { cell };
+}
+async function loadGuidelines(env: Env): Promise<GuidelineT[]> {
+  const index = await loadIndex(env);
+  return (await Promise.all(index.entries.filter((e) => e.kind === "guideline").map((e) => loadFile<GuidelineT>(env, e.files.full.path)))).filter(Boolean) as GuidelineT[];
+}
+const MAX_BODY = 256 * 1024;
 
 const api = new Hono<{ Bindings: Env }>()
   .use("*", secure)
@@ -115,7 +139,8 @@ const api = new Hono<{ Bindings: Env }>()
   .get("/", (c) => c.json({
     name: "Personal Finance Protocol lookup API", docs: "https://personalfinanceprotocol.org", data: "https://data.personalfinanceprotocol.org/index.json",
     endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amount=&county=&units=&date=", "/v1/ami?tract=|county=&publisher=&date=",
-      "/v1/question-sets/resolve?set=&state=", "/v1/index", "/health"],
+      "/v1/question-sets/resolve?set=&state=", "/v1/guidelines", "/v1/guidelines/:id", "/v1/guidelines/:id/cell?<field>=<value>...",
+      "POST /v1/guidelines/:id/compare (body: a financing product)", "/v1/index", "/health"],
   }))
   .get("/health", (c) => c.json({ ok: true, env: c.env.APP_ENV }))
   .get("/v1/index", async (c) => c.json(await loadIndex(c.env)))
@@ -159,6 +184,37 @@ const api = new Hono<{ Bindings: Env }>()
     if (!set) return c.json({ error: `unknown question set ${p.data.set}` }, 404);
     const r = resolveQuestionnaire({ basedOn: { setId: set.id, version: set.version }, items: [] }, sets, p.data.state.toUpperCase());
     return c.json({ set: set.id, version: set.version, state: p.data.state.toUpperCase(), questions: r.items, notPermitted: r.dropped.map(({ attributeId, source }) => ({ attributeId, source })) });
+  })
+  .get("/v1/guidelines", async (c) => c.json({ guidelines: (await loadGuidelines(c.env)).map((g) => ({
+    id: g.id, version: g.version, title: g.title, vertical: g.vertical, effectiveDate: g.effectiveDate, terms: g.terms.length, rules: g.rules?.length ?? 0 })) }))
+  .get("/v1/guidelines/:id", async (c) => {
+    const g = (await loadGuidelines(c.env)).find((x) => x.id === c.req.param("id"));
+    return g ? c.json(g) : c.json({ error: `unknown guideline ${c.req.param("id")}` }, 404);
+  })
+  .get("/v1/guidelines/:id/cell", async (c) => {
+    const g = (await loadGuidelines(c.env)).find((x) => x.id === c.req.param("id"));
+    if (!g) return c.json({ error: `unknown guideline ${c.req.param("id")}` }, 404);
+    const parsed = cellFrom(c.req.query());
+    if ("error" in parsed) return c.json({ error: "Invalid query parameters", details: parsed.error }, 400);
+    const ev = evaluateRules((g.rules ?? []) as never, { inputs: parsed.cell });
+    const missing = [...new Set(ev.messages.filter((m) => m.code === "eligibility.needs_field").map((m) => m.field))];
+    const applied = (g.rules ?? []).filter((r) => ev.messages.some((m) => m.path === `rules[key=${r.key}]` && m.code !== "eligibility.needs_field"));
+    return c.json({ guideline: g.id, version: g.version, cell: parsed.cell, decision: ev.decision, caps: ev.caps, ...(ev.exclusiveCaps ? { exclusiveCaps: ev.exclusiveCaps } : {}),
+      ...(missing.length ? { needs: missing } : {}), rules: applied.map((r) => ({ key: r.key, effect: r.effect, caps: r.caps, note: r.note, source: r.source, checkedAt: r.checkedAt })),
+      terms: g.terms.map((t) => ({ key: t.key, path: t.path, value: t.value, direction: t.direction })) });
+  })
+  .post("/v1/guidelines/:id/compare", async (c) => {
+    const g = (await loadGuidelines(c.env)).find((x) => x.id === c.req.param("id"));
+    if (!g) return c.json({ error: `unknown guideline ${c.req.param("id")}` }, 404);
+    const text = await c.req.text();
+    if (text.length > MAX_BODY) return c.json({ error: `the body is over ${MAX_BODY} bytes` }, 413);
+    let body: unknown;
+    try { body = JSON.parse(text); } catch { return c.json({ error: "the body isn't JSON" }, 400); }
+    const p = FinancingProduct.safeParse(body);
+    if (!p.success) return c.json({ error: "the body isn't a valid financing product", details: p.error.issues.slice(0, 20) }, 400);
+    const cells = compareRules(p.data, Guideline.parse(g));
+    return c.json({ guideline: g.id, version: g.version, product: p.data.id, terms: compareToGuideline(p.data, g),
+      cellsCompared: cells.cellsCompared, regions: cells.regions, ...(c.req.query("cells") === "true" ? { cells: cells.differences } : {}) });
   })
   .notFound((c) => c.json({ error: "not found" }, 404))
   .onError((err, c) => c.json({ error: "internal error", detail: err.message }, 500));
