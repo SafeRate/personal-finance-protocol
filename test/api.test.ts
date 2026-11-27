@@ -82,7 +82,8 @@ report((await api("/v1/limits?limit=hecm_national_limit&date=2026-06-01")).body.
 const base = direct("conforming_baseline", "2026-11-27", "06037", 1)!, cap = direct("county_conforming", "2026-11-27", "06037", 1)!;
 const classes = await Promise.all([base, base + 100, cap + 100].map((a) => api(`/v1/loan-limit-class?amount=${a}&county=06037&units=1&date=2026-11-27`)));
 report(classes.map((x) => x.body.loanLimitClass).join() === "conforming,high_balance,jumbo", "api: loan limit class at the baseline, $1 over it, and $1 over the county limit");
-const tract = Object.keys(REGISTRY_LIMITS.find((t) => t.id === "pfp:fannie-ami-2026")!.amountsCents!).find((k) => k.startsWith("17031"))!;
+// The restricted AMI tables exist only where built locally; a sample Cook County tract id stands in otherwise.
+const tract = Object.keys(REGISTRY_LIMITS.find((t) => t.id === "pfp:fannie-ami-2026")?.amountsCents ?? {}).find((k) => k.startsWith("17031")) ?? "17031010100";
 report((await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-07-01`)).status === 404, "api: AMI that isn't published isn't served");
 const qs = await api("/v1/question-sets/resolve?set=pfp:auto&state=IL");
 report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).some((q) => q.attributeId === "years_licensed"), "api: a question set resolved for a state");
