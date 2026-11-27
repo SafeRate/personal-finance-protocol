@@ -25,11 +25,13 @@ const jwk = publicKey.export({ format: "jwk" }) as { kty: string; crv: string; x
 const keys = { keys: [{ kid: "test-key", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } }] };
 report(verifyRegistryIndex(index as never, keys).length === 0, "index: the signature verifies against the public key");
 report(verifyRegistryIndex({ ...index, publishedAt: "2026-11-28T00:00:00Z" } as never, keys).some((x) => x.includes("changed")), "index: a changed index fails verification");
-const fannie = index.entries.find((e) => e.id === "pfp:fannie-ami-2026")!;
+report(!index.entries.some((e) => ["pfp:fannie-ami-2026", "pfp:freddie-ami-2026", "pfp:fhfa-ami-2026"].includes(e.id)) && index.entries.some((e) => e.id === "pfp:fhfa-conforming-2026"),
+  "files: tables whose redistribution terms aren't cleared stay out of the public distribution");
+const fannie = index.entries.find((e) => e.id === "pfp:hud-fha-forward-2026")!;
 report(fileMatches(readFileSync(join(out, fannie.files.full.path)), fannie.files.full) && Object.keys(fannie.files.shards ?? {}).length > 50,
-  "files: each file matches the sha256 the index lists; tract tables are split by state");
+  "files: each file matches the sha256 the index lists; county tables are split by state");
 const shard = JSON.parse(gunzipSync(readFileSync(join(out, fannie.files.shards!["17"].path))).toString());
-report(Object.keys(shard.amountsCents).every((k) => k.startsWith("17")), "files: a state's split holds only that state's tracts");
+report(Object.keys(shard.amountsCents).every((k) => k.startsWith("17")), "files: a state's split holds only that state's counties");
 
 // ---- a stand-in for the R2 bucket, over the built files
 const files = new Map<string, Uint8Array>();
@@ -78,10 +80,7 @@ const base = direct("conforming_baseline", "2026-11-27", "06037", 1)!, cap = dir
 const classes = await Promise.all([base, base + 100, cap + 100].map((a) => api(`/v1/loan-limit-class?amount=${a}&county=06037&units=1&date=2026-11-27`)));
 report(classes.map((x) => x.body.loanLimitClass).join() === "conforming,high_balance,jumbo", "api: loan limit class at the baseline, $1 over it, and $1 over the county limit");
 const tract = Object.keys(REGISTRY_LIMITS.find((t) => t.id === "pfp:fannie-ami-2026")!.amountsCents!).find((k) => k.startsWith("17031"))!;
-const ami = await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-07-01`);
-report(ami.status === 200 && ami.body.amiCents === direct("area_median_income", "2026-07-01", undefined, undefined, { keyedBy: "census_tract", tract, publisher: "Fannie Mae" })
-  && ami.body.pct80Cents === Math.round((ami.body.amiCents as number) * 0.8), "api: a tract's AMI under Fannie Mae's table, with its 80% figure");
-report((await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-06-01`)).status === 404, "api: before Fannie's June 13 effective date, no 2026 AMI");
+report((await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-07-01`)).status === 404, "api: AMI that isn't published isn't served");
 const qs = await api("/v1/question-sets/resolve?set=pfp:auto&state=IL");
 report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).some((q) => q.attributeId === "years_licensed"), "api: a question set resolved for a state");
 report((await api("/v1/limits?limit=county_conforming&county=6037&units=1")).status === 400 && (await api("/v1/ami?publisher=FHFA")).status === 400

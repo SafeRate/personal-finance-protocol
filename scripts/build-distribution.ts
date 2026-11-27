@@ -28,6 +28,13 @@ export type DistributionIndex = {
   signature?: { format: "jws-es256"; kid: string; token: string };
 };
 
+/**
+ * Only tables whose source we may republish go into the public distribution. US government works (FHFA's and HUD's
+ * files, from their .gov sites) may; Fannie Mae's and Freddie Mac's files carry terms that restrict redistribution, so
+ * they stay out until the terms are cleared. Everything left out is named when the distribution is built.
+ */
+export const mayRepublish = (t: LimitTableT) => { try { return new URL(t.source.url ?? "").hostname.endsWith(".gov"); } catch { return false; } };
+
 const sha = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
@@ -50,7 +57,9 @@ export function buildDistribution(out: string, opts: { key?: KeyObject; kid?: st
     return { path, sha256: sha(gz), bytes: gz.length };
   };
   const entries: IndexEntry[] = [];
-  for (const t of REGISTRY_LIMITS) {
+  const withheld = REGISTRY_LIMITS.filter((t) => !mayRepublish(t)).map((t) => t.id);
+  if (withheld.length) console.error(`left out of the public distribution (redistribution terms not cleared): ${withheld.join(", ")}`);
+  for (const t of REGISTRY_LIMITS.filter(mayRepublish)) {
     const id = t.id.split(":")[1], base = `registry/limits/${id}`;
     const entry: IndexEntry = { kind: "limit-table", id: t.id, recordHash: canonicalHash(t), files: { full: put(base, "json", JSON.stringify(t)) },
       publisher: t.publisher, limit: t.limit, keyedBy: t.keyedBy, effectiveFrom: t.effectiveFrom, ...(t.effectiveTo ? { effectiveTo: t.effectiveTo } : {}),
