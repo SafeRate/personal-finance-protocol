@@ -88,6 +88,21 @@ report(classes.map((x) => x.body.loanLimitClass).join() === "conforming,high_bal
 // The restricted AMI tables exist only where built locally; a sample Cook County tract id stands in otherwise.
 const tract = Object.keys(REGISTRY_LIMITS.find((t) => t.id === "pfp:fannie-ami-2026")?.amountsCents ?? {}).find((k) => k.startsWith("17031")) ?? "17031010100";
 report((await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-07-01`)).status === 404, "api: AMI that isn't published isn't served");
+// HUD: area median income by HUD area, and income limits by household size, as in the registry.
+const hudLowT = REGISTRY_LIMITS.find((t) => t.id === "pfp:hud-il-low-2026")!, hudAmiT = REGISTRY_LIMITS.find((t) => t.id === "pfp:hud-ami-2026")!;
+const il = await api("/v1/income-limit?county=17031&householdSize=4&date=2026-11-27");
+report(il.status === 200 && il.body.lowCents === hudLowT.amountsCents!["1703199999-4"] && il.body.veryLowCents === REGISTRY_LIMITS.find((t) => t.id === "pfp:hud-il-very-low-2026")!.amountsCents!["1703199999-4"]
+  && (il.body.sources as { checkedAt?: string }[]).every((x) => !!x.checkedAt), "api: HUD's income limits for Cook County, 4 people, with their sources", JSON.stringify(il.body).slice(0, 200));
+const hudAmiR = await api(`/v1/ami?county=01001&publisher=HUD&date=2026-11-27`);
+report(hudAmiR.status === 200 && hudAmiR.body.amiCents === hudAmiT.amountsCents!["0100199999"] && hudAmiR.body.pct80Cents === undefined && String(hudAmiR.body.incomeLimits).startsWith("/v1/income-limit"),
+  "api: HUD's area median income for a county, pointing to HUD's own limits rather than computing 80% of it");
+const maTown = Object.keys(hudAmiT.amountsCents!).find((k) => k.startsWith("25") && !k.endsWith("99999"))!;
+const townIl = await api(`/v1/income-limit?county=${maTown.slice(0, 5)}&subdivision=${maTown.slice(5)}&householdSize=2&level=low&date=2026-11-27`);
+report(townIl.status === 200 && townIl.body.lowCents === hudLowT.amountsCents![`${maTown}-2`] && townIl.body.veryLowCents === undefined, "api: a New England town's limit by its subdivision, one level asked for");
+const noTown = await api(`/v1/income-limit?county=${maTown.slice(0, 5)}&householdSize=2&date=2026-11-27`);
+report(noTown.status === 404 && String(noTown.body.error).includes("subdivision"), "api: a New England county without the town is 404 and says to give it");
+report((await api("/v1/income-limit?county=17031&householdSize=9")).status === 400 && (await api("/v1/income-limit?county=17031&householdSize=4&level=middle")).status === 400,
+  "api: a household of nine or an unknown level is 400");
 const qs = await api("/v1/question-sets/resolve?set=pfp:auto&state=IL");
 report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).some((q) => q.attributeId === "years_licensed"), "api: a question set resolved for a state");
 // Guidelines: list, fetch, one cell of the matrix, and a product compared with one.

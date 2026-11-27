@@ -3,6 +3,7 @@
 # files the plan refers to.
 #   bash research/fetch.sh            everything
 #   bash research/fetch.sh registry   only the registry's sources: limit tables and guidelines (what the weekly refresh job runs)
+#   bash research/fetch.sh manual     receipts for the files that must be downloaded in a browser (see README.md)
 # They are not committed: their licences differ and some are live bank data.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -71,6 +72,18 @@ guide() {
 }
 
 MODE=${1:-all}
+
+# Files whose sites refuse scripts (HUD USER, FFIEC): downloaded by hand into raw/, then receipted here.
+if [ "$MODE" = manual ]; then
+	manual() {
+		if [ -f "raw/$1" ]; then echo "ok      $1 (downloaded by hand)"; receipt "$1" "$2"
+		else echo "missing $1: download it in a browser (research/README.md)"; failed=$((failed + 1)); fi
+	}
+	manual hud-il-fy26.xlsx https://www.huduser.gov/portal/datasets/il.html
+	manual ffiec-census-2026.zip https://www.ffiec.gov/data/census/flat-files
+	[ "$failed" -gt 0 ] && exit 1
+	exit 0
+fi
 if [ "$MODE" = all ]; then
 
 # Australia: Consumer Data Standards banking API (OpenAPI).

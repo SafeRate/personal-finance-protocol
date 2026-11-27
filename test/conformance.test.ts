@@ -546,6 +546,23 @@ else {
   report(homeReady("Freddie Mac", eighty).decision === "eligible", "registry AMI: the same tract under Freddie Mac's table (Home Possible)");
   report(homeReady("Fannie Mae", eighty, "2026-06-01").messages.some((m) => m.code === "eligibility.limit_unknown"), "registry AMI: before June 13, 2026, the 2026 figures don't apply yet");
 }
+// HUD's FY2026 income limits: by HUD area (a county, or a New England town) and household size.
+const hudAmi = byYear("pfp:hud-ami-2026"), hudLow = byYear("pfp:hud-il-low-2026");
+report(!!hudAmi && !!hudLow && Object.keys(hudAmi.amountsCents!).length > 4000 && Object.keys(hudLow.amountsCents!).length === Object.keys(hudAmi.amountsCents!).length * 8,
+  "registry HUD: area median income for every HUD area, and limits for 1 to 8 people in each");
+const capped = Object.keys(hudAmi?.amountsCents ?? {}).filter((a) => Math.abs(hudLow.amountsCents![`${a}-4`] - hudAmi.amountsCents![a] * 0.8) > 5000).length;
+report(capped > 100, "registry HUD: the low-income limit isn't simply 80% of the median (HUD adjusts and caps it), which is why programs point to the published limit", `${capped} areas differ by more than $50`);
+const hudLowProduct = (annualIncomeCents: number, householdSize: number, geo: Record<string, string>) => screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "hudLowIncome").record),
+  { scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-11-27", annualIncomeCents, householdSize, geo }), limits: REGISTRY_LIMITS });
+const autauga = hudLow?.amountsCents?.["0100199999-4"] ?? 0;
+report(autauga > 0 && hudLowProduct(autauga, 4, { state: "AL", county: "01001" }).decision !== "ineligible"
+  && hudLowProduct(autauga + 100, 4, { state: "AL", county: "01001" }).messages.some((m) => m.code === "eligibility.qualifier_not_met"),
+  "registry HUD: a low-income program in Autauga County, AL, at HUD's 4-person limit and $1 over");
+const town = Object.keys(hudAmi?.amountsCents ?? {}).find((a) => a.startsWith("25") && !a.endsWith("99999"))!;
+const townLimit = hudLow?.amountsCents?.[`${town}-3`] ?? 0;
+report(!!town && hudLowProduct(townLimit, 3, { state: "MA", county: town.slice(0, 5), countySubdivision: town.slice(5) }).messages.every((m) => m.code !== "eligibility.qualifier_not_met")
+  && hudLowProduct(townLimit, 3, { state: "MA", county: town.slice(0, 5) }).messages.some((m) => m.code === "eligibility.limit_unknown" && m.content.includes("countySubdivision")),
+  `registry HUD: a Massachusetts town (${town}) by its county subdivision; the county alone isn't enough there`);
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");

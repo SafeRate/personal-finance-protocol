@@ -16,6 +16,8 @@ Staging is `data-staging.` and `api-staging.`.
 | `GET /v1/limits?limit=county_conforming&county=06037&units=1&date=2026-11-27` | The limit in cents, its table, publisher, source, and check date. `limit` is `conforming_baseline`, `county_conforming`, `county_fha`, or `hecm_national_limit` (no county or units). |
 | `GET /v1/loan-limit-class?amount=90000000&county=06037&units=1` | `conforming`, `high_balance`, or `jumbo`, with the baseline and county limit used. |
 | `GET /v1/ami?tract=17031010100&publisher=Fannie%20Mae&date=2026-07-01` | Area median income for a tract (or `county=`) under a publisher's table (`Fannie Mae`, `Freddie Mac`, `FHFA`), with its 80% and 50% figures. |
+| `GET /v1/ami?county=01001&publisher=HUD` | HUD's area median family income for a county; in New England add `subdivision=` (the town's five-digit county subdivision FIPS). It links to `/v1/income-limit` rather than computing 80% and 50%: HUD's limits are adjusted and capped. |
+| `GET /v1/income-limit?county=17031&householdSize=4` | HUD's low (80%), very low (50%), and extremely low (30%) income limits for that household size (1 to 8), with their sources; `level=low` for one; `subdivision=` for a New England town. |
 | `GET /v1/question-sets/resolve?set=pfp:auto&state=MI` | The set's questions as asked in that state, and any the state prohibits. |
 | `GET /v1/guidelines` | The guidelines published, with their versions and how many terms and rules each has. |
 | `GET /v1/guidelines/pfp:fannie-mae-conventional-du` | A guideline as published: every term and rule with its source and check date. |

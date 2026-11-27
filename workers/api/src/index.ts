@@ -112,8 +112,13 @@ const ZDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const ZCounty = z.string().regex(/^\d{5}$/);
 const ZQueryLimits = z.object({ limit: z.enum(TABLE_LIMITS), county: ZCounty.optional(), units: z.coerce.number().int().min(1).max(4).optional(), date: ZDate });
 const ZQueryClass = z.object({ amount: z.coerce.number().int().positive(), county: ZCounty, units: z.coerce.number().int().min(1).max(4).default(1), date: ZDate });
-const ZQueryAmi = z.object({ tract: z.string().regex(/^\d{11}$/).optional(), county: ZCounty.optional(), publisher: z.string().min(1), date: ZDate })
-  .refine((q) => !!q.tract !== !!q.county, { message: "give a tract or a county, not both" });
+const ZSubdivision = z.string().regex(/^\d{5}$/, "a five-digit county subdivision FIPS");
+const ZQueryAmi = z.object({ tract: z.string().regex(/^\d{11}$/).optional(), county: ZCounty.optional(), subdivision: ZSubdivision.optional(), publisher: z.string().min(1), date: ZDate })
+  .refine((q) => !!q.tract !== !!q.county, { message: "give a tract or a county, not both" })
+  .refine((q) => !q.subdivision || !!q.county, { message: "a subdivision goes with its county" });
+const LEVELS = { low: "income_limit_low", very_low: "income_limit_very_low", extremely_low: "income_limit_extremely_low" } as const;
+const ZQueryIncomeLimit = z.object({ county: ZCounty, subdivision: ZSubdivision.optional(), householdSize: z.coerce.number().int().min(1).max(8),
+  level: z.enum(["low", "very_low", "extremely_low"]).optional(), publisher: z.string().min(1).default("HUD"), date: ZDate });
 const ZQueryResolve = z.object({ set: z.string().min(1), state: z.string().length(2) });
 /** A cell of a guideline's matrix: any dictionary fields its rules test, as query parameters, typed by the dictionary. */
 function cellFrom(query: Record<string, string>): { cell: Record<string, unknown> } | { error: string } {
@@ -139,7 +144,7 @@ const api = new Hono<{ Bindings: Env }>()
   .get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /v1/\n"))
   .get("/", (c) => c.json({
     name: "Personal Finance Protocol lookup API", docs: "https://personalfinanceprotocol.org", data: "https://data.personalfinanceprotocol.org/index.json",
-    endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amount=&county=&units=&date=", "/v1/ami?tract=|county=&publisher=&date=",
+    endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amount=&county=&units=&date=", "/v1/ami?tract=|county=[&subdivision=]&publisher=&date=", "/v1/income-limit?county=[&subdivision=]&householdSize=[&level=low|very_low|extremely_low]&date=",
       "/v1/question-sets/resolve?set=&state=", "/v1/guidelines", "/v1/guidelines/:id", "/v1/guidelines/:id/cell?<field>=<value>...",
       "POST /v1/guidelines/:id/compare (body: a financing product)", "/v1/index", "/health"],
   }))
@@ -169,12 +174,34 @@ const api = new Hono<{ Bindings: Env }>()
   .get("/v1/ami", async (c) => {
     const p = ZQueryAmi.safeParse(c.req.query());
     if (!p.success) return c.json({ error: "Invalid query parameters", details: p.error.format() }, 400);
-    const { tract, county, publisher, date = today() } = p.data, keyedBy = tract ? "census_tract" : "county";
+    const { tract, county, subdivision, publisher, date = today() } = p.data;
+    // HUD's medians are by HUD area (a county, or a town in New England); other county tables are by county.
+    const index = await loadIndex(c.env);
+    const byArea = !tract && index.entries.some((e) => e.kind === "limit-table" && e.limit === "area_median_income" && e.publisher === publisher && e.keyedBy === "area");
+    const keyedBy = tract ? "census_tract" : byArea ? "area" : "county";
     const { tables, entries } = await tablesFor(c.env, "area_median_income", date, tract ?? county, { publisher, keyedBy });
-    const hit = lookupLimit(tables, "area_median_income", date, county, undefined, { keyedBy, tract, publisher });
-    if (!hit) return c.json({ error: `no ${publisher} area median income covers ${tract ?? county} on ${date}` }, 404);
-    return c.json({ ...(tract ? { tract } : { county }), publisher, date, amiCents: hit.valueCents,
-      pct80Cents: Math.round(hit.valueCents * 0.8), pct50Cents: Math.round(hit.valueCents * 0.5), ...sourceOf(entries, hit.tableId) });
+    const hit = lookupLimit(tables, "area_median_income", date, county, undefined, { keyedBy, tract, publisher, subdivision });
+    if (!hit) return c.json({ error: `no ${publisher} area median income covers ${tract ?? county}${subdivision ? ` subdivision ${subdivision}` : ""} on ${date}${byArea && !subdivision ? " (in New England, give the town as subdivision)" : ""}` }, 404);
+    // HUD's 80% and 50% limits are adjusted and capped, not the median times a percentage: point to them instead.
+    const shares = byArea ? { incomeLimits: `/v1/income-limit?county=${county}${subdivision ? `&subdivision=${subdivision}` : ""}&householdSize=4` }
+      : { pct80Cents: Math.round(hit.valueCents * 0.8), pct50Cents: Math.round(hit.valueCents * 0.5) };
+    return c.json({ ...(tract ? { tract } : { county, ...(subdivision ? { subdivision } : {}) }), publisher, date, amiCents: hit.valueCents,
+      ...shares, ...sourceOf(entries, hit.tableId) });
+  })
+  .get("/v1/income-limit", async (c) => {
+    const p = ZQueryIncomeLimit.safeParse(c.req.query());
+    if (!p.success) return c.json({ error: "Invalid query parameters", details: p.error.format() }, 400);
+    const { county, subdivision, householdSize, level, publisher, date = today() } = p.data;
+    const levels = level ? [level] : (Object.keys(LEVELS) as (keyof typeof LEVELS)[]);
+    const out: Record<string, unknown> = {}, sources: unknown[] = [];
+    for (const l of levels) {
+      const { tables, entries } = await tablesFor(c.env, LEVELS[l], date, county, { publisher, keyedBy: "area_household" });
+      const hit = lookupLimit(tables, LEVELS[l], date, county, undefined, { keyedBy: "area_household", publisher, subdivision, householdSize });
+      if (!hit) return c.json({ error: `no ${publisher} ${l.replace("_", " ")} income limit covers county ${county}${subdivision ? ` subdivision ${subdivision}` : ""} for ${householdSize} people on ${date}${!subdivision ? " (in New England, give the town as subdivision)" : ""}` }, 404);
+      out[`${l.replace(/_([a-z])/g, (_, x: string) => x.toUpperCase())}Cents`] = hit.valueCents;
+      sources.push({ level: l, key: hit.key, ...sourceOf(entries, hit.tableId) });
+    }
+    return c.json({ county, ...(subdivision ? { subdivision } : {}), householdSize, publisher, date, ...out, sources });
   })
   .get("/v1/question-sets/resolve", async (c) => {
     const p = ZQueryResolve.safeParse(c.req.query());

@@ -12,21 +12,21 @@
       "id": "pfp:auto",
       "file": "question-sets/auto.json",
       "version": "2026-11",
-      "hash": "sha256:61c39911d0cf262b7ccb752e3f7d0e36d3c92753d65d62839ca4fc048c1c0201"
+      "hash": "sha256:4ef2c1877d20593c8948a4c4e7928417f44e5155ec4b17c5a816c39d9bff0975"
     },
     {
       "kind": "question-set",
       "id": "pfp:homeowners",
       "file": "question-sets/homeowners.json",
       "version": "2026-11",
-      "hash": "sha256:45ebe742f8f25a24701b747701e9b8e451b996ede5f6ffd7c3a1be6e6eb1bd75"
+      "hash": "sha256:3463cc9ae3e05bc852b25a4e920a4f5347a6bcf25d92d93c55fde7c5ba9e5568"
     },
     {
       "kind": "guideline",
       "id": "pfp:fannie-mae-conventional-du",
       "file": "guidelines/fannie-mae-du.json",
       "version": "2026-11-04",
-      "hash": "sha256:fa3436bc34fe147b286d2a5eb3b8d69902d92cc4eb2c3b5165c5fd5cb5c8b91c"
+      "hash": "sha256:f8f47846e7521438d2a38db2517ebbcbac2b45f2c8c4b7483b858289cd5ca81e"
     }
   ]
 }

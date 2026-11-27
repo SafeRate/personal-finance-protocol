@@ -91,19 +91,32 @@ export function productChecks(p: Product, k: CheckKit) {
     atMost("businessAgeMonths", q.businessAgeMonths?.max, "eligibility.qualifier_not_met", "Business age", " months");
     atMost("financedProperties", q.maxFinancedProperties, "eligibility.qualifier_not_met", "Financed properties");
     if (q.incomeLimit) {
-      // Income as a share of area median income, from the published AMI table for the county or census tract.
-      const income = get("annualIncomeCents"), where = get(q.incomeLimit.basis === "census_tract" ? "censusTract" : "countyFips");
+      const il = q.incomeLimit, income = get("annualIncomeCents");
       if (income.value === undefined) need(income);
+      // Where the limit applies: a census tract, a county, or a HUD area (a county, or a town in New England).
+      const basis = il.ref === "area_median_income" ? il.basis : "area";
+      const where = get(basis === "census_tract" ? "censusTract" : "countyFips");
       if (where.value === undefined) need(where);
-      if (income.value !== undefined && where.value !== undefined) {
-        const tract = q.incomeLimit.basis === "census_tract" ? String(where.value) : undefined;
-        const ami = lookupLimit(k.limits, "area_median_income", k.asOf, tract ? undefined : String(where.value), undefined, { keyedBy: q.incomeLimit.basis, tract, publisher: q.incomeLimit.publisher });
-        if (!ami) k.flag("eligibility.limit_unknown", `No ${q.incomeLimit.publisher ? `${q.incomeLimit.publisher} ` : ""}area median income table covers ${q.incomeLimit.basis.replace("_", " ")} ${where.value} on ${k.asOf}.`);
-        else {
-          const pct = Math.round(((income.value as number) / ami.valueCents) * 100 * 1000) / 1000, r = q.incomeLimit.pctOfAmi;
-          const of = `${dollars(income.value as number)} is ${pct}% of the ${dollars(ami.valueCents)} area median income (${ami.key}, ${ami.tableId})`;
+      const sub = basis === "area" ? get("countySubdivision").value as string | undefined : undefined;
+      const size = il.ref === "area_median_income" ? undefined : get("householdSize");
+      if (size && size.value === undefined) need(size);
+      const place = basis === "census_tract" ? `census tract ${where.value}` : `county ${where.value}${sub ? `, subdivision ${sub}` : ""}`;
+      if (income.value !== undefined && where.value !== undefined && (!size || size.value !== undefined)) {
+        const tract = basis === "census_tract" ? String(where.value) : undefined;
+        const lim = lookupLimit(k.limits, il.ref, k.asOf, tract ? undefined : String(where.value), undefined,
+          { keyedBy: basis === "area" && il.ref !== "area_median_income" ? "area_household" : basis, tract, publisher: il.publisher, subdivision: sub, householdSize: size?.value as number | undefined });
+        const who = il.publisher ? `${il.publisher} ` : "";
+        if (!lim) {
+          // HUD publishes household sizes 1 to 8; in New England its areas are towns, so a county alone may not be enough.
+          const why = size && (size.value as number) > 8 ? " (published for households of 1 to 8)" : basis === "area" && !sub ? " (in New England, give the town as countySubdivision)" : "";
+          k.flag("eligibility.limit_unknown", `No ${who}${il.ref.replace(/_/g, " ")} table covers ${place}${size ? ` for ${size.value} people` : ""} on ${k.asOf}${why}.`);
+        } else if (il.ref === "area_median_income") {
+          const pct = Math.round(((income.value as number) / lim.valueCents) * 100 * 1000) / 1000, r = il.pctOfAmi;
+          const of = `${dollars(income.value as number)} is ${pct}% of the ${dollars(lim.valueCents)} area median income (${lim.key}, ${lim.tableId})`;
           if (r.max != null && pct > r.max) block("eligibility.qualifier_not_met", income, `${of}, above the ${r.max}% limit.`);
           if (r.min != null && pct < r.min) block("eligibility.qualifier_not_met", income, `${of}, below the ${r.min}% minimum.`);
+        } else if ((income.value as number) > lim.valueCents) {
+          block("eligibility.qualifier_not_met", income, `${dollars(income.value as number)} is above the ${dollars(lim.valueCents)} ${il.ref.replace(/_/g, " ")} for ${size!.value} people (${lim.key}, ${lim.tableId}).`);
         }
       }
     }

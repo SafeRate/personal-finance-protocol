@@ -4,7 +4,7 @@
       "name": "conforming",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -18,7 +18,11 @@
           "17031-1": 50000000,
           "17031-2": 64000000,
           "17031-3": 77000000,
-          "17031-4": 96000000
+          "17031-4": 96000000,
+          "25025-1": 80000000,
+          "25025-2": 102000000,
+          "25025-3": 124000000,
+          "25025-4": 154000000
         }
       }
     },
@@ -26,7 +30,7 @@
       "name": "baseline",
       "record": {
         "id": "example:baseline-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "conforming_baseline",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -48,7 +52,7 @@
       "name": "fha",
       "record": {
         "id": "example:fha-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_fha",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -67,7 +71,7 @@
       "name": "hecm",
       "record": {
         "id": "example:hecm-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "hecm_national_limit",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -82,7 +86,7 @@
       "name": "amiCounty",
       "record": {
         "id": "example:ami-county-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "area_median_income",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -102,7 +106,7 @@
       "name": "amiTract",
       "record": {
         "id": "example:ami-tract-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "area_median_income",
         "publisher": "FFIEC",
         "effectiveFrom": "2026-01-01",
@@ -117,6 +121,55 @@
         },
         "keyedBy": "census_tract"
       }
+    },
+    {
+      "name": "amiArea",
+      "record": {
+        "schemaVersion": "0.16.0",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-27",
+        "id": "example:ami-area-2026",
+        "limit": "area_median_income",
+        "keyedBy": "area",
+        "publisher": "Example Housing Agency",
+        "note": "Illustrative amounts for tests: a whole county (99999) and a New England town.",
+        "amountsCents": {
+          "1703199999": 10000000,
+          "2502507000": 12000000
+        }
+      }
+    },
+    {
+      "name": "incomeLimitLow",
+      "record": {
+        "schemaVersion": "0.16.0",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-27",
+        "id": "example:income-limit-low-2026",
+        "limit": "income_limit_low",
+        "keyedBy": "area_household",
+        "publisher": "Example Housing Agency",
+        "note": "Illustrative amounts for tests; not published income limits.",
+        "amountsCents": {
+          "1703199999-1": 5600000,
+          "1703199999-2": 6400000,
+          "1703199999-3": 7200000,
+          "1703199999-4": 8000000,
+          "1703199999-5": 8640000,
+          "1703199999-6": 9280000,
+          "1703199999-7": 9920000,
+          "1703199999-8": 10560000,
+          "2502507000-4": 9000000
+        }
+      }
     }
   ],
   "invalid": [
@@ -124,7 +177,7 @@
       "name": "five units",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -143,7 +196,7 @@
       "name": "a four-digit county",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -162,7 +215,7 @@
       "name": "a negative amount",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -181,7 +234,7 @@
       "name": "a county table with no amounts",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -198,7 +251,7 @@
       "name": "a national table without its amount",
       "record": {
         "id": "example:hecm-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "hecm_national_limit",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -212,7 +265,7 @@
       "name": "a county table with a national amount",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -235,7 +288,7 @@
       "name": "ends before it starts",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -257,7 +310,7 @@
       "name": "no publisher",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
@@ -278,7 +331,7 @@
       "name": "an AMI table keyed by county with a county-and-units key",
       "record": {
         "id": "example:ami-county-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "area_median_income",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -298,7 +351,7 @@
       "name": "AMI keyed by units",
       "record": {
         "id": "example:ami-county-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "area_median_income",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -318,7 +371,7 @@
       "name": "a loan limit keyed by county alone",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.15.0",
+        "schemaVersion": "0.16.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -332,6 +385,106 @@
           "17031": 50000000
         },
         "keyedBy": "county"
+      }
+    },
+    {
+      "name": "a HUD area key with a five-digit county only",
+      "record": {
+        "schemaVersion": "0.16.0",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-27",
+        "id": "example:ami-area-2026",
+        "limit": "area_median_income",
+        "keyedBy": "area",
+        "publisher": "Example Housing Agency",
+        "note": "Illustrative amounts for tests: a whole county (99999) and a New England town.",
+        "amountsCents": {
+          "17031": 10000000
+        }
+      }
+    },
+    {
+      "name": "a household of nine",
+      "record": {
+        "schemaVersion": "0.16.0",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-27",
+        "id": "example:income-limit-low-2026",
+        "limit": "income_limit_low",
+        "keyedBy": "area_household",
+        "publisher": "Example Housing Agency",
+        "note": "Illustrative amounts for tests; not published income limits.",
+        "amountsCents": {
+          "1703199999-9": 11000000
+        }
+      }
+    },
+    {
+      "name": "an income limit keyed by county",
+      "record": {
+        "schemaVersion": "0.16.0",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-27",
+        "id": "example:income-limit-low-2026",
+        "limit": "income_limit_low",
+        "keyedBy": "county",
+        "publisher": "Example Housing Agency",
+        "note": "Illustrative amounts for tests; not published income limits.",
+        "amountsCents": {
+          "17031": 8000000
+        }
+      }
+    },
+    {
+      "name": "area median income keyed by household size",
+      "record": {
+        "schemaVersion": "0.16.0",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-27",
+        "id": "example:ami-area-2026",
+        "limit": "area_median_income",
+        "keyedBy": "area_household",
+        "publisher": "Example Housing Agency",
+        "note": "Illustrative amounts for tests: a whole county (99999) and a New England town.",
+        "amountsCents": {
+          "1703199999-4": 10000000
+        }
+      }
+    },
+    {
+      "name": "a loan limit keyed by HUD area",
+      "record": {
+        "schemaVersion": "0.16.0",
+        "effectiveFrom": "2026-01-01",
+        "effectiveTo": "2026-12-31",
+        "source": {
+          "document": "Illustrative limit table (not a published limit)"
+        },
+        "checkedAt": "2026-11-27",
+        "id": "example:ami-area-2026",
+        "limit": "county_conforming",
+        "keyedBy": "area",
+        "publisher": "Example Housing Agency",
+        "note": "Illustrative amounts for tests: a whole county (99999) and a New England town.",
+        "amountsCents": {
+          "1703199999": 50000000
+        }
       }
     }
   ]

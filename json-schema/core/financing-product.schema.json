@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.15.0/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.16.0/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.15.0",
+      "default": "0.16.0",
       "type": "string",
-      "pattern": "^0\\.15\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "instrument": {
@@ -1027,45 +1027,71 @@
               "type": "boolean"
             },
             "incomeLimit": {
-              "type": "object",
-              "properties": {
-                "ref": {
-                  "type": "string",
-                  "const": "area_median_income"
-                },
-                "basis": {
-                  "type": "string",
-                  "enum": [
-                    "county",
-                    "census_tract"
-                  ]
-                },
-                "pctOfAmi": {
+              "anyOf": [
+                {
                   "type": "object",
                   "properties": {
-                    "min": {
-                      "type": [
-                        "number",
-                        "null"
+                    "ref": {
+                      "type": "string",
+                      "const": "area_median_income"
+                    },
+                    "basis": {
+                      "type": "string",
+                      "enum": [
+                        "county",
+                        "census_tract",
+                        "area"
                       ]
                     },
-                    "max": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
+                    "pctOfAmi": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "max": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "publisher": {
+                      "type": "string"
                     }
                   },
+                  "required": [
+                    "ref",
+                    "basis",
+                    "pctOfAmi"
+                  ],
                   "additionalProperties": false
                 },
-                "publisher": {
-                  "type": "string"
+                {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "enum": [
+                        "income_limit_low",
+                        "income_limit_very_low",
+                        "income_limit_extremely_low"
+                      ]
+                    },
+                    "publisher": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ref"
+                  ],
+                  "additionalProperties": false
                 }
-              },
-              "required": [
-                "ref",
-                "basis",
-                "pctOfAmi"
               ]
             },
             "membershipRequired": {
@@ -1917,7 +1943,10 @@
                                 "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
-                                "hecm_national_limit"
+                                "hecm_national_limit",
+                                "income_limit_low",
+                                "income_limit_very_low",
+                                "income_limit_extremely_low"
                               ]
                             },
                             "exclusive": {
@@ -1958,7 +1987,10 @@
                                 "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
-                                "hecm_national_limit"
+                                "hecm_national_limit",
+                                "income_limit_low",
+                                "income_limit_very_low",
+                                "income_limit_extremely_low"
                               ]
                             },
                             "exclusive": {
@@ -2528,7 +2560,10 @@
                                 "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
-                                "hecm_national_limit"
+                                "hecm_national_limit",
+                                "income_limit_low",
+                                "income_limit_very_low",
+                                "income_limit_extremely_low"
                               ]
                             },
                             "exclusive": {
@@ -2569,7 +2604,10 @@
                                 "area_median_income",
                                 "cost_of_attendance_minus_aid",
                                 "installed_system_cost",
-                                "hecm_national_limit"
+                                "hecm_national_limit",
+                                "income_limit_low",
+                                "income_limit_very_low",
+                                "income_limit_extremely_low"
                               ]
                             },
                             "exclusive": {
@@ -4722,6 +4760,8 @@
                           "dti",
                           "annualIncomeCents",
                           "censusTract",
+                          "countySubdivision",
+                          "householdSize",
                           "residency",
                           "incomeDocType",
                           "incomeDocMonths",
@@ -5085,6 +5125,8 @@
                               "dti",
                               "annualIncomeCents",
                               "censusTract",
+                              "countySubdivision",
+                              "householdSize",
                               "residency",
                               "incomeDocType",
                               "incomeDocMonths",
@@ -5369,6 +5411,8 @@
                           "dti",
                           "annualIncomeCents",
                           "censusTract",
+                          "countySubdivision",
+                          "householdSize",
                           "residency",
                           "incomeDocType",
                           "incomeDocMonths",

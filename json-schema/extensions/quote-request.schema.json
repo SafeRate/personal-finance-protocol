@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.15.0/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.16.0/quote-request.schema.json",
   "title": "Quote request",
   "description": "Experimental. An anonymous request for quotes: a scenario, how to route it (chosen, matched, exclusive), and when responses are due. Providers never see who the shopper is.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.15.0",
+      "default": "0.16.0",
       "type": "string",
-      "pattern": "^0\\.15\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$"
     },
     "scenario": {
       "type": "object",
@@ -23,9 +23,9 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "schemaVersion": {
-          "default": "0.15.0",
+          "default": "0.16.0",
           "type": "string",
-          "pattern": "^0\\.15\\.(0|[1-9][0-9]*)$"
+          "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$"
         },
         "country": {
           "default": "US",
@@ -83,6 +83,10 @@
             "tract": {
               "type": "string",
               "pattern": "^\\d{11}$"
+            },
+            "countySubdivision": {
+              "type": "string",
+              "pattern": "^\\d{5}$"
             }
           },
           "required": [
@@ -140,6 +144,11 @@
         "annualIncomeCents": {
           "type": "integer",
           "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "householdSize": {
+          "type": "integer",
+          "minimum": 1,
           "maximum": 9007199254740991
         },
         "coverages": {
@@ -733,9 +742,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.15.0",
+            "default": "0.16.0",
             "type": "string",
-            "pattern": "^0\\.15\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$"
           },
           "country": {
             "default": "US",
@@ -793,6 +802,10 @@
               "tract": {
                 "type": "string",
                 "pattern": "^\\d{11}$"
+              },
+              "countySubdivision": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
               }
             },
             "required": [
@@ -850,6 +863,11 @@
           "annualIncomeCents": {
             "type": "integer",
             "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "householdSize": {
+            "type": "integer",
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "coverages": {

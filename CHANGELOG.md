@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 — HUD income limits
 
+Published 2026-11-27. Additions only; records name `schemaVersion` 0.16.0.
+
+- **HUD's FY2026 income limits** in the registry, effective May 1, 2026, from HUD's data file for Section 8 income limits (which, despite the heading, are HUD's general income limits): area median family income for every HUD area (`pfp:hud-ami-2026`), and the low (80%), very low (50%), and extremely low (30%) limits for households of 1 to 8 (`pfp:hud-il-low-2026`, `pfp:hud-il-very-low-2026`, `pfp:hud-il-extremely-low-2026`). 4,764 areas, including Puerto Rico, the territories, and New England's towns. `scripts/build-limit-tables.ts` checks the file's own column descriptions, that each area is its state, county, and subdivision, that outside New England each is a whole county, that extremely low ≤ very low ≤ low, and that no limit falls as the household grows. Federal, so in the public distribution.
+- **Income limits by household size:** limit tables gain the limits `income_limit_low`, `income_limit_very_low`, and `income_limit_extremely_low`, keyed by `area_household` (`1703199999-4`), and area median income can be keyed by `area` (`1703199999`): state, county, and county subdivision FIPS, with 99999 for a whole county. `lookupLimit` takes `subdivision` and `householdSize`.
+- **`incomeLimit` takes a published limit:** besides a share of area median income (now also by `basis: "area"`), a product's `incomeLimit` can be `{ ref: "income_limit_low", publisher: "HUD" }`: income at or below the limit for the household's size and area. HUD adjusts and caps its limits, so programs that use them point to them. The new limits are also `LimitRef` values.
+- **`householdSize`** (scenario and field dictionary) and **`geo.countySubdivision`** (field `countySubdivision`), for HUD's areas, which in New England are towns. Screening asks for the household size when a limit needs it, and when a New England county has no county-level row, says to give the town.
+- **API:** `GET /v1/income-limit?county=&householdSize=` (optionally `subdivision`, `level`), and `GET /v1/ami` answers HUD's medians by county or town.
+- `bash research/fetch.sh manual` writes receipts for the files downloaded by hand (HUD's income limits, FFIEC's census file).
 - **Limits on comparing:** `compareRules` refuses, before running, a comparison that would make more than `MAX_COMPARISON_WORK` (250,000) rule checks, throwing `ComparisonTooLarge`. Rules over many fields multiply the combinations, so a product written to do that can't use unbounded time. The Fannie Mae DU guideline against a product with its matrix is about 22,000. `compareRules` takes `{ maxWork }` to set another limit.
 - **API:** `POST /v1/guidelines/:id/compare` answers 422 for a comparison over the limit, and is rate limited per client IP to 30 a minute (Workers rate limiting, 429 with `Retry-After`). The Worker's CPU time per request is capped at 600 ms (`limits.cpu_ms`); the largest comparison allowed takes about 360 ms.
 

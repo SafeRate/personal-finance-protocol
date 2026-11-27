@@ -52,7 +52,7 @@ const write = (t: LimitTableT) => {
   const file = `${OUT}/${t.id.split(":")[1]}.json`;
   writeFileSync(file, json);
   const n = Object.keys(amountsCents ?? {}).length;
-  console.log(`wrote ${file} (${t.keyedBy === "county_units" ? `${n / 4} counties` : `${n} ${t.keyedBy === "census_tract" ? "tracts" : "areas"}`})`);
+  console.log(`wrote ${file} (${t.keyedBy === "county_units" ? `${n / 4} counties` : t.keyedBy === "area_household" ? `${n / 8} areas, 1 to 8 people` : `${n} ${t.keyedBy === "census_tract" ? "tracts" : "areas"}`})`);
 };
 const check = (ok: boolean, what: string) => { if (!ok) throw new Error(`check failed: ${what}`); };
 
@@ -231,5 +231,56 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
         url: "https://sf.freddiemac.com/docs/csv/2026-mfi-raw-file.csv" },
       checkedAt: CHECKED, note: `HUD's median family income estimates as FHFA applies them for the Enterprises' housing goals and Duty to Serve, by census tract; the area is the MSA, or the county or statewide nonmetropolitan area. A zero (no data) is left out.${splitNote(split)}`,
       amountsCents: amounts });
+  }
+}
+
+// ---- HUD FY2026 income limits: area median family income and the low (80%), very low (50%), and extremely low (30%)
+// limits by household size, per HUD area. The file is a manual download (HUD USER refuses scripts): research/README.md.
+{
+  const path = `${RAW}/hud-il-fy26.xlsx`;
+  if (!existsSync(path)) console.log(`skip ${path}: download it in a browser (research/README.md)`);
+  else {
+    // The file describes its own columns on a second sheet: check them, rather than trust their positions.
+    const fields = Object.fromEntries(sheetRows(path, "xl/worksheets/sheet2.xml").map((r) => [r.A, r.B]));
+    check(fields.median2026 === "2026 HUD Area Median Family Income" && fields.fips?.includes("5 Digit County Subdivision FIPS Code"), "HUD's file describes median2026 and a ten-digit fips");
+    for (let n = 1; n <= 8; n++) check(fields[`l80_${n}`]?.replace(/\s+/g, " ") === `2026 ${n}-Person Low (80%) Income Limit` && fields[`l50_${n}`] === `2026 ${n}-Person Very Low (50%) Income Limit`
+      && fields[`ELI_${n}`] === `2026 ${n}-Person Extremely Low (30%) Income Limit`, `HUD's file describes the ${n}-person limits`);
+    const rows = sheetRows(path), head = rows[0];
+    const col = (name: string) => { const c = Object.keys(head).find((k) => head[k] === name); check(!!c, `HUD's file has a ${name} column`); return c!; };
+    const C = { fips: col("fips"), state: col("state"), county: col("county"), usps: col("stusps"), median: col("median2026") };
+    const L = (p: string) => Array.from({ length: 8 }, (_, i) => col(`${p}_${i + 1}`));
+    const low = L("l80"), vlow = L("l50"), eli = L("ELI");
+    const NEW_ENGLAND = new Set(["CT", "ME", "MA", "NH", "RI", "VT"]);
+    const ami: Record<string, number> = {}, lim: Record<string, Record<string, number>> = { low: {}, vlow: {}, eli: {} };
+    let towns = 0;
+    for (const r of rows.slice(1)) {
+      if (!r[C.fips]) continue;
+      const area = r[C.fips];
+      check(/^\d{10}$/.test(area) && area.slice(0, 5) === r[C.state].padStart(2, "0") + r[C.county].padStart(3, "0"), `HUD area ${area} is its state, county, and subdivision`);
+      // Outside New England an area is a whole county (subdivision 99999); in New England it's a town.
+      if (NEW_ENGLAND.has(r[C.usps])) towns += area.endsWith("99999") ? 0 : 1;
+      else check(area.endsWith("99999"), `HUD area ${area} (${r[C.usps]}) is a whole county`);
+      check(ami[area] === undefined, `HUD area ${area} is listed once`);
+      const median = Number(r[C.median]);
+      check(Number.isInteger(median) && median > 0, `HUD area ${area} has a median`);
+      ami[area] = median * 100;
+      for (let i = 0; i < 8; i++) {
+        const [e, v, l] = [eli[i], vlow[i], low[i]].map((c) => Number(r[c]));
+        check([e, v, l].every((x) => Number.isInteger(x) && x > 0) && e <= v && v <= l, `HUD area ${area}, ${i + 1} people: extremely low ≤ very low ≤ low`);
+        if (i > 0) check(l >= Number(r[low[i - 1]]) && v >= Number(r[vlow[i - 1]]) && e >= Number(r[eli[i - 1]]), `HUD area ${area}: limits don't fall as the household grows`);
+        lim.low[`${area}-${i + 1}`] = l * 100; lim.vlow[`${area}-${i + 1}`] = v * 100; lim.eli[`${area}-${i + 1}`] = e * 100;
+      }
+    }
+    check(Object.keys(ami).length > 4000 && towns > 1000, `HUD's file covers every county and the New England towns (${Object.keys(ami).length} areas, ${towns} towns)`);
+    const source = (section: string) => ({ document: "HUD, FY2026 Income Limits: data for Section 8 Income Limits (Section8-FY26.xlsx), effective May 1, 2026", section, url: "https://www.huduser.gov/portal/datasets/il.html" });
+    const areaNote = "Keyed by HUD area: state, county, and county subdivision FIPS, with 99999 for a whole county; in New England (CT, ME, MA, NH, RI, VT) HUD's areas are towns.";
+    const common = { schemaVersion: SCHEMA_VERSION, publisher: "HUD", effectiveFrom: "2026-05-01", checkedAt: CHECKED } as const;
+    write({ ...common, id: "pfp:hud-ami-2026", limit: "area_median_income", keyedBy: "area", source: source("median2026: 2026 HUD Area Median Family Income"),
+      note: `HUD's area median family income, until its FY2027 limits. ${areaNote}`, amountsCents: ami });
+    for (const [key, limit, name, pct, colName] of [["low", "income_limit_low", "Low", 80, "l80"], ["vlow", "income_limit_very_low", "Very Low", 50, "l50"], ["eli", "income_limit_extremely_low", "Extremely Low", 30, "ELI"]] as const)
+      write({ ...common, id: `pfp:hud-il-${limit.replace("income_limit_", "").replace(/_/g, "-")}-2026`, limit, keyedBy: "area_household",
+        source: source(`${colName}_1 to ${colName}_8: 2026 1- to 8-Person ${name} (${pct}%) Income Limit`),
+        note: `HUD's ${name.toLowerCase()} (${pct}%) income limit by household size, 1 to 8 people, keyed "<area>-<size>". HUD adjusts and caps these, so they aren't the median times ${pct}%. ${areaNote}`,
+        amountsCents: lim[key] });
   }
 }

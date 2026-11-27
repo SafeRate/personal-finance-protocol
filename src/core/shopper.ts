@@ -289,12 +289,14 @@ export const Scenario = z.object({
   vertical: z.string().optional(),
   purpose: z.string().optional(),
   geo: z.object({ state: z.string().length(2), county: z.string().length(5).optional(), zip: z.string().length(5).optional(),
-    tract: z.string().regex(/^\d{11}$/).optional() }),                       // census tract, for tract-level area median income
+    tract: z.string().regex(/^\d{11}$/).optional(),                          // census tract, for tract-level area median income
+    countySubdivision: z.string().regex(/^\d{5}$/).optional() }),            // a New England town, for HUD income limits there
   amountCents: Cents.optional(),
   termMonths: z.number().int().optional(),
   creditScore: z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]), model: CreditModel.optional() }).optional(),
   dti: z.number().optional(),
   annualIncomeCents: Cents.optional(),             // qualifying income, for income limits
+  householdSize: z.number().int().min(1).optional(),  // people in the household, for income limits by household size
   /** Insurance: the coverages wanted, by kind (dwelling, liability, collision...), with a limit and deductible in cents. */
   coverages: z.array(z.object({ kind: z.string(), limitCents: Cents.optional(), deductibleCents: Cents.optional() })).optional(),
   incomeDocType: z.string().optional(),

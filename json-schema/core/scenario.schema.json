@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.15.0/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.16.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.15.0",
+      "default": "0.16.0",
       "type": "string",
-      "pattern": "^0\\.15\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "country": {
@@ -80,12 +80,16 @@
         "tract": {
           "type": "string",
           "pattern": "^\\d{11}$"
+        },
+        "countySubdivision": {
+          "type": "string",
+          "pattern": "^\\d{5}$"
         }
       },
       "required": [
         "state"
       ],
-      "description": "State, county FIPS, ZIP, and census tract."
+      "description": "State, county FIPS, ZIP, census tract, and (in New England) county subdivision, the town HUD's income limits use."
     },
     "amountCents": {
       "type": "integer",
@@ -144,6 +148,12 @@
       "minimum": -9007199254740991,
       "maximum": 9007199254740991,
       "description": "Qualifying annual income in cents, for income limits such as a share of area median income."
+    },
+    "householdSize": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "People in the household, for income limits by household size, such as HUD's low-income limit."
     },
     "coverages": {
       "type": "array",

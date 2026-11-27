@@ -21,6 +21,9 @@ bash research/fetch.sh
 | `freddie-home-possible-eligible-2026-ami-with-tracts.xlsx` | Freddie Mac's 2026 AMI and Home Possible qualifying income by tract. Converted into `registry/limits/freddie-ami-2026.json`. | sf.freddiemac.com |
 | `freddie-2026-mfi-raw-file.csv`, `freddie-medinc-readme-2025.pdf` | FHFA's 2026 Area Median Income File (HUD's estimates by tract, for housing goals), published by Freddie Mac, and its readme (the 2025 edition, the latest found). Converted into `registry/limits/fhfa-ami-2026.json`. | sf.freddiemac.com |
 | `hud-hecm-2026.txt`, `hud-ml-2025-22.pdf` | HUD's 2026 HECM limits file and Mortgagee Letter 2025-22 (the 2026 maximum claim amount). Converted into `registry/limits/hud-hecm-2026.json`. | apps.hud.gov, hud.gov |
+| `hud-il-fy26.xlsx` | HUD's FY2026 income limits ("Data for Section 8 Income Limits", Section8-FY26.xlsx), effective May 1, 2026: median family income and the low (80%), very low (50%), and extremely low (30%) limits for 1 to 8 people, by HUD area (a county, or a town in New England). Its second sheet describes every column. Downloaded by hand. Converted into `registry/limits/hud-ami-2026.json` and `hud-il-*-2026.json`. | huduser.gov |
+| `hud-il-national-nonmetro-fy26.xlsx`, `hud-il-s235-s236-fy26.xlsx` | HUD's FY2026 national non-metro very low-income limit (one row) and the Section 235, 236, and BMIR program limits. Downloaded by hand with the file above; not converted. | huduser.gov |
+| `ffiec-census-2026.zip` | FFIEC's 2026 census flat file: one headerless CSV row per census tract. Downloaded by hand; not converted until the census file definitions (.xlsx) are downloaded too. | ffiec.gov |
 | `hud-ml-2025-23.pdf` | HUD Mortgagee Letter 2025-23, 2026 Nationwide Forward Mortgage Loan Limits: effective date, floor, ceilings | hud.gov |
 
 ## Notes
@@ -35,13 +38,15 @@ bash research/fetch.sh
 
 ## Downloads that need a browser
 
-Two sources refuse scripted downloads: FFIEC answers with a CAPTCHA page, and HUD USER with an empty response. They
-aren't converted yet. To add them, download in a browser into `research/raw/`:
+Two sources refuse scripted downloads: FFIEC answers with a CAPTCHA page, and HUD USER with an empty response.
+Download them in a browser into `research/raw/` under the names below, then run `bash research/fetch.sh manual` to
+write their receipts. HUD's limits are converted; FFIEC's file waits for its definitions:
 
 - **FFIEC census flat file, 2026** (released July 9, 2026): from https://www.ffiec.gov/data/census/flat-files, the
-  2026 zip and the census file definitions (.xlsx) beside it. One headerless CSV row per census tract, with the FFIEC
+  2026 zip, saved as `ffiec-census-2026.zip`, and the census file definitions (.xlsx) beside it. One headerless CSV row per census tract, with the FFIEC
   estimated MSA/MD median family income, the tract's income as a percent of it, and the income level. The tract key is
   state (2) + county (3) + tract (6), zero-padded.
-- **HUD FY2026 income limits** (released May 1, 2026): from https://www.huduser.gov/portal/datasets/il.html, the FY2026
-  data file. Keyed by HUD's income-limit areas with county FIPS codes (towns in New England), with median family income
+- **HUD FY2026 income limits** (released May 1, 2026): from https://www.huduser.gov/portal/datasets/il.html, the Data
+  tab, "Data for Section 8 Income Limits in MS EXCEL", saved as `hud-il-fy26.xlsx`. Despite the heading, these are
+  HUD's general income limits, which many programs beyond housing vouchers use. Keyed by HUD's income-limit areas with county FIPS codes (towns in New England), with median family income
   and the 30%, 50%, and 80% limits by household size.

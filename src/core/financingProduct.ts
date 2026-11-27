@@ -8,6 +8,7 @@ import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
   Fee, Disclosure, EligibilityRule, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
 import { RateSpec } from "./referenceIndex";
+import { INCOME_LIMITS } from "./limits";
 import { ruleIssues } from "../engine/ruleCheck";
 
 // ---------------------------------------------------------------- borrower
@@ -97,12 +98,19 @@ export const BorrowerQualifiers = z.object({
   firstTimeInvestor: z.enum(["allowed", "excluded"]).optional(),
   veteranRequired: z.boolean().optional(),
   /**
-   * An income limit as a share of area median income, e.g. at most 80% of AMI. It points to a published AMI table
-   * (LimitTable, limit area_median_income) keyed by county or by census tract, as the program measures it.
+   * An income limit, one of two kinds:
+   *  - a share of area median income, e.g. at most 80% of AMI: a published AMI table (limit area_median_income) keyed
+   *    by county, census tract, or HUD area (a county, or a town in New England), as the program measures it;
+   *  - a published income limit for the household's size, e.g. HUD's low-income (80%) limit: income at or below it.
+   *    HUD's limits aren't the median times a percentage (they're adjusted and capped), so programs that use them point
+   *    to them rather than to a share of the median.
    */
-  incomeLimit: z.object({ ref: z.literal("area_median_income"), basis: z.enum(["county", "census_tract"]), pctOfAmi: Range,
-    /** Whose AMI the program uses, e.g. Fannie Mae for HomeReady, Freddie Mac for Home Possible; matches a limit table's publisher. */
-    publisher: z.string().optional() }).optional(),
+  incomeLimit: z.union([
+    z.strictObject({ ref: z.literal("area_median_income"), basis: z.enum(["county", "census_tract", "area"]), pctOfAmi: Range,
+      /** Whose AMI the program uses, e.g. Fannie Mae for HomeReady, Freddie Mac for Home Possible, HUD; matches a limit table's publisher. */
+      publisher: z.string().optional() }),
+    z.strictObject({ ref: z.enum(INCOME_LIMITS), publisher: z.string().optional() }),
+  ]).optional(),
   membershipRequired: z.string().optional(),              // CU field of membership, described
   businessAgeMonths: Range.optional(),                    // SBA / business lending
   vestingTypes: z.array(z.enum(["individual", "llc", "corporation", "trust"])).optional(),
@@ -154,7 +162,7 @@ export const NonWarrantableReason = z.enum([
  */
 export const LimitRef = z.enum([
   "conforming_baseline", "county_conforming", "county_fha", "county_va_none", "area_median_income",
-  "cost_of_attendance_minus_aid", "installed_system_cost", "hecm_national_limit",
+  "cost_of_attendance_minus_aid", "installed_system_cost", "hecm_national_limit", ...INCOME_LIMITS,
 ]);
 /** One end of an amount range: cents, or a published limit. exclusive: strictly above (as a min) or below (as a max) it. */
 export const AmountBound = z.union([Cents, z.strictObject({ ref: LimitRef, exclusive: z.boolean().optional() })]);

@@ -41,6 +41,8 @@ export const FIELDS = {
   dti: { type: "pct", description: "Debt-to-income ratio.", resolve: ["scenario.dti"] },
   annualIncomeCents: { type: "cents", description: "Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12.", resolve: ["scenario.annualIncomeCents"], derive: "annualIncome", inputs: ["household.income"] },
   censusTract: { type: "string", description: "Eleven-digit census tract of the property, for tract-level area median income.", resolve: ["scenario.geo.tract"] },
+  countySubdivision: { type: "string", description: "Five-digit county subdivision FIPS of the property (a town in New England), for HUD income limits there. Elsewhere HUD's areas are whole counties.", resolve: ["scenario.geo.countySubdivision"] },
+  householdSize: { type: "integer", description: "People in the household, for income limits by household size (HUD publishes 1 to 8).", resolve: ["scenario.householdSize"], provided: "household" },
   residency: { type: "enum", values: RESIDENCY, description: "Primary borrower's residency.", resolve: ["scenario.residency", "household.people[roles~borrower].residency.value"] },
   incomeDocType: { type: "string", description: "Income documentation type.", resolve: ["scenario.incomeDocType"] },
   incomeDocMonths: { type: "integer", description: "Months of income documentation.", resolve: ["scenario.incomeDocMonths"] },
