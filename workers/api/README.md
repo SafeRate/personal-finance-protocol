@@ -4,7 +4,7 @@ One Cloudflare Worker (Hono) on two hostnames:
 
 | Hostname | Serves |
 | --- | --- |
-| `data.personalfinanceprotocol.org` | The published registry: `index.json` (signed), `keys.json`, and every file the index lists, from a private R2 bucket. Files are named by a hash of their content and cached for good; byte ranges are supported, and a bad range gets 416. |
+| `data.personalfinanceprotocol.org` | The published registry: `index.json` (signed), `keys.json`, and every file the index lists, from a private R2 bucket. Files are named by a hash of their content and cached for good, and `.gz` files are served as `application/gzip` (decompress them yourself), so you get exactly the bytes whose sha256 the index lists. Byte ranges are supported, and a bad range gets 416. |
 | `api.personalfinanceprotocol.org` | Read-only lookups, answered by the protocol's own code from the same files. |
 
 Staging is `data-staging.` and `api-staging.`.

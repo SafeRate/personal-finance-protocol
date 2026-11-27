@@ -57,7 +57,9 @@ const idx = await call("https://data.personalfinanceprotocol.org/index.json");
 report(idx.status === 200 && idx.headers.get("cache-control") === "public, max-age=300" && !!idx.headers.get("strict-transport-security"), "data: the index, briefly cached, with HSTS");
 const filePath = fannie.files.shards!["17"].path, full = files.get(filePath)!;
 const f = await call(`https://data.personalfinanceprotocol.org/${filePath}`);
-report(f.status === 200 && f.headers.get("cache-control")!.includes("immutable") && f.headers.get("content-encoding") === "gzip", "data: a hashed file is cached for good, served gzipped");
+report(f.status === 200 && f.headers.get("cache-control")!.includes("immutable") && f.headers.get("content-type") === "application/gzip" && !f.headers.get("content-encoding")
+  && fileMatches(new Uint8Array(await f.arrayBuffer()), fannie.files.shards!["17"]),
+  "data: a hashed file is cached for good, served as application/gzip with no Content-Encoding, byte for byte what the index lists");
 const part = await call(`https://data.personalfinanceprotocol.org/${filePath}`, { headers: { range: "bytes=0-99" } });
 report(part.status === 206 && part.headers.get("content-range") === `bytes 0-99/${full.length}` && (await part.arrayBuffer()).byteLength === 100, "data: a byte range gets 206 with only those bytes");
 const tail = await call(`https://data.personalfinanceprotocol.org/${filePath}`, { headers: { range: "bytes=-10" } });

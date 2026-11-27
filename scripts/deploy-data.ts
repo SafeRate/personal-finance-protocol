@@ -59,7 +59,7 @@ const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d
 walk(out);
 const creds = { accessKeyId: process.env.R2_ACCESS_KEY_ID!, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY! };
 const put = (key: string) => putObject(R2_ENDPOINT, TARGET.bucket, key, readFileSync(join(out, key)),
-  { "content-type": key.includes(".csv") ? "text/csv" : "application/json", ...(key.endsWith(".gz") ? { "content-encoding": "gzip" } : {}) }, creds);
+  { "content-type": key.endsWith(".gz") ? "application/gzip" : "application/json" }, creds);
 const fresh = all.filter((k) => k.startsWith("registry/") && !published.has(k));
 for (const [i, k] of fresh.entries()) { await put(k); if ((i + 1) % 25 === 0) console.log(`  uploaded ${i + 1}/${fresh.length}`); }
 await put("keys.json");

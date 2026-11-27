@@ -2,7 +2,8 @@
  * The Personal Finance Protocol's data and lookup API, on Cloudflare Workers (Hono).
  *
  * data.* serves the published distribution from a private R2 bucket: index.json (signed) and keys.json briefly cached,
- * and every other file, whose path carries a hash of its content, cached for good. Range requests are parsed: one
+ * and every other file, whose path carries a hash of its content, cached for good. Files ending .gz are gzipped JSON or
+ * CSV, served as application/gzip for the client to decompress. Range requests are parsed: one
  * satisfiable byte range gets a 206; anything else gets a 416 (a raw Range header passed to R2 can return the whole
  * object instead).
  *
@@ -73,7 +74,10 @@ data.on(["GET", "HEAD"], "/*", async (c) => {
   if (!head) return c.json({ error: "not found" }, 404);
   const headers: Record<string, string> = { ...SECURITY, etag: head.httpEtag, "accept-ranges": "bytes", "access-control-allow-origin": "*",
     "cache-control": key === "index.json" || key === "keys.json" ? "public, max-age=300" : "public, max-age=31536000, immutable",
-    "content-type": key.endsWith(".csv.gz") ? "text/csv" : "application/json", ...(key.endsWith(".gz") ? { "content-encoding": "gzip" } : {}) };
+    // A .gz file is served as the file it is (application/gzip, no Content-Encoding), so a client gets exactly the bytes
+    // whose sha256 the index lists, and a byte range is a range of that file. With Content-Encoding: gzip, the Workers
+    // runtime would compress the body again.
+    "content-type": key.endsWith(".gz") ? "application/gzip" : "application/json" };
   const rangeHeader = c.req.header("range");
   let range: { offset: number; length: number } | undefined;
   if (rangeHeader) {
