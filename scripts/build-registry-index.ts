@@ -18,7 +18,6 @@ const add = (kind: string, file: string, record: Record<string, unknown>) => ent
 const json = (f: string) => JSON.parse(readFileSync(`registry/${f}`, "utf8"));
 const attrs = json("attributes.json") as Record<string, unknown>[];
 add("attributes", "attributes.json", { id: "pfp:attributes", count: attrs.length, attributes: attrs });
-for (const dir of ["question-sets", "limits"]) for (const f of readdirSync(`registry/${dir}`).filter((x) => x.endsWith(".json")).sort())
-  add(dir === "limits" ? "limit-table" : "question-set", `${dir}/${f}`, json(`${dir}/${f}`));
-writeFileSync("registry/index.json", JSON.stringify({ about: "Every record in this registry, with a sha256 of its canonical JSON. Rebuilt by scripts/build-registry-index.ts.", records: entries }, null, 2) + "\n");
+for (const f of readdirSync("registry/question-sets").filter((x) => x.endsWith(".json")).sort()) add("question-set", `question-sets/${f}`, json(`question-sets/${f}`));
+writeFileSync("registry/index.json", JSON.stringify({ about: "The registry records kept in this repository, with a sha256 of each one's canonical JSON. Rebuilt by scripts/build-registry-index.ts. The limit tables are published, signed, at https://data.personalfinanceprotocol.org/index.json; scripts/fetch-registry.ts downloads them.", records: entries }, null, 2) + "\n");
 console.log(`wrote registry/index.json (${entries.length} records)`);

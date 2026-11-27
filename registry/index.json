@@ -1,5 +1,5 @@
 {
-  "about": "Every record in this registry, with a sha256 of its canonical JSON. Rebuilt by scripts/build-registry-index.ts.",
+  "about": "The registry records kept in this repository, with a sha256 of each one's canonical JSON. Rebuilt by scripts/build-registry-index.ts. The limit tables are published, signed, at https://data.personalfinanceprotocol.org/index.json; scripts/fetch-registry.ts downloads them.",
   "records": [
     {
       "kind": "attributes",
@@ -20,84 +20,6 @@
       "file": "question-sets/homeowners.json",
       "version": "2026-11",
       "hash": "sha256:45374b4d3f365ad78258787d281d7055d492395f922049bfbb0c414802356a8d"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:fannie-ami-2026",
-      "file": "limits/fannie-ami-2026.json",
-      "effectiveFrom": "2026-06-13",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:873b879e93c3acb854ef65fe86cd81f34f6480a68392e07b33131995366d845d"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:fhfa-ami-2026",
-      "file": "limits/fhfa-ami-2026.json",
-      "effectiveFrom": "2026-01-01",
-      "effectiveTo": "2026-12-31",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:6e1ea57c2b2e8bfb79e5e03a21774c92272f932d94eaca846ac72f7d4cf63b1f"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:fhfa-baseline-2026",
-      "file": "limits/fhfa-baseline-2026.json",
-      "effectiveFrom": "2026-01-01",
-      "effectiveTo": "2026-12-31",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:1182c8bed71ba256ccd6833882cb4b9daa2e04989dd9f603df487fbc893b4412"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:fhfa-baseline-2027",
-      "file": "limits/fhfa-baseline-2027.json",
-      "effectiveFrom": "2027-01-01",
-      "effectiveTo": "2027-12-31",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:68dbbee5952dd579013776c4f35def6eea1c6b39082a5d6a3e7e25dc7c3d99ff"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:fhfa-conforming-2026",
-      "file": "limits/fhfa-conforming-2026.json",
-      "effectiveFrom": "2026-01-01",
-      "effectiveTo": "2026-12-31",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:8027e10a8e24752f52c46a0db984c4971ebb9efdb2b50fc882e841047c96bdad"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:fhfa-conforming-2027",
-      "file": "limits/fhfa-conforming-2027.json",
-      "effectiveFrom": "2027-01-01",
-      "effectiveTo": "2027-12-31",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:8ae157dbf1315e6cbc6449f310404385331762c506494e05225e52d127dfec65"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:freddie-ami-2026",
-      "file": "limits/freddie-ami-2026.json",
-      "effectiveFrom": "2026-06-13",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:734b59bef400699bf8e9eb63e4467b3e1fa61ab91625be7b8509ced90deaacae"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:hud-fha-forward-2026",
-      "file": "limits/hud-fha-forward-2026.json",
-      "effectiveFrom": "2026-01-01",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:6ac245e2445ec8c70e85f59bf6a27abffa677672249b579e7d8a6ae03d0d02ec"
-    },
-    {
-      "kind": "limit-table",
-      "id": "pfp:hud-hecm-2026",
-      "file": "limits/hud-hecm-2026.json",
-      "effectiveFrom": "2026-01-01",
-      "effectiveTo": "2026-12-31",
-      "checkedAt": "2026-11-27",
-      "hash": "sha256:e2bdb53f2307f995c173aa1331255b3768fe816064d6bc2d181fda6727bbb9dc"
     }
   ]
 }

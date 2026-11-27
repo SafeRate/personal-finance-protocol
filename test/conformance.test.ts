@@ -463,24 +463,28 @@ const amountIn = (product: string, amountCents: number) => !screenFinancingProdu
   .messages.some((m) => m.code === "eligibility.amount_out_of_range");
 report(fhaAbove.includes(pitkin) && amountIn("fhaPurchase", between) && !amountIn("wholesaleConforming", between),
   "program limits: in Pitkin County, CO, an amount between the two limits fits the FHA product and not the conforming one");
-// Area median income by tract, whose AMI the product names: Fannie Mae for HomeReady, Freddie Mac for Home Possible.
-for (const id of ["pfp:fannie-ami-2026", "pfp:freddie-ami-2026", "pfp:fhfa-ami-2026"]) {
-  const t = byYear(id), keys = Object.keys(t.amountsCents ?? {});
-  report(keys.length > 80000 && keys.every((k) => /^\d{11}$/.test(k)) && Object.values(t.amountsCents!).every((v) => v > 0), `registry AMI: ${id} has an AMI for every tract it lists`, `${keys.length} tracts`);
+// Area median income by tract, whose AMI the product names. These tables aren't published (their redistribution terms
+// aren't cleared), so they exist only where someone has built them from research/raw/; without them, these checks skip.
+if (!REGISTRY_LIMITS.some((t) => t.id === "pfp:fannie-ami-2026")) console.log("skip registry AMI checks: the restricted AMI tables aren't built here (bun run scripts/build-limit-tables.ts)");
+else {
+  for (const id of ["pfp:fannie-ami-2026", "pfp:freddie-ami-2026", "pfp:fhfa-ami-2026"]) {
+    const t = byYear(id), keys = Object.keys(t.amountsCents ?? {});
+    report(keys.length > 80000 && keys.every((k) => /^\d{11}$/.test(k)) && Object.values(t.amountsCents!).every((v) => v > 0), `registry AMI: ${id} has an AMI for every tract it lists`, `${keys.length} tracts`);
+  }
+  const fannieAmi = byYear("pfp:fannie-ami-2026"), cookTract = Object.keys(fannieAmi.amountsCents!).find((k) => k.startsWith("17031"))!;
+  const homeReady = (publisher: string, annualIncomeCents: number, asOf = "2026-07-01") => screenFinancingProduct(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "affordableConventional").record,
+    borrower: { ...fin.find((f: { name: string }) => f.name === "affordableConventional").record.borrower, qualifiers: { incomeLimit: { ref: "area_median_income", basis: "census_tract", pctOfAmi: { max: 80 }, publisher } } } }),
+    { scenario: Scenario.parse({ ...EV.baseScenario, asOf, annualIncomeCents, geo: { state: "IL", county: "17031", tract: cookTract } }), limits: REGISTRY_LIMITS });
+  const eighty = Math.floor(fannieAmi.amountsCents![cookTract] * 0.8);
+  report(homeReady("Fannie Mae", eighty).decision === "eligible" && homeReady("Fannie Mae", eighty + 100).messages.some((m) => m.code === "eligibility.qualifier_not_met"),
+    `registry AMI: HomeReady in Cook County tract ${cookTract}, at 80% of Fannie Mae's AMI and $1 over`);
+  report(homeReady("Freddie Mac", eighty).decision === "eligible", "registry AMI: the same tract under Freddie Mac's table (Home Possible)");
+  report(homeReady("Fannie Mae", eighty, "2026-06-01").messages.some((m) => m.code === "eligibility.limit_unknown"), "registry AMI: before June 13, 2026, the 2026 figures don't apply yet");
 }
-const fannieAmi = byYear("pfp:fannie-ami-2026"), cookTract = Object.keys(fannieAmi.amountsCents!).find((k) => k.startsWith("17031"))!;
-const homeReady = (publisher: string, annualIncomeCents: number, asOf = "2026-07-01") => screenFinancingProduct(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "affordableConventional").record,
-  borrower: { ...fin.find((f: { name: string }) => f.name === "affordableConventional").record.borrower, qualifiers: { incomeLimit: { ref: "area_median_income", basis: "census_tract", pctOfAmi: { max: 80 }, publisher } } } }),
-  { scenario: Scenario.parse({ ...EV.baseScenario, asOf, annualIncomeCents, geo: { state: "IL", county: "17031", tract: cookTract } }), limits: REGISTRY_LIMITS });
-const eighty = Math.floor(fannieAmi.amountsCents![cookTract] * 0.8);
-report(homeReady("Fannie Mae", eighty).decision === "eligible" && homeReady("Fannie Mae", eighty + 100).messages.some((m) => m.code === "eligibility.qualifier_not_met"),
-  `registry AMI: HomeReady in Cook County tract ${cookTract}, at 80% of Fannie Mae's AMI and $1 over`);
-report(homeReady("Freddie Mac", eighty).decision === "eligible", "registry AMI: the same tract under Freddie Mac's table (Home Possible)");
-report(homeReady("Fannie Mae", eighty, "2026-06-01").messages.some((m) => m.code === "eligibility.limit_unknown"), "registry AMI: before June 13, 2026, the 2026 figures don't apply yet");
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
-report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + REGISTRY_LIMITS.length, "registry index: every record listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
+report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
