@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Limits on comparing:** `compareRules` refuses, before running, a comparison that would make more than `MAX_COMPARISON_WORK` (250,000) rule checks, throwing `ComparisonTooLarge`. Rules over many fields multiply the combinations, so a product written to do that can't use unbounded time. The Fannie Mae DU guideline against a product with its matrix is about 22,000. `compareRules` takes `{ maxWork }` to set another limit.
+- **API:** `POST /v1/guidelines/:id/compare` answers 422 for a comparison over the limit, and is rate limited per client IP to 30 a minute (Workers rate limiting, 429 with `Retry-After`). The Worker's CPU time per request is capped at 600 ms (`limits.cpu_ms`); the largest comparison allowed takes about 360 ms.
+
 ## 0.15.0 — guidelines with matrices
 
 Published 2026-11-27. No published records needed migrating; records name `schemaVersion` 0.15.0.

@@ -19,10 +19,11 @@ import { resolveQuestionnaire, type QuestionSetT } from "../../../src/extensions
 import { Guideline, type GuidelineT } from "../../../src/core/guideline";
 import { FinancingProduct } from "../../../src/core/financingProduct";
 import { FIELDS, type FieldDef } from "../../../src/core/fields";
-import { compareRules, compareToGuideline } from "../../../src/engine/guidelines";
+import { ComparisonTooLarge, compareRules, compareToGuideline } from "../../../src/engine/guidelines";
 import { evaluateRules } from "../../../src/engine/evaluate";
 
-type Env = { DATA: R2Bucket; APP_ENV: string };
+/** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
+type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit };
 type FileRef = { path: string; sha256: string; bytes: number };
 type Entry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string;
   checkedAt?: string; version?: string; nationalCents?: number; source?: unknown; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> } };
@@ -204,6 +205,12 @@ const api = new Hono<{ Bindings: Env }>()
       terms: g.terms.map((t) => ({ key: t.key, path: t.path, value: t.value, direction: t.direction })) });
   })
   .post("/v1/guidelines/:id/compare", async (c) => {
+    // The one route that computes per request: limited per client IP before any work, 30 a minute. Cloudflare counts
+    // per machine and syncs lazily, so a burst can get past the number; sustained traffic is held to it.
+    if (c.env.COMPARE_LIMITER) {
+      const { success } = await c.env.COMPARE_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" });
+      if (!success) { c.header("retry-after", "60"); return c.json({ error: "too many comparisons from this address; try again in a minute" }, 429); }
+    }
     const g = (await loadGuidelines(c.env)).find((x) => x.id === c.req.param("id"));
     if (!g) return c.json({ error: `unknown guideline ${c.req.param("id")}` }, 404);
     const text = await c.req.text();
@@ -212,7 +219,9 @@ const api = new Hono<{ Bindings: Env }>()
     try { body = JSON.parse(text); } catch { return c.json({ error: "the body isn't JSON" }, 400); }
     const p = FinancingProduct.safeParse(body);
     if (!p.success) return c.json({ error: "the body isn't a valid financing product", details: p.error.issues.slice(0, 20) }, 400);
-    const cells = compareRules(p.data, Guideline.parse(g));
+    let cells;
+    try { cells = compareRules(p.data, Guideline.parse(g)); }
+    catch (e) { if (e instanceof ComparisonTooLarge) return c.json({ error: e.message, combinations: e.cells, ruleChecks: e.work, limit: e.maxWork }, 422); throw e; }
     return c.json({ guideline: g.id, version: g.version, product: p.data.id, terms: compareToGuideline(p.data, g),
       cellsCompared: cells.cellsCompared, regions: cells.regions, ...(c.req.query("cells") === "true" ? { cells: cells.differences } : {}) });
   })

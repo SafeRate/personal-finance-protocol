@@ -36,7 +36,7 @@ import { LimitTable, type LimitTableT } from "../src/core/limits";
 import { lookupLimit } from "../src/engine/limits";
 import { canonicalHash } from "../src/protocol/mandates";
 import { screenDepositProduct } from "../src/engine/deposits";
-import { compareRules, compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
+import { ComparisonTooLarge, compareRules, compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
 import { fromFdxTransaction } from "../src/mappings/fdx";
 import { fromPlaidTransaction } from "../src/mappings/plaid";
 import { Transaction } from "../src/core/shopper";
@@ -466,6 +466,9 @@ report(ltvDiffs.length > 0 && ltvDiffs.every((d) => d.cell.occupancy === "primar
   && d.differences.every((x) => x.relation === "stricter" && x.product === 85 && x.guideline === 95)),
   "compare rules: an 85% overlay on two to four units shows only in the cells where the guideline allows 95%", JSON.stringify(ltvDiffs.slice(0, 2)));
 report(!overlay.differences.some((d) => d.cell.loanLimitClass === "jumbo"), "compare rules: a product capped at the county limit isn't compared in jumbo cells");
+let refused: unknown;
+try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }
+report(refused instanceof ComparisonTooLarge && (refused as ComparisonTooLarge).work > 1000, "compare rules: a comparison past the work limit is refused before it runs");
 report(overlay.regions.length > 0 && overlay.regions.length < overlay.differences.length && overlay.regions.reduce((n, r) => n + r.cells, 0) === overlay.differences.length,
   "compare rules: regions group the differing cells, and account for every one", overlay.regions.map((r) => r.summary).join(" | "));
 const r85 = overlay.regions.find((r) => r.differences.some((x) => x.cap === "maxLtv"));

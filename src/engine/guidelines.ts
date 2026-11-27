@@ -217,13 +217,22 @@ function regionsOf(differences: CellComparison[], dims: (readonly [string, unkno
   return out.sort((a, b) => b.cells - a.cells);
 }
 
+/** Thrown when a comparison would test more combinations than allowed: rules over many fields multiply the cells. */
+export class ComparisonTooLarge extends Error {
+  constructor(readonly cells: number, readonly work: number, readonly maxWork: number) {
+    super(`comparing would check ${cells} combinations against the rules (${work} rule checks; the limit is ${maxWork}): the rules test too many fields or values`);
+  }
+}
+/** Rule checks a comparison may run (combinations × rules). The Fannie Mae DU guideline against a product with its matrix is about 22,000. */
+export const MAX_COMPARISON_WORK = 250_000;
+
 /**
  * Compares a product's limits with a guideline's in every combination of the values their rules test (units,
  * occupancy, purpose, rate type, loan size...). Returns the cells that differ, where the product's limit is lower (an
  * overlay), higher, or where only one of them lends, and the same differences grouped into regions with a one-line
  * summary each. Caps compared are those either side's rules name.
  */
-export function compareRules(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT): { cellsCompared: number; differences: CellComparison[]; regions: Region[] } {
+export function compareRules(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT, opts: { maxWork?: number } = {}): { cellsCompared: number; differences: CellComparison[]; regions: Region[] } {
   const prules = (product.rules ?? []) as RuleLike[], grules = (guideline.rules ?? []) as RuleLike[];
   const named = new Map<string, unknown[]>();
   for (const r of [...prules, ...grules]) fieldsIn(r.when as When, named);
@@ -232,6 +241,10 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
   const gBase: Caps = Object.fromEntries(names.map((n) => [n, num(guideline.terms.find((t) => t.path === CAP_PATHS[n])?.value)]));
   const pBase: Caps = Object.fromEntries(names.map((n) => [n, num(valueAt(product, CAP_PATHS[n]))]));
   const dims = [...named].map(([f, vals]) => [f, candidates(f, vals)] as const);
+  // Count before building anything: the cells multiply with every field the rules test.
+  const maxWork = opts.maxWork ?? MAX_COMPARISON_WORK;
+  const count = dims.reduce((n, [, vals]) => n * vals.length, 1), work = count * Math.max(1, prules.length + grules.length);
+  if (work > maxWork) throw new ComparisonTooLarge(count, work, maxWork);
   let cells: Record<string, unknown>[] = [{}];
   for (const [f, vals] of dims) cells = cells.flatMap((c) => vals.map((v) => ({ ...c, [f]: v })));
 

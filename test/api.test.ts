@@ -48,7 +48,10 @@ const DATA = {
     return obj(key, o?.range ? b.subarray(o.range.offset, o.range.offset + o.range.length) : b);
   },
 };
-const env = { DATA, APP_ENV: "test" } as never;
+// A stand-in for the rate-limit binding: 30 per key, never reset within a test run.
+const hits = new Map<string, number>();
+const COMPARE_LIMITER = { limit: async ({ key }: { key: string }) => { hits.set(key, (hits.get(key) ?? 0) + 1); return { success: hits.get(key)! <= 30 }; } };
+const env = { DATA, APP_ENV: "test", COMPARE_LIMITER } as never;
 const call = (url: string, init?: RequestInit) => worker.fetch(new Request(url, init), env, {} as never);
 const api = async (path: string) => { const r = await call(`https://api.personalfinanceprotocol.org${path}`); return { status: r.status, body: await r.json() as Record<string, unknown>, headers: r.headers }; };
 
@@ -110,6 +113,19 @@ report(cmp.status === 200 && cmpBody.terms.find((t) => t.key === "max-dti")?.rel
   "api: a product compared with a guideline, term by term and in regions", cmpBody.regions?.[0]?.summary);
 const badCmp = await call(`https://api.personalfinanceprotocol.org/v1/guidelines/${GID}/compare`, { method: "POST", body: JSON.stringify({ id: "x" }) });
 report(badCmp.status === 400, "api: comparing something that isn't a financing product is 400");
+// Rules over many fields multiply the combinations; past the limit the API says so instead of computing.
+const wide = { ...fixture, rules: ["veteran", "mlaCoveredBorrower", "heldProductBefore", "dti", "creditScore", "reservesMonths", "financedProperties"].map((f, i) => ({
+  key: `w${i}`, when: { field: f, checks: [{ op: f === "veteran" || f === "mlaCoveredBorrower" || f === "heldProductBefore" ? "eq" : "gte", value: f === "veteran" || f === "mlaCoveredBorrower" || f === "heldProductBefore" ? true : 10 + i }] },
+  effect: "cap", caps: { maxDti: 40 } })) };
+const tooBig = await call(`https://api.personalfinanceprotocol.org/v1/guidelines/${GID}/compare`, { method: "POST", body: JSON.stringify(wide), headers: { "cf-connecting-ip": "203.0.113.9" } });
+report(tooBig.status === 422 && ((await tooBig.json()) as { ruleChecks: number }).ruleChecks > 250000, "api: a comparison over the work limit is 422, not computed");
+// Rate limit: 30 compares a minute per address, then 429 with Retry-After; another address is unaffected.
+const burst = [];
+for (let i = 0; i < 31; i++) burst.push((await call(`https://api.personalfinanceprotocol.org/v1/guidelines/${GID}/compare`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "198.51.100.7" } })));
+const last = burst[30];
+report(burst.slice(0, 30).every((r) => r.status === 400) && last.status === 429 && last.headers.get("retry-after") === "60" && !!last.headers.get("strict-transport-security"),
+  "api: the 31st compare in a minute from one address is 429 with Retry-After", `${last.status}`);
+report((await call(`https://api.personalfinanceprotocol.org/v1/guidelines/${GID}/compare`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "198.51.100.8" } })).status === 400, "api: the limit is per address");
 report((await api("/v1/limits?limit=county_conforming&county=6037&units=1")).status === 400 && (await api("/v1/ami?publisher=FHFA")).status === 400
   && (await api("/v1/limits?limit=county_conforming&county=99999&units=1&date=2026-11-27")).status === 404, "api: bad parameters are 400; an unknown county is 404");
 report(!!(await api("/health")).headers.get("strict-transport-security"), "api: responses carry HSTS");
