@@ -65,8 +65,13 @@ async function tablesFor(env: Env, limit: string, date: string, key: string | un
 }
 const sourceOf = (entries: Entry[], tableId: string) => { const e = entries.find((x) => x.id === tableId); return e && { tableId, publisher: e.publisher, source: e.source, checkedAt: e.checkedAt }; };
 
+/** Security headers on every response, errors and robots.txt included. */
+const secure = async (c: { res: Response }, next: () => Promise<void>) => { await next(); for (const [k, v] of Object.entries({ ...SECURITY, "access-control-allow-origin": "*" })) c.res.headers.set(k, v); };
+
 // ---- data.*: the files
 const data = new Hono<{ Bindings: Env }>();
+data.use("*", secure);
+data.get("/robots.txt", (c) => c.text("User-agent: *\nAllow: /\n"));
 data.on(["GET", "HEAD"], "/*", async (c) => {
   const key = decodeURIComponent(new URL(c.req.url).pathname.slice(1)) || "index.json";
   if (!/^(index\.json|keys\.json|registry\/[a-z0-9./-]+)$/.test(key)) return c.json({ error: "not found" }, 404);
@@ -105,7 +110,13 @@ const ZQueryAmi = z.object({ tract: z.string().regex(/^\d{11}$/).optional(), cou
 const ZQueryResolve = z.object({ set: z.string().min(1), state: z.string().length(2) });
 
 const api = new Hono<{ Bindings: Env }>()
-  .use("*", async (c, next) => { await next(); for (const [k, v] of Object.entries({ ...SECURITY, "access-control-allow-origin": "*" })) c.res.headers.set(k, v); })
+  .use("*", secure)
+  .get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /v1/\n"))
+  .get("/", (c) => c.json({
+    name: "Personal Finance Protocol lookup API", docs: "https://personalfinanceprotocol.org", data: "https://data.personalfinanceprotocol.org/index.json",
+    endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amount=&county=&units=&date=", "/v1/ami?tract=|county=&publisher=&date=",
+      "/v1/question-sets/resolve?set=&state=", "/v1/index", "/health"],
+  }))
   .get("/health", (c) => c.json({ ok: true, env: c.env.APP_ENV }))
   .get("/v1/index", async (c) => c.json(await loadIndex(c.env)))
   .get("/v1/limits", async (c) => {

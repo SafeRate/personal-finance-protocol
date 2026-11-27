@@ -90,6 +90,11 @@ report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).som
 report((await api("/v1/limits?limit=county_conforming&county=6037&units=1")).status === 400 && (await api("/v1/ami?publisher=FHFA")).status === 400
   && (await api("/v1/limits?limit=county_conforming&county=99999&units=1&date=2026-11-27")).status === 404, "api: bad parameters are 400; an unknown county is 404");
 report(!!(await api("/health")).headers.get("strict-transport-security"), "api: responses carry HSTS");
+for (const url of ["https://data.personalfinanceprotocol.org/robots.txt", "https://data.personalfinanceprotocol.org/nope", "https://api.personalfinanceprotocol.org/robots.txt", "https://api.personalfinanceprotocol.org/nope"]) {
+  const r = await call(url);
+  report(r.headers.get("strict-transport-security") === "max-age=63072000; includeSubDomains; preload", `headers: HSTS on ${new URL(url).host}${new URL(url).pathname} (HTTP ${r.status})`);
+}
+report((await call("https://data.personalfinanceprotocol.org/robots.txt")).status === 200 && (await api("/")).status === 200, "robots.txt on the data host, and a root document on the API");
 
 // ---- uploads: the S3 signer reproduces AWS's documented Signature Version 4 example (GET Object, us-east-1)
 const sig = signV4("GET", "https://examplebucket.s3.amazonaws.com/test.txt", { range: "bytes=0-9" }, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
