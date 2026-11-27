@@ -451,6 +451,17 @@ report(cls("17031", fhfa26.amountsCents!["17031-1"] + 100) === "jumbo" && base26
   "loan limit class: where the county limit is the baseline (Cook County), there's no high-balance band");
 report(base26.amountsCents!["02013-1"] === Math.round(base26.amountsCents!["17031-1"] * 1.5 / 100) * 100, "baseline: Alaska's statutory baseline is 150% of the national one");
 report([...counties(base26)].every((c) => [1, 2, 3, 4].every((u) => base26.amountsCents![`${c}-${u}`] <= fhfa26.amountsCents![`${c}-${u}`])), "baseline: never above the county's limit");
+// FHA and conforming limits are set separately: a county can be higher under either. Each product uses its own program's table.
+const fhaAbove = [...counties(fha26)].filter((c) => fha26.amountsCents![`${c}-1`] > fhfa26.amountsCents![`${c}-1`]);
+report(fhaAbove.length > 0 && [...counties(fha26)].some((c) => fha26.amountsCents![`${c}-1`] < fhfa26.amountsCents![`${c}-1`]),
+  "program limits: some counties are higher under FHA, others under the conforming limit", `${fhaAbove.length} counties higher under FHA`);
+const pitkin = "08097", between = Math.round((fhfa26.amountsCents![`${pitkin}-1`] + fha26.amountsCents![`${pitkin}-1`]) / 2 / 100) * 100;
+const amountIn = (product: string, amountCents: number) => !screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === product).record),
+  { scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-11-27", amountCents, geo: { state: "CO", county: pitkin },
+    collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: amountCents * 2, appraisedValueCents: amountCents * 2 }] }), limits: REGISTRY_LIMITS })
+  .messages.some((m) => m.code === "eligibility.amount_out_of_range");
+report(fhaAbove.includes(pitkin) && amountIn("fhaPurchase", between) && !amountIn("wholesaleConforming", between),
+  "program limits: in Pitkin County, CO, an amount between the two limits fits the FHA product and not the conforming one");
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
