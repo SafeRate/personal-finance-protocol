@@ -1,0 +1,44 @@
+# Weekly: re-download the registry's sources (FHFA, HUD, Fannie Mae, Freddie Mac). If any file's content changed, rebuild
+# the tables (scripts/build-limit-tables.ts checks each against the rules its source states) and open a pull request
+# with the changed receipts. This job never publishes: a person reviews the change and deploys with scripts/deploy-data.ts.
+# Sources usually change: FHFA conforming limits in late November, HUD FHA and HECM limits in December, Fannie Mae and
+# Freddie Mac AMI around June. FFIEC and HUD USER income limits block scripted downloads and aren't fetched here.
+name: refresh-data
+on:
+  schedule:
+    - cron: "17 14 * * 1"   # Mondays, 14:17 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Download the registry's sources
+        run: bash research/fetch.sh registry || echo "some downloads failed; see above"
+      - name: Did anything change?
+        id: diff
+        run: |
+          if git diff --quiet -- research/receipts; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; git diff --stat -- research/receipts; fi
+      - name: Rebuild and check the tables
+        if: steps.diff.outputs.changed == 'true'
+        run: bun run scripts/build-limit-tables.ts
+      - name: Open a pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="data-refresh/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add research/receipts
+          git commit -m "New source data for the registry" -m "Receipts for source files whose content changed since the last download. The rebuilt tables passed scripts/build-limit-tables.ts. Review the sources, then publish with scripts/deploy-data.ts."
+          git push -u origin "$branch"
+          gh pr create --title "New source data for the registry ($(date -u +%Y-%m-%d))" --body "$(printf 'These registry sources changed:\n\n```\n%s\n```\n\nThe rebuilt tables passed every check in scripts/build-limit-tables.ts. Nothing is published until someone runs:\n\n    doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts staging\n\nthen production.' "$(git diff --stat HEAD~1 -- research/receipts)")"

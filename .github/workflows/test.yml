@@ -1,0 +1,20 @@
+# Typecheck and the full suite on every push and pull request. The suite downloads the published limit tables from
+# data.personalfinanceprotocol.org (checking the signed index and each file's sha256) when they aren't present.
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test

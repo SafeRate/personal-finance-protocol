@@ -1,30 +1,64 @@
 #!/usr/bin/env bash
-# Downloads the third-party files the plan refers to into research/raw/.
+# Downloads third-party files into research/raw/: the registry's sources, and (in "all", the default) the research
+# files the plan refers to.
+#   bash research/fetch.sh            everything
+#   bash research/fetch.sh registry   only the files registry/limits/ is built from (what the weekly refresh job runs)
 # They are not committed: their licences differ and some are live bank data.
 set -uo pipefail
 cd "$(dirname "$0")"
 mkdir -p raw
 failed=0
 
-# A receipt per download, committed under receipts/: what was downloaded, from where, when, and its sha256.
+# A receipt per download, committed under receipts/: what was downloaded, from where, when, and its sha256. A receipt
+# is rewritten only when the file's content changed, so re-downloading an unchanged file leaves no diff.
 receipt() {
 	mkdir -p receipts
+	local sha
+	sha=$(sha256sum "raw/$1" | cut -d' ' -f1)
+	if [ -f "receipts/$1.json" ] && grep -q "\"sha256\": \"$sha\"" "receipts/$1.json"; then return; fi
 	printf '{\n  "file": "%s",\n  "url": "%s",\n  "downloadedAt": "%s",\n  "bytes": %s,\n  "sha256": "%s"\n}\n' \
-		"$1" "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(wc -c <"raw/$1" | tr -d ' ')" "$(sha256sum "raw/$1" | cut -d' ' -f1)" >"receipts/$1.json"
+		"$1" "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(wc -c <"raw/$1" | tr -d ' ')" "$sha" >"receipts/$1.json"
+	echo "        $1 changed"
+}
+
+# Whether a download looks like the file it should be: an .xlsx/.zip is a zip archive; anything but .html isn't a web page.
+looks_right() {
+	case "$1" in
+	*.xlsx | *.zip) [ "$(head -c 2 "$2")" = "PK" ] ;;
+	*.html) true ;;
+	*) ! head -c 512 "$2" | grep -qiE '<!doctype html|<html' ;;
+	esac
 }
 
 # get <file> <url> [extra curl args...]
 get() {
 	local file=$1 url=$2
 	shift 2
-	if curl -fsS -m 60 "$@" -o "raw/$file" "$url"; then
-		echo "ok      $file"
-		receipt "$file" "$url"
-	else
-		echo "FAILED  $file"
-		failed=$((failed + 1))
+	local ua="personal-finance-protocol research/fetch.sh (+https://personalfinanceprotocol.org)"
+	# Download to a temporary file, so a failed or wrong download never replaces a good copy.
+	if curl -fsSL -m 120 -A "$ua" "$@" -o "raw/$file.part" "$url"; then
+		# A page that redirects in HTML (meta refresh) instead of HTTP: follow it once.
+		local next
+		next=$(grep -oiE "http-equiv=\"refresh\"[^>]*url='?[^'\">]+" "raw/$file.part" 2>/dev/null | sed -E "s/.*url='?//I" | head -1)
+		if [ -n "$next" ] && ! looks_right "$file" "raw/$file.part"; then
+			case "$next" in /*) next="$(echo "$url" | grep -oE '^https?://[^/]+')$next" ;; esac
+			curl -fsSL -m 120 -A "$ua" "$@" -o "raw/$file.part" "$next" || true
+		fi
+		if looks_right "$file" "raw/$file.part"; then
+			mv "raw/$file.part" "raw/$file"
+			echo "ok      $file"
+			receipt "$file" "$url"
+			return
+		fi
+		echo "WRONG   $file (not the expected kind of file; the existing copy is kept)"
 	fi
+	rm -f "raw/$file.part"
+	echo "FAILED  $file"
+	failed=$((failed + 1))
 }
+
+MODE=${1:-all}
+if [ "$MODE" = all ]; then
 
 # Australia: Consumer Data Standards banking API (OpenAPI).
 get cds_banking.json \
@@ -48,6 +82,8 @@ get br_loans.yml \
 
 # FIRE loan schema (Apache-2.0).
 get fire_loan.json https://raw.githubusercontent.com/SuadeLabs/fire/master/schemas/loan.json
+
+fi
 
 # US loan limits, converted into registry/limits/ by scripts/build-limit-tables.ts.
 # FHFA conforming loan limits by county, by year (the HERA-based full county list).
