@@ -110,6 +110,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       collateral: "Anonymous collateral descriptions; no address, VIN, HIN, serial, or account id.",
       business: "Business NAICS, age, revenue and income in cents.",
       annualIncomeCents: "Qualifying annual income in cents, for income limits such as a share of area median income.",
+      coverages: "Insurance coverages wanted, by kind, each with a limit and deductible in cents. Screening checks each against the policy's coverages.",
       borrower: "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties.",
       student: "For student loans: degree level, enrollment, and whether the student or a parent borrows.",
       householdRef: "Household id, only when the shopper chose to price from it.",

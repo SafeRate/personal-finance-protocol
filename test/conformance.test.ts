@@ -303,9 +303,18 @@ for (const c of EV.deposits) {
 // Insurance screening: line, state, risk appetite, rules, and the risk questions as asked in the state.
 const insFix = load("insurance-product.json").valid as { name: string; record: unknown }[];
 const insSets = [...QUESTION_SETS, ...load("question-set.json").valid.map((c: { record: unknown }) => QuestionSet.parse(c.record))];
+const setPath = (o: Record<string, unknown>, path: string, v: unknown) => { const ks = path.split("."), last = ks.pop()!; ks.reduce((x: Record<string, unknown>, k) => x[k] as Record<string, unknown>, o)[last] = v; };
 for (const c of EV.insurance) {
   const raw = { ...EV.insuranceScenario, ...(c.scenario ?? {}) };
-  const r = screenInsuranceProduct(InsuranceProduct.parse(insFix.find((x) => x.name === c.product)!.record), { scenario: Scenario.parse(raw), inputs: c.inputs }, insSets);
+  const rec = structuredClone(insFix.find((x) => x.name === c.product)!.record) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(c.productSet ?? {})) setPath(rec, k, v);
+  let hhIns;
+  if (c.household) {
+    const h = structuredClone(load("household.json").valid.find((x: { name: string }) => x.name === c.household).record);
+    for (const [k, v] of Object.entries(c.householdSet ?? {})) setPath(h, k, v);
+    hhIns = Household.parse(h);
+  }
+  const r = screenInsuranceProduct(InsuranceProduct.parse(rec), { scenario: Scenario.parse(raw), household: hhIns, inputs: c.inputs }, insSets);
   checkEval(`insurance screening: ${c.name}`, r, c.expect);
   if (c.expect.notPermitted) report(JSON.stringify(r.questions.notPermitted.map((q) => q.attributeId).sort()) === JSON.stringify([...c.expect.notPermitted].sort()),
     `insurance questions: ${c.name}`, JSON.stringify(r.questions));

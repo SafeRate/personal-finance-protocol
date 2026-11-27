@@ -144,4 +144,4 @@ export type FieldId = keyof typeof FIELDS;
 export const FIELD_IDS = Object.keys(FIELDS) as [FieldId, ...FieldId[]];
 
 /** Scenario fields that are context rather than rule inputs. Every other scenario field must feed a field. */
-export const SCENARIO_CONTEXT_FIELDS = ["id", "schemaVersion", "asOf", "country", "currency", "locale", "family", "vertical", "householdRef"];
+export const SCENARIO_CONTEXT_FIELDS = ["id", "schemaVersion", "asOf", "country", "currency", "locale", "family", "vertical", "householdRef", "coverages"];

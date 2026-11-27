@@ -145,6 +145,31 @@
       "maximum": 9007199254740991,
       "description": "Qualifying annual income in cents, for income limits such as a share of area median income."
     },
+    "coverages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limitCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "deductibleCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "description": "Insurance coverages wanted, by kind, each with a limit and deductible in cents. Screening checks each against the policy's coverages."
+    },
     "incomeDocType": {
       "type": "string",
       "description": "Income documentation type."

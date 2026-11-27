@@ -295,6 +295,8 @@ export const Scenario = z.object({
   creditScore: z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]), model: CreditModel.optional() }).optional(),
   dti: z.number().optional(),
   annualIncomeCents: Cents.optional(),             // qualifying income, for income limits
+  /** Insurance: the coverages wanted, by kind (dwelling, liability, collision...), with a limit and deductible in cents. */
+  coverages: z.array(z.object({ kind: z.string(), limitCents: Cents.optional(), deductibleCents: Cents.optional() })).optional(),
   incomeDocType: z.string().optional(),
   incomeDocMonths: z.number().int().optional(),
   residency: Residency.optional(),
