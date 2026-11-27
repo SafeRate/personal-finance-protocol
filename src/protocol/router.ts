@@ -81,7 +81,8 @@ export class ReferenceRouter {
   private smsCodes = new Map<string, { requestId: string; providerId: string; numbers: Set<string> }>();
   /** Text replies captured and tied to a request; shown to the shopper only once the provider confirms them in the portal. */
   textReplies: { requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string }[] = [];
-  private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string }>();   // application|provider
+  private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentId: string; revokedAt?: string }>();   // application|provider
+  private revokedMandates = new Set<string>();
   private hostedAt = new Map<string, number>();   // institution → when its hosted profile was last fetched (ms)
   events: z.infer<typeof Event>[] = [];
   private timers: Timer[] = [];
@@ -306,7 +307,7 @@ export class ReferenceRouter {
   private fallback(p: Profile, ev: z.infer<typeof Event>, why: string) {
     const id = this.subjectOf(ev), expires = this.expiryOf(ev, p.institutionId);
     const link = signedLink(this.o.replySecret, this.o.portalUrl, id, p.institutionId, expires);
-    const subject = ev.type === "application.delivered" ? "An application was shared with you" : "New quote request";
+    const subject = ev.type === "application.delivered" ? "An application was shared with you" : ev.type === "consent.revoked" ? "A shopper withdrew consent" : "New quote request";
     const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? replyAddress(this.o.replySecret, this.o.replyDomain, id, p.institutionId, expires) : undefined;
     const body = `${why}\nView and respond: ${link}${reply ? `\nOr reply to this email with your rate, APR, points, and lock period.` : ""}`;   // no request data in the message
     for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, body);
@@ -316,7 +317,8 @@ export class ReferenceRouter {
 
   private deliver(p: Profile, ev: z.infer<typeof Event>, attempt: number) {
     const requestId = this.subjectOf(ev);
-    const why = ev.type === "application.delivered" ? "A shopper shared an application with you." : "A shopper requested a quote.";
+    const why = ev.type === "application.delivered" ? "A shopper shared an application with you."
+      : ev.type === "consent.revoked" ? `A shopper withdrew consent for an application. Stop using its data and delete it by ${String(ev.data.deletionDueBy).slice(0, 10)}.` : "A shopper requested a quote.";
     if (!p.delivery.webhook) return this.fallback(p, ev, why);
     const body = JSON.stringify(ev);
     const headers = { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, Math.floor(Date.parse(this.o.now()) / 1000), body) };
@@ -347,7 +349,7 @@ export class ReferenceRouter {
   private dispatch(p: Profile, ev: z.infer<typeof Event>): void {
     const route = this.routeFor(p, ev);
     if (route) return this.sendRoute(p, ev, route, 0, 0);
-    if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered") this.deliver(p, ev, 0);
+    if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked") this.deliver(p, ev, 0);
   }
 
   private sendRoute(p: Profile, ev: z.infer<typeof Event>, route: Route, channel: number, attempt: number): void {
@@ -482,15 +484,41 @@ export class ReferenceRouter {
     const c = v.claims, problems = mandateBasics(c, ["data_sharing_consent"], app.householdRef, this.o.now()).map((m) => m.content);
     if (c.type === "data_sharing_consent" && (c.providerId !== providerId || c.applicationId !== app.id)) problems.push("consent names a different provider or application");
     if (problems.length) return problems;
-    this.shared.set(`${app.id}|${providerId}`, { application: app, expiresAt: c.expiresAt });
+    if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
+    this.shared.set(`${app.id}|${providerId}`, { application: app, expiresAt: c.expiresAt, consentId: c.id });
     this.dispatch(p, this.event("application.delivered", { applicationId: app.id, providerId }, { fetch: `${this.o.portalUrl}/applications/${encodeURIComponent(app.id)}` }));
     return [];
   }
 
-  /** The application, for the provider it was shared with, while the consent lasts. */
+  /** The application, for the provider it was shared with, while the consent lasts and hasn't been withdrawn. */
   getApplication(providerId: string, applicationId: string): z.infer<typeof Application> | undefined {
     const s = this.shared.get(`${applicationId}|${providerId}`);
-    return s && s.expiresAt > this.o.now() ? s.application : undefined;
+    return s && !s.revokedAt && s.expiresAt > this.o.now() ? s.application : undefined;
+  }
+
+  /**
+   * The shopper withdraws a consent with a signed revocation naming it. Every application shared under it stops being
+   * readable at once, and each provider is told (consent.revoked) by its route or default delivery, with when it must
+   * delete the data. A withdrawn consent can't be used again.
+   */
+  revokeConsent(revocation: z.infer<typeof SignedMandate>, subject: string, deletionDays = 45): string[] {
+    if (!this.o.personKeys) return ["no person keys to verify the revocation"];
+    const v = verifyMandate(revocation, this.o.personKeys);
+    if (!v.ok) return [v.message.content];
+    const c = v.claims, problems = mandateBasics(c, ["revocation"], subject, this.o.now()).map((m) => m.content);
+    if (problems.length || c.type !== "revocation") return problems;
+    const hits = [...this.shared.entries()].filter(([k, s]) => s.consentId === c.revokesMandateId && !s.revokedAt
+      && (!c.applicationId || k.startsWith(`${c.applicationId}|`)) && (!c.providerId || k.endsWith(`|${c.providerId}`)));
+    if (!hits.length) return ["no shared application under that consent"];
+    this.revokedMandates.add(c.revokesMandateId);
+    const now = this.o.now(), dueBy = addSeconds(now, deletionDays * 86400);
+    for (const [k, s] of hits) {
+      s.revokedAt = now;
+      const providerId = k.split("|")[1], p = this.profiles.get(providerId);
+      const ev = this.event("consent.revoked", { applicationId: s.application.id, providerId }, { consentId: c.revokesMandateId, revokedAt: now, deletionDueBy: dueBy });
+      if (p) this.dispatch(p, ev);
+    }
+    return [];
   }
 
   /**

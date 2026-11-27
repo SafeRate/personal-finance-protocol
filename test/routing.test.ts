@@ -506,6 +506,16 @@ const appMail = fnotes.find((n) => n.to.startsWith("processing@broker.example"))
 report(shareIssues.length === 0 && !!appMail && verifySignedLink("reply-secret", appMail.body.match(/https:\/\/\S+/)?.[0] ?? "", clock)?.requestId === appRec.id
   && !appMail.body.includes(appRec.householdRef), "applications: the broker's processor is emailed a signed link, with nothing from the application", shareIssues.join("; "));
 report(fetching.getApplication(B, appRec.id)?.id === appRec.id && fetching.getApplication(A, appRec.id) === undefined, "applications: only the provider it was shared with can fetch it");
+const revoke = (over: object = {}) => signMandate({ id: "example:m-revoke", subject: appRec.householdRef, issuedAt: clock, expiresAt: later(60), humanPresent: false,
+  type: "revocation", revokesMandateId: "example:m-app", applicationId: appRec.id, ...over } as never, personKey, "person-key-1");
+report(fetching.revokeConsent(revoke({ revokesMandateId: "example:m-other" }), appRec.householdRef).some((x) => x.includes("no shared application")), "withdrawal: a revocation must name the consent the application was shared under");
+const beforeRevoke = fnotes.length;
+report(fetching.revokeConsent(revoke(), appRec.householdRef).length === 0 && fetching.getApplication(B, appRec.id) === undefined,
+  "withdrawal: the shopper withdraws consent, and the provider can't fetch the application from that moment");
+const revokedMail = fnotes.slice(beforeRevoke).find((n) => n.body.includes("withdrew consent"));
+report(fetching.events.some((e) => e.type === "consent.revoked" && e.subject.applicationId === appRec.id && !!e.data.deletionDueBy) && !!revokedMail,
+  "withdrawal: the provider is told, with when to delete the data", revokedMail?.body);
+report(fetching.shareApplication(appRec, B, appConsent()).some((x) => x.includes("withdrawn")), "withdrawal: a withdrawn consent can't be used again");
 at(5000 + 60 * 24 * 31);
 report(fetching.getApplication(B, appRec.id) === undefined, "applications: not after the consent expires");
 
