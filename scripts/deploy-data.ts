@@ -3,27 +3,33 @@
  *
  *   doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts staging
  *   doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts production
- *   ... --create-bucket       (once per environment: creates the private R2 bucket first)
  *
+ * The buckets (pfp-data-staging, pfp-data-prod) are created once, by a person, not by this script: the deploy token's
+ * R2 access is limited to those two buckets, and only reaches them through R2's S3 API, so uploads go that way.
  * Steps: build the distribution and sign its index; check the signature locally; upload every file not already
  * published (a file's path carries its content hash, so the same path is the same file), then keys.json, then
  * index.json last, so readers never see an index pointing at files that aren't there yet; deploy the Worker; fetch the
  * live index and check it's the one just signed.
  *
- * It needs CLOUDFLARE_API_TOKEN and PFP_INDEX_SIGNING_KEY from Doppler and stops without them. It never falls back to a
- * personal wrangler or cf login.
+ * It needs from Doppler: CLOUDFLARE_API_TOKEN (Wrangler's Worker deploy), R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY
+ * (the S3 pair derived from that token: its id, and the SHA-256 of its value), and PFP_INDEX_SIGNING_KEY. It stops
+ * without any of them, and never falls back to a personal wrangler or cf login.
  */
 import { createPrivateKey } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { buildDistribution } from "./build-distribution";
 import { verifyRegistryIndex } from "../src/protocol/registryIndex";
+import { putObject } from "./s3";
+
+/** R2's S3 endpoint for the account in workers/api/wrangler.jsonc. Not secret. */
+const R2_ENDPOINT = "https://5056399ef6d173a029f7e355967e7b23.r2.cloudflarestorage.com";
 
 const env = process.argv[2];
 const TARGET = ({ staging: { bucket: "pfp-data-staging", data: "data-staging", api: "api-staging", envFlag: "--env=staging" },
   production: { bucket: "pfp-data-prod", data: "data", api: "api", envFlag: "--env=" } } as const)[env as "staging"];
-if (!TARGET) { console.error("usage: bun run scripts/deploy-data.ts staging|production [--create-bucket]"); process.exit(1); }
-for (const name of ["CLOUDFLARE_API_TOKEN", "PFP_INDEX_SIGNING_KEY"]) if (!process.env[name]) {
+if (!TARGET) { console.error("usage: bun run scripts/deploy-data.ts staging|production"); process.exit(1); }
+for (const name of ["CLOUDFLARE_API_TOKEN", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "PFP_INDEX_SIGNING_KEY"]) if (!process.env[name]) {
   console.error(`${name} is not set. Run under: doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts ${env}`);
   process.exit(1);
 }
@@ -44,8 +50,6 @@ const bad = verifyRegistryIndex(index as never, keys);
 if (bad.length) { console.error(`the new index doesn't verify against registry/keys.json: ${bad.join("; ")}`); process.exit(1); }
 console.log(`built and signed ${index.entries.length} records with ${index.signature!.kid}`);
 
-if (process.argv.includes("--create-bucket")) { run(["r2", "bucket", "create", TARGET.bucket]); console.log(`created ${TARGET.bucket}`); }
-
 // 2. Upload what isn't published yet; the index last.
 const live = await fetch(`https://${TARGET.data}.personalfinanceprotocol.org/index.json`).then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined) as
   { entries: { files: { full: { path: string }; csv?: { path: string }; shards?: Record<string, { path: string }> } }[] } | undefined;
@@ -53,12 +57,13 @@ const published = new Set(live?.entries.flatMap((e) => [e.files.full.path, e.fil
 const all: string[] = [];
 const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : all.push(relative(out, p)); } };
 walk(out);
-const put = (key: string) => run(["r2", "object", "put", `${TARGET.bucket}/${key}`, "--file", join(out, key), "--remote",
-  "--content-type", key.includes(".csv") ? "text/csv" : "application/json", ...(key.endsWith(".gz") ? ["--content-encoding", "gzip"] : [])]);
+const creds = { accessKeyId: process.env.R2_ACCESS_KEY_ID!, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY! };
+const put = (key: string) => putObject(R2_ENDPOINT, TARGET.bucket, key, readFileSync(join(out, key)),
+  { "content-type": key.includes(".csv") ? "text/csv" : "application/json", ...(key.endsWith(".gz") ? { "content-encoding": "gzip" } : {}) }, creds);
 const fresh = all.filter((k) => k.startsWith("registry/") && !published.has(k));
-fresh.forEach((k, i) => { put(k); if ((i + 1) % 25 === 0) console.log(`  uploaded ${i + 1}/${fresh.length}`); });
-put("keys.json");
-put("index.json");
+for (const [i, k] of fresh.entries()) { await put(k); if ((i + 1) % 25 === 0) console.log(`  uploaded ${i + 1}/${fresh.length}`); }
+await put("keys.json");
+await put("index.json");
 console.log(`uploaded ${fresh.length} new files (${all.length - 2 - fresh.length} already published), keys.json, and index.json to ${TARGET.bucket}`);
 
 // 3. Deploy the Worker.

@@ -13,6 +13,7 @@ import { buildDistribution } from "../scripts/build-distribution";
 import { verifyRegistryIndex, fileMatches } from "../src/protocol/registryIndex";
 import { REGISTRY_LIMITS } from "../src/registryData";
 import { lookupLimit } from "../src/engine/limits";
+import { signV4 } from "../scripts/s3";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -86,6 +87,11 @@ report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).som
 report((await api("/v1/limits?limit=county_conforming&county=6037&units=1")).status === 400 && (await api("/v1/ami?publisher=FHFA")).status === 400
   && (await api("/v1/limits?limit=county_conforming&county=99999&units=1&date=2026-11-27")).status === 404, "api: bad parameters are 400; an unknown county is 404");
 report(!!(await api("/health")).headers.get("strict-transport-security"), "api: responses carry HSTS");
+
+// ---- uploads: the S3 signer reproduces AWS's documented Signature Version 4 example (GET Object, us-east-1)
+const sig = signV4("GET", "https://examplebucket.s3.amazonaws.com/test.txt", { range: "bytes=0-9" }, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  { accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", region: "us-east-1" }, "20130524T000000Z"); // pragma: allowlist secret (AWS's published example key)
+report(sig.authorization.endsWith("Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41"), "uploads: the S3 signer matches AWS's documented example");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

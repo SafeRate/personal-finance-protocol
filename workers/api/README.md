@@ -32,11 +32,13 @@ mirror can serve the files; this is how anyone checks they're the protocol's.
 Everything goes through the `personal-finance-protocol-api` Doppler project's deploy token, never a personal login:
 
 ```
-doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts staging      # add --create-bucket the first time
+doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts staging
 doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts production
 ```
 
-It builds the distribution (`scripts/build-distribution.ts`), signs the index with `PFP_INDEX_SIGNING_KEY`, uploads only
+The buckets `pfp-data-staging` and `pfp-data-prod` are created once by a person. The deploy token's R2 access is limited
+to them and works only through R2's S3 API, so uploads use `scripts/s3.ts` with `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY`, derived from the token. The script builds the distribution (`scripts/build-distribution.ts`), signs the index with `PFP_INDEX_SIGNING_KEY`, uploads only
 files not yet published and the index last, deploys the Worker, and checks the live index. A new signing key comes from
 `scripts/make-index-key.ts`, which adds the public half to `registry/keys.json` and writes the private half to stdout
 for Doppler.
