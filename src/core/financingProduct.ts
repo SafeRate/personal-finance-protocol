@@ -100,7 +100,9 @@ export const BorrowerQualifiers = z.object({
    * An income limit as a share of area median income, e.g. at most 80% of AMI. It points to a published AMI table
    * (LimitTable, limit area_median_income) keyed by county or by census tract, as the program measures it.
    */
-  incomeLimit: z.object({ ref: z.literal("area_median_income"), basis: z.enum(["county", "census_tract"]), pctOfAmi: Range }).optional(),
+  incomeLimit: z.object({ ref: z.literal("area_median_income"), basis: z.enum(["county", "census_tract"]), pctOfAmi: Range,
+    /** Whose AMI the program uses, e.g. Fannie Mae for HomeReady, Freddie Mac for Home Possible; matches a limit table's publisher. */
+    publisher: z.string().optional() }).optional(),
   membershipRequired: z.string().optional(),              // CU field of membership, described
   businessAgeMonths: Range.optional(),                    // SBA / business lending
   vestingTypes: z.array(z.enum(["individual", "llc", "corporation", "trust"])).optional(),

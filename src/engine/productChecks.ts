@@ -81,8 +81,8 @@ export function productChecks(p: Product, k: CheckKit) {
       if (where.value === undefined) need(where);
       if (income.value !== undefined && where.value !== undefined) {
         const tract = q.incomeLimit.basis === "census_tract" ? String(where.value) : undefined;
-        const ami = lookupLimit(k.limits, "area_median_income", k.asOf, tract ? undefined : String(where.value), undefined, { keyedBy: q.incomeLimit.basis, tract });
-        if (!ami) k.flag("eligibility.limit_unknown", `No area median income table covers ${q.incomeLimit.basis.replace("_", " ")} ${where.value} on ${k.asOf}.`);
+        const ami = lookupLimit(k.limits, "area_median_income", k.asOf, tract ? undefined : String(where.value), undefined, { keyedBy: q.incomeLimit.basis, tract, publisher: q.incomeLimit.publisher });
+        if (!ami) k.flag("eligibility.limit_unknown", `No ${q.incomeLimit.publisher ? `${q.incomeLimit.publisher} ` : ""}area median income table covers ${q.incomeLimit.basis.replace("_", " ")} ${where.value} on ${k.asOf}.`);
         else {
           const pct = Math.round(((income.value as number) / ami.valueCents) * 100 * 1000) / 1000, r = q.incomeLimit.pctOfAmi;
           const of = `${dollars(income.value as number)} is ${pct}% of the ${dollars(ami.valueCents)} area median income (${ami.key}, ${ami.tableId})`;

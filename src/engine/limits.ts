@@ -20,9 +20,10 @@ export const TABLE_LIMITS = ["conforming_baseline", "county_conforming", "county
  * picks which kind of table).
  */
 export function lookupLimit(tables: LimitTableT[], limit: string, date: string, countyFips?: string, units?: number,
-  where: { keyedBy?: LimitTableT["keyedBy"]; tract?: string } = {}): ResolvedLimit | undefined {
+  where: { keyedBy?: LimitTableT["keyedBy"]; tract?: string; publisher?: string } = {}): ResolvedLimit | undefined {
   const inForce = tables
-    .filter((t) => t.limit === limit && (!where.keyedBy || t.keyedBy === where.keyedBy) && t.effectiveFrom <= date && (!t.effectiveTo || date <= t.effectiveTo))
+    .filter((t) => t.limit === limit && (!where.keyedBy || t.keyedBy === where.keyedBy) && (!where.publisher || t.publisher === where.publisher)
+      && t.effectiveFrom <= date && (!t.effectiveTo || date <= t.effectiveTo))
     .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
   for (const t of inForce) {
     if (t.nationalCents != null) return { valueCents: t.nationalCents, tableId: t.id };

@@ -52,6 +52,13 @@ get hud-chums-index.html https://apps.hud.gov/pub/chums/
 get hud-ml-2025-23.pdf https://www.hud.gov/sites/dfiles/hudclips/documents/2025-23hsgml.pdf
 get hud-hecm-2026.txt https://apps.hud.gov/pub/chums/cy2026-hecm-limits.txt
 get hud-ml-2025-22.pdf https://www.hud.gov/sites/dfiles/hudclips/documents/2025-22hsgml.pdf
+# Area median income by census tract: Fannie Mae (HomeReady), Freddie Mac (Home Possible), FHFA's housing-goals file.
+get fannie-ami-tract.xlsx https://singlefamily.fanniemae.com/media/document/xlsx/income-eligibility-census-tract-lookup-spreadsheet
+get freddie-home-possible-eligible-2026-ami-with-tracts.xlsx https://sf.freddiemac.com/docs/xlsx/home-possible-eligible-2026-ami-with-tracts.xlsx
+get freddie-2026-mfi-raw-file.csv https://sf.freddiemac.com/docs/csv/2026-mfi-raw-file.csv
+get freddie-medinc-readme-2025.pdf https://sf.freddiemac.com/docs/pdf/medinc_readme_2025.pdf
+# FFIEC's census flat file and HUD USER's income limits refuse scripted downloads (a CAPTCHA, an empty response).
+# Download them in a browser into research/raw/: see research/README.md.
 
 if [ "$failed" -gt 0 ]; then
 	echo "$failed file(s) failed"

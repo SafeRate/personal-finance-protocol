@@ -33,13 +33,13 @@ function unzip(path: string, name: string): string {
   throw new Error(`${name} not in ${path}`);
 }
 
-/** The first sheet of an .xlsx as rows of cell text, by column letter. */
-function sheetRows(path: string): Record<string, string>[] {
+/** A sheet of an .xlsx (the first, unless named) as rows of cell text, by column letter. */
+function sheetRows(path: string, sheet = "xl/worksheets/sheet1.xml"): Record<string, string>[] {
   const unescape = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
   const strings = [...unzip(path, "xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => unescape(m[1].replace(/<[^>]+>/g, "")));
-  return [...unzip(path, "xl/worksheets/sheet1.xml").matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map((row) =>
-    Object.fromEntries([...row[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>(?:<f>[\s\S]*?<\/f>)?(?:<v>([\s\S]*?)<\/v>)?<\/c>)/g)]
-      .map(([, col, attrs, v]) => [col, v === undefined ? "" : / t="s"/.test(attrs) ? strings[Number(v)] : unescape(v)])));
+  return [...unzip(path, sheet).matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map((row) =>
+    Object.fromEntries([...row[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>(?:<f>[\s\S]*?<\/f>)?(?:<v>([\s\S]*?)<\/v>|<is><t>([\s\S]*?)<\/t><\/is>)?<\/c>)/g)]
+      .map(([, col, attrs, v, inline]) => [col, v === undefined ? (inline ?? "") : / t="s"/.test(attrs) ? strings[Number(v)] : unescape(v)])));
 }
 
 const write = (t: LimitTableT) => {
@@ -51,7 +51,8 @@ const write = (t: LimitTableT) => {
   LimitTable.parse(JSON.parse(json));
   const file = `${OUT}/${t.id.split(":")[1]}.json`;
   writeFileSync(file, json);
-  console.log(`wrote ${file} (${Object.keys(amountsCents ?? {}).length / 4} counties)`);
+  const n = Object.keys(amountsCents ?? {}).length;
+  console.log(`wrote ${file} (${t.keyedBy === "county_units" ? `${n / 4} counties` : `${n} ${t.keyedBy === "census_tract" ? "tracts" : "areas"}`})`);
 };
 const check = (ok: boolean, what: string) => { if (!ok) throw new Error(`check failed: ${what}`); };
 
@@ -162,5 +163,73 @@ for (const year of [2026, 2027]) {
     LimitTable.parse(t);
     writeFileSync(`${OUT}/hud-hecm-2026.json`, JSON.stringify(t, null, 2) + "\n");
     console.log(`wrote ${OUT}/hud-hecm-2026.json (national)`);
+  }
+}
+
+// ---- Area median income by census tract: Fannie Mae (HomeReady), Freddie Mac (Home Possible), and FHFA (housing goals)
+/** Tract → AMI in cents. A tract listed twice with different AMIs (a split tract) is left out rather than guessed. */
+function tractTable(rows: { tract: string; ami: number; check?: () => boolean }[], what: string) {
+  const out: Record<string, number> = {}, split = new Set<string>();
+  for (const r of rows) {
+    check(/^\d{11}$/.test(r.tract) && Number.isFinite(r.ami) && r.ami > 0, `${what}: tract ${r.tract} has an AMI`);
+    if (r.check) check(r.check(), `${what}: tract ${r.tract}'s figures agree with its AMI`);
+    const cents = r.ami * 100;
+    if (out[r.tract] !== undefined && out[r.tract] !== cents) split.add(r.tract);
+    out[r.tract] = cents;
+  }
+  for (const t of split) delete out[t];
+  return { amounts: out, split: [...split].sort() };
+}
+const splitNote = (split: string[]) => split.length ? ` Split tracts listed with more than one AMI are left out: ${split.join(", ")}.` : "";
+{
+  const path = `${RAW}/fannie-ami-tract.xlsx`;
+  if (!existsSync(path)) console.log(`skip ${path}: run research/fetch.sh`);
+  else {
+    const readme = sheetRows(path).map((r) => r.A ?? "").join(" ");
+    check(readme.includes("2026 Area Median Income") && readme.includes("June 13, 2026"), "Fannie's file is the 2026 AMI, effective June 13, 2026");
+    const rows = sheetRows(path, "xl/worksheets/sheet2.xml");
+    check(rows[0].A === "11-digit FIPS Code" && rows[0].G === "2026 AMI Limit" && rows[0].H === "80% AMI Limit", "Fannie's file has the expected columns");
+    const { amounts, split } = tractTable(rows.slice(1).filter((r) => /^\d{11}$/.test(r.A ?? "")).map((r) => ({ tract: r.A, ami: Number(r.G),
+      check: () => Number(r.H) === Math.round(Number(r.G) * 0.8) && Number(r.I) === Math.round(Number(r.G) * 0.5) })), "Fannie");
+    write({ id: "pfp:fannie-ami-2026", schemaVersion: SCHEMA_VERSION, limit: "area_median_income", keyedBy: "census_tract", publisher: "Fannie Mae",
+      effectiveFrom: "2026-06-13",
+      source: { document: "Fannie Mae, 2026 Income Eligibility by Census Tract (HomeReady, RefiNow, Duty to Serve)",
+        section: "2026 Area Median Incomes; effective in Desktop Underwriter, Loan Delivery, and the AMI Lookup tool on June 13, 2026 (Selling Notice, May 27, 2026)",
+        url: "https://singlefamily.fanniemae.com/media/document/xlsx/income-eligibility-census-tract-lookup-spreadsheet" },
+      checkedAt: CHECKED, note: `Area median income by 2020 census tract, as Fannie Mae applies it for HomeReady (80% of AMI) and related programs, until its 2027 update.${splitNote(split)}`,
+      amountsCents: amounts });
+  }
+}
+{
+  const path = `${RAW}/freddie-home-possible-eligible-2026-ami-with-tracts.xlsx`;
+  if (!existsSync(path)) console.log(`skip ${path}: run research/fetch.sh`);
+  else {
+    const rows = sheetRows(path);
+    check(rows[1].A === "11-digit key" && /Area Median/.test(rows[1].I) && /Low-income/.test(rows[1].K) && rows[0].I === "2026", "Freddie's file is the 2026 AMI with the expected columns");
+    const { amounts, split } = tractTable(rows.slice(2).filter((r) => /^\d{9,11}$/.test(r.A ?? "")).map((r) => ({ tract: r.A.padStart(11, "0"), ami: Math.round(Number(r.I)),
+      check: () => Math.round(Number(r.K)) === Math.round(Number(r.I) * 0.8) && Math.round(Number(r.N)) === Math.round(Number(r.K)) })), "Freddie");
+    write({ id: "pfp:freddie-ami-2026", schemaVersion: SCHEMA_VERSION, limit: "area_median_income", keyedBy: "census_tract", publisher: "Freddie Mac",
+      effectiveFrom: "2026-06-13",
+      source: { document: "Freddie Mac, Home Possible Eligible 2026 AMI with Tracts", section: "Area Median Income and Home Possible qualifying income (80% of AMI) by census tract; effective June 13, 2026 (Guide Bulletin 2026-F)",
+        url: "https://sf.freddiemac.com/docs/xlsx/home-possible-eligible-2026-ami-with-tracts.xlsx" },
+      checkedAt: CHECKED, note: `Area median income by 2020 census tract, as Freddie Mac applies it for Home Possible (80% of AMI). Loans submitted before June 13, 2026 follow Freddie's transition rule (the higher of the 2025 and 2026 AMI), which this table doesn't model.${splitNote(split)}`,
+      amountsCents: amounts });
+  }
+}
+{
+  const path = `${RAW}/freddie-2026-mfi-raw-file.csv`;
+  if (!existsSync(path)) console.log(`skip ${path}: run research/fetch.sh`);
+  else {
+    const [head, ...lines] = readFileSync(path, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
+    const cols = head.split(",").map((c) => c.trim()), at = (name: string) => cols.indexOf(name);
+    check(["STATE", "CNTY", "TRACT", "MI2026"].every((c) => at(c) >= 0), "FHFA's AMI file has STATE, CNTY, TRACT, and MI2026");
+    const { amounts, split } = tractTable(lines.map((l) => l.split(",").map((x) => x.trim())).filter((v) => Number(v[at("MI2026")]) > 0)
+      .map((v) => ({ tract: v[at("STATE")].padStart(2, "0") + v[at("CNTY")].padStart(3, "0") + v[at("TRACT")].padStart(6, "0"), ami: Number(v[at("MI2026")]) })), "FHFA");
+    write({ id: "pfp:fhfa-ami-2026", schemaVersion: SCHEMA_VERSION, limit: "area_median_income", keyedBy: "census_tract", publisher: "FHFA",
+      effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
+      source: { document: "FHFA, 2026 Area Median Income File (published by Freddie Mac as the 2026 MFI raw file)", section: "MI2026: HUD's estimate of area median family income for loans acquired in 2026, by 2020 census tract",
+        url: "https://sf.freddiemac.com/docs/csv/2026-mfi-raw-file.csv" },
+      checkedAt: CHECKED, note: `HUD's median family income estimates as FHFA applies them for the Enterprises' housing goals and Duty to Serve, by census tract; the area is the MSA, or the county or statewide nonmetropolitan area. A zero (no data) is left out.${splitNote(split)}`,
+      amountsCents: amounts });
   }
 }

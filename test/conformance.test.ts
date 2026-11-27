@@ -420,7 +420,7 @@ report(getField({ household: incomeHh }, "annualIncomeCents").value === (500000 
 // 19. The registry: published limit tables, complete and consistent, and an index that matches the files.
 const byYear = (id: string) => REGISTRY_LIMITS.find((t) => t.id === id)!;
 const counties = (t: LimitTableT) => new Set(Object.keys(t.amountsCents ?? {}).map((k) => k.split("-")[0]));
-for (const t of REGISTRY_LIMITS.filter((x) => x.nationalCents == null)) {
+for (const t of REGISTRY_LIMITS.filter((x) => x.keyedBy === "county_units" && x.nationalCents == null)) {
   const keys = Object.keys(t.amountsCents ?? {}), cs = counties(t);
   report(keys.length === cs.size * 4 && [...cs].every((c) => [1, 2, 3, 4].every((u) => (t.amountsCents ?? {})[`${c}-${u}`] > 0)), `registry limits: ${t.id} has all four unit counts for every county`, `${cs.size} counties`);
   report([...cs].every((c) => { const a = t.amountsCents!; return a[`${c}-1`] < a[`${c}-2`] && a[`${c}-2`] < a[`${c}-3`] && a[`${c}-3`] < a[`${c}-4`]; }), `registry limits: ${t.id} rises with each unit`);
@@ -462,6 +462,20 @@ const amountIn = (product: string, amountCents: number) => !screenFinancingProdu
   .messages.some((m) => m.code === "eligibility.amount_out_of_range");
 report(fhaAbove.includes(pitkin) && amountIn("fhaPurchase", between) && !amountIn("wholesaleConforming", between),
   "program limits: in Pitkin County, CO, an amount between the two limits fits the FHA product and not the conforming one");
+// Area median income by tract, whose AMI the product names: Fannie Mae for HomeReady, Freddie Mac for Home Possible.
+for (const id of ["pfp:fannie-ami-2026", "pfp:freddie-ami-2026", "pfp:fhfa-ami-2026"]) {
+  const t = byYear(id), keys = Object.keys(t.amountsCents ?? {});
+  report(keys.length > 80000 && keys.every((k) => /^\d{11}$/.test(k)) && Object.values(t.amountsCents!).every((v) => v > 0), `registry AMI: ${id} has an AMI for every tract it lists`, `${keys.length} tracts`);
+}
+const fannieAmi = byYear("pfp:fannie-ami-2026"), cookTract = Object.keys(fannieAmi.amountsCents!).find((k) => k.startsWith("17031"))!;
+const homeReady = (publisher: string, annualIncomeCents: number, asOf = "2026-07-01") => screenFinancingProduct(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "affordableConventional").record,
+  borrower: { ...fin.find((f: { name: string }) => f.name === "affordableConventional").record.borrower, qualifiers: { incomeLimit: { ref: "area_median_income", basis: "census_tract", pctOfAmi: { max: 80 }, publisher } } } }),
+  { scenario: Scenario.parse({ ...EV.baseScenario, asOf, annualIncomeCents, geo: { state: "IL", county: "17031", tract: cookTract } }), limits: REGISTRY_LIMITS });
+const eighty = Math.floor(fannieAmi.amountsCents![cookTract] * 0.8);
+report(homeReady("Fannie Mae", eighty).decision === "eligible" && homeReady("Fannie Mae", eighty + 100).messages.some((m) => m.code === "eligibility.qualifier_not_met"),
+  `registry AMI: HomeReady in Cook County tract ${cookTract}, at 80% of Fannie Mae's AMI and $1 over`);
+report(homeReady("Freddie Mac", eighty).decision === "eligible", "registry AMI: the same tract under Freddie Mac's table (Home Possible)");
+report(homeReady("Fannie Mae", eighty, "2026-06-01").messages.some((m) => m.code === "eligibility.limit_unknown"), "registry AMI: before June 13, 2026, the 2026 figures don't apply yet");
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
