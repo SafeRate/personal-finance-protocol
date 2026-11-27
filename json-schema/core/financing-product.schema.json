@@ -1907,8 +1907,8 @@
                             "ref": {
                               "type": "string",
                               "enum": [
+                                "conforming_baseline",
                                 "county_conforming",
-                                "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
                                 "area_median_income",
@@ -1948,8 +1948,8 @@
                             "ref": {
                               "type": "string",
                               "enum": [
+                                "conforming_baseline",
                                 "county_conforming",
-                                "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
                                 "area_median_income",
@@ -2518,8 +2518,8 @@
                             "ref": {
                               "type": "string",
                               "enum": [
+                                "conforming_baseline",
                                 "county_conforming",
-                                "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
                                 "area_median_income",
@@ -2559,8 +2559,8 @@
                             "ref": {
                               "type": "string",
                               "enum": [
+                                "conforming_baseline",
                                 "county_conforming",
-                                "county_high_balance",
                                 "county_fha",
                                 "county_va_none",
                                 "area_median_income",
@@ -4755,6 +4755,7 @@
                           "firstLienBalanceCents",
                           "homeEquityLoansLast12mo",
                           "state",
+                          "loanLimitClass",
                           "countyFips",
                           "geoDesignation",
                           "occupancy",
@@ -5009,6 +5010,7 @@
                               "firstLienBalanceCents",
                               "homeEquityLoansLast12mo",
                               "state",
+                              "loanLimitClass",
                               "countyFips",
                               "geoDesignation",
                               "occupancy",
@@ -5291,6 +5293,7 @@
                           "firstLienBalanceCents",
                           "homeEquityLoansLast12mo",
                           "state",
+                          "loanLimitClass",
                           "countyFips",
                           "geoDesignation",
                           "occupancy",

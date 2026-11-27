@@ -440,6 +440,17 @@ const stale = index.filter((r) => {
   const rec = JSON.parse(readFileSync(`registry/${r.file}`, "utf8"));
   return canonicalHash(r.kind === "attributes" ? { id: "pfp:attributes", count: rec.length, attributes: rec } : rec) !== r.hash;
 });
+// Where a loan falls: conforming, high balance, or jumbo, from the published baseline and county limit.
+const cls = (county: string, amountCents: number, units = 1) => getField({ scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-11-27", amountCents,
+  geo: { state: county === "06037" ? "CA" : county === "02013" ? "AK" : "IL", county }, collateral: [{ kind: "property", propertyType: "sfr", units }] }), limits: REGISTRY_LIMITS }, "loanLimitClass").value;
+const base26 = byYear("pfp:fhfa-baseline-2026");
+report(cls("06037", base26.amountsCents!["06037-1"]) === "conforming" && cls("06037", base26.amountsCents!["06037-1"] + 100) === "high_balance"
+  && cls("06037", fhfa26.amountsCents!["06037-1"]) === "high_balance" && cls("06037", fhfa26.amountsCents!["06037-1"] + 100) === "jumbo",
+  "loan limit class: in Los Angeles County, $1 over the baseline is high balance, and $1 over the county limit is jumbo");
+report(cls("17031", fhfa26.amountsCents!["17031-1"] + 100) === "jumbo" && base26.amountsCents!["17031-1"] === fhfa26.amountsCents!["17031-1"],
+  "loan limit class: where the county limit is the baseline (Cook County), there's no high-balance band");
+report(base26.amountsCents!["02013-1"] === Math.round(base26.amountsCents!["17031-1"] * 1.5 / 100) * 100, "baseline: Alaska's statutory baseline is 150% of the national one");
+report([...counties(base26)].every((c) => [1, 2, 3, 4].every((u) => base26.amountsCents![`${c}-${u}`] <= fhfa26.amountsCents![`${c}-${u}`])), "baseline: never above the county's limit");
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");

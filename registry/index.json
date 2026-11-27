@@ -23,6 +23,24 @@
     },
     {
       "kind": "limit-table",
+      "id": "pfp:fhfa-baseline-2026",
+      "file": "limits/fhfa-baseline-2026.json",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "checkedAt": "2026-11-27",
+      "hash": "sha256:1182c8bed71ba256ccd6833882cb4b9daa2e04989dd9f603df487fbc893b4412"
+    },
+    {
+      "kind": "limit-table",
+      "id": "pfp:fhfa-baseline-2027",
+      "file": "limits/fhfa-baseline-2027.json",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "checkedAt": "2026-11-27",
+      "hash": "sha256:68dbbee5952dd579013776c4f35def6eea1c6b39082a5d6a3e7e25dc7c3d99ff"
+    },
+    {
+      "kind": "limit-table",
       "id": "pfp:fhfa-conforming-2026",
       "file": "limits/fhfa-conforming-2026.json",
       "effectiveFrom": "2026-01-01",

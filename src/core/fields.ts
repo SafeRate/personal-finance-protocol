@@ -80,6 +80,7 @@ export const FIELDS = {
   homeEquityLoansLast12mo: { type: "integer", description: "Home equity loans in the past 12 months.", provided: "household" },
   // ---- property and condo project
   state: { type: "string", description: "US state (USPS code) of the property or shopper.", resolve: ["scenario.geo.state"] },
+  loanLimitClass: { type: "enum", values: ["conforming", "high_balance", "jumbo"], description: "Where the loan amount falls against the published limits for the county and units: at or below the conforming baseline, above it but within the county's limit (high balance), or above that (jumbo).", derive: "loanLimitClass", inputs: ["loanAmountCents", "countyFips", "units"] },
   countyFips: { type: "string", description: "Five-digit county FIPS code of the property or shopper, e.g. 17031. Resolves county loan limits.", resolve: ["scenario.geo.county", "household.assets[id=$scenario.subjectAssetId].fips", "household.assets[kind=property][only].fips"] },
   geoDesignation: { type: "string", description: "Geographic designation (LMI tract, USDA rural...).", provided: "lookup" },
   occupancy: { type: "enum", values: OCCUPANCY, description: "Occupancy.", resolve: ["scenario.occupancy"] },

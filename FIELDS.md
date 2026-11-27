@@ -52,6 +52,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `firstLienBalanceCents` | cents | `scenario.firstLien.balanceCents` | Existing first lien balance. |
 | `homeEquityLoansLast12mo` | integer | provided by caller (household) | Home equity loans in the past 12 months. |
 | `state` | string | `scenario.geo.state` | US state (USPS code) of the property or shopper. |
+| `loanLimitClass` | enum: conforming, high_balance, jumbo | derived from `loanAmountCents`, `countyFips`, `units` | Where the loan amount falls against the published limits for the county and units: at or below the conforming baseline, above it but within the county's limit (high balance), or above that (jumbo). |
 | `countyFips` | string | `scenario.geo.county`<br>`household.assets[id=$scenario.subjectAssetId].fips`<br>`household.assets[kind=property][only].fips` | Five-digit county FIPS code of the property or shopper, e.g. 17031. Resolves county loan limits. |
 | `geoDesignation` | string | provided by caller (lookup) | Geographic designation (LMI tract, USDA rural...). |
 | `occupancy` | enum: primary, second_home, investment | `scenario.occupancy` | Occupancy. |

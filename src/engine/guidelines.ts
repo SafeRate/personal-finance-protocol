@@ -16,8 +16,8 @@ export type GuidelineDifference = {
   product: unknown;
 };
 
-/** Published limits in the order they rise, where it holds in every county: conforming never exceeds high-balance. */
-const LIMIT_ORDER: Record<string, number> = { county_conforming: 1, county_high_balance: 2 };
+/** Published limits in the order they rise, where it holds in every county: the conforming baseline never exceeds the county's limit. */
+const LIMIT_ORDER: Record<string, number> = { conforming_baseline: 1, county_conforming: 2 };
 
 const same = (a: unknown, b: unknown) =>
   Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x) => b.includes(x)) : JSON.stringify(a) === JSON.stringify(b);

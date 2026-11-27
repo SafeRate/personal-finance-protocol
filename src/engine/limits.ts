@@ -12,7 +12,7 @@ export const REGISTRY_LIMITS: LimitTableT[] = readdirSync(join(__dirname, "..", 
 
 export type ResolvedLimit = { valueCents: number; tableId: string; key?: string };
 /** Limits that resolve through tables; county_va_none is no limit, and the others come from the shopper's figures. */
-export const TABLE_LIMITS = ["county_conforming", "county_high_balance", "county_fha", "hecm_national_limit"] as const;
+export const TABLE_LIMITS = ["conforming_baseline", "county_conforming", "county_fha", "hecm_national_limit"] as const;
 
 /**
  * The limit in force on `date`, from the table with the latest effectiveFrom that covers it; undefined when none does.

@@ -145,9 +145,13 @@ export const NonWarrantableReason = z.enum([
 /**
  * Published limits a loan amount can refer to. The county and national ones resolve through limit tables
  * (LimitTable); county_va_none means no limit; the rest come from the shopper's own figures.
+ *  - conforming_baseline: the baseline conforming limit that applies in the county (the national baseline; higher by
+ *    statute in Alaska, Hawaii, Guam, and the U.S. Virgin Islands). Standard conforming loans stay at or below it.
+ *  - county_conforming: the county's conforming limit, above the baseline in high-cost counties. A high-balance loan
+ *    is above the baseline and at or below this; a jumbo is above it.
  */
 export const LimitRef = z.enum([
-  "county_conforming", "county_high_balance", "county_fha", "county_va_none", "area_median_income",
+  "conforming_baseline", "county_conforming", "county_fha", "county_va_none", "area_median_income",
   "cost_of_attendance_minus_aid", "installed_system_cost", "hecm_national_limit",
 ]);
 /** One end of an amount range: cents, or a published limit. exclusive: strictly above (as a min) or below (as a max) it. */

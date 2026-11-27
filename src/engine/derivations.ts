@@ -1,6 +1,7 @@
 /** Derived fields. Each returns undefined when its inputs are missing, so the rule becomes "unknown". */
 import type { Context } from "./resolve";
 import { resolvePath } from "./resolve";
+import { lookupLimit } from "./limits";
 import { avgMonthlyDeposits, avgMonthlyDirectDeposit, annualSpendByCategory, nsfCount, avgMonthlyRecurringDebt, lowBalance } from "./transactions";
 
 type TxCtx = { txs: Parameters<typeof avgMonthlyDeposits>[0]; asOf: string };
@@ -35,6 +36,15 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const loan = get("loanAmountCents").value as number | undefined, basis = get("ltvValueBasisCents").value as number | undefined;
     const first = (get("firstLienBalanceCents").value as number | undefined) ?? 0;
     return loan != null && basis ? { value: Math.round(((loan + first) / basis) * 100 * 1000) / 1000 } : undefined;
+  },
+  /** conforming, high_balance, or jumbo: the loan amount against the county's published baseline and limit on the as-of date. */
+  loanLimitClass(get, ctx) {
+    const amt = get("loanAmountCents").value as number | undefined, county = get("countyFips").value as string | undefined, units = get("units").value as number | undefined;
+    const asOf = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined);
+    if (amt == null || !county || units == null || !asOf) return undefined;
+    const base = lookupLimit(ctx.limits ?? [], "conforming_baseline", asOf, county, units), cap = lookupLimit(ctx.limits ?? [], "county_conforming", asOf, county, units);
+    if (!base || !cap) return undefined;
+    return { value: amt <= base.valueCents ? "conforming" : amt <= cap.valueCents ? "high_balance" : "jumbo" };
   },
   /** The borrowers' (and coborrowers') monthly income in the household, × 12. */
   annualIncome(_get, ctx) {

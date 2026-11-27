@@ -82,8 +82,8 @@
                   "ref": {
                     "type": "string",
                     "enum": [
+                      "conforming_baseline",
                       "county_conforming",
-                      "county_high_balance",
                       "county_fha",
                       "county_va_none",
                       "area_median_income",

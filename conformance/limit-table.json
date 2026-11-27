@@ -23,11 +23,11 @@
       }
     },
     {
-      "name": "highBalance",
+      "name": "baseline",
       "record": {
-        "id": "example:high-balance-2026",
+        "id": "example:baseline-2026",
         "schemaVersion": "0.13.0",
-        "limit": "county_high_balance",
+        "limit": "conforming_baseline",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
@@ -37,10 +37,10 @@
         "checkedAt": "2026-11-23",
         "note": "Illustrative amounts for tests; not FHFA's limits.",
         "amountsCents": {
-          "17031-1": 70000000,
-          "17031-2": 90000000,
-          "17031-3": 108000000,
-          "17031-4": 134000000
+          "17031-1": 40000000,
+          "17031-2": 51200000,
+          "17031-3": 61900000,
+          "17031-4": 76900000
         }
       }
     },

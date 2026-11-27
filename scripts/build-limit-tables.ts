@@ -79,6 +79,20 @@ for (const year of [2026, 2027]) {
   check(Math.max(...oneUnit(false)) === at(150), `${year}: outside the special areas, limits reach 150% of the baseline and no further`);
   check(Math.min(...oneUnit(true)) === at(150) && Math.max(...oneUnit(true)) <= at(225), `${year}: in AK, HI, GU, and VI, limits run from 150% to at most 225% of the baseline`);
   baselines.set(year, baseline);
+  // The baseline that applies in each county, by units: the national baseline, or the statutory one (150%) in AK, HI, GU, VI.
+  const base: Record<string, number> = {};
+  for (const u of [1, 2, 3, 4]) {
+    const of = (special: boolean) => Object.entries(amounts).filter(([k]) => k.endsWith(`-${u}`) && SPECIAL.has(k.slice(0, 2)) === special).map(([, v]) => v);
+    const national = Math.min(...of(false)), specialBase = Math.min(...of(true));
+    check(specialBase === Math.round(national * 1.5 / 100) * 100, `${year}: the special areas' ${u}-unit baseline is 150% of the national one`);
+    for (const k of Object.keys(amounts).filter((x) => x.endsWith(`-${u}`))) base[k] = SPECIAL.has(k.slice(0, 2)) ? specialBase : national;
+  }
+  write({ id: `pfp:fhfa-baseline-${year}`, schemaVersion: SCHEMA_VERSION, limit: "conforming_baseline", keyedBy: "county_units", publisher: "FHFA",
+    effectiveFrom: `${year}-01-01`, effectiveTo: `${year}-12-31`,
+    source: { document: `FHFA, Conforming Loan Limit Values: full county loan limit list, ${year} (HERA-based); FHFA news release announcing the ${year} conforming loan limits`,
+      section: "The baseline conforming loan limit, by number of units; special statutory provisions for Alaska, Hawaii, Guam, and the U.S. Virgin Islands",
+      url: `https://www.fhfa.gov/document/d/cll/fullcountyloanlimitlist${year}_hera-based_final_flat.xlsx` },
+    checkedAt: CHECKED, note: "The baseline that applies in each county, by number of units: the national baseline (the lowest limit outside the special areas), and 150% of it in Alaska, Hawaii, Guam, and the U.S. Virgin Islands. A loan above this but within the county's limit is high balance.", amountsCents: base });
   write({ id: `pfp:fhfa-conforming-${year}`, schemaVersion: SCHEMA_VERSION, limit: "county_conforming", keyedBy: "county_units", publisher: "FHFA",
     effectiveFrom: `${year}-01-01`, effectiveTo: `${year}-12-31`,
     source: { document: `FHFA, Conforming Loan Limit Values: full county loan limit list, ${year} (HERA-based)`,

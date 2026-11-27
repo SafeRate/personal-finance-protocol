@@ -18,8 +18,8 @@
     "limit": {
       "type": "string",
       "enum": [
+        "conforming_baseline",
         "county_conforming",
-        "county_high_balance",
         "county_fha",
         "hecm_national_limit",
         "area_median_income"

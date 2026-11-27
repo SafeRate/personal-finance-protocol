@@ -15,7 +15,7 @@ export const LimitTable = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
   /** The limit this table resolves. */
-  limit: z.enum(["county_conforming", "county_high_balance", "county_fha", "hecm_national_limit", "area_median_income"]),
+  limit: z.enum(["conforming_baseline", "county_conforming", "county_fha", "hecm_national_limit", "area_median_income"]),
   /** How amounts are keyed: by county and units (loan limits), by county, or by census tract (area median income). */
   keyedBy: z.enum(["county_units", "county", "census_tract"]).default("county_units"),
   /** Who sets the limit, e.g. FHFA for conforming and high-balance limits, HUD for FHA limits. */
