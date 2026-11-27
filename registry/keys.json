@@ -1,4 +1,15 @@
 {
   "about": "Public keys that sign registry/index.json in the published distribution. Add one with scripts/make-index-key.ts.",
-  "keys": []
+  "keys": [
+    {
+      "kid": "index-2026-11",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "X6BfSnaomtm6-4fkz04OLu4uXRhgcWSIfDJbM6i5Vuk",
+        "y": "clwkRye-tnRW_WHEy_79QMTdqBQQ5PgA7pVFZlCYnjA"
+      },
+      "createdAt": "2026-11-27"
+    }
+  ]
 }
