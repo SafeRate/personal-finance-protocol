@@ -15,7 +15,11 @@ import type { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
 import { ProviderProfile } from "./providers";
 import { Event, signWebhook } from "./events";
-import { replyAddress } from "./email";
+import { replyAddress, signedLink } from "./email";
+import { signRequest } from "./security";
+import { evaluateRules } from "../engine/evaluate";
+import { verifyRecord, keysFromManifest, type PublishedRecordT } from "./registry";
+import type { Manifest } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics } from "./mandates";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
@@ -34,7 +38,9 @@ import { Relationship, findRelationship, type RelationshipT } from "./relationsh
 type Req = z.infer<typeof QuoteRequest>;
 type Resp = z.infer<typeof QuoteResponse>;
 type Profile = z.infer<typeof ProviderProfile>;
-type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline"; requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event> };
+type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline"; requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event>;
+  route?: string; channel?: number };
+type Route = NonNullable<Profile["routes"]>[number];
 
 export type RouterOptions = {
   profiles: z.input<typeof ProviderProfile>[];
@@ -51,6 +57,8 @@ export type RouterOptions = {
   now: () => string;
   replySecret: string; replyDomain: string; portalUrl: string;
   retryBackoffSeconds?: number[];                                  // default 60, 300, 900
+  /** Signs rfc9421 webhook deliveries; providers verify against deliveryKeys in this publisher's manifest. */
+  deliveryKey?: { key: KeyObject; kid: string; agentId: string };
 };
 
 const addSeconds = (iso: string, s: number) => new Date(Date.parse(iso) + s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -61,7 +69,8 @@ export class ReferenceRouter {
   requests = new Map<string, Req>();
   matched = new Map<string, string[]>();
   responses = new Map<string, Resp[]>();
-  deliveries: { providerId: string; requestId: string; via: string; status: string; at: string }[] = [];
+  deliveries: { providerId: string; requestId: string; via: string; status: string; at: string; route?: string; event?: string }[] = [];
+  private queues = new Map<string, z.infer<typeof Event>[]>();   // events waiting for providers that pull
   events: z.infer<typeof Event>[] = [];
   private timers: Timer[] = [];
   private firstAck = new Map<string, string>();      // request|provider → time
@@ -192,7 +201,7 @@ export class ReferenceRouter {
           ...(r.attribution ? { referralId: r.attribution.referralId, originator: r.attribution.originator.publisherId,
             placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: this.basis(r, p.institutionId) } } : {}) });
       this.deliveredAt.set(`${r.id}|${p.institutionId}`, this.o.now());
-      this.deliver(p, ev, 0);
+      this.dispatch(p, ev);
       const hours = p.commitments.hours;
       this.timers.push({ at: addBusinessMinutes(this.o.now(), p.commitments.acknowledgeWithinMinutes, hours), kind: "ack_deadline", requestId: r.id, providerId: p.institutionId });
       const committed = addBusinessMinutes(this.o.now(), p.commitments.respondWithinHours * 60, hours);
@@ -213,6 +222,7 @@ export class ReferenceRouter {
     if ((r.status === "open" || r.status === "closed") && r.respondBy && r.respondBy <= this.o.now()) {
       r.status = "expired";
       this.event("quote_request.expired", { requestId: r.id }, { respondBy: r.respondBy });
+      this.announce("quote_request.expired", r.id, { respondBy: r.respondBy });
     }
   }
 
@@ -234,6 +244,7 @@ export class ReferenceRouter {
     r.respondBy = respondBy;
     this.timers.push({ at: respondBy, kind: "request_deadline", requestId, providerId: "" });
     this.event("quote_request.extended", { requestId }, { respondBy });
+    this.announce("quote_request.extended", requestId, { respondBy });
     return [];
   }
 
@@ -245,6 +256,7 @@ export class ReferenceRouter {
     if (r.status !== "open" && r.status !== "closed") return [`the request is ${r.status}`];
     r.status = "withdrawn";
     this.event("quote_request.withdrawn", { requestId });
+    this.announce("quote_request.withdrawn", requestId);
     return [];
   }
 
@@ -268,7 +280,7 @@ export class ReferenceRouter {
     const reply = p.responseChannels.includes("email") ? replyAddress(this.o.replySecret, this.o.replyDomain, requestId, p.institutionId, r.respondBy ?? addSeconds(this.o.now(), 7 * 86400)) : undefined;
     const body = `${why}\nView and respond: ${link}${reply ? `\nOr reply to this email with your rate, APR, points, and lock period.` : ""}`;   // no request data in the message
     for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, "New quote request", body);
-    for (const to of p.delivery.fallback.sms) this.o.notify("sms", to, "New quote request", link);
+    for (const to of p.delivery.fallback.sms) this.o.notify("sms", to, "New quote request", signedLink(this.o.replySecret, this.o.portalUrl, requestId, p.institutionId, r.respondBy ?? addSeconds(this.o.now(), 7 * 86400)));
     this.deliveries.push({ providerId: p.institutionId, requestId, via: "fallback", status: "notified", at: this.o.now() });
   }
 
@@ -290,6 +302,105 @@ export class ReferenceRouter {
     else this.fallback(p, requestId, "We couldn't reach your system. A shopper requested a quote.");
   }
 
+  /** The provider's route for an event: the first whose events include it and whose condition holds on the scenario. */
+  private routeFor(p: Profile, ev: z.infer<typeof Event>): Route | undefined {
+    const scenario = ev.subject.requestId ? this.requests.get(ev.subject.requestId)?.scenario : undefined;
+    return p.routes?.find((r) => r.on.includes(ev.type as never)
+      && (!r.when || evaluateRules([{ key: "route", when: r.when, effect: "ineligible" }], { scenario }).messages.some((m) => m.code === "eligibility.rule_ineligible")));
+  }
+
+  /**
+   * Sends an event to a provider: by its matching route, channel by channel, or by its default delivery (webhook, then
+   * fallback) for quote requests and released contacts. Status events go only to providers whose routes ask for them.
+   */
+  private dispatch(p: Profile, ev: z.infer<typeof Event>): void {
+    const route = this.routeFor(p, ev);
+    if (route) return this.sendRoute(p, ev, route, 0, 0);
+    if (ev.type === "quote_request.created" || ev.type === "contact.released") this.deliver(p, ev, 0);
+  }
+
+  private sendRoute(p: Profile, ev: z.infer<typeof Event>, route: Route, channel: number, attempt: number): void {
+    const requestId = ev.subject.requestId!, c = route.channels[channel];
+    if (!c) return;
+    const log = (via: string, status: string) => this.deliveries.push({ providerId: p.institutionId, requestId, via, status, at: this.o.now(), route: route.key, event: ev.type });
+    const r = this.requests.get(requestId);
+    const expires = r?.respondBy ?? addSeconds(this.o.now(), 7 * 86400);
+    const link = signedLink(this.o.replySecret, this.o.portalUrl, requestId, p.institutionId, expires);
+    const subject = ev.type === "contact.released" ? "A shopper chose you and shared their contact details" : ev.type === "quote_request.created" ? "New quote request" : `Quote request ${ev.type.split(".")[1]}`;
+    if (c.kind === "webhook") {
+      const body = JSON.stringify(ev), created = Math.floor(Date.parse(this.o.now()) / 1000);
+      const headers = c.signing === "rfc9421" && this.o.deliveryKey
+        ? signRequest({ method: "POST", path: new URL(c.url).pathname, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": ev.id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
+        : { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, created, body) };
+      const status = this.o.transport(c.url, headers, body), ok = status >= 200 && status < 300;
+      log("webhook", ok ? "delivered" : `failed ${status}`);
+      if (ok) return this.acknowledge(p, ev, "webhook");
+      const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
+      if (attempt < backoff.length) { this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "retry", requestId, providerId: p.institutionId, attempt: attempt + 1, event: ev, route: route.key, channel }); return; }
+      return this.sendRoute(p, ev, route, channel + 1, 0);
+    }
+    if (c.kind === "email") {
+      const s = r?.scenario;
+      // Anonymous details only for quote requests, and only when the provider opted in; otherwise a link.
+      const details = c.details === "anonymous_details" && ev.type.startsWith("quote_request.") && s
+        ? `\n${[s.vertical, s.purpose, s.geo.state, s.amountCents != null ? `$${(s.amountCents / 100).toLocaleString("en-US")}` : undefined, s.termMonths ? `${s.termMonths} months` : undefined].filter(Boolean).join(", ")}` : "";
+      const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? replyAddress(this.o.replySecret, this.o.replyDomain, requestId, p.institutionId, expires) : undefined;
+      for (const to of c.to) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, `${subject}.${details}\nView and respond: ${link}`);
+      log("email", "notified");
+    } else if (c.kind === "sms") {
+      for (const to of c.to) this.o.notify("sms", to, subject, `${subject}: ${link}`);
+      log("sms", "notified");
+    } else if (c.kind === "portal") log("portal", "listed");
+    else if (c.kind === "pull") {
+      this.queues.set(p.institutionId, [...(this.queues.get(p.institutionId) ?? []), ev]);
+      log("pull", "queued");
+    }
+  }
+
+  private acknowledge(p: Profile, ev: z.infer<typeof Event>, via: string) {
+    if (ev.type !== "quote_request.created") return;
+    const key = `${ev.subject.requestId}|${p.institutionId}`;
+    if (!this.firstAck.has(key)) { this.firstAck.set(key, this.o.now()); this.event("response.acknowledged", { requestId: ev.subject.requestId, providerId: p.institutionId }, { via }); }
+  }
+
+  /** A provider that pulls takes its waiting events, after the last one it saw; taking a quote request acknowledges it. */
+  pull(providerId: string, after?: string): { events: z.infer<typeof Event>[]; next?: string } {
+    const q = this.queues.get(providerId) ?? [];
+    const from = after ? q.findIndex((e) => e.id === after) + 1 : 0;
+    const events = q.slice(from), p = this.profiles.get(providerId);
+    if (p) for (const e of events) this.acknowledge(p, e, "pull");
+    return { events, next: events.at(-1)?.id ?? after };
+  }
+
+  /** Tells providers that received a request about a change to it, where their routes ask for it. */
+  private announce(type: "quote_request.withdrawn" | "quote_request.expired" | "quote_request.closed" | "quote_request.extended", requestId: string, data: Record<string, unknown> = {}) {
+    for (const id of this.matched.get(requestId) ?? []) {
+      const p = this.profiles.get(id);
+      if (!p || !this.routeFor(p, { type, subject: { requestId } } as z.infer<typeof Event>)) continue;
+      this.dispatch(p, this.event(type, { requestId, providerId: id }, data));
+    }
+  }
+
+  /**
+   * Loads a provider profile hosted on the provider's own domain: the manifest served there lists the keys, and the
+   * profile is a published record signed with one of them. It replaces a registry's copy, but never with an older version.
+   */
+  loadHostedProfile(manifest: z.infer<typeof Manifest>, published: PublishedRecordT): string[] {
+    const inst = manifest.publisher.institutionId;
+    if (!inst) return ["the manifest doesn't name its institution"];
+    if (published.kind !== "provider-profile") return ["not a provider profile"];
+    if (published.publisherId !== inst || published.record.institutionId !== inst) return [`the profile isn't ${inst}'s`];
+    if (!manifest.recordKeys?.length) return ["the manifest lists no record keys"];
+    const bad = verifyRecord(published, keysFromManifest(manifest.recordKeys));
+    if (bad.length) return bad;
+    const parsed = ProviderProfile.safeParse(published.record);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const known = this.profiles.get(inst);
+    if (known && parsed.data.version < known.version) return [`version ${parsed.data.version} is older than the ${known.version} already held`];
+    this.profiles.set(inst, parsed.data);
+    return [];
+  }
+
   /** Processes everything due by now: retries and deadlines. */
   tick() {
     const now = this.o.now();
@@ -298,6 +409,7 @@ export class ReferenceRouter {
     for (const t of due) {
       const p = this.profiles.get(t.providerId)!, key = `${t.requestId}|${t.providerId}`;
       if (t.kind === "request_deadline") { const r = this.requests.get(t.requestId); if (r) this.expireIfDue(r); continue; }
+      if (t.kind === "retry" && t.route) { const route = p.routes?.find((r) => r.key === t.route); if (route) this.sendRoute(p, t.event!, route, t.channel ?? 0, t.attempt!); continue; }
       if (t.kind === "retry") this.deliver(p, t.event!, t.attempt!);
       if (t.kind === "ack_deadline" && !this.firstAck.has(key)) {
         this.event("response.overdue", { requestId: t.requestId, providerId: t.providerId }, { missed: "acknowledge" });
@@ -386,6 +498,7 @@ export class ReferenceRouter {
     if (r.status === "open" && this.quotedProviders(r.id).length >= r.routing.maxResponses) {
       r.status = "closed";
       this.event("quote_request.closed", { requestId: r.id }, { quotedBy: this.quotedProviders(r.id).length });
+      this.announce("quote_request.closed", r.id, { quotedBy: this.quotedProviders(r.id).length });
     }
   }
 
@@ -482,7 +595,7 @@ export class ReferenceRouter {
     const req = this.requests.get(requestId)!;
     const ev = this.event("contact.released", { requestId, providerId }, { contact, scenario: req.scenario,
       ...(req.attribution ? { referralId: req.attribution.referralId, engagement: { basis: "shopper_selected", placement: req.attribution.placements.find((x) => x.providerId === providerId) } } : {}) });
-    this.deliver(p, ev, 0);
+    this.dispatch(p, ev);
     return [];
   }
 }

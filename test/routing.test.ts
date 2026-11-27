@@ -11,7 +11,10 @@ import { ProviderProfile } from "../src/protocol/providers";
 import { QuoteResponse, QuoteRequest } from "../src/protocol/requests";
 const QuoteRequestSchemaOk = (x: unknown) => QuoteRequest.safeParse(x).success;
 import { verifyWebhook, EVENT_TYPES } from "../src/protocol/events";
-import { verifyReplyAddress, parseEmailReply } from "../src/protocol/email";
+import { verifyReplyAddress, parseEmailReply, verifySignedLink } from "../src/protocol/email";
+import { verifyRequest } from "../src/protocol/security";
+import { signRecord } from "../src/protocol/registry";
+import { Manifest } from "../src/protocol/protocol";
 import { canonicalHash, signMandate } from "../src/protocol/mandates";
 import { quoteVariance, quoteFidelity } from "../src/engine/variance";
 import { breakEvenMonths, monthlyPrincipalAndInterestCents } from "../src/engine/options";
@@ -373,6 +376,77 @@ const cdIssues = depositRouter.receive(cdResp as never);
 report(cdIssues.length === 0, "deposits: the bank quotes its APY with the minimum to open", cdIssues.join("; "));
 report(!QuoteResponse.safeParse({ ...cdResp, quotes: [{ ...cdQuote, detail: { family: "deposit", apy: 4.25, termMonths: 12 } }] }).success,
   "deposits: a deposit quote without its minimum deposit is refused");
+
+// ---- routes: how each provider wants each kind of event, and profiles hosted on the provider's own domain
+at(4000);
+const routeBase = profile(B, {});
+report(!ProviderProfile.safeParse({ ...routeBase, routes: [{ key: "contact", on: ["contact.released"], channels: [{ kind: "email", to: ["team@broker.example"], details: "anonymous_details" }] }] }).success,
+  "routes: request details by email only for anonymous quote-request events");
+report(!ProviderProfile.safeParse({ ...profile(C, {}), routes: [{ key: "q", on: ["quote_request.created"], channels: [{ kind: "webhook", url: "https://c.example/hook" }] }] }).success,
+  "routes: a shared-secret webhook route needs the provider's webhook secret; others sign with rfc9421");
+report(!ProviderProfile.safeParse({ ...routeBase, routes: [{ key: "a", on: ["quote_request.created"], channels: [{ kind: "portal" }] }, { key: "a", on: ["quote_request.closed"], channels: [{ kind: "portal" }] }] }).success,
+  "routes: route keys are unique");
+const { privateKey: pubDeliveryKey, publicKey: pubDeliveryPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const routedProfiles = [
+  profile(A, { routes: [{ key: "engine", on: ["quote_request.created"], channels: [{ kind: "webhook", url: "https://bank.example/pfp/requests", signing: "rfc9421" }] }] }),
+  profile(B, { routes: [
+    { key: "jumbo-by-text", on: ["quote_request.created"], when: { field: "loanAmountCents", checks: [{ op: "gt", value: 76655000 }] }, channels: [{ kind: "sms", to: ["+13125550100"] }] },
+    { key: "requests-by-email", on: ["quote_request.created"], channels: [{ kind: "webhook", url: "https://broker.example/pfp", signing: "rfc9421" }, { kind: "email", to: ["team@broker.example"], details: "anonymous_details" }] },
+    { key: "changes-queued", on: ["quote_request.withdrawn", "quote_request.extended"], channels: [{ kind: "pull" }] },
+  ] }),
+];
+report(routedProfiles.every((x) => ProviderProfile.safeParse(x).success), "routes: both routed profiles validate");
+const rsent: { url: string; headers: Record<string, string>; body: string }[] = [], rnotes: { channel: string; to: string; body: string }[] = [];
+const routed = new ReferenceRouter({ profiles: routedProfiles as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock,
+  transport: (url, headers, body) => { rsent.push({ url, headers, body }); return url.includes("broker.example") ? 503 : 200; },
+  notify: (channel, to, _s, body) => rnotes.push({ channel, to, body }), replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders",
+  retryBackoffSeconds: [60], deliveryKey: { key: pubDeliveryKey, kid: "deliveries-1", agentId: "example:publisher" } });
+const routedReq = { id: "example:qr-routes", scenario, routing: { mode: "chosen", providerIds: [A, B] }, createdAt: clock, respondBy: later(24 * 60) };
+routed.submit(routedReq as never);
+const toBankRouted = rsent.find((x) => x.url === "https://bank.example/pfp/requests")!;
+report(!!toBankRouted && verifyRequest({ method: "POST", path: "/pfp/requests", headers: toBankRouted.headers, body: toBankRouted.body }, { "deliveries-1": { key: pubDeliveryPub, agentId: "example:publisher" } }, nowSec()).length === 0,
+  "routes: the bank's webhook delivery is signed (RFC 9421) and verifies against the publisher's delivery key, no shared secret");
+report(routed.events.some((e) => e.type === "response.acknowledged" && e.subject.providerId === A), "routes: the bank's 2xx acknowledges it");
+report(rsent.filter((x) => x.url === "https://broker.example/pfp").length === 1 && !rnotes.some((n) => n.to.startsWith("team@broker.example")), "routes: the broker's webhook fails and is retried before falling back");
+at(4002); routed.tick();
+const brokerEmail = rnotes.find((n) => n.to.startsWith("team@broker.example"));
+report(rsent.filter((x) => x.url === "https://broker.example/pfp").length === 2 && !!brokerEmail && brokerEmail.body.includes("IL") && brokerEmail.body.includes("$400,000"),
+  "routes: after the retry, the next channel: email with the anonymous request details the broker opted into", brokerEmail?.body);
+report(routed.deliveries.some((d) => d.providerId === B && d.route === "requests-by-email" && d.via === "email"), "routes: deliveries record the route and channel used");
+const jumboReq = { id: "example:qr-route-jumbo", scenario: { ...scenario, id: "example:sc-route-jumbo", amountCents: 90000000, collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 120000000 }] },
+  routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: later(24 * 60) };
+routed.submit(jumboReq as never);
+const text = rnotes.find((n) => n.channel === "sms");
+report(!!text && text.to === "+13125550100", "routes: a condition on the scenario picks the route (jumbo requests go by text)");
+const linkInText = text?.body.match(/https:\/\/\S+/)?.[0] ?? "";
+report(verifySignedLink("reply-secret", linkInText, clock)?.requestId === jumboReq.id && !text!.body.includes("900,000") && verifySignedLink("reply-secret", linkInText.replace(/.$/, "x"), clock) === null,
+  "routes: a text carries a signed link to that request, never its details; an altered link is refused");
+routed.withdraw(routedReq.id);
+const pulled = routed.pull(B);
+report(pulled.events.some((e) => e.type === "quote_request.withdrawn" && e.subject.requestId === routedReq.id) && !rsent.some((x) => x.body.includes("quote_request.withdrawn")),
+  "routes: the broker pulls the withdrawal from its queue; the bank, with no route for it, isn't sent one");
+report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last event seen, nothing new");
+
+// a profile hosted on the provider's own domain, signed with a key from its manifest
+const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.13.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+  capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
+  bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
+  mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
+  recordKeys: [{ kid: "broker-2026", jwk: { kty: "EC", crv: "P-256", x: bjwk.x, y: bjwk.y } }], profile: "https://broker.example/.well-known/personal-finance/profile.json" });
+const hosted = { ...profile(B, { version: 2, hostedBy: "provider", routes: [{ key: "all-by-portal", on: ["quote_request.created"], channels: [{ kind: "portal" }] }] }) };
+const signedProfile = signRecord({ kind: "provider-profile", record: hosted, publisherId: B, publishedAt: clock }, brokerKey, "broker-2026");
+report(routed.loadHostedProfile(brokerManifest, signedProfile).length === 0 && routed.profiles.get(B)!.version === 2, "hosted profile: verified against the manifest on the broker's domain, and used");
+report(routed.loadHostedProfile(brokerManifest, signRecord({ kind: "provider-profile", record: hosted, publisherId: B, publishedAt: clock }, pubDeliveryKey, "broker-2026")).length > 0,
+  "hosted profile: signed with a key the manifest doesn't list, refused");
+report(routed.loadHostedProfile(brokerManifest, signRecord({ kind: "provider-profile", record: { ...hosted, institutionId: A }, publisherId: B, publishedAt: clock }, brokerKey, "broker-2026")).length > 0,
+  "hosted profile: another institution's profile, refused");
+report(routed.loadHostedProfile(brokerManifest, signRecord({ kind: "provider-profile", record: { ...hosted, version: 1 }, publisherId: B, publishedAt: clock }, brokerKey, "broker-2026")).some((x) => x.includes("older")),
+  "hosted profile: never replaced with an older version");
+const portalReq = { id: "example:qr-route-portal", scenario: { ...scenario, id: "example:sc-route-portal" }, routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: later(24 * 60) };
+routed.submit(portalReq as never);
+report(routed.deliveries.some((d) => d.requestId === portalReq.id && d.via === "portal" && d.route === "all-by-portal"), "hosted profile: its routes take effect");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

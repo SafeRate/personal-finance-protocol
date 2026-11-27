@@ -24,6 +24,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   list_quote_responses: { roles: ["shopper", "publisher"], scope: "finance:read" },
   update_quote_request: { roles: ["shopper", "publisher"], scope: "finance:apply" },
   list_open_requests: { roles: ["provider"], scope: "finance:respond" },
+  list_deliveries: { roles: ["provider"], scope: "finance:respond" },
   submit_quote_response: { roles: ["provider"], scope: "finance:respond" },
   confirm_quote_response: { roles: ["provider"], scope: "finance:respond" },
   release_contact: { roles: ["shopper"], scope: "finance:apply" },

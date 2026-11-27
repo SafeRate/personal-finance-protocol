@@ -4,7 +4,27 @@
  * they belong to the app the provider uses. See PROTOCOL.md, "What belongs where".
  */
 import { z } from "zod";
-import { IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents } from "../core/primitives";
+import { IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys } from "../core/primitives";
+
+/** Events a provider can route. Only quote_request.* carry nothing about who the shopper is. */
+export const ROUTABLE_EVENTS = [
+  "quote_request.created", "quote_request.withdrawn", "quote_request.expired", "quote_request.closed", "quote_request.extended",
+  "contact.released", "application.delivered", "lock.requested", "consent.revoked",
+] as const;
+const ANONYMOUS_EVENTS: readonly string[] = ["quote_request.created", "quote_request.withdrawn", "quote_request.expired", "quote_request.closed", "quote_request.extended"];
+
+/**
+ * One way to reach a provider. A route tries its channels in order: a webhook (retried, then the next channel), an
+ * email or text with a signed link, the publisher's portal, or a queue the provider pulls from (list_deliveries).
+ * Email and text carry a link, never request data, unless an email opts into anonymous quote-request details.
+ */
+export const Channel = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("webhook"), url: z.url(), signing: z.enum(["standard-webhooks", "rfc9421"]).default("standard-webhooks") }),
+  z.object({ kind: z.literal("email"), to: z.array(z.email()).min(1), details: z.enum(["link", "anonymous_details"]).default("link") }),
+  z.object({ kind: z.literal("sms"), to: z.array(z.string()).min(1) }),
+  z.object({ kind: z.literal("portal") }),
+  z.object({ kind: z.literal("pull") }),
+]);
 
 export const ProviderProfile = z.object({
   institutionId: RecordId,
@@ -40,9 +60,27 @@ export const ProviderProfile = z.object({
     maxAgents: z.number().int().positive().default(3),
   }).optional(),
   languages: z.array(LanguageTag).default(["en-US"]),
+  /**
+   * How each kind of event reaches the provider, e.g. quote requests to a pricing engine's webhook, released contacts
+   * to a loan officer by text. The first route whose events and condition (field-dictionary terms on the scenario)
+   * match is used; an event no route matches goes by `delivery`. Who on a team is notified stays in the provider's app.
+   */
+  routes: z.array(z.object({
+    key: TermKey,
+    on: z.array(z.enum(ROUTABLE_EVENTS)).min(1),
+    when: z.union([Condition, ConditionGroup]).optional(),
+    channels: z.array(Channel).min(1),
+  })).optional(),
 }).superRefine((p, ctx) => {
   if (!p.delivery.webhook && !p.delivery.fallback.email.length && !p.delivery.fallback.sms.length)
     ctx.addIssue({ code: "custom", path: ["delivery"], message: "a provider must be reachable: a webhook, or a fallback email or SMS" });
+  for (const k of duplicateKeys(p.routes)) ctx.addIssue({ code: "custom", path: ["routes"], message: `duplicate route key ${k}` });
+  (p.routes ?? []).forEach((r, i) => {
+    if (r.channels.some((c) => c.kind === "email" && c.details === "anonymous_details") && r.on.some((e) => !ANONYMOUS_EVENTS.includes(e)))
+      ctx.addIssue({ code: "custom", path: ["routes", i], message: "only anonymous quote-request events can carry details by email; the rest go as a link" });
+    if (r.channels.some((c) => c.kind === "webhook" && c.signing === "standard-webhooks") && !p.delivery.webhook)
+      ctx.addIssue({ code: "custom", path: ["routes", i], message: "a standard-webhooks route needs the shared secret exchanged for delivery.webhook; use rfc9421 signing otherwise" });
+  });
   if (p.responseChannels.includes("email") && !p.delivery.fallback.email.length)
     ctx.addIssue({ code: "custom", path: ["delivery", "fallback", "email"], message: "responding by email needs an email address to send requests to" });
 });

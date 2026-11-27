@@ -35,3 +35,19 @@ export function parseEmailReply(text: string): { noteRate?: number; apr?: number
     lockDays: num(/(\d{2,3})[- ]day lock/i),
   };
 }
+
+/** A link for texts and emails, binding a portal page to one request, one provider, and an expiry: no login, no request data. */
+export function signedLink(secret: string, baseUrl: string, requestId: string, providerId: string, expiresAt: string): string {
+  const payload = enc(JSON.stringify({ r: requestId, p: providerId, e: expiresAt }));
+  return `${baseUrl}/r/${payload}.${createHmac("sha256", `link:${secret}`).update(payload).digest("base64url").slice(0, 22)}`;
+}
+
+/** The request and provider a signed link is for, or null if it's forged, altered, or expired. */
+export function verifySignedLink(secret: string, url: string, now: string): { requestId: string; providerId: string } | null {
+  const m = url.match(/\/r\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);
+  if (!m) return null;
+  const expected = createHmac("sha256", `link:${secret}`).update(m[1]).digest("base64url").slice(0, 22);
+  if (expected.length !== m[2].length || !timingSafeEqual(Buffer.from(expected), Buffer.from(m[2]))) return null;
+  const p = JSON.parse(dec(m[1])) as { r: string; p: string; e: string };
+  return p.e > now ? { requestId: p.r, providerId: p.p } : null;
+}

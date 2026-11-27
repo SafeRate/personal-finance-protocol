@@ -29,6 +29,7 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 - **requestSigning**: RFC 9421 algorithms;
 - **policies**: links to the publisher's listing policy, rating methodology, and disclosures;
 - **recordKeys**: the keys a provider signs published records with, and **registries**: where it publishes them;
+- **profile**: for a provider, where its signed provider profile is hosted on its own domain; **deliveryKeys**: for a router or publisher, the keys it signs webhook deliveries with;
 - **registry**: for a registry, what it hosts and the terms its records are under (section 11a).
 
 Example: `examples/well-known/personal-finance.json`.
@@ -249,6 +250,9 @@ Each link is backed by a **relationship** record (`wholesale_approval`, `corresp
 
 A provider's **public** settings: what it accepts (request types, verticals, purposes, states, loan sizes, minimum score), delivery (a signed webhook, and a fallback email or SMS that carries a link, never request data), response channels, commitments (acknowledge within N minutes, respond within N hours, business hours), capacity, languages, and network routing. Profiles are versioned. A provider's own manifest at `/.well-known/personal-finance.json` takes precedence over a copy a registry hosts for it.
 
+- **Routes.** A profile can say how each kind of event reaches it: quote requests to a pricing engine's webhook, jumbo requests to a loan officer by text, withdrawals into a queue it pulls. A route lists events (`quote_request.created`, `.withdrawn`, `.expired`, `.closed`, `.extended`, `contact.released`, `application.delivered`, `lock.requested`, `consent.revoked`), an optional condition in field-dictionary terms on the scenario, and channels tried in order: `webhook` (retried, then the next channel), `email`, `sms`, `portal`, or `pull` (`list_deliveries`). The first matching route wins; an event no route matches goes by `delivery` (quote requests and released contacts) or not at all (status changes). Email and text carry a signed link to that request and nothing else, except that an email route for anonymous quote-request events can opt into the request's details. Who on a team is notified, quiet hours, and templates stay in the provider's own app (section 15).
+- **Hosted on the provider's domain.** A provider can host its profile itself: its manifest names it (`profile`) and lists the keys it's signed with (`recordKeys`), and the profile is a published record (section 11a). A router fetches both from the provider's domain, verifies the signature, and uses the profile instead of a registry's copy, but never an older version than it holds. A provider without its own setup is hosted by a registry, as before.
+- **Signed both ways.** A webhook route can use `rfc9421` signing: the router signs each delivery with a key listed in its own manifest (`deliveryKeys`), so the provider verifies it from the router's domain with no shared secret. `standard-webhooks` with a privately exchanged secret remains available.
 ## 11a. Registries
 
 A **registry** hosts records that providers publish: financing and deposit products, provider profiles, institutions, licenses, and the protocol's own guidelines and limit tables. The protocol defines the role, and any party can run one. A provider can publish to several, and its own manifest and records take precedence over any registry's copy.

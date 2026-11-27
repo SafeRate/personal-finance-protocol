@@ -55,6 +55,10 @@ export const Manifest = z.object({
   policies: z.object({ listingPolicy: z.url().optional(), ratingMethodology: z.url().optional(), disclosures: z.url().optional() }).default({}),
   /** Keys this publisher signs records with. Serving them from its own domain is what proves the domain to a registry. */
   recordKeys: z.array(RecordKey).optional(),
+  /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. */
+  profile: z.url().optional(),
+  /** A router or publisher: keys it signs webhook deliveries with (RFC 9421), so providers can verify them without a shared secret. */
+  deliveryKeys: z.array(RecordKey).optional(),
   /** Registries this publisher publishes to. Its own manifest and records take precedence over their copies. */
   registries: z.array(z.url()).optional(),
   /** For a registry: what it hosts and the terms every record is under. */
@@ -145,6 +149,8 @@ export const OPERATIONS = {
     request: z.object({ requestId: RecordId, action: z.enum(["extend", "withdraw"]), respondBy: IsoDateTime.optional() })
       .refine((x) => x.action !== "extend" || !!x.respondBy, { message: "extending names the new deadline", path: ["respondBy"] }),
     response: z.object({ requestId: RecordId, status: z.enum(["open", "closed", "withdrawn", "expired"]), respondBy: IsoDateTime.optional() }) },
+  list_deliveries: { capability: "org.personalfinanceprotocol.responses", rest: "GET /deliveries", mutating: false,
+    request: z.object({ after: z.string().optional() }), response: z.object({ events: z.array(z.record(z.string(), z.unknown())), next: z.string().optional() }) },
   list_open_requests: { capability: "org.personalfinanceprotocol.responses", rest: "GET /quote-requests/open", mutating: false,
     request: z.object({}), response: z.object({ requests: z.array(z.object({ requestId: RecordId, scenario: Scenario, variants: z.array(Scenario),
       respondBy: IsoDateTime, eligibleScenarioIds: z.array(RecordId) })) }) },

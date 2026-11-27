@@ -210,6 +210,51 @@
         ]
       }
     },
+    "profile": {
+      "type": "string",
+      "format": "uri"
+    },
+    "deliveryKeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "jwk": {
+            "type": "object",
+            "properties": {
+              "kty": {
+                "type": "string",
+                "const": "EC"
+              },
+              "crv": {
+                "type": "string",
+                "const": "P-256"
+              },
+              "x": {
+                "type": "string"
+              },
+              "y": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kty",
+              "crv",
+              "x",
+              "y"
+            ]
+          }
+        },
+        "required": [
+          "kid",
+          "jwk"
+        ]
+      }
+    },
     "registries": {
       "type": "array",
       "items": {
