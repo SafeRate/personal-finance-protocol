@@ -32,7 +32,7 @@ import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transa
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
 import { LimitTable, type LimitTableT } from "../src/core/limits";
-import { REGISTRY_LIMITS } from "../src/engine/limits";
+import { REGISTRY_LIMITS, lookupLimit } from "../src/engine/limits";
 import { canonicalHash } from "../src/protocol/mandates";
 import { screenDepositProduct } from "../src/engine/deposits";
 import { compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";
@@ -420,7 +420,7 @@ report(getField({ household: incomeHh }, "annualIncomeCents").value === (500000 
 // 19. The registry: published limit tables, complete and consistent, and an index that matches the files.
 const byYear = (id: string) => REGISTRY_LIMITS.find((t) => t.id === id)!;
 const counties = (t: LimitTableT) => new Set(Object.keys(t.amountsCents ?? {}).map((k) => k.split("-")[0]));
-for (const t of REGISTRY_LIMITS) {
+for (const t of REGISTRY_LIMITS.filter((x) => x.nationalCents == null)) {
   const keys = Object.keys(t.amountsCents ?? {}), cs = counties(t);
   report(keys.length === cs.size * 4 && [...cs].every((c) => [1, 2, 3, 4].every((u) => (t.amountsCents ?? {})[`${c}-${u}`] > 0)), `registry limits: ${t.id} has all four unit counts for every county`, `${cs.size} counties`);
   report([...cs].every((c) => { const a = t.amountsCents!; return a[`${c}-1`] < a[`${c}-2`] && a[`${c}-2`] < a[`${c}-3`] && a[`${c}-3`] < a[`${c}-4`]; }), `registry limits: ${t.id} rises with each unit`);
@@ -440,6 +440,9 @@ const stale = index.filter((r) => {
   const rec = JSON.parse(readFileSync(`registry/${r.file}`, "utf8"));
   return canonicalHash(r.kind === "attributes" ? { id: "pfp:attributes", count: rec.length, attributes: rec } : rec) !== r.hash;
 });
+const hecm = byYear("pfp:hud-hecm-2026");
+report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
+  "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
 report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + REGISTRY_LIMITS.length, "registry index: every record listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
 
 console.log(`\n${passes} passed, ${failures} failed`);

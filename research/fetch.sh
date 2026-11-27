@@ -50,6 +50,8 @@ done
 get hud-fha-forward-2026.txt https://apps.hud.gov/pub/chums/cy2026-forward-limits.txt
 get hud-chums-index.html https://apps.hud.gov/pub/chums/
 get hud-ml-2025-23.pdf https://www.hud.gov/sites/dfiles/hudclips/documents/2025-23hsgml.pdf
+get hud-hecm-2026.txt https://apps.hud.gov/pub/chums/cy2026-hecm-limits.txt
+get hud-ml-2025-22.pdf https://www.hud.gov/sites/dfiles/hudclips/documents/2025-22hsgml.pdf
 
 if [ "$failed" -gt 0 ]; then
 	echo "$failed file(s) failed"

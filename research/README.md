@@ -17,6 +17,7 @@ bash research/fetch.sh
 | `fire_loan.json` | The FIRE loan schema (Apache-2.0) | github.com/SuadeLabs/fire |
 | `fhfa-cll-2026.xlsx`, `fhfa-cll-2027.xlsx` | FHFA's conforming loan limits by county (HERA-based full county list). Converted into `registry/limits/`. | fhfa.gov |
 | `hud-fha-forward-2026.txt`, `hud-chums-index.html` | HUD's 2026 FHA forward limits by county (fixed width) and the CHUMS page with its layout. Converted into `registry/limits/`. | apps.hud.gov/pub/chums |
+| `hud-hecm-2026.txt`, `hud-ml-2025-22.pdf` | HUD's 2026 HECM limits file and Mortgagee Letter 2025-22 (the 2026 maximum claim amount). Converted into `registry/limits/hud-hecm-2026.json`. | apps.hud.gov, hud.gov |
 | `hud-ml-2025-23.pdf` | HUD Mortgagee Letter 2025-23, 2026 Nationwide Forward Mortgage Loan Limits: effective date, floor, ceilings | hud.gov |
 
 ## Notes

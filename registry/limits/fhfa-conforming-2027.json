@@ -11,7 +11,7 @@
     "section": "Fannie Mae and Freddie Mac conforming loan limits for mortgages acquired in calendar year 2027",
     "url": "https://www.fhfa.gov/document/d/cll/fullcountyloanlimitlist2027_hera-based_final_flat.xlsx"
   },
-  "checkedAt": "2026-11-25",
+  "checkedAt": "2026-11-27",
   "note": "Each county's limit by number of units: the baseline in most counties, higher in high-cost areas up to 150% of the baseline; by statute, Alaska, Hawaii, Guam, and the U.S. Virgin Islands start at 150% and reach up to 225%.",
   "amountsCents": {
     "01001-1": 85540000,

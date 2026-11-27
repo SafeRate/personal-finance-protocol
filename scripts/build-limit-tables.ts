@@ -125,3 +125,28 @@ for (const year of [2026, 2027]) {
       amountsCents: amounts });
   }
 }
+
+// ---- HUD HECM maximum claim amount: one national figure (Mortgagee Letter 2025-22), carried on every county row
+{
+  const path = `${RAW}/hud-hecm-2026.txt`;
+  if (!existsSync(path)) console.log(`skip ${path}: run research/fetch.sh`);
+  else {
+    const values = new Set<number>();
+    for (const line of readFileSync(path, "latin1").split(/\r?\n/)) {
+      if (!/^[A-Z]{2}$/.test(line.slice(101, 103)) || !/^\d{3}$/.test(line.slice(103, 106))) continue;
+      for (const [a, b] of [[74, 80], [81, 87], [88, 94], [95, 101]]) values.add(Number(line.slice(a - 1, b)) * 100);
+    }
+    check(values.size === 1, "the HECM limit is the same in every county and for every unit count");
+    const mca = [...values][0], conforming = baselines.get(2026);
+    // ML 2025-22: the maximum claim amount is 150 percent of the national conforming limit, everywhere.
+    if (conforming) check(mca === Math.round(conforming * 1.5 / 100) * 100, "the HECM limit is 150% of the 2026 conforming baseline");
+    const t: LimitTableT = { id: "pfp:hud-hecm-2026", schemaVersion: SCHEMA_VERSION, limit: "hecm_national_limit", keyedBy: "county_units", publisher: "HUD",
+      effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
+      source: { document: "HUD Mortgagee Letter 2025-22, 2026 Home Equity Conversion Mortgage (HECM) Limits; CY2026 FHA HECM Limits (CHUMS data file)",
+        section: "HECM Maximum Claim Amount, for case numbers assigned January 1, 2026, through December 31, 2026", url: "https://apps.hud.gov/pub/chums/cy2026-hecm-limits.txt" },
+      checkedAt: CHECKED, note: "One national maximum claim amount, also applicable in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands).", nationalCents: mca };
+    LimitTable.parse(t);
+    writeFileSync(`${OUT}/hud-hecm-2026.json`, JSON.stringify(t, null, 2) + "\n");
+    console.log(`wrote ${OUT}/hud-hecm-2026.json (national)`);
+  }
+}

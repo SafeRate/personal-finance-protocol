@@ -6,7 +6,7 @@ published and versioned with the protocol, and is readable without the code.
 | Path | What | Schema |
 | --- | --- | --- |
 | `attributes.json` | Every risk question a product can ask: type, values, unit, sources, sensitivity, where it may be used. Carrier-specific attributes use `x_<carrier>:`. | `Attribute` |
-| `limits/` | Published loan limits by county and unit count: FHFA's conforming limits (2026, 2027) and HUD's FHA forward limits (2026), in cents. Built from the agencies' files by `scripts/build-limit-tables.ts`, which checks each table against the rules its source states. | `limit-table` |
+| `limits/` | Published loan limits by county and unit count: FHFA's conforming limits (2026, 2027) HUD's FHA forward limits (2026), and HUD's 2026 HECM maximum claim amount, in cents. Built from the agencies' files by `scripts/build-limit-tables.ts`, which checks each table against the rules its source states. | `limit-table` |
 | `index.json` | Every record here with a sha256 of its canonical JSON, rebuilt by `bun run build`. | — |
 | `question-sets/` | Shared insurance question sets. National sets (`pfp:homeowners`, `pfp:auto`) list the questions most carriers ask. State sets list a state's differences: questions it removes or requires. | `question-set` |
 

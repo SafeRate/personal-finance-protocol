@@ -10,7 +10,7 @@
     "section": "2026 Nationwide Forward Mortgage Loan Limits; effective for case numbers assigned on or after January 1, 2026",
     "url": "https://apps.hud.gov/pub/chums/cy2026-forward-limits.txt"
   },
-  "checkedAt": "2026-11-25",
+  "checkedAt": "2026-11-27",
   "note": "FHA forward mortgage limits by county and number of units: from 65% of the national conforming limit up to 150% of it, with a higher ceiling in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands). HUD sets no end date; the next year's limits supersede these.",
   "amountsCents": {
     "01001-1": 54128700,
