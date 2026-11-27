@@ -145,6 +145,8 @@ export const OPERATIONS = {
     request: z.object({ request: QuoteRequest }), response: z.object({ requestId: RecordId, matched: z.array(RecordId) }) },
   list_quote_responses: { capability: "org.personalfinanceprotocol.requests", rest: "GET /quote-requests/{id}/responses", mutating: false,
     request: z.object({ requestId: RecordId }), response: z.object({ responses: z.array(QuoteResponse) }) },
+  assign_quote_request: { capability: "org.personalfinanceprotocol.responses", rest: "PUT /quote-requests/{id}/assignment", mutating: true,
+    request: z.object({ requestId: RecordId, personId: z.string(), nmlsId: z.string().optional() }), response: z.object({ requestId: RecordId, personId: z.string(), assignedAt: IsoDateTime }) },
   update_quote_request: { capability: "org.personalfinanceprotocol.requests", rest: "PATCH /quote-requests/{id}", mutating: true,
     request: z.object({ requestId: RecordId, action: z.enum(["extend", "withdraw"]), respondBy: IsoDateTime.optional() })
       .refine((x) => x.action !== "extend" || !!x.respondBy, { message: "extending names the new deadline", path: ["respondBy"] }),

@@ -23,6 +23,7 @@
         "quote_request.expired",
         "quote_request.closed",
         "quote_request.extended",
+        "quote_request.assigned",
         "application.delivered",
         "application.withdrawn",
         "response.acknowledged",

@@ -519,5 +519,31 @@ report(fetching.shareApplication(appRec, B, appConsent()).some((x) => x.includes
 at(5000 + 60 * 24 * 31);
 report(fetching.getApplication(B, appRec.id) === undefined, "applications: not after the consent expires");
 
+// ---- loan officers: the shopper's preferred originator, and the provider assigning its copy of a request
+at(6000);
+const loRouter = new ReferenceRouter({ profiles: [profile(A, {}), profile(B, {}), profile(C, { responseChannels: ["portal"] })] as never, institutions, licenses, relationships, products: [],
+  webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "d", portalUrl: "https://publisher.example/lenders" });
+const loReq = { id: "example:qr-lo", scenario: { ...scenario, id: "example:sc-lo" }, createdAt: clock, respondBy: later(24 * 60),
+  routing: { mode: "chosen", providerIds: [A, B, C], preferredOriginators: [{ providerId: B, personId: "example:lo_jane", nmlsId: "1000001" }, { providerId: C, personId: "example:lo_newbie" }] } };
+loRouter.submit(loReq as never);
+const created = (id: string) => loRouter.events.find((e) => e.type === "quote_request.created" && e.subject.requestId === loReq.id && e.subject.providerId === id)!;
+const prefB = created(B).data.preferredOriginator as { personId: string; eligible: boolean } | undefined, prefC = created(C).data.preferredOriginator as { eligible: boolean; reasons?: string[] } | undefined;
+report(prefB?.personId === "example:lo_jane" && prefB.eligible === true && created(A).data.preferredOriginator === undefined,
+  "preferred originator: the broker receives the shopper's choice of loan officer, licensed and employed; other providers get nothing");
+report(prefC?.eligible === false && !!prefC.reasons?.some((x) => x.includes("doesn't work for")), "preferred originator: someone who doesn't work for that provider is flagged before it acts", JSON.stringify(prefC));
+report(loRouter.assign(loReq.id, B, "example:lo_newbie").some((x) => x.includes("license")), "assignment: an employee without a license in the state can't be assigned");
+report(loRouter.assign(loReq.id, B, "example:lo_carl").some((x) => x.includes("doesn't work for")), "assignment: someone else's originator can't be assigned");
+report(loRouter.assign(loReq.id, D, "example:lo_jane").some((x) => x.includes("wasn't sent")), "assignment: only a provider that received the request can assign it");
+report(loRouter.assign(loReq.id, B, "example:lo_jane", "1000001").length === 0 && loRouter.assignments.get(`${loReq.id}|${B}`)?.personId === "example:lo_jane"
+  && loRouter.events.some((e) => e.type === "quote_request.assigned" && e.subject.providerId === B && e.data.personId === "example:lo_jane"),
+  "assignment: the broker assigns its licensed loan officer, and the shopper and publisher can see who has it");
+report(loRouter.assign(loReq.id, C, "example:lo_carl").length === 0, "assignment: each provider assigns its own copy (the email broker assigns its originator)");
+const janeQuote = { id: "example:resp-lo", requestId: loReq.id, providerId: B, respondedBy: { kind: "person", personId: "example:lo_jane", role: "loan_officer", nmlsId: "1000001" }, onBehalfOf: W,
+  status: "quoted", channel: "portal", entry: "manual", respondedAt: clock, quotes: [indicative("example:q-lo", broker(B, "0000001"), 5.875, 6.0, { lenderOfRecordId: W, scenarioId: "example:sc-lo" })] };
+const janeIssues = loRouter.receive(janeQuote as never);
+report(janeIssues.length === 0, "assignment: the assigned loan officer answers directly, under her own name", janeIssues.join("; "));
+loRouter.withdraw(loReq.id);
+report(loRouter.assign(loReq.id, A, "example:lo_jane").some((x) => x.includes("withdrawn")), "assignment: not once the request is withdrawn");
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

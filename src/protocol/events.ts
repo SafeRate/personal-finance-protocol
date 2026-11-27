@@ -9,7 +9,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 
 export const EVENT_TYPES = [
-  "quote_request.created", "quote_request.withdrawn", "quote_request.expired", "quote_request.closed", "quote_request.extended",
+  "quote_request.created", "quote_request.withdrawn", "quote_request.expired", "quote_request.closed", "quote_request.extended", "quote_request.assigned",
   "application.delivered", "application.withdrawn",
   "response.acknowledged", "response.quoted", "response.needs_info", "response.declined", "response.overdue",
   "contact.released", "lock.requested",

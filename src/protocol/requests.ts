@@ -34,6 +34,11 @@ export const QuoteRequest = z.object({
     maxProviders: z.number().int().min(1).max(10).default(3),
     /** The request closes to new providers once this many have quoted. */
     maxResponses: z.number().int().min(1).max(50).default(10),
+    /**
+     * Individuals the shopper asked for, such as a loan officer whose link they followed. The provider receives the
+     * preference with whether that person is employed and licensed for the request; who handles it stays its decision.
+     */
+    preferredOriginators: z.array(z.object({ providerId: RecordId, personId: z.string(), nmlsId: z.string().optional() })).max(10).optional(),
   }),
   attribution: Attribution.optional(),               // which source originated it, and each provider's placement
   createdAt: IsoDateTime,

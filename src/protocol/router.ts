@@ -211,6 +211,12 @@ export class ReferenceRouter {
       this.perDay.set(day, (this.perDay.get(day) ?? 0) + 1);
       const ev = this.event("quote_request.created", { requestId: r.id, providerId: p.institutionId },
         { scenario: r.scenario, variants: r.variants, eligibleScenarioIds: this.eligibleScenarioIds(p, r),
+          ...(() => {   // the individual the shopper asked for at this provider, and whether they can take it
+            const pref = r.routing.preferredOriginators?.find((x) => x.providerId === p.institutionId);
+            if (!pref) return {};
+            const why = this.originatorIssues(r, p.institutionId, pref.personId);
+            return { preferredOriginator: { personId: pref.personId, ...(pref.nmlsId ? { nmlsId: pref.nmlsId } : {}), eligible: why.length === 0, ...(why.length ? { reasons: why } : {}) } };
+          })(),
           respondBy: r.respondBy, requestType: r.requestType, onBehalfOf: this.via.get(`${r.id}|${p.institutionId}`),
           ...(r.attribution ? { referralId: r.attribution.referralId, originator: r.attribution.originator.publisherId,
             placement: r.attribution.placements.find((x) => x.providerId === p.institutionId) ?? { providerId: p.institutionId, basis: this.basis(r, p.institutionId) } } : {}) });
@@ -592,15 +598,7 @@ export class ReferenceRouter {
     if (resp.onBehalfOf && !findRelationship(this.rels, resp.onBehalfOf, resp.providerId, ["wholesale_approval", "correspondent", "carrier_appointment", "franchise"], at))
       return [`no active relationship lets ${resp.providerId} quote for ${resp.onBehalfOf} here`];
     if (resp.respondedBy.kind === "person") {
-      const person = resp.respondedBy.personId;
-      if (!findRelationship(this.rels, resp.providerId, person, ["employment"], at)) return [`${person} doesn't work for ${resp.providerId}`];
-    }
-    if (resp.respondedBy.kind === "person" && r.scenario.family !== "deposit") {   // deposit staff need no originator or producer license
-      const person = resp.respondedBy.personId;
-      const inst = this.institutions.get(resp.providerId);
-      const insurance = r.scenario.family === "insurance";
-      const issues = inst ? licenseIssues(inst, insurance ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender",
-        r.scenario.geo.state, r.scenario.asOf, this.licenses, { id: person, activity: insurance ? "insurance_producer" : "mortgage_loan_originator" }) : ["provider not in registry"];
+      const issues = this.originatorIssues(r, resp.providerId, resp.respondedBy.personId, resp.quotes[0]?.productId);
       if (issues.length) return issues;
     }
     if (resp.supersedes) {
@@ -612,6 +610,42 @@ export class ReferenceRouter {
     this.responses.set(r.id, list);
     if (resp.status === "draft") return [];
     this.recordStatus(resp);
+    return [];
+  }
+
+  /**
+   * Whether a person may handle a request for a provider: they work for it (an employment relationship), and they hold
+   * the license the request needs in the property's state (a loan originator or insurance producer license; none for
+   * deposits; federally chartered depositories' originators are registered rather than licensed).
+   */
+  originatorIssues(r: Req, providerId: string, personId: string, productId?: string): string[] {
+    const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId, onDate: r.scenario.asOf };
+    if (!findRelationship(this.rels, providerId, personId, ["employment"], at)) return [`${personId} doesn't work for ${providerId}`];
+    if (r.scenario.family === "deposit") return [];
+    const inst = this.institutions.get(providerId), insurance = r.scenario.family === "insurance";
+    if (!inst) return ["provider not in registry"];
+    return licenseIssues(inst, insurance ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender",
+      r.scenario.geo.state, r.scenario.asOf, this.licenses, { id: personId, activity: insurance ? "insurance_producer" : "mortgage_loan_originator" });
+  }
+
+  /** Who is handling each provider's copy of a request, as the providers reported it. */
+  assignments = new Map<string, { personId: string; nmlsId?: string; at: string }>();   // request|provider
+
+  /**
+   * A provider assigns its copy of a request to one of its people, say a loan officer or a broker's originator. The
+   * person must work for the provider and be licensed for the request; the shopper and publisher then know who has it.
+   * Reassigning replaces the earlier assignment.
+   */
+  assign(requestId: string, providerId: string, personId: string, nmlsId?: string): string[] {
+    const r = this.requests.get(requestId);
+    if (!r) return ["unknown request"];
+    this.expireIfDue(r);
+    if (r.status === "expired" || r.status === "withdrawn") return [`the request is ${r.status}`];
+    if (!(this.matched.get(requestId) ?? []).includes(providerId)) return ["this provider wasn't sent the request"];
+    const issues = this.originatorIssues(r, providerId, personId);
+    if (issues.length) return issues;
+    this.assignments.set(`${requestId}|${providerId}`, { personId, ...(nmlsId ? { nmlsId } : {}), at: this.o.now() });
+    this.event("quote_request.assigned", { requestId, providerId }, { personId, ...(nmlsId ? { nmlsId } : {}) });
     return [];
   }
 
