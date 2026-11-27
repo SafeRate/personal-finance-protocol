@@ -1,0 +1,42 @@
+# Data and lookup API
+
+One Cloudflare Worker (Hono) on two hostnames:
+
+| Hostname | Serves |
+| --- | --- |
+| `data.personalfinanceprotocol.org` | The published registry: `index.json` (signed), `keys.json`, and every file the index lists, from a private R2 bucket. Files are named by a hash of their content and cached for good; byte ranges are supported, and a bad range gets 416. |
+| `api.personalfinanceprotocol.org` | Read-only lookups, answered by the protocol's own code from the same files. |
+
+Staging is `data-staging.` and `api-staging.`.
+
+## Lookups
+
+| Request | Answer |
+| --- | --- |
+| `GET /v1/limits?limit=county_conforming&county=06037&units=1&date=2026-11-27` | The limit in cents, its table, publisher, source, and check date. `limit` is `conforming_baseline`, `county_conforming`, `county_fha`, or `hecm_national_limit` (no county or units). |
+| `GET /v1/loan-limit-class?amount=90000000&county=06037&units=1` | `conforming`, `high_balance`, or `jumbo`, with the baseline and county limit used. |
+| `GET /v1/ami?tract=17031010100&publisher=Fannie%20Mae&date=2026-07-01` | Area median income for a tract (or `county=`) under a publisher's table (`Fannie Mae`, `Freddie Mac`, `FHFA`), with its 80% and 50% figures. |
+| `GET /v1/question-sets/resolve?set=pfp:auto&state=MI` | The set's questions as asked in that state, and any the state prohibits. |
+| `GET /v1/index` | The signed index. |
+
+`date` defaults to today. Anything outside the published tables is a 404, not a guess.
+
+## Verifying what you download
+
+`verifyRegistryIndex(index, keys)` checks the index's ES256 signature against `keys.json` (also in the repository at
+`registry/keys.json`), and `fileMatches(bytes, ref)` checks a downloaded file against the sha256 the index lists. A
+mirror can serve the files; this is how anyone checks they're the protocol's.
+
+## Deploying
+
+Everything goes through the `personal-finance-protocol-api` Doppler project's deploy token, never a personal login:
+
+```
+doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts staging      # add --create-bucket the first time
+doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts production
+```
+
+It builds the distribution (`scripts/build-distribution.ts`), signs the index with `PFP_INDEX_SIGNING_KEY`, uploads only
+files not yet published and the index last, deploys the Worker, and checks the live index. A new signing key comes from
+`scripts/make-index-key.ts`, which adds the public half to `registry/keys.json` and writes the private half to stdout
+for Doppler.

@@ -1,0 +1,92 @@
+/**
+ * The data and lookup API (workers/api), against a distribution built from registry/ and a stand-in for the R2 bucket:
+ * the signed index verifies, files match their hashes, Range requests get 206 or 416, and every lookup agrees with the
+ * same lookup run directly on the registry.
+ */
+import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { gunzipSync } from "node:zlib";
+import worker from "../workers/api/src/index";
+import { buildDistribution } from "../scripts/build-distribution";
+import { verifyRegistryIndex, fileMatches } from "../src/protocol/registryIndex";
+import { REGISTRY_LIMITS } from "../src/registryData";
+import { lookupLimit } from "../src/engine/limits";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+
+// ---- a distribution signed with a key made for this test
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const out = mkdtempSync(join(tmpdir(), "pfp-dist-"));
+const index = buildDistribution(out, { key: privateKey, kid: "test-key", publishedAt: "2026-11-27T12:00:00Z" });
+const jwk = publicKey.export({ format: "jwk" }) as { kty: string; crv: string; x: string; y: string };
+const keys = { keys: [{ kid: "test-key", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } }] };
+report(verifyRegistryIndex(index as never, keys).length === 0, "index: the signature verifies against the public key");
+report(verifyRegistryIndex({ ...index, publishedAt: "2026-11-28T00:00:00Z" } as never, keys).some((x) => x.includes("changed")), "index: a changed index fails verification");
+const fannie = index.entries.find((e) => e.id === "pfp:fannie-ami-2026")!;
+report(fileMatches(readFileSync(join(out, fannie.files.full.path)), fannie.files.full) && Object.keys(fannie.files.shards ?? {}).length > 50,
+  "files: each file matches the sha256 the index lists; tract tables are split by state");
+const shard = JSON.parse(gunzipSync(readFileSync(join(out, fannie.files.shards!["17"].path))).toString());
+report(Object.keys(shard.amountsCents).every((k) => k.startsWith("17")), "files: a state's split holds only that state's tracts");
+
+// ---- a stand-in for the R2 bucket, over the built files
+const files = new Map<string, Uint8Array>();
+const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.set(relative(out, p), readFileSync(p)); } };
+walk(out);
+const obj = (key: string, b: Uint8Array) => ({ key, size: b.length, httpEtag: `"${key.length}"`, body: new Response(b).body!,
+  json: async () => JSON.parse(new TextDecoder().decode(b)), text: async () => new TextDecoder().decode(b), arrayBuffer: async () => b.buffer });
+const DATA = {
+  head: async (key: string) => (files.has(key) ? { size: files.get(key)!.length, httpEtag: `"${key.length}"` } : null),
+  get: async (key: string, o?: { range?: { offset: number; length: number } }) => {
+    const b = files.get(key);
+    if (!b) return null;
+    return obj(key, o?.range ? b.subarray(o.range.offset, o.range.offset + o.range.length) : b);
+  },
+};
+const env = { DATA, APP_ENV: "test" } as never;
+const call = (url: string, init?: RequestInit) => worker.fetch(new Request(url, init), env, {} as never);
+const api = async (path: string) => { const r = await call(`https://api.personalfinanceprotocol.org${path}`); return { status: r.status, body: await r.json() as Record<string, unknown>, headers: r.headers }; };
+
+// ---- data.*
+const idx = await call("https://data.personalfinanceprotocol.org/index.json");
+report(idx.status === 200 && idx.headers.get("cache-control") === "public, max-age=300" && !!idx.headers.get("strict-transport-security"), "data: the index, briefly cached, with HSTS");
+const filePath = fannie.files.shards!["17"].path, full = files.get(filePath)!;
+const f = await call(`https://data.personalfinanceprotocol.org/${filePath}`);
+report(f.status === 200 && f.headers.get("cache-control")!.includes("immutable") && f.headers.get("content-encoding") === "gzip", "data: a hashed file is cached for good, served gzipped");
+const part = await call(`https://data.personalfinanceprotocol.org/${filePath}`, { headers: { range: "bytes=0-99" } });
+report(part.status === 206 && part.headers.get("content-range") === `bytes 0-99/${full.length}` && (await part.arrayBuffer()).byteLength === 100, "data: a byte range gets 206 with only those bytes");
+const tail = await call(`https://data.personalfinanceprotocol.org/${filePath}`, { headers: { range: "bytes=-10" } });
+report(tail.status === 206 && (await tail.arrayBuffer()).byteLength === 10, "data: a suffix range gets the last bytes");
+for (const bad of [`bytes=${full.length + 5}-`, "bytes=50-10", "bytes=0-1,5-9", "items=0-5", "bytes=-0"]) {
+  const r = await call(`https://data.personalfinanceprotocol.org/${filePath}`, { headers: { range: bad } });
+  report(r.status === 416 && r.headers.get("content-range") === `bytes */${full.length}`, `data: an unsatisfiable or malformed range (${bad}) gets 416, not the whole file`);
+}
+report((await call("https://data.personalfinanceprotocol.org/../secrets")).status === 404 && (await call("https://data.personalfinanceprotocol.org/registry/nope.json.gz")).status === 404, "data: paths outside the distribution, and missing files, are 404");
+
+// ---- api.*: every answer agrees with the same lookup on the registry
+const direct = (limit: string, date: string, county?: string, units?: number, where = {}) => lookupLimit(REGISTRY_LIMITS, limit, date, county, units, where)?.valueCents;
+const lim = await api("/v1/limits?limit=county_conforming&county=06037&units=1&date=2026-11-27");
+report(lim.status === 200 && lim.body.valueCents === direct("county_conforming", "2026-11-27", "06037", 1) && lim.body.tableId === "pfp:fhfa-conforming-2026" && !!lim.body.source,
+  "api: Los Angeles County's conforming limit, with its source", JSON.stringify(lim.body).slice(0, 160));
+const fha = await api("/v1/limits?limit=county_fha&county=08097&units=1&date=2026-11-27");
+report(fha.body.valueCents === direct("county_fha", "2026-11-27", "08097", 1), "api: Pitkin County's FHA limit");
+report((await api("/v1/limits?limit=county_conforming&county=06037&units=1&date=2027-03-01")).body.tableId === "pfp:fhfa-conforming-2027", "api: a 2027 date uses the 2027 table");
+report((await api("/v1/limits?limit=hecm_national_limit&date=2026-06-01")).body.valueCents === direct("hecm_national_limit", "2026-06-01"), "api: the national HECM limit");
+const base = direct("conforming_baseline", "2026-11-27", "06037", 1)!, cap = direct("county_conforming", "2026-11-27", "06037", 1)!;
+const classes = await Promise.all([base, base + 100, cap + 100].map((a) => api(`/v1/loan-limit-class?amount=${a}&county=06037&units=1&date=2026-11-27`)));
+report(classes.map((x) => x.body.loanLimitClass).join() === "conforming,high_balance,jumbo", "api: loan limit class at the baseline, $1 over it, and $1 over the county limit");
+const tract = Object.keys(REGISTRY_LIMITS.find((t) => t.id === "pfp:fannie-ami-2026")!.amountsCents!).find((k) => k.startsWith("17031"))!;
+const ami = await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-07-01`);
+report(ami.status === 200 && ami.body.amiCents === direct("area_median_income", "2026-07-01", undefined, undefined, { keyedBy: "census_tract", tract, publisher: "Fannie Mae" })
+  && ami.body.pct80Cents === Math.round((ami.body.amiCents as number) * 0.8), "api: a tract's AMI under Fannie Mae's table, with its 80% figure");
+report((await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-06-01`)).status === 404, "api: before Fannie's June 13 effective date, no 2026 AMI");
+const qs = await api("/v1/question-sets/resolve?set=pfp:auto&state=IL");
+report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).some((q) => q.attributeId === "years_licensed"), "api: a question set resolved for a state");
+report((await api("/v1/limits?limit=county_conforming&county=6037&units=1")).status === 400 && (await api("/v1/ami?publisher=FHFA")).status === 400
+  && (await api("/v1/limits?limit=county_conforming&county=99999&units=1&date=2026-11-27")).status === 404, "api: bad parameters are 400; an unknown county is 404");
+report(!!(await api("/health")).headers.get("strict-transport-security"), "api: responses carry HSTS");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

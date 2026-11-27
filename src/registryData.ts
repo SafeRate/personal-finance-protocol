@@ -1,0 +1,21 @@
+/**
+ * The protocol's registry, read from registry/ on disk: published limit tables and question sets. Node only: a Worker
+ * or browser reads the same data from the published distribution instead (see workers/api). The lookup code it feeds
+ * (engine/limits.ts, extensions/questionSets.ts) touches no files, so it runs anywhere.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { LimitTable, type LimitTableT } from "./core/limits";
+import { QuestionSet, type QuestionSetT } from "./extensions/questionSets";
+
+const dir = (...p: string[]) => join(__dirname, "..", "registry", ...p);
+const jsonFiles = (sub: string) => readdirSync(dir(sub)).filter((f) => f.endsWith(".json")).sort();
+
+/** FHFA's and HUD's loan limits, HUD's HECM limit, and area median income, built by scripts/build-limit-tables.ts. Pass as a context's `limits`. */
+export const REGISTRY_LIMITS: LimitTableT[] = jsonFiles("limits").map((f) => LimitTable.parse(JSON.parse(readFileSync(dir("limits", f), "utf8"))));
+
+/**
+ * The protocol's own question sets. National sets leave out questions some states prohibit (such as sex or marital
+ * status for auto); a carrier that may ask one adds it itself, and state sets with a cited source remove it.
+ */
+export const QUESTION_SETS: QuestionSetT[] = jsonFiles("question-sets").map((f) => QuestionSet.parse(JSON.parse(readFileSync(dir("question-sets", f), "utf8"))));

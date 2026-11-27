@@ -1,0 +1,34 @@
+// The Personal Finance Protocol's public data and lookup API: one Worker, two hostnames.
+//   data.personalfinanceprotocol.org  the published registry files and the signed index, from a private R2 bucket
+//   api.personalfinanceprotocol.org   read-only lookups (loan limits, loan limit class, area median income, question sets)
+// Deploys go through scripts/deploy-data.ts with the personal-finance-protocol-api Doppler token, never a personal login.
+{
+	"$schema": "../../node_modules/wrangler/config-schema.json",
+	"name": "pfp-api",
+	"account_id": "5056399ef6d173a029f7e355967e7b23",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-25",
+	// workers.dev and preview hostnames skip the zone's WAF and rate limits.
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": { "enabled": true },
+	"vars": { "APP_ENV": "production" },
+	"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-prod" }],
+	"routes": [
+		{ "pattern": "api.personalfinanceprotocol.org", "custom_domain": true },
+		{ "pattern": "data.personalfinanceprotocol.org", "custom_domain": true }
+	],
+	"env": {
+		"staging": {
+			"workers_dev": false,
+			"preview_urls": false,
+			"observability": { "enabled": true },
+			"vars": { "APP_ENV": "staging" },
+			"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-staging" }],
+			"routes": [
+				{ "pattern": "api-staging.personalfinanceprotocol.org", "custom_domain": true },
+				{ "pattern": "data-staging.personalfinanceprotocol.org", "custom_domain": true }
+			]
+		}
+	}
+}

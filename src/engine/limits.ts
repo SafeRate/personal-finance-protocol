@@ -1,14 +1,5 @@
 /** Resolves a published limit (LimitRef) for a county, unit count, and date from limit tables. */
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { LimitTable, type LimitTableT } from "../core/limits";
-
-/**
- * The protocol's published limit tables, from registry/limits/: FHFA's conforming loan limits and HUD's FHA limits by
- * county, built from the agencies' own files by scripts/build-limit-tables.ts. Pass them as a context's `limits`.
- */
-export const REGISTRY_LIMITS: LimitTableT[] = readdirSync(join(__dirname, "..", "..", "registry", "limits")).filter((f) => f.endsWith(".json")).sort()
-  .map((f) => LimitTable.parse(JSON.parse(readFileSync(join(__dirname, "..", "..", "registry", "limits", f), "utf8"))));
+import type { LimitTableT } from "../core/limits";
 
 export type ResolvedLimit = { valueCents: number; tableId: string; key?: string };
 /** Limits that resolve through tables; county_va_none is no limit, and the others come from the shopper's figures. */

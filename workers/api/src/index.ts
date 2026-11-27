@@ -1,0 +1,157 @@
+/**
+ * The Personal Finance Protocol's data and lookup API, on Cloudflare Workers (Hono).
+ *
+ * data.* serves the published distribution from a private R2 bucket: index.json (signed) and keys.json briefly cached,
+ * and every other file, whose path carries a hash of its content, cached for good. Range requests are parsed: one
+ * satisfiable byte range gets a 206; anything else gets a 416 (a raw Range header passed to R2 can return the whole
+ * object instead).
+ *
+ * api.* answers lookups with the protocol's own lookup code, from the same files: the index says which tables are in
+ * force, and each lookup fetches only the state it needs.
+ */
+import { Hono } from "hono";
+import { z } from "zod";
+import { lookupLimit, TABLE_LIMITS } from "../../../src/engine/limits";
+import type { LimitTableT } from "../../../src/core/limits";
+import { resolveQuestionnaire, type QuestionSetT } from "../../../src/extensions/questionSets";
+
+type Env = { DATA: R2Bucket; APP_ENV: string };
+type FileRef = { path: string; sha256: string; bytes: number };
+type Entry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string;
+  checkedAt?: string; version?: string; nationalCents?: number; source?: unknown; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> } };
+type Index = { publishedAt: string; entries: Entry[] };
+
+const SECURITY = { "strict-transport-security": "max-age=63072000; includeSubDomains; preload", "x-content-type-options": "nosniff" };
+const today = () => new Date().toISOString().slice(0, 10);
+
+// ---- reading the distribution, with a short in-memory cache per isolate
+let indexCache: { at: number; index: Index } | undefined;
+const shardCache = new Map<string, unknown>();
+async function gunzipJson<T>(obj: R2ObjectBody): Promise<T> {
+  return (await new Response(obj.body.pipeThrough(new DecompressionStream("gzip"))).json()) as T;
+}
+async function loadIndex(env: Env): Promise<Index> {
+  if (indexCache && Date.now() - indexCache.at < 60_000) return indexCache.index;
+  const obj = await env.DATA.get("index.json");
+  if (!obj) throw new Error("the distribution has no index");
+  indexCache = { at: Date.now(), index: (await obj.json()) as Index };
+  return indexCache.index;
+}
+async function loadFile<T>(env: Env, path: string): Promise<T | undefined> {
+  if (shardCache.has(path)) return shardCache.get(path) as T;
+  const obj = await env.DATA.get(path);
+  if (!obj) return undefined;
+  const v = await gunzipJson<T>(obj);
+  if (shardCache.size > 200) shardCache.delete(shardCache.keys().next().value!);
+  shardCache.set(path, v);
+  return v;
+}
+
+/** The tables for a limit in force on a date, each with only the state the key falls in. */
+async function tablesFor(env: Env, limit: string, date: string, key: string | undefined, f: { publisher?: string; keyedBy?: string } = {}): Promise<{ tables: LimitTableT[]; entries: Entry[] }> {
+  const index = await loadIndex(env);
+  const entries = index.entries.filter((e) => e.kind === "limit-table" && e.limit === limit && (!f.publisher || e.publisher === f.publisher)
+    && (!f.keyedBy || e.keyedBy === f.keyedBy) && e.effectiveFrom! <= date && (!e.effectiveTo || date <= e.effectiveTo));
+  const tables: LimitTableT[] = [];
+  for (const e of entries) {
+    const shard = key && e.files.shards?.[key.slice(0, 2)];
+    const amounts = shard ? (await loadFile<{ amountsCents: Record<string, number> }>(env, shard.path))?.amountsCents : undefined;
+    tables.push({ id: e.id, schemaVersion: "", limit: e.limit as LimitTableT["limit"], keyedBy: e.keyedBy ?? "county_units", publisher: e.publisher ?? "",
+      effectiveFrom: e.effectiveFrom!, ...(e.effectiveTo ? { effectiveTo: e.effectiveTo } : {}), source: e.source as LimitTableT["source"], checkedAt: e.checkedAt ?? "",
+      ...(e.nationalCents != null ? { nationalCents: e.nationalCents } : { amountsCents: amounts ?? {} }) });
+  }
+  return { tables, entries };
+}
+const sourceOf = (entries: Entry[], tableId: string) => { const e = entries.find((x) => x.id === tableId); return e && { tableId, publisher: e.publisher, source: e.source, checkedAt: e.checkedAt }; };
+
+// ---- data.*: the files
+const data = new Hono<{ Bindings: Env }>();
+data.on(["GET", "HEAD"], "/*", async (c) => {
+  const key = decodeURIComponent(new URL(c.req.url).pathname.slice(1)) || "index.json";
+  if (!/^(index\.json|keys\.json|registry\/[a-z0-9./-]+)$/.test(key)) return c.json({ error: "not found" }, 404);
+  const head = await c.env.DATA.head(key);
+  if (!head) return c.json({ error: "not found" }, 404);
+  const headers: Record<string, string> = { ...SECURITY, etag: head.httpEtag, "accept-ranges": "bytes", "access-control-allow-origin": "*",
+    "cache-control": key === "index.json" || key === "keys.json" ? "public, max-age=300" : "public, max-age=31536000, immutable",
+    "content-type": key.endsWith(".csv.gz") ? "text/csv" : "application/json", ...(key.endsWith(".gz") ? { "content-encoding": "gzip" } : {}) };
+  const rangeHeader = c.req.header("range");
+  let range: { offset: number; length: number } | undefined;
+  if (rangeHeader) {
+    const m = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
+    const start = m?.[1] ? Number(m[1]) : undefined, end = m?.[2] ? Number(m[2]) : undefined;
+    const ok = m && (start !== undefined || end !== undefined) && (start === undefined || start < head.size) && (start === undefined || end === undefined || end >= start) && (start !== undefined || end! > 0);
+    if (!ok) return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${head.size}` } });
+    range = start === undefined ? { offset: Math.max(0, head.size - end!), length: Math.min(end!, head.size) }
+      : { offset: start, length: Math.min(end ?? head.size - 1, head.size - 1) - start + 1 };
+  }
+  if (c.req.method === "HEAD") return new Response(null, { status: 200, headers: { ...headers, "content-length": String(head.size) } });
+  const obj = await c.env.DATA.get(key, range ? { range } : undefined);
+  if (!obj) return c.json({ error: "not found" }, 404);
+  if (range) return new Response(obj.body, { status: 206, headers: { ...headers, "content-range": `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}`, "content-length": String(range.length) } });
+  return new Response(obj.body, { status: 200, headers: { ...headers, "content-length": String(head.size) } });
+});
+
+// ---- api.*: lookups
+const ZDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+const ZCounty = z.string().regex(/^\d{5}$/);
+const ZQueryLimits = z.object({ limit: z.enum(TABLE_LIMITS), county: ZCounty.optional(), units: z.coerce.number().int().min(1).max(4).optional(), date: ZDate });
+const ZQueryClass = z.object({ amount: z.coerce.number().int().positive(), county: ZCounty, units: z.coerce.number().int().min(1).max(4).default(1), date: ZDate });
+const ZQueryAmi = z.object({ tract: z.string().regex(/^\d{11}$/).optional(), county: ZCounty.optional(), publisher: z.string().min(1), date: ZDate })
+  .refine((q) => !!q.tract !== !!q.county, { message: "give a tract or a county, not both" });
+const ZQueryResolve = z.object({ set: z.string().min(1), state: z.string().length(2) });
+
+const api = new Hono<{ Bindings: Env }>()
+  .use("*", async (c, next) => { await next(); for (const [k, v] of Object.entries({ ...SECURITY, "access-control-allow-origin": "*" })) c.res.headers.set(k, v); })
+  .get("/health", (c) => c.json({ ok: true, env: c.env.APP_ENV }))
+  .get("/v1/index", async (c) => c.json(await loadIndex(c.env)))
+  .get("/v1/limits", async (c) => {
+    const p = ZQueryLimits.safeParse(c.req.query());
+    if (!p.success) return c.json({ error: "Invalid query parameters", details: p.error.format() }, 400);
+    const { limit, county, units, date = today() } = p.data;
+    if (limit !== "hecm_national_limit" && (!county || units === undefined)) return c.json({ error: "county and units are required for a county limit" }, 400);
+    const { tables, entries } = await tablesFor(c.env, limit, date, county);
+    const hit = lookupLimit(tables, limit, date, county, units);
+    if (!hit) return c.json({ error: `no ${limit} table covers ${county ?? "the country"} on ${date}` }, 404);
+    return c.json({ limit, date, ...(county ? { county, units } : {}), valueCents: hit.valueCents, key: hit.key, ...sourceOf(entries, hit.tableId) });
+  })
+  .get("/v1/loan-limit-class", async (c) => {
+    const p = ZQueryClass.safeParse(c.req.query());
+    if (!p.success) return c.json({ error: "Invalid query parameters", details: p.error.format() }, 400);
+    const { amount, county, units, date = today() } = p.data;
+    const [b, cap] = await Promise.all([tablesFor(c.env, "conforming_baseline", date, county), tablesFor(c.env, "county_conforming", date, county)]);
+    const base = lookupLimit(b.tables, "conforming_baseline", date, county, units), limit = lookupLimit(cap.tables, "county_conforming", date, county, units);
+    if (!base || !limit) return c.json({ error: `no conforming limits cover ${county} on ${date}` }, 404);
+    const loanLimitClass = amount <= base.valueCents ? "conforming" : amount <= limit.valueCents ? "high_balance" : "jumbo";
+    return c.json({ amountCents: amount, county, units, date, loanLimitClass, baselineCents: base.valueCents, countyLimitCents: limit.valueCents,
+      sources: [sourceOf(b.entries, base.tableId), sourceOf(cap.entries, limit.tableId)] });
+  })
+  .get("/v1/ami", async (c) => {
+    const p = ZQueryAmi.safeParse(c.req.query());
+    if (!p.success) return c.json({ error: "Invalid query parameters", details: p.error.format() }, 400);
+    const { tract, county, publisher, date = today() } = p.data, keyedBy = tract ? "census_tract" : "county";
+    const { tables, entries } = await tablesFor(c.env, "area_median_income", date, tract ?? county, { publisher, keyedBy });
+    const hit = lookupLimit(tables, "area_median_income", date, county, undefined, { keyedBy, tract, publisher });
+    if (!hit) return c.json({ error: `no ${publisher} area median income covers ${tract ?? county} on ${date}` }, 404);
+    return c.json({ ...(tract ? { tract } : { county }), publisher, date, amiCents: hit.valueCents,
+      pct80Cents: Math.round(hit.valueCents * 0.8), pct50Cents: Math.round(hit.valueCents * 0.5), ...sourceOf(entries, hit.tableId) });
+  })
+  .get("/v1/question-sets/resolve", async (c) => {
+    const p = ZQueryResolve.safeParse(c.req.query());
+    if (!p.success) return c.json({ error: "Invalid query parameters", details: p.error.format() }, 400);
+    const index = await loadIndex(c.env);
+    const sets = (await Promise.all(index.entries.filter((e) => e.kind === "question-set").map((e) => loadFile<QuestionSetT>(c.env, e.files.full.path)))).filter(Boolean) as QuestionSetT[];
+    const set = sets.find((s) => s.id === p.data.set);
+    if (!set) return c.json({ error: `unknown question set ${p.data.set}` }, 404);
+    const r = resolveQuestionnaire({ basedOn: { setId: set.id, version: set.version }, items: [] }, sets, p.data.state.toUpperCase());
+    return c.json({ set: set.id, version: set.version, state: p.data.state.toUpperCase(), questions: r.items, notPermitted: r.dropped.map(({ attributeId, source }) => ({ attributeId, source })) });
+  })
+  .notFound((c) => c.json({ error: "not found" }, 404))
+  .onError((err, c) => c.json({ error: "internal error", detail: err.message }, 500));
+
+export default {
+  fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    const host = new URL(req.url).hostname;
+    return (host.startsWith("data") ? data : api).fetch(req, env, ctx);
+  },
+};
+export { api, data };

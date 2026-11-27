@@ -4,3 +4,4 @@ scratch/
 .env
 .env.*
 dist/
+out/

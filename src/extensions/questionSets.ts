@@ -11,8 +11,6 @@
  * when the product adds it itself, and reported, so no one asks it there.
  */
 import { z } from "zod";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { IsoDate, QuestionnaireItem, RecordId, SchemaVersion, type Questionnaire } from "../core/primitives";
 
 const Citation = {
@@ -101,10 +99,3 @@ export function resolveQuestionnaire(q: z.infer<typeof Questionnaire> | undefine
   return { items, dropped, issues };
 }
 
-/**
- * The protocol's own question sets, from registry/question-sets/. National sets leave out questions some states
- * prohibit (such as sex or marital status for auto); a carrier that may ask one adds it itself, and state sets with a
- * cited source remove it where it isn't allowed.
- */
-export const QUESTION_SETS: QuestionSetT[] = readdirSync(join(__dirname, "..", "..", "registry", "question-sets")).filter((f) => f.endsWith(".json")).sort()
-  .map((f) => QuestionSet.parse(JSON.parse(readFileSync(join(__dirname, "..", "..", "registry", "question-sets", f), "utf8"))));

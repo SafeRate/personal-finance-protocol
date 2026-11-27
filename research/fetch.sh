@@ -6,12 +6,20 @@ cd "$(dirname "$0")"
 mkdir -p raw
 failed=0
 
+# A receipt per download, committed under receipts/: what was downloaded, from where, when, and its sha256.
+receipt() {
+	mkdir -p receipts
+	printf '{\n  "file": "%s",\n  "url": "%s",\n  "downloadedAt": "%s",\n  "bytes": %s,\n  "sha256": "%s"\n}\n' \
+		"$1" "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(wc -c <"raw/$1" | tr -d ' ')" "$(sha256sum "raw/$1" | cut -d' ' -f1)" >"receipts/$1.json"
+}
+
 # get <file> <url> [extra curl args...]
 get() {
 	local file=$1 url=$2
 	shift 2
 	if curl -fsS -m 60 "$@" -o "raw/$file" "$url"; then
 		echo "ok      $file"
+		receipt "$file" "$url"
 	else
 		echo "FAILED  $file"
 		failed=$((failed + 1))

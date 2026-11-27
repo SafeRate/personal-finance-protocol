@@ -20,7 +20,8 @@ import { Household, Scenario } from "../src/core/shopper";
 import { Order, orderIssues } from "../src/extensions/action";
 import { Rating, RatingMethodology, ratingIssues } from "../src/extensions/rating";
 import { InsuranceProduct } from "../src/extensions/insurance";
-import { QUESTION_SETS, QuestionSet, resolveQuestionnaire } from "../src/extensions/questionSets";
+import { QuestionSet, resolveQuestionnaire } from "../src/extensions/questionSets";
+import { QUESTION_SETS, REGISTRY_LIMITS } from "../src/registryData";
 import { screenInsuranceProduct } from "../src/engine/insurance";
 import { REGISTRY, checkAttributeValue, checkReferences, checkStateUse, planQuestions, NOT_COLLECTED, LENDING_PROHIBITED, type Subject } from "../src/extensions/attributeRegistry";
 import { regulatoryIssues } from "../src/rules/usRegulatory";
@@ -32,7 +33,7 @@ import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transa
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
 import { LimitTable, type LimitTableT } from "../src/core/limits";
-import { REGISTRY_LIMITS, lookupLimit } from "../src/engine/limits";
+import { lookupLimit } from "../src/engine/limits";
 import { canonicalHash } from "../src/protocol/mandates";
 import { screenDepositProduct } from "../src/engine/deposits";
 import { compareToGuideline, guidelineIssues, overlays } from "../src/engine/guidelines";

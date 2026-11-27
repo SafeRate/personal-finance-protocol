@@ -1,0 +1,4 @@
+{
+  "about": "Public keys that sign registry/index.json in the published distribution. Add one with scripts/make-index-key.ts.",
+  "keys": []
+}
