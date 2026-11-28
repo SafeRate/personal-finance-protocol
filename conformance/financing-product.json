@@ -149,6 +149,255 @@
         },
         "rules": [
           {
+            "key": "primary-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "primary"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 95
+            },
+            "note": "Principal residence, two to four units, purchase or limited cash-out refinance."
+          },
+          {
+            "key": "cash-out-1-unit",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 80
+            },
+            "note": "Cash-out refinance, one unit (principal residence)."
+          },
+          {
+            "key": "cash-out-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Cash-out refinance, two to four units (principal residence)."
+          },
+          {
+            "key": "second-home",
+            "when": {
+              "field": "occupancy",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "second_home"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 90
+            },
+            "note": "Second home, purchase or limited cash-out refinance."
+          },
+          {
+            "key": "second-home-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "second_home"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Second home, cash-out refinance."
+          },
+          {
+            "key": "second-home-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "second_home"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Second homes: one unit only; the matrix has no row for two to four units."
+          },
+          {
+            "key": "investment",
+            "when": {
+              "field": "occupancy",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "investment"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 85
+            },
+            "note": "Investment property, purchase, one unit."
+          },
+          {
+            "key": "investment-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Investment property, purchase, two to four units."
+          },
+          {
+            "key": "investment-limited-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "rate_term_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Investment property, limited cash-out refinance, one to four units."
+          },
+          {
+            "key": "investment-cash-out",
             "when": {
               "join": "and",
               "conditions": [
@@ -176,7 +425,180 @@
             "caps": {
               "maxLtv": 75
             },
-            "key": "occupancy-cap"
+            "note": "Investment property, cash-out refinance, one unit."
+          },
+          {
+            "key": "investment-cash-out-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70
+            },
+            "note": "Investment property, cash-out refinance, two to four units."
+          },
+          {
+            "key": "over-95-first-time-buyer",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "purchase"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 95
+                    }
+                  ]
+                },
+                {
+                  "field": "firstTimeBuyer",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."
+          },
+          {
+            "key": "over-95-high-balance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 95
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "High-balance loans can't exceed 95% LTV (Fannie Mae DU)."
+          },
+          {
+            "key": "high-balance-2-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": {
+                "value": 85,
+                "exclusive": true
+              }
+            },
+            "note": "High-balance, two units: LTV less than 85%."
+          },
+          {
+            "key": "high-balance-3-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 3
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": {
+                "value": 75,
+                "exclusive": true
+              }
+            },
+            "note": "High-balance, three or four units: LTV less than 75%."
           }
         ],
         "pricing": {
@@ -4183,11 +4605,11 @@
               "eligibility": "lowest",
               "pricing": "lowest"
             },
-            "minScore": 580,
+            "minScore": 620,
             "noScoreAllowed": "no"
           },
           "dti": {
-            "max": 43
+            "max": 45
           },
           "residencies": [
             "us_citizen",
@@ -4294,6 +4716,255 @@
         },
         "rules": [
           {
+            "key": "primary-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "primary"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 95
+            },
+            "note": "Principal residence, two to four units, purchase or limited cash-out refinance."
+          },
+          {
+            "key": "cash-out-1-unit",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 80
+            },
+            "note": "Cash-out refinance, one unit (principal residence)."
+          },
+          {
+            "key": "cash-out-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Cash-out refinance, two to four units (principal residence)."
+          },
+          {
+            "key": "second-home",
+            "when": {
+              "field": "occupancy",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "second_home"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 90
+            },
+            "note": "Second home, purchase or limited cash-out refinance."
+          },
+          {
+            "key": "second-home-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "second_home"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Second home, cash-out refinance."
+          },
+          {
+            "key": "second-home-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "second_home"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Second homes: one unit only; the matrix has no row for two to four units."
+          },
+          {
+            "key": "investment",
+            "when": {
+              "field": "occupancy",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "investment"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 85
+            },
+            "note": "Investment property, purchase, one unit."
+          },
+          {
+            "key": "investment-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Investment property, purchase, two to four units."
+          },
+          {
+            "key": "investment-limited-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "rate_term_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Investment property, limited cash-out refinance, one to four units."
+          },
+          {
+            "key": "investment-cash-out",
             "when": {
               "join": "and",
               "conditions": [
@@ -4321,7 +4992,211 @@
             "caps": {
               "maxLtv": 75
             },
-            "key": "occupancy-cap"
+            "note": "Investment property, cash-out refinance, one unit."
+          },
+          {
+            "key": "investment-cash-out-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70
+            },
+            "note": "Investment property, cash-out refinance, two to four units."
+          },
+          {
+            "key": "over-95-first-time-buyer",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "purchase"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 95
+                    }
+                  ]
+                },
+                {
+                  "field": "firstTimeBuyer",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."
+          },
+          {
+            "key": "over-95-high-balance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 95
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "High-balance loans can't exceed 95% LTV (Fannie Mae DU)."
+          },
+          {
+            "key": "high-balance-2-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": {
+                "value": 85,
+                "exclusive": true
+              }
+            },
+            "note": "High-balance, two units: LTV less than 85%."
+          },
+          {
+            "key": "high-balance-3-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 3
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": {
+                "value": 75,
+                "exclusive": true
+              }
+            },
+            "note": "High-balance, three or four units: LTV less than 75%."
+          },
+          {
+            "key": "two-to-four-units-overlay",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "primary"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 85
+            },
+            "note": "Overlay: 85% LTV at most on two to four units, where Fannie Mae allows 95%."
           }
         ],
         "pricing": {
@@ -4329,8 +5204,8 @@
           "privateRef": "wholesale/conventional/conforming"
         },
         "basedOn": {
-          "guidelineId": "example:conventional-guideline",
-          "version": "2026-11"
+          "guidelineId": "pfp:fannie-mae-conventional-du",
+          "version": "2026-11-04"
         }
       }
     },
@@ -5153,6 +6028,255 @@
         },
         "rules": [
           {
+            "key": "primary-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "primary"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 95
+            },
+            "note": "Principal residence, two to four units, purchase or limited cash-out refinance."
+          },
+          {
+            "key": "cash-out-1-unit",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 80
+            },
+            "note": "Cash-out refinance, one unit (principal residence)."
+          },
+          {
+            "key": "cash-out-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Cash-out refinance, two to four units (principal residence)."
+          },
+          {
+            "key": "second-home",
+            "when": {
+              "field": "occupancy",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "second_home"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 90
+            },
+            "note": "Second home, purchase or limited cash-out refinance."
+          },
+          {
+            "key": "second-home-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "second_home"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Second home, cash-out refinance."
+          },
+          {
+            "key": "second-home-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "second_home"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Second homes: one unit only; the matrix has no row for two to four units."
+          },
+          {
+            "key": "investment",
+            "when": {
+              "field": "occupancy",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "investment"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 85
+            },
+            "note": "Investment property, purchase, one unit."
+          },
+          {
+            "key": "investment-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Investment property, purchase, two to four units."
+          },
+          {
+            "key": "investment-limited-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "rate_term_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75
+            },
+            "note": "Investment property, limited cash-out refinance, one to four units."
+          },
+          {
+            "key": "investment-cash-out",
             "when": {
               "join": "and",
               "conditions": [
@@ -5180,7 +6304,180 @@
             "caps": {
               "maxLtv": 75
             },
-            "key": "occupancy-cap"
+            "note": "Investment property, cash-out refinance, one unit."
+          },
+          {
+            "key": "investment-cash-out-2-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "occupancy",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "investment"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70
+            },
+            "note": "Investment property, cash-out refinance, two to four units."
+          },
+          {
+            "key": "over-95-first-time-buyer",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "purchase"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 95
+                    }
+                  ]
+                },
+                {
+                  "field": "firstTimeBuyer",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Above 95% LTV, a purchase needs at least one first-time buyer (Fannie Mae DU)."
+          },
+          {
+            "key": "over-95-high-balance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 95
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "High-balance loans can't exceed 95% LTV (Fannie Mae DU)."
+          },
+          {
+            "key": "high-balance-2-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": {
+                "value": 85,
+                "exclusive": true
+              }
+            },
+            "note": "High-balance, two units: LTV less than 85%."
+          },
+          {
+            "key": "high-balance-3-4-units",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "loanLimitClass",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "high_balance"
+                    }
+                  ]
+                },
+                {
+                  "field": "units",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 3
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": {
+                "value": 75,
+                "exclusive": true
+              }
+            },
+            "note": "High-balance, three or four units: LTV less than 75%."
           }
         ],
         "pricing": {

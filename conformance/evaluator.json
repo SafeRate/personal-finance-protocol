@@ -64,7 +64,7 @@
       "name": "no property described",
       "product": "wholesaleConforming",
       "omit": ["collateral"],
-      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["cltv", "ltv", "propertyType", "units"] }
+      "expect": { "decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["cltv", "firstTimeBuyer", "loanLimitClass", "ltv", "propertyType", "units"] }
     },
     {
       "name": "DTI given as null",
@@ -95,7 +95,7 @@
       "name": "LTV and CLTV above the maximum",
       "product": "wholesaleConforming",
       "scenario": { "amountCents": 39200000 },
-      "expect": { "decision": "ineligible", "codes": ["eligibility.cltv_above_max", "eligibility.ltv_above_max"] }
+      "expect": { "decision": "ineligible", "codes": ["eligibility.cltv_above_max", "eligibility.ltv_above_max", "eligibility.needs_field"], "needs": ["firstTimeBuyer"] }
     },
     {
       "name": "investment cash-out above the rule's LTV cap",
@@ -127,7 +127,8 @@
     { "name": "the borrower with the most income, with several borrowers", "product": "wholesaleConforming", "productSet": {"borrower.credit.loanScore.eligibility": "primary_wage_earner"}, "borrowers": [[{"score": 700, "model": "classic_fico", "bureau": "equifax"}, {"score": 720, "model": "classic_fico", "bureau": "experian"}, {"score": 710, "model": "classic_fico", "bureau": "transunion"}], [{"score": 620, "model": "classic_fico", "bureau": "equifax"}, {"score": 635, "model": "classic_fico", "bureau": "experian"}, {"score": 650, "model": "classic_fico", "bureau": "transunion"}]], "expect": {"decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["creditScore"]}},
     { "name": "single bureau product, two accepted bureaus report: the lower", "product": "wholesaleConforming", "productSet": {"borrower.credit.models": ["fico_8"], "borrower.credit.merge": "single", "borrower.credit.bureaus": ["experian", "transunion"], "borrower.credit.minScore": 680}, "borrowers": [[{"score": 690, "model": "fico_8", "bureau": "experian"}, {"score": 670, "model": "fico_8", "bureau": "transunion"}]], "expect": {"decision": "ineligible", "codes": ["eligibility.score_below_min"]}},
     { "name": "above the county conforming limit", "product": "wholesaleConforming", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}},
-    { "name": "two units: the two-unit limit", "product": "wholesaleConforming", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "two_to_four_unit", "units": 2, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "eligible", "codes": []}},
+    { "name": "two units: the two-unit limit", "product": "wholesaleConforming", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "two_to_four_unit", "units": 2, "purchasePriceCents": 65000000, "appraisedValueCents": 65000000}]}, "expect": {"decision": "eligible", "codes": ["eligibility.rule_cap"]}},
+    { "name": "two units, high balance: at 86.7% LTV, above the DU matrix's less-than-85%", "product": "wholesaleConforming", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "two_to_four_unit", "units": 2, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.cap_exceeded", "eligibility.rule_cap"], "caps": {"maxLtv": 85}}},
     { "name": "county missing for a county limit", "product": "wholesaleConforming", "scenario": {"geo": {"state": "IL"}}, "expect": {"decision": "needs_info", "codes": ["eligibility.needs_field"], "needs": ["countyFips"]}},
     { "name": "no limit table for the county", "product": "wholesaleConforming", "scenario": {"geo": {"state": "IL", "county": "17043"}}, "expect": {"decision": "needs_info", "codes": ["eligibility.limit_unknown"]}},
     { "name": "jumbo: above the conforming limit", "product": "jumbo", "scenario": {"amountCents": 52000000, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "eligible", "codes": []}},
@@ -180,9 +181,9 @@
     { "name": "high balance: at the baseline is standard conforming, not high balance", "product": "highBalance", "scenario": {"amountCents": 40000000, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 60000000, "appraisedValueCents": 60000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}},
     { "name": "high balance: above the county limit is jumbo", "product": "highBalance", "scenario": {"amountCents": 50000100, "collateral": [{"kind": "property", "propertyType": "sfr", "units": 1, "purchasePriceCents": 70000000, "appraisedValueCents": 70000000}]}, "expect": {"decision": "ineligible", "codes": ["eligibility.amount_out_of_range"]}},
     { "name": "units above the product's range", "product": "wholesaleConforming", "productSet": { "collateral.0.units": { "min": 1, "max": 2 } }, "scenario": { "collateral": [{ "kind": "property", "propertyType": "two_to_four_unit", "units": 3, "purchasePriceCents": 40000000, "appraisedValueCents": 40000000 }] },
-      "expect": { "decision": "ineligible", "codes": ["eligibility.units_out_of_range"] } },
+      "expect": { "decision": "ineligible", "codes": ["eligibility.rule_cap", "eligibility.units_out_of_range"] } },
     { "name": "units within the product's range", "product": "wholesaleConforming", "productSet": { "collateral.0.units": { "min": 1, "max": 2 } }, "scenario": { "collateral": [{ "kind": "property", "propertyType": "two_to_four_unit", "units": 2, "purchasePriceCents": 40000000, "appraisedValueCents": 40000000 }] },
-      "expect": { "decision": "eligible", "codes": [] } },
+      "expect": { "decision": "eligible", "codes": ["eligibility.rule_cap"] } },
     { "name": "an ARM wanted from a fixed-rate product", "product": "wholesaleConforming", "scenario": { "rateType": "arm" }, "expect": { "decision": "ineligible", "codes": ["eligibility.rate_type_not_offered"] } },
     { "name": "the rate type the product has", "product": "wholesaleConforming", "scenario": { "rateType": "fixed" }, "expect": { "decision": "eligible", "codes": [] } },
     { "name": "HUD low-income limit: 4 people, at the limit", "product": "affordableConventional", "productSet": {"borrower.qualifiers.incomeLimit": {"ref": "income_limit_low"}}, "scenario": {"annualIncomeCents": 8000000, "householdSize": 4}, "expect": {"decision": "eligible", "codes": []}},

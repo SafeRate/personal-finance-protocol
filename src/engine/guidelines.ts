@@ -168,14 +168,53 @@ function tighterThan(cap: CapName, a: CellCap, b: CellCap): boolean {
 const sameCap = (a: CellCap, b: CellCap) => val(a) === val(b) && excl(a) === excl(b);
 
 /** The caps in one cell: the widest values, narrowed by every rule that matches; or null when a rule rules it out. */
+/** The field each cap limits, so a cell that names the field (an LTV a rule tests) can be checked against the cap. */
+const CAP_FIELDS: Record<CapName, string> = { maxLtv: "ltv", maxCltv: "cltv", maxDti: "dti", minCreditScore: "creditScore", maxLoanAmountCents: "loanAmountCents" };
+
+/**
+ * The caps in one cell: the widest values, narrowed by every rule that matches; or null when a rule rules it out, or
+ * when the cell's own value breaks a cap (a cell at 96% LTV under a 95% cap). So "ineligible above 95% unless a
+ * first-time buyer" and "capped at 95% unless a first-time buyer" compare as the same.
+ */
 function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, names: CapName[]): Caps | null {
   const ev = evaluateRules(rules as never, { inputs: cell } as never);
   if (ev.decision === "ineligible") return null;
-  return Object.fromEntries(names.map((n) => {
+  const caps: Caps = Object.fromEntries(names.map((n) => {
     const r: CellCap = ev.caps[n] === undefined ? null : ev.exclusiveCaps?.includes(n) ? { value: ev.caps[n], exclusive: true } : ev.caps[n];
     const b = base[n] ?? null;
     return [n, tighterThan(n, r, b) ? r : b];
   }));
+  for (const n of names) {
+    const v = cell[CAP_FIELDS[n]], c = caps[n] ?? null;
+    if (typeof v !== "number" || c === null) continue;
+    const lim = val(c)!, x = excl(c);
+    if (n.startsWith("min") ? (x ? v <= lim : v < lim) : (x ? v >= lim : v > lim)) return null;
+  }
+  return caps;
+}
+
+/**
+ * Rewrites "ineligible when … and LTV over 95" as "cap LTV at 95 when …", the form a guideline's matrix takes, so the two
+ * compare as the same rule. Applies to an ineligible rule with one condition on a capped field (ltv, cltv, dti,
+ * creditScore, loanAmountCents) whose only check is a bound in the cap's direction; anything else is kept as it is.
+ */
+function asCaps(rules: RuleLike[]): RuleLike[] {
+  const capOf = Object.fromEntries(Object.entries(CAP_FIELDS).map(([cap, f]) => [f, cap as CapName]));
+  return rules.map((r) => {
+    if (r.effect !== "ineligible") return r;
+    const w = r.when as When, conds = w.conditions && (w as { join?: string }).join !== "or" ? w.conditions : w.field ? [w] : undefined;
+    if (!conds || conds.some((c) => c.conditions)) return r;
+    const bound = conds.filter((c) => capOf[c.field!] && c.checks?.length === 1 && ["gt", "gte", "lt", "lte"].includes(c.checks[0].op) && typeof c.checks[0].value === "number");
+    if (bound.length !== 1) return r;
+    const b = bound[0], cap = capOf[b.field!], { op, value } = b.checks![0] as { op: string; value: number };
+    if (cap.startsWith("min") ? !op.startsWith("l") : !op.startsWith("g")) return r;
+    // Ineligible above X: the limit is X. Ineligible at or above X: the limit is just short of X.
+    const limit: CellCap = op === "gt" || op === "lt" ? value : { value, exclusive: true };
+    const rest = conds.filter((c) => c !== b);
+    // With no other condition the cap always applies: units, always 1 to 4 in a comparison, stand in for "always".
+    if (!rest.length) return { when: { field: "units", checks: [{ op: "gte", value: 1 }] }, effect: "cap", caps: { [cap]: limit } } as RuleLike;
+    return { when: rest.length === 1 ? rest[0] : { join: "and", conditions: rest }, effect: "cap", caps: { [cap]: limit } } as RuleLike;
+  });
 }
 
 const show = (c: unknown) => c === null ? "no limit" : typeof c === "object" && c && "value" in c ? `under ${(c as { value: number }).value}` : String(c);
@@ -233,7 +272,7 @@ export const MAX_COMPARISON_WORK = 250_000;
  * summary each. Caps compared are those either side's rules name.
  */
 export function compareRules(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT, opts: { maxWork?: number } = {}): { cellsCompared: number; differences: CellComparison[]; regions: Region[] } {
-  const prules = (product.rules ?? []) as RuleLike[], grules = (guideline.rules ?? []) as RuleLike[];
+  const prules = asCaps((product.rules ?? []) as RuleLike[]), grules = asCaps((guideline.rules ?? []) as RuleLike[]);
   const named = new Map<string, unknown[]>();
   for (const r of [...prules, ...grules]) fieldsIn(r.when as When, named);
   const names = [...new Set([...prules, ...grules].flatMap((r) => Object.keys(r.caps ?? {})))] as CapName[];
@@ -257,6 +296,7 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
     const diffs: CellComparison["differences"] = [];
     if (!g || !p) diffs.push({ cap: "offered", relation: p ? "looser" : "stricter", guideline: !!g, product: !!p });
     else for (const n of names) {
+      if (CAP_FIELDS[n] in cell) continue;   // the cell names the value itself, and both sides allow it
       const gv = g[n] ?? null, pv = p[n] ?? null;
       if (sameCap(gv, pv)) continue;
       diffs.push({ cap: n, relation: tighterThan(n, pv, gv) ? "stricter" : "looser", guideline: gv, product: pv });

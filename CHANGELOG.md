@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Example products follow Fannie Mae's DU matrix:** `wholesaleConforming`, `highBalance`, and `conventionalWithOverlay` carry its LTV rules in place of the single investment cash-out cap, stated as a fixed-rate product would: "ineligible above 95% LTV" where the guideline caps at 95%, so screening asks whether a borrower is a first-time buyer only when the answer can matter. `conventionalWithOverlay` now names `pfp:fannie-mae-conventional-du` in `basedOn` and has three overlays: a 620 score floor, 45% DTI, and 85% LTV on two to four units. Compared with the guideline, it shows exactly those, its fixed rate, and nothing else.
+- **`compareRules` recognises equivalent rules:** an ineligible rule bounded by a capped field ("ineligible when a purchase, LTV over 95, and not a first-time buyer") is compared as the cap it amounts to ("LTV at most 95 when a purchase and not a first-time buyer"), and a combination whose own value breaks a cap counts as not lent in.
+- Evaluator fixtures: a high-balance two-unit loan at 86.7% LTV is now ineligible (the DU matrix's less than 85%); the two-unit case uses an 80% LTV instead.
+
 - **FFIEC's 2026 tract medians** in the registry (`pfp:ffiec-ami-2026`): the FFIEC estimated MSA/MD median family income for each of 85,529 census tracts, for the 2026 HMDA/CRA year, from FFIEC's census file of July 9, 2026. `scripts/build-limit-tables.ts` checks the data dictionary still puts each field it reads where it reads it, the record and tract counts the release notes give, that no tract is split, that every tract's income level follows from its income percentage as the notes define it (Island Areas may have none), and that each MSA/MD (or state non-metro area) has one median. Small-county roll-up records (tract 999999) are left out, since their tracts are listed too. Federal, so in the public distribution: the first published tract-level AMI, beside Fannie Mae's and Freddie Mac's, which stay withheld. FFIEC's areas aren't HUD's, so in most counties the medians differ (Barbour County, AL: $74,200 under FFIEC's Alabama non-metro area, $69,900 under HUD's county).
 
 ## 0.16.0 — HUD income limits

@@ -404,14 +404,15 @@ for (const gc of guidelines) {
 }
 for (const c of load("guideline-comparison.json")) {
   const product = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === c.product).record);
-  const g = Guideline.parse(guidelines.find((x) => x.name === c.guideline)!.record);
+  // A guideline by fixture name, or one of the protocol's own by id.
+  const g = c.guideline.startsWith("pfp:") ? GUIDELINES.find((x) => x.id === c.guideline)! : Guideline.parse(guidelines.find((x) => x.name === c.guideline)!.record);
   const got = Object.fromEntries(compareToGuideline(product, g).filter((d) => d.key in c.expect).map((d) => [d.key, d.relation]));
   const issues = guidelineIssues(product, g);
   report(Object.keys(got).length === Object.keys(c.expect).length && Object.entries(c.expect).every(([k, v]) => got[k] === v)
     && JSON.stringify(issues) === JSON.stringify(c.issues), `guideline comparison: ${c.name}`, `got ${JSON.stringify(got)} issues ${JSON.stringify(issues)}`);
 }
 const ov = overlays(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record), Guideline.parse(guidelines[0].record));
-report(ov.some((d) => d.key === "min-score" && d.product === 580 && d.guideline === null), "guideline overlays: a 580 floor on a guideline with no minimum is an overlay");
+report(ov.some((d) => d.key === "min-score" && d.product === 620 && d.guideline === null), "guideline overlays: a 620 floor on a guideline with no minimum is an overlay");
 
 // The protocol's own guidelines: every term at a product path, cited to a document, section and URL, and checked.
 for (const g of GUIDELINES) {
@@ -466,6 +467,18 @@ report(ltvDiffs.length > 0 && ltvDiffs.every((d) => d.cell.occupancy === "primar
   && d.differences.every((x) => x.relation === "stricter" && x.product === 85 && x.guideline === 95)),
   "compare rules: an 85% overlay on two to four units shows only in the cells where the guideline allows 95%", JSON.stringify(ltvDiffs.slice(0, 2)));
 report(!overlay.differences.some((d) => d.cell.loanLimitClass === "jumbo"), "compare rules: a product capped at the county limit isn't compared in jumbo cells");
+// The example product that follows Fannie Mae's DU guideline: its overlays, and nothing else, show.
+const demo = compareRules(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record), fannie);
+const ltvRegions = demo.regions.filter((r) => r.differences.some((x) => x.cap === "maxLtv"));
+report(ltvRegions.length === 1 && ltvRegions[0].summary.includes("units 2, 3, 4") && ltvRegions[0].summary.includes("maxLtv 85 (product) vs 95 (guideline), stricter")
+  && demo.regions.filter((r) => !ltvRegions.includes(r)).every((r) => JSON.stringify(r.where.rateType) === '["arm"]'),
+  "compare rules: the example DU product differs from the guideline only by its 85% overlay on two to four units, and the ARMs it doesn't offer", demo.regions.map((r) => r.summary).join(" | "));
+// "Ineligible above 95% unless a first-time buyer" is the guideline's "capped at 95% unless a first-time buyer".
+const asIneligible = { key: "ftb", when: { join: "and", conditions: [{ field: "purpose", checks: [{ op: "eq", value: "purchase" }] }, { field: "ltv", checks: [{ op: "gt", value: 95 }] }, { field: "firstTimeBuyer", checks: [{ op: "eq", value: false }] }] }, effect: "ineligible" };
+const ftbOnly = { ...fannie, rules: fannie.rules!.filter((r) => r.key === "over-95-first-time-buyer") };
+report(compareRules(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record, rules: [asIneligible] }), ftbOnly).differences.length === 0,
+  "compare rules: an ineligible rule bounded by LTV compares as the cap it amounts to");
+
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }
 report(refused instanceof ComparisonTooLarge && (refused as ComparisonTooLarge).work > 1000, "compare rules: a comparison past the work limit is refused before it runs");

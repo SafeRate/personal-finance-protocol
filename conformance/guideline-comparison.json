@@ -1,6 +1,6 @@
 [
   {
-    "name": "overlays on a conventional product",
+    "name": "a product compared with a guideline it doesn't follow",
     "product": "conventionalWithOverlay",
     "guideline": "illustrativeConventional",
     "expect": {
@@ -11,6 +11,27 @@
       "occupancies": "same",
       "merge": "same",
       "max-amount": "same"
+    },
+    "issues": [
+      "the product follows pfp:fannie-mae-conventional-du, not example:conventional-guideline"
+    ]
+  },
+  {
+    "name": "overlays on Fannie Mae's DU guideline",
+    "product": "conventionalWithOverlay",
+    "guideline": "pfp:fannie-mae-conventional-du",
+    "expect": {
+      "min-score": "stricter",
+      "score-models": "same",
+      "merge": "same",
+      "borrower-score": "same",
+      "pricing-score": "same",
+      "max-dti": "stricter",
+      "max-ltv": "same",
+      "occupancies": "same",
+      "rate-types": "stricter",
+      "max-amount": "same",
+      "min-amount": "not_stated"
     },
     "issues": []
   },
