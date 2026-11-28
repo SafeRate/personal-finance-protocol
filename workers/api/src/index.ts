@@ -227,8 +227,19 @@ const api = new Hono<{ Bindings: Env }>()
     const ev = evaluateRules((g.rules ?? []) as never, { inputs: parsed.cell });
     const missing = [...new Set(ev.messages.filter((m) => m.code === "eligibility.needs_field").map((m) => m.field))];
     const applied = (g.rules ?? []).filter((r) => ev.messages.some((m) => m.path === `rules[key=${r.key}]` && m.code !== "eligibility.needs_field"));
-    return c.json({ guideline: g.id, version: g.version, cell: parsed.cell, decision: ev.decision, caps: ev.caps, ...(ev.exclusiveCaps ? { exclusiveCaps: ev.exclusiveCaps } : {}),
-      ...(missing.length ? { needs: missing } : {}), rules: applied.map((r) => ({ key: r.key, effect: r.effect, caps: r.caps, note: r.note, source: r.source, checkedAt: r.checkedAt })),
+    // An adjustment moves the limit in force, a rule's cap or the guideline's own term, as screening does.
+    const caps = { ...ev.caps };
+    let exclusiveCaps = ev.exclusiveCaps;
+    const termOf: Record<string, string> = { maxLtv: "collateral[kind=real_property].ltv.max", maxCltv: "collateral[kind=real_property].cltv.max" };
+    for (const [cap, adj] of Object.entries(ev.adjustments ?? {})) {
+      const t = g.terms.find((x) => x.path === termOf[cap])?.value, own = typeof t === "number" ? t : Infinity, rule = caps[cap] ?? Infinity;
+      if (!Number.isFinite(Math.min(own, rule))) continue;
+      if (own < rule) exclusiveCaps = exclusiveCaps?.filter((x) => x !== cap);
+      caps[cap] = Math.min(own, rule) + adj;
+    }
+    return c.json({ guideline: g.id, version: g.version, cell: parsed.cell, decision: ev.decision, caps, ...(exclusiveCaps?.length ? { exclusiveCaps } : {}),
+      ...(ev.adjustments ? { adjustments: ev.adjustments } : {}),
+      ...(missing.length ? { needs: missing } : {}), rules: applied.map((r) => ({ key: r.key, effect: r.effect, caps: r.caps, ...(r.adjust ? { adjust: r.adjust } : {}), note: r.note, source: r.source, checkedAt: r.checkedAt })),
       terms: g.terms.map((t) => ({ key: t.key, path: t.path, value: t.value, direction: t.direction })) });
   })
   .post("/v1/guidelines/:id/compare", async (c) => {
@@ -241,7 +252,7 @@ const api = new Hono<{ Bindings: Env }>()
     const g = (await loadGuidelines(c.env)).find((x) => x.id === c.req.param("id"));
     if (!g) return c.json({ error: `unknown guideline ${c.req.param("id")}` }, 404);
     const text = await c.req.text();
-    if (text.length > MAX_BODY) return c.json({ error: `the body is over ${MAX_BODY} bytes` }, 413);
+    if (new TextEncoder().encode(text).length > MAX_BODY) return c.json({ error: `the body is over ${MAX_BODY} bytes` }, 413);
     let body: unknown;
     try { body = JSON.parse(text); } catch { return c.json({ error: "the body isn't JSON" }, 400); }
     const p = FinancingProduct.safeParse(body);

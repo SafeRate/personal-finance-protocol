@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/action.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.22.0/action.schema.json",
   "title": "Action",
   "description": "Experimental. A state-changing request (order, application delivery, lock, bind, account opening, transfer, standing instruction) with authorization, idempotency key, status history.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.21.0",
+      "default": "0.22.0",
       "type": "string",
-      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.22\\.(0|[1-9][0-9]*)$"
     },
     "idempotencyKey": {
       "type": "string",
@@ -530,6 +530,7 @@
                             "bankruptciesIn84",
                             "creditEventCount",
                             "monthsSinceBankruptcyCh7",
+                            "monthsSinceBankruptcyCh11",
                             "monthsSinceBankruptcyCh13",
                             "monthsSinceForeclosure",
                             "monthsSinceShortSale",
@@ -1021,6 +1022,7 @@
                           "bankruptciesIn84",
                           "creditEventCount",
                           "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
                           "monthsSinceBankruptcyCh13",
                           "monthsSinceForeclosure",
                           "monthsSinceShortSale",

@@ -1,6 +1,6 @@
 {
   "id": "pfp:fha-203b",
-  "schemaVersion": "0.21.0",
+  "schemaVersion": "0.22.0",
   "version": "4000.1-update-18",
   "title": "FHA Section 203(b) forward mortgage eligibility",
   "vertical": "mortgage",
@@ -131,6 +131,32 @@
       },
       "checkedAt": "2026-11-27",
       "note": "FHA's limit for the county and unit count, published each calendar year (registry: pfp:hud-fha-forward-2026). The cost of a solar or wind system may take the mortgage up to 20% above it."
+    },
+    {
+      "key": "max-concessions",
+      "path": "collateral[kind=real_property].maxConcessionPct",
+      "value": 6,
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.4.d.iii(G), Interested Party Contributions (TOTAL) (section dated 2026-11-10): (2) Standard; II.A.4.d.iii(H), Inducements to Purchase",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Interested parties may contribute up to 6% of the sales price toward origination fees, other closing costs, prepaid items and discount points (buydowns and UFMIP count toward it). Contributions above 6%, or above the actual costs, are inducements to purchase: a dollar-for-dollar reduction to the price before the LTV is applied. The same limit is II.A.5.d.iii(G) for manual underwriting."
+    },
+    {
+      "key": "concession-basis",
+      "path": "collateral[kind=real_property].concessionBasis",
+      "value": "purchase_price",
+      "direction": "exact",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.4.d.iii(G), Interested Party Contributions (TOTAL) (section dated 2026-11-10): (2) Standard",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "6 percent of the sales price."
     }
   ],
   "rules": [

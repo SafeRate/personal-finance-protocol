@@ -1,6 +1,6 @@
 {
   "id": "pfp:usda-guaranteed",
-  "schemaVersion": "0.21.0",
+  "schemaVersion": "0.22.0",
   "version": "3555-2025-11",
   "title": "USDA Single Family Housing Guaranteed Loan eligibility",
   "vertical": "mortgage",
@@ -188,6 +188,26 @@
       },
       "checkedAt": "2026-11-28",
       "note": "Below a 680 score no waiver is possible, so total debt stays at 41%."
+    },
+    {
+      "key": "seller-concessions",
+      "when": {
+        "field": "sellerConcessionPct",
+        "checks": [
+          {
+            "op": "gt",
+            "value": 6
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "USDA HB-1-3555, Single Family Housing Guaranteed Loan Program Technical Handbook, consolidated (signed 2026-03-02)",
+        "section": "6.2 C, Reasonable and Customary Expenses Associated with the Purchase of an Existing Dwelling: Interested Party Concessions (revised 2025-05-05)",
+        "url": "https://www.usda.gov/sites/default/files/guidance-documents/RHS%20Consolidated%20HB-1-3555.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Seller and other interested-party contributions are limited to 6% of the sales price. Lender premium-pricing credits, seller-funded repairs (held in escrow) and the buyer's agent commission aren't counted. The handbook states a limit, not a price reduction, so above it the loan isn't eligible as structured."
     }
   ]
 }

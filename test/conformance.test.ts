@@ -6,7 +6,8 @@
 import { z } from "zod";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { ROOTS } from "../src/roots";
-import { AttributeValue, Attribute, EligibilityRule } from "../src/core/primitives";
+import { AttributeValue, Attribute, EligibilityRule, CREDIT_EVENTS } from "../src/core/primitives";
+import { creditEventField } from "../src/engine/productChecks";
 import { screenFinancingProduct, evaluateRules, type Evaluation } from "../src/engine/evaluate";
 import { FIELDS, FIELD_IDS, SCENARIO_CONTEXT_FIELDS, type FieldDef } from "../src/core/fields";
 import { CondoProject } from "../src/core/shopper";
@@ -678,6 +679,43 @@ const vaRes = (state: string, householdSize: number, amountCents: number, residu
   .messages.some((m) => m.code === "eligibility.qualifier_not_met");
 report(!vaRes("AZ", 3, 40000000, 99000) && vaRes("AZ", 3, 40000000, 98900), "registry VA: a family of 3 in Arizona at $400,000 needs $990 a month (the chapter's example)");
 report(!vaRes("GA", 8, 15000000, 119900) && vaRes("GA", 8, 15000000, 119800), "registry VA: a family of 8 in Georgia at $150,000 needs $1,199, counting seven (the chapter's example)");
+// Fixes from the v0.14.0..v0.21.0 review.
+const ws = fin.find((f: { name: string }) => f.name === "wholesaleConforming").record;
+const wsWith = (patch: Record<string, unknown>) => FinancingProduct.parse({ ...ws, ...patch });
+report([...CREDIT_EVENTS, "bankruptcy", "major"].every((e) => creditEventField(e) in FIELDS), "credit events: every event a product can name a waiting period for has a field");
+const ch11 = screenFinancingProduct(wsWith({ borrower: { ...ws.borrower, creditEvents: [{ event: "bankruptcy_ch11", minMonthsSince: 48 }] } }),
+  { scenario: Scenario.parse({ ...EV.baseScenario, creditHistory: { housingLates: [], events: [{ type: "bankruptcy_ch11", monthsAgo: 30 }] } }), limits: REGISTRY_LIMITS });
+report(ch11.messages.some((m) => m.code === "eligibility.credit_event_too_recent"), "credit events: a Chapter 11 waiting period screens");
+report(!!hudAmi && lookupLimit(REGISTRY_LIMITS, "area_median_income", "2026-06-01", "17031", undefined, { keyedBy: "area", publisher: "HUD", subdivision: "14000" })?.valueCents
+  === lookupLimit(REGISTRY_LIMITS, "area_median_income", "2026-06-01", "17031", undefined, { keyedBy: "area", publisher: "HUD" })?.valueCents,
+  "registry HUD: outside New England, a county subdivision falls back to the whole county");
+const irrrlG = GUIDELINES.find((g) => g.id === "pfp:va-irrrl")!;
+const openIrrrl = compareRules(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "vaPurchase").record, extension: { ...fin.find((f: { name: string }) => f.name === "vaPurchase").record.extension, purposes: ["streamline_refi"] }, rules: [] }), irrrlG);
+report(openIrrrl.differences.some((d) => d.cell.firstLienType === "(other)" && d.differences.some((x) => x.cap === "offered" && x.relation === "looser")),
+  "compare rules: a product that refinances a lien the guideline excludes (a non-VA first lien as an IRRRL) shows as looser", JSON.stringify(openIrrrl.regions.map((r) => r.summary)));
+const adjAt = (ltvPct: number) => screenFinancingProduct(wsWith({ collateral: [{ ...ws.collateral[0], ltv: { max: 90 } }], rules: [
+  { key: "wide", when: { field: "units", checks: [{ op: "gte", value: 1 }] }, effect: "cap", caps: { maxLtv: { value: 97, exclusive: true } } },
+  { key: "declining", when: { field: "decliningMarket", checks: [{ op: "eq", value: true }] }, effect: "adjust", adjust: { maxLtv: -5 } }] }),
+  { scenario: Scenario.parse({ ...EV.baseScenario, amountCents: 40000000 * ltvPct / 100, collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: 40000000, appraisedValueCents: 40000000, decliningMarket: true }] }), limits: REGISTRY_LIMITS });
+report(!adjAt(85).messages.some((m) => m.code === "eligibility.cap_exceeded") && adjAt(85.5).messages.some((m) => m.code === "eligibility.cap_exceeded"),
+  "adjust rules: moved from the product's inclusive 90%, the limit is 85% inclusive, not the looser rule's exclusive cap");
+const vaAsk = screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "vaPurchase").record),
+  { scenario: Scenario.parse({ ...EV.baseScenario, geo: { state: "IL" }, amountCents: 40000000, borrower: { veteran: true, vaEntitlementUsedCents: 2000000, vaResidualReduction: false } }), limits: REGISTRY_LIMITS });
+report(!vaAsk.messages.some((m) => m.field === "vaAvailableGuarantyCents" && m.code === "eligibility.needs_field") && vaAsk.messages.some((m) => m.code === "eligibility.needs_field" && m.field === "countyFips"),
+  "VA guaranty: with partial entitlement and no county, screening asks for the county, not the guaranty");
+const usdaOne = compareRules(FinancingProduct.parse({ ...ws, collateral: [{ ...ws.collateral[0], units: { min: 1, max: 1 } }], rules: [
+  { key: "u", when: { field: "units", checks: [{ op: "gte", value: 1 }] }, effect: "cap", caps: { maxLtv: 100 } }] }), usda);
+report(!usdaOne.differences.some((d) => (d.cell.units as number) > 1), "compare rules: a guideline's own unit limit (USDA, one unit) is read, so 2 to 4 units aren't a product overlay");
+const lates36 = screenFinancingProduct(wsWith({ borrower: { ...ws.borrower, housingHistoryMaxLates: { days30: 0, months: 36 } } }),
+  { scenario: Scenario.parse(EV.baseScenario), inputs: { housingLates30In36: 0 }, limits: REGISTRY_LIMITS });
+report(!lates36.messages.some((m) => m.code === "eligibility.needs_field" && String(m.field).startsWith("housingLates")), "housing history: a 36-month count the caller supplies is used");
+const noIpc = compareRules(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record,
+  collateral: [{ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record.collateral[0], maxConcessionPct: undefined }],
+  rules: fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record.rules.filter((r: { key: string }) => !r.key.startsWith("concessions-")) }), fannie);
+report(noIpc.regions.some((r) => r.summary.includes("maxConcessionPct no limit (product) vs 3 (guideline), looser")),
+  "compare rules: a product with no concession limit is looser than Fannie Mae's 3% above 90% LTV", noIpc.regions.map((r) => r.summary).join(" | "));
+const usdaIpc = evaluateRules(usda.rules as never, { inputs: { sellerConcessionPct: 7 } });
+report(usdaIpc.decision === "ineligible", "USDA: seller concessions above 6% of the price aren't eligible");
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");

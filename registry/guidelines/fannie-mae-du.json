@@ -1,6 +1,6 @@
 {
   "id": "pfp:fannie-mae-conventional-du",
-  "schemaVersion": "0.21.0",
+  "schemaVersion": "0.22.0",
   "version": "2026-11-04",
   "title": "Fannie Mae conventional eligibility, Desktop Underwriter",
   "vertical": "mortgage",
@@ -160,6 +160,32 @@
       },
       "checkedAt": "2026-11-27",
       "note": "No minimum original loan amount."
+    },
+    {
+      "key": "max-concessions",
+      "path": "collateral[kind=real_property].maxConcessionPct",
+      "value": 9,
+      "direction": "max",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-4.1-02, Interested Party Contributions (IPCs) (section dated 2025-05-07): Maximum Financing Concessions",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-4.1-02/interested-party-contributions-ipcs"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Financing concessions, as a percentage of the lower of the sales price and appraised value: 9% at 75% LTV/CLTV or less (principal residence or second home); rules lower it. Concessions above the limit are sales concessions, deducted from the price before LTV/CLTV is recalculated. Common and customary seller-paid fees aren't counted, and concessions above the borrower's closing costs are sales concessions too; the scenario's percentage is taken as already excluding the one and capped by the other."
+    },
+    {
+      "key": "concession-basis",
+      "path": "collateral[kind=real_property].concessionBasis",
+      "value": "value_basis",
+      "direction": "exact",
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-4.1-02, Interested Party Contributions (IPCs) (section dated 2025-05-07): Maximum Financing Concessions",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-4.1-02/interested-party-contributions-ipcs"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Calculated on the lower of the sales price or appraised value, not the loan amount."
     }
   ],
   "rules": [
@@ -730,6 +756,109 @@
       },
       "checkedAt": "2026-11-27",
       "note": "Above the county's conforming limit (a jumbo loan) isn't eligible."
+    },
+    {
+      "key": "concessions-investment",
+      "when": {
+        "field": "occupancy",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "investment"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxConcessionPct": 2
+      },
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-4.1-02, Interested Party Contributions (IPCs) (section dated 2025-05-07): Maximum Financing Concessions",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-4.1-02/interested-party-contributions-ipcs"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Investment property: 2% at every CLTV."
+    },
+    {
+      "key": "concessions-above-90",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "in",
+                "value": [
+                  "primary",
+                  "second_home"
+                ]
+              }
+            ]
+          },
+          {
+            "field": "cltv",
+            "checks": [
+              {
+                "op": "gt",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxConcessionPct": 3
+      },
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-4.1-02, Interested Party Contributions (IPCs) (section dated 2025-05-07): Maximum Financing Concessions",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-4.1-02/interested-party-contributions-ipcs"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Principal residence or second home above 90% LTV/CLTV: 3% (HomePath properties have an exception, B5-4.2-03, not modelled)."
+    },
+    {
+      "key": "concessions-above-75",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "occupancy",
+            "checks": [
+              {
+                "op": "in",
+                "value": [
+                  "primary",
+                  "second_home"
+                ]
+              }
+            ]
+          },
+          {
+            "field": "cltv",
+            "checks": [
+              {
+                "op": "gt",
+                "value": 75
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxConcessionPct": 6
+      },
+      "source": {
+        "document": "Fannie Mae Selling Guide (published 2026-11-04)",
+        "section": "B3-4.1-02, Interested Party Contributions (IPCs) (section dated 2025-05-07): Maximum Financing Concessions",
+        "url": "https://selling-guide.fanniemae.com/sel/b3-4.1-02/interested-party-contributions-ipcs"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Principal residence or second home, 75.01% to 90% LTV/CLTV: 6%."
     }
   ]
 }

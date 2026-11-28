@@ -53,7 +53,7 @@ export const Months = z.number().int().min(0);
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.21.0" as const;
+export const SCHEMA_VERSION = "0.22.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor
@@ -284,6 +284,8 @@ export const EligibilityRule = z.object({
   caps: z.strictObject({
     maxLtv: CapLimit(z.number()), maxCltv: CapLimit(z.number()), maxLoanAmountCents: CapLimit(Cents), maxDti: CapLimit(z.number()), minCreditScore: CapLimit(z.number()),
     minReservesMonths: CapLimit(z.number()), maxCashOutCents: CapLimit(Cents),
+    /** Interested-party contributions allowed, percent of the LTV value basis; any more comes off the price before LTV. Never rules a loan out. */
+    maxConcessionPct: CapLimit(z.number()),
   }).partial().optional(),
   /** For effect adjust: percentage points to move a limit by, negative to lower it (maxLtv -10). */
   adjust: z.strictObject({ maxLtv: z.number().negative(), maxCltv: z.number().negative() }).partial().optional(),

@@ -75,7 +75,7 @@ export function guidelineIssues(product: z.infer<typeof FinancingProduct>, guide
 
 // ---------------------------------------------------------------- rules, cell by cell
 
-type CapName = "maxLtv" | "maxCltv" | "maxDti" | "minCreditScore" | "maxLoanAmountCents" | "minReservesMonths" | "maxCashOutCents";
+type CapName = "maxLtv" | "maxCltv" | "maxDti" | "minCreditScore" | "maxLoanAmountCents" | "minReservesMonths" | "maxCashOutCents" | "maxConcessionPct";
 /** A limit in one cell: a number it may reach, { value, exclusive: true } for one it must stay short of, or null for none. */
 export type CellCap = number | { value: number; exclusive: true } | null;
 type Caps = Partial<Record<CapName, CellCap>>;
@@ -87,6 +87,7 @@ const CAP_PATHS: Record<CapName, string> = {
   maxLtv: "collateral[kind=real_property].ltv.max", maxCltv: "collateral[kind=real_property].cltv.max",
   maxDti: "borrower.dti.max", minCreditScore: "borrower.credit.minScore", maxLoanAmountCents: "terms.amountCents.max",
   minReservesMonths: "borrower.reservesMonths", maxCashOutCents: "terms.maxCashOutCents",
+  maxConcessionPct: "collateral[kind=real_property].maxConcessionPct",
 };
 /** Residential mortgages finance one to four units; five or more is commercial lending. */
 const DOMAINS: Record<string, unknown[]> = { units: [1, 2, 3, 4] };
@@ -112,7 +113,12 @@ export type Region = {
 function fieldsIn(w: When, out: Map<string, unknown[]>) {
   if (w.conditions) { for (const c of w.conditions) fieldsIn(c, out); return; }
   const vals = out.get(w.field!) ?? [];
-  for (const c of w.checks ?? []) vals.push(...(Array.isArray(c.value) ? c.value : [c.value]));
+  for (const c of w.checks ?? []) {
+    const vs = Array.isArray(c.value) ? c.value : [c.value];
+    vals.push(...vs);
+    // "ineligible unless the first lien is VA" on a free-text field: try a lien that isn't, too.
+    if ((c.op === "ne" || c.op === "not_in") && vs.every((v) => typeof v === "string") && !(FIELDS as Record<string, FieldDef>)[w.field!]?.values) vals.push(OTHER);
+  }
   out.set(w.field!, vals);
 }
 
@@ -128,10 +134,18 @@ function candidates(field: string, named: unknown[]): unknown[] {
   }
   return [...new Set(named)];
 }
+/** The value standing for every value of a free-text field that the rules don't name. */
+export const OTHER = "(other)";
 
 /** Values a product or guideline offers for a dimension; undefined when it doesn't restrict it. */
 function offered(src: Record<string, unknown>, field: string, kind: "product" | "guideline", terms: GuidelineT["terms"]): ((v: unknown) => boolean) | undefined {
   if (kind === "guideline") {
+    if (field === "units") {
+      const term = (end: string) => terms.find((x) => x.path === `collateral[kind=real_property].units.${end}`)?.value;
+      const lo = term("min"), hi = term("max");
+      if (typeof lo !== "number" && typeof hi !== "number") return undefined;
+      return (v) => (typeof lo === "number" ? lo : -Infinity) <= (v as number) && (v as number) <= (typeof hi === "number" ? hi : Infinity);
+    }
     const path = { occupancy: "collateral[kind=real_property].occupancies", purpose: "extension.purposes", rateType: "terms.rate.type" }[field];
     const t = path && terms.find((x) => x.path === path);
     if (!t) return undefined;
@@ -171,7 +185,9 @@ const sameCap = (a: CellCap, b: CellCap) => val(a) === val(b) && excl(a) === exc
 /** The caps in one cell: the widest values, narrowed by every rule that matches; or null when a rule rules it out. */
 /** The field each cap limits, so a cell that names the field (an LTV a rule tests) can be checked against the cap. */
 const CAP_FIELDS: Record<CapName, string> = { maxLtv: "ltv", maxCltv: "cltv", maxDti: "dti", minCreditScore: "creditScore", maxLoanAmountCents: "loanAmountCents",
-  minReservesMonths: "reservesMonths", maxCashOutCents: "cashOutCents" };
+  minReservesMonths: "reservesMonths", maxCashOutCents: "cashOutCents", maxConcessionPct: "sellerConcessionPct" };
+/** Caps that never rule a loan out: concessions above the limit reduce the price instead. */
+const SOFT_CAPS = new Set<CapName>(["maxConcessionPct"]);
 
 /**
  * The caps in one cell: the widest values, narrowed by every rule that matches; or null when a rule rules it out, or
@@ -191,6 +207,7 @@ function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, na
     return [n, c];
   }));
   for (const n of names) {
+    if (SOFT_CAPS.has(n)) continue;
     const v = cell[CAP_FIELDS[n]], c = caps[n] ?? null;
     if (typeof v !== "number" || c === null) continue;
     const lim = val(c)!, x = excl(c);
@@ -205,7 +222,7 @@ function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, na
  * creditScore, loanAmountCents) whose only check is a bound in the cap's direction; anything else is kept as it is.
  */
 function asCaps(rules: RuleLike[]): RuleLike[] {
-  const capOf = Object.fromEntries(Object.entries(CAP_FIELDS).map(([cap, f]) => [f, cap as CapName]));
+  const capOf = Object.fromEntries(Object.entries(CAP_FIELDS).filter(([cap]) => !SOFT_CAPS.has(cap as CapName)).map(([cap, f]) => [f, cap as CapName]));
   return rules.map((r) => {
     if (r.effect !== "ineligible") return r;
     const w = r.when as When, conds = w.conditions && (w as { join?: string }).join !== "or" ? w.conditions : w.field ? [w] : undefined;
@@ -343,8 +360,9 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
   // A cap the guideline has no term for is unstated, not unlimited: compared only where its rules set it.
   const gStates = new Set(names.filter((n) => guideline.terms.some((t) => t.path === CAP_PATHS[n])));
   const pBase: Caps = Object.fromEntries(names.map((n) => [n, num(valueAt(product, CAP_PATHS[n]))]));
-  // Try each side's own limit on a field the rules test too (the product's 640 floor beside the rules' 580).
-  for (const n of names) if (named.has(CAP_FIELDS[n])) for (const b of [gBase[n], pBase[n]]) if (typeof b === "number") named.get(CAP_FIELDS[n])!.push(b);
+  // Try each side's own limit on a field the rules test too (the product's 640 floor beside the rules' 580), where the
+  // guideline states that limit: past a product's 97% CLTV, a guideline with no CLTV term has nothing to compare.
+  for (const n of names) if (named.has(CAP_FIELDS[n]) && gStates.has(n)) for (const b of [gBase[n], pBase[n]]) if (typeof b === "number") named.get(CAP_FIELDS[n])!.push(b);
   const dims = [...named].map(([f, vals]) => [f, candidates(f, vals)] as const);
   const count = dims.reduce((n, [, vals]) => n * vals.length, 1), work = count * Math.max(1, prules.length + grules.length);
   const run = () => {
@@ -359,7 +377,7 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
       const diffs: CellComparison["differences"] = [];
       if (!g || !p) diffs.push({ cap: "offered", relation: p ? "looser" : "stricter", guideline: !!g, product: !!p });
       else for (const n of names) {
-        if (CAP_FIELDS[n] in cell) continue;   // the cell names the value itself, and both sides allow it
+        if (CAP_FIELDS[n] in cell && !SOFT_CAPS.has(n)) continue;   // the cell names the value itself, and both sides allow it
         const gv = g[n] ?? null, pv = p[n] ?? null;
         if (gv === null && !gStates.has(n)) continue;
         if (sameCap(gv, pv)) continue;

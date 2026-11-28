@@ -19,7 +19,10 @@ export function lookupLimit(tables: LimitTableT[], limit: string, date: string, 
     .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
   for (const t of inForce) {
     if (t.nationalCents != null) return { valueCents: t.nationalCents, tableId: t.id };
-    const area = countyFips ? `${countyFips}${where.subdivision ?? WHOLE_COUNTY}` : undefined;
+    // HUD keys New England towns by subdivision and every other county as a whole: a subdivision it doesn't list falls back.
+    const listed = (a: string) => t.amountsCents?.[a] != null || [1, 2, 3, 4, 5, 6, 7, 8].some((n) => t.amountsCents?.[`${a}-${n}`] != null);   // area, or area by household size
+    const sub = where.subdivision && countyFips && listed(`${countyFips}${where.subdivision}`) ? where.subdivision : WHOLE_COUNTY;
+    const area = countyFips ? `${countyFips}${sub}` : undefined;
     const key = t.keyedBy === "county_units" ? (countyFips && units != null ? `${countyFips}-${units}` : undefined)
       : t.keyedBy === "county" ? countyFips : t.keyedBy === "census_tract" ? where.tract
       : t.keyedBy === "area" ? area

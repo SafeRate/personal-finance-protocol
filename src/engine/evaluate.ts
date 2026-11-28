@@ -129,6 +129,35 @@ function decide(messages: MessageT[]): Decision {
   return "eligible";
 }
 
+/**
+ * Excess interested-party contributions (an inducement to purchase) come off the price before LTV is measured. The limit
+ * is the product's maxConcessionPct, narrowed by rules (which may test the LTV before the reduction, as tiers by LTV do);
+ * the reduced value basis then goes in the cache, so every later LTV and CLTV, in base checks and rules, uses it.
+ */
+function applyConcessions(p: z.infer<typeof FinancingProduct>, rp: Extract<z.infer<typeof FinancingProduct>["collateral"][number], { kind: "real_property" }>,
+  ctx: Context, cache: Cache, messages: MessageT[]) {
+  const hasRule = p.rules?.some((r) => r.caps?.maxConcessionPct !== undefined);
+  if (rp.maxConcessionPct == null && !hasRule) return;
+  const purpose = getField(ctx, "purpose", cache).value;
+  if (purpose !== "purchase" && purpose !== "purchase_piggyback") return;
+  const pct = getField(ctx, "sellerConcessionPct", cache).value as number | undefined;
+  const price = getField(ctx, "purchasePriceCents", cache).value as number | undefined;
+  const basis = getField(ctx, "ltvValueBasisCents", cache);
+  if (pct == null || !pct || price == null || typeof basis.value !== "number") return;
+  // The tier: rules evaluated on the LTV before any reduction, in a cache of their own.
+  const tier = evaluateRules(p.rules, ctx, new Map(cache));
+  const limits = [rp.maxConcessionPct ?? Infinity, tier.caps.maxConcessionPct ?? Infinity];
+  const limit = Math.min(...limits);
+  if (!Number.isFinite(limit)) return;
+  const of = rp.concessionBasis === "purchase_price" ? price : basis.value;
+  const excess = Math.round((pct / 100) * price - (limit / 100) * of);
+  if (excess <= 0) return;
+  const reduced = Math.min(price - excess, basis.value);
+  cache.set("ltvValueBasisCents", { field: "ltvValueBasisCents", value: reduced, from: `${basis.from}, less ${fmt("loanAmountCents", excess)} of excess concessions`, estimate: basis.estimate });
+  messages.push(msg("eligibility.concessions_reduce_price", { field: "sellerConcessionPct", type: "warning", severity: "advisory",
+    content: `Seller concessions of ${pct}% are above the ${limit}% limit: the excess, ${fmt("loanAmountCents", excess)}, comes off the price, and LTV is measured against ${fmt("loanAmountCents", reduced)}.` }));
+}
+
 /** Screens a financing product: base eligibility (geography, occupancy, property, purpose, residency, score, DTI, LTV, amount) plus its rules. */
 export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx: Context): Evaluation {
   const cache: Cache = new Map(), messages: MessageT[] = [], used: FieldUse[] = [];
@@ -138,6 +167,7 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   /** False only when the product accepts every value the field can take, so the value can't change the decision. */
   const restricts = (f: FieldId, allowed: readonly string[]) => { const all = (FIELDS as Record<string, FieldDef>)[f].values; return !all || all.some((v) => !allowed.includes(v)); };
   const rp = p.collateral.find((c) => c.kind === "real_property");
+  if (rp?.kind === "real_property") applyConcessions(p, rp, ctx, cache, messages);
 
   const state = get("state");
   if (state.value === undefined) need(state);
@@ -236,8 +266,14 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   // An adjustment moves the limit that would otherwise apply: the tightest cap, or the product's own maximum.
   const base = { maxLtv: rp?.ltv?.max, maxCltv: rp?.kind === "real_property" ? rp.cltv?.max : undefined } as Record<string, number | null | undefined>;
   for (const [cap, adj] of Object.entries(rules.adjustments ?? {})) {
-    const from = Math.min(rules.caps[cap] ?? Infinity, base[cap] ?? Infinity);
-    if (Number.isFinite(from)) rules.caps[cap] = from + adj;
+    const rule = rules.caps[cap] ?? Infinity, own = base[cap] ?? Infinity, from = Math.min(rule, own);
+    if (!Number.isFinite(from)) continue;
+    // The limit moved keeps the exclusivity of whichever limit won: the product's own maximum is inclusive.
+    if (own < rule && rules.exclusiveCaps?.includes(cap)) {
+      const rest = rules.exclusiveCaps.filter((c) => c !== cap);
+      rules.exclusiveCaps = rest.length ? rest : undefined;
+    }
+    rules.caps[cap] = from + adj;
   }
   for (const [cap, limit] of Object.entries(rules.caps)) {
     // An LTV cap applies to the LTV of the collateral the product lends against: a home, a vehicle, a vessel, a manufactured home.

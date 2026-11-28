@@ -1,4 +1,4 @@
-# Field dictionary (v0.21.0)
+# Field dictionary (v0.22.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -51,6 +51,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `bankruptciesIn84` | integer | derived from `bankruptcy`, `84` | Bankruptcies (any chapter) in the last 84 months (seven years), by the months reported for each, from the scenario's credit history. |
 | `creditEventCount` | integer | derived from `all`, `100000` | Credit events of every type the scenario's credit history reports, including loan modifications, forbearances, and notices of default. |
 | `monthsSinceBankruptcyCh7` | integer | derived from `bankruptcy_ch7` | Months since the most recent Chapter 7 bankruptcy's discharge or dismissal, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceBankruptcyCh11` | integer | derived from `bankruptcy_ch11` | Months since the most recent Chapter 11 bankruptcy's discharge or dismissal, from the scenario's credit history; 1200 when it reports none. |
 | `monthsSinceBankruptcyCh13` | integer | derived from `bankruptcy_ch13` | Months since the most recent Chapter 13 bankruptcy's discharge or dismissal, from the scenario's credit history; 1200 when it reports none. |
 | `monthsSinceForeclosure` | integer | derived from `foreclosure` | Months since the most recent completed foreclosure, from the scenario's credit history; 1200 when it reports none. |
 | `monthsSinceShortSale` | integer | derived from `short_sale` | Months since the most recent short sale (preforeclosure sale), from the scenario's credit history; 1200 when it reports none. |
@@ -201,6 +202,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.cap_exceeded` | The scenario exceeds a cap a product rule applies. |
 | `eligibility.needs_field` | A value needed to decide is missing. |
 | `eligibility.limit_unknown` | No published limit table covers this county, unit count, and date, so the amount can't be checked. |
+| `eligibility.concessions_reduce_price` | Interested-party contributions above the product's limit were taken off the price before LTV was measured. |
 | `eligibility.value_is_estimate` | A decision used an estimated value, not an appraisal. |
 | `mandate.required` | This operation needs a signed mandate. |
 | `mandate.invalid_signature` | The mandate's signature doesn't verify. |

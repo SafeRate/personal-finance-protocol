@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.22.0 — seller concessions, and review fixes
+
+Published 2026-11-28. Additions and fixes; records name `schemaVersion` 0.22.0.
+
+- **Seller concessions above a limit come off the price:** `collateral[kind=real_property].maxConcessionPct` and `concessionBasis` (`value_basis`, the default, or `purchase_price`), and a `maxConcessionPct` cap rules can narrow (tiers by LTV). On a purchase, interested-party contributions (`sellerConcessionPct`) above the limit are deducted from the price before LTV and CLTV are measured, in base checks and in rules; new advisory message `eligibility.concessions_reduce_price`. The cap never rules a loan out by itself, and a guideline comparison shows a product's concession limit against the guideline's.
+- **Guidelines:** Fannie Mae DU gains financing-concession limits (B3-4.1-02: 3% above 90% LTV/CLTV, 6% from 75.01% to 90%, 9% at 75% or less, 2% for investment properties). FHA 203(b) gains 6% of the sales price, with excess an inducement to purchase (4000.1 II.A.4.d.iii(G) and (H)). USDA gains its 6% limit (HB-1-3555 6.2 C), as an ineligible rule, since the handbook states a limit rather than a price reduction.
+- **Fixes from a review of v0.14.0 to v0.21.0:**
+  - A product with a Chapter 11 waiting period crashed screening: new field `monthsSinceBankruptcyCh11`, and a test that every credit event has a field.
+  - HUD area lookups with a county subdivision outside New England found nothing; they now fall back to the whole county (the library, `/v1/ami`, `/v1/income-limit`).
+  - The guideline comparison never tried the values a `ne`/`not_in` rule excludes on a free-text field (an IRRRL guideline's "first lien is VA"); it now tries `(other)` too. It also reads a guideline's own unit limit, and no longer reports "the product doesn't lend here" past a limit the guideline doesn't state.
+  - An adjustment moved from a product's inclusive maximum kept a looser rule's exclusive flag, refusing a loan exactly at the moved limit.
+  - `/v1/guidelines/:id/cell` now applies adjust rules to the caps it reports and lists the adjustments and each rule's `adjust`.
+  - When the VA guaranty can't be worked out, screening asks for the county too, not the computed guaranty.
+  - A housing-history window with no field of its own (36 months) accepts a count the caller supplies.
+  - A HELOC with a fixed-rate lock option no longer refuses a shopper who wants a fixed rate.
+  - Guideline rules, like product rules, reject `adjust` on a rule that isn't an adjust rule. The compare endpoint's body limit counts bytes.
+- **Not changed:** households of more than eight people still get `limit_unknown` under a HUD income limit; HUD extends its limits by formula, which isn't cited here yet.
+
 ## 0.21.0 — non-QM and DSCR terms
 
 Published 2026-11-28. Additions only; records name `schemaVersion` 0.21.0.

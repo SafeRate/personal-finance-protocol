@@ -224,6 +224,13 @@ export const RealPropertyCollateral = z.object({
   cltv: Range.optional(),
   hcltv: Range.optional(),                 // counts the full HELOC limit
   maxCashOutLtv: z.number().nullable().optional(),
+  /**
+   * Interested-party (seller) contributions allowed, as a percentage of concessionBasis. Contributions above it are an
+   * inducement to purchase: they come off the price before LTV and CLTV are measured. Rules can narrow it (maxConcessionPct).
+   */
+  maxConcessionPct: z.number().min(0).nullable().optional(),
+  /** What maxConcessionPct is a percentage of: the LTV value basis (lower of price and value; the default) or the purchase price. */
+  concessionBasis: z.enum(["value_basis", "purchase_price"]).optional(),
   maxAcres: z.number().optional(),
   shortTermRentalIncome: z.boolean().optional(),
   crossCollateral: z.boolean().optional(),

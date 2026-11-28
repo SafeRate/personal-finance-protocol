@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/insurance-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.22.0/insurance-product.schema.json",
   "title": "Insurance product",
   "description": "Experimental. A policy or annuity an insurer offers: line, market, coverages (cents), risk questions, annuity terms.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.21.0",
+      "default": "0.22.0",
       "type": "string",
-      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.22\\.(0|[1-9][0-9]*)$"
     },
     "institutionId": {
       "type": "string"
@@ -980,6 +980,7 @@
                               "bankruptciesIn84",
                               "creditEventCount",
                               "monthsSinceBankruptcyCh7",
+                              "monthsSinceBankruptcyCh11",
                               "monthsSinceBankruptcyCh13",
                               "monthsSinceForeclosure",
                               "monthsSinceShortSale",
@@ -1342,6 +1343,7 @@
                           "bankruptciesIn84",
                           "creditEventCount",
                           "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
                           "monthsSinceBankruptcyCh13",
                           "monthsSinceForeclosure",
                           "monthsSinceShortSale",
@@ -1706,6 +1708,30 @@
                     "additionalProperties": false
                   }
                 ]
+              },
+              "maxConcessionPct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               }
             },
             "additionalProperties": false
@@ -1854,6 +1880,7 @@
                           "bankruptciesIn84",
                           "creditEventCount",
                           "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
                           "monthsSinceBankruptcyCh13",
                           "monthsSinceForeclosure",
                           "monthsSinceShortSale",

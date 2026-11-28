@@ -30,6 +30,10 @@ export type CheckKit = {
 const label = (v: unknown) => String(v).replace(/_/g, " ");
 const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
+/** The field holding the months since a credit event (or class of events: major, bankruptcy) a product's waiting period names. */
+export const creditEventField = (e: string): FieldId => (e === "major" ? "monthsSinceCreditEvent" : e === "bankruptcy" ? "monthsSinceBankruptcy"
+  : "monthsSince" + e.split("_").map((w) => /^ch\d+$/.test(w) ? "Ch" + w.slice(2) : w[0].toUpperCase() + w.slice(1)).join("")) as FieldId;
+
 export function productChecks(p: Product, k: CheckKit) {
   const { get, need, block } = k;
   /** The value must be one of `allowed`; asks for it when missing. */
@@ -60,17 +64,18 @@ export function productChecks(p: Product, k: CheckKit) {
 
   // ---- credit history the product declares: waiting periods, late housing payments, reserves
   const b = p.borrower;
-  const eventField = (e: string) => e === "major" ? "monthsSinceCreditEvent" : e === "bankruptcy" ? "monthsSinceBankruptcy"
-    : ("monthsSince" + e.split("_").map((w, i) => w === "ch7" ? "Ch7" : w === "ch11" ? "Ch11" : w === "ch13" ? "Ch13" : w[0].toUpperCase() + w.slice(1)).join("")) as FieldId;
   for (const ev of b.creditEvents ?? []) {
-    const u = get(eventField(ev.event) as FieldId);
+    const u = get(creditEventField(ev.event));
     if (u.value === undefined) need(u);
     else if ((u.value as number) < ev.minMonthsSince) block("eligibility.credit_event_too_recent", u, `${label(ev.event)} ${u.value} months ago; the product needs ${ev.minMonthsSince}.`);
   }
   if (b.housingHistoryMaxLates) {
     const { days30, months } = b.housingHistoryMaxLates;
     const field = (`housingLates30In${months}`) as FieldId, known = ["housingLates30In12", "housingLates30In24"].includes(field);
-    const u = known ? get(field) : { field: `housingLates30In${months}`, value: (DERIVATIONS.housingLates(() => ({ field: "", value: undefined, from: "" }), k.ctx, ["housing", "30", String(months)]))?.value, from: "derived" };
+    // A window with no field of its own (1x30x36): derived from the credit history, or a count the caller supplies.
+    const given = k.ctx.inputs?.[field];
+    const u = known ? get(field) : given != null ? { field, value: given, from: "inputs" }
+      : { field, value: (DERIVATIONS.housingLates(() => ({ field: "", value: undefined, from: "" }), k.ctx, ["housing", "30", String(months)]))?.value, from: "derived" };
     if (u.value === undefined) need(u as FieldUse);
     else if ((u.value as number) > days30) block("eligibility.housing_history_not_met", u as FieldUse, `${u.value} late housing payment(s) in ${months} months; the product allows ${days30}.`);
   }
@@ -91,7 +96,9 @@ export function productChecks(p: Product, k: CheckKit) {
   const rate = "rate" in p.terms ? (p.terms.rate as { type?: string } | undefined) : undefined;
   if (rate?.type) {
     const u = get("rateType");
-    if (u.value !== undefined && u.value !== rate.type) block("eligibility.rate_type_not_offered", u, `The product is ${label(rate.type)} rate; the shopper wants ${label(u.value)}.`);
+    // A HELOC with a fixed-rate lock option offers a fixed rate on part of the balance too.
+    const lockable = p.terms.structure === "revolving" && p.terms.fixedRateLockOption === true && u.value === "fixed";
+    if (u.value !== undefined && u.value !== rate.type && !lockable) block("eligibility.rate_type_not_offered", u, `The product is ${label(rate.type)} rate; the shopper wants ${label(u.value)}.`);
   }
 
   // ---- borrower qualifiers

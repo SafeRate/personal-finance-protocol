@@ -145,6 +145,7 @@ guide fannie-sel-b2-1.5-01 https://selling-guide.fanniemae.com/sel/b2-1.5-01/loa
 guide fannie-sel-b3-5.1-01 https://selling-guide.fanniemae.com/sel/b3-5.1-01/general-requirements-credit-scores
 guide fannie-sel-b3-5.1-02 https://selling-guide.fanniemae.com/sel/b3-5.1-02/determining-credit-score-mortgage-loan
 guide fannie-sel-b3-6-02 https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios
+guide fannie-sel-b3-4.1-02 https://selling-guide.fanniemae.com/sel/b3-4.1-02/interested-party-contributions-ipcs
 
 # The source of registry/guidelines/fha-203b.json: HUD Handbook 4000.1. Its file name carries the update number, so a
 # new update shows here as a failed download: find the new file on hud.gov, recheck the guideline, and update this line.

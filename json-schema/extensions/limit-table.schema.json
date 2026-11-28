@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/limit-table.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.22.0/limit-table.schema.json",
   "title": "Limit table",
   "description": "Experimental. A published loan limit, such as FHFA's conforming or high-balance limits or HUD's FHA limits, for one period: county amounts in cents keyed by county FIPS and unit count (17031-1), or one national amount. Products refer to it by name in an amount range, and screening looks it up.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.21.0",
+      "default": "0.22.0",
       "type": "string",
-      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.22\\.(0|[1-9][0-9]*)$"
     },
     "limit": {
       "type": "string",

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/provider-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.22.0/provider-profile.schema.json",
   "title": "Provider profile",
   "description": "Experimental. A provider's public settings: what it accepts, where requests go (signed webhook, fallback email or SMS), how it can respond, and its response commitments. Internal team settings are not part of it.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.21.0",
+      "default": "0.22.0",
       "type": "string",
-      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.22\\.(0|[1-9][0-9]*)$"
     },
     "version": {
       "type": "integer",
@@ -351,6 +351,7 @@
                           "bankruptciesIn84",
                           "creditEventCount",
                           "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
                           "monthsSinceBankruptcyCh13",
                           "monthsSinceForeclosure",
                           "monthsSinceShortSale",
@@ -721,6 +722,7 @@
                           "bankruptciesIn84",
                           "creditEventCount",
                           "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
                           "monthsSinceBankruptcyCh13",
                           "monthsSinceForeclosure",
                           "monthsSinceShortSale",
