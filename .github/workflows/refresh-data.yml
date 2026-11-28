@@ -1,7 +1,8 @@
 # Weekly: re-download the registry's sources (FHFA, HUD, Fannie Mae, Freddie Mac, and the Selling Guide sections and
 # Eligibility Matrix the Fannie Mae guideline cites). If any file's content changed, rebuild the tables
 # (scripts/build-limit-tables.ts checks each against the rules its source states) and open a pull request with the
-# changed receipts. A changed fannie-sel-* or fannie-eligibility-matrix receipt means the guideline needs rechecking. This job never publishes: a person reviews the change and deploys with scripts/deploy-data.ts.
+# changed receipts. A changed fannie-sel-* or fannie-eligibility-matrix receipt means the guideline needs rechecking.
+# A download that fails opens (or comments on) a single issue, since that usually means a new release under a new URL. This job never publishes: a person reviews the change and deploys with scripts/deploy-data.ts.
 # Sources usually change: FHFA conforming limits in late November, HUD FHA and HECM limits in December, Fannie Mae and
 # Freddie Mac AMI around June. FFIEC and HUD USER income limits block scripted downloads and aren't fetched here.
 name: refresh-data
@@ -12,6 +13,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -22,7 +24,23 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - name: Download the registry's sources
-        run: bash research/fetch.sh registry || echo "some downloads failed; see above"
+        id: fetch
+        run: |
+          set -o pipefail
+          if bash research/fetch.sh registry 2>&1 | tee fetch.log; then echo "failed=" >> "$GITHUB_OUTPUT"
+          else echo "failed=$(grep -E '^(FAILED|WRONG)' fetch.log | tr '\n' ';')" >> "$GITHUB_OUTPUT"; fi
+      # A source that stops downloading usually means a new release under a new URL (HUD's handbook carries its update
+      # number and the old file is removed), or a changed page. Open one issue for it, never a duplicate.
+      - name: Report failed downloads
+        if: steps.fetch.outputs.failed != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.fetch.outputs.failed }}
+        run: |
+          title="Registry sources failed to download"
+          body="$(printf 'The weekly refresh (%s) could not download:\n\n```\n%s\n```\n\nA source with a version in its URL (HUD Handbook 4000.1) fails when a new version is published: find the new file, recheck the guideline it feeds, and update research/fetch.sh. Otherwise check whether the page moved or changed.' "$(date -u +%Y-%m-%d)" "$(echo "$FAILED" | tr ';' '\n')")"
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
       - name: Did anything change?
         id: diff
         run: |
