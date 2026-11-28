@@ -54,7 +54,31 @@ export const FIELDS = {
   incomeDocMonths: { type: "integer", description: "Months of income documentation.", resolve: ["scenario.incomeDocMonths"] },
   incomeAccountType: { type: "enum", values: ["personal", "business"], description: "Bank statement account type.", provided: "household" },
   dscr: { type: "ratio", description: "Debt service coverage ratio.", provided: "household" },
-  creditEventMonths: { type: "integer", description: "Months since the most recent major credit event.", provided: "household" },
+  housingLates30In12: { type: "integer", description: "Late mortgage or rent payments of 30 days or more in the last 12 months (a 60-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["housing", "30", "12"] },
+  housingLates30In24: { type: "integer", description: "Late mortgage or rent payments of 30 days or more in the last 24 months (a 60-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["housing", "30", "24"] },
+  housingLates60In12: { type: "integer", description: "Late mortgage or rent payments of 60 days or more in the last 12 months (a 90-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["housing", "60", "12"] },
+  housingLates60In24: { type: "integer", description: "Late mortgage or rent payments of 60 days or more in the last 24 months (a 90-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["housing", "60", "24"] },
+  housingLates90In24: { type: "integer", description: "Late mortgage or rent payments of 90 days or more in the last 24 months (a 120-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["housing", "90", "24"] },
+  housingLates120In12: { type: "integer", description: "Late mortgage or rent payments of 120 days or more in the last 12 months, from the scenario's credit history.", derive: "housingLates", inputs: ["housing", "120", "12"] },
+  mortgageLates30In12: { type: "integer", description: "Late mortgage payments of 30 days or more in the last 12 months (a 60-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["mortgage", "30", "12"] },
+  mortgageLates30In24: { type: "integer", description: "Late mortgage payments of 30 days or more in the last 24 months (a 60-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["mortgage", "30", "24"] },
+  mortgageLates60In12: { type: "integer", description: "Late mortgage payments of 60 days or more in the last 12 months (a 90-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["mortgage", "60", "12"] },
+  mortgageLates60In24: { type: "integer", description: "Late mortgage payments of 60 days or more in the last 24 months (a 90-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["mortgage", "60", "24"] },
+  mortgageLates90In24: { type: "integer", description: "Late mortgage payments of 90 days or more in the last 24 months (a 120-day late counts too), from the scenario's credit history.", derive: "housingLates", inputs: ["mortgage", "90", "24"] },
+  mortgageLates120In12: { type: "integer", description: "Late mortgage payments of 120 days or more in the last 12 months, from the scenario's credit history.", derive: "housingLates", inputs: ["mortgage", "120", "12"] },
+  monthsSinceCreditEvent: { type: "integer", description: "Months since the most recent major credit event (a bankruptcy of any chapter, foreclosure, short sale, deed-in-lieu, or charged-off mortgage), from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["major"] },
+  monthsSinceBankruptcy: { type: "integer", description: "Months since the most recent bankruptcy of any chapter (7, 11, or 13), measured from discharge or dismissal; 1200 when the credit history reports none.", derive: "monthsSinceEvent", inputs: ["bankruptcy"] },
+  bankruptciesIn84: { type: "integer", description: "Bankruptcies (any chapter) in the last 84 months (seven years), by the months reported for each, from the scenario's credit history.", derive: "eventCount", inputs: ["bankruptcy", "84"] },
+  creditEventCount: { type: "integer", description: "Credit events of every type the scenario's credit history reports, including loan modifications, forbearances, and notices of default.", derive: "eventCount", inputs: ["all", "100000"] },
+  monthsSinceBankruptcyCh7: { type: "integer", description: "Months since the most recent Chapter 7 bankruptcy's discharge or dismissal, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["bankruptcy_ch7"] },
+  monthsSinceBankruptcyCh13: { type: "integer", description: "Months since the most recent Chapter 13 bankruptcy's discharge or dismissal, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["bankruptcy_ch13"] },
+  monthsSinceForeclosure: { type: "integer", description: "Months since the most recent completed foreclosure, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["foreclosure"] },
+  monthsSinceShortSale: { type: "integer", description: "Months since the most recent short sale (preforeclosure sale), from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["short_sale"] },
+  monthsSinceDeedInLieu: { type: "integer", description: "Months since the most recent deed-in-lieu of foreclosure, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["deed_in_lieu"] },
+  monthsSinceNoticeOfDefault: { type: "integer", description: "Months since the most recent notice of default, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["notice_of_default"] },
+  monthsSinceForbearance: { type: "integer", description: "Months since the most recent mortgage forbearance's end, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["forbearance"] },
+  monthsSinceLoanModification: { type: "integer", description: "Months since the most recent loan modification, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["loan_modification"] },
+  monthsSinceMortgageChargeOff: { type: "integer", description: "Months since the most recent charged-off mortgage, from the scenario's credit history; 1200 when it reports none.", derive: "monthsSinceEvent", inputs: ["mortgage_charge_off"] },
   reservesMonths: { type: "number", description: "Months of payment reserves.", provided: "household" },
   financedProperties: { type: "integer", description: "Financed properties owned.", resolve: ["scenario.borrower.financedProperties"], provided: "household" },
   youngestBorrowerAge: { type: "integer", description: "Age of the youngest borrower.", resolve: ["scenario.borrower.youngestAge"], provided: "household" },
@@ -78,6 +102,7 @@ export const FIELDS = {
   purpose: { type: "string", description: "Purpose, e.g. purchase, rate_term_refi, cash_out_refi.", resolve: ["scenario.purpose"] },
   underwritingMethod: { type: "enum", values: ["automated", "manual"], description: "How the loan is underwritten: by an automated underwriting system (DU, LPA, TOTAL Mortgage Scorecard) or manually. Guidelines often set ratios and score floors only for manual underwriting.", resolve: ["scenario.underwritingMethod"] },
   usdaEligibleArea: { type: "boolean", description: "Whether the property is in a rural area eligible for USDA's guaranteed loans, as USDA's property eligibility map shows. A lookup the caller makes; USDA's areas are drawn on a map, not published as a table.", resolve: ["scenario.usdaEligibleArea"], provided: "lookup" },
+  usdaIncomeEligible: { type: "boolean", description: "Whether the household's adjusted annual income is within USDA's guaranteed loan income limit for the county and household size, as USDA's income eligibility site shows. A lookup the caller makes; HB-1-3555 publishes no formula for the limit.", resolve: ["scenario.usdaIncomeEligible"], provided: "lookup" },
   identityOfInterest: { type: "boolean", description: "Whether the purchase is between related parties (family members, or parties with a business relationship) or between a landlord and tenant.", resolve: ["scenario.identityOfInterest"] },
   occupiedMonths: { type: "integer", description: "Months the borrower has occupied the subject property as their principal residence, for refinance limits that depend on it.", resolve: ["scenario.occupiedMonths"] },
   rateType: { type: "enum", values: ["fixed", "arm", "variable"], description: "The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type.", resolve: ["scenario.rateType"] },
@@ -160,4 +185,6 @@ export type FieldId = keyof typeof FIELDS;
 export const FIELD_IDS = Object.keys(FIELDS) as [FieldId, ...FieldId[]];
 
 /** Scenario fields that are context rather than rule inputs. Every other scenario field must feed a field. */
-export const SCENARIO_CONTEXT_FIELDS = ["id", "schemaVersion", "asOf", "country", "currency", "locale", "family", "vertical", "householdRef", "coverages"];
+export const SCENARIO_CONTEXT_FIELDS = ["id", "schemaVersion", "asOf", "country", "currency", "locale", "family", "vertical", "householdRef", "coverages",
+  "creditHistory",   // read by the housingLates, monthsSinceEvent, and eventCount derivations
+];

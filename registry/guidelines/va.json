@@ -1,6 +1,6 @@
 {
   "id": "pfp:va",
-  "schemaVersion": "0.19.0",
+  "schemaVersion": "0.20.0",
   "version": "26-7-2026-08",
   "title": "VA-guaranteed purchase and cash-out refinance eligibility",
   "vertical": "mortgage",
@@ -201,6 +201,26 @@
       },
       "checkedAt": "2026-11-28",
       "note": "With no guaranty entitlement available for the loan, the Veteran can't use the VA benefit without a restoration of entitlement."
+    },
+    {
+      "key": "chapter-7-within-12-months",
+      "when": {
+        "field": "monthsSinceBankruptcyCh7",
+        "checks": [
+          {
+            "op": "lt",
+            "value": 12
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting (version of 2026-08-25)",
+        "section": "Topic 7.b, How to Analyze Credit: Bankruptcy",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Within 12 months of a Chapter 7 discharge, VA says it will generally not be possible to find the borrower a satisfactory credit risk. From 12 to 24 months it needs re-established credit and circumstances beyond the borrower's control; after 24 months the bankruptcy may be disregarded. Foreclosures follow the same 1-to-2-year pattern without a stated floor, and a deed-in-lieu or short sale may need no wait (not modelled)."
     }
   ]
 }

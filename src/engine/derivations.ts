@@ -1,5 +1,6 @@
 /** Derived fields. Each returns undefined when its inputs are missing, so the rule becomes "unknown". */
 import type { Context } from "./resolve";
+import { MAJOR_CREDIT_EVENTS } from "../core/primitives";
 import { resolvePath } from "./resolve";
 import { lookupLimit } from "./limits";
 import { avgMonthlyDeposits, avgMonthlyDirectDeposit, annualSpendByCategory, nsfCount, avgMonthlyRecurringDebt, lowBalance } from "./transactions";
@@ -13,6 +14,10 @@ function txContext(ctx: Context): TxCtx | undefined {
 }
 
 type Get = (field: string) => { value: unknown };
+
+/** Whether a credit event is of a type, or in a class: "major", "bankruptcy", or "all". */
+const eventIs = (event: string, type: string) => type === "all" || event === type
+  || (type === "bankruptcy" && event.startsWith("bankruptcy_")) || (type === "major" && (MAJOR_CREDIT_EVENTS as readonly string[]).includes(event));
 
 export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string[]) => { value: unknown; estimate?: boolean } | undefined> = {
   /** Purchase: lesser of price and appraisal. Refinance: appraisal. Before an appraisal: the estimate (flagged). */
@@ -63,6 +68,28 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const cll = lookupLimit(ctx.limits ?? [], "county_conforming", asOf, county, 1);
     if (!cll) return undefined;
     return { value: Math.min(full, Math.max(0, Math.round(cll.valueCents * 0.25) - used)) };
+  },
+  /**
+   * Late housing payments in a window, from the scenario's credit history: inputs are mortgage or housing (mortgage and
+   * rent), the days late (a later payment counts too), and the months. No history: unknown; an empty list: zero.
+   */
+  housingLates(_get, ctx, [kind, days, months]) {
+    const lates = (resolvePath(ctx, "scenario.creditHistory") as { housingLates?: { daysLate: number; monthsAgo: number; type: string }[] } | undefined)?.housingLates;
+    if (!lates) return undefined;
+    return { value: lates.filter((l) => (kind === "housing" || l.type === kind) && l.daysLate >= Number(days) && l.monthsAgo < Number(months)).length };
+  },
+  /** Months since the most recent credit event of a type (or a class: major, bankruptcy), from the scenario's credit history; 1200 when none is reported. */
+  monthsSinceEvent(_get, ctx, [type]) {
+    const events = (resolvePath(ctx, "scenario.creditHistory") as { events?: { type: string; monthsAgo: number }[] } | undefined)?.events;
+    if (!events) return undefined;
+    const ms = events.filter((e) => eventIs(e.type, type)).map((e) => e.monthsAgo);
+    return { value: ms.length ? Math.min(...ms) : 1200 };
+  },
+  /** Credit events of a type (or class, or all) within a number of months, from the scenario's credit history. */
+  eventCount(_get, ctx, [type, months]) {
+    const events = (resolvePath(ctx, "scenario.creditHistory") as { events?: { type: string; monthsAgo: number }[] } | undefined)?.events;
+    if (!events) return undefined;
+    return { value: events.filter((e) => eventIs(e.type, type) && e.monthsAgo < Number(months)).length };
   },
   /** The borrowers' (and coborrowers') monthly income in the household, × 12. */
   annualIncome(_get, ctx) {

@@ -10,7 +10,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The [registry](registry/README.md)** is reference data the protocol maintains, as versioned JSON: FHFA's and HUD's county loan limits, the attribute registry of risk questions, and shared insurance question sets, each citing its source and when it was checked.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes. Requests can go to chosen providers, the best matches, or every qualifying provider until a deadline. Providers say how each kind of event reaches them (webhook, email, text, portal, or a queue they pull) in a signed profile hosted on their own domain, and publish signed products to any registry that implements the protocol's registrar rules.
 
-**Status: draft v0.19.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.20.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 ## Why
 
@@ -62,7 +62,7 @@ import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
 const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
 ```
 
-Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.19.0/`.
+Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v0.20.0/`.
 
 ## Screening with explanations
 

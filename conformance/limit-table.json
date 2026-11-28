@@ -4,7 +4,7 @@
       "name": "conforming",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -30,7 +30,7 @@
       "name": "baseline",
       "record": {
         "id": "example:baseline-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "conforming_baseline",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -52,7 +52,7 @@
       "name": "fha",
       "record": {
         "id": "example:fha-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_fha",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -71,7 +71,7 @@
       "name": "hecm",
       "record": {
         "id": "example:hecm-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "hecm_national_limit",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -86,7 +86,7 @@
       "name": "amiCounty",
       "record": {
         "id": "example:ami-county-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "area_median_income",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -106,7 +106,7 @@
       "name": "amiTract",
       "record": {
         "id": "example:ami-tract-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "area_median_income",
         "publisher": "FFIEC",
         "effectiveFrom": "2026-01-01",
@@ -125,7 +125,7 @@
     {
       "name": "amiArea",
       "record": {
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
         "source": {
@@ -146,7 +146,7 @@
     {
       "name": "incomeLimitLow",
       "record": {
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
         "source": {
@@ -175,7 +175,7 @@
       "name": "vaResidual",
       "record": {
         "id": "example:va-residual-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "va_residual_income",
         "keyedBy": "state_household_loan_band",
         "publisher": "VA",
@@ -198,7 +198,7 @@
       "name": "five units",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -217,7 +217,7 @@
       "name": "a four-digit county",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -236,7 +236,7 @@
       "name": "a negative amount",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -255,7 +255,7 @@
       "name": "a county table with no amounts",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -272,7 +272,7 @@
       "name": "a national table without its amount",
       "record": {
         "id": "example:hecm-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "hecm_national_limit",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -286,7 +286,7 @@
       "name": "a county table with a national amount",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -309,7 +309,7 @@
       "name": "ends before it starts",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -331,7 +331,7 @@
       "name": "no publisher",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
@@ -352,7 +352,7 @@
       "name": "an AMI table keyed by county with a county-and-units key",
       "record": {
         "id": "example:ami-county-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "area_median_income",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -372,7 +372,7 @@
       "name": "AMI keyed by units",
       "record": {
         "id": "example:ami-county-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "area_median_income",
         "publisher": "HUD",
         "effectiveFrom": "2026-01-01",
@@ -392,7 +392,7 @@
       "name": "a loan limit keyed by county alone",
       "record": {
         "id": "example:conforming-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "county_conforming",
         "publisher": "FHFA",
         "effectiveFrom": "2026-01-01",
@@ -411,7 +411,7 @@
     {
       "name": "a HUD area key with a five-digit county only",
       "record": {
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
         "source": {
@@ -431,7 +431,7 @@
     {
       "name": "a household of nine",
       "record": {
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
         "source": {
@@ -451,7 +451,7 @@
     {
       "name": "an income limit keyed by county",
       "record": {
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
         "source": {
@@ -471,7 +471,7 @@
     {
       "name": "area median income keyed by household size",
       "record": {
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
         "source": {
@@ -491,7 +491,7 @@
     {
       "name": "a loan limit keyed by HUD area",
       "record": {
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "effectiveFrom": "2026-01-01",
         "effectiveTo": "2026-12-31",
         "source": {
@@ -512,7 +512,7 @@
       "name": "a residual income table with a family of eight",
       "record": {
         "id": "example:va-residual-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "va_residual_income",
         "keyedBy": "state_household_loan_band",
         "publisher": "VA",
@@ -531,7 +531,7 @@
       "name": "residual income keyed by county",
       "record": {
         "id": "example:va-residual-2026",
-        "schemaVersion": "0.19.0",
+        "schemaVersion": "0.20.0",
         "limit": "va_residual_income",
         "keyedBy": "county",
         "publisher": "VA",

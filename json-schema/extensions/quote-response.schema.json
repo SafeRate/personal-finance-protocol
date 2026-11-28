@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.19.0/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.20.0/quote-response.schema.json",
   "title": "Quote response",
   "description": "Experimental. A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.19.0",
+      "default": "0.20.0",
       "type": "string",
-      "pattern": "^0\\.19\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$"
     },
     "requestId": {
       "type": "string",
@@ -106,9 +106,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.19.0",
+            "default": "0.20.0",
             "type": "string",
-            "pattern": "^0\\.19\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$"
           },
           "currency": {
             "default": "USD",

@@ -289,6 +289,44 @@ export const MAX_COMPARISON_WORK = 250_000;
  */
 export function compareRules(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT, opts: { maxWork?: number } = {}): { cellsCompared: number; differences: CellComparison[]; regions: Region[] } {
   const prules = asCaps((product.rules ?? []) as RuleLike[]), grules = asCaps((guideline.rules ?? []) as RuleLike[]);
+  // Rules that share no field and no cap can't affect each other, so each group is compared on its own: a waiting period
+  // after foreclosure doesn't multiply the LTV matrix's combinations.
+  const all = [...prules.map((r) => ({ r, side: "p" as const })), ...grules.map((r) => ({ r, side: "g" as const }))];
+  // Cap rules are compared together when they limit the same thing (caps combine, the tightest winning); rules that rule
+  // a loan out are compared with the others that test the same fields. A shared field like purpose doesn't join a
+  // waiting period to the LTV matrix: each is compared with everything else equal.
+  const keysOf = (r: RuleLike) => {
+    if (r.effect === "cap") return Object.keys(r.caps ?? {}).flatMap((c) => [`cap:${c}`, `field:${CAP_FIELDS[c as CapName]}`]);
+    const m = new Map<string, unknown[]>(); fieldsIn(r.when as When, m);
+    return [...m.keys()].map((f) => `in:${f}`);
+  };
+  const parent = all.map((_, i) => i), find = (i: number): number => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  const owner = new Map<string, number>();
+  all.forEach((x, i) => { for (const k of keysOf(x.r)) { const o = owner.get(k); if (o === undefined) owner.set(k, i); else parent[find(i)] = find(o); } });
+  const groups = new Map<number, typeof all>();
+  all.forEach((x, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), x]));
+  if (!groups.size) groups.set(-1, []);
+  // Within a group, a side's ineligible rules that test only fields the group already tests apply too, so a cell one side
+  // rules out elsewhere (a jumbo loan) isn't compared as if it lent there.
+  const fieldsOf = (r: RuleLike) => { const m = new Map<string, unknown[]>(); fieldsIn(r.when as When, m); return [...m.keys()]; };
+  const prepared = [...groups.values()].map((g) => {
+    const own = { p: g.filter((x) => x.side === "p").map((x) => x.r), g: g.filter((x) => x.side === "g").map((x) => x.r) };
+    const dimFields = new Set([...own.p, ...own.g].flatMap(fieldsOf));
+    const scoped = (rules: RuleLike[], mine: RuleLike[]) => [...mine, ...rules.filter((r) => r.effect === "ineligible" && !mine.includes(r) && fieldsOf(r).every((f) => dimFields.has(f)))];
+    return prepareGroup(product, guideline, scoped(prules, own.p), scoped(grules, own.g));
+  });
+  // Count before building anything: the cells multiply with every field a group's rules test.
+  const maxWork = opts.maxWork ?? MAX_COMPARISON_WORK;
+  const count = prepared.reduce((n, g) => n + g.count, 0), work = prepared.reduce((n, g) => n + g.work, 0);
+  if (work > maxWork) throw new ComparisonTooLarge(count, work, maxWork);
+  const results = prepared.map((g) => g.run());
+  // Groups that test the same field (a score floor) can report the same region; keep one.
+  const regions = [...new Map(results.flatMap((r) => r.regions).map((r) => [r.summary, r])).values()].sort((a, b) => b.cells - a.cells);
+  return { cellsCompared: count, differences: results.flatMap((r) => r.differences), regions };
+}
+
+/** One group of related rules: the combinations to try, and a function that compares them. */
+function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT, prules: RuleLike[], grules: RuleLike[]) {
   const named = new Map<string, unknown[]>();
   for (const r of [...prules, ...grules]) fieldsIn(r.when as When, named);
   // Caps either side's rules name, and any cap on a field the rules test (a score floor, when rules test the score).
@@ -302,29 +340,28 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
   // Try each side's own limit on a field the rules test too (the product's 640 floor beside the rules' 580).
   for (const n of names) if (named.has(CAP_FIELDS[n])) for (const b of [gBase[n], pBase[n]]) if (typeof b === "number") named.get(CAP_FIELDS[n])!.push(b);
   const dims = [...named].map(([f, vals]) => [f, candidates(f, vals)] as const);
-  // Count before building anything: the cells multiply with every field the rules test.
-  const maxWork = opts.maxWork ?? MAX_COMPARISON_WORK;
   const count = dims.reduce((n, [, vals]) => n * vals.length, 1), work = count * Math.max(1, prules.length + grules.length);
-  if (work > maxWork) throw new ComparisonTooLarge(count, work, maxWork);
-  let cells: Record<string, unknown>[] = [{}];
-  for (const [f, vals] of dims) cells = cells.flatMap((c) => vals.map((v) => ({ ...c, [f]: v })));
-
-  const differences: CellComparison[] = [];
-  for (const cell of cells) {
-    const inScope = (kind: "product" | "guideline") => dims.every(([f]) => offered(kind === "product" ? product as never : {}, f, kind, guideline.terms)?.(cell[f]) ?? true);
-    const g = inScope("guideline") ? capsIn(gBase, grules, cell, names) : null;
-    const p = inScope("product") ? capsIn(pBase, prules, cell, names) : null;
-    if (!g && !p) continue;
-    const diffs: CellComparison["differences"] = [];
-    if (!g || !p) diffs.push({ cap: "offered", relation: p ? "looser" : "stricter", guideline: !!g, product: !!p });
-    else for (const n of names) {
-      if (CAP_FIELDS[n] in cell) continue;   // the cell names the value itself, and both sides allow it
-      const gv = g[n] ?? null, pv = p[n] ?? null;
-      if (gv === null && !gStates.has(n)) continue;
-      if (sameCap(gv, pv)) continue;
-      diffs.push({ cap: n, relation: tighterThan(n, pv, gv) ? "stricter" : "looser", guideline: gv, product: pv });
+  const run = () => {
+    let cells: Record<string, unknown>[] = [{}];
+    for (const [f, vals] of dims) cells = cells.flatMap((c) => vals.map((v) => ({ ...c, [f]: v })));
+    const differences: CellComparison[] = [];
+    for (const cell of cells) {
+      const inScope = (kind: "product" | "guideline") => dims.every(([f]) => offered(kind === "product" ? product as never : {}, f, kind, guideline.terms)?.(cell[f]) ?? true);
+      const g = inScope("guideline") ? capsIn(gBase, grules, cell, names) : null;
+      const p = inScope("product") ? capsIn(pBase, prules, cell, names) : null;
+      if (!g && !p) continue;
+      const diffs: CellComparison["differences"] = [];
+      if (!g || !p) diffs.push({ cap: "offered", relation: p ? "looser" : "stricter", guideline: !!g, product: !!p });
+      else for (const n of names) {
+        if (CAP_FIELDS[n] in cell) continue;   // the cell names the value itself, and both sides allow it
+        const gv = g[n] ?? null, pv = p[n] ?? null;
+        if (gv === null && !gStates.has(n)) continue;
+        if (sameCap(gv, pv)) continue;
+        diffs.push({ cap: n, relation: tighterThan(n, pv, gv) ? "stricter" : "looser", guideline: gv, product: pv });
+      }
+      if (diffs.length) differences.push({ cell, guideline: g ?? "ineligible", product: p ?? "not_offered", differences: diffs });
     }
-    if (diffs.length) differences.push({ cell, guideline: g ?? "ineligible", product: p ?? "not_offered", differences: diffs });
-  }
-  return { cellsCompared: cells.length, differences, regions: regionsOf(differences, dims) };
+    return { differences, regions: regionsOf(differences, dims) };
+  };
+  return { count, work, run };
 }

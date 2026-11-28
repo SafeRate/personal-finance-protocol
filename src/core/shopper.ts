@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
-import { AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId } from "./primitives";
+import { AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId, CREDIT_EVENTS } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
 
 // ---------------------------------------------------------------- valuations and assets
@@ -308,6 +308,17 @@ export const Scenario = z.object({
   underwritingMethod: z.enum(["automated", "manual"]).optional(),
   identityOfInterest: z.boolean().optional(),          // a purchase between related parties, or landlord and tenant
   usdaEligibleArea: z.boolean().optional(),            // in a USDA-eligible rural area, from USDA's map
+  usdaIncomeEligible: z.boolean().optional(),          // household income within USDA's limit, from USDA's site
+  /**
+   * Credit history a guideline tests, as a credit report summary: each late housing payment (how late, how many months
+   * ago, mortgage or rent), and each major credit event with the months since the date guidelines measure from
+   * (discharge or dismissal for a bankruptcy, completion for a foreclosure, short sale, or deed-in-lieu). An empty list
+   * says there are none.
+   */
+  creditHistory: z.object({
+    housingLates: z.array(z.object({ daysLate: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)]), monthsAgo: z.number().int().min(0), type: z.enum(["mortgage", "rent"]) })).optional(),
+    events: z.array(z.object({ type: z.enum(CREDIT_EVENTS), monthsAgo: z.number().int().min(0) })).optional(),
+  }).optional(),
   occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
   firstLien: z.object({ type: z.string(), balanceCents: Cents }).optional(),
   collateral: z.array(AssetDescription).optional(),

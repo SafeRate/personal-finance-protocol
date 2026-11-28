@@ -53,7 +53,7 @@ export const Months = z.number().int().min(0);
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.19.0" as const;
+export const SCHEMA_VERSION = "0.20.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor
@@ -112,6 +112,14 @@ export const GeoEligibility = z.object({
 });
 
 // ---------------------------------------------------------------- people
+
+/**
+ * Credit events guidelines set waiting periods for. The major ones are bankruptcies, foreclosure, short sale, deed-in-lieu,
+ * and a charged-off mortgage; some guidelines also count a loan modification, a forbearance, or a notice of default.
+ */
+export const CREDIT_EVENTS = ["bankruptcy_ch7", "bankruptcy_ch11", "bankruptcy_ch13", "foreclosure", "short_sale", "deed_in_lieu", "mortgage_charge_off",
+  "loan_modification", "forbearance", "notice_of_default"] as const;
+export const MAJOR_CREDIT_EVENTS = ["bankruptcy_ch7", "bankruptcy_ch11", "bankruptcy_ch13", "foreclosure", "short_sale", "deed_in_lieu", "mortgage_charge_off"] as const;
 
 export const Residency = z.enum([
   "us_citizen", "permanent_resident", "non_permanent_resident", "daca", "itin", "foreign_national",

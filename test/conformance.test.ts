@@ -488,8 +488,8 @@ report(fhaCell({ purpose: "purchase", creditScore: 620 }) === 96.5 && fhaCell({ 
   "FHA guideline: 96.5% purchases, 90% below a 580 score, 97.75% rate and term, 80% cash-out, nothing below 500");
 const fhaDemo = compareRules(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "fhaPurchase").record), fha);
 report(fhaDemo.regions.length === 3 && fhaDemo.regions.some((r) => r.summary === "creditScore 500 to 639: the product doesn't lend here")
-  && fhaDemo.regions.some((r) => r.summary === "creditScore 640 and up; underwritingMethod automated: maxDti 43 (product) vs no limit (guideline), stricter")
-  && fhaDemo.regions.some((r) => r.summary === "creditScore 640 and up; underwritingMethod manual: maxDti 43 (product) vs 50 (guideline), stricter"),
+  && fhaDemo.regions.some((r) => r.summary === "underwritingMethod automated; creditScore 640 and up: maxDti 43 (product) vs no limit (guideline), stricter")
+  && fhaDemo.regions.some((r) => r.summary === "underwritingMethod manual; creditScore 640 and up: maxDti 43 (product) vs 50 (guideline), stricter"),
   "compare rules: the example FHA product's 640 floor and 43% DTI are its only overlays, read as score ranges", fhaDemo.regions.map((r) => r.summary).join(" | "));
 // FHA's purchase and refinance limits that depend on the transaction, and its manual-only ratios.
 const fhaEv = (o: Record<string, unknown>) => evaluateRules(fha.rules as never, { inputs: { purpose: "purchase", creditScore: 700, underwritingMethod: "automated", occupiedMonths: 24, identityOfInterest: false, nonOccupantBorrower: false, nonOccupantFamily: false, units: 1, ...o } });
@@ -507,8 +507,8 @@ report(evaluateRules(streamline.rules as never, { inputs: { firstLienType: "fha"
 // VA (Pamphlet 26-7): no score floor or dollar limit, 100% LTV, residual income; the IRRRL refinances an existing VA loan.
 const vaG = GUIDELINES.find((g) => g.id === "pfp:va")!, irrrl = GUIDELINES.find((g) => g.id === "pfp:va-irrrl")!;
 report(vaG.terms.find((t) => t.key === "min-score")!.value === null && vaG.terms.find((t) => t.key === "max-amount")!.value === null && vaG.terms.find((t) => t.key === "max-ltv")!.value === 100
-  && evaluateRules(vaG.rules as never, { inputs: { purpose: "cash_out_refi", firstLienType: "free_and_clear", vaAvailableGuarantyCents: 10000000 } }).decision === "ineligible"
-  && evaluateRules(vaG.rules as never, { inputs: { purpose: "purchase", firstLienType: "free_and_clear", vaAvailableGuarantyCents: 10000000 } }).decision === "eligible",
+  && evaluateRules(vaG.rules as never, { inputs: { purpose: "cash_out_refi", firstLienType: "free_and_clear", vaAvailableGuarantyCents: 10000000, monthsSinceBankruptcyCh7: 1200 } }).decision === "ineligible"
+  && evaluateRules(vaG.rules as never, { inputs: { purpose: "purchase", firstLienType: "free_and_clear", vaAvailableGuarantyCents: 10000000, monthsSinceBankruptcyCh7: 1200 } }).decision === "eligible",
   "VA guideline: no score floor or dollar limit, 100% LTV, and no refinance of a property without a lien");
 report(evaluateRules(irrrl.rules as never, { inputs: { firstLienType: "va" } }).decision === "eligible" && evaluateRules(irrrl.rules as never, { inputs: { firstLienType: "fha" } }).decision === "ineligible",
   "VA IRRRL guideline: refinances an existing VA loan only");
@@ -527,10 +527,26 @@ report(guaranty(4000000, 0) === 2000000 && guaranty(5000000, 0) === 2250000 && g
 
 // USDA (HB-1-3555): no score floor or DTI limit for a GUS accept; manual 41%, 44% with a waiver at 680+; rural areas only.
 const usda = GUIDELINES.find((g) => g.id === "pfp:usda-guaranteed")!;
-const usdaEv = (o: Record<string, unknown>) => evaluateRules(usda.rules as never, { inputs: { usdaEligibleArea: true, underwritingMethod: "automated", creditScore: 700, ...o } });
+const usdaEv = (o: Record<string, unknown>) => evaluateRules(usda.rules as never, { inputs: { usdaEligibleArea: true, usdaIncomeEligible: true, underwritingMethod: "automated", creditScore: 700, ...o } });
 report(usdaEv({}).caps.maxDti === undefined && usdaEv({ underwritingMethod: "manual" }).caps.maxDti === 44 && usdaEv({ underwritingMethod: "manual", creditScore: 660 }).caps.maxDti === 41
-  && usdaEv({ usdaEligibleArea: false }).decision === "ineligible" && usda.terms.find((t) => t.key === "min-score")!.value === null,
+  && usdaEv({ usdaEligibleArea: false }).decision === "ineligible" && usdaEv({ usdaIncomeEligible: false }).decision === "ineligible"
+  && usda.terms.find((t) => t.key === "min-score")!.value === null && usda.terms.find((t) => t.key === "max-ltv")!.value === 100,
   "USDA guideline: no score floor or DTI limit for a GUS accept, 44% manual with a waiver (41% below 680), eligible rural areas only");
+
+// Credit history: housing lates and credit events as field-dictionary counts and waiting periods.
+const hist = (creditHistory: unknown) => (f: string) => getField({ scenario: { asOf: "2026-11-28", creditHistory } } as never, f).value;
+const h1 = hist({ housingLates: [{ daysLate: 60, monthsAgo: 5, type: "mortgage" }, { daysLate: 30, monthsAgo: 18, type: "rent" }, { daysLate: 120, monthsAgo: 30, type: "mortgage" }],
+  events: [{ type: "bankruptcy_ch7", monthsAgo: 70 }, { type: "bankruptcy_ch13", monthsAgo: 30 }, { type: "loan_modification", monthsAgo: 10 }] });
+report(h1("mortgageLates30In12") === 1 && h1("mortgageLates60In12") === 1 && h1("housingLates30In24") === 2 && h1("mortgageLates30In24") === 1 && h1("mortgageLates90In24") === 0 && h1("mortgageLates120In12") === 0,
+  "credit history: a 60-day late counts as a 30-day too; rent counts for housing, not mortgage; windows are by months ago");
+report(h1("monthsSinceBankruptcy") === 30 && h1("monthsSinceBankruptcyCh7") === 70 && h1("bankruptciesIn84") === 2 && h1("monthsSinceCreditEvent") === 30 && h1("creditEventCount") === 3 && h1("monthsSinceForeclosure") === 1200,
+  "credit history: waiting periods by event type and class (a modification isn't a major event), counts, and 1200 months when none is reported");
+report(hist({ housingLates: [], events: [] })("mortgageLates30In12") === 0 && hist(undefined)("mortgageLates30In12") === undefined, "credit history: an empty list is zero; no history is unknown");
+const fhaCredit = (o: Record<string, unknown>) => evaluateRules(fha.rules as never, { inputs: { purpose: "purchase", creditScore: 700, underwritingMethod: "automated", occupiedMonths: 24, identityOfInterest: false, nonOccupantBorrower: false, nonOccupantFamily: false, units: 1,
+  monthsSinceBankruptcyCh7: 1200, monthsSinceForeclosure: 1200, monthsSinceDeedInLieu: 1200, monthsSinceShortSale: 1200, mortgageLates30In12: 0, mortgageLates60In12: 0, mortgageLates120In12: 0, ...o } }).decision;
+report(fhaCredit({}) === "eligible" && fhaCredit({ monthsSinceBankruptcyCh7: 20 }) === "ineligible" && fhaCredit({ monthsSinceForeclosure: 30 }) === "ineligible" && fhaCredit({ monthsSinceShortSale: 40 }) === "eligible"
+  && fhaCredit({ mortgageLates30In12: 3 }) === "ineligible" && fhaCredit({ mortgageLates30In12: 3, underwritingMethod: "manual" }) === "eligible" && fhaCredit({ mortgageLates30In12: 2, mortgageLates60In12: 1 }) === "ineligible",
+  "FHA guideline: two years after Chapter 7, three after foreclosure or short sale, and TOTAL's mortgage-late downgrade (automated only)");
 
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }

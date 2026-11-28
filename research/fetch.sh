@@ -85,6 +85,7 @@ if [ "$MODE" = manual ]; then
 	manual ffiec-census-2026.pdf https://www.ffiec.gov/data/census/flat-files
 	manual va-26-7-ch03.html https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty
 	manual va-26-7-ch06.html https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans
+	manual usda-3555-consolidated.pdf https://www.usda.gov/sites/default/files/guidance-documents/RHS%20Consolidated%20HB-1-3555.pdf
 	manual usda-3555-ch08-draft.pdf https://www.rd.usda.gov/media/file/download/usda-rd-chapter8-applicant-characteristics-draft-10012024.pdf
 	manual usda-3555-ch10.pdf https://www.rd.usda.gov/files/3555-1chapter10.pdf
 	manual usda-3555-ch11.pdf https://www.rd.usda.gov/files/3555-1chapter11.pdf

@@ -1,6 +1,6 @@
 {
   "id": "pfp:fha-203b",
-  "schemaVersion": "0.19.0",
+  "schemaVersion": "0.20.0",
   "version": "4000.1-update-18",
   "title": "FHA Section 203(b) forward mortgage eligibility",
   "vertical": "mortgage",
@@ -429,6 +429,163 @@
       },
       "checkedAt": "2026-11-27",
       "note": "A non-occupying borrower on two to four units: 75%, even when family. Not modelled: 75% when a family member sells to a family member who will be the non-occupying borrower."
+    },
+    {
+      "key": "chapter-7-two-years",
+      "when": {
+        "field": "monthsSinceBankruptcyCh7",
+        "checks": [
+          {
+            "op": "lt",
+            "value": 24
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.5.a.iii(H)(1), Bankruptcy (Manual): Standard: Chapter 7 (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Two years from a Chapter 7 discharge (a TOTAL accept within two years must be manually underwritten, II.A.4.a.v). Not modelled: 12 to 24 months with documented extenuating circumstances. A Chapter 13 needs 12 months of its payout period, which the credit history doesn't hold."
+    },
+    {
+      "key": "foreclosure-three-years",
+      "when": {
+        "join": "or",
+        "conditions": [
+          {
+            "field": "monthsSinceForeclosure",
+            "checks": [
+              {
+                "op": "lt",
+                "value": 36
+              }
+            ]
+          },
+          {
+            "field": "monthsSinceDeedInLieu",
+            "checks": [
+              {
+                "op": "lt",
+                "value": 36
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.5.a.iii(I), Foreclosure and Deed-in-Lieu of Foreclosure (Manual) (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Three years from the transfer of title by foreclosure or deed-in-lieu. Not modelled: exceptions for documented extenuating circumstances."
+    },
+    {
+      "key": "short-sale-three-years",
+      "when": {
+        "field": "monthsSinceShortSale",
+        "checks": [
+          {
+            "op": "lt",
+            "value": 36
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.5.a.iii(J), Pre-Foreclosure Sales (Short Sales) (Manual) (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Three years from the short sale. Not modelled: the exception for a borrower who was current for the 12 months before it, and for extenuating circumstances."
+    },
+    {
+      "key": "total-mortgage-lates",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "underwritingMethod",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "automated"
+              }
+            ]
+          },
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "in",
+                "value": [
+                  "purchase",
+                  "rate_term_refi"
+                ]
+              }
+            ]
+          },
+          {
+            "join": "or",
+            "conditions": [
+              {
+                "field": "mortgageLates30In12",
+                "checks": [
+                  {
+                    "op": "gte",
+                    "value": 3
+                  }
+                ]
+              },
+              {
+                "join": "and",
+                "conditions": [
+                  {
+                    "field": "mortgageLates60In12",
+                    "checks": [
+                      {
+                        "op": "gte",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "field": "mortgageLates30In12",
+                    "checks": [
+                      {
+                        "op": "gte",
+                        "value": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "mortgageLates120In12",
+                "checks": [
+                  {
+                    "op": "gte",
+                    "value": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.4.b.iii(K)(2)(a), Housing Obligations/Mortgage Payment History (TOTAL): Late Mortgage Payments for Purchase and No Cash-Out Refinance (section dated 2025-04-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "A TOTAL accept must be downgraded and manually underwritten if, in the 12 months before case number assignment, any mortgage shows three or more 30-day lates, a 60-day plus a 30-day, or one over 90 days. Manually underwritten loans are judged on the history without fixed counts."
     }
   ]
 }

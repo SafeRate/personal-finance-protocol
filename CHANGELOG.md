@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.0 — credit history
+
+Published 2026-11-28. Records name `schemaVersion` 0.20.0. One breaking change, marked.
+
+- **Credit history on scenarios** (`creditHistory`): each late housing payment (`daysLate` 30, 60, 90, or 120; `monthsAgo`; `mortgage` or `rent`) and each credit event (`bankruptcy_ch7`, `_ch11`, `_ch13`, `foreclosure`, `short_sale`, `deed_in_lieu`, `mortgage_charge_off`, `loan_modification`, `forbearance`, `notice_of_default`) with the months since the date guidelines measure from. An empty list says there are none.
+- **Field-dictionary counts and waiting periods derived from it:** `housingLates30In12` and `mortgageLates30In12` (and 30-in-24, 60-in-12, 60-in-24, 90-in-24, 120-in-12), counting a later payment in each earlier band; `monthsSinceCreditEvent` (major events), `monthsSinceBankruptcy` (any chapter), one per event type (`monthsSinceForeclosure` and the rest), 1200 when none is reported; `bankruptciesIn84`; and `creditEventCount`. So "0x30x12", "1x30x12", "seven years since any derogatory event", or "five years after more than one bankruptcy" are ordinary rules.
+- **Breaking:** the field `creditEventMonths` is removed; use `monthsSinceCreditEvent`, which is derived from the credit history.
+- **FHA's waiting periods and late payments** in `pfp:fha-203b`: two years after a Chapter 7 discharge, three after a foreclosure, deed-in-lieu, or short sale (II.A.5.a.iii), and TOTAL's downgrade to manual underwriting for three 30-day mortgage lates in 12 months, a 60 and a 30, or one over 90 (II.A.4.b.iii(K)). Exceptions for extenuating circumstances aren't modelled. **VA:** no Chapter 7 discharge within 12 months (Chapter 4, Topic 7.b).
+- The example products use them: the jumbo product requires 0x30x12 and seven years since any major event, the non-QM bank statement product 1x30x12, four years, and five after more than one bankruptcy, and the FHA product follows FHA's.
+- **`compareRules` compares independent groups of rules separately:** cap rules with the rules that limit the same thing, and ineligibility rules with those testing the same fields (each group also applying a side's other ineligibility rules on fields it already tests). A waiting period no longer multiplies the LTV matrix's combinations, and identical regions from different groups are reported once.
+- **USDA's maximum loan and income limit,** from the consolidated HB-1-3555 (signed 2026-03-02): 100% LTV, more only by a financed guarantee fee (7.2), and the income limit as a rule on a new lookup field, `usdaIncomeEligible`, since the handbook points lenders to USDA's eligibility site rather than stating a formula (9.2, Appendix 5).
+
 ## 0.19.0 — USDA and VA entitlement
 
 Published 2026-11-28. Additions only; records name `schemaVersion` 0.19.0.

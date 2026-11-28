@@ -1,4 +1,4 @@
-# Field dictionary (v0.19.0)
+# Field dictionary (v0.20.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -27,7 +27,31 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `incomeDocMonths` | integer | `scenario.incomeDocMonths` | Months of income documentation. |
 | `incomeAccountType` | enum: personal, business | provided by caller (household) | Bank statement account type. |
 | `dscr` | ratio | provided by caller (household) | Debt service coverage ratio. |
-| `creditEventMonths` | integer | provided by caller (household) | Months since the most recent major credit event. |
+| `housingLates30In12` | integer | derived from `housing`, `30`, `12` | Late mortgage or rent payments of 30 days or more in the last 12 months (a 60-day late counts too), from the scenario's credit history. |
+| `housingLates30In24` | integer | derived from `housing`, `30`, `24` | Late mortgage or rent payments of 30 days or more in the last 24 months (a 60-day late counts too), from the scenario's credit history. |
+| `housingLates60In12` | integer | derived from `housing`, `60`, `12` | Late mortgage or rent payments of 60 days or more in the last 12 months (a 90-day late counts too), from the scenario's credit history. |
+| `housingLates60In24` | integer | derived from `housing`, `60`, `24` | Late mortgage or rent payments of 60 days or more in the last 24 months (a 90-day late counts too), from the scenario's credit history. |
+| `housingLates90In24` | integer | derived from `housing`, `90`, `24` | Late mortgage or rent payments of 90 days or more in the last 24 months (a 120-day late counts too), from the scenario's credit history. |
+| `housingLates120In12` | integer | derived from `housing`, `120`, `12` | Late mortgage or rent payments of 120 days or more in the last 12 months, from the scenario's credit history. |
+| `mortgageLates30In12` | integer | derived from `mortgage`, `30`, `12` | Late mortgage payments of 30 days or more in the last 12 months (a 60-day late counts too), from the scenario's credit history. |
+| `mortgageLates30In24` | integer | derived from `mortgage`, `30`, `24` | Late mortgage payments of 30 days or more in the last 24 months (a 60-day late counts too), from the scenario's credit history. |
+| `mortgageLates60In12` | integer | derived from `mortgage`, `60`, `12` | Late mortgage payments of 60 days or more in the last 12 months (a 90-day late counts too), from the scenario's credit history. |
+| `mortgageLates60In24` | integer | derived from `mortgage`, `60`, `24` | Late mortgage payments of 60 days or more in the last 24 months (a 90-day late counts too), from the scenario's credit history. |
+| `mortgageLates90In24` | integer | derived from `mortgage`, `90`, `24` | Late mortgage payments of 90 days or more in the last 24 months (a 120-day late counts too), from the scenario's credit history. |
+| `mortgageLates120In12` | integer | derived from `mortgage`, `120`, `12` | Late mortgage payments of 120 days or more in the last 12 months, from the scenario's credit history. |
+| `monthsSinceCreditEvent` | integer | derived from `major` | Months since the most recent major credit event (a bankruptcy of any chapter, foreclosure, short sale, deed-in-lieu, or charged-off mortgage), from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceBankruptcy` | integer | derived from `bankruptcy` | Months since the most recent bankruptcy of any chapter (7, 11, or 13), measured from discharge or dismissal; 1200 when the credit history reports none. |
+| `bankruptciesIn84` | integer | derived from `bankruptcy`, `84` | Bankruptcies (any chapter) in the last 84 months (seven years), by the months reported for each, from the scenario's credit history. |
+| `creditEventCount` | integer | derived from `all`, `100000` | Credit events of every type the scenario's credit history reports, including loan modifications, forbearances, and notices of default. |
+| `monthsSinceBankruptcyCh7` | integer | derived from `bankruptcy_ch7` | Months since the most recent Chapter 7 bankruptcy's discharge or dismissal, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceBankruptcyCh13` | integer | derived from `bankruptcy_ch13` | Months since the most recent Chapter 13 bankruptcy's discharge or dismissal, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceForeclosure` | integer | derived from `foreclosure` | Months since the most recent completed foreclosure, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceShortSale` | integer | derived from `short_sale` | Months since the most recent short sale (preforeclosure sale), from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceDeedInLieu` | integer | derived from `deed_in_lieu` | Months since the most recent deed-in-lieu of foreclosure, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceNoticeOfDefault` | integer | derived from `notice_of_default` | Months since the most recent notice of default, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceForbearance` | integer | derived from `forbearance` | Months since the most recent mortgage forbearance's end, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceLoanModification` | integer | derived from `loan_modification` | Months since the most recent loan modification, from the scenario's credit history; 1200 when it reports none. |
+| `monthsSinceMortgageChargeOff` | integer | derived from `mortgage_charge_off` | Months since the most recent charged-off mortgage, from the scenario's credit history; 1200 when it reports none. |
 | `reservesMonths` | number | provided by caller (household) | Months of payment reserves. |
 | `financedProperties` | integer | `scenario.borrower.financedProperties` | Financed properties owned. |
 | `youngestBorrowerAge` | integer | `scenario.borrower.youngestAge` | Age of the youngest borrower. |
@@ -50,6 +74,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `purpose` | string | `scenario.purpose` | Purpose, e.g. purchase, rate_term_refi, cash_out_refi. |
 | `underwritingMethod` | enum: automated, manual | `scenario.underwritingMethod` | How the loan is underwritten: by an automated underwriting system (DU, LPA, TOTAL Mortgage Scorecard) or manually. Guidelines often set ratios and score floors only for manual underwriting. |
 | `usdaEligibleArea` | boolean | `scenario.usdaEligibleArea` | Whether the property is in a rural area eligible for USDA's guaranteed loans, as USDA's property eligibility map shows. A lookup the caller makes; USDA's areas are drawn on a map, not published as a table. |
+| `usdaIncomeEligible` | boolean | `scenario.usdaIncomeEligible` | Whether the household's adjusted annual income is within USDA's guaranteed loan income limit for the county and household size, as USDA's income eligibility site shows. A lookup the caller makes; HB-1-3555 publishes no formula for the limit. |
 | `identityOfInterest` | boolean | `scenario.identityOfInterest` | Whether the purchase is between related parties (family members, or parties with a business relationship) or between a landlord and tenant. |
 | `occupiedMonths` | integer | `scenario.occupiedMonths` | Months the borrower has occupied the subject property as their principal residence, for refinance limits that depend on it. |
 | `rateType` | enum: fixed, arm, variable | `scenario.rateType` | The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type. |
