@@ -1,7 +1,7 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.22.0/published-record.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.23.0/published-record.schema.json",
   "title": "Published record",
-  "description": "Experimental. A record as a provider publishes it to a registry: its kind, the record, the publishing institution, when, and the publisher's ES256 signature over the record's hash, with a key listed in the manifest on its own domain. Registries list every valid signed record, keep every revision, and can't alter one unnoticed.",
+  "description": "Experimental. A record as a provider publishes it to a registry: its kind, the record, the publishing institution, when, and the publisher's ES256 signature over the record's hash, with a key listed in the manifest on its own domain, or by the managed host its manifest names (then carrying the host's domain). Registries list every valid signed record, keep every revision, and can't alter one unnoticed.",
   "x-stability": "experimental",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
@@ -35,6 +35,10 @@
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
     },
     "signature": {
       "type": "object",

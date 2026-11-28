@@ -105,6 +105,26 @@
           "charteringAuthority": "State corporation"
         }
       }
+    },
+    {
+      "name": "managedBroker",
+      "record": {
+        "id": "example:inst_managed_broker",
+        "legalName": "Example Mortgage Brokers LLC",
+        "kind": "mortgage_broker",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        },
+        "domain": "broker.example",
+        "manifestHost": "pfp.broker.example"
+      }
     }
   ],
   "invalid": [
@@ -155,6 +175,45 @@
           "source": "self_reported",
           "verifiedAt": "2026-11-17T12:00:00Z"
         }
+      }
+    },
+    {
+      "name": "badManifestHostElsewhere",
+      "record": {
+        "id": "example:inst_managed_broker",
+        "legalName": "Example Mortgage Brokers LLC",
+        "kind": "mortgage_broker",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        },
+        "domain": "broker.example",
+        "manifestHost": "broker.host.example"
+      }
+    },
+    {
+      "name": "badManifestHostNoDomain",
+      "record": {
+        "id": "example:inst_managed_broker",
+        "legalName": "Example Mortgage Brokers LLC",
+        "kind": "mortgage_broker",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        },
+        "manifestHost": "pfp.broker.example"
       }
     }
   ]

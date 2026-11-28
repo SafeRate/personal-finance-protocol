@@ -22,7 +22,7 @@ import { Application } from "../core/shopper";
 import { SignedMandate } from "./mandates";
 import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
-import { verifyRecord, keysFromManifest, type PublishedRecordT } from "./registry";
+import { verifyPublished, keysFromManifest, hostFromManifest, type PublishedRecordT } from "./registry";
 import type { Manifest } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics } from "./mandates";
 import type { KeyObject } from "node:crypto";
@@ -424,15 +424,16 @@ export class ReferenceRouter {
 
   /**
    * Loads a provider profile hosted on the provider's own domain: the manifest served there lists the keys, and the
-   * profile is a published record signed with one of them. It replaces a registry's copy, but never with an older version.
+   * profile is a published record signed with one of them, or with a key of the managed host the manifest names, when
+   * it may sign profiles. It replaces a registry's copy, but never with an older version.
    */
   loadHostedProfile(manifest: z.infer<typeof Manifest>, published: PublishedRecordT): string[] {
     const inst = manifest.publisher.institutionId;
     if (!inst) return ["the manifest doesn't name its institution"];
     if (published.kind !== "provider-profile") return ["not a provider profile"];
     if (published.publisherId !== inst || published.record.institutionId !== inst) return [`the profile isn't ${inst}'s`];
-    if (!manifest.recordKeys?.length) return ["the manifest lists no record keys"];
-    const bad = verifyRecord(published, keysFromManifest(manifest.recordKeys));
+    if (!manifest.recordKeys?.length && !manifest.host) return ["the manifest lists no record keys"];
+    const bad = verifyPublished(published, keysFromManifest(manifest.recordKeys ?? []), hostFromManifest(manifest.host));
     if (bad.length) return bad;
     const parsed = ProviderProfile.safeParse(published.record);
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
@@ -443,9 +444,10 @@ export class ReferenceRouter {
   }
 
   /**
-   * Fetches a provider's manifest from its domain, and from it the signed profile it hosts, and uses that profile in
-   * place of the registry's copy. The profile must be hosted on the same domain. On any failure the registry's copy
-   * stays in use and the problems are returned.
+   * Fetches a provider's manifest from its domain (or the subdomain its institution record names as its manifest
+   * host), and from it the signed profile it hosts, and uses that profile in place of the registry's copy. The profile
+   * must be hosted on the same domain or a subdomain of it. On any failure the registry's copy stays in use and the
+   * problems are returned.
    */
   refreshProvider(institutionId: string): string[] {
     const inst = this.institutions.get(institutionId);
@@ -453,10 +455,11 @@ export class ReferenceRouter {
     if (!this.o.fetch) return ["no fetch configured"];
     const get = (url: string) => { const r = this.o.fetch!(url); if (r.status < 200 || r.status >= 300) throw new Error(`${url}: HTTP ${r.status}`); return r; };
     try {
-      const m = get(`https://${inst.domain}/.well-known/personal-finance.json`);
+      const at = inst.manifestHost ?? inst.domain;
+      const m = get(`https://${at}/.well-known/personal-finance.json`);
       const manifest = ManifestSchema.parse(JSON.parse(m.body));
-      if (manifest.publisher.institutionId !== institutionId) return [`the manifest at ${inst.domain} is for ${manifest.publisher.institutionId ?? "no institution"}`];
-      if (!manifest.profile) return [`the manifest at ${inst.domain} doesn't point to a profile`];
+      if (manifest.publisher.institutionId !== institutionId) return [`the manifest at ${at} is for ${manifest.publisher.institutionId ?? "no institution"}`];
+      if (!manifest.profile) return [`the manifest at ${at} doesn't point to a profile`];
       const host = new URL(manifest.profile).hostname;
       if (host !== inst.domain && !host.endsWith(`.${inst.domain}`)) return [`the profile is hosted on ${host}, not ${inst.domain}`];
       const prof = get(manifest.profile);

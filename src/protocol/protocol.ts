@@ -5,7 +5,7 @@
  * (REST and MCP), mandatory agent, signature, idempotency, and request-id headers, business outcomes as
  * 200 + messages[], and signed mandates for anything that commits the person.
  */
-import { PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
+import { ManagedHost, PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { z } from "zod";
 import { Cents, IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
 import { Message } from "../core/messages";
@@ -55,6 +55,8 @@ export const Manifest = z.object({
   policies: z.object({ listingPolicy: z.url().optional(), ratingMethodology: z.url().optional(), disclosures: z.url().optional() }).default({}),
   /** Keys this publisher signs records with. Serving them from its own domain is what proves the domain to a registry. */
   recordKeys: z.array(RecordKey).optional(),
+  /** A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys. */
+  host: ManagedHost.optional(),
   /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. */
   profile: z.url().optional(),
   /** A router or publisher: keys it signs webhook deliveries with (RFC 9421), so providers can verify them without a shared secret. */
@@ -69,6 +71,9 @@ export const Manifest = z.object({
     license: z.string().min(1),                         // SPDX id of the licence records are published under, e.g. CC-BY-4.0
     snapshots: z.url().optional(),                      // where a full copy can be downloaded, for mirrors
   }).optional(),
+}).superRefine((m, ctx) => {
+  const own = new Set(m.recordKeys?.map((k) => k.kid));
+  if (m.host?.keys.some((k) => own.has(k.kid))) ctx.addIssue({ code: "custom", path: ["host", "keys"], message: "a host key can't share a kid with the publisher's own record keys" });
 });
 
 // ---------------------------------------------------------------- headers

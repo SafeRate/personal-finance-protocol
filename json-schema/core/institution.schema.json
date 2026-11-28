@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.22.0/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.23.0/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, or other provider.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.22.0",
+      "default": "0.23.0",
       "type": "string",
-      "pattern": "^0\\.22\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.23\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "legalName": {
@@ -250,6 +250,11 @@
       "type": "string",
       "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
       "description": "The domain whose /.well-known/personal-finance.json is its manifest, and where it may host its signed provider profile."
+    },
+    "manifestHost": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+      "description": "Where its manifest is served when not at the domain itself: the domain or a subdomain of it, such as one pointed at a managed host."
     }
   },
   "required": [

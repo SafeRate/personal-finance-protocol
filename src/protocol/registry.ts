@@ -10,6 +10,8 @@
  *  - Reads are open, and a registry publishes the licence its records are under, so anyone can mirror them and check
  *    each signature without trusting the registry.
  *  - The publisher's own manifest and records take precedence over a registry's copy.
+ *  - A publisher may name a managed host in its manifest. The host signs only the kinds the manifest lists, with its
+ *    own keys, and every record it signs carries the host's domain, so it's visible who signed for whom.
  */
 import { z } from "zod";
 import { createPublicKey, createSign, createVerify, type KeyObject } from "node:crypto";
@@ -17,12 +19,13 @@ import { ROOTS } from "../roots";
 import { canonicalHash } from "./mandates";
 
 export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
-import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntryT, type RecordKey } from "./registryRecords";
+export { ManagedHost, type ManagedHostT } from "./registryRecords";
+import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntryT, type RecordKey, type ManagedHostT } from "./registryRecords";
 
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const namespace = (id: string) => id.split(":")[0];
 const claims = (p: Omit<PublishedRecordT, "signature">) =>
-  ({ kind: p.kind, recordId: String(p.record.id ?? ""), recordHash: canonicalHash(p.record), publisherId: p.publisherId, publishedAt: p.publishedAt });
+  ({ kind: p.kind, recordId: String(p.record.id ?? ""), recordHash: canonicalHash(p.record), publisherId: p.publisherId, publishedAt: p.publishedAt, ...(p.host ? { host: p.host } : {}) });
 
 /** Signs a record for publishing. */
 export function signRecord(p: Omit<PublishedRecordT, "signature">, key: KeyObject, kid: string): PublishedRecordT {
@@ -49,8 +52,31 @@ export function keysFromManifest(recordKeys: z.infer<typeof RecordKey>[]): Recor
   return Object.fromEntries(recordKeys.map((k) => [k.kid, createPublicKey({ key: k.jwk, format: "jwk" })]));
 }
 
-/** What a registry knows about a publisher once it has fetched the manifest from the publisher's domain. */
-export type PublisherRegistration = { publisherId: string; domain: string; keys: Record<string, KeyObject>; domainVerified: boolean };
+/** A managed host's grant, from the publisher's manifest: its domain, the kinds it may sign, and its keys. */
+export type HostGrant = { domain: string; kinds: readonly string[]; keys: Record<string, KeyObject> };
+
+/** The managed host's grant, from the host named in the publisher's manifest. */
+export function hostFromManifest(host: ManagedHostT | undefined): HostGrant | undefined {
+  return host && { domain: host.domain, kinds: host.kinds, keys: keysFromManifest(host.keys) };
+}
+
+/**
+ * Problems with a published record's signature, or []: a record without a host must verify against the publisher's
+ * own keys; one naming a host must name the publisher's managed host, be a kind it may sign, and verify against its keys.
+ */
+export function verifyPublished(p: PublishedRecordT, keys: Record<string, KeyObject>, host?: HostGrant): string[] {
+  if (p.host == null) return verifyRecord(p, keys);
+  if (!host || host.domain !== p.host) return [`${p.host} isn't ${p.publisherId}'s managed host`];
+  if (!host.kinds.includes(p.kind)) return [`${p.publisherId}'s managed host can't sign ${p.kind} records`];
+  return verifyRecord(p, host.keys);
+}
+
+/**
+ * What a registry knows about a publisher once it has fetched the manifest from the publisher's domain (or the
+ * subdomain its institution record names): its keys, and the managed host it names, if any. Registering again with
+ * a newer manifest replaces both, so a host removed from the manifest can't sign anything more.
+ */
+export type PublisherRegistration = { publisherId: string; domain: string; keys: Record<string, KeyObject>; host?: HostGrant; domainVerified: boolean };
 
 type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[] };
 
@@ -73,7 +99,7 @@ export class ReferenceRegistry {
     if (this.o.hosts && !this.o.hosts.includes(p.kind)) return { ok: false, issues: [`this registry doesn't host ${p.kind} records`] };
     const schema = (ROOTS as Record<string, { schema: z.ZodType }>)[p.kind].schema.safeParse(p.record);
     if (!schema.success) issues.push(...schema.error.issues.map((i) => `record.${i.path.join(".")}: ${i.message}`));
-    issues.push(...verifyRecord(p, pub.keys));
+    issues.push(...verifyPublished(p, pub.keys, pub.host));
     const id = String(p.record.id ?? ""), inst = p.record.institutionId;
     if (!id) issues.push("the record has no id");
     else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);

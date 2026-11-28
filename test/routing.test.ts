@@ -431,7 +431,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.22.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.23.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -483,6 +483,28 @@ const wd = probe(wrongDomain), wdIssues = wd.refreshProvider(B);
 report(wdIssues.some((x) => x.includes("cdn.example")) && wd.profiles.get(B)!.version === 1, "fetching: a profile hosted on another domain is refused; the registry's copy stays", wdIssues.join("; "));
 const otherInstManifest = { ...hostedFiles, "https://broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify({ ...brokerManifest, publisher: { ...brokerManifest.publisher, institutionId: A } }) } };
 report(probe(otherInstManifest).refreshProvider(B).some((x) => x.includes("is for")), "fetching: a manifest naming another institution is refused");
+// a managed host: the broker points pfp.broker.example at it, and its manifest there names the host's key for profiles
+const { privateKey: mhKey, publicKey: mhPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const mhjwk = mhPub.export({ format: "jwk" }) as { x: string; y: string };
+const managedManifest = Manifest.parse({ ...brokerManifest, recordKeys: undefined, bindings: [{ transport: "rest", endpoint: "https://pfp.broker.example/pfp" }],
+  host: { name: "Example Host", domain: "host.example", keys: [{ kid: "host-2026", jwk: { kty: "EC", crv: "P-256", x: mhjwk.x, y: mhjwk.y } }], kinds: ["provider-profile"] },
+  profile: "https://pfp.broker.example/profile.json" });
+const managedFiles = {
+  "https://pfp.broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify(managedManifest) },
+  "https://pfp.broker.example/profile.json": { status: 200, body: JSON.stringify(signRecord({ kind: "provider-profile", record: { ...hostedProfile, version: 4 }, publisherId: B, publishedAt: clock, host: "host.example" }, mhKey, "host-2026")) },
+};
+const managedInstitutions = institutions.map((i: { id: string }) => (i.id === B ? { ...i, domain: "broker.example", manifestHost: "pfp.broker.example" } : i));
+const managedProbe = (files: typeof hostedFiles, insts = managedInstitutions) => new ReferenceRouter({ profiles: [profile(B, {})] as never, institutions: insts, licenses, relationships, products: [], webhookSecrets: secrets,
+  now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "d", portalUrl: "https://p.example", fetch: (url) => files[url] ?? { status: 404, body: "" } });
+const mp = managedProbe(managedFiles), mpIssues = mp.refreshProvider(B);
+report(mpIssues.length === 0 && mp.profiles.get(B)!.version === 4, "managed host: the manifest is fetched from the subdomain the broker's record names, and the host-signed profile is used", mpIssues.join("; "));
+report(managedProbe(managedFiles, hostedInstitutions).refreshProvider(B).some((x) => x.includes("404")), "managed host: without the record naming the subdomain, the router looks only at the domain itself");
+const notGranted = { ...managedFiles, "https://pfp.broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify({ ...managedManifest, host: { ...managedManifest.host, kinds: ["financing-product"] } }) } };
+const ngIssues = managedProbe(notGranted).refreshProvider(B);
+report(ngIssues.some((x) => x.includes("can't sign provider-profile")), "managed host: a host the broker didn't let sign profiles can't replace its profile", ngIssues.join("; "));
+const unnamedHost = { ...managedFiles, "https://pfp.broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify({ ...managedManifest, host: undefined, recordKeys: brokerManifest.recordKeys }) } };
+report(managedProbe(unnamedHost).refreshProvider(B).some((x) => x.includes("managed host")), "managed host: once the broker removes it from the manifest, its signature no longer counts");
+
 const down = probe({}), downIssues = down.refreshProvider(B);
 report(downIssues.some((x) => x.includes("404")) && down.profiles.get(B)!.version === 1, "fetching: when the domain can't be reached, the registry's copy stays in use");
 

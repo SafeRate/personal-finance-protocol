@@ -1,6 +1,6 @@
 /** The records a registry exchanges: a signed published record, a registry entry, and a publisher's record key. */
 import { z } from "zod";
-import { IsoDateTime, RecordId } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId } from "../core/primitives";
 
 /** Record types a provider can publish to a registry. */
 export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set"] as const;
@@ -10,6 +10,8 @@ export const PublishedRecord = z.object({
   record: z.record(z.string(), z.unknown()),   // checked against the kind's schema when published
   publisherId: RecordId,                       // the publishing institution; its namespace must own the record
   publishedAt: IsoDateTime,
+  /** Set when the publisher's managed host signed it on the publisher's behalf: the host's domain, as the publisher's manifest names it. */
+  host: Hostname.optional(),
   signature: z.object({ format: z.literal("jws-es256"), token: z.string() }),
 });
 export type PublishedRecordT = z.infer<typeof PublishedRecord>;
@@ -20,3 +22,16 @@ export type RegistryEntryT = z.infer<typeof RegistryEntry>;
 
 /** A public key a publisher signs records with, listed in its manifest as a JWK. */
 export const RecordKey = z.object({ kid: z.string().min(1), jwk: z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string() }) });
+
+/**
+ * A managed host the publisher names in its manifest: a service that serves its manifest and records and may sign
+ * records of the listed kinds on its behalf, with its own keys. The publisher revokes it by removing it.
+ */
+export const ManagedHost = z.object({
+  name: z.string().min(1),
+  domain: Hostname,                                     // the host's own domain; records it signs carry it as host
+  institutionId: RecordId.optional(),                   // the host's institution record, when it has one
+  keys: z.array(RecordKey).min(1),
+  kinds: z.array(z.enum(PUBLISHABLE)).min(1),           // what it may sign; anything else needs the publisher's own key
+}).refine((h) => !h.kinds.includes("institution"), { path: ["kinds"], message: "a host can't sign the publisher's institution record: who it is and its domain stay under its own key" });
+export type ManagedHostT = z.infer<typeof ManagedHost>;

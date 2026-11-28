@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
-import { ReferenceRegistry, signRecord, verifyRecord, keysFromManifest, RecordKey, type PublishedRecordT } from "../src/protocol/registry";
+import { ReferenceRegistry, signRecord, verifyRecord, verifyPublished, keysFromManifest, hostFromManifest, RecordKey, type PublishedRecordT } from "../src/protocol/registry";
 import { Manifest } from "../src/protocol/protocol";
 import { accessIssue } from "../src/protocol/security";
 
@@ -23,7 +23,7 @@ const { privateKey: otherKey, publicKey: otherPub } = generateKeyPairSync("ec", 
 const jwk = lenderPub.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string };
 const recordKeys = [RecordKey.parse({ kid: "records-2026", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } })];
 const lenderManifest = Manifest.safeParse({
-  protocol: "personal-finance", schemaVersion: "0.22.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
+  protocol: "personal-finance", schemaVersion: "0.23.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/personal-finance" }], auth: { scopes: ["finance:publish"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -82,6 +82,43 @@ report(mirror.length === 2 && mirror.every((e) => verifyRecord(e.published, keys
   "mirror: every revision in a snapshot verifies against the lender's own keys, without trusting the registry");
 for (const op of ["get_record", "list_records", "record_history"] as const) report(accessIssue(op, null) === null, `access: ${op} is open to anyone`);
 report(accessIssue("publish_record", null) !== null, "access: publishing needs credentials");
+
+// ---- 5. a managed host: named in the lender's manifest, signing only the kinds it lists, with its own keys
+const { privateKey: hostKey, publicKey: hostPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const hjwk = hostPub.export({ format: "jwk" }) as { x: string; y: string };
+const host = { name: "Example Host", domain: "host.example", keys: [{ kid: "host-2026", jwk: { kty: "EC" as const, crv: "P-256" as const, x: hjwk.x, y: hjwk.y } }], kinds: ["financing-product", "provider-profile"] as const };
+const hostedManifest = Manifest.safeParse({ ...lenderManifest.data, host });
+report(hostedManifest.success, "manifest: a lender names a managed host, its keys, and the kinds it may sign", hostedManifest.success ? "" : hostedManifest.error.message);
+report(!Manifest.safeParse({ ...lenderManifest.data, host: { ...host, keys: [{ ...host.keys[0], kid: "records-2026" }] } }).success, "manifest: a host key can't reuse one of the lender's own kids");
+report(!Manifest.safeParse({ ...lenderManifest.data, host: { ...host, kinds: ["institution"] } }).success, "manifest: a host can't sign the lender's institution record");
+report(Manifest.safeParse({ ...lenderManifest.data, recordKeys: undefined, host }).success, "manifest: a lender can rely on its host alone, with no keys of its own");
+
+const grant = hostFromManifest(hostedManifest.data!.host);
+registry.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), host: grant, domainVerified: true });
+const hostSign = (record: Record<string, unknown>, kind: PublishedRecordT["kind"] = "financing-product", hostDomain = "host.example", key = hostKey, kid = "host-2026") =>
+  signRecord({ kind, record, publisherId: LENDER, publishedAt: NOW, host: hostDomain }, key, kid);
+const v3rec = { ...v2rec, meta: { ...v2rec.meta, version: v2rec.meta.version + 1 }, borrower: { ...v2rec.borrower, dti: { max: 45 } } };
+const h3 = registry.publish(hostSign(v3rec));
+report(h3.ok && h3.entry.revision === 3 && h3.entry.published.host === "host.example", "host: a record the host signs for the lender is listed, and shows the host signed it", h3.ok ? "" : h3.issues.join("; "));
+const v4rec = { ...v3rec, meta: { ...v3rec.meta, version: v3rec.meta.version + 1 }, borrower: { ...v3rec.borrower, dti: { max: 44 } } };
+const lic = registry.publish(hostSign({ id: "example:lic-il", holderId: LENDER }, "license"));
+report(!lic.ok && lic.issues.some((i) => i.includes("can't sign license")), "host: refused for a kind the lender didn't grant it", lic.ok ? "" : lic.issues.join("; "));
+const otherHost = registry.publish(hostSign(v4rec, "financing-product", "elsewhere.example"));
+report(!otherHost.ok && otherHost.issues.some((i) => i.includes("isn't") && i.includes("managed host")), "host: refused when it names a host the lender's manifest doesn't");
+const ownKeyAsHost = registry.publish(hostSign(v4rec, "financing-product", "host.example", lenderKey, "records-2026"));
+report(!ownKeyAsHost.ok && ownKeyAsHost.issues.some((i) => i.includes("signing key")), "host: refused when a record claims the host but isn't signed with a host key");
+const { host: _dropped, ...stripped } = hostSign(v4rec);
+const strippedR = registry.publish(stripped);
+report(!strippedR.ok && strippedR.issues.some((i) => i.includes("signing key")), "host: a host-signed record can't pass as the lender's own by dropping the host");
+const hostAsOwn = registry.publish(sign(v4rec, LENDER, hostKey, "host-2026"));
+report(!hostAsOwn.ok, "host: the host's key alone, without naming the host, is refused");
+report(registry.snapshot().filter((e) => e.published.record.id === product.id).every((e) => verifyPublished(e.published, keysFromManifest(recordKeys), grant).length === 0),
+  "mirror: host-signed and lender-signed revisions all verify against the lender's manifest");
+registry.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true });
+const revoked = registry.publish(hostSign(v4rec));
+report(!revoked.ok && revoked.issues.some((i) => i.includes("managed host")) && registry.history(product.id).length === 3,
+  "host: once the lender removes it from its manifest, it can sign nothing more; what it signed before stays in the history");
+report(registry.publish(sign(v4rec)).ok, "host: the lender still publishes with its own key");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

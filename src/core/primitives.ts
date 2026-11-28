@@ -50,10 +50,12 @@ export function duplicateKeys(items: { key?: string }[] | undefined): string[] {
  */
 export const RecordId = z.string().regex(/^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/, "record ids look like <namespace>:<local>");
 export const Months = z.number().int().min(0);
+/** A lowercase DNS hostname, e.g. bank.example. */
+export const Hostname = z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "a lowercase hostname, e.g. bank.example");
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.22.0" as const;
+export const SCHEMA_VERSION = "0.23.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.23.0 — managed hosting
+
+Published 2026-11-28. Additions only; records name `schemaVersion` 0.23.0.
+
+- **Managed hosting (PROTOCOL.md section 11b):** a provider can have a managed host serve its manifest, profile and records and receive its deliveries, on a subdomain of its own domain.
+  - **`manifestHost`** on an institution record: the domain or a subdomain of it (such as one pointed at a host) where its manifest is served. Routers and registries fetch the manifest there; a host's own subdomain (`lender.host.example`) proves nothing about the provider.
+  - **`host`** in the manifest: the host's name, domain, keys, and the record kinds it may sign for the provider. It can't sign the `institution` record, and its key ids can't reuse the provider's. A provider may rely on its host alone, with no keys of its own.
+  - **`host`** on a published record: set when the host signed it, so every record shows who signed for whom. Registries, routers and mirrors check it with the new `verifyPublished`: a host-signed record must name the host the manifest names, be a kind it may sign, and verify against its keys; one without `host` must verify against the provider's own keys.
+  - **Revocation:** removing the host from the manifest ends it. Revisions it signed before stay in the history.
+  - **Acting only for the provider:** a host that also lends, brokers, ranks or routes keeps hosted providers' requests apart from that business and says so in its hosting terms.
+
 ## 0.22.0 — seller concessions, and review fixes
 
 Published 2026-11-28. Additions and fixes; records name `schemaVersion` 0.22.0.

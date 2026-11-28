@@ -3,7 +3,7 @@
  * and where it and its people may do business (licenses). License checks run on every quote.
  */
 import { z } from "zod";
-import { Country, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId } from "./primitives";
+import { Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId } from "./primitives";
 
 export const Charter = z.object({
   type: z.enum([
@@ -70,9 +70,16 @@ export const Institution = z.object({
   exemptions: z.array(Exemption).default([]),
   parentId: z.string().optional(),                          // holding company (FFIEC NIC)
   /** Where its protocol manifest lives: https://<domain>/.well-known/personal-finance.json. */
-  domain: z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "a lowercase hostname, e.g. bank.example").optional(),
+  domain: Hostname.optional(),
+  /**
+   * Where its manifest is served when not at the domain itself: a subdomain the institution controls, such as one it
+   * points at a managed host. Only the institution's own DNS can create it, so it proves the domain the same way.
+   */
+  manifestHost: Hostname.optional(),
 }).superRefine((i, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (i.manifestHost && (!i.domain || (i.manifestHost !== i.domain && !i.manifestHost.endsWith(`.${i.domain}`))))
+    issue(["manifestHost"], "the manifest host is the domain or one of its subdomains");
   const depository = ["national_bank", "state_member_bank", "state_nonmember_bank", "federal_savings", "state_savings",
     "federal_credit_union", "state_credit_union", "industrial_loan_company"].includes(i.charter.type);
   if (i.charter.type === "federal_credit_union" && i.depositInsurance?.insurer !== "ncua")
