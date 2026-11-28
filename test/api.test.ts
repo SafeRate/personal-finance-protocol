@@ -103,6 +103,10 @@ const noTown = await api(`/v1/income-limit?county=${maTown.slice(0, 5)}&househol
 report(noTown.status === 404 && String(noTown.body.error).includes("subdivision"), "api: a New England county without the town is 404 and says to give it");
 report((await api("/v1/income-limit?county=17031&householdSize=9")).status === 400 && (await api("/v1/income-limit?county=17031&householdSize=4&level=middle")).status === 400,
   "api: a household of nine or an unknown level is 400");
+const ffiecT = REGISTRY_LIMITS.find((t) => t.id === "pfp:ffiec-ami-2026")!, ffiecTract = Object.keys(ffiecT.amountsCents!).find((k) => k.startsWith("06037"))!;
+const ffiecR = await api(`/v1/ami?tract=${ffiecTract}&publisher=FFIEC&date=2026-11-27`);
+report(ffiecR.status === 200 && ffiecR.body.amiCents === ffiecT.amountsCents![ffiecTract] && ffiecR.body.pct80Cents === Math.round(ffiecT.amountsCents![ffiecTract] * 0.8),
+  "api: FFIEC's median family income for a tract, with 80% and 50% of it");
 const qs = await api("/v1/question-sets/resolve?set=pfp:auto&state=IL");
 report(qs.status === 200 && (qs.body.questions as { attributeId: string }[]).some((q) => q.attributeId === "years_licensed"), "api: a question set resolved for a state");
 // Guidelines: list, fetch, one cell of the matrix, and a product compared with one.

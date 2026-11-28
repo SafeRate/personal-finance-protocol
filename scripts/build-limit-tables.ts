@@ -284,3 +284,47 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
         amountsCents: lim[key] });
   }
 }
+
+// ---- FFIEC's 2026 census file: the FFIEC estimated MSA/MD median family income, by census tract. A manual download
+// (FFIEC answers scripts with a CAPTCHA), with its data dictionary and release notes beside it: research/README.md.
+{
+  const path = `${RAW}/ffiec-census-2026.zip`, dict = `${RAW}/ffiec-census-definitions-2026.xlsx`;
+  if (!existsSync(path) || !existsSync(dict)) console.log(`skip ${path}: download it and its definitions in a browser (research/README.md)`);
+  else {
+    // The file has no header: check the data dictionary still puts each field where this reads it.
+    const fields = Object.fromEntries(sheetRows(dict, "xl/worksheets/sheet2.xml").filter((r) => /^\d+$/.test(r.A ?? "")).map((r) => [Number(r.A), r.B]));
+    check(sheetRows(dict)[0].A.includes("2026 HMDA/CRA Data"), "FFIEC's definitions are for the 2026 file");
+    check(fields[1].includes("collection year") && fields[3] === "Key field. FIPS state code" && fields[4] === "Key field. FIPS county code" && fields[5].startsWith("Key field. Census tract")
+      && fields[7].startsWith("Small county flag") && fields[8].startsWith("Split tract flag") && fields[13].startsWith("Tract median family income as a percentage")
+      && fields[14] === "FFIEC Estimated MSA/MD median family income" && fields[15].startsWith("Income indicator"), "FFIEC's data dictionary has fields 1-15 where this reads them");
+    const lines = unzip(path, "CensusFlatFile2026.csv").replace(/^﻿/, "").split(/\r?\n/).filter(Boolean);
+    // The release notes (cen2026, July 9, 2026) give 87,276 records.
+    check(lines.length === 87276, `FFIEC's file has the 87,276 records its release notes give (${lines.length})`);
+    const amounts: Record<string, number> = {}, byArea = new Map<string, number>();
+    for (const line of lines) {
+      const f = line.split(",");   // f[i - 1] is field i
+      const [year, msa, st, co, tract, , small, split] = f, pct = Number(f[12]), mfi = Number(f[13]), level = f[14];
+      check(year === "2026" && /^\d{5}$/.test(msa) && /^\d{2}$/.test(st) && /^\d{3}$/.test(co) && /^\d{6}$/.test(tract), `FFIEC record ${st}${co}${tract} has its keys`);
+      check(split === "N", `FFIEC record ${st}${co}${tract} isn't a split tract (the release has none)`);
+      // Income level from the tract's income as a share of the MSA/MD's, as the release notes define it.
+      // Island Areas (flag I) may have no level; every other record's level follows from its percentage.
+      const want = pct === 0 ? "0" : pct < 50 ? "1" : pct < 80 ? "2" : pct < 120 ? "3" : "4";
+      check(level === want || (level === "" && small === "I"), `FFIEC tract ${st}${co}${tract}: income level ${level} matches ${pct}%`);
+      check(Number.isInteger(mfi) && mfi > 0, `FFIEC record ${st}${co}${tract} has an estimated median family income`);
+      // One median per MSA/MD, or per state outside them (99999).
+      const area = msa === "99999" ? `99999-${st}` : msa;
+      check(byArea.get(area) === undefined || byArea.get(area) === mfi, `FFIEC area ${area} has one median`);
+      byArea.set(area, mfi);
+      // A small county is also listed as tract 999999, a roll-up beside its real tracts: not a tract, so left out.
+      if (tract === "999999") { check(small === "S", `FFIEC ${st}${co}999999 is a small county`); continue; }
+      amounts[`${st}${co}${tract}`] = mfi * 100;
+    }
+    check(Object.keys(amounts).length === 85529, `FFIEC's file has the 85,529 tracts (without small-county roll-ups) its release notes give`);
+    write({ id: "pfp:ffiec-ami-2026", schemaVersion: SCHEMA_VERSION, limit: "area_median_income", keyedBy: "census_tract", publisher: "FFIEC",
+      effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
+      source: { document: "FFIEC, 2026 Census Flat File (release of July 9, 2026), with its data dictionary (FFIEC_Census_File_Definitions_09JULY26) and release notes (cen2026_09JULY26)",
+        section: "Field 14: FFIEC Estimated MSA/MD median family income, derived by HUD's methodology from the 2024 ACS", url: "https://www.ffiec.gov/data/census/flat-files" },
+      checkedAt: CHECKED, note: `The FFIEC estimated median family income of the tract's MSA/MD, or of the state's non-metro area, for the 2026 HMDA/CRA year (${byArea.size} areas). Keyed by 2020 census tract; small-county roll-up records (tract 999999) are left out, since their tracts are listed too.`,
+      amountsCents: amounts });
+  }
+}

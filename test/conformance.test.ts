@@ -563,6 +563,17 @@ const townLimit = hudLow?.amountsCents?.[`${town}-3`] ?? 0;
 report(!!town && hudLowProduct(townLimit, 3, { state: "MA", county: town.slice(0, 5), countySubdivision: town.slice(5) }).messages.every((m) => m.code !== "eligibility.qualifier_not_met")
   && hudLowProduct(townLimit, 3, { state: "MA", county: town.slice(0, 5) }).messages.some((m) => m.code === "eligibility.limit_unknown" && m.content.includes("countySubdivision")),
   `registry HUD: a Massachusetts town (${town}) by its county subdivision; the county alone isn't enough there`);
+// FFIEC's 2026 census file: the estimated MSA/MD median family income by tract, published (unlike Fannie's and Freddie's).
+const ffiec = byYear("pfp:ffiec-ami-2026");
+report(!!ffiec && Object.keys(ffiec.amountsCents!).length === 85529 && Object.keys(ffiec.amountsCents!).every((k) => /^\d{11}$/.test(k) && !k.endsWith("999999")),
+  "registry FFIEC: the 85,529 tracts its release notes give, without the small-county roll-ups");
+const cookFfiecTract = Object.keys(ffiec?.amountsCents ?? {}).find((k) => k.startsWith("17031"))!;
+const ffiecProduct = (annualIncomeCents: number) => screenFinancingProduct(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "affordableConventional").record,
+  borrower: { ...fin.find((f: { name: string }) => f.name === "affordableConventional").record.borrower, qualifiers: { incomeLimit: { ref: "area_median_income", basis: "census_tract", pctOfAmi: { max: 80 }, publisher: "FFIEC" } } } }),
+  { scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-11-27", annualIncomeCents, geo: { state: "IL", county: "17031", tract: cookFfiecTract } }), limits: REGISTRY_LIMITS });
+const ffiec80 = Math.floor((ffiec?.amountsCents?.[cookFfiecTract] ?? 0) * 0.8);
+report(ffiec80 > 0 && !ffiecProduct(ffiec80).messages.some((m) => m.code === "eligibility.qualifier_not_met") && ffiecProduct(ffiec80 + 100).messages.some((m) => m.code === "eligibility.qualifier_not_met"),
+  `registry FFIEC: 80% of FFIEC's median in Cook County tract ${cookFfiecTract}, and $1 over`);
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");

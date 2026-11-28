@@ -81,6 +81,8 @@ if [ "$MODE" = manual ]; then
 	}
 	manual hud-il-fy26.xlsx https://www.huduser.gov/portal/datasets/il.html
 	manual ffiec-census-2026.zip https://www.ffiec.gov/data/census/flat-files
+	manual ffiec-census-definitions-2026.xlsx https://www.ffiec.gov/data/census/flat-files
+	manual ffiec-census-2026.pdf https://www.ffiec.gov/data/census/flat-files
 	[ "$failed" -gt 0 ] && exit 1
 	exit 0
 fi
