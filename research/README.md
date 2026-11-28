@@ -24,6 +24,7 @@ bash research/fetch.sh
 | `hud-il-fy26.xlsx` | HUD's FY2026 income limits ("Data for Section 8 Income Limits", Section8-FY26.xlsx), effective May 1, 2026: median family income and the low (80%), very low (50%), and extremely low (30%) limits for 1 to 8 people, by HUD area (a county, or a town in New England). Its second sheet describes every column. Downloaded by hand. Converted into `registry/limits/hud-ami-2026.json` and `hud-il-*-2026.json`. | huduser.gov |
 | `hud-il-national-nonmetro-fy26.xlsx`, `hud-il-s235-s236-fy26.xlsx` | HUD's FY2026 national non-metro very low-income limit (one row) and the Section 235, 236, and BMIR program limits. Downloaded by hand with the file above; not converted. | huduser.gov |
 | `ffiec-census-2026.zip`, `ffiec-census-definitions-2026.xlsx`, `ffiec-census-2026.pdf` | FFIEC's 2026 census flat file (release of July 9, 2026): one headerless CSV row per census tract, 1,212 fields, with its data dictionary and release notes. Downloaded by hand. Field 14, the FFIEC estimated MSA/MD median family income, is converted into `registry/limits/ffiec-ami-2026.json`. | ffiec.gov |
+| `hud-4000-1.pdf` | HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12), 1,872 pages. The source of `registry/guidelines/fha-203b.json`. A federal publication. | hud.gov |
 | `hud-ml-2025-23.pdf` | HUD Mortgagee Letter 2025-23, 2026 Nationwide Forward Mortgage Loan Limits: effective date, floor, ceilings | hud.gov |
 
 ## Notes

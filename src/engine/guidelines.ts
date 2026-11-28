@@ -219,6 +219,21 @@ function asCaps(rules: RuleLike[]): RuleLike[] {
 
 const show = (c: unknown) => c === null ? "no limit" : typeof c === "object" && c && "value" in c ? `under ${(c as { value: number }).value}` : String(c);
 
+/**
+ * Values in a region, as a reader wants them. Numbers tried are sample points around each limit, so a run of them is a
+ * range: "640 and up", "500 to 639". Units, always 1 to 4, read as themselves: "2 to 4".
+ */
+function describe(field: string, vs: unknown[], all: unknown[]): string {
+  if (!vs.every((v) => typeof v === "number") || vs.length < 2) return vs.join(", ");
+  const idx = vs.map((v) => all.indexOf(v)).sort((a, b) => a - b);
+  if (idx.some((x, i) => i > 0 && x !== idx[i - 1] + 1)) return vs.join(", ");
+  const lo = all[idx[0]], hi = all[idx[idx.length - 1]];
+  if (DOMAINS[field]) return `${lo} to ${hi}`;
+  if (idx[idx.length - 1] === all.length - 1) return `${lo} and up`;
+  if (idx[0] === 0) return `up to ${hi}`;
+  return `${lo} to ${hi}`;
+}
+
 /** Groups cells that differ the same way into regions, merging along one dimension at a time. */
 function regionsOf(differences: CellComparison[], dims: (readonly [string, unknown[]])[]): Region[] {
   const groups = new Map<string, CellComparison[]>();
@@ -246,7 +261,7 @@ function regionsOf(differences: CellComparison[], dims: (readonly [string, unkno
     for (const b of boxes) {
       const where = Object.fromEntries(dims.filter(([f, all]) => b[f].length < all.length).map(([f, all]) => [f, all.filter((v) => b[f].includes(v))]));
       const n = Object.values(b).reduce((x, v) => x * v.length, 1);
-      const place = Object.entries(where).map(([f, vs]) => `${f} ${vs.join(", ")}`).join("; ") || "every case";
+      const place = Object.entries(where).map(([f, vs]) => `${f} ${describe(f, vs, dims.find(([g]) => g === f)![1])}`).join("; ") || "every case";
       const what = first.differences.map((x) => x.cap === "offered"
         ? (x.relation === "stricter" ? "the product doesn't lend here" : "the guideline doesn't allow it")
         : `${x.cap} ${show(x.product)} (product) vs ${show(x.guideline)} (guideline), ${x.relation}`).join("; ");
@@ -275,10 +290,16 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
   const prules = asCaps((product.rules ?? []) as RuleLike[]), grules = asCaps((guideline.rules ?? []) as RuleLike[]);
   const named = new Map<string, unknown[]>();
   for (const r of [...prules, ...grules]) fieldsIn(r.when as When, named);
-  const names = [...new Set([...prules, ...grules].flatMap((r) => Object.keys(r.caps ?? {})))] as CapName[];
+  // Caps either side's rules name, and any cap on a field the rules test (a score floor, when rules test the score).
+  const names = [...new Set([...[...prules, ...grules].flatMap((r) => Object.keys(r.caps ?? {})),
+    ...(Object.keys(CAP_FIELDS) as CapName[]).filter((n) => named.has(CAP_FIELDS[n]))])] as CapName[];
   const num = (v: unknown) => typeof v === "number" ? v : null;
   const gBase: Caps = Object.fromEntries(names.map((n) => [n, num(guideline.terms.find((t) => t.path === CAP_PATHS[n])?.value)]));
+  // A cap the guideline has no term for is unstated, not unlimited: compared only where its rules set it.
+  const gStates = new Set(names.filter((n) => guideline.terms.some((t) => t.path === CAP_PATHS[n])));
   const pBase: Caps = Object.fromEntries(names.map((n) => [n, num(valueAt(product, CAP_PATHS[n]))]));
+  // Try each side's own limit on a field the rules test too (the product's 640 floor beside the rules' 580).
+  for (const n of names) if (named.has(CAP_FIELDS[n])) for (const b of [gBase[n], pBase[n]]) if (typeof b === "number") named.get(CAP_FIELDS[n])!.push(b);
   const dims = [...named].map(([f, vals]) => [f, candidates(f, vals)] as const);
   // Count before building anything: the cells multiply with every field the rules test.
   const maxWork = opts.maxWork ?? MAX_COMPARISON_WORK;
@@ -298,6 +319,7 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
     else for (const n of names) {
       if (CAP_FIELDS[n] in cell) continue;   // the cell names the value itself, and both sides allow it
       const gv = g[n] ?? null, pv = p[n] ?? null;
+      if (gv === null && !gStates.has(n)) continue;
       if (sameCap(gv, pv)) continue;
       diffs.push({ cap: n, relation: tighterThan(n, pv, gv) ? "stricter" : "looser", guideline: gv, product: pv });
     }

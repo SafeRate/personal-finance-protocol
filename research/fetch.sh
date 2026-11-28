@@ -138,6 +138,10 @@ guide fannie-sel-b3-5.1-01 https://selling-guide.fanniemae.com/sel/b3-5.1-01/gen
 guide fannie-sel-b3-5.1-02 https://selling-guide.fanniemae.com/sel/b3-5.1-02/determining-credit-score-mortgage-loan
 guide fannie-sel-b3-6-02 https://selling-guide.fanniemae.com/sel/b3-6-02/debt-income-ratios
 
+# The source of registry/guidelines/fha-203b.json: HUD Handbook 4000.1. Its file name carries the update number, so a
+# new update shows here as a failed download: find the new file on hud.gov, recheck the guideline, and update this line.
+get hud-4000-1.pdf https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf
+
 # FFIEC's census flat file and HUD USER's income limits refuse scripted downloads (a CAPTCHA, an empty response).
 # Download them in a browser into research/raw/: see research/README.md.
 

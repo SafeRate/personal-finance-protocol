@@ -6544,9 +6544,7 @@
           {
             "kind": "real_property",
             "occupancies": [
-              "primary",
-              "second_home",
-              "investment"
+              "primary"
             ],
             "propertyTypes": [
               "sfr",
@@ -6569,10 +6567,10 @@
               "nonWarrantable": false
             },
             "ltv": {
-              "max": 97
+              "max": 97.75
             },
             "cltv": {
-              "max": 97
+              "max": 97.75
             },
             "maxCashOutLtv": 80
           }
@@ -6634,39 +6632,65 @@
         },
         "rules": [
           {
+            "key": "purchase",
             "when": {
-              "join": "and",
-              "conditions": [
+              "field": "purpose",
+              "checks": [
                 {
-                  "field": "occupancy",
-                  "checks": [
-                    {
-                      "op": "eq",
-                      "value": "investment"
-                    }
-                  ]
-                },
-                {
-                  "field": "purpose",
-                  "checks": [
-                    {
-                      "op": "eq",
-                      "value": "cash_out_refi"
-                    }
-                  ]
+                  "op": "eq",
+                  "value": "purchase"
                 }
               ]
             },
             "effect": "cap",
             "caps": {
-              "maxLtv": 75
+              "maxLtv": 96.5
             },
-            "key": "occupancy-cap"
+            "note": "FHA purchases: 96.5% of the adjusted value."
+          },
+          {
+            "key": "cash-out",
+            "when": {
+              "field": "purpose",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "cash_out_refi"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 80,
+              "maxCltv": 80
+            },
+            "note": "FHA cash-out refinances: 80%."
+          },
+          {
+            "key": "score-under-580-ltv",
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 580
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 90
+            },
+            "note": "FHA: a score from 500 to 579 limits LTV to 90%."
           }
         ],
         "pricing": {
           "source": "rate_sheet",
           "privateRef": "wholesale/conventional/conforming"
+        },
+        "basedOn": {
+          "guidelineId": "pfp:fha-203b",
+          "version": "4000.1-update-18"
         }
       }
     },

@@ -1,0 +1,214 @@
+{
+  "id": "pfp:fha-203b",
+  "schemaVersion": "0.16.0",
+  "version": "4000.1-update-18",
+  "title": "FHA Section 203(b) forward mortgage eligibility",
+  "vertical": "mortgage",
+  "maintainer": "pfp",
+  "effectiveDate": "2026-11-10",
+  "terms": [
+    {
+      "key": "min-score",
+      "path": "borrower.credit.minScore",
+      "value": 500,
+      "direction": "min",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.1.b.ii(A)(3), Borrower Minimum Decision Credit Score (section dated 2026-11-10): (b) Eligibility Standard",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Below a Minimum Decision Credit Score of 500 the borrower isn't eligible. Borrowers with no score (non-traditional or insufficient credit) are eligible but manually underwritten; this guideline doesn't model that path."
+    },
+    {
+      "key": "borrower-score",
+      "path": "borrower.credit.borrowerScore",
+      "value": "middle",
+      "direction": "exact",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.1.b.ii(A)(3), Borrower Minimum Decision Credit Score (section dated 2026-11-10): (a) Definition",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The median of three scores, the lower of two, or the one score reported."
+    },
+    {
+      "key": "eligibility-score",
+      "path": "borrower.credit.loanScore.eligibility",
+      "value": "lowest",
+      "direction": "exact",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.1.b.ii(A)(3), Borrower Minimum Decision Credit Score (section dated 2026-11-10): (a) Definition",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The lowest borrower's score, leaving out borrowers with no score."
+    },
+    {
+      "key": "max-ltv",
+      "path": "collateral[kind=real_property].ltv.max",
+      "value": 97.75,
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(B)(2)(a), No Cash-Out Refinances: Maximum Loan-to-Value Ratio (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "The widest limit: a rate and term refinance of a principal residence owner-occupied for the previous 12 months. Purchases are 96.5% and cash-out refinances 80% (rules). Not modelled: 85% for a rate and term refinance occupied fewer than 12 months, identity-of-interest and non-occupying borrower limits, and streamline refinances."
+    },
+    {
+      "key": "occupancies",
+      "path": "collateral[kind=real_property].occupancies",
+      "value": [
+        "primary"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.1.b.iii, Occupancy Types (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Principal residences. Secondary residences only with FHA's written approval (85% LTV), and investment properties aren't eligible, apart from HUD-approved nonprofits and government agencies and HUD REO."
+    },
+    {
+      "key": "max-units",
+      "path": "collateral[kind=real_property].units.max",
+      "value": 4,
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.1.b.iv(B), Property Types (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "One- to four-family properties."
+    },
+    {
+      "key": "max-dti",
+      "path": "borrower.dti.max",
+      "value": 50,
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.5.d.viii, Approvable Ratio Requirements (Manual) (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Manually underwritten: 31/43 (housing/total) with no compensating factors, 37/47 with one, 40/40 with no discretionary debt, 40/50 with two, each for a score of 580 or more; below 580 or with no score, 31/43 at most. Compensating factors aren't fields, so only the 50% ceiling and the under-580 limit are recorded. Ratios for loans TOTAL Mortgage Scorecard accepts weren't checked."
+    },
+    {
+      "key": "max-amount",
+      "path": "terms.amountCents.max",
+      "value": {
+        "ref": "county_fha"
+      },
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.2.a.ii, Nationwide Mortgage Limits (section dated 2026-01-01)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "FHA's limit for the county and unit count, published each calendar year (registry: pfp:hud-fha-forward-2026). The cost of a solar or wind system may take the mortgage up to 20% above it."
+    }
+  ],
+  "rules": [
+    {
+      "key": "purchase",
+      "when": {
+        "field": "purpose",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "purchase"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 96.5
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.2.b.ii, Purchase (section dated 2021-02-16)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Purchases: 96.5% of the adjusted value."
+    },
+    {
+      "key": "cash-out",
+      "when": {
+        "field": "purpose",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "cash_out_refi"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 80,
+        "maxCltv": 80
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.v(B)(1), Cash-Out Refinances: Maximum Mortgage Amounts (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Cash-out refinances: 80% LTV and CLTV."
+    },
+    {
+      "key": "score-under-580-ltv",
+      "when": {
+        "field": "creditScore",
+        "checks": [
+          {
+            "op": "lt",
+            "value": 580
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 90
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.2.b.i, Loan-to-Value Limitations Based on Borrower's Credit Score (section dated 2021-02-16)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "A Minimum Decision Credit Score from 500 to 579 limits LTV to 90%, for every transaction."
+    },
+    {
+      "key": "score-under-580-dti",
+      "when": {
+        "field": "creditScore",
+        "checks": [
+          {
+            "op": "lt",
+            "value": 580
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxDti": 43
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.5.d.viii, Approvable Ratio Requirements (Manual) (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Below 580, manually underwritten ratios can't exceed 31/43."
+    }
+  ]
+}

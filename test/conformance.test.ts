@@ -470,7 +470,7 @@ report(!overlay.differences.some((d) => d.cell.loanLimitClass === "jumbo"), "com
 // The example product that follows Fannie Mae's DU guideline: its overlays, and nothing else, show.
 const demo = compareRules(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record), fannie);
 const ltvRegions = demo.regions.filter((r) => r.differences.some((x) => x.cap === "maxLtv"));
-report(ltvRegions.length === 1 && ltvRegions[0].summary.includes("units 2, 3, 4") && ltvRegions[0].summary.includes("maxLtv 85 (product) vs 95 (guideline), stricter")
+report(ltvRegions.length === 1 && ltvRegions[0].summary.includes("units 2 to 4") && ltvRegions[0].summary.includes("maxLtv 85 (product) vs 95 (guideline), stricter")
   && demo.regions.filter((r) => !ltvRegions.includes(r)).every((r) => JSON.stringify(r.where.rateType) === '["arm"]'),
   "compare rules: the example DU product differs from the guideline only by its 85% overlay on two to four units, and the ARMs it doesn't offer", demo.regions.map((r) => r.summary).join(" | "));
 // "Ineligible above 95% unless a first-time buyer" is the guideline's "capped at 95% unless a first-time buyer".
@@ -478,6 +478,17 @@ const asIneligible = { key: "ftb", when: { join: "and", conditions: [{ field: "p
 const ftbOnly = { ...fannie, rules: fannie.rules!.filter((r) => r.key === "over-95-first-time-buyer") };
 report(compareRules(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record, rules: [asIneligible] }), ftbOnly).differences.length === 0,
   "compare rules: an ineligible rule bounded by LTV compares as the cap it amounts to");
+
+// FHA (HUD Handbook 4000.1): LTV by score and transaction, and the example FHA product's overlays.
+const fha = GUIDELINES.find((g) => g.id === "pfp:fha-203b")!;
+const fhaCell = (o: Record<string, unknown>) => { const e = evaluateRules(fha.rules as never, { inputs: o }); return Math.min(e.caps.maxLtv ?? 97.75, 97.75); };
+report(fhaCell({ purpose: "purchase", creditScore: 620 }) === 96.5 && fhaCell({ purpose: "purchase", creditScore: 579 }) === 90 && fhaCell({ purpose: "rate_term_refi", creditScore: 700 }) === 97.75
+  && fhaCell({ purpose: "cash_out_refi", creditScore: 700 }) === 80 && fha.terms.find((t) => t.key === "min-score")!.value === 500,
+  "FHA guideline: 96.5% purchases, 90% below a 580 score, 97.75% rate and term, 80% cash-out, nothing below 500");
+const fhaDemo = compareRules(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "fhaPurchase").record), fha);
+report(fhaDemo.regions.length === 2 && fhaDemo.regions.some((r) => r.summary === "creditScore 500 to 639: the product doesn't lend here")
+  && fhaDemo.regions.some((r) => r.summary === "creditScore 640 and up: maxDti 43 (product) vs 50 (guideline), stricter"),
+  "compare rules: the example FHA product's 640 floor and 43% DTI are its only overlays, read as score ranges", fhaDemo.regions.map((r) => r.summary).join(" | "));
 
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }

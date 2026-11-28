@@ -27,6 +27,13 @@
       "file": "guidelines/fannie-mae-du.json",
       "version": "2026-11-04",
       "hash": "sha256:f8f47846e7521438d2a38db2517ebbcbac2b45f2c8c4b7483b858289cd5ca81e"
+    },
+    {
+      "kind": "guideline",
+      "id": "pfp:fha-203b",
+      "file": "guidelines/fha-203b.json",
+      "version": "4000.1-update-18",
+      "hash": "sha256:b11b9dd656a4c37fd452bb6efc66302ef7c1089966f640f2e3567dbd82049380"
     }
   ]
 }
