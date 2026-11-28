@@ -1,4 +1,4 @@
-# Field dictionary (v0.20.0)
+# Field dictionary (v0.21.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -20,25 +20,32 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `vaEntitlementUsedCents` | cents | `scenario.borrower.vaEntitlementUsedCents` | VA guaranty entitlement the Veteran has in use and not restored (0 for full entitlement), e.g. on a VA loan they're keeping. |
 | `vaAvailableGuarantyCents` | cents | derived from `loanAmountCents`, `vaEntitlementUsedCents`, `countyFips` | VA guaranty available on this loan, from the Veteran's entitlement in use, the loan amount, and (for partial entitlement above $144,000) the county's one-unit conforming limit. |
 | `vaResidualReduction` | boolean | `scenario.borrower.vaResidualReduction` | Whether VA's 5% reduction of the residual income guideline applies: an active duty or retired service member, or a borrower who will use nearby military facilities. |
+| `grossResidualIncomeCents` | cents | `scenario.grossResidualIncomeCents` | Monthly gross qualifying income less total monthly debt, the residual income some lenders test (VA's residualIncomeCents is net of taxes and shelter expense). |
 | `residualIncomeCents` | cents | `scenario.residualIncomeCents` | Monthly residual income: net income left after the housing payment, debts and obligations, and taxes, to cover family living expenses (VA Form 26-6393, item 43). |
 | `householdSize` | integer | `scenario.householdSize` | People in the household, for income limits by household size (HUD publishes 1 to 8). |
 | `residency` | enum: us_citizen, permanent_resident, non_permanent_resident, daca, itin, foreign_national | `scenario.residency`<br>`household.people[roles~borrower].residency.value` | Primary borrower's residency. |
 | `incomeDocType` | string | `scenario.incomeDocType` | Income documentation type. |
 | `incomeDocMonths` | integer | `scenario.incomeDocMonths` | Months of income documentation. |
 | `incomeAccountType` | enum: personal, business | provided by caller (household) | Bank statement account type. |
-| `dscr` | ratio | provided by caller (household) | Debt service coverage ratio. |
+| `dscr` | ratio | `scenario.dscr` | Debt service coverage ratio: the property's gross rent over its housing payment (PITIA, or ITIA when interest-only). |
+| `rentalType` | enum: long_term_lease, unleased, short_term | `scenario.rentalType` | How an investment property's rent is used: an executed long-term lease, unleased (market rent), or short-term (vacation) rental. |
+| `firstTimeInvestor` | boolean | `scenario.borrower.firstTimeInvestor` | Whether no borrower has owned an investment property in the last two years. |
+| `borrowerCount` | integer | `scenario.borrowerCount` | Borrowers on the loan. |
+| `businessOwnershipPct` | pct | `scenario.borrower.businessOwnershipPct` | The self-employed borrower's ownership share of their business, percent. |
 | `housingLates30In12` | integer | derived from `housing`, `30`, `12` | Late mortgage or rent payments of 30 days or more in the last 12 months (a 60-day late counts too), from the scenario's credit history. |
 | `housingLates30In24` | integer | derived from `housing`, `30`, `24` | Late mortgage or rent payments of 30 days or more in the last 24 months (a 60-day late counts too), from the scenario's credit history. |
 | `housingLates60In12` | integer | derived from `housing`, `60`, `12` | Late mortgage or rent payments of 60 days or more in the last 12 months (a 90-day late counts too), from the scenario's credit history. |
 | `housingLates60In24` | integer | derived from `housing`, `60`, `24` | Late mortgage or rent payments of 60 days or more in the last 24 months (a 90-day late counts too), from the scenario's credit history. |
 | `housingLates90In24` | integer | derived from `housing`, `90`, `24` | Late mortgage or rent payments of 90 days or more in the last 24 months (a 120-day late counts too), from the scenario's credit history. |
 | `housingLates120In12` | integer | derived from `housing`, `120`, `12` | Late mortgage or rent payments of 120 days or more in the last 12 months, from the scenario's credit history. |
+| `housingLates120In36` | integer | derived from `housing`, `120`, `36` | Late mortgage or rent payments of 120 days or more in the last 36 months, from the scenario's credit history. |
 | `mortgageLates30In12` | integer | derived from `mortgage`, `30`, `12` | Late mortgage payments of 30 days or more in the last 12 months (a 60-day late counts too), from the scenario's credit history. |
 | `mortgageLates30In24` | integer | derived from `mortgage`, `30`, `24` | Late mortgage payments of 30 days or more in the last 24 months (a 60-day late counts too), from the scenario's credit history. |
 | `mortgageLates60In12` | integer | derived from `mortgage`, `60`, `12` | Late mortgage payments of 60 days or more in the last 12 months (a 90-day late counts too), from the scenario's credit history. |
 | `mortgageLates60In24` | integer | derived from `mortgage`, `60`, `24` | Late mortgage payments of 60 days or more in the last 24 months (a 90-day late counts too), from the scenario's credit history. |
 | `mortgageLates90In24` | integer | derived from `mortgage`, `90`, `24` | Late mortgage payments of 90 days or more in the last 24 months (a 120-day late counts too), from the scenario's credit history. |
 | `mortgageLates120In12` | integer | derived from `mortgage`, `120`, `12` | Late mortgage payments of 120 days or more in the last 12 months, from the scenario's credit history. |
+| `mortgageLates120In36` | integer | derived from `mortgage`, `120`, `36` | Late mortgage payments of 120 days or more in the last 36 months, from the scenario's credit history. |
 | `monthsSinceCreditEvent` | integer | derived from `major` | Months since the most recent major credit event (a bankruptcy of any chapter, foreclosure, short sale, deed-in-lieu, or charged-off mortgage), from the scenario's credit history; 1200 when it reports none. |
 | `monthsSinceBankruptcy` | integer | derived from `bankruptcy` | Months since the most recent bankruptcy of any chapter (7, 11, or 13), measured from discharge or dismissal; 1200 when the credit history reports none. |
 | `bankruptciesIn84` | integer | derived from `bankruptcy`, `84` | Bankruptcies (any chapter) in the last 84 months (seven years), by the months reported for each, from the scenario's credit history. |
@@ -77,6 +84,13 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `usdaIncomeEligible` | boolean | `scenario.usdaIncomeEligible` | Whether the household's adjusted annual income is within USDA's guaranteed loan income limit for the county and household size, as USDA's income eligibility site shows. A lookup the caller makes; HB-1-3555 publishes no formula for the limit. |
 | `identityOfInterest` | boolean | `scenario.identityOfInterest` | Whether the purchase is between related parties (family members, or parties with a business relationship) or between a landlord and tenant. |
 | `occupiedMonths` | integer | `scenario.occupiedMonths` | Months the borrower has occupied the subject property as their principal residence, for refinance limits that depend on it. |
+| `interestOnly` | boolean | `scenario.interestOnly` | Whether the shopper wants an interest-only period. |
+| `cashOutCents` | cents | `scenario.cashOutCents` | Cash to the borrower from a refinance, including non-mortgage debts and unseasoned or non-purchase-money liens paid off, as cash-out limits count it. |
+| `ownFundsPct` | pct | `scenario.ownFundsPct` | The borrower's own funds toward a purchase, as a percentage of the price (or value, if lower). |
+| `sellerConcessionPct` | pct | `scenario.sellerConcessionPct` | Interested-party (seller) contributions to closing costs, as a percentage of the price. |
+| `seasoningMonths` | integer | `scenario.seasoningMonths` | Months since the most recent mortgage transaction on the subject property (note date to note date), for cash-out seasoning. |
+| `monthsOnTitle` | integer | `scenario.monthsOnTitle` | Months a borrower has been on the subject property's title. |
+| `monthsSinceListedForSale` | integer | `scenario.monthsSinceListedForSale` | Months since the subject property was last listed for sale (1200 if never). |
 | `rateType` | enum: fixed, arm, variable | `scenario.rateType` | The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type. |
 | `lockDays` | integer | provided by caller (quote) | Requested lock period. |
 | `purchasePriceCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents`<br>`household.assets[id=$scenario.subjectAssetId].purchasePriceCents`<br>`household.assets[kind=property][only].purchasePriceCents` |
@@ -96,6 +110,9 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `occupancy` | enum: primary, second_home, investment | `scenario.occupancy` | Occupancy. |
 | `propertyType` | string | `scenario.collateral[kind=property][role=subject|_][only].propertyType`<br>`household.assets[id=$scenario.subjectAssetId].propertyType`<br>`household.assets[kind=property][only].propertyType` |
 | `propertyStatus` | string | provided by caller (household) | Existing, new, proposed, or under construction. |
+| `squareFeet` | integer | `scenario.collateral[kind=property][role=subject|_][only].squareFeet` |
+| `acres` | number | `scenario.collateral[kind=property][role=subject|_][only].acres` |
+| `decliningMarket` | boolean | `scenario.collateral[kind=property][role=subject|_][only].decliningMarket` |
 | `units` | integer | `scenario.collateral[kind=property][role=subject|_][only].units`<br>`household.assets[id=$scenario.subjectAssetId].units`<br>`household.assets[kind=property][only].units` |
 | `condoReasons` | enum_set | `scenario.collateral[kind=property][role=subject|_][only].condo.reasons`<br>`condoProject.nonWarrantableReasons` |
 | `condoReserveBudgetPct` | pct | `scenario.collateral[kind=property][role=subject|_][only].condo.reserveBudgetPct`<br>`condoProject.facts.reserveBudgetPct.value` |
@@ -155,6 +172,10 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.purpose_not_allowed` | The product doesn't allow this purpose. |
 | `eligibility.residency_not_allowed` | The product doesn't allow this residency. |
 | `eligibility.units_out_of_range` | The property has more or fewer units than the product allows. |
+| `eligibility.credit_event_too_recent` | A credit event (bankruptcy, foreclosure, short sale...) is more recent than the product's waiting period allows. |
+| `eligibility.housing_history_not_met` | More late housing payments than the product allows. |
+| `eligibility.reserves_below_min` | Reserves are below the product's minimum. |
+| `eligibility.interest_only_not_offered` | The shopper wants an interest-only period the product doesn't offer. |
 | `eligibility.rate_type_not_offered` | The product has a different rate type (fixed, ARM, or variable) from the one the shopper wants. |
 | `eligibility.score_below_min` | Credit score is below the product's minimum. |
 | `eligibility.score_model_not_accepted` | The credit score is from a model the product doesn't accept. |

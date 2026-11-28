@@ -53,7 +53,7 @@ export const Months = z.number().int().min(0);
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.20.0" as const;
+export const SCHEMA_VERSION = "0.21.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor
@@ -272,20 +272,29 @@ export const CapLimit = <T extends z.ZodNumber>(n: T) => z.union([n, z.strictObj
 export const capValue = (c: number | { value: number; exclusive: true }) => typeof c === "number" ? c : c.value;
 export const capExclusive = (c: number | { value: number; exclusive: true }) => typeof c !== "number";
 
-/** Matrix rule: when the condition matches, the quote is ineligible or capped. A misspelt cap name is rejected. */
+/**
+ * Matrix rule: when the condition matches, the quote is ineligible, capped, or adjusted. A cap sets a limit (the tightest
+ * matching cap wins); an adjustment moves the limit that would otherwise apply, in percentage points, e.g. "10% lower
+ * LTV for an unleased refinance" or "5% lower in a declining market" (adjustments add up). A misspelt name is rejected.
+ */
 export const EligibilityRule = z.object({
   key: TermKey,
   when: z.union([Condition, ConditionGroup]),
-  effect: z.enum(["ineligible", "cap"]),
+  effect: z.enum(["ineligible", "cap", "adjust"]),
   caps: z.strictObject({
     maxLtv: CapLimit(z.number()), maxCltv: CapLimit(z.number()), maxLoanAmountCents: CapLimit(Cents), maxDti: CapLimit(z.number()), minCreditScore: CapLimit(z.number()),
+    minReservesMonths: CapLimit(z.number()), maxCashOutCents: CapLimit(Cents),
   }).partial().optional(),
+  /** For effect adjust: percentage points to move a limit by, negative to lower it (maxLtv -10). */
+  adjust: z.strictObject({ maxLtv: z.number().negative(), maxCltv: z.number().negative() }).partial().optional(),
   note: z.string().optional(),
 });
 
 /** A rule in a product's eligibility rules. A cap rule must name at least one cap, or it would do nothing. */
 export const ProductRule = EligibilityRule.refine((r) => r.effect !== "cap" || Object.keys(r.caps ?? {}).length > 0,
-  { path: ["caps"], message: "a cap rule names at least one cap" });
+  { path: ["caps"], message: "a cap rule names at least one cap" })
+  .refine((r) => r.effect !== "adjust" || Object.keys(r.adjust ?? {}).length > 0, { path: ["adjust"], message: "an adjust rule names at least one adjustment" })
+  .refine((r) => r.effect === "adjust" || !r.adjust, { path: ["adjust"], message: "only an adjust rule carries adjust" });
 
 /** Pricing stays private; the open schema only says where it lives. */
 export const PricingRef = z.object({

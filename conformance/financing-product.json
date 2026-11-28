@@ -4,7 +4,7 @@
       "name": "wholesaleConforming",
       "record": {
         "id": "example:wholesale-conforming-30",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -611,7 +611,7 @@
       "name": "nonQmBankStatement",
       "record": {
         "id": "example:acme-nqm-bank-stmt",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -959,7 +959,7 @@
       "name": "doctorLoan",
       "record": {
         "id": "example:firstbank-physician",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1115,7 +1115,7 @@
       "name": "cuAuto",
       "record": {
         "id": "example:lakeshore-cu-auto",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1257,7 +1257,7 @@
       "name": "personal",
       "record": {
         "id": "example:lakeshore-cu-personal",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1354,7 +1354,7 @@
       "name": "sba7a",
       "record": {
         "id": "example:firstbank-sba-7a",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1485,7 +1485,7 @@
       "name": "heloc",
       "record": {
         "id": "example:firstbank-heloc",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1760,7 +1760,7 @@
       "name": "heloan",
       "record": {
         "id": "example:firstbank-heloan",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1957,7 +1957,7 @@
       "name": "piggybackHeloc",
       "record": {
         "id": "example:firstbank-piggyback",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2149,7 +2149,7 @@
       "name": "rewardsCard",
       "record": {
         "id": "example:lakeshore-cu-rewards-visa",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2379,7 +2379,7 @@
       "name": "securedCard",
       "record": {
         "id": "example:lakeshore-cu-secured-visa",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2511,7 +2511,7 @@
       "name": "gradLoan",
       "record": {
         "id": "example:acme-edu-grad",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2651,7 +2651,7 @@
       "name": "residentRefi",
       "record": {
         "id": "example:acme-edu-resident-refi",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2773,7 +2773,7 @@
       "name": "federalGradUnsub",
       "record": {
         "id": "example:ed-direct-unsub-grad",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2872,7 +2872,7 @@
       "name": "solarLoan",
       "record": {
         "id": "example:sunlend-solar-25",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2991,7 +2991,7 @@
       "name": "hecm",
       "record": {
         "id": "example:silverline-hecm-arm",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3126,7 +3126,7 @@
       "name": "jumboReverse",
       "record": {
         "id": "example:silverline-jumbo-reverse",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3259,7 +3259,7 @@
       "name": "mhChattel",
       "record": {
         "id": "example:prairie-mh-chattel",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3430,7 +3430,7 @@
       "name": "hei",
       "record": {
         "id": "example:keystone-hei",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3597,7 +3597,7 @@
       "name": "titleLoan",
       "record": {
         "id": "example:fastlane-title-installment",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3745,7 +3745,7 @@
       "name": "carSecuredCard",
       "record": {
         "id": "example:carline-vehicle-card",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3888,7 +3888,7 @@
       "name": "boatLoan",
       "record": {
         "id": "example:harbor-cu-boat",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4039,7 +4039,7 @@
       "name": "assetDepletion",
       "record": {
         "id": "example:acme-nqm-asset-depletion",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4337,7 +4337,7 @@
       "name": "bilingualHeloc",
       "record": {
         "id": "example:firstbank-heloc-bilingual",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4627,7 +4627,7 @@
       "name": "conventionalWithOverlay",
       "record": {
         "id": "example:conventional-overlay",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5269,7 +5269,7 @@
       "name": "helocSingleBureau",
       "record": {
         "id": "example:heloc-single-bureau",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5554,7 +5554,7 @@
       "name": "jumbo",
       "record": {
         "id": "example:jumbo",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5769,7 +5769,7 @@
       "name": "affordableConventional",
       "record": {
         "id": "example:affordable-conventional",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5963,7 +5963,7 @@
       "name": "highBalance",
       "record": {
         "id": "example:high-balance",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -6574,7 +6574,7 @@
       "name": "fhaPurchase",
       "record": {
         "id": "example:fha-purchase",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7081,7 +7081,7 @@
       "name": "exclusiveCap",
       "record": {
         "id": "example:wholesale-conforming-strict-cap",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7300,7 +7300,7 @@
       "name": "hudLowIncome",
       "record": {
         "id": "example:affordable-hud-low-income",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7491,7 +7491,7 @@
       "name": "hudAreaShareOfAmi",
       "record": {
         "id": "example:affordable-hud-120-ami",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7686,7 +7686,7 @@
       "name": "vaPurchase",
       "record": {
         "id": "example:va-purchase",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7894,6 +7894,755 @@
           "version": "26-7-2026-08"
         }
       }
+    },
+    {
+      "name": "dscrInvestor",
+      "record": {
+        "id": "example:dscr-investor-30",
+        "schemaVersion": "0.21.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Investor DSCR 30-year fixed",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 660,
+            "noScoreAllowed": "no"
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "dscr"
+            }
+          ],
+          "qualifiers": {
+            "firstTimeBuyer": "excluded",
+            "maxFinancedProperties": 20
+          },
+          "creditEvents": [
+            {
+              "event": "major",
+              "minMonthsSince": 48
+            },
+            {
+              "event": "loan_modification",
+              "minMonthsSince": 36
+            },
+            {
+              "event": "notice_of_default",
+              "minMonthsSince": 36
+            }
+          ],
+          "housingHistoryMaxLates": {
+            "days30": 0,
+            "months": 12
+          },
+          "reservesMonths": 3
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "pud",
+              "condo",
+              "two_to_four_unit"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 80
+            },
+            "cltv": {
+              "max": 80
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "max": 300000000
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          },
+          "interestOnly": {
+            "months": [
+              120
+            ],
+            "qualifyAt": "fully_amortizing"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "non_agency",
+          "atrQmStatus": "atr_exempt_business_purpose",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "key": "short-term-rental",
+            "when": {
+              "field": "rentalType",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "short_term"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Short-term rentals: 70% LTV and $2,000,000 at most."
+          },
+          {
+            "key": "short-term-rental-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "short_term"
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Short-term rentals need a DSCR of at least 1.00."
+          },
+          {
+            "key": "unleased-refinance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "unleased"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -10
+            },
+            "note": "An unleased refinance: 10% lower LTV."
+          },
+          {
+            "key": "declining-market",
+            "when": {
+              "field": "decliningMarket",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -5
+            },
+            "note": "A declining market: 5% lower LTV."
+          },
+          {
+            "key": "first-time-investor-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a DSCR above 1.00."
+          },
+          {
+            "key": "first-time-investor-score",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "creditScore",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 700
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a score above 700."
+          },
+          {
+            "key": "first-time-investor-amount",
+            "when": {
+              "field": "firstTimeInvestor",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "First-time investors: $2,000,000 at most."
+          },
+          {
+            "key": "non-permanent-resident-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "residency",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "non_permanent_resident"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No cash-out for non-permanent residents."
+          },
+          {
+            "key": "non-permanent-resident",
+            "when": {
+              "field": "residency",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "non_permanent_resident"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75,
+              "maxCltv": 75,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Non-permanent residents: 75% LTV and CLTV, $2,000,000."
+          },
+          {
+            "key": "multi-unit-condo-over-2m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 200000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 65
+            },
+            "note": "Two to four units or condos above $2,000,000: 65% CLTV."
+          },
+          {
+            "key": "multi-unit-condo-over-2-5m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 250000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 60
+            },
+            "note": "Above $2,500,000: 60% CLTV."
+          },
+          {
+            "key": "cash-out-seasoning",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "seasoningMonths",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: six months since the last mortgage transaction."
+          },
+          {
+            "key": "cash-out-on-title",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsOnTitle",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: a borrower on title for six months."
+          },
+          {
+            "key": "cash-out-over-60",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCashOutCents": 50000000
+            },
+            "note": "Cash-out above 60% LTV: $500,000 at most."
+          },
+          {
+            "key": "cash-out-amount",
+            "when": {
+              "field": "purpose",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "cash_out_refi"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Cash-out: $2,000,000 at most."
+          },
+          {
+            "key": "recently-listed",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceListedForSale",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No refinance of a property listed for sale in the last six months."
+          },
+          {
+            "key": "reserves-over-500k",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 50000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 6
+            },
+            "note": "Above $500,000: six months of reserves."
+          },
+          {
+            "key": "reserves-over-2m",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 200000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 9
+            },
+            "note": "Above $2,000,000: nine months."
+          },
+          {
+            "key": "non-arms-length",
+            "when": {
+              "field": "identityOfInterest",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No non-arm's-length transactions."
+          },
+          {
+            "key": "borrower-count",
+            "when": {
+              "field": "borrowerCount",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 4
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Four borrowers at most."
+          },
+          {
+            "key": "small-property",
+            "when": {
+              "field": "squareFeet",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 600
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "At least 600 square feet."
+          },
+          {
+            "key": "large-lot",
+            "when": {
+              "field": "acres",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Twenty acres at most."
+          },
+          {
+            "key": "mortgage-120-days-3-years",
+            "when": {
+              "field": "mortgageLates120In36",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 0
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No 120-day mortgage delinquency in three years."
+          },
+          {
+            "key": "multiple-bankruptcies",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "bankruptciesIn84",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceBankruptcy",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Five years after more than one bankruptcy in seven."
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
     }
   ],
   "invalid": [
@@ -7901,7 +8650,7 @@
       "name": "badInvertedRange",
       "record": {
         "id": "example:wholesale-elite-high-balance-as-stored",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8085,7 +8834,7 @@
       "name": "badPersonalCollateral",
       "record": {
         "id": "example:personal-with-vehicle",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8203,7 +8952,7 @@
       "name": "badCardInstallment",
       "record": {
         "id": "example:card-installment",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8425,7 +9174,7 @@
       "name": "badHelocQm",
       "record": {
         "id": "example:heloc-qm",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8700,7 +9449,7 @@
       "name": "badHelocNoCap",
       "record": {
         "id": "example:heloc-no-cap",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8965,7 +9714,7 @@
       "name": "badHeiAsLoan",
       "record": {
         "id": "example:hei-as-loan",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9132,7 +9881,7 @@
       "name": "badReverseInvestment",
       "record": {
         "id": "example:reverse-rental",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9267,7 +10016,7 @@
       "name": "badCarCardNoLien",
       "record": {
         "id": "example:car-card-no-lien",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9409,7 +10158,7 @@
       "name": "badCarCardType",
       "record": {
         "id": "example:car-card-consumer",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9552,7 +10301,7 @@
       "name": "badDepletionNoTerms",
       "record": {
         "id": "example:dep_terms_bad",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9823,7 +10572,7 @@
       "name": "badBoatOnVehicle",
       "record": {
         "id": "example:boat_bad",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9956,7 +10705,7 @@
       "name": "badSubdivision",
       "record": {
         "id": "example:heloc-bad-subdivision",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -10223,7 +10972,7 @@
       "name": "badLocalizedLang",
       "record": {
         "id": "example:heloc-bad-lang",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -10512,7 +11261,7 @@
       "name": "badCurrency",
       "record": {
         "id": "example:heloc-bad-currency",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -10788,7 +11537,7 @@
       "name": "badLanguageTag",
       "record": {
         "id": "example:heloc-bad-tag",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11066,7 +11815,7 @@
       "name": "ruleMoneyNotIntegerCents",
       "record": {
         "id": "example:rule-dollars",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11234,7 +11983,7 @@
       "name": "ruleEnumValueMisspelled",
       "record": {
         "id": "example:rule-bad-enum",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11402,7 +12151,7 @@
       "name": "ruleUnknownField",
       "record": {
         "id": "example:rule-unknown-field",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11570,7 +12319,7 @@
       "name": "duplicate rule keys",
       "record": {
         "id": "example:dup-keys",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11845,7 +12594,7 @@
       "name": "product fee without a key",
       "record": {
         "id": "example:fee-no-key",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12129,7 +12878,7 @@
       "name": "key that isn't a slug",
       "record": {
         "id": "example:bad-key",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12404,7 +13153,7 @@
       "name": "badRangeMisspeltKey",
       "record": {
         "id": "example:bad-range-key",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12589,7 +13338,7 @@
       "name": "badAmountRangeMisspeltKey",
       "record": {
         "id": "example:bad-amount-range-key",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12881,7 +13630,7 @@
       "name": "badCapRuleWithoutCaps",
       "record": {
         "id": "example:bad-cap-rule-without-caps",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13063,7 +13812,7 @@
       "name": "badCapRuleEmptyCaps",
       "record": {
         "id": "example:bad-cap-rule-empty-caps",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13246,7 +13995,7 @@
       "name": "badCapRuleMisspeltCap",
       "record": {
         "id": "example:bad-cap-rule-misspelt-cap",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13431,7 +14180,7 @@
       "name": "model minimum for a model the product doesn't accept",
       "record": {
         "id": "example:bad-model-min",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13716,7 +14465,7 @@
       "name": "tri-merge accepting two bureaus",
       "record": {
         "id": "example:bad-tri-two-bureaus",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13905,7 +14654,7 @@
       "name": "basedOn without a version",
       "record": {
         "id": "example:bad-based-on",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14093,7 +14842,7 @@
       "name": "an amount limit that isn't published",
       "record": {
         "id": "example:bad-limit-ref",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14278,7 +15027,7 @@
       "name": "an amount limit with an unknown key",
       "record": {
         "id": "example:bad-limit-key",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14464,7 +15213,7 @@
       "name": "an amount range with min above max",
       "record": {
         "id": "example:bad-amount-order",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14648,7 +15397,7 @@
       "name": "an income limit that doesn't point to area median income",
       "record": {
         "id": "example:bad-income-limit",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14842,7 +15591,7 @@
       "name": "a cap object without exclusive",
       "record": {
         "id": "example:wholesale-conforming-strict-cap",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15060,7 +15809,7 @@
       "name": "a cap object with exclusive false (write the number instead)",
       "record": {
         "id": "example:wholesale-conforming-strict-cap",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15279,7 +16028,7 @@
       "name": "a published income limit with a share of AMI (the limit is already the 80% figure)",
       "record": {
         "id": "example:affordable-hud-low-income",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15473,7 +16222,7 @@
       "name": "a share of AMI by household size (AMI isn't by household)",
       "record": {
         "id": "example:affordable-hud-120-ami",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15668,7 +16417,7 @@
       "name": "a residual income table that isn't VA's",
       "record": {
         "id": "example:va-purchase",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15828,7 +16577,7 @@
       "name": "a higher residual requirement above a DTI without its percentage",
       "record": {
         "id": "example:va-purchase",
-        "schemaVersion": "0.20.0",
+        "schemaVersion": "0.21.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15977,6 +16726,3007 @@
           }
         },
         "rules": [],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "an adjustment that raises a limit",
+      "record": {
+        "id": "example:dscr-investor-30",
+        "schemaVersion": "0.21.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Investor DSCR 30-year fixed",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 660,
+            "noScoreAllowed": "no"
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "dscr"
+            }
+          ],
+          "qualifiers": {
+            "firstTimeBuyer": "excluded",
+            "maxFinancedProperties": 20
+          },
+          "creditEvents": [
+            {
+              "event": "major",
+              "minMonthsSince": 48
+            },
+            {
+              "event": "loan_modification",
+              "minMonthsSince": 36
+            },
+            {
+              "event": "notice_of_default",
+              "minMonthsSince": 36
+            }
+          ],
+          "housingHistoryMaxLates": {
+            "days30": 0,
+            "months": 12
+          },
+          "reservesMonths": 3
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "pud",
+              "condo",
+              "two_to_four_unit"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 80
+            },
+            "cltv": {
+              "max": 80
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "max": 300000000
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          },
+          "interestOnly": {
+            "months": [
+              120
+            ],
+            "qualifyAt": "fully_amortizing"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "non_agency",
+          "atrQmStatus": "atr_exempt_business_purpose",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "key": "short-term-rental",
+            "when": {
+              "field": "rentalType",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "short_term"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Short-term rentals: 70% LTV and $2,000,000 at most."
+          },
+          {
+            "key": "short-term-rental-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "short_term"
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Short-term rentals need a DSCR of at least 1.00."
+          },
+          {
+            "key": "unleased-refinance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "unleased"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": 10
+            },
+            "note": "An unleased refinance: 10% lower LTV."
+          },
+          {
+            "key": "declining-market",
+            "when": {
+              "field": "decliningMarket",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -5
+            },
+            "note": "A declining market: 5% lower LTV."
+          },
+          {
+            "key": "first-time-investor-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a DSCR above 1.00."
+          },
+          {
+            "key": "first-time-investor-score",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "creditScore",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 700
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a score above 700."
+          },
+          {
+            "key": "first-time-investor-amount",
+            "when": {
+              "field": "firstTimeInvestor",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "First-time investors: $2,000,000 at most."
+          },
+          {
+            "key": "non-permanent-resident-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "residency",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "non_permanent_resident"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No cash-out for non-permanent residents."
+          },
+          {
+            "key": "non-permanent-resident",
+            "when": {
+              "field": "residency",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "non_permanent_resident"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75,
+              "maxCltv": 75,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Non-permanent residents: 75% LTV and CLTV, $2,000,000."
+          },
+          {
+            "key": "multi-unit-condo-over-2m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 200000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 65
+            },
+            "note": "Two to four units or condos above $2,000,000: 65% CLTV."
+          },
+          {
+            "key": "multi-unit-condo-over-2-5m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 250000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 60
+            },
+            "note": "Above $2,500,000: 60% CLTV."
+          },
+          {
+            "key": "cash-out-seasoning",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "seasoningMonths",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: six months since the last mortgage transaction."
+          },
+          {
+            "key": "cash-out-on-title",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsOnTitle",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: a borrower on title for six months."
+          },
+          {
+            "key": "cash-out-over-60",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCashOutCents": 50000000
+            },
+            "note": "Cash-out above 60% LTV: $500,000 at most."
+          },
+          {
+            "key": "cash-out-amount",
+            "when": {
+              "field": "purpose",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "cash_out_refi"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Cash-out: $2,000,000 at most."
+          },
+          {
+            "key": "recently-listed",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceListedForSale",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No refinance of a property listed for sale in the last six months."
+          },
+          {
+            "key": "reserves-over-500k",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 50000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 6
+            },
+            "note": "Above $500,000: six months of reserves."
+          },
+          {
+            "key": "reserves-over-2m",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 200000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 9
+            },
+            "note": "Above $2,000,000: nine months."
+          },
+          {
+            "key": "non-arms-length",
+            "when": {
+              "field": "identityOfInterest",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No non-arm's-length transactions."
+          },
+          {
+            "key": "borrower-count",
+            "when": {
+              "field": "borrowerCount",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 4
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Four borrowers at most."
+          },
+          {
+            "key": "small-property",
+            "when": {
+              "field": "squareFeet",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 600
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "At least 600 square feet."
+          },
+          {
+            "key": "large-lot",
+            "when": {
+              "field": "acres",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Twenty acres at most."
+          },
+          {
+            "key": "mortgage-120-days-3-years",
+            "when": {
+              "field": "mortgageLates120In36",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 0
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No 120-day mortgage delinquency in three years."
+          },
+          {
+            "key": "multiple-bankruptcies",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "bankruptciesIn84",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceBankruptcy",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Five years after more than one bankruptcy in seven."
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "an adjust rule with no adjustment",
+      "record": {
+        "id": "example:dscr-investor-30",
+        "schemaVersion": "0.21.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Investor DSCR 30-year fixed",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 660,
+            "noScoreAllowed": "no"
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "dscr"
+            }
+          ],
+          "qualifiers": {
+            "firstTimeBuyer": "excluded",
+            "maxFinancedProperties": 20
+          },
+          "creditEvents": [
+            {
+              "event": "major",
+              "minMonthsSince": 48
+            },
+            {
+              "event": "loan_modification",
+              "minMonthsSince": 36
+            },
+            {
+              "event": "notice_of_default",
+              "minMonthsSince": 36
+            }
+          ],
+          "housingHistoryMaxLates": {
+            "days30": 0,
+            "months": 12
+          },
+          "reservesMonths": 3
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "pud",
+              "condo",
+              "two_to_four_unit"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 80
+            },
+            "cltv": {
+              "max": 80
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "max": 300000000
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          },
+          "interestOnly": {
+            "months": [
+              120
+            ],
+            "qualifyAt": "fully_amortizing"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "non_agency",
+          "atrQmStatus": "atr_exempt_business_purpose",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "key": "short-term-rental",
+            "when": {
+              "field": "rentalType",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "short_term"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Short-term rentals: 70% LTV and $2,000,000 at most."
+          },
+          {
+            "key": "short-term-rental-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "short_term"
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Short-term rentals need a DSCR of at least 1.00."
+          },
+          {
+            "key": "unleased-refinance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "unleased"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {},
+            "note": "An unleased refinance: 10% lower LTV."
+          },
+          {
+            "key": "declining-market",
+            "when": {
+              "field": "decliningMarket",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -5
+            },
+            "note": "A declining market: 5% lower LTV."
+          },
+          {
+            "key": "first-time-investor-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a DSCR above 1.00."
+          },
+          {
+            "key": "first-time-investor-score",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "creditScore",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 700
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a score above 700."
+          },
+          {
+            "key": "first-time-investor-amount",
+            "when": {
+              "field": "firstTimeInvestor",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "First-time investors: $2,000,000 at most."
+          },
+          {
+            "key": "non-permanent-resident-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "residency",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "non_permanent_resident"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No cash-out for non-permanent residents."
+          },
+          {
+            "key": "non-permanent-resident",
+            "when": {
+              "field": "residency",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "non_permanent_resident"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75,
+              "maxCltv": 75,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Non-permanent residents: 75% LTV and CLTV, $2,000,000."
+          },
+          {
+            "key": "multi-unit-condo-over-2m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 200000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 65
+            },
+            "note": "Two to four units or condos above $2,000,000: 65% CLTV."
+          },
+          {
+            "key": "multi-unit-condo-over-2-5m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 250000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 60
+            },
+            "note": "Above $2,500,000: 60% CLTV."
+          },
+          {
+            "key": "cash-out-seasoning",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "seasoningMonths",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: six months since the last mortgage transaction."
+          },
+          {
+            "key": "cash-out-on-title",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsOnTitle",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: a borrower on title for six months."
+          },
+          {
+            "key": "cash-out-over-60",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCashOutCents": 50000000
+            },
+            "note": "Cash-out above 60% LTV: $500,000 at most."
+          },
+          {
+            "key": "cash-out-amount",
+            "when": {
+              "field": "purpose",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "cash_out_refi"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Cash-out: $2,000,000 at most."
+          },
+          {
+            "key": "recently-listed",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceListedForSale",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No refinance of a property listed for sale in the last six months."
+          },
+          {
+            "key": "reserves-over-500k",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 50000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 6
+            },
+            "note": "Above $500,000: six months of reserves."
+          },
+          {
+            "key": "reserves-over-2m",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 200000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 9
+            },
+            "note": "Above $2,000,000: nine months."
+          },
+          {
+            "key": "non-arms-length",
+            "when": {
+              "field": "identityOfInterest",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No non-arm's-length transactions."
+          },
+          {
+            "key": "borrower-count",
+            "when": {
+              "field": "borrowerCount",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 4
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Four borrowers at most."
+          },
+          {
+            "key": "small-property",
+            "when": {
+              "field": "squareFeet",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 600
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "At least 600 square feet."
+          },
+          {
+            "key": "large-lot",
+            "when": {
+              "field": "acres",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Twenty acres at most."
+          },
+          {
+            "key": "mortgage-120-days-3-years",
+            "when": {
+              "field": "mortgageLates120In36",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 0
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No 120-day mortgage delinquency in three years."
+          },
+          {
+            "key": "multiple-bankruptcies",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "bankruptciesIn84",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceBankruptcy",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Five years after more than one bankruptcy in seven."
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "a cap rule carrying an adjustment",
+      "record": {
+        "id": "example:dscr-investor-30",
+        "schemaVersion": "0.21.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Investor DSCR 30-year fixed",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 660,
+            "noScoreAllowed": "no"
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "dscr"
+            }
+          ],
+          "qualifiers": {
+            "firstTimeBuyer": "excluded",
+            "maxFinancedProperties": 20
+          },
+          "creditEvents": [
+            {
+              "event": "major",
+              "minMonthsSince": 48
+            },
+            {
+              "event": "loan_modification",
+              "minMonthsSince": 36
+            },
+            {
+              "event": "notice_of_default",
+              "minMonthsSince": 36
+            }
+          ],
+          "housingHistoryMaxLates": {
+            "days30": 0,
+            "months": 12
+          },
+          "reservesMonths": 3
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "pud",
+              "condo",
+              "two_to_four_unit"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 80
+            },
+            "cltv": {
+              "max": 80
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "max": 300000000
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          },
+          "interestOnly": {
+            "months": [
+              120
+            ],
+            "qualifyAt": "fully_amortizing"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "non_agency",
+          "atrQmStatus": "atr_exempt_business_purpose",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "key": "short-term-rental",
+            "when": {
+              "field": "rentalType",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "short_term"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Short-term rentals: 70% LTV and $2,000,000 at most.",
+            "adjust": {
+              "maxLtv": -5
+            }
+          },
+          {
+            "key": "short-term-rental-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "short_term"
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Short-term rentals need a DSCR of at least 1.00."
+          },
+          {
+            "key": "unleased-refinance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "unleased"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -10
+            },
+            "note": "An unleased refinance: 10% lower LTV."
+          },
+          {
+            "key": "declining-market",
+            "when": {
+              "field": "decliningMarket",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -5
+            },
+            "note": "A declining market: 5% lower LTV."
+          },
+          {
+            "key": "first-time-investor-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a DSCR above 1.00."
+          },
+          {
+            "key": "first-time-investor-score",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "creditScore",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 700
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a score above 700."
+          },
+          {
+            "key": "first-time-investor-amount",
+            "when": {
+              "field": "firstTimeInvestor",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "First-time investors: $2,000,000 at most."
+          },
+          {
+            "key": "non-permanent-resident-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "residency",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "non_permanent_resident"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No cash-out for non-permanent residents."
+          },
+          {
+            "key": "non-permanent-resident",
+            "when": {
+              "field": "residency",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "non_permanent_resident"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75,
+              "maxCltv": 75,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Non-permanent residents: 75% LTV and CLTV, $2,000,000."
+          },
+          {
+            "key": "multi-unit-condo-over-2m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 200000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 65
+            },
+            "note": "Two to four units or condos above $2,000,000: 65% CLTV."
+          },
+          {
+            "key": "multi-unit-condo-over-2-5m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 250000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 60
+            },
+            "note": "Above $2,500,000: 60% CLTV."
+          },
+          {
+            "key": "cash-out-seasoning",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "seasoningMonths",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: six months since the last mortgage transaction."
+          },
+          {
+            "key": "cash-out-on-title",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsOnTitle",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: a borrower on title for six months."
+          },
+          {
+            "key": "cash-out-over-60",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCashOutCents": 50000000
+            },
+            "note": "Cash-out above 60% LTV: $500,000 at most."
+          },
+          {
+            "key": "cash-out-amount",
+            "when": {
+              "field": "purpose",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "cash_out_refi"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Cash-out: $2,000,000 at most."
+          },
+          {
+            "key": "recently-listed",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceListedForSale",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No refinance of a property listed for sale in the last six months."
+          },
+          {
+            "key": "reserves-over-500k",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 50000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 6
+            },
+            "note": "Above $500,000: six months of reserves."
+          },
+          {
+            "key": "reserves-over-2m",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 200000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 9
+            },
+            "note": "Above $2,000,000: nine months."
+          },
+          {
+            "key": "non-arms-length",
+            "when": {
+              "field": "identityOfInterest",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No non-arm's-length transactions."
+          },
+          {
+            "key": "borrower-count",
+            "when": {
+              "field": "borrowerCount",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 4
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Four borrowers at most."
+          },
+          {
+            "key": "small-property",
+            "when": {
+              "field": "squareFeet",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 600
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "At least 600 square feet."
+          },
+          {
+            "key": "large-lot",
+            "when": {
+              "field": "acres",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Twenty acres at most."
+          },
+          {
+            "key": "mortgage-120-days-3-years",
+            "when": {
+              "field": "mortgageLates120In36",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 0
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No 120-day mortgage delinquency in three years."
+          },
+          {
+            "key": "multiple-bankruptcies",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "bankruptciesIn84",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceBankruptcy",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Five years after more than one bankruptcy in seven."
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "wholesale/conventional/conforming"
+        }
+      }
+    },
+    {
+      "name": "a residual income table with no amounts",
+      "record": {
+        "id": "example:dscr-investor-30",
+        "schemaVersion": "0.21.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_wholesale",
+        "programName": "Investor DSCR 30-year fixed",
+        "effectiveDate": "2026-11-13",
+        "geo": {},
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 660,
+            "noScoreAllowed": "no"
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "dscr"
+            }
+          ],
+          "qualifiers": {
+            "firstTimeBuyer": "excluded",
+            "maxFinancedProperties": 20,
+            "residualIncome": {
+              "ref": "table",
+              "byHouseholdSizeCents": []
+            }
+          },
+          "creditEvents": [
+            {
+              "event": "major",
+              "minMonthsSince": 48
+            },
+            {
+              "event": "loan_modification",
+              "minMonthsSince": 36
+            },
+            {
+              "event": "notice_of_default",
+              "minMonthsSince": 36
+            }
+          ],
+          "housingHistoryMaxLates": {
+            "days30": 0,
+            "months": 12
+          },
+          "reservesMonths": 3
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "investment"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "pud",
+              "condo",
+              "two_to_four_unit"
+            ],
+            "units": {
+              "min": 1,
+              "max": 4
+            },
+            "propertyStatuses": [
+              "existing",
+              "new_complete"
+            ],
+            "condo": {
+              "warrantable": true,
+              "nonWarrantable": false
+            },
+            "ltv": {
+              "max": 80
+            },
+            "cltv": {
+              "max": 80
+            },
+            "maxCashOutLtv": 80
+          }
+        ],
+        "terms": {
+          "structure": "installment",
+          "amountCents": {
+            "max": 300000000
+          },
+          "termMonths": {
+            "min": 96,
+            "max": 360
+          },
+          "rate": {
+            "type": "fixed"
+          },
+          "interestOnly": {
+            "months": [
+              120
+            ],
+            "qualifyAt": "fully_amortizing"
+          }
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "non_agency",
+          "atrQmStatus": "atr_exempt_business_purpose",
+          "lienPosition": "first",
+          "purposes": [
+            "purchase",
+            "rate_term_refi",
+            "cash_out_refi"
+          ],
+          "miType": "borrower_paid",
+          "locks": {
+            "days": [
+              15,
+              30,
+              45
+            ],
+            "extensions": [
+              {
+                "days": 7,
+                "costPct": 0.125
+              }
+            ],
+            "relockPolicy": "worst_case"
+          },
+          "temporaryBuydowns": {
+            "schedules": [
+              "2-1",
+              "1-0"
+            ],
+            "fundedBy": [
+              "seller",
+              "builder",
+              "lender"
+            ],
+            "qualifyAt": "note_rate"
+          }
+        },
+        "rules": [
+          {
+            "key": "short-term-rental",
+            "when": {
+              "field": "rentalType",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "short_term"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 70,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Short-term rentals: 70% LTV and $2,000,000 at most."
+          },
+          {
+            "key": "short-term-rental-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "short_term"
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Short-term rentals need a DSCR of at least 1.00."
+          },
+          {
+            "key": "unleased-refinance",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "rentalType",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "unleased"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -10
+            },
+            "note": "An unleased refinance: 10% lower LTV."
+          },
+          {
+            "key": "declining-market",
+            "when": {
+              "field": "decliningMarket",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "adjust",
+            "adjust": {
+              "maxLtv": -5
+            },
+            "note": "A declining market: 5% lower LTV."
+          },
+          {
+            "key": "first-time-investor-dscr",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "dscr",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a DSCR above 1.00."
+          },
+          {
+            "key": "first-time-investor-score",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "firstTimeInvestor",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "field": "creditScore",
+                  "checks": [
+                    {
+                      "op": "lte",
+                      "value": 700
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "First-time investors need a score above 700."
+          },
+          {
+            "key": "first-time-investor-amount",
+            "when": {
+              "field": "firstTimeInvestor",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "First-time investors: $2,000,000 at most."
+          },
+          {
+            "key": "non-permanent-resident-cash-out",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "residency",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "non_permanent_resident"
+                    }
+                  ]
+                },
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No cash-out for non-permanent residents."
+          },
+          {
+            "key": "non-permanent-resident",
+            "when": {
+              "field": "residency",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "non_permanent_resident"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLtv": 75,
+              "maxCltv": 75,
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Non-permanent residents: 75% LTV and CLTV, $2,000,000."
+          },
+          {
+            "key": "multi-unit-condo-over-2m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 200000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 65
+            },
+            "note": "Two to four units or condos above $2,000,000: 65% CLTV."
+          },
+          {
+            "key": "multi-unit-condo-over-2-5m",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "join": "or",
+                  "conditions": [
+                    {
+                      "field": "units",
+                      "checks": [
+                        {
+                          "op": "gte",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "field": "propertyType",
+                      "checks": [
+                        {
+                          "op": "eq",
+                          "value": "condo"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "loanAmountCents",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 250000000
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 60
+            },
+            "note": "Above $2,500,000: 60% CLTV."
+          },
+          {
+            "key": "cash-out-seasoning",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "seasoningMonths",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: six months since the last mortgage transaction."
+          },
+          {
+            "key": "cash-out-on-title",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsOnTitle",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Cash-out: a borrower on title for six months."
+          },
+          {
+            "key": "cash-out-over-60",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "cash_out_refi"
+                    }
+                  ]
+                },
+                {
+                  "field": "ltv",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCashOutCents": 50000000
+            },
+            "note": "Cash-out above 60% LTV: $500,000 at most."
+          },
+          {
+            "key": "cash-out-amount",
+            "when": {
+              "field": "purpose",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "cash_out_refi"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxLoanAmountCents": 200000000
+            },
+            "note": "Cash-out: $2,000,000 at most."
+          },
+          {
+            "key": "recently-listed",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "purpose",
+                  "checks": [
+                    {
+                      "op": "in",
+                      "value": [
+                        "rate_term_refi",
+                        "cash_out_refi"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceListedForSale",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No refinance of a property listed for sale in the last six months."
+          },
+          {
+            "key": "reserves-over-500k",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 50000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 6
+            },
+            "note": "Above $500,000: six months of reserves."
+          },
+          {
+            "key": "reserves-over-2m",
+            "when": {
+              "field": "loanAmountCents",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 200000000
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "minReservesMonths": 9
+            },
+            "note": "Above $2,000,000: nine months."
+          },
+          {
+            "key": "non-arms-length",
+            "when": {
+              "field": "identityOfInterest",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No non-arm's-length transactions."
+          },
+          {
+            "key": "borrower-count",
+            "when": {
+              "field": "borrowerCount",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 4
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Four borrowers at most."
+          },
+          {
+            "key": "small-property",
+            "when": {
+              "field": "squareFeet",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 600
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "At least 600 square feet."
+          },
+          {
+            "key": "large-lot",
+            "when": {
+              "field": "acres",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 20
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Twenty acres at most."
+          },
+          {
+            "key": "mortgage-120-days-3-years",
+            "when": {
+              "field": "mortgageLates120In36",
+              "checks": [
+                {
+                  "op": "gt",
+                  "value": 0
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "No 120-day mortgage delinquency in three years."
+          },
+          {
+            "key": "multiple-bankruptcies",
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "bankruptciesIn84",
+                  "checks": [
+                    {
+                      "op": "gt",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "field": "monthsSinceBankruptcy",
+                  "checks": [
+                    {
+                      "op": "lt",
+                      "value": 60
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Five years after more than one bankruptcy in seven."
+          }
+        ],
         "pricing": {
           "source": "rate_sheet",
           "privateRef": "wholesale/conventional/conforming"

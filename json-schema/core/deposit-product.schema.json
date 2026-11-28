@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.20.0/deposit-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/deposit-product.schema.json",
   "title": "Deposit product",
   "description": "A checking, savings, money market, or CD account a bank or credit union offers.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.20.0",
+      "default": "0.21.0",
       "type": "string",
-      "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "institutionId": {
@@ -835,6 +835,7 @@
                           "vaEntitlementUsedCents",
                           "vaAvailableGuarantyCents",
                           "vaResidualReduction",
+                          "grossResidualIncomeCents",
                           "residualIncomeCents",
                           "householdSize",
                           "residency",
@@ -842,18 +843,24 @@
                           "incomeDocMonths",
                           "incomeAccountType",
                           "dscr",
+                          "rentalType",
+                          "firstTimeInvestor",
+                          "borrowerCount",
+                          "businessOwnershipPct",
                           "housingLates30In12",
                           "housingLates30In24",
                           "housingLates60In12",
                           "housingLates60In24",
                           "housingLates90In24",
                           "housingLates120In12",
+                          "housingLates120In36",
                           "mortgageLates30In12",
                           "mortgageLates30In24",
                           "mortgageLates60In12",
                           "mortgageLates60In24",
                           "mortgageLates90In24",
                           "mortgageLates120In12",
+                          "mortgageLates120In36",
                           "monthsSinceCreditEvent",
                           "monthsSinceBankruptcy",
                           "bankruptciesIn84",
@@ -892,6 +899,13 @@
                           "usdaIncomeEligible",
                           "identityOfInterest",
                           "occupiedMonths",
+                          "interestOnly",
+                          "cashOutCents",
+                          "ownFundsPct",
+                          "sellerConcessionPct",
+                          "seasoningMonths",
+                          "monthsOnTitle",
+                          "monthsSinceListedForSale",
                           "rateType",
                           "lockDays",
                           "purchasePriceCents",
@@ -911,6 +925,9 @@
                           "occupancy",
                           "propertyType",
                           "propertyStatus",
+                          "squareFeet",
+                          "acres",
+                          "decliningMarket",
                           "units",
                           "condoReasons",
                           "condoReserveBudgetPct",
@@ -1031,7 +1048,8 @@
             "type": "string",
             "enum": [
               "ineligible",
-              "cap"
+              "cap",
+              "adjust"
             ]
           },
           "caps": {
@@ -1160,6 +1178,72 @@
                     "additionalProperties": false
                   }
                 ]
+              },
+              "minReservesMonths": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxCashOutCents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "adjust": {
+            "type": "object",
+            "properties": {
+              "maxLtv": {
+                "type": "number",
+                "exclusiveMaximum": 0
+              },
+              "maxCltv": {
+                "type": "number",
+                "exclusiveMaximum": 0
               }
             },
             "additionalProperties": false
@@ -1221,6 +1305,7 @@
                                 "vaEntitlementUsedCents",
                                 "vaAvailableGuarantyCents",
                                 "vaResidualReduction",
+                                "grossResidualIncomeCents",
                                 "residualIncomeCents",
                                 "householdSize",
                                 "residency",
@@ -1228,18 +1313,24 @@
                                 "incomeDocMonths",
                                 "incomeAccountType",
                                 "dscr",
+                                "rentalType",
+                                "firstTimeInvestor",
+                                "borrowerCount",
+                                "businessOwnershipPct",
                                 "housingLates30In12",
                                 "housingLates30In24",
                                 "housingLates60In12",
                                 "housingLates60In24",
                                 "housingLates90In24",
                                 "housingLates120In12",
+                                "housingLates120In36",
                                 "mortgageLates30In12",
                                 "mortgageLates30In24",
                                 "mortgageLates60In12",
                                 "mortgageLates60In24",
                                 "mortgageLates90In24",
                                 "mortgageLates120In12",
+                                "mortgageLates120In36",
                                 "monthsSinceCreditEvent",
                                 "monthsSinceBankruptcy",
                                 "bankruptciesIn84",
@@ -1278,6 +1369,13 @@
                                 "usdaIncomeEligible",
                                 "identityOfInterest",
                                 "occupiedMonths",
+                                "interestOnly",
+                                "cashOutCents",
+                                "ownFundsPct",
+                                "sellerConcessionPct",
+                                "seasoningMonths",
+                                "monthsOnTitle",
+                                "monthsSinceListedForSale",
                                 "rateType",
                                 "lockDays",
                                 "purchasePriceCents",
@@ -1297,6 +1395,9 @@
                                 "occupancy",
                                 "propertyType",
                                 "propertyStatus",
+                                "squareFeet",
+                                "acres",
+                                "decliningMarket",
                                 "units",
                                 "condoReasons",
                                 "condoReserveBudgetPct",
@@ -1417,7 +1518,8 @@
                   "type": "string",
                   "enum": [
                     "ineligible",
-                    "cap"
+                    "cap",
+                    "adjust"
                   ]
                 },
                 "caps": {
@@ -1546,6 +1648,72 @@
                           "additionalProperties": false
                         }
                       ]
+                    },
+                    "minReservesMonths": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "exclusive": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "exclusive"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "maxCashOutCents": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "exclusive": {
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "exclusive"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "adjust": {
+                  "type": "object",
+                  "properties": {
+                    "maxLtv": {
+                      "type": "number",
+                      "exclusiveMaximum": 0
+                    },
+                    "maxCltv": {
+                      "type": "number",
+                      "exclusiveMaximum": 0
                     }
                   },
                   "additionalProperties": false
@@ -1803,39 +1971,75 @@
               ]
             },
             "residualIncome": {
-              "type": "object",
-              "properties": {
-                "ref": {
-                  "type": "string",
-                  "const": "va_residual_income"
-                },
-                "minPctOfGuideline": {
-                  "default": 100,
-                  "type": "number",
-                  "exclusiveMinimum": 0
-                },
-                "aboveDti": {
+              "anyOf": [
+                {
                   "type": "object",
                   "properties": {
-                    "dti": {
-                      "type": "number"
+                    "ref": {
+                      "type": "string",
+                      "const": "va_residual_income"
                     },
                     "minPctOfGuideline": {
+                      "default": 100,
                       "type": "number",
                       "exclusiveMinimum": 0
+                    },
+                    "aboveDti": {
+                      "type": "object",
+                      "properties": {
+                        "dti": {
+                          "type": "number"
+                        },
+                        "minPctOfGuideline": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "dti",
+                        "minPctOfGuideline"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
-                    "dti",
-                    "minPctOfGuideline"
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "const": "table"
+                    },
+                    "byHouseholdSizeCents": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "perAdditionalPersonCents": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "atOrAboveDti": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "byHouseholdSizeCents"
                   ],
                   "additionalProperties": false
                 }
-              },
-              "required": [
-                "ref"
-              ],
-              "additionalProperties": false
+              ]
             },
             "vaGuarantyCoverage": {
               "type": "object",
@@ -2026,6 +2230,7 @@
                           "vaEntitlementUsedCents",
                           "vaAvailableGuarantyCents",
                           "vaResidualReduction",
+                          "grossResidualIncomeCents",
                           "residualIncomeCents",
                           "householdSize",
                           "residency",
@@ -2033,18 +2238,24 @@
                           "incomeDocMonths",
                           "incomeAccountType",
                           "dscr",
+                          "rentalType",
+                          "firstTimeInvestor",
+                          "borrowerCount",
+                          "businessOwnershipPct",
                           "housingLates30In12",
                           "housingLates30In24",
                           "housingLates60In12",
                           "housingLates60In24",
                           "housingLates90In24",
                           "housingLates120In12",
+                          "housingLates120In36",
                           "mortgageLates30In12",
                           "mortgageLates30In24",
                           "mortgageLates60In12",
                           "mortgageLates60In24",
                           "mortgageLates90In24",
                           "mortgageLates120In12",
+                          "mortgageLates120In36",
                           "monthsSinceCreditEvent",
                           "monthsSinceBankruptcy",
                           "bankruptciesIn84",
@@ -2083,6 +2294,13 @@
                           "usdaIncomeEligible",
                           "identityOfInterest",
                           "occupiedMonths",
+                          "interestOnly",
+                          "cashOutCents",
+                          "ownFundsPct",
+                          "sellerConcessionPct",
+                          "seasoningMonths",
+                          "monthsOnTitle",
+                          "monthsSinceListedForSale",
                           "rateType",
                           "lockDays",
                           "purchasePriceCents",
@@ -2102,6 +2320,9 @@
                           "occupancy",
                           "propertyType",
                           "propertyStatus",
+                          "squareFeet",
+                          "acres",
+                          "decliningMarket",
                           "units",
                           "condoReasons",
                           "condoReserveBudgetPct",
@@ -2222,7 +2443,8 @@
             "type": "string",
             "enum": [
               "ineligible",
-              "cap"
+              "cap",
+              "adjust"
             ]
           },
           "caps": {
@@ -2351,6 +2573,72 @@
                     "additionalProperties": false
                   }
                 ]
+              },
+              "minReservesMonths": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxCashOutCents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "adjust": {
+            "type": "object",
+            "properties": {
+              "maxLtv": {
+                "type": "number",
+                "exclusiveMaximum": 0
+              },
+              "maxCltv": {
+                "type": "number",
+                "exclusiveMaximum": 0
               }
             },
             "additionalProperties": false
@@ -2459,6 +2747,7 @@
                           "vaEntitlementUsedCents",
                           "vaAvailableGuarantyCents",
                           "vaResidualReduction",
+                          "grossResidualIncomeCents",
                           "residualIncomeCents",
                           "householdSize",
                           "residency",
@@ -2466,18 +2755,24 @@
                           "incomeDocMonths",
                           "incomeAccountType",
                           "dscr",
+                          "rentalType",
+                          "firstTimeInvestor",
+                          "borrowerCount",
+                          "businessOwnershipPct",
                           "housingLates30In12",
                           "housingLates30In24",
                           "housingLates60In12",
                           "housingLates60In24",
                           "housingLates90In24",
                           "housingLates120In12",
+                          "housingLates120In36",
                           "mortgageLates30In12",
                           "mortgageLates30In24",
                           "mortgageLates60In12",
                           "mortgageLates60In24",
                           "mortgageLates90In24",
                           "mortgageLates120In12",
+                          "mortgageLates120In36",
                           "monthsSinceCreditEvent",
                           "monthsSinceBankruptcy",
                           "bankruptciesIn84",
@@ -2516,6 +2811,13 @@
                           "usdaIncomeEligible",
                           "identityOfInterest",
                           "occupiedMonths",
+                          "interestOnly",
+                          "cashOutCents",
+                          "ownFundsPct",
+                          "sellerConcessionPct",
+                          "seasoningMonths",
+                          "monthsOnTitle",
+                          "monthsSinceListedForSale",
                           "rateType",
                           "lockDays",
                           "purchasePriceCents",
@@ -2535,6 +2837,9 @@
                           "occupancy",
                           "propertyType",
                           "propertyStatus",
+                          "squareFeet",
+                          "acres",
+                          "decliningMarket",
                           "units",
                           "condoReasons",
                           "condoReserveBudgetPct",

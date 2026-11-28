@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.20.0/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.20.0",
+      "default": "0.21.0",
       "type": "string",
-      "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "country": {
@@ -226,6 +226,70 @@
       ],
       "description": "The rate wanted: fixed, arm, or variable. Eligibility matrices often differ by it (a 97% LTV for fixed rate, 95% for an ARM)."
     },
+    "interestOnly": {
+      "type": "boolean",
+      "description": "Whether the shopper wants an interest-only period."
+    },
+    "cashOutCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Cash to the borrower from a refinance in cents, including debts and unseasoned liens paid off, as cash-out limits count it."
+    },
+    "ownFundsPct": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The borrower's own funds toward a purchase, percent of the price."
+    },
+    "sellerConcessionPct": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Interested-party contributions to closing costs, percent of the price."
+    },
+    "seasoningMonths": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Months since the last mortgage transaction on the subject property, note date to note date."
+    },
+    "monthsOnTitle": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Months a borrower has been on the subject property's title."
+    },
+    "monthsSinceListedForSale": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Months since the subject property was last listed for sale; 1200 if never."
+    },
+    "dscr": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Debt service coverage ratio for an investment property: gross rent over the housing payment."
+    },
+    "rentalType": {
+      "type": "string",
+      "enum": [
+        "long_term_lease",
+        "unleased",
+        "short_term"
+      ],
+      "description": "long_term_lease, unleased, or short_term: how an investment property's rent is used."
+    },
+    "borrowerCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Borrowers on the loan."
+    },
+    "grossResidualIncomeCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Monthly gross qualifying income less total monthly debt, in cents, for lender residual income tables."
+    },
     "underwritingMethod": {
       "type": "string",
       "enum": [
@@ -379,6 +443,18 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "squareFeet": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "acres": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "decliningMarket": {
+                "type": "boolean"
               },
               "estimatedValueCents": {
                 "type": "integer",
@@ -819,6 +895,14 @@
         },
         "vaResidualReduction": {
           "type": "boolean"
+        },
+        "firstTimeInvestor": {
+          "type": "boolean"
+        },
+        "businessOwnershipPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
         }
       },
       "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, whether a borrower won't occupy the property (and is family), VA entitlement in use, and whether VA's 5% residual reduction applies."

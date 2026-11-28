@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.20.0/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/quote-request.schema.json",
   "title": "Quote request",
   "description": "Experimental. An anonymous request for quotes: a scenario, how to route it (chosen, matched, exclusive), and when responses are due. Providers never see who the shopper is.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.20.0",
+      "default": "0.21.0",
       "type": "string",
-      "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$"
     },
     "scenario": {
       "type": "object",
@@ -23,9 +23,9 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "schemaVersion": {
-          "default": "0.20.0",
+          "default": "0.21.0",
           "type": "string",
-          "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$"
+          "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$"
         },
         "country": {
           "default": "US",
@@ -215,6 +215,59 @@
             "variable"
           ]
         },
+        "interestOnly": {
+          "type": "boolean"
+        },
+        "cashOutCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "ownFundsPct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sellerConcessionPct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "seasoningMonths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "monthsOnTitle": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "monthsSinceListedForSale": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "dscr": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rentalType": {
+          "type": "string",
+          "enum": [
+            "long_term_lease",
+            "unleased",
+            "short_term"
+          ]
+        },
+        "borrowerCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "grossResidualIncomeCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "underwritingMethod": {
           "type": "string",
           "enum": [
@@ -361,6 +414,18 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
+                  },
+                  "squareFeet": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "acres": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "decliningMarket": {
+                    "type": "boolean"
                   },
                   "estimatedValueCents": {
                     "type": "integer",
@@ -799,6 +864,14 @@
             },
             "vaResidualReduction": {
               "type": "boolean"
+            },
+            "firstTimeInvestor": {
+              "type": "boolean"
+            },
+            "businessOwnershipPct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
             }
           }
         },
@@ -864,9 +937,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.20.0",
+            "default": "0.21.0",
             "type": "string",
-            "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$"
           },
           "country": {
             "default": "US",
@@ -1056,6 +1129,59 @@
               "variable"
             ]
           },
+          "interestOnly": {
+            "type": "boolean"
+          },
+          "cashOutCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "ownFundsPct": {
+            "type": "number",
+            "minimum": 0
+          },
+          "sellerConcessionPct": {
+            "type": "number",
+            "minimum": 0
+          },
+          "seasoningMonths": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "monthsOnTitle": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "monthsSinceListedForSale": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "dscr": {
+            "type": "number",
+            "minimum": 0
+          },
+          "rentalType": {
+            "type": "string",
+            "enum": [
+              "long_term_lease",
+              "unleased",
+              "short_term"
+            ]
+          },
+          "borrowerCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "grossResidualIncomeCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "underwritingMethod": {
             "type": "string",
             "enum": [
@@ -1202,6 +1328,18 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "squareFeet": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "acres": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "decliningMarket": {
+                      "type": "boolean"
                     },
                     "estimatedValueCents": {
                       "type": "integer",
@@ -1640,6 +1778,14 @@
               },
               "vaResidualReduction": {
                 "type": "boolean"
+              },
+              "firstTimeInvestor": {
+                "type": "boolean"
+              },
+              "businessOwnershipPct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
               }
             }
           },

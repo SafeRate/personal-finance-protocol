@@ -36,7 +36,8 @@ export const GuidelineTerm = z.object({
  * several match the tightest wins, as in a product.
  */
 export const GuidelineRule = EligibilityRule.extend({ source: Source, checkedAt: IsoDate })
-  .refine((r) => r.effect !== "cap" || Object.keys(r.caps ?? {}).length > 0, { path: ["caps"], message: "a cap rule names at least one cap" });
+  .refine((r) => r.effect !== "cap" || Object.keys(r.caps ?? {}).length > 0, { path: ["caps"], message: "a cap rule names at least one cap" })
+  .refine((r) => r.effect !== "adjust" || Object.keys(r.adjust ?? {}).length > 0, { path: ["adjust"], message: "an adjust rule names at least one adjustment" });
 
 export const Guideline = z.object({
   id: RecordId,

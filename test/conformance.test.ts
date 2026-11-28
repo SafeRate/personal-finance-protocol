@@ -548,6 +548,21 @@ report(fhaCredit({}) === "eligible" && fhaCredit({ monthsSinceBankruptcyCh7: 20 
   && fhaCredit({ mortgageLates30In12: 3 }) === "ineligible" && fhaCredit({ mortgageLates30In12: 3, underwritingMethod: "manual" }) === "eligible" && fhaCredit({ mortgageLates30In12: 2, mortgageLates60In12: 1 }) === "ineligible",
   "FHA guideline: two years after Chapter 7, three after foreclosure or short sale, and TOTAL's mortgage-late downgrade (automated only)");
 
+// A lender's own residual income table (gross income less debt), tested at or above a DTI; interest-only only where offered.
+const tableRes = (dti: number, householdSize: number, grossResidualIncomeCents: number) => screenFinancingProduct(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "wholesaleConforming").record,
+  borrower: { ...fin.find((f: { name: string }) => f.name === "wholesaleConforming").record.borrower, dti: { max: 50 },
+    qualifiers: { residualIncome: { ref: "table", byHouseholdSizeCents: [150000, 250000], perAdditionalPersonCents: 15000, atOrAboveDti: 45 } } } }),
+  { scenario: Scenario.parse({ ...EV.baseScenario, dti, householdSize, grossResidualIncomeCents }), limits: REGISTRY_LIMITS }).messages.some((m) => m.code === "eligibility.qualifier_not_met");
+report(!tableRes(44, 2, 100) && tableRes(45, 2, 249999) && !tableRes(45, 2, 250000) && tableRes(46, 4, 279999) && !tableRes(46, 4, 280000),
+  "lender residual table: not tested below 45% DTI; $2,500 for two; $2,800 for four ($2,500 + 2 × $150)");
+const ioOn = (product: string) => screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === product).record),
+  { scenario: Scenario.parse({ ...EV.baseScenario, interestOnly: true }), limits: REGISTRY_LIMITS }).messages.some((m) => m.code === "eligibility.interest_only_not_offered");
+report(ioOn("wholesaleConforming") && !ioOn("dscrInvestor"), "interest-only: refused by a product without an interest-only option");
+// The comparison applies adjustments to whatever limit is in force.
+const adjG = { ...fannie, id: "example:adj", rules: [{ key: "dm", when: { field: "decliningMarket", checks: [{ op: "eq", value: true }] }, effect: "adjust", adjust: { maxLtv: -5 }, source: { document: "x", section: "y" }, checkedAt: "2026-11-28" }] } as never;
+const adjCmp = compareRules(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record, rules: [] }), adjG);
+report(adjCmp.regions.some((r) => r.summary === "decliningMarket true: maxLtv 97 (product) vs 92 (guideline), looser"), "compare rules: an adjustment moves the guideline's limit (97% less 5)", adjCmp.regions.map((r) => r.summary).join(" | "));
+
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }
 report(refused instanceof ComparisonTooLarge && (refused as ComparisonTooLarge).work > 1000, "compare rules: a comparison past the work limit is refused before it runs");

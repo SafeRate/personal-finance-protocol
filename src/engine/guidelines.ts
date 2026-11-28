@@ -75,17 +75,18 @@ export function guidelineIssues(product: z.infer<typeof FinancingProduct>, guide
 
 // ---------------------------------------------------------------- rules, cell by cell
 
-type CapName = "maxLtv" | "maxCltv" | "maxDti" | "minCreditScore" | "maxLoanAmountCents";
+type CapName = "maxLtv" | "maxCltv" | "maxDti" | "minCreditScore" | "maxLoanAmountCents" | "minReservesMonths" | "maxCashOutCents";
 /** A limit in one cell: a number it may reach, { value, exclusive: true } for one it must stay short of, or null for none. */
 export type CellCap = number | { value: number; exclusive: true } | null;
 type Caps = Partial<Record<CapName, CellCap>>;
 type When = { field?: string; checks?: { op: string; value: unknown }[]; conditions?: When[] };
-type RuleLike = { when: unknown; effect: "ineligible" | "cap"; caps?: Partial<Record<CapName, CellCap>> };
+type RuleLike = { when: unknown; effect: "ineligible" | "cap" | "adjust"; caps?: Partial<Record<CapName, CellCap>>; adjust?: Partial<Record<CapName, number>> };
 
 /** Where each cap's widest value sits, in a product and in a guideline's terms. */
 const CAP_PATHS: Record<CapName, string> = {
   maxLtv: "collateral[kind=real_property].ltv.max", maxCltv: "collateral[kind=real_property].cltv.max",
   maxDti: "borrower.dti.max", minCreditScore: "borrower.credit.minScore", maxLoanAmountCents: "terms.amountCents.max",
+  minReservesMonths: "borrower.reservesMonths", maxCashOutCents: "terms.maxCashOutCents",
 };
 /** Residential mortgages finance one to four units; five or more is commercial lending. */
 const DOMAINS: Record<string, unknown[]> = { units: [1, 2, 3, 4] };
@@ -169,7 +170,8 @@ const sameCap = (a: CellCap, b: CellCap) => val(a) === val(b) && excl(a) === exc
 
 /** The caps in one cell: the widest values, narrowed by every rule that matches; or null when a rule rules it out. */
 /** The field each cap limits, so a cell that names the field (an LTV a rule tests) can be checked against the cap. */
-const CAP_FIELDS: Record<CapName, string> = { maxLtv: "ltv", maxCltv: "cltv", maxDti: "dti", minCreditScore: "creditScore", maxLoanAmountCents: "loanAmountCents" };
+const CAP_FIELDS: Record<CapName, string> = { maxLtv: "ltv", maxCltv: "cltv", maxDti: "dti", minCreditScore: "creditScore", maxLoanAmountCents: "loanAmountCents",
+  minReservesMonths: "reservesMonths", maxCashOutCents: "cashOutCents" };
 
 /**
  * The caps in one cell: the widest values, narrowed by every rule that matches; or null when a rule rules it out, or
@@ -182,7 +184,11 @@ function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, na
   const caps: Caps = Object.fromEntries(names.map((n) => {
     const r: CellCap = ev.caps[n] === undefined ? null : ev.exclusiveCaps?.includes(n) ? { value: ev.caps[n], exclusive: true } : ev.caps[n];
     const b = base[n] ?? null;
-    return [n, tighterThan(n, r, b) ? r : b];
+    let c = tighterThan(n, r, b) ? r : b;
+    // An adjustment moves whatever limit is in force (and needs one to move).
+    const adj = ev.adjustments?.[n];
+    if (adj && c !== null) c = typeof c === "number" ? c + adj : { value: c.value + adj, exclusive: true };
+    return [n, c];
   }));
   for (const n of names) {
     const v = cell[CAP_FIELDS[n]], c = caps[n] ?? null;
@@ -296,7 +302,7 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
   // a loan out are compared with the others that test the same fields. A shared field like purpose doesn't join a
   // waiting period to the LTV matrix: each is compared with everything else equal.
   const keysOf = (r: RuleLike) => {
-    if (r.effect === "cap") return Object.keys(r.caps ?? {}).flatMap((c) => [`cap:${c}`, `field:${CAP_FIELDS[c as CapName]}`]);
+    if (r.effect === "cap" || r.effect === "adjust") return Object.keys({ ...r.caps, ...r.adjust }).flatMap((c) => [`cap:${c}`, `field:${CAP_FIELDS[c as CapName]}`]);
     const m = new Map<string, unknown[]>(); fieldsIn(r.when as When, m);
     return [...m.keys()].map((f) => `in:${f}`);
   };
@@ -330,7 +336,7 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
   const named = new Map<string, unknown[]>();
   for (const r of [...prules, ...grules]) fieldsIn(r.when as When, named);
   // Caps either side's rules name, and any cap on a field the rules test (a score floor, when rules test the score).
-  const names = [...new Set([...[...prules, ...grules].flatMap((r) => Object.keys(r.caps ?? {})),
+  const names = [...new Set([...[...prules, ...grules].flatMap((r) => Object.keys({ ...r.caps, ...r.adjust })),
     ...(Object.keys(CAP_FIELDS) as CapName[]).filter((n) => named.has(CAP_FIELDS[n]))])] as CapName[];
   const num = (v: unknown) => typeof v === "number" ? v : null;
   const gBase: Caps = Object.fromEntries(names.map((n) => [n, num(guideline.terms.find((t) => t.path === CAP_PATHS[n])?.value)]));

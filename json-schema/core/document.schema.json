@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.20.0/document.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.21.0/document.schema.json",
   "title": "Document",
   "description": "A referenced document. Bytes live elsewhere; this records kind, issuer, date, hash, storage pointer, sensitivity.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.20.0",
+      "default": "0.21.0",
       "type": "string",
-      "pattern": "^0\\.20\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.21\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "kind": {

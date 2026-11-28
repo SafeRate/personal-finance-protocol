@@ -11,6 +11,8 @@ import type { msg } from "../core/messages";
 import type { FieldUse } from "./evaluate";
 import type { LimitTableT } from "../core/limits";
 import { lookupLimit } from "./limits";
+import { DERIVATIONS } from "./derivations";
+import type { Context } from "./resolve";
 
 type Product = z.infer<typeof FinancingProduct>;
 type Code = Parameters<typeof msg>[0];
@@ -22,6 +24,7 @@ export type CheckKit = {
   flag: (code: Code, content: string) => void;   // advisory, but the decision needs it resolved (needs_info)
   limits: LimitTableT[];                          // published limits, for income limits as a share of AMI
   asOf: string;
+  ctx: Context;                                   // for counts over windows the field dictionary doesn't name
 };
 
 const label = (v: unknown) => String(v).replace(/_/g, " ");
@@ -54,6 +57,26 @@ export function productChecks(p: Product, k: CheckKit) {
   const purposes: readonly string[] | undefined = e.vertical === "sba" ? e.useOfProceeds : e.vertical === "student" ? [e.segment]
     : "purposes" in e ? (e.purposes as readonly string[]) : undefined;
   if (purposes && !purposes.includes("any")) oneOf("purpose", purposes, "eligibility.purpose_not_allowed", "purpose");
+
+  // ---- credit history the product declares: waiting periods, late housing payments, reserves
+  const b = p.borrower;
+  const eventField = (e: string) => e === "major" ? "monthsSinceCreditEvent" : e === "bankruptcy" ? "monthsSinceBankruptcy"
+    : ("monthsSince" + e.split("_").map((w, i) => w === "ch7" ? "Ch7" : w === "ch11" ? "Ch11" : w === "ch13" ? "Ch13" : w[0].toUpperCase() + w.slice(1)).join("")) as FieldId;
+  for (const ev of b.creditEvents ?? []) {
+    const u = get(eventField(ev.event) as FieldId);
+    if (u.value === undefined) need(u);
+    else if ((u.value as number) < ev.minMonthsSince) block("eligibility.credit_event_too_recent", u, `${label(ev.event)} ${u.value} months ago; the product needs ${ev.minMonthsSince}.`);
+  }
+  if (b.housingHistoryMaxLates) {
+    const { days30, months } = b.housingHistoryMaxLates;
+    const field = (`housingLates30In${months}`) as FieldId, known = ["housingLates30In12", "housingLates30In24"].includes(field);
+    const u = known ? get(field) : { field: `housingLates30In${months}`, value: (DERIVATIONS.housingLates(() => ({ field: "", value: undefined, from: "" }), k.ctx, ["housing", "30", String(months)]))?.value, from: "derived" };
+    if (u.value === undefined) need(u as FieldUse);
+    else if ((u.value as number) > days30) block("eligibility.housing_history_not_met", u as FieldUse, `${u.value} late housing payment(s) in ${months} months; the product allows ${days30}.`);
+  }
+  atLeast("reservesMonths", b.reservesMonths, "eligibility.reserves_below_min", "Reserves of", " months");
+  const io = get("interestOnly");
+  if (io.value === true && p.terms.structure === "installment" && !p.terms.interestOnly) block("eligibility.interest_only_not_offered", io, "The product has no interest-only option.");
 
   // ---- units, where the product limits them (a fact about the property, so asked for when missing)
   const rp = p.collateral.find((c) => c.kind === "real_property");
@@ -120,10 +143,24 @@ export function productChecks(p: Product, k: CheckKit) {
         }
       }
     }
-    if (q.residualIncome) {
+    if (q.residualIncome?.ref === "table") {
+      // The lender's own residual income table, on gross income less total debt.
+      const r = q.residualIncome, dti = r.atOrAboveDti != null ? get("dti") : undefined;
+      if (dti && dti.value === undefined) need(dti);
+      else if (!dti || (dti.value as number) >= r.atOrAboveDti!) {
+        const res = get("grossResidualIncomeCents"), size = get("householdSize");
+        for (const x of [res, size]) if (x.value === undefined) need(x);
+        if (res.value !== undefined && size.value !== undefined) {
+          const n = size.value as number, t = r.byHouseholdSizeCents;
+          const min = n <= t.length ? t[n - 1] : t[t.length - 1] + (n - t.length) * r.perAdditionalPersonCents;
+          if ((res.value as number) < min) block("eligibility.qualifier_not_met", res, `Residual income of ${dollars(res.value as number)} a month is below the ${dollars(min)} required for ${n} people${dti ? ` at ${dti.value}% DTI` : ""}.`);
+        }
+      }
+    }
+    if (q.residualIncome?.ref === "va_residual_income") {
       // VA's residual income: the borrower's monthly residual income against the table for the state, family size, and
       // loan size. VA counts family members up to seven ("the eighth person will not be considered").
-      const r = q.residualIncome, need4 = ["residualIncomeCents", "state", "householdSize", "loanAmountCents"] as const;
+      const r = q.residualIncome as Extract<NonNullable<typeof q.residualIncome>, { ref: "va_residual_income" }>, need4 = ["residualIncomeCents", "state", "householdSize", "loanAmountCents"] as const;
       const u = Object.fromEntries(need4.map((f) => [f, get(f)])) as Record<(typeof need4)[number], FieldUse>;
       const dti = r.aboveDti ? get("dti") : undefined;
       for (const x of [...Object.values(u), ...(dti ? [dti] : [])]) if (x.value === undefined) need(x);

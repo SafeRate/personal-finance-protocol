@@ -6,7 +6,7 @@
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
-  Fee, Disclosure, EligibilityRule, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
+  Fee, Disclosure, EligibilityRule, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys , CREDIT_EVENTS } from "./primitives";
 import { RateSpec } from "./referenceIndex";
 import { INCOME_LIMITS } from "./limits";
 import { ruleIssues } from "../engine/ruleCheck";
@@ -84,8 +84,13 @@ export const IncomeDocOption = z.object({
   }).optional(),
 });
 
+/**
+ * A waiting period: months since an event of a type, or since any bankruptcy ("bankruptcy") or any major event ("major":
+ * a bankruptcy, foreclosure, short sale, deed-in-lieu, or charged-off mortgage). Screening checks it against the
+ * scenario's credit history.
+ */
 export const CreditEventRule = z.object({
-  event: z.enum(["bankruptcy_ch7", "bankruptcy_ch13", "foreclosure", "short_sale", "deed_in_lieu", "loan_modification"]),
+  event: z.enum([...CREDIT_EVENTS, "bankruptcy", "major"]),
   minMonthsSince: Months,                                 // 0 = "1 day out"
 });
 
@@ -116,11 +121,23 @@ export const BorrowerQualifiers = z.object({
    * must be at least a percentage of a published guideline, e.g. VA's table by region, family size, and loan size.
    * aboveDti: a higher percentage when DTI is above a threshold (VA: 120% above 41% DTI, unless a supervisor justifies it).
    */
-  residualIncome: z.strictObject({
-    ref: z.literal("va_residual_income"),
-    minPctOfGuideline: z.number().positive().default(100),
-    aboveDti: z.strictObject({ dti: z.number(), minPctOfGuideline: z.number().positive() }).optional(),
-  }).optional(),
+  residualIncome: z.union([
+    z.strictObject({
+      ref: z.literal("va_residual_income"),
+      minPctOfGuideline: z.number().positive().default(100),
+      aboveDti: z.strictObject({ dti: z.number(), minPctOfGuideline: z.number().positive() }).optional(),
+    }),
+    /**
+     * The lender's own table, on gross income less total debt (grossResidualIncomeCents): a monthly minimum by household
+     * size (index 0 is one person), plus an amount per person beyond the table, tested only at or above a DTI if given.
+     */
+    z.strictObject({
+      ref: z.literal("table"),
+      byHouseholdSizeCents: z.array(Cents).min(1),
+      perAdditionalPersonCents: Cents.default(0),
+      atOrAboveDti: z.number().optional(),
+    }),
+  ]).optional(),
   /**
    * VA guaranty coverage a lender or investor requires: the available guaranty plus the down payment, as a percentage of
    * the loan (commonly 25). VA sets no down payment itself; with partial entitlement, this is what makes one necessary.
@@ -142,6 +159,7 @@ export const BorrowerEligibility = z.object({
   visaClasses: z.array(z.string()).optional(),
   incomeDocs: z.array(IncomeDocOption).min(1),
   creditEvents: z.array(CreditEventRule).optional(),
+  /** At most this many 30-day (or later) housing payments, mortgage or rent, in the last `months` (1x30x12: days30 1, months 12). */
   housingHistoryMaxLates: z.object({ days30: z.number().int(), months: Months }).optional(),
   reservesMonths: z.number().optional(),
   cashOutAsReserves: z.boolean().optional(),

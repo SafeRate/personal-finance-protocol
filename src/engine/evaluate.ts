@@ -89,11 +89,13 @@ function toAsk(ctx: Context, field: string, cache: Cache): string[] {
 
 export type Decision = "eligible" | "ineligible" | "needs_info";
 /** caps: the tightest limit per cap; exclusiveCaps: the caps whose tightest limit must not be reached. */
-export type Evaluation = { decision: Decision; messages: MessageT[]; fieldsUsed: FieldUse[]; caps: Record<string, number>; exclusiveCaps?: string[] };
+export type Evaluation = { decision: Decision; messages: MessageT[]; fieldsUsed: FieldUse[]; caps: Record<string, number>; exclusiveCaps?: string[];
+  /** Percentage points matching adjust rules move a limit by (summed), e.g. { maxLtv: -15 }. */
+  adjustments?: Record<string, number> };
 
 /** Rules only: ineligible matches, caps (tightest wins), and unknowns. */
 export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx: Context, cache: Cache = new Map()): Evaluation {
-  const messages: MessageT[] = [], used: FieldUse[] = [], caps: Record<string, number> = {}, exclusive = new Set<string>();
+  const messages: MessageT[] = [], used: FieldUse[] = [], caps: Record<string, number> = {}, exclusive = new Set<string>(), adjustments: Record<string, number> = {};
   rules.forEach((r, i) => {
     const before = used.length;
     const res = evalWhen(r.when, ctx, cache, used);
@@ -112,9 +114,13 @@ export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx
         if (tighter) { caps[k] = v; if (x) exclusive.add(k); else exclusive.delete(k); }
       }
       messages.push(msg("eligibility.rule_cap", { content: `${r.note ?? `Rule ${r.key}`} applies (${detail}): ${JSON.stringify(r.caps)}.`, path: `rules[key=${r.key}]`, type: "info", severity: "advisory" }));
+    } else if (res && r.effect === "adjust") {
+      for (const [k, v] of Object.entries(r.adjust ?? {})) adjustments[k] = (adjustments[k] ?? 0) + (v as number);
+      messages.push(msg("eligibility.rule_cap", { content: `${r.note ?? `Rule ${r.key}`} applies (${detail}): ${JSON.stringify(r.adjust)} percentage points.`, path: `rules[key=${r.key}]`, type: "info", severity: "advisory" }));
     }
   });
-  return { decision: decide(messages), messages, fieldsUsed: used, caps, ...(exclusive.size ? { exclusiveCaps: [...exclusive] } : {}) };
+  return { decision: decide(messages), messages, fieldsUsed: used, caps, ...(exclusive.size ? { exclusiveCaps: [...exclusive] } : {}),
+    ...(Object.keys(adjustments).length ? { adjustments } : {}) };
 }
 
 function decide(messages: MessageT[]): Decision {
@@ -144,7 +150,7 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   }
   // Purpose for every vertical, qualifiers, revolving limits, and each kind of collateral: see productChecks.ts.
   const asOfDate = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined) ?? new Date().toISOString().slice(0, 10);
-  productChecks(p, { get, need, block, limits: ctx.limits ?? [], asOf: asOfDate,
+  productChecks(p, { get, need, block, limits: ctx.limits ?? [], asOf: asOfDate, ctx,
     note: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })),
     flag: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })) });
   if (rp?.kind === "real_property") {
@@ -227,16 +233,24 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   }
   const rules = evaluateRules(p.rules, ctx, cache);
   messages.push(...rules.messages); used.push(...rules.fieldsUsed);
+  // An adjustment moves the limit that would otherwise apply: the tightest cap, or the product's own maximum.
+  const base = { maxLtv: rp?.ltv?.max, maxCltv: rp?.kind === "real_property" ? rp.cltv?.max : undefined } as Record<string, number | null | undefined>;
+  for (const [cap, adj] of Object.entries(rules.adjustments ?? {})) {
+    const from = Math.min(rules.caps[cap] ?? Infinity, base[cap] ?? Infinity);
+    if (Number.isFinite(from)) rules.caps[cap] = from + adj;
+  }
   for (const [cap, limit] of Object.entries(rules.caps)) {
     // An LTV cap applies to the LTV of the collateral the product lends against: a home, a vehicle, a vessel, a manufactured home.
     const kinds = p.collateral.map((c) => c.kind);
     const ltvField: FieldId = kinds.includes("real_property") ? "ltv" : kinds.includes("vehicle") ? "vehicleLtv" : kinds.includes("vessel") ? "vesselLtv" : kinds.includes("manufactured_home") ? "homeLtv" : "ltv";
-    const field = ({ maxLtv: ltvField, maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore" } as Record<string, FieldId>)[cap];
+    const field = ({ maxLtv: ltvField, maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore",
+      minReservesMonths: "reservesMonths", maxCashOutCents: "cashOutCents" } as Record<string, FieldId>)[cap];
     const u = field && getField(ctx, field, cache);
     const strict = rules.exclusiveCaps?.includes(cap), v = u?.value as number;
     if (u && u.value !== undefined && (cap.startsWith("min") ? (strict ? v <= limit : v < limit) : (strict ? v >= limit : v > limit)))
       block("eligibility.cap_exceeded", u, `${field} ${fmt(field, u.value)} ${strict ? `isn't ${cap.startsWith("min") ? "above" : "below"}` : "exceeds"} a rule's cap of ${fmt(field, limit)}.`);
   }
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
-  return { decision: decide(messages), messages, fieldsUsed: dedup, caps: rules.caps, ...(rules.exclusiveCaps ? { exclusiveCaps: rules.exclusiveCaps } : {}) };
+  return { decision: decide(messages), messages, fieldsUsed: dedup, caps: rules.caps, ...(rules.exclusiveCaps ? { exclusiveCaps: rules.exclusiveCaps } : {}),
+    ...(rules.adjustments ? { adjustments: rules.adjustments } : {}) };
 }

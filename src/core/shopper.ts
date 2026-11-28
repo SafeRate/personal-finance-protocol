@@ -118,6 +118,8 @@ export const Asset = z.union([
 const role = { role: z.enum(["subject", "additional", "existing"]).optional() };
 export const AssetDescription = z.discriminatedUnion("kind", [
   z.object({ ...role, kind: z.literal("property"), propertyType: z.string(), units: z.number().int().optional(),
+             squareFeet: z.number().int().positive().optional(), acres: z.number().positive().optional(),   // gross living area; lot size
+             decliningMarket: z.boolean().optional(),   // the appraisal reports a declining market
              estimatedValueCents: Cents.optional(),   // the shopper's estimate
              purchasePriceCents: Cents.optional(),
              appraisedValueCents: Cents.optional(),   // if already appraised
@@ -305,6 +307,17 @@ export const Scenario = z.object({
   residency: Residency.optional(),
   occupancy: z.enum(["primary", "second_home", "investment"]).optional(),
   rateType: z.enum(["fixed", "arm", "variable"]).optional(),
+  interestOnly: z.boolean().optional(),                // wants an interest-only period
+  cashOutCents: Cents.optional(),                      // cash to the borrower from a refinance, as cash-out limits count it
+  ownFundsPct: z.number().min(0).optional(),           // borrower's own funds, percent of the price
+  sellerConcessionPct: z.number().min(0).optional(),   // interested-party contributions, percent of the price
+  seasoningMonths: z.number().int().min(0).optional(), // since the last mortgage transaction on the subject property
+  monthsOnTitle: z.number().int().min(0).optional(),
+  monthsSinceListedForSale: z.number().int().min(0).optional(),   // 1200 if never listed
+  dscr: z.number().min(0).optional(),                  // rent over housing payment, for investment properties
+  rentalType: z.enum(["long_term_lease", "unleased", "short_term"]).optional(),
+  borrowerCount: z.number().int().min(1).optional(),
+  grossResidualIncomeCents: z.number().int().optional(),   // gross income less total debt, monthly
   underwritingMethod: z.enum(["automated", "manual"]).optional(),
   identityOfInterest: z.boolean().optional(),          // a purchase between related parties, or landlord and tenant
   usdaEligibleArea: z.boolean().optional(),            // in a USDA-eligible rural area, from USDA's map
@@ -333,6 +346,8 @@ export const Scenario = z.object({
     nonOccupantFamily: z.boolean().optional(),          // and they're family of the occupying borrowers
     vaEntitlementUsedCents: Cents.optional(),           // VA entitlement in use and not restored (0: full entitlement)
     vaResidualReduction: z.boolean().optional(),        // VA's 5% residual reduction applies (active duty or retired)
+    firstTimeInvestor: z.boolean().optional(),          // no investment property owned in the last two years
+    businessOwnershipPct: z.number().min(0).max(100).optional(),
   }).optional(),
   /** For student loans. */
   student: z.object({

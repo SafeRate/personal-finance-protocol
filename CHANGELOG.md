@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.21.0 — non-QM and DSCR terms
+
+Published 2026-11-28. Additions only; records name `schemaVersion` 0.21.0.
+
+- **Adjust rules:** `effect: "adjust"` with `adjust: { maxLtv: -10 }` moves the limit that would otherwise apply (the tightest cap, or the product's own maximum) by percentage points, for terms such as "10% lower LTV for an unleased refinance" or "5% lower in a declining market". Adjustments add up; they can only lower a limit. Screening and `compareRules` apply them, and `Evaluation.adjustments` reports them.
+- **Two caps:** `minReservesMonths` (against `reservesMonths`) and `maxCashOutCents` (against the new `cashOutCents`), for reserves tiered by loan amount and cash-out limits by LTV.
+- **Fields and scenario values:** `rentalType` (`long_term_lease`, `unleased`, `short_term`), `dscr` on scenarios, `firstTimeInvestor`, `interestOnly`, `cashOutCents`, `seasoningMonths` (since the last mortgage transaction), `monthsOnTitle`, `monthsSinceListedForSale`, `borrowerCount`, `businessOwnershipPct`, `ownFundsPct`, `sellerConcessionPct`, `squareFeet`, `acres`, and `decliningMarket` on a property, `grossResidualIncomeCents`, and 120-day lates over 36 months.
+- **A lender's own residual income table:** `residualIncome: { ref: "table", byHouseholdSizeCents, perAdditionalPersonCents, atOrAboveDti }`, on gross income less total debt, beside VA's.
+- **Screening checks terms products already declared but nothing read:** `borrower.creditEvents` (waiting periods, now for every event type plus `bankruptcy` and `major`), `borrower.housingHistoryMaxLates`, and `borrower.reservesMonths`, against the scenario's credit history and reserves. A product without an interest-only option refuses a shopper who wants one. New messages `eligibility.credit_event_too_recent`, `housing_history_not_met`, `reserves_below_min`, `interest_only_not_offered`.
+- **An example DSCR product** (`dscrInvestor`, a fictional lender) using all of it: short-term rentals at 70% LTV with a DSCR of 1.00, unleased refinances 10% lower, declining markets 5% lower, first-time investor limits, non-permanent resident limits, CLTV tiers for two to four units and condos, cash-out seasoning, title, and amount limits, reserves by loan amount, and the property size limits, with screening fixtures for each.
+
 ## 0.20.0 — credit history
 
 Published 2026-11-28. Records name `schemaVersion` 0.20.0. One breaking change, marked.
