@@ -29,6 +29,7 @@ import { referenceIssues } from "../src/checks/references";
 import { financingToSchemaOrg, depositToSchemaOrg, instrumentToSchemaOrg } from "../src/mappings/schemaOrg";
 import { buildJsonSchemas } from "../scripts/build-json-schema";
 import { getField, evaluateRules } from "../src/engine/evaluate";
+import { SCHEMA_VERSION } from "../src/core/primitives";
 import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transactions";
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
@@ -506,14 +507,30 @@ report(evaluateRules(streamline.rules as never, { inputs: { firstLienType: "fha"
 // VA (Pamphlet 26-7): no score floor or dollar limit, 100% LTV, residual income; the IRRRL refinances an existing VA loan.
 const vaG = GUIDELINES.find((g) => g.id === "pfp:va")!, irrrl = GUIDELINES.find((g) => g.id === "pfp:va-irrrl")!;
 report(vaG.terms.find((t) => t.key === "min-score")!.value === null && vaG.terms.find((t) => t.key === "max-amount")!.value === null && vaG.terms.find((t) => t.key === "max-ltv")!.value === 100
-  && evaluateRules(vaG.rules as never, { inputs: { purpose: "cash_out_refi", firstLienType: "free_and_clear" } }).decision === "ineligible"
-  && evaluateRules(vaG.rules as never, { inputs: { purpose: "purchase", firstLienType: "free_and_clear" } }).decision === "eligible",
+  && evaluateRules(vaG.rules as never, { inputs: { purpose: "cash_out_refi", firstLienType: "free_and_clear", vaAvailableGuarantyCents: 10000000 } }).decision === "ineligible"
+  && evaluateRules(vaG.rules as never, { inputs: { purpose: "purchase", firstLienType: "free_and_clear", vaAvailableGuarantyCents: 10000000 } }).decision === "eligible",
   "VA guideline: no score floor or dollar limit, 100% LTV, and no refinance of a property without a lien");
 report(evaluateRules(irrrl.rules as never, { inputs: { firstLienType: "va" } }).decision === "eligible" && evaluateRules(irrrl.rules as never, { inputs: { firstLienType: "fha" } }).decision === "ineligible",
   "VA IRRRL guideline: refinances an existing VA loan only");
 const vaOverlays = overlays(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "vaPurchase").record), vaG);
 report(vaOverlays.length === 2 && vaOverlays.some((d) => d.key === "min-score" && d.product === 620) && vaOverlays.some((d) => d.key === "max-dti" && d.product === 60),
   "VA guideline: the example VA product's overlays are a 620 floor and a 60% DTI cap", JSON.stringify(vaOverlays));
+
+// VA guaranty from entitlement (Chapter 3, Topic 4), on the chapter's examples: $55,000 in use, a $650,000 one-unit limit.
+const cll650 = { id: "example:cll-650", schemaVersion: SCHEMA_VERSION, limit: "county_conforming", keyedBy: "county_units", publisher: "FHFA", effectiveFrom: "2026-01-01",
+  source: { document: "Illustrative: the one-unit limit in VA's example" }, checkedAt: "2026-11-28", amountsCents: { "99001-1": 65000000 } } as never;
+const guaranty = (amountCents: number, used: number) => getField({ scenario: { asOf: "2026-11-28", amountCents, geo: { state: "XX", county: "99001" }, borrower: { vaEntitlementUsedCents: used } }, limits: [cll650] } as never, "vaAvailableGuarantyCents").value;
+report(guaranty(50000000, 5500000) === 10750000 && guaranty(10000000, 5500000) === 0 && guaranty(40000000, 5500000) === 10000000,
+  "VA entitlement: $650,000 × 25% − $55,000 = $107,500 on a $500,000 loan; nothing at or below $144,000 (the chapter's examples); never more than 25% of the loan ($100,000 at $400,000)");
+report(guaranty(4000000, 0) === 2000000 && guaranty(5000000, 0) === 2250000 && guaranty(10000000, 0) === 3600000 && guaranty(12000000, 0) === 3600000 && guaranty(40000000, 0) === 10000000,
+  "VA entitlement: full entitlement follows Table 3 (50%, $22,500, 40% to $36,000, then 25% of the loan)");
+
+// USDA (HB-1-3555): no score floor or DTI limit for a GUS accept; manual 41%, 44% with a waiver at 680+; rural areas only.
+const usda = GUIDELINES.find((g) => g.id === "pfp:usda-guaranteed")!;
+const usdaEv = (o: Record<string, unknown>) => evaluateRules(usda.rules as never, { inputs: { usdaEligibleArea: true, underwritingMethod: "automated", creditScore: 700, ...o } });
+report(usdaEv({}).caps.maxDti === undefined && usdaEv({ underwritingMethod: "manual" }).caps.maxDti === 44 && usdaEv({ underwritingMethod: "manual", creditScore: 660 }).caps.maxDti === 41
+  && usdaEv({ usdaEligibleArea: false }).decision === "ineligible" && usda.terms.find((t) => t.key === "min-score")!.value === null,
+  "USDA guideline: no score floor or DTI limit for a GUS accept, 44% manual with a waiver (41% below 680), eligible rural areas only");
 
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }
@@ -625,7 +642,7 @@ report(ffiec80 > 0 && !ffiecProduct(ffiec80).messages.some((m) => m.code === "el
   `registry FFIEC: 80% of FFIEC's median in Cook County tract ${cookFfiecTract}, and $1 over`);
 // VA's residual income (Pamphlet 26-7, Chapter 4, Topic 9.e), on the chapter's own worked examples.
 const vaRes = (state: string, householdSize: number, amountCents: number, residualIncomeCents: number) => screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "vaPurchase").record),
-  { scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-11-28", geo: { state }, amountCents, householdSize, residualIncomeCents, borrower: { veteran: true },
+  { scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-11-28", geo: { state }, amountCents, householdSize, residualIncomeCents, borrower: { veteran: true, vaEntitlementUsedCents: 0, vaResidualReduction: false },
     collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: amountCents, appraisedValueCents: amountCents }] }), limits: REGISTRY_LIMITS })
   .messages.some((m) => m.code === "eligibility.qualifier_not_met");
 report(!vaRes("AZ", 3, 40000000, 99000) && vaRes("AZ", 3, 40000000, 98900), "registry VA: a family of 3 in Arizona at $400,000 needs $990 a month (the chapter's example)");

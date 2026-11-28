@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.19.0 — USDA and VA entitlement
+
+Published 2026-11-28. Additions only; records name `schemaVersion` 0.19.0.
+
+- **USDA guideline** (`pfp:usda-guaranteed`), from HB-1-3555 Chapters 10 (revised 2025-08-05) and 11 (revised 2025-11-25) and a 2024 draft of Chapter 12: no minimum score (GUS decides), the middle of three scores, no DTI limit for a GUS accept, 41% total debt for manual underwriting and up to 44% with a waiver at a 680 score, the borrower's principal residence (a 2024 draft of Chapter 8), a single family dwelling, and an eligible rural area. Not yet covered: the income limit, loan purposes, and maximum loan and LTV (Chapters 6 and 9). The housing ratio and compensating factors aren't modelled.
+- **`usdaEligibleArea`**: whether the property is in a USDA-eligible rural area, a lookup the caller makes on USDA's map.
+- **VA entitlement:** the field `vaEntitlementUsedCents` (entitlement in use and not restored; 0 for full) and the derived `vaAvailableGuarantyCents` (Pamphlet 26-7, Chapter 3, Topic 4): Table 3 for full entitlement (25% of the loan above $144,000), and for partial entitlement 25% of the county's one-unit conforming limit less the entitlement in use (above $144,000) or $36,000 less it (at or below), never below zero or above what full entitlement gives. Checked against the chapter's examples ($107,500; nothing). `pfp:va` gains the rule that a Veteran with no guaranty available can't use the benefit.
+- **`vaGuarantyCoverage`** qualifier: a lender's or investor's requirement that the guaranty plus the down payment cover a share of the loan (commonly 25%). Screening says how far short a loan falls. The example VA product requires 25%.
+- **VA's 5% residual reduction** for active duty or retired service members (`vaResidualReduction`), asked for only when it would change the answer.
+- A derived field can name the inputs to ask for when it can't be derived (`askFor`), so screening asks for the Veteran's entitlement in use rather than the guaranty it computes.
+
 ## 0.18.0 — VA
 
 Published 2026-11-28. Additions only; records name `schemaVersion` 0.18.0.

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.18.0/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.19.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.18.0",
+      "default": "0.19.0",
       "type": "string",
-      "pattern": "^0\\.18\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.19\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "country": {
@@ -237,6 +237,10 @@
     "identityOfInterest": {
       "type": "boolean",
       "description": "Whether the purchase is between related parties or a landlord and tenant."
+    },
+    "usdaEligibleArea": {
+      "type": "boolean",
+      "description": "Whether the property is in a USDA-eligible rural area, from USDA's property eligibility map."
     },
     "occupiedMonths": {
       "type": "integer",
@@ -720,9 +724,17 @@
         },
         "nonOccupantFamily": {
           "type": "boolean"
+        },
+        "vaEntitlementUsedCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "vaResidualReduction": {
+          "type": "boolean"
         }
       },
-      "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, and whether a borrower won't occupy the property (and is family)."
+      "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, whether a borrower won't occupy the property (and is family), VA entitlement in use, and whether VA's 5% residual reduction applies."
     },
     "student": {
       "type": "object",

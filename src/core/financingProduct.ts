@@ -121,6 +121,11 @@ export const BorrowerQualifiers = z.object({
     minPctOfGuideline: z.number().positive().default(100),
     aboveDti: z.strictObject({ dti: z.number(), minPctOfGuideline: z.number().positive() }).optional(),
   }).optional(),
+  /**
+   * VA guaranty coverage a lender or investor requires: the available guaranty plus the down payment, as a percentage of
+   * the loan (commonly 25). VA sets no down payment itself; with partial entitlement, this is what makes one necessary.
+   */
+  vaGuarantyCoverage: z.strictObject({ minPct: z.number().positive().max(100) }).optional(),
   membershipRequired: z.string().optional(),              // CU field of membership, described
   businessAgeMonths: Range.optional(),                    // SBA / business lending
   vestingTypes: z.array(z.enum(["individual", "llc", "corporation", "trust"])).optional(),

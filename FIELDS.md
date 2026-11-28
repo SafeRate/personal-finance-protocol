@@ -1,4 +1,4 @@
-# Field dictionary (v0.18.0)
+# Field dictionary (v0.19.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -17,6 +17,9 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `annualIncomeCents` | cents | `scenario.annualIncomeCents` | Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12. |
 | `censusTract` | string | `scenario.geo.tract` | Eleven-digit census tract of the property, for tract-level area median income. |
 | `countySubdivision` | string | `scenario.geo.countySubdivision` | Five-digit county subdivision FIPS of the property (a town in New England), for HUD income limits there. Elsewhere HUD's areas are whole counties. |
+| `vaEntitlementUsedCents` | cents | `scenario.borrower.vaEntitlementUsedCents` | VA guaranty entitlement the Veteran has in use and not restored (0 for full entitlement), e.g. on a VA loan they're keeping. |
+| `vaAvailableGuarantyCents` | cents | derived from `loanAmountCents`, `vaEntitlementUsedCents`, `countyFips` | VA guaranty available on this loan, from the Veteran's entitlement in use, the loan amount, and (for partial entitlement above $144,000) the county's one-unit conforming limit. |
+| `vaResidualReduction` | boolean | `scenario.borrower.vaResidualReduction` | Whether VA's 5% reduction of the residual income guideline applies: an active duty or retired service member, or a borrower who will use nearby military facilities. |
 | `residualIncomeCents` | cents | `scenario.residualIncomeCents` | Monthly residual income: net income left after the housing payment, debts and obligations, and taxes, to cover family living expenses (VA Form 26-6393, item 43). |
 | `householdSize` | integer | `scenario.householdSize` | People in the household, for income limits by household size (HUD publishes 1 to 8). |
 | `residency` | enum: us_citizen, permanent_resident, non_permanent_resident, daca, itin, foreign_national | `scenario.residency`<br>`household.people[roles~borrower].residency.value` | Primary borrower's residency. |
@@ -46,6 +49,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `termMonths` | integer | `scenario.termMonths` | Term in months. |
 | `purpose` | string | `scenario.purpose` | Purpose, e.g. purchase, rate_term_refi, cash_out_refi. |
 | `underwritingMethod` | enum: automated, manual | `scenario.underwritingMethod` | How the loan is underwritten: by an automated underwriting system (DU, LPA, TOTAL Mortgage Scorecard) or manually. Guidelines often set ratios and score floors only for manual underwriting. |
+| `usdaEligibleArea` | boolean | `scenario.usdaEligibleArea` | Whether the property is in a rural area eligible for USDA's guaranteed loans, as USDA's property eligibility map shows. A lookup the caller makes; USDA's areas are drawn on a map, not published as a table. |
 | `identityOfInterest` | boolean | `scenario.identityOfInterest` | Whether the purchase is between related parties (family members, or parties with a business relationship) or between a landlord and tenant. |
 | `occupiedMonths` | integer | `scenario.occupiedMonths` | Months the borrower has occupied the subject property as their principal residence, for refinance limits that depend on it. |
 | `rateType` | enum: fixed, arm, variable | `scenario.rateType` | The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type. |

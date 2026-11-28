@@ -391,7 +391,7 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
       source: { document: "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting, version of 2026-08-25",
         section: "Topic 9.e, Balance Available for Family Support (Item 43): Tables 9 and 10 (residual incomes by region) and Table 11 (key to regions)",
         url: "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825" },
-      checkedAt: CHECKED, note: "VA's monthly residual income guideline by state (through its region), family size, and loan amount ($79,999 and below, or $80,000 and above). Family sizes 6 and 7 add the chapter's amount per member over five; VA counts no one past seven. Not modelled: the 5% reduction for active duty or retired service members, or when the borrower will use nearby military facilities. Territories other than Puerto Rico aren't in VA's region key.",
+      checkedAt: CHECKED, note: "VA's monthly residual income guideline by state (through its region), family size, and loan amount ($79,999 and below, or $80,000 and above). Family sizes 6 and 7 add the chapter's amount per member over five; VA counts no one past seven. VA reduces these by 5% for active duty or retired service members, or when the borrower will use nearby military facilities; screening applies that with the field vaResidualReduction. Territories other than Puerto Rico aren't in VA's region key.",
       amountsCents: amounts });
   }
 }

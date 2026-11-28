@@ -46,6 +46,24 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     if (!base || !cap) return undefined;
     return { value: amt <= base.valueCents ? "conforming" : amt <= cap.valueCents ? "high_balance" : "jumbo" };
   },
+  /**
+   * VA guaranty available on this loan (VA Pamphlet 26-7, Chapter 3, Topic 4). Full entitlement: Table 3, 25% of the
+   * loan above $144,000. Partial (unrestored) entitlement: above $144,000, 25% of the county's one-unit conforming limit
+   * less the entitlement in use; at or below, the $36,000 basic entitlement less it; never below zero, and never more
+   * than full entitlement would give on the same loan.
+   */
+  vaAvailableGuaranty(get, ctx) {
+    const amt = get("loanAmountCents").value as number | undefined, used = get("vaEntitlementUsedCents").value as number | undefined;
+    if (amt == null || used == null) return undefined;
+    const full = amt <= 4_500_000 ? Math.round(amt * 0.5) : amt <= 5_625_000 ? 2_250_000 : amt <= 14_400_000 ? Math.min(Math.round(amt * 0.4), 3_600_000) : Math.round(amt * 0.25);
+    if (used === 0) return { value: full };
+    if (amt <= 14_400_000) return { value: Math.min(full, Math.max(0, 3_600_000 - used)) };
+    const county = get("countyFips").value as string | undefined, asOf = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined);
+    if (!county || !asOf) return undefined;
+    const cll = lookupLimit(ctx.limits ?? [], "county_conforming", asOf, county, 1);
+    if (!cll) return undefined;
+    return { value: Math.min(full, Math.max(0, Math.round(cll.valueCents * 0.25) - used)) };
+  },
   /** The borrowers' (and coborrowers') monthly income in the household, × 12. */
   annualIncome(_get, ctx) {
     const h = ctx.household as { people?: { id: string; roles: string[] }[]; income?: { personId: string; monthlyCents: { value: number } }[] } | undefined;

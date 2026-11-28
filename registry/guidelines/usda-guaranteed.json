@@ -1,0 +1,160 @@
+{
+  "id": "pfp:usda-guaranteed",
+  "schemaVersion": "0.19.0",
+  "version": "3555-2025-11",
+  "title": "USDA Single Family Housing Guaranteed Loan eligibility (credit, ratios, occupancy, property)",
+  "vertical": "mortgage",
+  "maintainer": "pfp",
+  "effectiveDate": "2025-11-25",
+  "terms": [
+    {
+      "key": "min-score",
+      "path": "borrower.credit.minScore",
+      "value": null,
+      "direction": "min",
+      "source": {
+        "document": "USDA HB-1-3555, Single Family Housing Guaranteed Loan Program Technical Handbook, Chapter 10, Credit Analysis (revised 2025-08-05, PN 649)",
+        "section": "Credit Scores and Validation",
+        "url": "https://www.rd.usda.gov/files/3555-1chapter10.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "No minimum score: USDA's Guaranteed Underwriting System (GUS) decides the acceptable score. Manually underwritten loans need one applicant with a validated score (two tradelines open 12 months). Debt ratio waivers need 680 (Chapter 11). Not covered here: the income limit, loan purposes, and the maximum loan and LTV (HB-1-3555 Chapters 6 and 9, not checked)."
+    },
+    {
+      "key": "borrower-score",
+      "path": "borrower.credit.borrowerScore",
+      "value": "middle",
+      "direction": "exact",
+      "source": {
+        "document": "USDA HB-1-3555, Single Family Housing Guaranteed Loan Program Technical Handbook, Chapter 10, Credit Analysis (revised 2025-08-05, PN 649)",
+        "section": "Credit Scores and Validation",
+        "url": "https://www.rd.usda.gov/files/3555-1chapter10.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "The middle of three scores, the lower of two, or the single score reported."
+    },
+    {
+      "key": "occupancies",
+      "path": "collateral[kind=real_property].occupancies",
+      "value": [
+        "primary"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "USDA HB-1-3555, Chapter 8, Applicant Characteristics (draft of 2024-10-01)",
+        "section": "C. Occupying the Property [7 CFR 3555.151(c)]",
+        "url": "https://www.rd.usda.gov/media/file/download/usda-rd-chapter8-applicant-characteristics-draft-10012024.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "The applicants personally occupy the home as their principal residence for the loan's term, moving in within 60 days of signing. They may own at most one other single family home, and only on the conditions Chapter 8 lists (not modelled). Compared against the draft chapter only."
+    },
+    {
+      "key": "max-dti",
+      "path": "borrower.dti.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "USDA HB-1-3555, Chapter 11, Ratio Analysis (revised 2025-11-25, PN 651)",
+        "section": "11.3.A.1, GUS Accept loans",
+        "url": "https://www.rd.usda.gov/files/3555-1chapter11.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "No limit for a loan GUS accepts: it needs no debt ratio waiver. Otherwise 29% housing (PITI) and 41% total debt (11.2), up to 32% and 44% with an Agency-approved waiver when every applicant's validated score is 680 or more and there's an acceptable compensating factor (11.3.A.2). The housing ratio and compensating factors aren't fields, so the rules hold the total-debt limits only."
+    },
+    {
+      "key": "max-units",
+      "path": "collateral[kind=real_property].units.max",
+      "value": 1,
+      "direction": "max",
+      "source": {
+        "document": "USDA HB-1-3555, Chapter 12, Property and Appraisal Requirements (draft of 2024-11-07; the official chapter was revised 2025-05-05, PN 640, and wasn't compared)",
+        "section": "12.4, Site Requirements: Accessory Dwelling Unit",
+        "url": "https://www.rd.usda.gov/media/file/download/usda-rd-chapter-12-draft-11072024.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "A single family dwelling. One accessory dwelling unit can be eligible if it supports the household; one designed for rental income isn't. Compared against the draft chapter only."
+    }
+  ],
+  "rules": [
+    {
+      "key": "eligible-rural-area",
+      "when": {
+        "field": "usdaEligibleArea",
+        "checks": [
+          {
+            "op": "eq",
+            "value": false
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "USDA HB-1-3555, Chapter 12, Property and Appraisal Requirements (draft of 2024-11-07; the official chapter was revised 2025-05-05, PN 640, and wasn't compared)",
+        "section": "12.3, Rural Area Designation",
+        "url": "https://www.rd.usda.gov/media/file/download/usda-rd-chapter-12-draft-11072024.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "The property must be in an eligible rural area, which USDA's property eligibility map shows; the caller looks it up."
+    },
+    {
+      "key": "manual-dti-waiver-ceiling",
+      "when": {
+        "field": "underwritingMethod",
+        "checks": [
+          {
+            "op": "eq",
+            "value": "manual"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxDti": 44
+      },
+      "source": {
+        "document": "USDA HB-1-3555, Chapter 11, Ratio Analysis (revised 2025-11-25, PN 651)",
+        "section": "11.3.A.2, Debt ratio waivers",
+        "url": "https://www.rd.usda.gov/files/3555-1chapter11.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Manually underwritten (or a GUS Refer): 44% total debt at most, and only with an approved waiver; 41% without one."
+    },
+    {
+      "key": "manual-under-680",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "underwritingMethod",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "manual"
+              }
+            ]
+          },
+          {
+            "field": "creditScore",
+            "checks": [
+              {
+                "op": "lt",
+                "value": 680
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxDti": 41
+      },
+      "source": {
+        "document": "USDA HB-1-3555, Chapter 11, Ratio Analysis (revised 2025-11-25, PN 651)",
+        "section": "11.2.B, The Total Debt Ratio; 11.3.A.2",
+        "url": "https://www.rd.usda.gov/files/3555-1chapter11.pdf"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Below a 680 score no waiver is possible, so total debt stays at 41%."
+    }
+  ]
+}

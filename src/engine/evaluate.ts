@@ -80,6 +80,13 @@ const fmt = (field: string, v: unknown) => {
   return String(v);
 };
 
+/** The fields to ask for when a field is missing: a derived field's askFor inputs that are missing too, or the field. */
+function toAsk(ctx: Context, field: string, cache: Cache): string[] {
+  const ask = (FIELDS as Record<string, FieldDef>)[field]?.askFor;
+  const missing = (ask ?? []).filter((f) => getField(ctx, f, cache).value === undefined);
+  return missing.length ? missing : [field];
+}
+
 export type Decision = "eligible" | "ineligible" | "needs_info";
 /** caps: the tightest limit per cap; exclusiveCaps: the caps whose tightest limit must not be reached. */
 export type Evaluation = { decision: Decision; messages: MessageT[]; fieldsUsed: FieldUse[]; caps: Record<string, number>; exclusiveCaps?: string[] };
@@ -93,8 +100,8 @@ export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx
     const these = used.slice(before);
     const detail = these.map((u) => `${u.field} = ${fmt(u.field, u.value)}`).join(", ");
     if (res === "unknown") {
-      for (const u of these.filter((x) => x.value === undefined))
-        messages.push(msg("eligibility.needs_field", { content: `Need ${u.field} to apply rule ${r.key}.`, field: u.field, path: `rules[key=${r.key}]`, severity: "advisory", type: "warning" }));
+      for (const u of these.filter((x) => x.value === undefined)) for (const f of toAsk(ctx, u.field, cache))
+        messages.push(msg("eligibility.needs_field", { content: `Need ${f} to apply rule ${r.key}.`, field: f, path: `rules[key=${r.key}]`, severity: "advisory", type: "warning" }));
     } else if (res && r.effect === "ineligible") {
       messages.push(msg("eligibility.rule_ineligible", { content: `${r.note ?? `Rule ${r.key}`}: ${detail}.`, path: `rules[key=${r.key}]` }));
     } else if (res && r.effect === "cap") {
@@ -120,7 +127,7 @@ function decide(messages: MessageT[]): Decision {
 export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx: Context): Evaluation {
   const cache: Cache = new Map(), messages: MessageT[] = [], used: FieldUse[] = [];
   const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
-  const need = (u: FieldUse) => messages.push(msg("eligibility.needs_field", { content: `Need ${u.field}.`, field: u.field, severity: "advisory", type: "warning" }));
+  const need = (u: FieldUse) => { for (const f of toAsk(ctx, u.field, cache)) messages.push(msg("eligibility.needs_field", { content: `Need ${f}.`, field: f, severity: "advisory", type: "warning" })); };
   const block = (code: Parameters<typeof msg>[0], u: FieldUse, content: string) => messages.push(msg(code, { content, field: u.field, path: u.from }));
   /** False only when the product accepts every value the field can take, so the value can't change the decision. */
   const restricts = (f: FieldId, allowed: readonly string[]) => { const all = (FIELDS as Record<string, FieldDef>)[f].values; return !all || all.some((v) => !allowed.includes(v)); };

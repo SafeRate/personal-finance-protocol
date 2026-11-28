@@ -133,10 +133,25 @@ export function productChecks(p: Product, k: CheckKit) {
         if (!g) k.flag("eligibility.limit_unknown", `No VA residual income table covers ${u.state.value} on ${k.asOf}.`);
         else {
           const pct = r.aboveDti && (dti!.value as number) > r.aboveDti.dti ? r.aboveDti.minPctOfGuideline : r.minPctOfGuideline;
-          const needCents = Math.ceil(g.valueCents * pct / 100), have = u.residualIncomeCents.value as number;
-          if (have < needCents) block("eligibility.qualifier_not_met", u.residualIncomeCents,
-            `Residual income of ${dollars(have)} a month is below ${pct}% of the ${dollars(g.valueCents)} guideline (${g.key}, ${g.tableId})${pct !== r.minPctOfGuideline ? `, required above ${r.aboveDti!.dti}% DTI` : ""}.`);
+          // VA reduces the guideline by 5% for active duty or retired service members (Chapter 4, Topic 9.e). Unknown counts
+          // as no reduction, and is asked for only when it would change the answer.
+          const red = get("vaResidualReduction"), guide = red.value === true ? Math.round(g.valueCents * 0.95) : g.valueCents;
+          const needCents = Math.ceil(guide * pct / 100), have = u.residualIncomeCents.value as number;
+          if (have < needCents && red.value === undefined && have >= Math.ceil(Math.round(g.valueCents * 0.95) * pct / 100)) need(red);
+          else if (have < needCents) block("eligibility.qualifier_not_met", u.residualIncomeCents,
+            `Residual income of ${dollars(have)} a month is below ${pct}% of the ${dollars(guide)} guideline (${g.key}, ${g.tableId}${red.value === true ? ", less VA's 5% reduction" : ""})${pct !== r.minPctOfGuideline ? `, required above ${r.aboveDti!.dti}% DTI` : ""}.`);
         }
+      }
+    }
+    if (q.vaGuarantyCoverage) {
+      // The VA guaranty plus the down payment must cover a share of the loan (a lender's or investor's requirement).
+      const g = get("vaAvailableGuarantyCents"), amt = get("loanAmountCents"), basis = get("ltvValueBasisCents");
+      for (const x of [g, amt, basis]) if (x.value === undefined) need(x);
+      if (g.value !== undefined && amt.value !== undefined && basis.value !== undefined) {
+        const down = Math.max(0, (basis.value as number) - (amt.value as number)), have = (g.value as number) + down;
+        const needCents = Math.ceil((amt.value as number) * q.vaGuarantyCoverage.minPct / 100);
+        if (have < needCents) block("eligibility.qualifier_not_met", g,
+          `The VA guaranty of ${dollars(g.value as number)} plus a down payment of ${dollars(down)} covers ${dollars(have)}, short of ${q.vaGuarantyCoverage.minPct}% of the loan (${dollars(needCents)}) by ${dollars(needCents - have)}.`);
       }
     }
     if (q.membershipRequired) k.note("eligibility.membership_required", `Membership required: ${q.membershipRequired}.`);

@@ -4,7 +4,7 @@
       "name": "wholesaleConforming",
       "record": {
         "id": "example:wholesale-conforming-30",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -611,7 +611,7 @@
       "name": "nonQmBankStatement",
       "record": {
         "id": "example:acme-nqm-bank-stmt",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -903,7 +903,7 @@
       "name": "doctorLoan",
       "record": {
         "id": "example:firstbank-physician",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1059,7 +1059,7 @@
       "name": "cuAuto",
       "record": {
         "id": "example:lakeshore-cu-auto",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1201,7 +1201,7 @@
       "name": "personal",
       "record": {
         "id": "example:lakeshore-cu-personal",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1298,7 +1298,7 @@
       "name": "sba7a",
       "record": {
         "id": "example:firstbank-sba-7a",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1429,7 +1429,7 @@
       "name": "heloc",
       "record": {
         "id": "example:firstbank-heloc",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1704,7 +1704,7 @@
       "name": "heloan",
       "record": {
         "id": "example:firstbank-heloan",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1901,7 +1901,7 @@
       "name": "piggybackHeloc",
       "record": {
         "id": "example:firstbank-piggyback",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2093,7 +2093,7 @@
       "name": "rewardsCard",
       "record": {
         "id": "example:lakeshore-cu-rewards-visa",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2323,7 +2323,7 @@
       "name": "securedCard",
       "record": {
         "id": "example:lakeshore-cu-secured-visa",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2455,7 +2455,7 @@
       "name": "gradLoan",
       "record": {
         "id": "example:acme-edu-grad",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2595,7 +2595,7 @@
       "name": "residentRefi",
       "record": {
         "id": "example:acme-edu-resident-refi",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2717,7 +2717,7 @@
       "name": "federalGradUnsub",
       "record": {
         "id": "example:ed-direct-unsub-grad",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2816,7 +2816,7 @@
       "name": "solarLoan",
       "record": {
         "id": "example:sunlend-solar-25",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -2935,7 +2935,7 @@
       "name": "hecm",
       "record": {
         "id": "example:silverline-hecm-arm",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3070,7 +3070,7 @@
       "name": "jumboReverse",
       "record": {
         "id": "example:silverline-jumbo-reverse",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3203,7 +3203,7 @@
       "name": "mhChattel",
       "record": {
         "id": "example:prairie-mh-chattel",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3374,7 +3374,7 @@
       "name": "hei",
       "record": {
         "id": "example:keystone-hei",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3541,7 +3541,7 @@
       "name": "titleLoan",
       "record": {
         "id": "example:fastlane-title-installment",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3689,7 +3689,7 @@
       "name": "carSecuredCard",
       "record": {
         "id": "example:carline-vehicle-card",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3832,7 +3832,7 @@
       "name": "boatLoan",
       "record": {
         "id": "example:harbor-cu-boat",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -3983,7 +3983,7 @@
       "name": "assetDepletion",
       "record": {
         "id": "example:acme-nqm-asset-depletion",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4281,7 +4281,7 @@
       "name": "bilingualHeloc",
       "record": {
         "id": "example:firstbank-heloc-bilingual",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -4571,7 +4571,7 @@
       "name": "conventionalWithOverlay",
       "record": {
         "id": "example:conventional-overlay",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5213,7 +5213,7 @@
       "name": "helocSingleBureau",
       "record": {
         "id": "example:heloc-single-bureau",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5498,7 +5498,7 @@
       "name": "jumbo",
       "record": {
         "id": "example:jumbo",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5685,7 +5685,7 @@
       "name": "affordableConventional",
       "record": {
         "id": "example:affordable-conventional",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -5879,7 +5879,7 @@
       "name": "highBalance",
       "record": {
         "id": "example:high-balance",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -6490,7 +6490,7 @@
       "name": "fhaPurchase",
       "record": {
         "id": "example:fha-purchase",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -6864,7 +6864,7 @@
       "name": "exclusiveCap",
       "record": {
         "id": "example:wholesale-conforming-strict-cap",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7083,7 +7083,7 @@
       "name": "hudLowIncome",
       "record": {
         "id": "example:affordable-hud-low-income",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7274,7 +7274,7 @@
       "name": "hudAreaShareOfAmi",
       "record": {
         "id": "example:affordable-hud-120-ami",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7469,7 +7469,7 @@
       "name": "vaPurchase",
       "record": {
         "id": "example:va-purchase",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7527,6 +7527,9 @@
                 "dti": 41,
                 "minPctOfGuideline": 120
               }
+            },
+            "vaGuarantyCoverage": {
+              "minPct": 25
             }
           }
         },
@@ -7649,6 +7652,20 @@
             },
             "effect": "ineligible",
             "note": "VA: a refinance needs an existing lien."
+          },
+          {
+            "key": "no-entitlement-available",
+            "when": {
+              "field": "vaAvailableGuarantyCents",
+              "checks": [
+                {
+                  "op": "lte",
+                  "value": 0
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "VA: no guaranty entitlement available."
           }
         ],
         "pricing": {
@@ -7667,7 +7684,7 @@
       "name": "badInvertedRange",
       "record": {
         "id": "example:wholesale-elite-high-balance-as-stored",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7851,7 +7868,7 @@
       "name": "badPersonalCollateral",
       "record": {
         "id": "example:personal-with-vehicle",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -7969,7 +7986,7 @@
       "name": "badCardInstallment",
       "record": {
         "id": "example:card-installment",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8191,7 +8208,7 @@
       "name": "badHelocQm",
       "record": {
         "id": "example:heloc-qm",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8466,7 +8483,7 @@
       "name": "badHelocNoCap",
       "record": {
         "id": "example:heloc-no-cap",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8731,7 +8748,7 @@
       "name": "badHeiAsLoan",
       "record": {
         "id": "example:hei-as-loan",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -8898,7 +8915,7 @@
       "name": "badReverseInvestment",
       "record": {
         "id": "example:reverse-rental",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9033,7 +9050,7 @@
       "name": "badCarCardNoLien",
       "record": {
         "id": "example:car-card-no-lien",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9175,7 +9192,7 @@
       "name": "badCarCardType",
       "record": {
         "id": "example:car-card-consumer",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9318,7 +9335,7 @@
       "name": "badDepletionNoTerms",
       "record": {
         "id": "example:dep_terms_bad",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9589,7 +9606,7 @@
       "name": "badBoatOnVehicle",
       "record": {
         "id": "example:boat_bad",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9722,7 +9739,7 @@
       "name": "badSubdivision",
       "record": {
         "id": "example:heloc-bad-subdivision",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -9989,7 +10006,7 @@
       "name": "badLocalizedLang",
       "record": {
         "id": "example:heloc-bad-lang",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -10278,7 +10295,7 @@
       "name": "badCurrency",
       "record": {
         "id": "example:heloc-bad-currency",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -10554,7 +10571,7 @@
       "name": "badLanguageTag",
       "record": {
         "id": "example:heloc-bad-tag",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -10832,7 +10849,7 @@
       "name": "ruleMoneyNotIntegerCents",
       "record": {
         "id": "example:rule-dollars",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11000,7 +11017,7 @@
       "name": "ruleEnumValueMisspelled",
       "record": {
         "id": "example:rule-bad-enum",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11168,7 +11185,7 @@
       "name": "ruleUnknownField",
       "record": {
         "id": "example:rule-unknown-field",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11336,7 +11353,7 @@
       "name": "duplicate rule keys",
       "record": {
         "id": "example:dup-keys",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11611,7 +11628,7 @@
       "name": "product fee without a key",
       "record": {
         "id": "example:fee-no-key",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -11895,7 +11912,7 @@
       "name": "key that isn't a slug",
       "record": {
         "id": "example:bad-key",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12170,7 +12187,7 @@
       "name": "badRangeMisspeltKey",
       "record": {
         "id": "example:bad-range-key",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12355,7 +12372,7 @@
       "name": "badAmountRangeMisspeltKey",
       "record": {
         "id": "example:bad-amount-range-key",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12647,7 +12664,7 @@
       "name": "badCapRuleWithoutCaps",
       "record": {
         "id": "example:bad-cap-rule-without-caps",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -12829,7 +12846,7 @@
       "name": "badCapRuleEmptyCaps",
       "record": {
         "id": "example:bad-cap-rule-empty-caps",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13012,7 +13029,7 @@
       "name": "badCapRuleMisspeltCap",
       "record": {
         "id": "example:bad-cap-rule-misspelt-cap",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13197,7 +13214,7 @@
       "name": "model minimum for a model the product doesn't accept",
       "record": {
         "id": "example:bad-model-min",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13482,7 +13499,7 @@
       "name": "tri-merge accepting two bureaus",
       "record": {
         "id": "example:bad-tri-two-bureaus",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13671,7 +13688,7 @@
       "name": "basedOn without a version",
       "record": {
         "id": "example:bad-based-on",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -13859,7 +13876,7 @@
       "name": "an amount limit that isn't published",
       "record": {
         "id": "example:bad-limit-ref",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14044,7 +14061,7 @@
       "name": "an amount limit with an unknown key",
       "record": {
         "id": "example:bad-limit-key",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14230,7 +14247,7 @@
       "name": "an amount range with min above max",
       "record": {
         "id": "example:bad-amount-order",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14414,7 +14431,7 @@
       "name": "an income limit that doesn't point to area median income",
       "record": {
         "id": "example:bad-income-limit",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14608,7 +14625,7 @@
       "name": "a cap object without exclusive",
       "record": {
         "id": "example:wholesale-conforming-strict-cap",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -14826,7 +14843,7 @@
       "name": "a cap object with exclusive false (write the number instead)",
       "record": {
         "id": "example:wholesale-conforming-strict-cap",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15045,7 +15062,7 @@
       "name": "a published income limit with a share of AMI (the limit is already the 80% figure)",
       "record": {
         "id": "example:affordable-hud-low-income",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15239,7 +15256,7 @@
       "name": "a share of AMI by household size (AMI isn't by household)",
       "record": {
         "id": "example:affordable-hud-120-ami",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15434,7 +15451,7 @@
       "name": "a residual income table that isn't VA's",
       "record": {
         "id": "example:va-purchase",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -15594,7 +15611,7 @@
       "name": "a higher residual requirement above a DTI without its percentage",
       "record": {
         "id": "example:va-purchase",
-        "schemaVersion": "0.18.0",
+        "schemaVersion": "0.19.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",

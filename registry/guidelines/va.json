@@ -1,6 +1,6 @@
 {
   "id": "pfp:va",
-  "schemaVersion": "0.18.0",
+  "schemaVersion": "0.19.0",
   "version": "26-7-2026-08",
   "title": "VA-guaranteed purchase and cash-out refinance eligibility",
   "vertical": "mortgage",
@@ -18,7 +18,7 @@
         "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
       },
       "checkedAt": "2026-11-28",
-      "note": "VA guarantees loans only to eligible Veterans, who must have entitlement available. Entitlement isn't modelled."
+      "note": "VA guarantees loans only to eligible Veterans with entitlement available; a Veteran with none left can't use the benefit (rule)."
     },
     {
       "key": "min-score",
@@ -102,7 +102,7 @@
         "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
       },
       "checkedAt": "2026-11-28",
-      "note": "No maximum dollar amount. A Veteran with partial entitlement may need a down payment for the secondary market, and the guaranty for partial entitlement uses the one-unit conforming limit (Topic 4); neither is modelled."
+      "note": "No maximum dollar amount. With partial entitlement the guaranty is 25% of the county's one-unit conforming limit less the entitlement in use (Topic 4.b), which the rule and the field vaAvailableGuarantyCents apply; a lender or investor may then need a down payment to cover its share of the loan (a product's vaGuarantyCoverage). Table 3's row for loans above $417,000 still cites a county limit; Topic 4.a, after the Blue Water Navy Act, gives 25% of the loan for full entitlement, which is what's used."
     },
     {
       "key": "max-dti",
@@ -128,7 +128,7 @@
         "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825"
       },
       "checkedAt": "2026-11-28",
-      "note": "Residual income at or above VA's table (registry: pfp:va-residual-income-2026). VA calls it a guide that shouldn't automatically decide a loan, though inadequate residual income alone can be a basis for disapproval."
+      "note": "Residual income at or above VA's table (registry: pfp:va-residual-income-2026). VA calls it a guide that shouldn't automatically decide a loan, though inadequate residual income alone can be a basis for disapproval. VA reduces the guideline by 5% for active duty or retired service members (field vaResidualReduction)."
     },
     {
       "key": "residual-above-41",
@@ -181,6 +181,26 @@
       },
       "checkedAt": "2026-11-28",
       "note": "A refinance of a property with no existing mortgage or lien of record isn't eligible."
+    },
+    {
+      "key": "no-entitlement-available",
+      "when": {
+        "field": "vaAvailableGuarantyCents",
+        "checks": [
+          {
+            "op": "lte",
+            "value": 0
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 3, The VA Loan and Guaranty (published 2026-07-08)",
+        "section": "Topic 4.b, Veterans with Partial Entitlement",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "With no guaranty entitlement available for the loan, the Veteran can't use the VA benefit without a restoration of entitlement."
     }
   ]
 }

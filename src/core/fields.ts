@@ -25,6 +25,8 @@ export type FieldDef = {
   derive?: string;                     // name of a derivation in engine/derivations.ts
   inputs?: string[];                   // fields a derivation reads
   provided?: "household" | "application" | "condo_project" | "identity_check" | "quote" | "lookup";   // caller supplies in inputs
+  /** For a derived field: the inputs to ask the caller for when it can't be derived, instead of the field itself. */
+  askFor?: string[];
   mismo?: string;                      // MISMO 3.4 data point name, where one exists
 };
 
@@ -42,6 +44,9 @@ export const FIELDS = {
   annualIncomeCents: { type: "cents", description: "Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12.", resolve: ["scenario.annualIncomeCents"], derive: "annualIncome", inputs: ["household.income"] },
   censusTract: { type: "string", description: "Eleven-digit census tract of the property, for tract-level area median income.", resolve: ["scenario.geo.tract"] },
   countySubdivision: { type: "string", description: "Five-digit county subdivision FIPS of the property (a town in New England), for HUD income limits there. Elsewhere HUD's areas are whole counties.", resolve: ["scenario.geo.countySubdivision"] },
+  vaEntitlementUsedCents: { type: "cents", description: "VA guaranty entitlement the Veteran has in use and not restored (0 for full entitlement), e.g. on a VA loan they're keeping.", resolve: ["scenario.borrower.vaEntitlementUsedCents"] },
+  vaAvailableGuarantyCents: { type: "cents", description: "VA guaranty available on this loan, from the Veteran's entitlement in use, the loan amount, and (for partial entitlement above $144,000) the county's one-unit conforming limit.", derive: "vaAvailableGuaranty", inputs: ["loanAmountCents", "vaEntitlementUsedCents", "countyFips"], askFor: ["vaEntitlementUsedCents", "loanAmountCents"] },
+  vaResidualReduction: { type: "boolean", description: "Whether VA's 5% reduction of the residual income guideline applies: an active duty or retired service member, or a borrower who will use nearby military facilities.", resolve: ["scenario.borrower.vaResidualReduction"] },
   residualIncomeCents: { type: "cents", description: "Monthly residual income: net income left after the housing payment, debts and obligations, and taxes, to cover family living expenses (VA Form 26-6393, item 43).", resolve: ["scenario.residualIncomeCents"], provided: "application" },
   householdSize: { type: "integer", description: "People in the household, for income limits by household size (HUD publishes 1 to 8).", resolve: ["scenario.householdSize"], provided: "household" },
   residency: { type: "enum", values: RESIDENCY, description: "Primary borrower's residency.", resolve: ["scenario.residency", "household.people[roles~borrower].residency.value"] },
@@ -72,6 +77,7 @@ export const FIELDS = {
   termMonths: { type: "integer", description: "Term in months.", resolve: ["scenario.termMonths"] },
   purpose: { type: "string", description: "Purpose, e.g. purchase, rate_term_refi, cash_out_refi.", resolve: ["scenario.purpose"] },
   underwritingMethod: { type: "enum", values: ["automated", "manual"], description: "How the loan is underwritten: by an automated underwriting system (DU, LPA, TOTAL Mortgage Scorecard) or manually. Guidelines often set ratios and score floors only for manual underwriting.", resolve: ["scenario.underwritingMethod"] },
+  usdaEligibleArea: { type: "boolean", description: "Whether the property is in a rural area eligible for USDA's guaranteed loans, as USDA's property eligibility map shows. A lookup the caller makes; USDA's areas are drawn on a map, not published as a table.", resolve: ["scenario.usdaEligibleArea"], provided: "lookup" },
   identityOfInterest: { type: "boolean", description: "Whether the purchase is between related parties (family members, or parties with a business relationship) or between a landlord and tenant.", resolve: ["scenario.identityOfInterest"] },
   occupiedMonths: { type: "integer", description: "Months the borrower has occupied the subject property as their principal residence, for refinance limits that depend on it.", resolve: ["scenario.occupiedMonths"] },
   rateType: { type: "enum", values: ["fixed", "arm", "variable"], description: "The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type.", resolve: ["scenario.rateType"] },

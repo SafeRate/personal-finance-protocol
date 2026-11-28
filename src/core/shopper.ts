@@ -307,6 +307,7 @@ export const Scenario = z.object({
   rateType: z.enum(["fixed", "arm", "variable"]).optional(),
   underwritingMethod: z.enum(["automated", "manual"]).optional(),
   identityOfInterest: z.boolean().optional(),          // a purchase between related parties, or landlord and tenant
+  usdaEligibleArea: z.boolean().optional(),            // in a USDA-eligible rural area, from USDA's map
   occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
   firstLien: z.object({ type: z.string(), balanceCents: Cents }).optional(),
   collateral: z.array(AssetDescription).optional(),
@@ -319,6 +320,8 @@ export const Scenario = z.object({
     financedProperties: z.number().int().optional(),
     nonOccupant: z.boolean().optional(),                // one or more borrowers won't live in the property
     nonOccupantFamily: z.boolean().optional(),          // and they're family of the occupying borrowers
+    vaEntitlementUsedCents: Cents.optional(),           // VA entitlement in use and not restored (0: full entitlement)
+    vaResidualReduction: z.boolean().optional(),        // VA's 5% residual reduction applies (active duty or retired)
   }).optional(),
   /** For student loans. */
   student: z.object({
