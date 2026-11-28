@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.16.0/condo-project.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.17.0/condo-project.schema.json",
   "title": "Condo project",
   "description": "Facts about a condominium project shared by every unit, from the HOA questionnaire, and the non-warrantable reasons derived from them.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.16.0",
+      "default": "0.17.0",
       "type": "string",
-      "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.17\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "name": {

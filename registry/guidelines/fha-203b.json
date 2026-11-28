@@ -1,6 +1,6 @@
 {
   "id": "pfp:fha-203b",
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "version": "4000.1-update-18",
   "title": "FHA Section 203(b) forward mortgage eligibility",
   "vertical": "mortgage",
@@ -57,7 +57,24 @@
         "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
       },
       "checkedAt": "2026-11-27",
-      "note": "The widest limit: a rate and term refinance of a principal residence owner-occupied for the previous 12 months. Purchases are 96.5% and cash-out refinances 80% (rules). Not modelled: 85% for a rate and term refinance occupied fewer than 12 months, identity-of-interest and non-occupying borrower limits, and streamline refinances."
+      "note": "The widest limit: a rate and term refinance of a principal residence owner-occupied for the previous 12 months. The rules hold purchases (96.5%), cash-out (80%), scores below 580 (90%), refinances occupied under 12 months (85%), identity-of-interest purchases (85%), and non-occupying borrowers (75%). Streamline refinances are in their own guideline, pfp:fha-streamline."
+    },
+    {
+      "key": "purposes",
+      "path": "extension.purposes",
+      "value": [
+        "purchase",
+        "rate_term_refi",
+        "cash_out_refi"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.2.b, Loan-to-Value Limits (section dated 2021-02-16); II.A.8.d, Refinances (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Purchases and cash-out and rate and term refinances. Streamline refinances, exempt from most of these requirements, are in pfp:fha-streamline."
     },
     {
       "key": "occupancies",
@@ -90,15 +107,15 @@
     {
       "key": "max-dti",
       "path": "borrower.dti.max",
-      "value": 50,
+      "value": null,
       "direction": "max",
       "source": {
         "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
-        "section": "II.A.5.d.viii, Approvable Ratio Requirements (Manual) (section dated 2026-11-10)",
+        "section": "II.A.4, Underwriting the Borrower Using the TOTAL Mortgage Scorecard; II.A.5.d.viii, Approvable Ratio Requirements (Manual) (section dated 2026-11-10)",
         "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
       },
       "checkedAt": "2026-11-27",
-      "note": "Manually underwritten: 31/43 (housing/total) with no compensating factors, 37/47 with one, 40/40 with no discretionary debt, 40/50 with two, each for a score of 580 or more; below 580 or with no score, 31/43 at most. Compensating factors aren't fields, so only the 50% ceiling and the under-580 limit are recorded. Ratios for loans TOTAL Mortgage Scorecard accepts weren't checked."
+      "note": "No ratio limit for a loan TOTAL Mortgage Scorecard accepts: the handbook's TOTAL chapter (II.A.4) sets none, and TOTAL's own assessment decides. Manually underwritten loans: 31/43 (housing/total) with no compensating factors, 37/47 with one, 40/40 with no discretionary debt, 40/50 with two, each for a score of 580 or more; below 580 or with no score, 31/43 at most. The rules hold the 50% ceiling and the under-580 limit for manual underwriting; compensating factors and the housing ratio aren't fields yet."
     },
     {
       "key": "max-amount",
@@ -188,13 +205,50 @@
       "note": "A Minimum Decision Credit Score from 500 to 579 limits LTV to 90%, for every transaction."
     },
     {
-      "key": "score-under-580-dti",
+      "key": "manual-dti",
       "when": {
-        "field": "creditScore",
+        "field": "underwritingMethod",
         "checks": [
           {
-            "op": "lt",
-            "value": 580
+            "op": "eq",
+            "value": "manual"
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxDti": 50
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.5.d.viii, Approvable Ratio Requirements (Manual) (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Manually underwritten: 50% at most, and only with two compensating factors (40/50); 43% without any."
+    },
+    {
+      "key": "score-under-580-dti",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "underwritingMethod",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "manual"
+              }
+            ]
+          },
+          {
+            "field": "creditScore",
+            "checks": [
+              {
+                "op": "lt",
+                "value": 580
+              }
+            ]
           }
         ]
       },
@@ -208,7 +262,173 @@
         "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
       },
       "checkedAt": "2026-11-27",
-      "note": "Below 580, manually underwritten ratios can't exceed 31/43."
+      "note": "Manually underwritten, below 580 or with no score: ratios at most 31/43."
+    },
+    {
+      "key": "rate-term-occupied-under-12",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "rate_term_refi"
+              }
+            ]
+          },
+          {
+            "field": "occupiedMonths",
+            "checks": [
+              {
+                "op": "lt",
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 85
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(B)(2)(a), No Cash-Out Refinances: Maximum Loan-to-Value Ratio (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "A rate and term refinance where the borrower has occupied the property as their principal residence for fewer than 12 months: 85%."
+    },
+    {
+      "key": "identity-of-interest",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "purchase"
+              }
+            ]
+          },
+          {
+            "field": "identityOfInterest",
+            "checks": [
+              {
+                "op": "eq",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 85
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.2.b.ii(A)(2), Maximum LTV for Identity-of-Interest and Tenant/Landlord Transactions (section dated 2021-02-16)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Identity-of-interest and tenant-landlord purchases: 85%. Not modelled: HUD's exceptions in (A)(3), which allow more for a family member buying another's principal residence, a tenant of six months or more, a builder's employee, and a corporate transfer."
+    },
+    {
+      "key": "non-occupying-not-family",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "purchase"
+              }
+            ]
+          },
+          {
+            "field": "nonOccupantBorrower",
+            "checks": [
+              {
+                "op": "eq",
+                "value": true
+              }
+            ]
+          },
+          {
+            "field": "nonOccupantFamily",
+            "checks": [
+              {
+                "op": "eq",
+                "value": false
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 75
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.2.b.ii(B)(2), Maximum LTV for Non-Occupying Borrower Transaction (section dated 2021-02-16)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "A non-occupying borrower who isn't family: 75%."
+    },
+    {
+      "key": "non-occupying-2-4-units",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "purchase"
+              }
+            ]
+          },
+          {
+            "field": "nonOccupantBorrower",
+            "checks": [
+              {
+                "op": "eq",
+                "value": true
+              }
+            ]
+          },
+          {
+            "field": "units",
+            "checks": [
+              {
+                "op": "gte",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "cap",
+      "caps": {
+        "maxLtv": 75
+      },
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.2.b.ii(B)(2), Maximum LTV for Non-Occupying Borrower Transaction (section dated 2021-02-16)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "A non-occupying borrower on two to four units: 75%, even when family. Not modelled: 75% when a family member sells to a family member who will be the non-occupying borrower."
     }
   ]
 }

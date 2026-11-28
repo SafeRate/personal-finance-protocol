@@ -1,4 +1,4 @@
-# Field dictionary (v0.16.0)
+# Field dictionary (v0.17.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -27,6 +27,8 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `reservesMonths` | number | provided by caller (household) | Months of payment reserves. |
 | `financedProperties` | integer | `scenario.borrower.financedProperties` | Financed properties owned. |
 | `youngestBorrowerAge` | integer | `scenario.borrower.youngestAge` | Age of the youngest borrower. |
+| `nonOccupantBorrower` | boolean | `scenario.borrower.nonOccupant` | Whether one or more borrowers won't occupy the property as their principal residence (a non-occupying co-borrower). |
+| `nonOccupantFamily` | boolean | `scenario.borrower.nonOccupantFamily` | Whether the non-occupying borrowers are family members of the occupying ones (FHA allows a higher LTV when they are). |
 | `firstTimeBuyer` | boolean | `scenario.borrower.firstTimeBuyer`<br>`household.people[roles~borrower].firstTimeBuyer.value` | Whether the borrower is a first-time homebuyer. |
 | `veteran` | boolean | `scenario.borrower.veteran` | Whether the borrower is a veteran or service member. |
 | `profession` | enum: md, do, dds, dmd, dvm, pharmd, od, dpm, crna, jd, cpa | `scenario.borrower.profession` | The borrower's profession, for professional loan programs. |
@@ -42,6 +44,9 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `loanAmountCents` | cents | `scenario.amountCents` | Loan amount. |
 | `termMonths` | integer | `scenario.termMonths` | Term in months. |
 | `purpose` | string | `scenario.purpose` | Purpose, e.g. purchase, rate_term_refi, cash_out_refi. |
+| `underwritingMethod` | enum: automated, manual | `scenario.underwritingMethod` | How the loan is underwritten: by an automated underwriting system (DU, LPA, TOTAL Mortgage Scorecard) or manually. Guidelines often set ratios and score floors only for manual underwriting. |
+| `identityOfInterest` | boolean | `scenario.identityOfInterest` | Whether the purchase is between related parties (family members, or parties with a business relationship) or between a landlord and tenant. |
+| `occupiedMonths` | integer | `scenario.occupiedMonths` | Months the borrower has occupied the subject property as their principal residence, for refinance limits that depend on it. |
 | `rateType` | enum: fixed, arm, variable | `scenario.rateType` | The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type. |
 | `lockDays` | integer | provided by caller (quote) | Requested lock period. |
 | `purchasePriceCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents`<br>`household.assets[id=$scenario.subjectAssetId].purchasePriceCents`<br>`household.assets[kind=property][only].purchasePriceCents` |

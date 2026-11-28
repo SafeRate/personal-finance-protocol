@@ -304,6 +304,9 @@ export const Scenario = z.object({
   residency: Residency.optional(),
   occupancy: z.enum(["primary", "second_home", "investment"]).optional(),
   rateType: z.enum(["fixed", "arm", "variable"]).optional(),
+  underwritingMethod: z.enum(["automated", "manual"]).optional(),
+  identityOfInterest: z.boolean().optional(),          // a purchase between related parties, or landlord and tenant
+  occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
   firstLien: z.object({ type: z.string(), balanceCents: Cents }).optional(),
   collateral: z.array(AssetDescription).optional(),
   business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional() }).optional(),
@@ -313,6 +316,8 @@ export const Scenario = z.object({
     profession: Profession.optional(), careerStage: CareerStage.optional(),
     youngestAge: z.number().int().optional(),           // the youngest borrower's age (reverse mortgages)
     financedProperties: z.number().int().optional(),
+    nonOccupant: z.boolean().optional(),                // one or more borrowers won't live in the property
+    nonOccupantFamily: z.boolean().optional(),          // and they're family of the occupying borrowers
   }).optional(),
   /** For student loans. */
   student: z.object({

@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 — FHA
+
+Published 2026-11-28. Additions only; records name `schemaVersion` 0.17.0.
+
+- **Scenario and field-dictionary additions** for rules that depend on the transaction: `underwritingMethod` (`automated` or `manual`), `identityOfInterest`, `occupiedMonths`, and on `borrower`, `nonOccupant` and `nonOccupantFamily` (fields `nonOccupantBorrower`, `nonOccupantFamily`).
+- **More of FHA in `pfp:fha-203b`:** no DTI limit for a loan TOTAL Mortgage Scorecard accepts (its chapter, II.A.4, sets none), 50% for manual underwriting and 43% below a 580 score, 85% for identity-of-interest and tenant-landlord purchases (II.A.2.b.ii(A)), 75% with a non-occupying borrower who isn't family or on two to four units (II.A.2.b.ii(B)), and 85% for a rate and term refinance occupied under 12 months (II.A.8.d.vi(B)(2)). A `purposes` term limits it to purchases and cash-out and rate and term refinances. Still not modelled, as the notes say: compensating factors and the housing ratio, HUD's identity-of-interest exceptions, and secondary residences by FHA approval.
+- **FHA streamline guideline** (`pfp:fha-streamline`, II.A.8.d.vi(C)): refinancing an existing FHA-insured first mortgage only (`firstLienType`), any occupancy, and no score floor for a non-credit-qualifying streamline, no LTV or CLTV limit, and no county limit.
+- The example FHA product states the new limits as a lender would ("ineligible above 85% when an identity-of-interest purchase"), so screening asks about them only at LTVs where they matter.
+- **`compareRules` groups each difference on its own:** a combination where both LTV and DTI differ joins the LTV region and the DTI region, so regions stay whole. The FHA product reads as three lines: its 640 floor, and its 43% DTI against no limit (automated) and 50% (manual).
 
 - **FHA guideline** (`pfp:fha-203b`), from HUD Handbook 4000.1 Update 18 (last revised 2026-08-12), each term and rule cited to its section: a Minimum Decision Credit Score of 500 (the median of three, the lowest across borrowers), 96.5% LTV for purchases, 97.75% for rate and term refinances, 80% LTV and CLTV for cash-out, 90% LTV and 43% DTI below a 580 score, principal residences of one to four units, 50% DTI at most for manual underwriting, and FHA's county limit (`county_fha`). Not modelled, as the notes say: compensating factors, secondary residences by FHA approval, 85% refinances occupied under 12 months, streamline refinances, and ratios for loans TOTAL Mortgage Scorecard accepts. A federal publication, so the weekly refresh downloads the handbook.
 - The example FHA product (`fhaPurchase`) follows it, `basedOn` the FHA guideline, with two overlays: a 640 floor and 43% DTI. It no longer allows second homes and investment property.

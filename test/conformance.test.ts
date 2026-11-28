@@ -486,14 +486,27 @@ report(fhaCell({ purpose: "purchase", creditScore: 620 }) === 96.5 && fhaCell({ 
   && fhaCell({ purpose: "cash_out_refi", creditScore: 700 }) === 80 && fha.terms.find((t) => t.key === "min-score")!.value === 500,
   "FHA guideline: 96.5% purchases, 90% below a 580 score, 97.75% rate and term, 80% cash-out, nothing below 500");
 const fhaDemo = compareRules(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "fhaPurchase").record), fha);
-report(fhaDemo.regions.length === 2 && fhaDemo.regions.some((r) => r.summary === "creditScore 500 to 639: the product doesn't lend here")
-  && fhaDemo.regions.some((r) => r.summary === "creditScore 640 and up: maxDti 43 (product) vs 50 (guideline), stricter"),
+report(fhaDemo.regions.length === 3 && fhaDemo.regions.some((r) => r.summary === "creditScore 500 to 639: the product doesn't lend here")
+  && fhaDemo.regions.some((r) => r.summary === "creditScore 640 and up; underwritingMethod automated: maxDti 43 (product) vs no limit (guideline), stricter")
+  && fhaDemo.regions.some((r) => r.summary === "creditScore 640 and up; underwritingMethod manual: maxDti 43 (product) vs 50 (guideline), stricter"),
   "compare rules: the example FHA product's 640 floor and 43% DTI are its only overlays, read as score ranges", fhaDemo.regions.map((r) => r.summary).join(" | "));
+// FHA's purchase and refinance limits that depend on the transaction, and its manual-only ratios.
+const fhaEv = (o: Record<string, unknown>) => evaluateRules(fha.rules as never, { inputs: { purpose: "purchase", creditScore: 700, underwritingMethod: "automated", occupiedMonths: 24, identityOfInterest: false, nonOccupantBorrower: false, nonOccupantFamily: false, units: 1, ...o } });
+report(fhaEv({ identityOfInterest: true }).caps.maxLtv === 85 && fhaEv({ nonOccupantBorrower: true }).caps.maxLtv === 75 && fhaEv({ nonOccupantBorrower: true, nonOccupantFamily: true }).caps.maxLtv === 96.5
+  && fhaEv({ nonOccupantBorrower: true, nonOccupantFamily: true, units: 2 }).caps.maxLtv === 75 && fhaEv({ purpose: "rate_term_refi", occupiedMonths: 6 }).caps.maxLtv === 85,
+  "FHA guideline: identity-of-interest 85%, a non-family non-occupying borrower 75% (96.5% when family, 75% on two to four units), a refinance occupied under 12 months 85%");
+report(fhaEv({}).caps.maxDti === undefined && fhaEv({ underwritingMethod: "manual" }).caps.maxDti === 50 && fhaEv({ underwritingMethod: "manual", creditScore: 560 }).caps.maxDti === 43 && fhaEv({ creditScore: 560 }).caps.maxDti === undefined,
+  "FHA guideline: no DTI limit for a TOTAL accept; 50% manually underwritten, 43% below 580");
+// FHA streamline refinances: only an existing FHA loan, any occupancy, no score floor, LTV, or county limit.
+const streamline = GUIDELINES.find((g) => g.id === "pfp:fha-streamline")!;
+report(evaluateRules(streamline.rules as never, { inputs: { firstLienType: "fha" } }).decision === "eligible" && evaluateRules(streamline.rules as never, { inputs: { firstLienType: "conventional_fixed" } }).decision === "ineligible"
+  && ["min-score", "max-ltv", "max-amount"].every((k) => streamline.terms.find((t) => t.key === k)!.value === null),
+  "FHA streamline guideline: refinances an existing FHA loan only, with no score floor, LTV limit, or county limit");
 
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }
 report(refused instanceof ComparisonTooLarge && (refused as ComparisonTooLarge).work > 1000, "compare rules: a comparison past the work limit is refused before it runs");
-report(overlay.regions.length > 0 && overlay.regions.length < overlay.differences.length && overlay.regions.reduce((n, r) => n + r.cells, 0) === overlay.differences.length,
+report(overlay.regions.length > 0 && overlay.regions.length < overlay.differences.length && overlay.regions.reduce((n, r) => n + r.cells, 0) === overlay.differences.reduce((n, d) => n + d.differences.length, 0),
   "compare rules: regions group the differing cells, and account for every one", overlay.regions.map((r) => r.summary).join(" | "));
 const r85 = overlay.regions.find((r) => r.differences.some((x) => x.cap === "maxLtv"));
 report(!!r85 && JSON.stringify(r85.where.occupancy) === '["primary"]' && JSON.stringify(r85.where.units) === "[2,3,4]" && JSON.stringify(r85.where.rateType) === "[\"fixed\"]" && r85.summary.includes("maxLtv 85 (product) vs 95 (guideline), stricter"),

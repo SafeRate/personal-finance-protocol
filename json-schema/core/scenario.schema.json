@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.16.0/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.17.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.16.0",
+      "default": "0.17.0",
       "type": "string",
-      "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.17\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "country": {
@@ -219,6 +219,24 @@
         "variable"
       ],
       "description": "The rate wanted: fixed, arm, or variable. Eligibility matrices often differ by it (a 97% LTV for fixed rate, 95% for an ARM)."
+    },
+    "underwritingMethod": {
+      "type": "string",
+      "enum": [
+        "automated",
+        "manual"
+      ],
+      "description": "automated (DU, LPA, TOTAL) or manual underwriting; guidelines often set ratios only for manual."
+    },
+    "identityOfInterest": {
+      "type": "boolean",
+      "description": "Whether the purchase is between related parties or a landlord and tenant."
+    },
+    "occupiedMonths": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Months the borrower has lived in the subject property, for refinance limits."
     },
     "firstLien": {
       "type": "object",
@@ -690,9 +708,15 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        "nonOccupant": {
+          "type": "boolean"
+        },
+        "nonOccupantFamily": {
+          "type": "boolean"
         }
       },
-      "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties."
+      "description": "What qualifies the shopper for some programs, without identifying them: first-time buyer, veteran, profession and career stage, the youngest borrower's age, financed properties, and whether a borrower won't occupy the property (and is family)."
     },
     "student": {
       "type": "object",

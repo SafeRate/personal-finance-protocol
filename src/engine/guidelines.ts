@@ -236,10 +236,11 @@ function describe(field: string, vs: unknown[], all: unknown[]): string {
 
 /** Groups cells that differ the same way into regions, merging along one dimension at a time. */
 function regionsOf(differences: CellComparison[], dims: (readonly [string, unknown[]])[]): Region[] {
+  // Each difference is grouped on its own, so a cell where both LTV and DTI differ joins the DTI region and the LTV one.
   const groups = new Map<string, CellComparison[]>();
-  for (const d of differences) {
-    const sig = JSON.stringify(d.differences);
-    groups.set(sig, [...(groups.get(sig) ?? []), d]);
+  for (const d of differences) for (const x of d.differences) {
+    const sig = JSON.stringify(x);
+    groups.set(sig, [...(groups.get(sig) ?? []), { ...d, differences: [x] }]);
   }
   const out: Region[] = [];
   for (const cells of groups.values()) {

@@ -1,0 +1,117 @@
+{
+  "id": "pfp:fha-streamline",
+  "schemaVersion": "0.17.0",
+  "version": "4000.1-update-18",
+  "title": "FHA streamline refinance eligibility",
+  "vertical": "mortgage",
+  "maintainer": "pfp",
+  "effectiveDate": "2026-11-10",
+  "terms": [
+    {
+      "key": "purposes",
+      "path": "extension.purposes",
+      "value": [
+        "streamline_refi"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(C), Streamline Refinances (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Proceeds must extinguish an existing FHA-insured first mortgage (rule). All streamline refinances are manually underwritten."
+    },
+    {
+      "key": "occupancies",
+      "path": "collateral[kind=real_property].occupancies",
+      "value": [
+        "primary",
+        "second_home",
+        "investment"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(C), Streamline Refinances (section dated 2026-11-10): (2)(a) Occupancy Requirements",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Principal residences, HUD-approved secondary residences, and non-owner-occupied properties."
+    },
+    {
+      "key": "min-score",
+      "path": "borrower.credit.minScore",
+      "value": null,
+      "direction": "min",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(C), Streamline Refinances (section dated 2026-11-10): (1)(a) Non-credit Qualifying Exemptions",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "A non-credit qualifying streamline is exempt from the Minimum Decision Credit Score requirement. A credit qualifying streamline is underwritten for credit (not modelled)."
+    },
+    {
+      "key": "max-ltv",
+      "path": "collateral[kind=real_property].ltv.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(C), Streamline Refinances (section dated 2026-11-10): (1) Streamline Refinance Exemptions; (4)(k) Appraisal and Inspection Requirements",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "No LTV limit and no appraisal: the maximum mortgage is computed from the existing loan's balance ((4)(i)), which this guideline doesn't model."
+    },
+    {
+      "key": "max-cltv",
+      "path": "collateral[kind=real_property].cltv.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(C), Streamline Refinances (section dated 2026-11-10): (4)(j) Maximum Combination Loan-to-Value Ratio and Subordinate Financing",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "No maximum CLTV."
+    },
+    {
+      "key": "max-amount",
+      "path": "terms.amountCents.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(C), Streamline Refinances (section dated 2026-11-10): (1) Streamline Refinance Exemptions",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "Exempt from the Nationwide Mortgage Limits; the maximum is based on the existing loan's outstanding balance instead ((4)(i))."
+    }
+  ],
+  "rules": [
+    {
+      "key": "existing-fha-loan",
+      "when": {
+        "field": "firstLienType",
+        "checks": [
+          {
+            "op": "ne",
+            "value": "fha"
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12)",
+        "section": "II.A.8.d.vi(C), Streamline Refinances (section dated 2026-11-10)",
+        "url": "https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf"
+      },
+      "checkedAt": "2026-11-27",
+      "note": "A streamline refinance pays off an existing FHA-insured first mortgage."
+    }
+  ]
+}

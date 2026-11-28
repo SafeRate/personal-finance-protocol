@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.16.0/action.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.17.0/action.schema.json",
   "title": "Action",
   "description": "Experimental. A state-changing request (order, application delivery, lock, bind, account opening, transfer, standing instruction) with authorization, idempotency key, status history.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.16.0",
+      "default": "0.17.0",
       "type": "string",
-      "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.17\\.(0|[1-9][0-9]*)$"
     },
     "idempotencyKey": {
       "type": "string",
@@ -506,6 +506,8 @@
                             "reservesMonths",
                             "financedProperties",
                             "youngestBorrowerAge",
+                            "nonOccupantBorrower",
+                            "nonOccupantFamily",
                             "firstTimeBuyer",
                             "veteran",
                             "profession",
@@ -521,6 +523,9 @@
                             "loanAmountCents",
                             "termMonths",
                             "purpose",
+                            "underwritingMethod",
+                            "identityOfInterest",
+                            "occupiedMonths",
                             "rateType",
                             "lockDays",
                             "purchasePriceCents",
@@ -945,6 +950,8 @@
                           "reservesMonths",
                           "financedProperties",
                           "youngestBorrowerAge",
+                          "nonOccupantBorrower",
+                          "nonOccupantFamily",
                           "firstTimeBuyer",
                           "veteran",
                           "profession",
@@ -960,6 +967,9 @@
                           "loanAmountCents",
                           "termMonths",
                           "purpose",
+                          "underwritingMethod",
+                          "identityOfInterest",
+                          "occupiedMonths",
                           "rateType",
                           "lockDays",
                           "purchasePriceCents",

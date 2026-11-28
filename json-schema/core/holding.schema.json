@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.16.0/holding.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.17.0/holding.schema.json",
   "title": "Holding",
   "description": "A position in an instrument inside an account.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.16.0",
+      "default": "0.17.0",
       "type": "string",
-      "pattern": "^0\\.16\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.17\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "accountId": {
