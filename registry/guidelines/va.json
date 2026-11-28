@@ -1,0 +1,186 @@
+{
+  "id": "pfp:va",
+  "schemaVersion": "0.18.0",
+  "version": "26-7-2026-08",
+  "title": "VA-guaranteed purchase and cash-out refinance eligibility",
+  "vertical": "mortgage",
+  "maintainer": "pfp",
+  "effectiveDate": "2026-08-25",
+  "terms": [
+    {
+      "key": "veteran",
+      "path": "borrower.qualifiers.veteranRequired",
+      "value": true,
+      "direction": "exact",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 3, The VA Loan and Guaranty (published 2026-07-08)",
+        "section": "Topic 2.a, List of Eligible Loan Purposes",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "VA guarantees loans only to eligible Veterans, who must have entitlement available. Entitlement isn't modelled."
+    },
+    {
+      "key": "min-score",
+      "path": "borrower.credit.minScore",
+      "value": null,
+      "direction": "min",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting (version of 2026-08-25)",
+        "section": "Topic 7.b, How to Analyze Credit",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "VA has no minimum credit score requirement."
+    },
+    {
+      "key": "purposes",
+      "path": "extension.purposes",
+      "value": [
+        "purchase",
+        "rate_term_refi",
+        "cash_out_refi"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 3, The VA Loan and Guaranty (published 2026-07-08)",
+        "section": "Topic 2.a, List of Eligible Loan Purposes",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Purchase, and VA cash-out refinances: Type I, where the new loan doesn't exceed the payoff (the protocol's rate_term_refi), and Type II, which takes equity (cash_out_refi). VA's streamline refinance (IRRRL) is in pfp:va-irrrl."
+    },
+    {
+      "key": "occupancies",
+      "path": "collateral[kind=real_property].occupancies",
+      "value": [
+        "primary"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 3, The VA Loan and Guaranty (published 2026-07-08)",
+        "section": "Topic 5.a, The Law on Occupancy",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "The Veteran certifies they will personally occupy the property as their home, within a reasonable time (60 days). Occupancy by a spouse or dependent child can qualify (Topic 5.c)."
+    },
+    {
+      "key": "max-units",
+      "path": "collateral[kind=real_property].units.max",
+      "value": 4,
+      "direction": "max",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 3, The VA Loan and Guaranty (published 2026-07-08)",
+        "section": "Topic 2.a, List of Eligible Loan Purposes",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "No more than four family units and one business unit, apart from certain joint loans."
+    },
+    {
+      "key": "max-ltv",
+      "path": "collateral[kind=real_property].ltv.max",
+      "value": 100,
+      "direction": "max",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 3, The VA Loan and Guaranty (published 2026-07-08)",
+        "section": "Topic 3.a, Table 2: VA Maximum Loan Amount Table; and Chapter 6, Topic 3.g",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Purchase: the lesser of the reasonable value or the price, plus up to $6,000 of energy efficiency improvements, plus the funding fee, so the loan can exceed 100% by those amounts; recorded as 100% of the base loan. Cash-out: 100% of the reasonable value including the funding fee and any energy improvements. Not modelled: 90% for a Type I refinance from a fixed rate to an ARM with more than one discount point."
+    },
+    {
+      "key": "max-amount",
+      "path": "terms.amountCents.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 3, The VA Loan and Guaranty (published 2026-07-08)",
+        "section": "Topic 3.a, Does VA have Maximum Loan Amounts?",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "No maximum dollar amount. A Veteran with partial entitlement may need a down payment for the secondary market, and the guaranty for partial entitlement uses the one-unit conforming limit (Topic 4); neither is modelled."
+    },
+    {
+      "key": "max-dti",
+      "path": "borrower.dti.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting (version of 2026-08-25)",
+        "section": "Topic 10.b, Debt-to-Income Ratio",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "A guide, secondary to residual income. Above 41% the loan needs close scrutiny: residual income at least 20% over the guideline, or justification signed by the underwriter's supervisor."
+    },
+    {
+      "key": "residual-income",
+      "path": "borrower.qualifiers.residualIncome.minPctOfGuideline",
+      "value": 100,
+      "direction": "min",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting (version of 2026-08-25)",
+        "section": "Topic 9.e, Balance Available for Family Support; Topic 10.a, Residual Income",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Residual income at or above VA's table (registry: pfp:va-residual-income-2026). VA calls it a guide that shouldn't automatically decide a loan, though inadequate residual income alone can be a basis for disapproval."
+    },
+    {
+      "key": "residual-above-41",
+      "path": "borrower.qualifiers.residualIncome.aboveDti.minPctOfGuideline",
+      "value": 120,
+      "direction": "min",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting (version of 2026-08-25)",
+        "section": "Topic 10.b, Debt-to-Income Ratio",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "Above 41% DTI, residual income at least 20% over the guideline, unless the underwriter's supervisor justifies the loan."
+    }
+  ],
+  "rules": [
+    {
+      "key": "refinance-needs-a-lien",
+      "when": {
+        "join": "and",
+        "conditions": [
+          {
+            "field": "purpose",
+            "checks": [
+              {
+                "op": "in",
+                "value": [
+                  "rate_term_refi",
+                  "cash_out_refi"
+                ]
+              }
+            ]
+          },
+          {
+            "field": "firstLienType",
+            "checks": [
+              {
+                "op": "eq",
+                "value": "free_and_clear"
+              }
+            ]
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 6, Refinancing Loans (published 2026-07-09)",
+        "section": "Topic 3.a, What is a VA Cash-Out Refinancing Loan?",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "A refinance of a property with no existing mortgage or lien of record isn't eligible."
+    }
+  ]
+}

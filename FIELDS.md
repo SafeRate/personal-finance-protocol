@@ -1,4 +1,4 @@
-# Field dictionary (v0.17.0)
+# Field dictionary (v0.18.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -17,6 +17,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `annualIncomeCents` | cents | `scenario.annualIncomeCents` | Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12. |
 | `censusTract` | string | `scenario.geo.tract` | Eleven-digit census tract of the property, for tract-level area median income. |
 | `countySubdivision` | string | `scenario.geo.countySubdivision` | Five-digit county subdivision FIPS of the property (a town in New England), for HUD income limits there. Elsewhere HUD's areas are whole counties. |
+| `residualIncomeCents` | cents | `scenario.residualIncomeCents` | Monthly residual income: net income left after the housing payment, debts and obligations, and taxes, to cover family living expenses (VA Form 26-6393, item 43). |
 | `householdSize` | integer | `scenario.householdSize` | People in the household, for income limits by household size (HUD publishes 1 to 8). |
 | `residency` | enum: us_citizen, permanent_resident, non_permanent_resident, daca, itin, foreign_national | `scenario.residency`<br>`household.people[roles~borrower].residency.value` | Primary borrower's residency. |
 | `incomeDocType` | string | `scenario.incomeDocType` | Income documentation type. |

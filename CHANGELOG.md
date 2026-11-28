@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18.0 — VA
+
+Published 2026-11-28. Additions only; records name `schemaVersion` 0.18.0.
+
+- **VA guideline** (`pfp:va`), from VA Pamphlet 26-7 Chapters 3 (2026-07-08), 4 (2026-08-25), and 6 (2026-07-09), each term cited: an eligible Veteran, no minimum score, purchases and Type I and II cash-out refinances, the Veteran's home, one to four units, 100% LTV (purchases may add the funding fee and up to $6,000 of energy improvements), no maximum dollar amount, DTI as a guide with no limit, residual income at VA's table and 120% of it above 41% DTI, and no refinance of a property with no lien. Not modelled, as the notes say: entitlement and partial-entitlement down payments, the 90% Type I fixed-to-ARM limit, and the 5% residual reduction for service members.
+- **VA IRRRL guideline** (`pfp:va-irrrl`): refinancing an existing VA loan only, any prior occupancy, and no underwriting, appraisal, LTV, or dollar limit. The lower-rate and lower-payment tests aren't modelled.
+- The example VA product follows `pfp:va`, with a 620 floor and a 60% DTI cap as its overlays.
+- **VA residual income** (`pfp:va-residual-income-2026`), from VA Pamphlet 26-7, Chapter 4 (version of 2026-08-25), Topic 9.e: the monthly guideline by state (through VA's four regions), family size 1 to 7, and loan amount ($79,999 and below, or $80,000 and above). `scripts/build-limit-tables.ts` reads Tables 9 to 11 from the saved chapter, checks their layout and that the region key covers the 50 states, DC, and Puerto Rico once each, and checks the chapter's two worked examples ($990 for a family of 3 in Arizona at $400,000; $1,199 for a family of 8 in Georgia at $150,000). Not modelled: the 5% reduction for active duty or retired service members. Federal, so in the public distribution.
+- **Limit tables** gain the limit `va_residual_income`, keyed by `state_household_loan_band` (`IL-4-80kplus`); `lookupLimit` takes `state` and `loanAmountCents`.
+- **`residualIncome` qualifier** on financing products: monthly residual income at least `minPctOfGuideline` of VA's table (default 100), and optionally a higher percentage above a DTI (`aboveDti`, VA's 120% above 41%). Screening counts family members up to seven, as VA does. New field and scenario value `residualIncomeCents`.
+- An example VA product (`vaPurchase`, a fictional lender) with VA's residual income test.
+
 ## 0.17.0 — FHA
 
 Published 2026-11-28. Additions only; records name `schemaVersion` 0.17.0.

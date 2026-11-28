@@ -12,35 +12,49 @@
       "id": "pfp:auto",
       "file": "question-sets/auto.json",
       "version": "2026-11",
-      "hash": "sha256:1f134b016b8a3dd369d43d533559f595e26d3b74889105060462aeea2252339b"
+      "hash": "sha256:770950c8bf5248f261c50cdb06b5eba8e8618737e470c4d8de8950146334725d"
     },
     {
       "kind": "question-set",
       "id": "pfp:homeowners",
       "file": "question-sets/homeowners.json",
       "version": "2026-11",
-      "hash": "sha256:7b9464e753f352eba0dac73743d9ae6024c0ffd8a414b1361caad4091846b9a6"
+      "hash": "sha256:2b4f450b5fd2edd038442408684c847111684d519abe2e3141c581e3ee983ecc"
     },
     {
       "kind": "guideline",
       "id": "pfp:fannie-mae-conventional-du",
       "file": "guidelines/fannie-mae-du.json",
       "version": "2026-11-04",
-      "hash": "sha256:2792e0d60aed1369264ec0245ccee88e8b4ba1931d8fd1cc241e61157a2be323"
+      "hash": "sha256:b8da1c0d97e45232d39d58957995ec8e95a590d5710c3dfbe41c46372943297a"
     },
     {
       "kind": "guideline",
       "id": "pfp:fha-203b",
       "file": "guidelines/fha-203b.json",
       "version": "4000.1-update-18",
-      "hash": "sha256:fe0602018499b62d93c8c7a7570540082640bff4f673d9ddfbb5ac20310f544c"
+      "hash": "sha256:71ae26c0c280a389d7e21c469293a39f66b9e3d6bf9476d85b8d96f498ee42d1"
     },
     {
       "kind": "guideline",
       "id": "pfp:fha-streamline",
       "file": "guidelines/fha-streamline.json",
       "version": "4000.1-update-18",
-      "hash": "sha256:ca8a0063d35b91e1efdc6ff362e4479f638b43b90e8230e8b2a0e560f8fa81ea"
+      "hash": "sha256:52472907905528f5ba6bb5adb0275c59738cc1584b0b99a0f70028edbc6a9830"
+    },
+    {
+      "kind": "guideline",
+      "id": "pfp:va-irrrl",
+      "file": "guidelines/va-irrrl.json",
+      "version": "26-7-2026-07",
+      "hash": "sha256:839ac972e3d0682277705bbc1df8fde77d414ee966b151b9fed4bfe1f6de3ff9"
+    },
+    {
+      "kind": "guideline",
+      "id": "pfp:va",
+      "file": "guidelines/va.json",
+      "version": "26-7-2026-08",
+      "hash": "sha256:dbcb723c50ba7fe166f9475d288e608467c9010f84eff3990c48987d2ba485d9"
     }
   ]
 }

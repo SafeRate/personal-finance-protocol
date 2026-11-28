@@ -52,7 +52,8 @@ const write = (t: LimitTableT) => {
   const file = `${OUT}/${t.id.split(":")[1]}.json`;
   writeFileSync(file, json);
   const n = Object.keys(amountsCents ?? {}).length;
-  console.log(`wrote ${file} (${t.keyedBy === "county_units" ? `${n / 4} counties` : t.keyedBy === "area_household" ? `${n / 8} areas, 1 to 8 people` : `${n} ${t.keyedBy === "census_tract" ? "tracts" : "areas"}`})`);
+  console.log(`wrote ${file} (${t.keyedBy === "county_units" ? `${n / 4} counties` : t.keyedBy === "area_household" ? `${n / 8} areas, 1 to 8 people`
+    : t.keyedBy === "state_household_loan_band" ? `${n / 14} states, family sizes 1 to 7, two loan bands` : `${n} ${t.keyedBy === "census_tract" ? "tracts" : "areas"}`})`);
 };
 const check = (ok: boolean, what: string) => { if (!ok) throw new Error(`check failed: ${what}`); };
 
@@ -325,6 +326,72 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
       source: { document: "FFIEC, 2026 Census Flat File (release of July 9, 2026), with its data dictionary (FFIEC_Census_File_Definitions_09JULY26) and release notes (cen2026_09JULY26)",
         section: "Field 14: FFIEC Estimated MSA/MD median family income, derived by HUD's methodology from the 2024 ACS", url: "https://www.ffiec.gov/data/census/flat-files" },
       checkedAt: CHECKED, note: `The FFIEC estimated median family income of the tract's MSA/MD, or of the state's non-metro area, for the 2026 HMDA/CRA year (${byArea.size} areas). Keyed by 2020 census tract; small-county roll-up records (tract 999999) are left out, since their tracts are listed too.`,
+      amountsCents: amounts });
+  }
+}
+
+// ---- VA residual income (Lenders Handbook, VA Pamphlet 26-7, Chapter 4, Topic 9.e): monthly minimums by region,
+// family size, and loan size. A browser download from KnowVA, which refuses scripts: research/README.md.
+{
+  const path = `${RAW}/va-26-7-ch04.html`;
+  if (!existsSync(path)) console.log(`skip ${path}: download it in a browser (research/README.md)`);
+  else {
+    const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+    const lines = readFileSync(path, "utf8").replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, "\n")
+      .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : entities[e.toLowerCase()] ?? m)
+      .split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    check(lines.some((l) => l.includes("VAP26-7 Chapter 04 Credit Underwriting - 20260825")), "VA's file is Chapter 4 of Pamphlet 26-7, the 2026-08-25 version");
+    const REGIONS = ["Northeast", "Midwest", "South", "West"] as const;
+    const dollarsOf = (s: string) => { check(/^\$[\d,]+$/.test(s), `VA amount ${s}`); return Number(s.replace(/[$,]/g, "")); };
+    /** A residual income table: five family sizes by four regions, then the amount to add per member over five. */
+    const table = (title: string) => {
+      const at = lines.findIndex((l) => l.startsWith(title));
+      check(at >= 0 && lines.slice(at + 1, at + 6).join("|") === "Family Size|Northeast|Midwest|South|West", `VA ${title} has its columns`);
+      const rows: Record<number, number[]> = {};
+      for (let i = 0; i < 5; i++) {
+        const r = lines.slice(at + 6 + i * 5, at + 11 + i * 5);
+        check(r[0] === String(i + 1), `VA ${title}, family size ${i + 1}`);
+        rows[i + 1] = r.slice(1).map(dollarsOf);
+      }
+      const over = lines[at + 31].match(/^For Family Size Over 5: Add \$(\d+) for each additional member up to a family of seven\.$/);
+      check(!!over, `VA ${title} states the amount per member over five, up to seven`);
+      for (const n of [6, 7]) rows[n] = rows[5].map((v) => v + Number(over![1]) * (n - 5));
+      return rows;
+    };
+    const under = table("Table 9: Table of Residual Incomes by Region for Loan Amounts of $79,999 and Below");
+    const over = table("Table 10: Table of Residual Incomes by Region for Loan Amounts of $80,000 and Above");
+    // Table 11: the states in each region.
+    const STATES: Record<string, string> = { Alabama: "AL", Alaska: "AK", Arizona: "AZ", Arkansas: "AR", California: "CA", Colorado: "CO", Connecticut: "CT", Delaware: "DE",
+      "District of Columbia": "DC", Florida: "FL", Georgia: "GA", Hawaii: "HI", Idaho: "ID", Illinois: "IL", Indiana: "IN", Iowa: "IA", Kansas: "KS", Kentucky: "KY", Louisiana: "LA",
+      Maine: "ME", Maryland: "MD", Massachusetts: "MA", Michigan: "MI", Minnesota: "MN", Mississippi: "MS", Missouri: "MO", Montana: "MT", Nebraska: "NE", Nevada: "NV",
+      "New Hampshire": "NH", "New Jersey": "NJ", "New Mexico": "NM", "New York": "NY", "North Carolina": "NC", "North Dakota": "ND", Ohio: "OH", Oklahoma: "OK", Oregon: "OR",
+      Pennsylvania: "PA", "Puerto Rico": "PR", "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD", Tennessee: "TN", Texas: "TX", Utah: "UT", Vermont: "VT",
+      Virginia: "VA", Washington: "WA", "West Virginia": "WV", Wisconsin: "WI", Wyoming: "WY" };
+    const keyAt = lines.findIndex((l) => l.startsWith("Table 11: Key to Geographic Regions"));
+    check(keyAt >= 0 && lines[keyAt + 1] === "Geographic Region" && lines[keyAt + 2] === "States", "VA's Table 11 has its columns");
+    const regionOf: Record<string, number> = {};
+    REGIONS.forEach((r, i) => {
+      check(lines[keyAt + 3 + i * 2] === r, `VA's Table 11 lists ${r}`);
+      for (const name of lines[keyAt + 4 + i * 2].split(",").map((x) => x.trim())) {
+        check(!!STATES[name] && regionOf[STATES[name]] === undefined, `VA's Table 11: ${name} is a state, in one region`);
+        regionOf[STATES[name]] = i;
+      }
+    });
+    check(Object.keys(regionOf).length === 52, `VA's regions cover the 50 states, DC, and Puerto Rico (${Object.keys(regionOf).length})`);
+    const amounts: Record<string, number> = {};
+    for (const [st, ri] of Object.entries(regionOf)) for (let n = 1; n <= 7; n++) {
+      amounts[`${st}-${n}-under80k`] = under[n][ri] * 100;
+      amounts[`${st}-${n}-80kplus`] = over[n][ri] * 100;
+    }
+    // The chapter's own worked examples: a family of 3 in Arizona at $400,000 is $990; a family of 8 in Georgia at
+    // $150,000 is $1,199 (a family of 7: the eighth isn't counted).
+    check(amounts["AZ-3-80kplus"] === 99000 && amounts["GA-7-80kplus"] === 119900, "VA's worked examples: $990 in Arizona, $1,199 in Georgia");
+    write({ id: "pfp:va-residual-income-2026", schemaVersion: SCHEMA_VERSION, limit: "va_residual_income", keyedBy: "state_household_loan_band", publisher: "VA",
+      effectiveFrom: "2026-08-25",
+      source: { document: "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting, version of 2026-08-25",
+        section: "Topic 9.e, Balance Available for Family Support (Item 43): Tables 9 and 10 (residual incomes by region) and Table 11 (key to regions)",
+        url: "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825" },
+      checkedAt: CHECKED, note: "VA's monthly residual income guideline by state (through its region), family size, and loan amount ($79,999 and below, or $80,000 and above). Family sizes 6 and 7 add the chapter's amount per member over five; VA counts no one past seven. Not modelled: the 5% reduction for active duty or retired service members, or when the borrower will use nearby military facilities. Territories other than Puerto Rico aren't in VA's region key.",
       amountsCents: amounts });
   }
 }

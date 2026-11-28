@@ -25,6 +25,8 @@ bash research/fetch.sh
 | `hud-il-national-nonmetro-fy26.xlsx`, `hud-il-s235-s236-fy26.xlsx` | HUD's FY2026 national non-metro very low-income limit (one row) and the Section 235, 236, and BMIR program limits. Downloaded by hand with the file above; not converted. | huduser.gov |
 | `ffiec-census-2026.zip`, `ffiec-census-definitions-2026.xlsx`, `ffiec-census-2026.pdf` | FFIEC's 2026 census flat file (release of July 9, 2026): one headerless CSV row per census tract, 1,212 fields, with its data dictionary and release notes. Downloaded by hand. Field 14, the FFIEC estimated MSA/MD median family income, is converted into `registry/limits/ffiec-ami-2026.json`. | ffiec.gov |
 | `hud-4000-1.pdf` | HUD Handbook 4000.1, FHA Single Family Housing Policy Handbook, Update 18 (last revised 2026-08-12), 1,872 pages. The source of `registry/guidelines/fha-203b.json`. A federal publication. | hud.gov |
+| `va-26-7-ch03.html`, `va-26-7-ch06.html` | VA Pamphlet 26-7, Chapter 3, The VA Loan and Guaranty (published 2026-07-08), and Chapter 6, Refinancing Loans (published 2026-07-09), saved from KnowVA in a browser. The sources of `registry/guidelines/va.json` and `va-irrrl.json`, with Chapter 4. | knowva.ebenefits.va.gov |
+| `va-26-7-ch04.html` | VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting, version of 2026-08-25, saved from KnowVA in a browser (KnowVA refuses scripts). Its residual income tables (Tables 9-11) are converted into `registry/limits/va-residual-income-2026.json`. A federal publication. | knowva.ebenefits.va.gov |
 | `hud-ml-2025-23.pdf` | HUD Mortgagee Letter 2025-23, 2026 Nationwide Forward Mortgage Loan Limits: effective date, floor, ceilings | hud.gov |
 
 ## Notes

@@ -120,6 +120,25 @@ export function productChecks(p: Product, k: CheckKit) {
         }
       }
     }
+    if (q.residualIncome) {
+      // VA's residual income: the borrower's monthly residual income against the table for the state, family size, and
+      // loan size. VA counts family members up to seven ("the eighth person will not be considered").
+      const r = q.residualIncome, need4 = ["residualIncomeCents", "state", "householdSize", "loanAmountCents"] as const;
+      const u = Object.fromEntries(need4.map((f) => [f, get(f)])) as Record<(typeof need4)[number], FieldUse>;
+      const dti = r.aboveDti ? get("dti") : undefined;
+      for (const x of [...Object.values(u), ...(dti ? [dti] : [])]) if (x.value === undefined) need(x);
+      if (Object.values(u).every((x) => x.value !== undefined) && (!dti || dti.value !== undefined)) {
+        const size = Math.min(u.householdSize.value as number, 7);
+        const g = lookupLimit(k.limits, r.ref, k.asOf, undefined, undefined, { keyedBy: "state_household_loan_band", state: String(u.state.value), householdSize: size, loanAmountCents: u.loanAmountCents.value as number });
+        if (!g) k.flag("eligibility.limit_unknown", `No VA residual income table covers ${u.state.value} on ${k.asOf}.`);
+        else {
+          const pct = r.aboveDti && (dti!.value as number) > r.aboveDti.dti ? r.aboveDti.minPctOfGuideline : r.minPctOfGuideline;
+          const needCents = Math.ceil(g.valueCents * pct / 100), have = u.residualIncomeCents.value as number;
+          if (have < needCents) block("eligibility.qualifier_not_met", u.residualIncomeCents,
+            `Residual income of ${dollars(have)} a month is below ${pct}% of the ${dollars(g.valueCents)} guideline (${g.key}, ${g.tableId})${pct !== r.minPctOfGuideline ? `, required above ${r.aboveDti!.dti}% DTI` : ""}.`);
+        }
+      }
+    }
     if (q.membershipRequired) k.note("eligibility.membership_required", `Membership required: ${q.membershipRequired}.`);
   }
 

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.17.0/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.18.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.17.0",
+      "default": "0.18.0",
       "type": "string",
-      "pattern": "^0\\.17\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.18\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "country": {
@@ -153,7 +153,13 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 9007199254740991,
-      "description": "People in the household, for income limits by household size, such as HUD's low-income limit."
+      "description": "People in the household, for income limits by household size, such as HUD's low-income limit, and VA's residual income (its family size)."
+    },
+    "residualIncomeCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Monthly residual income in cents: net income left after the housing payment, debts, and taxes. VA compares it with its residual income table."
     },
     "coverages": {
       "type": "array",

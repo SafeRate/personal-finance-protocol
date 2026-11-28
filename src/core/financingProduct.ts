@@ -111,6 +111,16 @@ export const BorrowerQualifiers = z.object({
       publisher: z.string().optional() }),
     z.strictObject({ ref: z.enum(INCOME_LIMITS), publisher: z.string().optional() }),
   ]).optional(),
+  /**
+   * A residual income minimum: the borrower's monthly residual income (what's left after the payment, debts, and taxes)
+   * must be at least a percentage of a published guideline, e.g. VA's table by region, family size, and loan size.
+   * aboveDti: a higher percentage when DTI is above a threshold (VA: 120% above 41% DTI, unless a supervisor justifies it).
+   */
+  residualIncome: z.strictObject({
+    ref: z.literal("va_residual_income"),
+    minPctOfGuideline: z.number().positive().default(100),
+    aboveDti: z.strictObject({ dti: z.number(), minPctOfGuideline: z.number().positive() }).optional(),
+  }).optional(),
   membershipRequired: z.string().optional(),              // CU field of membership, described
   businessAgeMonths: Range.optional(),                    // SBA / business lending
   vestingTypes: z.array(z.enum(["individual", "llc", "corporation", "trust"])).optional(),

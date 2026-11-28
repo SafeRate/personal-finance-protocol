@@ -297,6 +297,7 @@ export const Scenario = z.object({
   dti: z.number().optional(),
   annualIncomeCents: Cents.optional(),             // qualifying income, for income limits
   householdSize: z.number().int().min(1).optional(),  // people in the household, for income limits by household size
+  residualIncomeCents: Cents.optional(),               // monthly residual income, for VA's guideline
   /** Insurance: the coverages wanted, by kind (dwelling, liability, collision...), with a limit and deductible in cents. */
   coverages: z.array(z.object({ kind: z.string(), limitCents: Cents.optional(), deductibleCents: Cents.optional() })).optional(),
   incomeDocType: z.string().optional(),

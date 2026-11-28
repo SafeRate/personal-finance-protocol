@@ -503,6 +503,18 @@ report(evaluateRules(streamline.rules as never, { inputs: { firstLienType: "fha"
   && ["min-score", "max-ltv", "max-amount"].every((k) => streamline.terms.find((t) => t.key === k)!.value === null),
   "FHA streamline guideline: refinances an existing FHA loan only, with no score floor, LTV limit, or county limit");
 
+// VA (Pamphlet 26-7): no score floor or dollar limit, 100% LTV, residual income; the IRRRL refinances an existing VA loan.
+const vaG = GUIDELINES.find((g) => g.id === "pfp:va")!, irrrl = GUIDELINES.find((g) => g.id === "pfp:va-irrrl")!;
+report(vaG.terms.find((t) => t.key === "min-score")!.value === null && vaG.terms.find((t) => t.key === "max-amount")!.value === null && vaG.terms.find((t) => t.key === "max-ltv")!.value === 100
+  && evaluateRules(vaG.rules as never, { inputs: { purpose: "cash_out_refi", firstLienType: "free_and_clear" } }).decision === "ineligible"
+  && evaluateRules(vaG.rules as never, { inputs: { purpose: "purchase", firstLienType: "free_and_clear" } }).decision === "eligible",
+  "VA guideline: no score floor or dollar limit, 100% LTV, and no refinance of a property without a lien");
+report(evaluateRules(irrrl.rules as never, { inputs: { firstLienType: "va" } }).decision === "eligible" && evaluateRules(irrrl.rules as never, { inputs: { firstLienType: "fha" } }).decision === "ineligible",
+  "VA IRRRL guideline: refinances an existing VA loan only");
+const vaOverlays = overlays(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "vaPurchase").record), vaG);
+report(vaOverlays.length === 2 && vaOverlays.some((d) => d.key === "min-score" && d.product === 620) && vaOverlays.some((d) => d.key === "max-dti" && d.product === 60),
+  "VA guideline: the example VA product's overlays are a 620 floor and a 60% DTI cap", JSON.stringify(vaOverlays));
+
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }
 report(refused instanceof ComparisonTooLarge && (refused as ComparisonTooLarge).work > 1000, "compare rules: a comparison past the work limit is refused before it runs");
@@ -611,6 +623,13 @@ const ffiecProduct = (annualIncomeCents: number) => screenFinancingProduct(Finan
 const ffiec80 = Math.floor((ffiec?.amountsCents?.[cookFfiecTract] ?? 0) * 0.8);
 report(ffiec80 > 0 && !ffiecProduct(ffiec80).messages.some((m) => m.code === "eligibility.qualifier_not_met") && ffiecProduct(ffiec80 + 100).messages.some((m) => m.code === "eligibility.qualifier_not_met"),
   `registry FFIEC: 80% of FFIEC's median in Cook County tract ${cookFfiecTract}, and $1 over`);
+// VA's residual income (Pamphlet 26-7, Chapter 4, Topic 9.e), on the chapter's own worked examples.
+const vaRes = (state: string, householdSize: number, amountCents: number, residualIncomeCents: number) => screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "vaPurchase").record),
+  { scenario: Scenario.parse({ ...EV.baseScenario, asOf: "2026-11-28", geo: { state }, amountCents, householdSize, residualIncomeCents, borrower: { veteran: true },
+    collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: amountCents, appraisedValueCents: amountCents }] }), limits: REGISTRY_LIMITS })
+  .messages.some((m) => m.code === "eligibility.qualifier_not_met");
+report(!vaRes("AZ", 3, 40000000, 99000) && vaRes("AZ", 3, 40000000, 98900), "registry VA: a family of 3 in Arizona at $400,000 needs $990 a month (the chapter's example)");
+report(!vaRes("GA", 8, 15000000, 119900) && vaRes("GA", 8, 15000000, 119800), "registry VA: a family of 8 in Georgia at $150,000 needs $1,199, counting seven (the chapter's example)");
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");

@@ -1,0 +1,104 @@
+{
+  "id": "pfp:va-irrrl",
+  "schemaVersion": "0.18.0",
+  "version": "26-7-2026-07",
+  "title": "VA Interest Rate Reduction Refinancing Loan (IRRRL) eligibility",
+  "vertical": "mortgage",
+  "maintainer": "pfp",
+  "effectiveDate": "2026-07-09",
+  "terms": [
+    {
+      "key": "purposes",
+      "path": "extension.purposes",
+      "value": [
+        "streamline_refi"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 6, Refinancing Loans (published 2026-07-09)",
+        "section": "Topic 1.a, What is an IRRRL?",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "An IRRRL refinances an existing VA-guaranteed loan (rule), generally at a lower rate. It can't take cash out or pay other debts (Topic 1.f)."
+    },
+    {
+      "key": "occupancies",
+      "path": "collateral[kind=real_property].occupancies",
+      "value": [
+        "primary",
+        "second_home",
+        "investment"
+      ],
+      "direction": "subset",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 6, Refinancing Loans (published 2026-07-09)",
+        "section": "Topic 1.m, Occupancy",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "The Veteran (or the spouse of an active servicemember) certifies they previously occupied the property as their home; they needn't live there now."
+    },
+    {
+      "key": "min-score",
+      "path": "borrower.credit.minScore",
+      "value": null,
+      "direction": "min",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 6, Refinancing Loans (published 2026-07-09)",
+        "section": "Topic 1.o, Credit Underwriting",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "No credit information or underwriting unless the loan being refinanced is 30 or more days past due, or the payment (PITI) rises 20% or more."
+    },
+    {
+      "key": "max-ltv",
+      "path": "collateral[kind=real_property].ltv.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 6, Refinancing Loans (published 2026-07-09)",
+        "section": "Topic 1.a and 1.g, Maximum Loan",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "No appraisal: the maximum is the existing VA loan's balance plus allowable fees and charges (up to two discount points), energy efficiency improvements, and the funding fee (VA Form 26-8923). Not modelled."
+    },
+    {
+      "key": "max-amount",
+      "path": "terms.amountCents.max",
+      "value": null,
+      "direction": "max",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 6, Refinancing Loans (published 2026-07-09)",
+        "section": "Topic 1.g, Maximum Loan",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "No maximum dollar amount."
+    }
+  ],
+  "rules": [
+    {
+      "key": "existing-va-loan",
+      "when": {
+        "field": "firstLienType",
+        "checks": [
+          {
+            "op": "ne",
+            "value": "va"
+          }
+        ]
+      },
+      "effect": "ineligible",
+      "source": {
+        "document": "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 6, Refinancing Loans (published 2026-07-09)",
+        "section": "Topic 1.a, What is an IRRRL?; Topic 1.j, Title/Lien Requirements",
+        "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans"
+      },
+      "checkedAt": "2026-11-28",
+      "note": "An IRRRL replaces an existing VA-guaranteed loan as the first lien on the same property. Not modelled: the lower rate and payment requirements (Topics 1.b and 1.c), which need the existing loan's terms."
+    }
+  ]
+}

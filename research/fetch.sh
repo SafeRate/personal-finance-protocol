@@ -83,6 +83,9 @@ if [ "$MODE" = manual ]; then
 	manual ffiec-census-2026.zip https://www.ffiec.gov/data/census/flat-files
 	manual ffiec-census-definitions-2026.xlsx https://www.ffiec.gov/data/census/flat-files
 	manual ffiec-census-2026.pdf https://www.ffiec.gov/data/census/flat-files
+	manual va-26-7-ch03.html https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty
+	manual va-26-7-ch06.html https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314671/VA-Pamphlet-VAP26-7-Chapter-06-Refinancing-Loans
+	manual va-26-7-ch04.html https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825
 	[ "$failed" -gt 0 ] && exit 1
 	exit 0
 fi

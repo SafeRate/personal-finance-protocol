@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.17.0/deposit-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.18.0/deposit-product.schema.json",
   "title": "Deposit product",
   "description": "A checking, savings, money market, or CD account a bank or credit union offers.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.17.0",
+      "default": "0.18.0",
       "type": "string",
-      "pattern": "^0\\.17\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.18\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "institutionId": {
@@ -832,6 +832,7 @@
                           "annualIncomeCents",
                           "censusTract",
                           "countySubdivision",
+                          "residualIncomeCents",
                           "householdSize",
                           "residency",
                           "incomeDocType",
@@ -1188,6 +1189,7 @@
                                 "annualIncomeCents",
                                 "censusTract",
                                 "countySubdivision",
+                                "residualIncomeCents",
                                 "householdSize",
                                 "residency",
                                 "incomeDocType",
@@ -1742,6 +1744,41 @@
                 }
               ]
             },
+            "residualIncome": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "const": "va_residual_income"
+                },
+                "minPctOfGuideline": {
+                  "default": 100,
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "aboveDti": {
+                  "type": "object",
+                  "properties": {
+                    "dti": {
+                      "type": "number"
+                    },
+                    "minPctOfGuideline": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "dti",
+                    "minPctOfGuideline"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "ref"
+              ],
+              "additionalProperties": false
+            },
             "membershipRequired": {
               "type": "string"
             },
@@ -1914,6 +1951,7 @@
                           "annualIncomeCents",
                           "censusTract",
                           "countySubdivision",
+                          "residualIncomeCents",
                           "householdSize",
                           "residency",
                           "incomeDocType",
@@ -2317,6 +2355,7 @@
                           "annualIncomeCents",
                           "censusTract",
                           "countySubdivision",
+                          "residualIncomeCents",
                           "householdSize",
                           "residency",
                           "incomeDocType",
