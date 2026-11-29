@@ -1,0 +1,108 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.25.0/forwarded-quote.schema.json",
+  "title": "Forwarded quote",
+  "description": "Experimental. A quote a borrower forwarded from a lender who reached them directly. It names a lender only when the original email's DKIM signature matches that lender's domain, and joins the comparison once the borrower confirms what was read.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "personId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "via": {
+      "type": "string",
+      "enum": [
+        "email",
+        "sms"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1
+    },
+    "receivedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "lender": {
+      "type": "object",
+      "properties": {
+        "verified": {
+          "type": "boolean"
+        },
+        "institutionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "verified"
+      ]
+    },
+    "extracted": {
+      "type": "object",
+      "properties": {
+        "noteRate": {
+          "type": "number"
+        },
+        "apr": {
+          "type": "number"
+        },
+        "discountPoints": {
+          "type": "number"
+        },
+        "lockDays": {
+          "type": "number"
+        }
+      }
+    },
+    "documents": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "received",
+        "confirmed",
+        "dismissed"
+      ]
+    },
+    "confirmedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    }
+  },
+  "required": [
+    "id",
+    "requestId",
+    "personId",
+    "via",
+    "from",
+    "receivedAt",
+    "lender",
+    "extracted",
+    "status"
+  ]
+}

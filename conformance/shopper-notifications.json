@@ -1,0 +1,212 @@
+{
+  "valid": [
+    {
+      "name": "twoBorrowers",
+      "record": {
+        "requestId": "example:qr-1",
+        "recipients": [
+          {
+            "personId": "example:pat",
+            "channels": [
+              {
+                "kind": "email",
+                "to": "pat@home.example"
+              },
+              {
+                "kind": "sms",
+                "to": "+13125550111",
+                "textConsentAt": "2026-11-17T14:59:00Z"
+              },
+              {
+                "kind": "webhook",
+                "url": "https://agent.example/pfp/events"
+              }
+            ],
+            "forwardFrom": [
+              "pat@work.example"
+            ]
+          },
+          {
+            "personId": "example:sam",
+            "channels": [
+              {
+                "kind": "email",
+                "to": "sam@home.example"
+              }
+            ],
+            "forwardFrom": []
+          }
+        ],
+        "on": [
+          "response.quoted",
+          "response.needs_info",
+          "quote_request.deadline_near",
+          "forward.received"
+        ],
+        "summaries": true,
+        "quietHours": {
+          "from": "21:00",
+          "to": "08:00",
+          "timeZone": "America/Chicago"
+        },
+        "textEveryMinutes": 15
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "textWithoutConsent",
+      "record": {
+        "requestId": "example:qr-1",
+        "recipients": [
+          {
+            "personId": "example:pat",
+            "channels": [
+              {
+                "kind": "sms",
+                "to": "+13125550111"
+              }
+            ]
+          }
+        ],
+        "on": [
+          "response.quoted",
+          "response.needs_info",
+          "quote_request.deadline_near",
+          "forward.received"
+        ],
+        "summaries": true,
+        "quietHours": {
+          "from": "21:00",
+          "to": "08:00",
+          "timeZone": "America/Chicago"
+        },
+        "textEveryMinutes": 15
+      }
+    },
+    {
+      "name": "samePersonTwice",
+      "record": {
+        "requestId": "example:qr-1",
+        "recipients": [
+          {
+            "personId": "example:sam",
+            "channels": [
+              {
+                "kind": "email",
+                "to": "sam@home.example"
+              }
+            ],
+            "forwardFrom": []
+          },
+          {
+            "personId": "example:sam",
+            "channels": [
+              {
+                "kind": "email",
+                "to": "sam@home.example"
+              }
+            ],
+            "forwardFrom": []
+          }
+        ],
+        "on": [
+          "response.quoted",
+          "response.needs_info",
+          "quote_request.deadline_near",
+          "forward.received"
+        ],
+        "summaries": true,
+        "quietHours": {
+          "from": "21:00",
+          "to": "08:00",
+          "timeZone": "America/Chicago"
+        },
+        "textEveryMinutes": 15
+      }
+    },
+    {
+      "name": "badTimeZone",
+      "record": {
+        "requestId": "example:qr-1",
+        "recipients": [
+          {
+            "personId": "example:pat",
+            "channels": [
+              {
+                "kind": "email",
+                "to": "pat@home.example"
+              },
+              {
+                "kind": "sms",
+                "to": "+13125550111",
+                "textConsentAt": "2026-11-17T14:59:00Z"
+              },
+              {
+                "kind": "webhook",
+                "url": "https://agent.example/pfp/events"
+              }
+            ],
+            "forwardFrom": [
+              "pat@work.example"
+            ]
+          },
+          {
+            "personId": "example:sam",
+            "channels": [
+              {
+                "kind": "email",
+                "to": "sam@home.example"
+              }
+            ],
+            "forwardFrom": []
+          }
+        ],
+        "on": [
+          "response.quoted",
+          "response.needs_info",
+          "quote_request.deadline_near",
+          "forward.received"
+        ],
+        "summaries": true,
+        "quietHours": {
+          "from": "21:00",
+          "to": "08:00",
+          "timeZone": "Nowhere/Here"
+        },
+        "textEveryMinutes": 15
+      }
+    },
+    {
+      "name": "phoneNotE164",
+      "record": {
+        "requestId": "example:qr-1",
+        "recipients": [
+          {
+            "personId": "example:pat",
+            "channels": [
+              {
+                "kind": "sms",
+                "to": "(312) 555-0111",
+                "textConsentAt": "2026-11-17T14:59:00Z"
+              }
+            ]
+          }
+        ],
+        "on": [
+          "response.quoted",
+          "response.needs_info",
+          "quote_request.deadline_near",
+          "forward.received"
+        ],
+        "summaries": true,
+        "quietHours": {
+          "from": "21:00",
+          "to": "08:00",
+          "timeZone": "America/Chicago"
+        },
+        "textEveryMinutes": 15
+      }
+    }
+  ]
+}

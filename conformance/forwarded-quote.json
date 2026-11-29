@@ -1,0 +1,131 @@
+{
+  "valid": [
+    {
+      "name": "verifiedAndConfirmed",
+      "record": {
+        "id": "example:qr-1-fwd-1",
+        "requestId": "example:qr-1",
+        "personId": "example:pat",
+        "via": "email",
+        "from": "pat@work.example",
+        "receivedAt": "2026-11-17T15:30:00Z",
+        "lender": {
+          "verified": true,
+          "institutionId": "example:inst_direct_lender",
+          "domain": "pfp.directlender.example",
+          "name": "Direct Lender"
+        },
+        "extracted": {
+          "noteRate": 5.875,
+          "apr": 5.99,
+          "discountPoints": 0.5,
+          "lockDays": 30
+        },
+        "documents": [
+          "doc:le-direct.pdf"
+        ],
+        "status": "confirmed",
+        "confirmedAt": "2026-11-17T15:35:00Z"
+      }
+    },
+    {
+      "name": "unverifiedWaiting",
+      "record": {
+        "id": "example:qr-1-fwd-2",
+        "requestId": "example:qr-1",
+        "personId": "example:pat",
+        "via": "email",
+        "from": "pat@work.example",
+        "receivedAt": "2026-11-17T15:30:00Z",
+        "lender": {
+          "verified": false,
+          "domain": "mystery.example",
+          "name": "Mystery Mortgage"
+        },
+        "extracted": {
+          "noteRate": 5.875,
+          "apr": 5.99,
+          "discountPoints": 0.5,
+          "lockDays": 30
+        },
+        "documents": [],
+        "status": "received"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "verifiedWithoutInstitution",
+      "record": {
+        "id": "example:qr-1-fwd-1",
+        "requestId": "example:qr-1",
+        "personId": "example:pat",
+        "via": "email",
+        "from": "pat@work.example",
+        "receivedAt": "2026-11-17T15:30:00Z",
+        "lender": {
+          "verified": true,
+          "domain": "x.example"
+        },
+        "extracted": {
+          "noteRate": 5.875,
+          "apr": 5.99,
+          "discountPoints": 0.5,
+          "lockDays": 30
+        },
+        "documents": [
+          "doc:le-direct.pdf"
+        ],
+        "status": "confirmed",
+        "confirmedAt": "2026-11-17T15:35:00Z"
+      }
+    },
+    {
+      "name": "unverifiedButNamed",
+      "record": {
+        "id": "example:qr-1-fwd-2",
+        "requestId": "example:qr-1",
+        "personId": "example:pat",
+        "via": "email",
+        "from": "pat@work.example",
+        "receivedAt": "2026-11-17T15:30:00Z",
+        "lender": {
+          "verified": false,
+          "institutionId": "example:inst_x"
+        },
+        "extracted": {
+          "noteRate": 5.875,
+          "apr": 5.99,
+          "discountPoints": 0.5,
+          "lockDays": 30
+        },
+        "documents": [],
+        "status": "received"
+      }
+    },
+    {
+      "name": "confirmedWithoutWhen",
+      "record": {
+        "id": "example:qr-1-fwd-2",
+        "requestId": "example:qr-1",
+        "personId": "example:pat",
+        "via": "email",
+        "from": "pat@work.example",
+        "receivedAt": "2026-11-17T15:30:00Z",
+        "lender": {
+          "verified": false,
+          "domain": "mystery.example",
+          "name": "Mystery Mortgage"
+        },
+        "extracted": {
+          "noteRate": 5.875,
+          "apr": 5.99,
+          "discountPoints": 0.5,
+          "lockDays": 30
+        },
+        "documents": [],
+        "status": "confirmed"
+      }
+    }
+  ]
+}

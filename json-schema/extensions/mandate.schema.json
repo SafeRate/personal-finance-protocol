@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.24.0/mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.25.0/mandate.schema.json",
   "title": "Mandate claims",
   "description": "Experimental. What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
   "x-stability": "experimental",
@@ -12,6 +12,10 @@
           "type": "string"
         },
         "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "personId": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
@@ -322,6 +326,7 @@
       "required": [
         "id",
         "subject",
+        "personId",
         "issuedAt",
         "expiresAt",
         "humanPresent",
@@ -336,6 +341,10 @@
           "type": "string"
         },
         "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "personId": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
@@ -381,6 +390,14 @@
         "ssn": {
           "type": "boolean"
         },
+        "jointWith": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          }
+        },
         "documents": {
           "type": "object",
           "properties": {
@@ -419,6 +436,7 @@
       "required": [
         "id",
         "subject",
+        "personId",
         "issuedAt",
         "expiresAt",
         "humanPresent",
@@ -435,6 +453,10 @@
           "type": "string"
         },
         "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "personId": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
@@ -485,6 +507,7 @@
       "required": [
         "id",
         "subject",
+        "personId",
         "issuedAt",
         "expiresAt",
         "humanPresent",
@@ -500,6 +523,10 @@
           "type": "string"
         },
         "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "personId": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
@@ -539,6 +566,7 @@
       "required": [
         "id",
         "subject",
+        "personId",
         "issuedAt",
         "expiresAt",
         "humanPresent",
@@ -555,6 +583,10 @@
           "type": "string"
         },
         "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "personId": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
@@ -596,6 +628,7 @@
       "required": [
         "id",
         "subject",
+        "personId",
         "issuedAt",
         "expiresAt",
         "humanPresent",
@@ -611,6 +644,10 @@
           "type": "string"
         },
         "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "personId": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
@@ -645,6 +682,7 @@
       "required": [
         "id",
         "subject",
+        "personId",
         "issuedAt",
         "expiresAt",
         "humanPresent",
@@ -660,6 +698,10 @@
           "type": "string"
         },
         "subject": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "personId": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
@@ -701,6 +743,7 @@
       "required": [
         "id",
         "subject",
+        "personId",
         "issuedAt",
         "expiresAt",
         "humanPresent",

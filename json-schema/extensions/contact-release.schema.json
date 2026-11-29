@@ -1,0 +1,121 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.25.0/contact-release.schema.json",
+  "title": "Contact release",
+  "description": "Experimental. The contact details released to a provider the shopper chose: for each person who agreed, under their own signed consent, their name, emails and phones, and how they prefer to be reached.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "people": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "borrower",
+              "coborrower",
+              "cosigner",
+              "guarantor"
+            ]
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "given": {
+                "type": "string",
+                "minLength": 1
+              },
+              "family": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "given",
+              "family"
+            ]
+          },
+          "contacts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "email"
+                    },
+                    "value": {
+                      "type": "string",
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "preferred": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "phone"
+                    },
+                    "value": {
+                      "type": "string",
+                      "pattern": "^\\+[1-9]\\d{6,14}$"
+                    },
+                    "preferred": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "textOk": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ]
+                }
+              ]
+            }
+          },
+          "prefers": {
+            "type": "string",
+            "enum": [
+              "email",
+              "call",
+              "text"
+            ]
+          }
+        },
+        "required": [
+          "personId",
+          "role",
+          "name",
+          "contacts"
+        ]
+      }
+    }
+  },
+  "required": [
+    "people"
+  ]
+}

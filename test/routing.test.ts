@@ -236,16 +236,16 @@ report(router.receive(rAsk as never).length === 0, "pre-quote: Example Bank asks
 report(router.answerRequest(req.id, "example:resp-ask", "units", { units: 1 }, "agent:muse").length === 0, "pre-quote: the agent answers with the field value");
 report(router.responses.get(req.id)!.find((r) => r.id === "example:resp-ask")!.requests[0].status === "submitted", "pre-quote: the request is now submitted");
 
-const consentFor = (provider: string, over: object = {}) => signMandate({ id: "example:m-contact", subject: "example:hh_flow", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z",
+const consentFor = (provider: string, over: object = {}) => signMandate({ id: "example:m-contact", subject: "example:hh_flow", personId: "example:pat", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z",
   humanPresent: true, type: "data_sharing_consent", providerId: provider, requestId: req.id, fields: ["contact"], ssn: false, ...over } as never, personKey, "person-key-1");
-const contact = { name: "Pat Shopper", email: "pat@example.com", phone: "+13125550123" };
-report(router.releaseContact(req.id, D, consentFor(D), "example:hh_flow", contact).some((x) => x.includes("hasn't responded")), "choosing: can't release contact to a lender that didn't respond");
-report(router.releaseContact(req.id, A, consentFor(A, { fields: ["income"] }), "example:hh_flow", contact).some((x) => x.includes("contact details")), "choosing: consent must include contact details");
-report(router.releaseContact(req.id, A, consentFor(B), "example:hh_flow", contact).some((x) => x.includes("different provider")), "choosing: consent must name the lender being chosen");
+const contact = { people: [{ personId: "example:pat", role: "borrower" as const, name: { given: "Pat", family: "Shopper" }, contacts: [{ kind: "email" as const, value: "pat@example.com", preferred: true }, { kind: "phone" as const, value: "+13125550123", textOk: true }] }] };
+report(router.releaseContact(req.id, D, [consentFor(D)], "example:hh_flow", contact).some((x) => x.includes("hasn't responded")), "choosing: can't release contact to a lender that didn't respond");
+report(router.releaseContact(req.id, A, [consentFor(A, { fields: ["income"] })], "example:hh_flow", contact).some((x) => x.includes("contact details")), "choosing: consent must include contact details");
+report(router.releaseContact(req.id, A, [consentFor(B)], "example:hh_flow", contact).some((x) => x.includes("different provider")), "choosing: consent must name the lender being chosen");
 const before = sent.length;
-report(router.releaseContact(req.id, A, consentFor(A), "example:hh_flow", contact).length === 0, "choosing: the shopper picks Example Bank and releases contact under consent");
+report(router.releaseContact(req.id, A, [consentFor(A)], "example:hh_flow", contact).length === 0, "choosing: the shopper picks Example Bank and releases contact under consent");
 const released = sent.slice(before).find((x) => x.url.includes("bank.example"));
-report(!!released && JSON.parse(released.body).type === "contact.released" && JSON.parse(released.body).data.contact.email === "pat@example.com"
+report(!!released && JSON.parse(released.body).type === "contact.released" && JSON.parse(released.body).data.contact.people[0].contacts[0].value === "pat@example.com"
   && !sent.slice(before).some((x) => x.url.includes("broker.example")), "choosing: only Example Bank receives the contact details");
 
 const qBase = rA.quotes[0] as never as Parameters<typeof quoteVariance>[0];
@@ -431,7 +431,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.24.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.25.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -520,7 +520,7 @@ report(fetching.receiveSms("+13125550100", `${code} rate 6.0%`).some((x) => x.in
 
 // sharing an application: a link to fetch it, never the data
 const appRec = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id: "example:app-share", providerId: B };
-const appConsent = (over: object = {}) => signMandate({ id: "example:m-app", subject: appRec.householdRef, issuedAt: clock, expiresAt: later(60 * 24 * 30), humanPresent: true,
+const appConsent = (over: object = {}) => signMandate({ id: "example:m-app", subject: appRec.householdRef, personId: "example:pat", issuedAt: clock, expiresAt: later(60 * 24 * 30), humanPresent: true,
   type: "data_sharing_consent", providerId: B, applicationId: appRec.id, fields: ["income", "assets"], ssn: false, ...over } as never, personKey, "person-key-1");
 report(fetching.shareApplication(appRec, B, appConsent({ providerId: A })).some((x) => x.includes("different provider")), "applications: consent must name the provider it's shared with");
 const shareIssues = fetching.shareApplication(appRec, B, appConsent());
@@ -528,7 +528,7 @@ const appMail = fnotes.find((n) => n.to.startsWith("processing@broker.example"))
 report(shareIssues.length === 0 && !!appMail && verifySignedLink("reply-secret", appMail.body.match(/https:\/\/\S+/)?.[0] ?? "", clock)?.requestId === appRec.id
   && !appMail.body.includes(appRec.householdRef), "applications: the broker's processor is emailed a signed link, with nothing from the application", shareIssues.join("; "));
 report(fetching.getApplication(B, appRec.id)?.id === appRec.id && fetching.getApplication(A, appRec.id) === undefined, "applications: only the provider it was shared with can fetch it");
-const revoke = (over: object = {}) => signMandate({ id: "example:m-revoke", subject: appRec.householdRef, issuedAt: clock, expiresAt: later(60), humanPresent: false,
+const revoke = (over: object = {}) => signMandate({ id: "example:m-revoke", subject: appRec.householdRef, personId: "example:pat", issuedAt: clock, expiresAt: later(60), humanPresent: false,
   type: "revocation", revokesMandateId: "example:m-app", applicationId: appRec.id, ...over } as never, personKey, "person-key-1");
 report(fetching.revokeConsent(revoke({ revokesMandateId: "example:m-other" }), appRec.householdRef).some((x) => x.includes("no shared application")), "withdrawal: a revocation must name the consent the application was shared under");
 const beforeRevoke = fnotes.length;

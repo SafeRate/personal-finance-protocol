@@ -229,8 +229,27 @@ export const CreditScoreFact = fact(z.object({
   pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]),
 }));
 
+/** A phone number in E.164 form, e.g. +13125550100. */
+export const Phone = z.string().regex(/^\+[1-9]\d{6,14}$/, "an E.164 phone number, e.g. +13125550100");
+
+/**
+ * One way to reach a person: an email address or a phone number. A person can have several of each. Personal data:
+ * it leaves the household only in a contact release, under that person's own consent.
+ */
+export const ContactPoint = z.discriminatedUnion("kind", [
+  z.object({ id: z.string().min(1), kind: z.literal("email"), value: z.email(),
+    label: z.enum(["personal", "work", "other"]).optional(), preferred: z.boolean().default(false), verifiedAt: IsoDateTime.optional() }),
+  z.object({ id: z.string().min(1), kind: z.literal("phone"), value: Phone,
+    label: z.enum(["mobile", "home", "work", "other"]).optional(), preferred: z.boolean().default(false), verifiedAt: IsoDateTime.optional(),
+    /** The person's express consent to texts at this number: when, the hash of the wording they agreed to, and any withdrawal. */
+    textConsent: z.object({ grantedAt: IsoDateTime, wordingHash: z.string().min(1), revokedAt: IsoDateTime.optional() }).optional() }),
+]);
+
 export const Person = z.object({
   id: RecordId,
+  /** Personal data, like contacts: shared only under the person's own consent. */
+  name: z.object({ given: z.string().min(1), middle: z.string().optional(), family: z.string().min(1), suffix: z.string().optional() }).optional(),
+  contacts: z.array(ContactPoint).default([]),
   roles: z.array(z.enum(["borrower", "coborrower", "cosigner", "guarantor", "insured", "driver", "account_holder"])),
   residency: fact(Residency).optional(),          // sensitive
   creditScores: z.array(CreditScoreFact).optional(),
@@ -255,6 +274,11 @@ export const Household = z.object({
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const ids = (xs: { id: string }[] | undefined) => new Set((xs ?? []).map((x) => x.id));
   const people = ids(h.people), assets = ids(h.assets), accounts = ids(h.accounts), businesses = ids(h.businesses);
+  h.people.forEach((p, i) => {
+    const cids = p.contacts.map((c) => c.id);
+    if (new Set(cids).size !== cids.length) issue(["people", i, "contacts"], "each contact has its own id");
+    for (const kind of ["email", "phone"] as const) if (p.contacts.filter((c) => c.kind === kind && c.preferred).length > 1) issue(["people", i, "contacts"], `at most one preferred ${kind}`);
+  });
   const all = [...h.people, ...h.assets, ...h.accounts, ...h.holdings, ...h.transactions, ...(h.businesses ?? [])].map((x) => x.id);
   const dup = all.filter((x, i) => all.indexOf(x) !== i);
   if (dup.length) issue(["id"], `ids repeat within the household: ${[...new Set(dup)].join(", ")}`);
@@ -393,6 +417,12 @@ export const Application = z.object({
   accountOpening: AccountOpening.optional(),
   attribution: Attribution.optional(),
   householdRef: z.string(),
+  /**
+   * Who is applying for a loan. Each applicant's data goes to the provider only under that applicant's own signed
+   * consent, and with more than one, each consent states the person's intent to apply jointly with the others
+   * (Regulation B, 12 CFR 1002.7(d)(1), comment 7(d)(1)-3: the intent is shown at application, not by signing the note).
+   */
+  applicants: z.array(z.object({ personId: RecordId, role: z.enum(["primary", "coborrower", "cosigner", "guarantor"]) })).min(1).optional(),
   scenarioRef: z.string(),
   providerId: z.string(),
   consent: z.object({
@@ -401,6 +431,7 @@ export const Application = z.object({
     ssn: z.boolean(),
     expiresAt: IsoDateTime.optional(),
     mandateId: z.string().optional(),            // the signed data-sharing consent it came from
+    mandateIds: z.array(z.string()).optional(),  // with several applicants, each one's own consent
     revokedAt: IsoDateTime.optional(),           // the person withdrew consent; no further data may be shared or used
     /** What the provider must delete after revocation, and what it keeps because the law requires it. */
     deletion: z.object({
@@ -436,6 +467,10 @@ export const Application = z.object({
   }).optional(),
 }).superRefine((a, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (a.applicants) {
+    if (a.applicants.filter((x) => x.role === "primary").length !== 1) issue(["applicants"], "exactly one primary applicant");
+    if (new Set(a.applicants.map((x) => x.personId)).size !== a.applicants.length) issue(["applicants"], "each person applies once");
+  }
   if (a.events[a.events.length - 1].status !== a.status) issue(["status"], "status equals the latest event");
   if (a.status !== "draft" && a.status !== "withdrawn" && !a.consent) issue(["consent"], "applications past draft carry consent");
   if (a.deliveredAt && !a.export) issue(["export"], "delivered applications record their export");

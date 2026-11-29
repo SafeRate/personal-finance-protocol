@@ -128,8 +128,10 @@ not use Poppy sees it too.
 
 Some lending steps have a real effect on the User: locking a rate, sharing an
 application with a lender, a hard credit inquiry. A Company SHOULD ask for approval of
-the exact terms through Poppy's `operations` extension before performing one. This
-extension defines no approval mechanism of its own.
+the exact terms through Poppy's `operations` extension before performing one. The
+approval carries the Personal Finance Protocol mandate the User signs (PROTOCOL.md
+section 6), and providers verify that mandate, so the same approval works whichever
+agent collected it. Decided 2026-11-29: the PFP mandate is the record; Poppy carries it.
 
 ## 9. Security and privacy
 

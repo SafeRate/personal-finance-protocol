@@ -1,0 +1,189 @@
+/**
+ * The shopper's side of a quote request: how the router tells each borrower what's happening (email, text, or their
+ * own agent's webhook), what a borrower's contact details look like when released to a provider they chose, and quotes
+ * a borrower forwards from lenders who reached them directly.
+ *
+ * None of this travels to providers except a ContactRelease, and only under each person's own signed consent.
+ */
+import { z } from "zod";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { Hostname, IsoDateTime, RecordId } from "../core/primitives";
+import { Phone } from "../core/shopper";
+
+/** What a borrower can be told about. Lenders' own events stay with lenders. */
+export const SHOPPER_EVENTS = [
+  "response.quoted", "response.needs_info", "response.declined",
+  "quote_request.deadline_near", "quote_request.expired", "quote_request.closed",
+  "forward.received",
+] as const;
+export type ShopperEvent = (typeof SHOPPER_EVENTS)[number];
+
+const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "24-hour HH:MM");
+
+export const ShopperChannel = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("email"), to: z.email() }),
+  /** Texts need the person's express consent to be texted at this number, given before the first text. */
+  z.object({ kind: z.literal("sms"), to: Phone, textConsentAt: IsoDateTime }),
+  /** The person's own agent (Poppy or any other): signed with the router's delivery key (RFC 9421), carrying the whole event. */
+  z.object({ kind: z.literal("webhook"), url: z.url() }),
+]);
+
+/**
+ * How the router keeps the borrowers on a request informed. Held by the router for the request; never sent to providers.
+ * Each borrower lists their own channels, so coborrowers hear about the same request at their own addresses.
+ */
+export const ShopperNotifications = z.object({
+  requestId: RecordId,
+  recipients: z.array(z.object({
+    personId: RecordId,
+    channels: z.array(ShopperChannel).min(1),
+    /** More of this person's addresses or numbers allowed to forward quotes to the request, beside the channels above. */
+    forwardFrom: z.array(z.union([z.email(), Phone])).default([]),
+  })).min(1),
+  on: z.array(z.enum(SHOPPER_EVENTS)).min(1).default([...SHOPPER_EVENTS]),
+  /** A short summary (how many quotes, the lowest rate and its APR) beside the link. Never anything about the shopper. */
+  summaries: z.boolean().default(true),
+  /** Texts wait until the end of quiet hours in the person's time zone; email and webhooks go at once. */
+  quietHours: z.object({ from: HHMM, to: HHMM, timeZone: z.string().min(1) }).optional(),
+  /** At most one text per request in this many minutes; the link always shows the latest. Deadlines and requests for information aren't held back. */
+  textEveryMinutes: z.number().int().min(0).default(15),
+}).superRefine((n, ctx) => {
+  const ids = n.recipients.map((r) => r.personId);
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["recipients"], message: "each person is listed once" });
+  if (n.quietHours) try { new Intl.DateTimeFormat("en-US", { timeZone: n.quietHours.timeZone }); } catch {
+    ctx.addIssue({ code: "custom", path: ["quietHours", "timeZone"], message: "an IANA time zone, e.g. America/Chicago" });
+  }
+});
+export type ShopperNotificationsT = z.infer<typeof ShopperNotifications>;
+
+/**
+ * Contact details released to a provider the shopper chose, for each person who agreed. Every person listed needs
+ * their own signed data-sharing consent naming the provider and the request.
+ */
+export const ContactRelease = z.object({
+  people: z.array(z.object({
+    personId: RecordId,
+    role: z.enum(["borrower", "coborrower", "cosigner", "guarantor"]),
+    name: z.object({ given: z.string().min(1), family: z.string().min(1) }),
+    contacts: z.array(z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("email"), value: z.email(), preferred: z.boolean().default(false) }),
+      /** textOk: the person agreed to be texted at this number by this provider. */
+      z.object({ kind: z.literal("phone"), value: Phone, preferred: z.boolean().default(false), textOk: z.boolean().default(false) }),
+    ])).min(1),
+    /** How the person would like to be reached first, if they said. */
+    prefers: z.enum(["email", "call", "text"]).optional(),
+  })).min(1),
+}).superRefine((r, ctx) => {
+  const ids = r.people.map((p) => p.personId);
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["people"], message: "each person is listed once" });
+  if (!r.people.some((p) => p.role === "borrower")) ctx.addIssue({ code: "custom", path: ["people"], message: "one person is the borrower" });
+  r.people.forEach((p, i) => {
+    if (p.prefers === "text" && !p.contacts.some((c) => c.kind === "phone" && c.textOk)) ctx.addIssue({ code: "custom", path: ["people", i, "prefers"], message: "prefers text, but no number is cleared for texts" });
+  });
+});
+export type ContactReleaseT = z.infer<typeof ContactRelease>;
+
+/**
+ * A quote a borrower forwarded from a lender who reached them directly: an email (or a text or screenshot) sent to the
+ * request's forwarding address. It joins the borrower's comparison only once they confirm what was read from it, and
+ * always labelled as forwarded. It names a lender only when the original email's DKIM signature matches the domain on
+ * that lender's institution record; otherwise the lender is unverified.
+ */
+export const ForwardedQuote = z.object({
+  id: RecordId,
+  requestId: RecordId,
+  personId: RecordId,                                    // who forwarded it
+  via: z.enum(["email", "sms"]),
+  from: z.string().min(1),                               // the borrower's address or number it came from
+  receivedAt: IsoDateTime,
+  lender: z.object({
+    verified: z.boolean(),
+    institutionId: RecordId.optional(),                  // set only when verified
+    domain: Hostname.optional(),                         // the original sender's domain: DKIM-verified, or only claimed
+    name: z.string().optional(),                         // as it appeared, unverified
+  }),
+  extracted: z.object({ noteRate: z.number().optional(), apr: z.number().optional(), discountPoints: z.number().optional(), lockDays: z.number().optional() }),
+  documents: z.array(z.string()).default([]),            // attachments kept as documents, e.g. a Loan Estimate PDF
+  status: z.enum(["received", "confirmed", "dismissed"]),
+  confirmedAt: IsoDateTime.optional(),                   // the borrower checked what was read
+}).superRefine((f, ctx) => {
+  if (f.lender.verified && !f.lender.institutionId) ctx.addIssue({ code: "custom", path: ["lender", "institutionId"], message: "a verified lender names its institution" });
+  if (!f.lender.verified && f.lender.institutionId) ctx.addIssue({ code: "custom", path: ["lender", "institutionId"], message: "an unverified lender can't be named as an institution" });
+  if (f.status === "confirmed" && !f.confirmedAt) ctx.addIssue({ code: "custom", path: ["confirmedAt"], message: "confirmed by the borrower, with when" });
+});
+export type ForwardedQuoteT = z.infer<typeof ForwardedQuote>;
+
+// ---------------------------------------------------------------- addresses, links, and texts
+
+const enc = (s: string) => Buffer.from(s).toString("base64url");
+const dec = (s: string) => Buffer.from(s, "base64url").toString();
+const mac = (secret: string, purpose: string, payload: string) => createHmac("sha256", `${purpose}:${secret}`).update(payload).digest("base64url").slice(0, 22);
+const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/** fwd+<payload>.<sig>@domain: where one borrower forwards quotes for one request, until it expires. */
+export function forwardingAddress(secret: string, domain: string, requestId: string, personId: string, expiresAt: string): string {
+  const payload = enc(JSON.stringify({ r: requestId, u: personId, e: expiresAt }));
+  return `fwd+${payload}.${mac(secret, "fwd", payload)}@${domain}`;
+}
+export function verifyForwardingAddress(secret: string, address: string, now: string): { requestId: string; personId: string } | null {
+  const m = address.toLowerCase().startsWith("fwd+") ? address.match(/^fwd\+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)@/) : null;
+  if (!m || !same(mac(secret, "fwd", m[1]), m[2])) return null;
+  const p = JSON.parse(dec(m[1])) as { r: string; u: string; e: string };
+  return p.e > now ? { requestId: p.r, personId: p.u } : null;
+}
+
+/** A link to the borrower's own view of a request. Separate from providers' links: one can't be used as the other. */
+export function shopperLink(secret: string, baseUrl: string, requestId: string, personId: string, expiresAt: string): string {
+  const payload = enc(JSON.stringify({ r: requestId, u: personId, e: expiresAt }));
+  return `${baseUrl}/s/${payload}.${mac(secret, "shopper-link", payload)}`;
+}
+export function verifyShopperLink(secret: string, url: string, now: string): { requestId: string; personId: string } | null {
+  const m = url.match(/\/s\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);
+  if (!m || !same(mac(secret, "shopper-link", m[1]), m[2])) return null;
+  const p = JSON.parse(dec(m[1])) as { r: string; u: string; e: string };
+  return p.e > now ? { requestId: p.r, personId: p.u } : null;
+}
+
+/** The message for a shopper event: what happened, a summary when asked for, and the link. */
+export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?: { noteRate: number; apr?: number }; lender?: string; minutesLeft?: number }, summaries: boolean, link: string): { subject: string; body: string } {
+  const pct = (n: number) => `${n}%`;
+  const lowest = summaries && s.lowest ? ` Lowest ${pct(s.lowest.noteRate)}${s.lowest.apr != null ? ` (${pct(s.lowest.apr)} APR)` : ""}.` : "";
+  const count = summaries ? ` ${s.quotes} quote${s.quotes === 1 ? "" : "s"} so far.` : "";
+  const subjects: Record<ShopperEvent, string> = {
+    "response.quoted": "A new quote for your request",
+    "response.needs_info": "A lender needs something before it can quote",
+    "response.declined": "A lender can't quote your request",
+    "quote_request.deadline_near": "Your request closes soon",
+    "quote_request.expired": "Your request has closed",
+    "quote_request.closed": "Your request has all the quotes it asked for",
+    "forward.received": "We got the quote you forwarded",
+  };
+  const lead: Record<ShopperEvent, string> = {
+    "response.quoted": "A lender sent a quote.",
+    "response.needs_info": "A lender asked a question before it can quote.",
+    "response.declined": "A lender said it can't quote this one.",
+    "quote_request.deadline_near": `Lenders have ${s.minutesLeft ?? 60} minutes left to respond.`,
+    "quote_request.expired": "The deadline passed.",
+    "quote_request.closed": "Enough lenders quoted that the request closed.",
+    "forward.received": `We read the quote you forwarded${s.lender ? ` from ${s.lender}` : ""}. Check what we read before it's added.`,
+  };
+  const withSummary = type === "forward.received" ? "" : `${count}${lowest}`;
+  return { subject: subjects[type], body: `${lead[type]}${withSummary} See it: ${link}` };
+}
+
+/** When quiet hours end next, as an ISO time, or null if `at` isn't in quiet hours. */
+export function quietUntil(at: string, q: { from: string; to: string; timeZone: string } | undefined): string | null {
+  if (!q) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: q.timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(at));
+  const local = Number(parts.find((p) => p.type === "hour")!.value) * 60 + Number(parts.find((p) => p.type === "minute")!.value);
+  const min = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+  const from = min(q.from), to = min(q.to);
+  const quiet = from <= to ? local >= from && local < to : local >= from || local < to;
+  if (!quiet) return null;
+  const wait = (to - local + 1440) % 1440;
+  return new Date(Date.parse(at) + wait * 60000).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/** Words that stop or restart texts, as carriers expect them. */
+export const TEXT_STOP = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*$/i;
+export const TEXT_START = /^\s*(start|unstop|yes)\s*$/i;

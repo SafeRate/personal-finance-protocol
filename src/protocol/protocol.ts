@@ -48,6 +48,8 @@ export const Manifest = z.object({
   bindings: z.array(z.object({ transport: z.enum(["rest", "mcp", "a2a"]), endpoint: z.url() })).min(1),
   auth: z.object({
     poppy: z.url().optional(),                  // /.well-known/poppy.json: how a personal agent signs a person in
+    /** An OAuth 2.1 authorization server that issues this publisher's access tokens; its metadata is at /.well-known/oauth-authorization-server. Any compliant issuer. */
+    issuer: z.url().optional(),
     scopes: z.array(z.string()),
   }),
   mandates: z.object({ formats: z.array(z.literal("jws-es256")), keyDiscovery: z.string() }),

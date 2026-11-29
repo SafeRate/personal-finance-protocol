@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.24.0/application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.25.0/application.schema.json",
   "title": "Application",
   "description": "What a shopper shares with one provider under consent, its status history, and the provider's decision.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.24.0",
+      "default": "0.25.0",
       "type": "string",
-      "pattern": "^0\\.24\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.25\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "kind": {
@@ -306,6 +306,33 @@
       "type": "string",
       "description": "Household id."
     },
+    "applicants": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "coborrower",
+              "cosigner",
+              "guarantor"
+            ]
+          }
+        },
+        "required": [
+          "personId",
+          "role"
+        ]
+      },
+      "description": "Who is applying for a loan, with each person's role. Each applicant consents for their own data, and with several, states their intent to apply jointly."
+    },
     "scenarioRef": {
       "type": "string",
       "description": "Scenario id."
@@ -339,6 +366,12 @@
         },
         "mandateId": {
           "type": "string"
+        },
+        "mandateIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "revokedAt": {
           "type": "string",

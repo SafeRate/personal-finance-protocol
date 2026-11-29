@@ -39,7 +39,7 @@ let seq = 0;
 const H = (token: string | null, extra: Record<string, string> = {}) => ({ "agent-id": "agent:muse", "signature-input": "x", signature: "x", "request-id": `r${++seq}`,
   "protocol-version": CAPABILITY_VERSION, ...(token ? { authorization: `Bearer ${token}` } : {}), ...extra });
 const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { code: string }[]) ?? []).map((m) => m.code);
-const sign = (c: object) => signMandate({ subject: HH, issuedAt: NOW, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true, ...c } as MandateClaimsT, personKey, "person-1");
+const sign = (c: object) => signMandate({ subject: HH, personId: "example:person-1", issuedAt: NOW, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true, ...c } as MandateClaimsT, personKey, "person-1");
 
 // ---- 1. every operation declares who may call it
 report(Object.keys(OPERATIONS).every((op) => op in OPERATION_ACCESS), "access: every operation names its roles and scope");

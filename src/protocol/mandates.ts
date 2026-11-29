@@ -23,6 +23,7 @@ export function canonicalHash(value: unknown): string {
 const Base = {
   id: z.string(),
   subject: RecordId,                          // the household the person acts for
+  personId: RecordId,                         // the person who signed: consent covers their own data, not the rest of the household's
   agentId: z.string().optional(),             // the agent the person authorized, if any
   issuedAt: IsoDateTime,
   expiresAt: IsoDateTime,
@@ -43,6 +44,11 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
   applicationId: RecordId.optional(),        // an application, or
   requestId: RecordId.optional(),            // a quote request whose response the shopper chose (releasing contact details)
   fields: z.array(z.string()).min(1), ssn: z.boolean(),
+  /**
+   * For an application with more than one applicant: this person intends to apply jointly with these others, stated
+   * when applying (Regulation B comment 7(d)(1)-3). Each applicant signs their own.
+   */
+  jointWith: z.array(RecordId).min(1).optional(),
   /** Documents, only when named here, by kind (for fulfilling requests and conditions). */
   documents: z.object({ kinds: z.array(z.string()).min(1) }).optional(),
   /** Raw transactions, only when named here: how many months, which accounts. Without it, providers get derived facts. */
@@ -89,18 +95,28 @@ export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: 
   return { format: "jws-es256", token: `${header}.${payload}.${b64u(sig)}` };
 }
 
+/**
+ * A person's mandate key, bound to that person and their household. Mandates signed with it must name both, so one
+ * borrower's key can't consent for a coborrower. A bare key (no binding) is only for single-person reference setups.
+ */
+export type PersonKey = { key: KeyObject; personId: string; householdRef: string };
+
 /** Verifies the signature against the subject's keys and parses the claims. */
-export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject>):
+export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject | PersonKey>):
   { ok: true; claims: MandateClaimsT } | { ok: false; message: MessageT } {
   const [h, p, s] = m.token.split(".");
   try {
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    const key = keys[header.kid];
-    if (!key || header.alg !== "ES256") return { ok: false, message: msg("mandate.invalid_signature") };
+    const entry = keys[header.kid];
+    if (!entry || header.alg !== "ES256") return { ok: false, message: msg("mandate.invalid_signature") };
+    const key = "personId" in entry ? entry.key : entry;
     const good = createVerify("SHA256").update(`${h}.${p}`).verify({ key, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"));
     if (!good) return { ok: false, message: msg("mandate.invalid_signature") };
     const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(p, "base64url").toString()));
-    return claims.success ? { ok: true, claims: claims.data } : { ok: false, message: msg("mandate.invalid_signature", { content: "Mandate claims are malformed." }) };
+    if (!claims.success) return { ok: false, message: msg("mandate.invalid_signature", { content: "Mandate claims are malformed." }) };
+    if ("personId" in entry && (claims.data.personId !== entry.personId || claims.data.subject !== entry.householdRef))
+      return { ok: false, message: msg("mandate.scope_mismatch", { content: "The mandate names a different person or household from the key that signed it." }) };
+    return { ok: true, claims: claims.data };
   } catch { return { ok: false, message: msg("mandate.invalid_signature") }; }
 }
 

@@ -24,7 +24,9 @@ import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
 import { verifyPublished, keysFromManifest, hostFromManifest, type PublishedRecordT } from "./registry";
 import type { Manifest } from "./protocol";
-import { canonicalHash, verifyMandate, mandateBasics } from "./mandates";
+import { canonicalHash, verifyMandate, mandateBasics, type PersonKey, type MandateClaimsT } from "./mandates";
+import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress, verifyForwardingAddress, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START,
+  type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
@@ -42,8 +44,9 @@ import { Relationship, findRelationship, type RelationshipT } from "./relationsh
 type Req = z.infer<typeof QuoteRequest>;
 type Resp = z.infer<typeof QuoteResponse>;
 type Profile = z.infer<typeof ProviderProfile>;
-type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline"; requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event>;
-  route?: string; channel?: number };
+type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline" | "shopper_deadline_near" | "shopper_text" | "shopper_webhook";
+  requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event>; route?: string; channel?: number;
+  text?: { to: string; subject: string; body: string; type: ShopperEvent }; webhook?: { url: string; body: string; id: string } };
 type Route = NonNullable<Profile["routes"]>[number];
 
 export type RouterOptions = {
@@ -53,7 +56,7 @@ export type RouterOptions = {
   products: FinancingProductT[];
   depositProducts?: z.input<typeof DepositProduct>[];             // checking, savings, money market, and CDs, for deposit requests
   relationships?: z.input<typeof Relationship>[];                  // approvals, appointments, franchises, employment
-  personKeys?: Record<string, KeyObject>;                          // verify shoppers' mandates (e.g. releasing contact details)
+  personKeys?: Record<string, KeyObject | PersonKey>;              // verify shoppers' mandates; bound keys name their person and household
   publisherKeys?: Record<string, KeyObject>;                       // verify attribution signed by originating publishers
   webhookSecrets: Record<string, string>;                          // per provider, exchanged privately
   transport: (url: string, headers: Record<string, string>, body: string) => number;   // returns HTTP status
@@ -81,7 +84,15 @@ export class ReferenceRouter {
   private smsCodes = new Map<string, { requestId: string; providerId: string; numbers: Set<string> }>();
   /** Text replies captured and tied to a request; shown to the shopper only once the provider confirms them in the portal. */
   textReplies: { requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string }[] = [];
-  private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentId: string; revokedAt?: string }>();   // application|provider
+  private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentIds: string[]; revokedAt?: string }>();   // application|provider
+  private consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
+  /** How each request's borrowers are kept informed; held here, never sent to providers. */
+  notifications = new Map<string, ShopperNotificationsT>();
+  /** What was sent to borrowers, by request: channel, address, and event. */
+  shopperSent: { requestId: string; personId: string; kind: string; to: string; type: ShopperEvent; at: string; body: string }[] = [];
+  private lastText = new Map<string, string>();      // request|number → when last texted
+  private textOptOuts = new Set<string>();           // numbers that texted STOP: nothing more is texted to them
+  forwarded = new Map<string, ForwardedQuoteT[]>();  // request → quotes its borrowers forwarded
   private revokedMandates = new Set<string>();
   private hostedAt = new Map<string, number>();   // institution → when its hosted profile was last fetched (ms)
   events: z.infer<typeof Event>[] = [];
@@ -242,6 +253,7 @@ export class ReferenceRouter {
     if ((r.status === "open" || r.status === "closed") && r.respondBy && r.respondBy <= this.o.now()) {
       r.status = "expired";
       this.event("quote_request.expired", { requestId: r.id }, { respondBy: r.respondBy });
+      this.tellShopper("quote_request.expired", r.id);
       this.announce("quote_request.expired", r.id, { respondBy: r.respondBy });
     }
   }
@@ -317,7 +329,7 @@ export class ReferenceRouter {
     const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? replyAddress(this.o.replySecret, this.o.replyDomain, id, p.institutionId, expires) : undefined;
     const body = `${why}\nView and respond: ${link}${reply ? `\nOr reply to this email with your rate, APR, points, and lock period.` : ""}`;   // no request data in the message
     for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, body);
-    if (p.delivery.fallback.sms.length) for (const to of p.delivery.fallback.sms) this.o.notify("sms", to, subject, this.textFor(p, ev, p.delivery.fallback.sms, subject, link));
+    if (p.delivery.fallback.sms.length) for (const to of p.delivery.fallback.sms) if (!this.textOptOuts.has(to)) this.o.notify("sms", to, subject, this.textFor(p, ev, p.delivery.fallback.sms, subject, link));
     this.deliveries.push({ providerId: p.institutionId, requestId: id, via: "fallback", status: "notified", at: this.o.now(), event: ev.type });
   }
 
@@ -389,7 +401,7 @@ export class ReferenceRouter {
       log("email", "notified");
     } else if (c.kind === "sms") {
       const body = this.textFor(p, ev, c.to, subject, link);
-      for (const to of c.to) this.o.notify("sms", to, subject, body);
+      for (const to of c.to) if (!this.textOptOuts.has(to)) this.o.notify("sms", to, subject, body);
       log("sms", "notified");
     } else if (c.kind === "portal") log("portal", "listed");
     else if (c.kind === "pull") {
@@ -484,19 +496,49 @@ export class ReferenceRouter {
    * and the application. The provider is notified with a link; the application itself is fetched through the API by
    * that provider (getApplication), never sent in a webhook, email, or text.
    */
-  shareApplication(input: z.input<typeof Application>, providerId: string, consent: z.infer<typeof SignedMandate>): string[] {
+  shareApplication(input: z.input<typeof Application>, providerId: string, consent: z.infer<typeof SignedMandate> | z.infer<typeof SignedMandate>[]): string[] {
     const app = Application.parse(input), p = this.profiles.get(providerId);
     if (!p) return [`${providerId} has no profile`];
-    if (!this.o.personKeys) return ["no person keys to verify consent"];
-    const v = verifyMandate(consent, this.o.personKeys);
-    if (!v.ok) return [v.message.content];
-    const c = v.claims, problems = mandateBasics(c, ["data_sharing_consent"], app.householdRef, this.o.now()).map((m) => m.content);
-    if (c.type === "data_sharing_consent" && (c.providerId !== providerId || c.applicationId !== app.id)) problems.push("consent names a different provider or application");
+    const signed = this.verifyConsents(Array.isArray(consent) ? consent : [consent], app.householdRef);
+    if (typeof signed === "string") return [signed];
+    const problems: string[] = [];
+    for (const c of signed) if (c.type === "data_sharing_consent" && (c.providerId !== providerId || c.applicationId !== app.id)) problems.push(`${c.personId}'s consent names a different provider or application`);
+    const applicants = app.applicants ?? [];
+    for (const a of applicants) {
+      const c = signed.find((x) => x.personId === a.personId);
+      if (!c) { problems.push(`${a.personId} hasn't consented: each applicant consents to sharing their own data`); continue; }
+      const others = applicants.filter((x) => x.personId !== a.personId).map((x) => x.personId);
+      const joint = c.type === "data_sharing_consent" ? c.jointWith ?? [] : [];
+      if (others.some((o) => !joint.includes(o))) problems.push(`${a.personId}'s consent doesn't state their intent to apply jointly with ${others.filter((o) => !joint.includes(o)).join(", ")}`);
+    }
+    const stray = signed.filter((c) => applicants.length && !applicants.some((a) => a.personId === c.personId));
+    if (stray.length) problems.push(`${stray.map((c) => c.personId).join(", ")} isn't an applicant`);
     if (problems.length) return problems;
-    if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
-    this.shared.set(`${app.id}|${providerId}`, { application: app, expiresAt: c.expiresAt, consentId: c.id });
+    this.shared.set(`${app.id}|${providerId}`, { application: app, expiresAt: signed.map((c) => c.expiresAt).sort()[0], consentIds: signed.map((c) => c.id) });
     this.dispatch(p, this.event("application.delivered", { applicationId: app.id, providerId }, { fetch: `${this.o.portalUrl}/applications/${encodeURIComponent(app.id)}` }));
     return [];
+  }
+
+  /**
+   * Verifies data-sharing consents for one household: each signed by its own person (with a bound key, the key's
+   * person), not expired or withdrawn, at most one per person. Returns the claims or the first problem.
+   */
+  private verifyConsents(consents: z.infer<typeof SignedMandate>[], householdRef: string): Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] | string {
+    if (!this.o.personKeys) return "no person keys to verify consent";
+    if (!consents.length) return "no consent";
+    const out: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [];
+    for (const m of consents) {
+      const v = verifyMandate(m, this.o.personKeys);
+      if (!v.ok) return v.message.content;
+      const c = v.claims, problems = mandateBasics(c, ["data_sharing_consent"], householdRef, this.o.now()).map((x) => x.content);
+      if (problems.length) return problems[0];
+      if (c.type !== "data_sharing_consent") return "not a data-sharing consent";
+      if (this.revokedMandates.has(c.id)) return "that consent was withdrawn";
+      if (out.some((x) => x.personId === c.personId)) return `two consents from ${c.personId}`;
+      this.consentBy.set(c.id, c.personId);
+      out.push(c);
+    }
+    return out;
   }
 
   /** The application, for the provider it was shared with, while the consent lasts and hasn't been withdrawn. */
@@ -516,7 +558,9 @@ export class ReferenceRouter {
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["revocation"], subject, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "revocation") return problems;
-    const hits = [...this.shared.entries()].filter(([k, s]) => s.consentId === c.revokesMandateId && !s.revokedAt
+    const signer = this.consentBy.get(c.revokesMandateId);
+    if (signer && signer !== c.personId) return ["only the person who gave a consent can withdraw it"];
+    const hits = [...this.shared.entries()].filter(([k, s]) => s.consentIds.includes(c.revokesMandateId) && !s.revokedAt
       && (!c.applicationId || k.startsWith(`${c.applicationId}|`)) && (!c.providerId || k.endsWith(`|${c.providerId}`)));
     if (!hits.length) return ["no shared application under that consent"];
     this.revokedMandates.add(c.revokesMandateId);
@@ -535,9 +579,19 @@ export class ReferenceRouter {
    * It's kept as an unconfirmed reply with what it seems to say; like an email reply, it reaches the shopper only once
    * the provider confirms it in the portal.
    */
-  receiveSms(from: string, text: string): string[] {
+  receiveSms(from: string, text: string, media: string[] = []): string[] {
+    // STOP and START apply to every text from this router to that number, providers' and borrowers' alike
+    if (TEXT_STOP.test(text)) { this.textOptOuts.add(from); this.o.notify("sms", from, "Unsubscribed", "You won't get more texts from us. Reply START to get them again."); return []; }
+    if (TEXT_START.test(text) && this.textOptOuts.has(from)) { this.textOptOuts.delete(from); this.o.notify("sms", from, "Subscribed", "You'll get texts from us again. Reply STOP to stop."); return []; }
     const code = text.toUpperCase().match(/\b[A-HJ-NP-Z2-9]{6}\b/g)?.find((c) => this.smsCodes.has(c));
-    if (!code) return ["no reply code for a request"];
+    if (!code) {
+      // a borrower texting a quote (or a screenshot of one) to forward it: tied to their latest open request
+      const mine = [...this.notifications.values()].flatMap((n) => n.recipients.filter((x) => x.channels.some((c) => c.kind === "sms" && c.to === from) || x.forwardFrom.includes(from))
+        .map((x) => ({ requestId: n.requestId, personId: x.personId, r: this.requests.get(n.requestId)! }))).filter((x) => x.r && x.r.status !== "withdrawn" && x.r.status !== "expired")
+        .sort((a, b) => b.r.createdAt.localeCompare(a.r.createdAt));
+      if (mine.length) return this.receiveForward({ via: "sms", from, text, attachments: media, requestId: mine[0].requestId, personId: mine[0].personId });
+      return ["no reply code for a request"];
+    }
     const b = this.smsCodes.get(code)!;
     if (!b.numbers.has(from)) return ["the reply didn't come from a number the request was sent to"];
     const r = this.requests.get(b.requestId);
@@ -548,12 +602,155 @@ export class ReferenceRouter {
     return [];
   }
 
+  // ---------------------------------------------------------------- the shopper's side
+
+  /**
+   * Sets how a request's borrowers are kept informed: each person's email, texts (with their consent), or their own
+   * agent's webhook. Replaces any earlier setting. Held by the router; providers never see it.
+   */
+  setShopperNotifications(input: z.input<typeof ShopperNotifications>): string[] {
+    const parsed = ShopperNotifications.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const n = parsed.data, r = this.requests.get(n.requestId);
+    if (!r) return ["unknown request"];
+    if (r.status === "withdrawn" || r.status === "expired") return [`the request is ${r.status}`];
+    this.notifications.set(n.requestId, n);
+    this.timers = this.timers.filter((t) => !(t.kind === "shopper_deadline_near" && t.requestId === n.requestId));
+    if (r.respondBy && n.on.includes("quote_request.deadline_near")) {
+      const at = addSeconds(r.respondBy, -3600);
+      if (at > this.o.now()) this.timers.push({ at, kind: "shopper_deadline_near", requestId: n.requestId, providerId: "" });
+    }
+    return [];
+  }
+
+  /** Where a borrower forwards quotes for a request: open until 30 days after its deadline (or its creation). */
+  forwardingAddressFor(requestId: string, personId: string): string | undefined {
+    const r = this.requests.get(requestId), n = this.notifications.get(requestId);
+    if (!r || !n?.recipients.some((x) => x.personId === personId)) return undefined;
+    return forwardingAddress(this.o.replySecret, this.o.replyDomain, requestId, personId, addSeconds(r.respondBy ?? r.createdAt, 30 * 86400));
+  }
+
+  /** The summary borrowers see: quotes shown so far (lenders' and confirmed forwards), and the lowest rate with its APR. */
+  private shopperSummary(requestId: string) {
+    const rates: { noteRate: number; apr?: number }[] = [];
+    for (const resp of this.visibleResponses(requestId)) for (const q of resp.quotes) {
+      const d = q.detail as { noteRate?: number; apr?: number };
+      if (typeof d.noteRate === "number") rates.push({ noteRate: d.noteRate, apr: d.apr });
+    }
+    for (const f of this.forwarded.get(requestId) ?? []) if (f.status === "confirmed" && f.extracted.noteRate != null) rates.push({ noteRate: f.extracted.noteRate, apr: f.extracted.apr });
+    const quotes = this.visibleResponses(requestId).filter((x) => x.status === "quoted").length + (this.forwarded.get(requestId) ?? []).filter((f) => f.status === "confirmed").length;
+    const lowest = rates.sort((a, b) => a.noteRate - b.noteRate || (a.apr ?? 99) - (b.apr ?? 99))[0];
+    return { quotes, lowest };
+  }
+
+  /** Tells a request's borrowers (or one of them) about an event, on each of their channels. */
+  private tellShopper(type: ShopperEvent, requestId: string, extra: { lender?: string; minutesLeft?: number; onlyPersonId?: string } = {}) {
+    const n = this.notifications.get(requestId), r = this.requests.get(requestId);
+    if (!n || !r || !n.on.includes(type)) return;
+    const now = this.o.now(), summary = { ...this.shopperSummary(requestId), lender: extra.lender, minutesLeft: extra.minutesLeft };
+    const linkExpires = addSeconds(r.respondBy ?? r.createdAt, 30 * 86400);
+    for (const who of n.recipients) {
+      if (extra.onlyPersonId && who.personId !== extra.onlyPersonId) continue;
+      const link = shopperLink(this.o.replySecret, this.o.portalUrl, requestId, who.personId, linkExpires);
+      const { subject, body } = shopperMessage(type, summary, n.summaries, link);
+      const log = (kind: string, to: string) => this.shopperSent.push({ requestId, personId: who.personId, kind, to, type, at: this.o.now(), body });
+      for (const c of who.channels) {
+        if (c.kind === "email") { this.o.notify("email", c.to, subject, body); log("email", c.to); continue; }
+        if (c.kind === "webhook") {
+          const id = `shp_${String(++this.seq).padStart(6, "0")}`;
+          const payload = JSON.stringify({ id, type, occurredAt: now, requestId, personId: who.personId, summary: { quotes: summary.quotes, lowest: summary.lowest ?? null }, link });
+          this.sendShopperWebhook(c.url, payload, id, 0, requestId);
+          log("webhook", c.url);
+          continue;
+        }
+        if (this.textOptOuts.has(c.to)) continue;
+        const urgent = type === "response.needs_info" || type === "quote_request.deadline_near" || type === "quote_request.expired";
+        const last = this.lastText.get(`${requestId}|${c.to}`);
+        const throttledUntil = !urgent && last && n.textEveryMinutes ? addSeconds(last, n.textEveryMinutes * 60) : undefined;
+        const quiet = quietUntil(now, n.quietHours);
+        const at = [throttledUntil && throttledUntil > now ? throttledUntil : undefined, quiet ?? undefined].filter(Boolean).sort().at(-1);
+        if (at) {
+          // one held text per number: the newest replaces it, and its link shows everything
+          this.timers = this.timers.filter((t) => !(t.kind === "shopper_text" && t.requestId === requestId && t.text?.to === c.to));
+          this.timers.push({ at, kind: "shopper_text", requestId, providerId: who.personId, text: { to: c.to, subject, body, type } });
+          continue;
+        }
+        this.o.notify("sms", c.to, subject, body); this.lastText.set(`${requestId}|${c.to}`, now); log("sms", c.to);
+      }
+    }
+  }
+
+  private sendShopperWebhook(url: string, body: string, id: string, attempt: number, requestId: string) {
+    const created = Math.floor(Date.parse(this.o.now()) / 1000);
+    const headers = this.o.deliveryKey
+      ? signRequest({ method: "POST", path: new URL(url).pathname, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
+      : { "content-type": "application/json", "idempotency-key": id };
+    const status = this.o.transport(url, headers, body);
+    if (status >= 200 && status < 300) return;
+    const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
+    if (attempt < backoff.length) this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "shopper_webhook", requestId, providerId: "", attempt: attempt + 1, webhook: { url, body, id } });
+  }
+
+  /**
+   * A quote a borrower forwarded: an email to the request's forwarding address, or a text from one of their numbers.
+   * It must come from an address or number the borrower listed. The lender is named only when the original email's
+   * DKIM domain matches an institution's domain (or its manifest host); otherwise it's unverified. It's kept as received
+   * until the borrower confirms what was read.
+   */
+  receiveForward(input: { via: "email" | "sms"; to?: string; from: string; text: string; attachments?: string[];
+    original?: { fromName?: string; fromDomain?: string; dkimDomain?: string | null }; requestId?: string; personId?: string }): string[] {
+    const now = this.o.now();
+    const bound = input.via === "email" ? (input.to ? verifyForwardingAddress(this.o.replySecret, input.to, now) : null)
+      : input.requestId && input.personId ? { requestId: input.requestId, personId: input.personId } : null;
+    if (!bound) return ["not a valid forwarding address"];
+    const r = this.requests.get(bound.requestId), n = this.notifications.get(bound.requestId);
+    if (!r || r.status === "withdrawn") return [`the request is ${r?.status ?? "unknown"}`];
+    const who = n?.recipients.find((x) => x.personId === bound.personId);
+    if (!who) return ["that person isn't on the request"];
+    const from = input.via === "email" ? input.from.toLowerCase() : input.from;
+    const allowed = new Set([...who.channels.flatMap((c) => (c.kind === "webhook" ? [] : [c.kind === "email" ? c.to.toLowerCase() : c.to])), ...who.forwardFrom.map((x) => (x.includes("@") ? x.toLowerCase() : x))]);
+    if (!allowed.has(from)) return [`${input.from} isn't one of this person's addresses or numbers`];
+    const dkim = input.original?.dkimDomain?.toLowerCase();
+    const inst = dkim ? [...this.institutions.values()].find((i) => [i.domain, i.manifestHost].some((d) => d && (dkim === d || dkim.endsWith(`.${d}`)))) : undefined;
+    const list = this.forwarded.get(bound.requestId) ?? [];
+    const fq = ForwardedQuote.parse({ id: `${bound.requestId}-fwd-${list.length + 1}`, requestId: bound.requestId, personId: bound.personId, via: input.via, from: input.from, receivedAt: now,
+      lender: { verified: !!inst, ...(inst ? { institutionId: inst.id } : {}), ...((dkim ?? input.original?.fromDomain) ? { domain: (dkim ?? input.original!.fromDomain!).toLowerCase() } : {}),
+        ...(input.original?.fromName ? { name: input.original.fromName } : {}) },
+      extracted: parseEmailReply(input.text), documents: input.attachments ?? [], status: "received" });
+    this.forwarded.set(bound.requestId, [...list, fq]);
+    this.tellShopper("forward.received", bound.requestId, { lender: inst?.legalName ?? input.original?.fromName ?? fq.lender.domain, onlyPersonId: bound.personId });
+    return [];
+  }
+
+  /** A borrower on the request confirms what was read from a forwarded quote (correcting it if needed); then it's compared. */
+  confirmForwarded(requestId: string, id: string, personId: string, corrected?: ForwardedQuoteT["extracted"]): string[] {
+    const f = (this.forwarded.get(requestId) ?? []).find((x) => x.id === id);
+    if (!f || f.status !== "received") return ["no forwarded quote waiting for confirmation"];
+    if (!this.notifications.get(requestId)?.recipients.some((x) => x.personId === personId)) return ["that person isn't on the request"];
+    if (corrected) f.extracted = corrected;
+    if (f.extracted.noteRate == null) return ["say the rate before it's compared"];
+    f.status = "confirmed"; f.confirmedAt = this.o.now();
+    return [];
+  }
+
   /** Processes everything due by now: retries and deadlines. */
   tick() {
     const now = this.o.now();
     const due = this.timers.filter((t) => t.at <= now).sort((a, b) => a.at.localeCompare(b.at));
     this.timers = this.timers.filter((t) => t.at > now);
     for (const t of due) {
+      if (t.kind === "shopper_deadline_near") {
+        const r = this.requests.get(t.requestId);
+        if (r && (r.status === "open" || r.status === "closed") && r.respondBy) this.tellShopper("quote_request.deadline_near", t.requestId, { minutesLeft: Math.round(minutesBetween(now, r.respondBy)) });
+        continue;
+      }
+      if (t.kind === "shopper_text" && t.text) {
+        if (this.textOptOuts.has(t.text.to)) continue;
+        this.o.notify("sms", t.text.to, t.text.subject, t.text.body); this.lastText.set(`${t.requestId}|${t.text.to}`, now);
+        this.shopperSent.push({ requestId: t.requestId, personId: t.providerId, kind: "sms", to: t.text.to, type: t.text.type, at: now, body: t.text.body });
+        continue;
+      }
+      if (t.kind === "shopper_webhook" && t.webhook) { this.sendShopperWebhook(t.webhook.url, t.webhook.body, t.webhook.id, t.attempt!, t.requestId); continue; }
       const p = this.profiles.get(t.providerId)!, key = `${t.requestId}|${t.providerId}`;
       if (t.kind === "request_deadline") { const r = this.requests.get(t.requestId); if (r) this.expireIfDue(r); continue; }
       if (t.kind === "retry" && t.route) { const route = p.routes?.find((r) => r.key === t.route); if (route) this.sendRoute(p, t.event!, route, t.channel ?? 0, t.attempt!); continue; }
@@ -613,6 +810,7 @@ export class ReferenceRouter {
     this.responses.set(r.id, list);
     if (resp.status === "draft") return [];
     this.recordStatus(resp);
+    this.tellShopperOf(resp);
     return [];
   }
 
@@ -661,7 +859,14 @@ export class ReferenceRouter {
     const re = QuoteResponse.safeParse(resp);
     if (!re.success) return re.error.issues.map((i) => i.message);
     this.recordStatus(resp);
+    this.tellShopperOf(resp);
     return [];
+  }
+
+  /** A response the shopper can now see: tell the borrowers, if they asked. */
+  private tellShopperOf(resp: Resp) {
+    const type = ({ quoted: "response.quoted", needs_info: "response.needs_info", declined: "response.declined" } as const)[resp.status as "quoted" | "needs_info" | "declined"];
+    if (type) this.tellShopper(type, resp.requestId);
   }
 
   private recordStatus(resp: Resp) {
@@ -675,6 +880,7 @@ export class ReferenceRouter {
       r.status = "closed";
       this.event("quote_request.closed", { requestId: r.id }, { quotedBy: this.quotedProviders(r.id).length });
       this.announce("quote_request.closed", r.id, { quotedBy: this.quotedProviders(r.id).length });
+      this.tellShopper("quote_request.closed", r.id);
     }
   }
 
@@ -707,7 +913,7 @@ export class ReferenceRouter {
   compare(requestId: string) {
     const r = this.requests.get(requestId)!;
     const scen = new Map([r.scenario, ...r.variants].map((s) => [s.id, s]));
-    const rows: { scenarioId: string; providerId: string; quoteId?: string; label?: string; strategy?: string; noteRate?: number; apr?: number;
+    const rows: { scenarioId: string; providerId?: string; forwarded?: { id: string; lenderVerified: boolean; lender?: string }; quoteId?: string; label?: string; strategy?: string; noteRate?: number; apr?: number;
       points?: number; lenderCredit?: number; buydown?: string; rateSteps?: string; breakEvenMonths?: number | null; declined?: string[] }[] = [];
     for (const resp of this.visibleResponses(requestId)) {
       const byScenario = new Map<string, typeof resp.quotes>();
@@ -725,6 +931,10 @@ export class ReferenceRouter {
       }
       for (const dcl of resp.declinedScenarios) rows.push({ scenarioId: dcl.scenarioId, providerId: resp.providerId, declined: dcl.reasonCodes });
     }
+    // quotes borrowers forwarded and confirmed, against the base scenario, always labelled as forwarded
+    for (const f of this.forwarded.get(requestId) ?? []) if (f.status === "confirmed")
+      rows.push({ scenarioId: r.scenario.id, ...(f.lender.institutionId ? { providerId: f.lender.institutionId } : {}),
+        forwarded: { id: f.id, lenderVerified: f.lender.verified, lender: f.lender.name ?? f.lender.domain }, noteRate: f.extracted.noteRate, apr: f.extracted.apr, points: f.extracted.discountPoints });
     return rows;
   }
 
@@ -754,19 +964,22 @@ export class ReferenceRouter {
    * The shopper chose a response: release contact details to that provider only, under a signed data-sharing consent
    * that names the provider and this request and includes "contact". The provider receives contact.released.
    */
-  releaseContact(requestId: string, providerId: string, consent: { format: "jws-es256"; token: string }, subject: string, contact: Record<string, string>): string[] {
-    if (!this.o.personKeys) return ["no keys to verify consent"];
-    const v = verifyMandate(consent, this.o.personKeys);
-    if (!v.ok) return [v.message.content];
-    const c = v.claims;
-    const problems = mandateBasics(c, ["data_sharing_consent"], subject, this.o.now()).map((m) => m.content);
-    if (c.type === "data_sharing_consent") {
-      if (c.providerId !== providerId || c.requestId !== requestId) problems.push("consent names a different provider or request");
-      if (!c.fields.includes("contact")) problems.push("consent doesn't include contact details");
-      if (!c.humanPresent) problems.push("releasing contact details needs the person present");
+  releaseContact(requestId: string, providerId: string, consents: z.infer<typeof SignedMandate>[], subject: string, release: z.input<typeof ContactRelease>): string[] {
+    const rel = ContactRelease.safeParse(release);
+    if (!rel.success) return rel.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const signed = this.verifyConsents(consents, subject);
+    if (typeof signed === "string") return [signed];
+    const problems: string[] = [];
+    for (const person of rel.data.people) {
+      const c = signed.find((x) => x.personId === person.personId);
+      if (!c) { problems.push(`${person.personId} hasn't consented to releasing their own contact details`); continue; }
+      if (c.providerId !== providerId || c.requestId !== requestId) problems.push(`${person.personId}'s consent names a different provider or request`);
+      if (!c.fields.includes("contact")) problems.push(`${person.personId}'s consent doesn't include contact details`);
+      if (!c.humanPresent) problems.push(`releasing ${person.personId}'s contact details needs them present`);
     }
     if (!this.visibleResponses(requestId).some((x) => x.providerId === providerId)) problems.push("that provider hasn't responded");
     if (problems.length) return problems;
+    const contact = rel.data;
     const p = this.profiles.get(providerId)!;
     const req = this.requests.get(requestId)!;
     const ev = this.event("contact.released", { requestId, providerId }, { contact, scenario: req.scenario,

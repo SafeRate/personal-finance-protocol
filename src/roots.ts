@@ -18,6 +18,7 @@ import { Manifest, ProtocolError } from "./protocol/protocol";
 import { MandateClaims, SignedMandate } from "./protocol/mandates";
 import { QuoteRequest, QuoteResponse } from "./protocol/requests";
 import { ProviderProfile } from "./protocol/providers";
+import { ShopperNotifications, ContactRelease, ForwardedQuote } from "./protocol/shopper";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
@@ -70,4 +71,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "published-record": { schema: PublishedRecord, stability: "experimental" },
   "question-set": { schema: QuestionSet, stability: "experimental" },
   "attribution": { schema: Attribution, stability: "experimental" },
+  "shopper-notifications": { schema: ShopperNotifications, stability: "experimental" },
+  "contact-release": { schema: ContactRelease, stability: "experimental" },
+  "forwarded-quote": { schema: ForwardedQuote, stability: "experimental" },
 };

@@ -74,9 +74,9 @@ report(threw.includes("subject"), "router: attribution signed for another reques
 // ---- 4. the shopper chooses; outcomes flow back
 const quote = { ...load("quote.json").valid.find((c: { name: string }) => c.name === "indicative").record };
 router.receive({ id: "example:resp-attr", requestId: req.id, providerId: A, respondedBy: { kind: "system", systemId: "ppe" }, status: "quoted", channel: "api", entry: "manual", respondedAt: NOW, quotes: [quote] } as never);
-const consent = signMandate({ id: "example:m-c", subject: "example:hh_attr", issuedAt: NOW, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
+const consent = signMandate({ id: "example:m-c", subject: "example:hh_attr", personId: "example:pat", issuedAt: NOW, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
   type: "data_sharing_consent", providerId: A, requestId: req.id, fields: ["contact"], ssn: false } as never, personKey, "p-1");
-report(router.releaseContact(req.id, A, consent, "example:hh_attr", { email: "pat@example.com" }).length === 0, "engagement: the shopper chooses the recommended lender");
+report(router.releaseContact(req.id, A, [consent], "example:hh_attr", { people: [{ personId: "example:pat", role: "borrower", name: { given: "Pat", family: "Shopper" }, contacts: [{ kind: "email", value: "pat@example.com" }] }] }).length === 0, "engagement: the shopper chooses the recommended lender");
 const engaged = JSON.parse(sent.filter((s) => s.url.includes("bank.example")).pop()!.body);
 report(engaged.type === "contact.released" && engaged.data.engagement.basis === "shopper_selected" && engaged.data.engagement.placement.basis === "recommended",
   "engagement: recorded as a shopper's choice of a provider the publisher recommended");

@@ -22,7 +22,7 @@ const { privateKey: strangerKey } = generateKeyPairSync("ec", { namedCurve: "P-2
 const NOW = "2026-11-17T15:00:00Z", LATER = "2026-12-31T00:00:00Z";
 const HH = "example:hh_flow";
 const sign = (c: MandateClaimsT, key = privateKey) => signMandate(c, key, "person-key-1");
-const base = (id: string, humanPresent = true) => ({ id, subject: HH, agentId: "agent:muse", issuedAt: NOW, expiresAt: LATER, humanPresent });
+const base = (id: string, humanPresent = true) => ({ id, subject: HH, personId: "example:person-1", agentId: "agent:muse", issuedAt: NOW, expiresAt: LATER, humanPresent });
 
 // ---- products: a conforming loan, a HELOC, and a screener product with a minimum appraised value
 const conforming = find("financing-product.json", "wholesaleConforming");
@@ -62,7 +62,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.24.0",
+  protocol: "personal-finance", schemaVersion: "0.25.0",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.24.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.25.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -24,7 +24,7 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 
 - **capabilities**, each with a date version and a spec URL;
 - **bindings** (`rest`, `mcp`, `a2a`) and their endpoints;
-- **auth**: the Poppy document for signing a person in, and OAuth scopes;
+- **auth**: the Poppy document for signing a person in, the OAuth 2.1 `issuer` whose tokens the publisher accepts (any compliant authorization server, with its metadata at `/.well-known/oauth-authorization-server`), and OAuth scopes;
 - **mandates**: accepted formats and how person keys are discovered;
 - **requestSigning**: RFC 9421 algorithms;
 - **policies**: links to the publisher's listing policy, rating methodology, and disclosures;
@@ -129,7 +129,11 @@ A mandate is a signed record of what a person authorized (schemas: `mandate`, `s
 | `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure | `request_lock` |
 | `lock_acceptance` | Yes | A quote id and the hash of the exact quote | `request_lock` |
 
-Every mandate is checked for signature, type, household, expiry, and scope. A lock acceptance for a different version of the quote is rejected (`mandate.scope_mismatch`). An intent mandate permits only the operations it lists, only with providers it names (the quoting provider or the lender of record), and only when every limit holds; otherwise `mandate.constraint_violation`.
+Every mandate names the household (`subject`) and the person who signed it (`personId`). A person's mandate key is bound to that person and household, so a mandate naming anyone else is refused: one borrower can't consent for a coborrower. Consent covers the signer's own data. Releasing contact details needs a consent from each person released, and an application with several applicants needs each applicant's consent with `jointWith` naming the others, which records each person's intent to apply jointly at the time of application (Regulation B, 12 CFR 1002.7(d)(1), comment 7(d)(1)-3; checked 2026-11-29). Only the person who gave a consent can withdraw it.
+
+Other protocols can carry a mandate. When an agent asks a person to approve something through Poppy's operations extension, or any other approval flow, the approval collects the person's signature on the PFP mandate and carries it. Providers verify the mandate, not the carrier, so one format works with every agent.
+
+Every mandate is checked for signature, type, household, person, expiry, and scope. A lock acceptance for a different version of the quote is rejected (`mandate.scope_mismatch`). An intent mandate permits only the operations it lists, only with providers it names (the quoting provider or the lender of record), and only when every limit holds; otherwise `mandate.constraint_violation`.
 
 ## 7. Human handoff
 
@@ -291,6 +295,17 @@ A 2xx response is the provider's acknowledgment of receipt; the answer comes bac
 
 A request email carries a signed reply address bound to one request, one provider, and an expiry. A reply, or an attached Loan Estimate, becomes a **draft** quote response with `entry: "extracted"`. It is shown to the shopper only after the provider confirms it, so a parsing mistake never becomes a quote.
 
+## 13a. The shopper's side
+
+The router keeps a request's borrowers informed and takes quotes they forward. None of this reaches providers.
+
+- **Notifications** (schema: `shopper-notifications`). For each borrower on the request, their own channels: any number of email addresses, text numbers (each with the time the person consented to texts), and a `webhook` to the person's own agent (Poppy or any other), signed with the router's `deliveryKeys` and retried like provider webhooks. The events are a new quote, a lender needing information, a decline, the deadline an hour away, the request expiring or closing, and a forward arriving. Each message says what happened, adds a short summary when `summaries` is on (how many quotes, the lowest rate and its APR, never anything about the shopper or lender names in texts), and links to that person's own view with a link that can't be used as a lender's.
+- **Texts are restrained.** At most one text per request every `textEveryMinutes` (15 by default), carrying the latest summary; a lender needing information, the deadline, and expiry aren't held back. In `quietHours` (in the person's time zone) texts wait until morning; email and webhooks don't. `STOP` from any number stops every text the router sends it, borrowers' and providers' alike, with one confirmation; `START` resumes.
+- **Forwarding** (schema: `forwarded-quote`). Each borrower gets a forwarding address for the request, open until 30 days after its deadline. A borrower who hears from a lender directly forwards the email (or texts the quote or a screenshot from their number), and it's accepted only from one of that person's addresses or numbers. It names a lender only when the original email's DKIM signature matches the domain or manifest host on that lender's institution record (forwarding the original as an attachment keeps its signature); otherwise the lender is unverified. Rate, APR, points, and lock are read from it and attachments kept. It joins the comparison only after a borrower on the request confirms or corrects what was read, and always labelled as forwarded.
+- **Releasing contact details** (schema: `contact-release`). When the shopper chooses a provider, each person released appears with their name, their emails and phones (marking the preferred ones and the numbers cleared for texts), and how they prefer to be reached, each under their own consent (section 6). Only the chosen provider receives it.
+
+People in a household carry their name and contacts (`contacts`: emails and phones, each with a label, preferred flag, verification time, and for phones the person's text consent), all personal data that leaves the household only in a contact release.
+
 ## 14. Routing
 
 The reference router (`src/protocol/router.ts`):
@@ -347,7 +362,7 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 - **SD-JWT VC** selective disclosure for mandates. The current format is the plain-JWS subset.
 - **RFC 9421 verification** is a pluggable hook in the reference provider, not a built-in verifier.
 - **Watch, order, deposit, and insurance application operations.**
-- **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures, but how tokens are issued and agent keys registered belongs to the sign-in layer (Poppy, OAuth).
+- **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures; tokens come from the OAuth 2.1 issuer the manifest names, and how agent and person keys are registered belongs to the sign-in layer (Poppy, OAuth).
 - Closing Disclosures, the full MISMO Loan Estimate dataset, and TRID tolerance checks are out of scope.
 - **A2A binding** details.
 - **Registration with UCP's capability registry,** if its maintainers accept a financial-services namespace. Until then, the manifest mirrors UCP's shape at its own well-known path.

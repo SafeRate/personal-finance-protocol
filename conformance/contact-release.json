@@ -1,0 +1,112 @@
+{
+  "valid": [
+    {
+      "name": "borrowerAndCoborrower",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": false,
+                "textOk": true
+              }
+            ],
+            "prefers": "text"
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "name": {
+              "given": "Sam",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "sam@home.example",
+                "preferred": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "noBorrower",
+      "record": {
+        "people": [
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "name": {
+              "given": "Sam",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "sam@home.example",
+                "preferred": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "prefersTextWithoutTextOk",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true
+              }
+            ],
+            "prefers": "text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "noContacts",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [],
+            "prefers": "text"
+          }
+        ]
+      }
+    }
+  ]
+}

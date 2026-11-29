@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.24.0/household.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.25.0/household.schema.json",
   "title": "Household",
   "description": "A shopper's private picture: people, income, assets, accounts, holdings, businesses. Values are Facts with as-of dates, sources, and verification.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.24.0",
+      "default": "0.25.0",
       "type": "string",
-      "pattern": "^0\\.24\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.25\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "locale": {
@@ -37,6 +37,140 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "given": {
+                "type": "string",
+                "minLength": 1
+              },
+              "middle": {
+                "type": "string"
+              },
+              "family": {
+                "type": "string",
+                "minLength": 1
+              },
+              "suffix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "given",
+              "family"
+            ]
+          },
+          "contacts": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "email"
+                    },
+                    "value": {
+                      "type": "string",
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "enum": [
+                        "personal",
+                        "work",
+                        "other"
+                      ]
+                    },
+                    "preferred": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "verifiedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "value"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "phone"
+                    },
+                    "value": {
+                      "type": "string",
+                      "pattern": "^\\+[1-9]\\d{6,14}$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "enum": [
+                        "mobile",
+                        "home",
+                        "work",
+                        "other"
+                      ]
+                    },
+                    "preferred": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "verifiedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "textConsent": {
+                      "type": "object",
+                      "properties": {
+                        "grantedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "wordingHash": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "revokedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "grantedAt",
+                        "wordingHash"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "value"
+                  ]
+                }
+              ]
+            }
           },
           "roles": {
             "type": "array",
@@ -2671,9 +2805,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.24.0",
+            "default": "0.25.0",
             "type": "string",
-            "pattern": "^0\\.24\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.25\\.(0|[1-9][0-9]*)$"
           },
           "accountId": {
             "type": "string"
@@ -2843,9 +2977,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.24.0",
+            "default": "0.25.0",
             "type": "string",
-            "pattern": "^0\\.24\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.25\\.(0|[1-9][0-9]*)$"
           },
           "accountId": {
             "type": "string"

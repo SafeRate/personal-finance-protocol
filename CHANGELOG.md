@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0 — the shopper's side, coborrowers, and sign-in
+
+Published 2026-11-29. Breaking for mandates (see below); records name `schemaVersion` 0.25.0.
+
+- **Notifications to borrowers** (PROTOCOL.md section 13a, schema `shopper-notifications`): each borrower on a request lists their own channels: several emails, text numbers (each with the time they consented to texts), and a webhook to their own agent (Poppy or any other), signed with the router's delivery key and retried. Events: a new quote, a lender needing information, a decline, the deadline an hour away, expiry, closing, and a forward arriving. Messages carry a summary (quote count, lowest rate and its APR) and a per-person link that can't be used as a lender's. Texts are throttled (one per 15 minutes by default, with the latest summary; urgent events aren't held), wait out quiet hours in the person's time zone, and stop on `STOP` for every text the router sends that number, providers' included; `START` resumes. Held by the router, never sent to providers.
+- **Forwarded quotes** (schema `forwarded-quote`): each borrower gets a forwarding address per request; an email (or a text or screenshot from their number) from one of their listed addresses is read for rate, APR, points and lock, with attachments kept. The lender is named only when the original email's DKIM domain matches an institution's domain or manifest host; otherwise it's unverified. It joins the comparison, labelled as forwarded, once a borrower confirms what was read.
+- **People have names and contacts:** `name`, and `contacts` (emails and E.164 phones, several of each, with labels, a preferred flag, verification time, and per-number text consent with the wording's hash). New `Phone` and `ContactPoint`.
+- **Contact release is typed** (schema `contact-release`): each person released, with their role, name, contacts (preferred ones, numbers cleared for texts) and how they prefer to be reached. `releaseContact` takes a consent from each person released.
+- **Coborrowers sign for themselves (breaking):** every mandate names the person who signed it (`personId`, required). A person's key can be bound to them and their household (`PersonKey`), and a mandate naming anyone else is refused. Applications list `applicants` (one primary; coborrowers, cosigners, guarantors); sharing needs each applicant's own consent, and with several, each consent's `jointWith` names the others, recording the intent to apply jointly at application (Regulation B comment 7(d)(1)-3). Only the person who gave a consent can withdraw it.
+- **Sign-in:** the manifest's `auth.issuer` names any OAuth 2.1 authorization server whose tokens the publisher accepts. Poppy and other approval flows carry the PFP mandate, which stays what providers verify (PROTOCOL.md section 6; docs/poppy-extension.md section 8).
+
 ## 0.24.0 — key rotation and revocation
 
 Published 2026-11-29. Additions only; records name `schemaVersion` 0.24.0.
