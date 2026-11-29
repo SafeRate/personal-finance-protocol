@@ -67,11 +67,11 @@ export function keysFromManifest(recordKeys: z.infer<typeof RecordKey>[]): Recor
 }
 
 /** A managed host's grant, from the publisher's manifest: its domain, the kinds it may sign, and its keys. */
-export type HostGrant = { domain: string; kinds: readonly string[]; keys: Record<string, SigningKey>; validUntil?: string };
+export type HostGrant = { domain: string; kinds: readonly string[]; keys: Record<string, SigningKey>; validUntil?: string; letters?: boolean };
 
 /** The managed host's grant, from the host named in the publisher's manifest. */
 export function hostFromManifest(host: ManagedHostT | undefined): HostGrant | undefined {
-  return host && { domain: host.domain, kinds: host.kinds, keys: keysFromManifest(host.keys), validUntil: host.validUntil };
+  return host && { domain: host.domain, kinds: host.kinds, keys: keysFromManifest(host.keys), validUntil: host.validUntil, letters: host.letters };
 }
 
 /**

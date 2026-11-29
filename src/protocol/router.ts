@@ -29,7 +29,8 @@ import { canonicalHash, verifyMandate, mandateBasics, type PersonKey, type Manda
 import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress, verifyForwardingAddress, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START,
   type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
 import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
-import type { SigningKey } from "./registry";
+import type { SigningKey, HostGrant } from "./registry";
+import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues, type PrequalificationT, type PrequalLetterT } from "./prequal";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
@@ -75,6 +76,8 @@ export type RouterOptions = {
    * Estimate, and the figures on it. Without it, figures come from the message text and attachments are kept as "other".
    */
   readDocument?: (ref: string) => { kind: "loan_estimate" | "other"; noteRate?: number; apr?: number; discountPoints?: number; lockDays?: number } | undefined;
+  /** Providers' signing keys and managed host, from their manifests: what letters are checked against. */
+  providerKeys?: Record<string, { keys: Record<string, SigningKey>; host?: HostGrant }>;
   /** Signing services whose evidence this router accepts: by domain, the keys each lists at its own domain (its manifest's recordKeys). */
   signingServices?: Record<string, Record<string, SigningKey>>;
   /** Signs rfc9421 webhook deliveries; providers verify against deliveryKeys in this publisher's manifest. */
@@ -107,6 +110,12 @@ export class ReferenceRouter {
   private documents = new Map<string, { doc: DocumentT; householdRef: string }>();
   /** Who may fetch which document: one grant per provider and document, under the consents that cover it. */
   private documentGrants = new Map<string, { providerId: string; documentId: string; consentIds: string[]; expiresAt: string; updates: "share" | "none"; revokedAt?: string }>();
+  /** Prequalifications asked for, waiting on the provider: id → what was asked and under which consents. */
+  private prequalAsks = new Map<string, { id: string; providerId: string; householdRef: string; people: string[]; level: "prequalified" | "preapproved"; requestId?: string;
+    pulls: Record<string, "soft" | "hard" | undefined>; consentIds: string[]; askedAt: string }>();
+  prequalifications = new Map<string, PrequalificationT>();
+  private letterAsks = new Map<string, { prequalificationId: string; purchasePriceCents: number; loanAmountCents: number; property: unknown; askedAt: string }>();
+  letters = new Map<string, PrequalLetterT>();
   /** Every fetch of a shared document: who, which, when. The shopper can see it. */
   documentAccess: { providerId: string; documentId: string; householdRef: string; at: string }[] = [];
   signatureRequests = new Map<string, SignatureRequestT>();
@@ -388,7 +397,8 @@ export class ReferenceRouter {
     const route = this.routeFor(p, ev);
     if (route) return this.sendRoute(p, ev, route, 0, 0);
     if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked"
-      || ev.type === "documents.signed" || ev.type === "signature.declined" || ev.type === "documents.shared" || ev.type === "document.updated") this.deliver(p, ev, 0);
+      || ev.type === "documents.signed" || ev.type === "signature.declined" || ev.type === "documents.shared" || ev.type === "document.updated"
+      || ev.type === "prequalification.requested" || ev.type === "letter.requested") this.deliver(p, ev, 0);
   }
 
   private sendRoute(p: Profile, ev: z.infer<typeof Event>, route: Route, channel: number, attempt: number): void {
@@ -775,6 +785,111 @@ export class ReferenceRouter {
     if (corrected) f.extracted = corrected;
     if (f.extracted.noteRate == null) return ["say the rate before it's compared"];
     f.status = "confirmed"; f.confirmedAt = this.o.now();
+    return [];
+  }
+
+  // ---------------------------------------------------------------- prequalification, preapproval, letters
+
+  /**
+   * The shopper asks a provider to prequalify (or preapprove) the borrowers. Each person shares their data with a
+   * data-sharing consent naming the provider and this prequalification, and authorizes any credit pull with their own
+   * credit_authorization (a hard pull with the person present). The provider gets prequalification.requested with a
+   * link; the data is fetched through the API under the consents, never sent in the event.
+   */
+  requestPrequalification(ask: { id: string; providerId: string; householdRef: string; people: string[]; level: "prequalified" | "preapproved"; requestId?: string },
+    consents: z.infer<typeof SignedMandate>[]): string[] {
+    const p = this.profiles.get(ask.providerId);
+    if (!p) return [`${ask.providerId} has no profile`];
+    if (this.prequalAsks.has(ask.id) || this.prequalifications.has(ask.id)) return ["a prequalification with that id exists"];
+    if (!this.o.personKeys) return ["no person keys to verify consent"];
+    const shares: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [], pulls: Record<string, "soft" | "hard" | undefined> = {};
+    for (const m of consents) {
+      const v = verifyMandate(m, this.o.personKeys);
+      if (!v.ok) return [v.message.content];
+      const c = v.claims, basics = mandateBasics(c, ["data_sharing_consent", "credit_authorization"], ask.householdRef, this.o.now()).map((x) => x.content);
+      if (basics.length) return basics;
+      if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
+      if (c.type === "data_sharing_consent") {
+        if (c.providerId !== ask.providerId || c.prequalificationId !== ask.id) return [`${c.personId}'s consent names a different provider or prequalification`];
+        shares.push(c); this.consentBy.set(c.id, c.personId);
+      } else if (c.type === "credit_authorization") {
+        if (c.providerId !== ask.providerId || (c.prequalificationId && c.prequalificationId !== ask.id)) return [`${c.personId}'s credit authorization names a different provider or prequalification`];
+        if (c.pull === "hard" && !c.humanPresent) return [`a hard pull needs ${c.personId} present`];
+        pulls[c.personId] = c.pull === "hard" || pulls[c.personId] === "hard" ? "hard" : "soft";
+      }
+    }
+    const missing = ask.people.filter((x) => !shares.some((c) => c.personId === x));
+    if (missing.length) return [`${missing.join(", ")} hasn't consented to sharing their data for this`];
+    if (ask.level === "preapproved" && ask.people.some((x) => !pulls[x])) return ["a preapproval needs each borrower to authorize a credit pull"];
+    this.prequalAsks.set(ask.id, { ...ask, pulls, consentIds: shares.map((c) => c.id), askedAt: this.o.now() });
+    this.dispatch(p, this.event("prequalification.requested", { providerId: ask.providerId, ...(ask.requestId ? { requestId: ask.requestId } : {}) },
+      { prequalificationId: ask.id, level: ask.level, borrowers: ask.people.length, fetch: `${this.o.portalUrl}/prequalifications/${encodeURIComponent(ask.id)}` }));
+    return [];
+  }
+
+  /**
+   * The provider issues the prequalification (or preapproval) it was asked for, at the level asked or lower. Its basis
+   * can't claim a credit pull the borrowers didn't authorize. The shopper is told.
+   */
+  issuePrequalification(input: z.input<typeof Prequalification>): string[] {
+    const parsed = Prequalification.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const q = parsed.data, ask = this.prequalAsks.get(q.id);
+    if (!ask) return ["no prequalification was asked for with that id"];
+    if (ask.providerId !== q.providerId || ask.householdRef !== q.householdRef) return ["it isn't the prequalification asked of this provider"];
+    if (q.people.some((x) => !ask.people.includes(x))) return ["it covers someone who didn't ask"];
+    if (ask.level === "prequalified" && q.level === "preapproved") return ["a prequalification was asked for, not a preapproval"];
+    if (q.basis.credit === "hard_pull" && q.people.some((x) => ask.pulls[x] !== "hard")) return ["a hard pull wasn't authorized by every borrower"];
+    if (q.basis.credit === "soft_pull" && q.people.some((x) => !ask.pulls[x])) return ["a credit pull wasn't authorized by every borrower"];
+    this.prequalifications.set(q.id, q);
+    this.prequalAsks.delete(q.id);
+    if (q.requestId) this.tellShopper("prequalification.issued", q.requestId, { lender: this.institutions.get(q.providerId)?.legalName, onlyPersonIds: q.people });
+    return [];
+  }
+
+  /** The provider withdraws a prequalification (credit changed, say); letters from it stop fitting it. */
+  withdrawPrequalification(id: string, providerId: string): string[] {
+    const q = this.prequalifications.get(id);
+    if (!q || q.providerId !== providerId) return ["no such prequalification from this provider"];
+    q.status = "withdrawn";
+    return [];
+  }
+
+  /**
+   * The shopper asks for a letter for one offer: a property (or to be determined) and a price, with a loan amount, up
+   * to what they're approved for. The provider gets letter.requested.
+   */
+  requestLetter(letterId: string, prequalificationId: string, offer: { purchasePriceCents: number; loanAmountCents: number; property: unknown }): string[] {
+    const q = this.prequalifications.get(prequalificationId);
+    if (!q) return ["no such prequalification"];
+    if (q.status !== "active" || q.expiresAt <= this.o.now()) return [`the prequalification is ${q.status === "active" ? "expired" : q.status}`];
+    if (offer.loanAmountCents > q.maxLoanAmountCents) return ["the loan amount is over what's approved"];
+    if (q.maxPurchasePriceCents != null && offer.purchasePriceCents > q.maxPurchasePriceCents) return ["the price is over what's approved"];
+    if (offer.loanAmountCents > offer.purchasePriceCents) return ["the loan can't exceed the price"];
+    this.letterAsks.set(letterId, { prequalificationId, ...offer, askedAt: this.o.now() });
+    const p = this.profiles.get(q.providerId);
+    if (p) this.dispatch(p, this.event("letter.requested", { providerId: q.providerId }, { letterId, prequalificationId, purchasePriceCents: offer.purchasePriceCents, loanAmountCents: offer.loanAmountCents }));
+    return [];
+  }
+
+  /**
+   * The provider issues a signed letter: it verifies against the provider's keys (or its managed host's, where the
+   * host may sign letters), matches what was asked, and fits the prequalification. The shopper is told.
+   */
+  issueLetter(input: z.input<typeof PrequalLetter>): string[] {
+    const parsed = PrequalLetter.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const l = parsed.data, ask = this.letterAsks.get(l.id), q = this.prequalifications.get(l.prequalificationId);
+    if (!ask || ask.prequalificationId !== l.prequalificationId) return ["no letter was asked for with that id"];
+    if (!q) return ["no such prequalification"];
+    const k = this.o.providerKeys?.[l.providerId];
+    if (!k) return [`no keys on file for ${l.providerId}`];
+    const issues = [...verifyLetter(l, k.keys, k.host, this.o.now()), ...letterFitsIssues(l, q, this.o.now())];
+    if (l.purchasePriceCents !== ask.purchasePriceCents || l.loanAmountCents !== ask.loanAmountCents) issues.push("the letter's amounts aren't the ones asked for");
+    if (issues.length) return issues;
+    this.letters.set(l.id, l);
+    this.letterAsks.delete(l.id);
+    if (q.requestId) this.tellShopper("letter.issued", q.requestId, { lender: l.lender.name, onlyPersonIds: q.people });
     return [];
   }
 

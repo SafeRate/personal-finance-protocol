@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import worker from "../workers/api/src/index";
 import { signRecord, keysFromManifest, ReferenceRegistry, RecordKey } from "../src/protocol/registry";
+import { signLetter } from "../src/protocol/prequal";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -54,7 +55,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.30.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.31.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -158,7 +159,23 @@ const hrec = { ...product, id: "hosted:conforming", institutionId: HOSTED_LENDER
 const hp = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: hrec, publisherId: HOSTED_LENDER, publishedAt: now(), host: "host.example" }, hk.privateKey, "host-1"));
 report(hp.status === 201 && (hp.body.entry as { published: { host: string } }).published.host === "host.example", "managed host: the host's signature publishes, and the record shows who signed it");
 
-// ---- 7. rate limits
+// ---- 7. checking a prequalification letter against the lender's registered keys
+const lk = key(), LL = "letters:inst_lender";
+manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
+await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
+const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.31.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+  level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
+  program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
+const ok = await call("POST", "/v1/registry/letters/verify", letter);
+report(ok.status === 200 && ok.body.valid === true && (ok.body.lender as { domain: string }).domain === "letters.example" && ok.body.purchasePriceCents === 50000000,
+  "letters: a listing agent checks a letter against the lender's registered domain", JSON.stringify(ok.body).slice(0, 200));
+const edited = await call("POST", "/v1/registry/letters/verify", { ...letter, purchasePriceCents: 70000000 });
+report(edited.body.valid === false && JSON.stringify(edited.body.issues).includes("changed after") && edited.body.purchasePriceCents === undefined, "letters: an edited letter fails, and its figures aren't echoed back");
+const fake = await call("POST", "/v1/registry/letters/verify", { ...letter, providerId: "nobody:inst" });
+report(fake.body.valid === false && JSON.stringify(fake.body.issues).includes("isn't a registered lender"), "letters: a letter from an unregistered lender fails");
+
+// ---- 8. rate limits
 limitAt = publishes;
 const limited = await call("POST", "/v1/registry/records", sign(ver(6), k2, "records-2"));
 report(limited.status === 429, "rate limit: publishing is limited per address");

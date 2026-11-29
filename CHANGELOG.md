@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.0 — prequalification, preapproval, and letters anyone can check
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.31.0.
+
+- **Prequalification and preapproval** (PROTOCOL.md section 9, schema `prequalification`): asked for with each borrower's data-sharing consent (`prequalificationId`) and their own `credit_authorization` (a new mandate: soft or hard pull, for prequalification, preapproval, or an application; hard needs the person present). The result says its level, what it rests on (credit check, verified income, assets and employment, automated underwriting), the ceiling, programs, assumptions, conditions, and expiry. A preapproval needs a credit report and verified income; it's issued at the level asked or lower and can't claim an unauthorized pull. Providers can withdraw it.
+- **Letters for an offer** (schema `prequal-letter`): for one property (or to be determined) at an offer price up to the ceiling, signed by the provider with a key its domain lists, or by its managed host when the manifest sets `host.letters`. `signLetter`, `verifyLetter`, and `letterFitsIssues`.
+- **Anyone can check a letter** at `POST /v1/registry/letters/verify`, against the lender's registered keys; figures are echoed only for a valid letter.
+- New events: `prequalification.requested` and `letter.requested` for providers; `prequalification.issued` and `letter.issued` for shoppers.
+
 ## 0.30.0 — shared documents
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.30.0.

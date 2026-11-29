@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.30.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.31.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -238,6 +238,14 @@ The originating publisher signs the referral id, the subject, and hashes of the 
 ### Outcomes
 
 Providers report outcomes with the referral id they were sent: `application.decided`, `account.opened`, `account.funded`, `bonus.earned`, `loan.funded`, `loan.withdrawn`. A provider that wasn't sent a referral can't claim it. `attributionReport` assembles one referral's trail, from placement through engagement to outcome. Which touch gets credit, and any fee, is the publisher's own policy, outside the protocol.
+
+### Prequalification and preapproval
+
+A shopper asks a provider to prequalify them (`requestPrequalification`). Each borrower shares their own data with a data-sharing consent naming the provider and the prequalification (`prequalificationId`), and authorizes any credit pull with a `credit_authorization` mandate: soft or hard, for prequalification, preapproval, or an application; a hard pull needs the person present. The provider gets `prequalification.requested` with a link and fetches the data under the consents.
+
+The provider returns a **prequalification** (schema: `prequalification`): `prequalified` or `preapproved`, what it rests on (self-reported credit, a soft or hard pull, whether income, assets and employment were verified, and any automated underwriting recommendation), the most it would lend and the highest price, the programs, the assumptions priced in, conditions, and expiry. A preapproval rests on a credit report and verified income. It's issued at the level asked or lower, it can't claim a credit pull the borrowers didn't authorize, and it isn't a commitment to lend. The provider can withdraw it.
+
+For a home purchase, the shopper asks for a **letter** for one offer (`requestLetter`): a property, or `to_be_determined`, and a price and loan amount up to what they're approved for, so a seller sees the offer rather than the ceiling. The provider issues it (schema: `prequal-letter`) signed with a key its own domain lists, or by its managed host where the provider's manifest sets `host.letters`. The router checks that it verifies, matches what was asked, and fits the prequalification (same level and occupancy, within its amounts, not outlasting it). Anyone can check a letter: the project's registry offers `POST /v1/registry/letters/verify`, which checks the signature against the lender's registered keys and the expiry, and echoes the letter's figures only when it's valid.
 
 ## 10. Acting for someone else
 

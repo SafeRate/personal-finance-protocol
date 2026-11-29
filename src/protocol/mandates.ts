@@ -44,6 +44,7 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
   providerId: RecordId,
   applicationId: RecordId.optional(),        // an application, or
   requestId: RecordId.optional(),            // a quote request whose response the shopper chose (releasing contact details)
+  prequalificationId: RecordId.optional(),   // or a prequalification the shopper asked for
   fields: z.array(z.string()).min(1), ssn: z.boolean(),
   /**
    * For an application with more than one applicant: this person intends to apply jointly with these others, stated
@@ -94,6 +95,17 @@ export const DocumentSignature = z.object({ ...Base, type: z.literal("document_s
   fieldKeys: z.array(z.string().min(1)).min(1),
   values: z.record(z.string(), z.union([z.string(), z.boolean()])).default({}),   // what the person entered in text, date, and checkbox fields
 });
+/**
+ * The person authorizes one provider to pull their credit: soft (no effect on their score) or hard, and for what. A
+ * hard pull needs the person present.
+ */
+export const CreditAuthorization = z.object({ ...Base, type: z.literal("credit_authorization"),
+  providerId: RecordId,
+  pull: z.enum(["soft", "hard"]),
+  purpose: z.enum(["prequalification", "preapproval", "application"]),
+  prequalificationId: RecordId.optional(),
+  applicationId: RecordId.optional(),
+});
 /** Accept a specific quote's lock, bound to the quote's hash. */
 export const LockAcceptance = z.object({ ...Base, type: z.literal("lock_acceptance"),
   quoteId: RecordId, quoteHash: z.string(), lockDays: z.number().int().positive(),
@@ -114,7 +126,7 @@ export const Revocation = z.object({ ...Base, type: z.literal("revocation"),
   revokesMandateId: z.string(), applicationId: RecordId.optional(), providerId: RecordId.optional(), reason: z.string().optional(),
 });
 
-export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature]);
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization]);
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */

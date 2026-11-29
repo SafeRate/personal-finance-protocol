@@ -1,0 +1,216 @@
+{
+  "valid": [
+    {
+      "name": "preapproved",
+      "record": {
+        "id": "example:pq-1",
+        "schemaVersion": "0.31.0",
+        "providerId": "example:inst_chicago_broker",
+        "householdRef": "example:hh_pat_sam",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "level": "preapproved",
+        "basis": {
+          "credit": "soft_pull",
+          "incomeVerified": true,
+          "assetsVerified": true,
+          "employmentVerified": true,
+          "automatedUnderwriting": {
+            "system": "desktop_underwriter",
+            "recommendation": "Approve/Eligible"
+          }
+        },
+        "maxLoanAmountCents": 48000000,
+        "maxPurchasePriceCents": 60000000,
+        "programs": [
+          "Conventional 30-year fixed"
+        ],
+        "productIds": [],
+        "occupancy": "primary",
+        "assumptions": [
+          "rate 6.25%"
+        ],
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedBy": {
+          "nmlsId": "0000001"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "prequalifiedSelfReported",
+      "record": {
+        "id": "example:pq-2",
+        "schemaVersion": "0.31.0",
+        "providerId": "example:inst_chicago_broker",
+        "householdRef": "example:hh_pat_sam",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "level": "prequalified",
+        "basis": {
+          "credit": "self_reported",
+          "incomeVerified": false,
+          "assetsVerified": false,
+          "employmentVerified": false
+        },
+        "maxLoanAmountCents": 48000000,
+        "programs": [
+          "Conventional 30-year fixed"
+        ],
+        "productIds": [],
+        "occupancy": "primary",
+        "assumptions": [
+          "rate 6.25%"
+        ],
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedBy": {
+          "nmlsId": "0000001"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "preapprovalOnSelfReportedCredit",
+      "record": {
+        "id": "example:pq-1",
+        "schemaVersion": "0.31.0",
+        "providerId": "example:inst_chicago_broker",
+        "householdRef": "example:hh_pat_sam",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "level": "preapproved",
+        "basis": {
+          "credit": "self_reported",
+          "incomeVerified": true,
+          "assetsVerified": true,
+          "employmentVerified": true,
+          "automatedUnderwriting": {
+            "system": "desktop_underwriter",
+            "recommendation": "Approve/Eligible"
+          }
+        },
+        "maxLoanAmountCents": 48000000,
+        "maxPurchasePriceCents": 60000000,
+        "programs": [
+          "Conventional 30-year fixed"
+        ],
+        "productIds": [],
+        "occupancy": "primary",
+        "assumptions": [
+          "rate 6.25%"
+        ],
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedBy": {
+          "nmlsId": "0000001"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "preapprovalWithoutVerifiedIncome",
+      "record": {
+        "id": "example:pq-1",
+        "schemaVersion": "0.31.0",
+        "providerId": "example:inst_chicago_broker",
+        "householdRef": "example:hh_pat_sam",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "level": "preapproved",
+        "basis": {
+          "credit": "soft_pull",
+          "incomeVerified": false,
+          "assetsVerified": true,
+          "employmentVerified": true,
+          "automatedUnderwriting": {
+            "system": "desktop_underwriter",
+            "recommendation": "Approve/Eligible"
+          }
+        },
+        "maxLoanAmountCents": 48000000,
+        "maxPurchasePriceCents": 60000000,
+        "programs": [
+          "Conventional 30-year fixed"
+        ],
+        "productIds": [],
+        "occupancy": "primary",
+        "assumptions": [
+          "rate 6.25%"
+        ],
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedBy": {
+          "nmlsId": "0000001"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "priceBelowLoan",
+      "record": {
+        "id": "example:pq-1",
+        "schemaVersion": "0.31.0",
+        "providerId": "example:inst_chicago_broker",
+        "householdRef": "example:hh_pat_sam",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "level": "preapproved",
+        "basis": {
+          "credit": "soft_pull",
+          "incomeVerified": true,
+          "assetsVerified": true,
+          "employmentVerified": true,
+          "automatedUnderwriting": {
+            "system": "desktop_underwriter",
+            "recommendation": "Approve/Eligible"
+          }
+        },
+        "maxLoanAmountCents": 48000000,
+        "maxPurchasePriceCents": 40000000,
+        "programs": [
+          "Conventional 30-year fixed"
+        ],
+        "productIds": [],
+        "occupancy": "primary",
+        "assumptions": [
+          "rate 6.25%"
+        ],
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedBy": {
+          "nmlsId": "0000001"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    }
+  ]
+}

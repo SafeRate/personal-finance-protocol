@@ -14,7 +14,7 @@ import { Phone } from "../core/shopper";
 export const SHOPPER_EVENTS = [
   "response.quoted", "response.needs_info", "response.declined",
   "quote_request.deadline_near", "quote_request.expired", "quote_request.closed",
-  "forward.received", "signature.requested",
+  "forward.received", "signature.requested", "prequalification.issued", "letter.issued",
 ] as const;
 export type ShopperEvent = (typeof SHOPPER_EVENTS)[number];
 
@@ -161,6 +161,8 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "quote_request.closed": "Your request has all the quotes it asked for",
     "forward.received": "We got the quote you forwarded",
     "signature.requested": "A lender sent documents for you to sign",
+    "prequalification.issued": "A lender prequalified you",
+    "letter.issued": "Your letter for an offer is ready",
   };
   const lead: Record<ShopperEvent, string> = {
     "response.quoted": "A lender sent a quote.",
@@ -171,8 +173,10 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "quote_request.closed": "Enough lenders quoted that the request closed.",
     "forward.received": `We read the quote you forwarded${s.lender ? ` from ${s.lender}` : ""}. Check what we read before it's added.`,
     "signature.requested": `${s.lender ?? "A lender"} sent documents for you to sign.`,
+    "prequalification.issued": `${s.lender ?? "A lender"} sent your prequalification.`,
+    "letter.issued": `${s.lender ?? "A lender"} sent your letter for an offer.`,
   };
-  const withSummary = type === "forward.received" || type === "signature.requested" ? "" : `${count}${lowest}`;
+  const withSummary = ["forward.received", "signature.requested", "prequalification.issued", "letter.issued"].includes(type) ? "" : `${count}${lowest}`;
   return { subject: subjects[type], body: `${lead[type]}${withSummary} See it: ${link}` };
 }
 

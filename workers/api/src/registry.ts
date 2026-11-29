@@ -24,6 +24,7 @@ import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../.
 import { Manifest } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { Hostname, RecordId } from "../../../src/core/primitives";
+import { verifyLetter } from "../../../src/protocol/prequal";
 
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit };
 
@@ -123,7 +124,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "GET /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
-      "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot"] }))
+      "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify"] }))
 
   .post("/publishers", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
@@ -223,6 +224,24 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const e = rev ? h.entries.find((x) => x.revision === Number(rev)) : h.entries.at(-1);
     if (!e) return c.json({ error: `no revision ${rev}` }, 404);
     return c.json(await entryOf(c.env, e));
+  })
+
+  /**
+   * Checks a prequalification letter: signed by a key the lender's registered domain lists (or by its managed host,
+   * where the lender lets the host sign letters), unaltered, and unexpired. For listing agents and sellers.
+   */
+  .post("/letters/verify", async (c) => {
+    if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
+    const b = await bodyJson(c, 64 * 1024);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const providerId = (b.body as { providerId?: unknown })?.providerId;
+    const reg = typeof providerId === "string" ? await currentRegistration(c.env, providerId) : undefined;
+    if (!reg) return c.json({ valid: false, issues: [`${String(providerId)} isn't a registered lender`] }, 200);
+    const r = toRegistration(reg);
+    const issues = verifyLetter(b.body, r.keys, r.host, nowIso());
+    const l = b.body as { lender?: { name?: string; nmlsId?: string }; level?: string; borrowers?: unknown; purchasePriceCents?: number; loanAmountCents?: number; expiresAt?: string };
+    return c.json({ valid: issues.length === 0, issues, lender: { providerId, domain: reg.domain, name: l.lender?.name, nmlsId: l.lender?.nmlsId },
+      ...(issues.length ? {} : { level: l.level, borrowers: l.borrowers, purchasePriceCents: l.purchasePriceCents, loanAmountCents: l.loanAmountCents, expiresAt: l.expiresAt }) });
   })
 
   /** Every revision of every record, one JSON entry per line: what a mirror copies, then checks against each publisher's keys. */

@@ -1,0 +1,252 @@
+{
+  "valid": [
+    {
+      "name": "offerLetter",
+      "record": {
+        "id": "example:letter-1",
+        "schemaVersion": "0.31.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 42000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        },
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    },
+    {
+      "name": "propertyToBeDetermined",
+      "record": {
+        "id": "example:letter-2",
+        "schemaVersion": "0.31.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": "to_be_determined",
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 42000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        },
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "loanOverPrice",
+      "record": {
+        "id": "example:letter-1",
+        "schemaVersion": "0.31.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 60000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        },
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    },
+    {
+      "name": "unsigned",
+      "record": {
+        "id": "example:letter-1",
+        "schemaVersion": "0.31.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 42000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        }
+      }
+    },
+    {
+      "name": "badPostalCode",
+      "record": {
+        "id": "example:letter-1",
+        "schemaVersion": "0.31.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "6060"
+        },
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 42000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        },
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    }
+  ]
+}
