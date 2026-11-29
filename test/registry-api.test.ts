@@ -8,6 +8,7 @@ import { generateKeyPairSync } from "node:crypto";
 import worker from "../workers/api/src/index";
 import { signRecord, keysFromManifest, ReferenceRegistry, RecordKey } from "../src/protocol/registry";
 import { signLetter } from "../src/protocol/prequal";
+import { signVouch } from "../src/protocol/vouch";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -55,7 +56,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.41.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.42.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -164,7 +165,7 @@ const lk = key(), LL = "letters:inst_lender";
 manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.41.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.42.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -200,7 +201,35 @@ const hit = (search.body.results as { productId: string; decision: string; messa
 report(search.status === 200 && !!hit && ["eligible", "needs_info", "ineligible"].includes(hit.decision) && Array.isArray(hit.messages), "products: a scenario is screened against every published product, with the reasons", JSON.stringify(search.body).slice(0, 200));
 report((await call("POST", "/v1/registry/products/search", { scenario: { ...scenario, name: "Pat" } })).status === 400, "products: a scenario carrying identity is refused; it stays anonymous");
 
-// ---- 9. the public MCP connector over the registry
+// ---- 9. host-vouched publishers, and facts stated about others
+const vouch = (over: object = {}) => signVouch({ publisherId: "letters:lo_jane", hostPublisherId: LL, method: "nmls_and_manual_review", nmlsId: "1000001", checkedAt: now(), acceptLicense: "CC-BY-4.0", ...over }, lk.privateKey, "letters-1");
+const v1 = await call("POST", "/v1/registry/publishers/vouched", vouch());
+report(v1.status === 201 && (v1.body.trust as { level: string }).level === "host_vouched", "vouched: a domain-verified host vouches for a loan officer with no domain", JSON.stringify(v1.body));
+report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "other:lo_x" }))).status === 422, "vouched: only in the host's own namespace");
+report((await call("POST", "/v1/registry/publishers/vouched", { ...vouch(), nmlsId: "9999999" })).status === 422, "vouched: a vouch altered after signing is refused");
+report((await call("POST", "/v1/registry/publishers/vouched", signVouch({ publisherId: "letters:lo_bob", hostPublisherId: LL, method: "nmls_verified", nmlsId: "1000002", checkedAt: now(), acceptLicense: "CC-BY-4.0" }, stranger.privateKey, "letters-1"))).status === 422,
+  "vouched: one not signed by the host's key is refused");
+const janeProfile = { ...profileRec, institutionId: "letters:lo_jane", version: 1 };
+const jp = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: janeProfile, publisherId: "letters:lo_jane", publishedAt: now(), host: "letters.example" }, lk.privateKey, "letters-1"));
+report(jp.status === 201, "vouched: the host publishes the officer's profile, signed as host", JSON.stringify(jp.body).slice(0, 200));
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: { ...janeProfile, version: 2 }, publisherId: "letters:lo_jane", publishedAt: now() }, stranger.privateKey, "letters-1"))).status === 422,
+  "vouched: nobody else can publish for the officer");
+const janeReg = await call("GET", `/v1/registry/publishers/${encodeURIComponent("letters:lo_jane")}`);
+report((janeReg.body.trust as { level: string; host: string }).level === "host_vouched" && (janeReg.body.trust as { host: string }).host === LL, "vouched: its registration shows the lower trust level and who vouched");
+const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
+report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
+  "vouched: discovery shows each provider's trust level beside it");
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.42.0", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+  source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
+const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
+const stated = about.body.statedByOthers as { label: string; statedBy: string; source: { ref: string } }[];
+report((about.body.own as { registered: boolean }).registered === false && stated.length === 1 && stated[0].label === "not the institution's own" && stated[0].source.ref === "HMDA 2025 LAR",
+  "facts: shown labelled as not the institution's own, with the citation");
+const llFacts = await call("GET", `/v1/registry/institutions/${encodeURIComponent(LL)}/facts`);
+report((llFacts.body.own as { registered: boolean; note: string }).registered === true && String((llFacts.body.own as { note: string }).note).includes("precedence"), "facts: a registered institution's own records take precedence");
+
+// ---- 10. the public MCP connector over the registry
 const rpc = async (body: unknown) => { const r = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
   body: JSON.stringify(body) }), env, {} as never); return { status: r.status, body: r.status === 202 ? null : await r.json() as { result?: Record<string, unknown>; error?: { message: string } } }; };
 const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
@@ -227,7 +256,7 @@ const postMcp = await worker.fetch(new Request("https://api.personalfinanceproto
 report([getMcp, postMcp].every((r) => r.headers.get("strict-transport-security") === "max-age=63072000; includeSubDomains; preload" && r.headers.get("x-content-type-options") === "nosniff"),
   "MCP: every response sends HSTS and nosniff, like the rest of the API");
 
-// ---- 10. rate limits
+// ---- 11. rate limits
 limitAt = publishes;
 const limited = await call("POST", "/v1/registry/records", sign(ver(6), k2, "records-2"));
 report(limited.status === 429, "rate limit: publishing is limited per address");

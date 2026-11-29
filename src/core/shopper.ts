@@ -319,7 +319,17 @@ export const Scenario = z.object({
     countySubdivision: z.string().regex(/^\d{5}$/).optional() }),            // a New England town, for HUD income limits there
   amountCents: Cents.optional(),
   termMonths: z.number().int().optional(),
-  creditScore: z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]), model: CreditModel.optional() }).optional(),
+  /**
+   * The credit score: an exact score, or, when the shopper reports it, a band (`range`, e.g. [740, 759]) or that they
+   * don't know (`unknown`). Screening decides from a band when the whole band is on one side of a rule, and asks
+   * otherwise. A band is never turned into a single number.
+   */
+  creditScore: z.union([
+    z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]), model: CreditModel.optional() }),
+    z.object({ range: z.tuple([z.number().int().min(300), z.number().int().max(900)]), pull: z.literal("self_reported"), model: CreditModel.optional() })
+      .refine((c) => c.range[0] <= c.range[1], { message: "a band runs low to high" }),
+    z.object({ unknown: z.literal(true), pull: z.literal("self_reported") }),
+  ]).optional(),
   dti: z.number().optional(),
   annualIncomeCents: Cents.optional(),             // qualifying income, for income limits
   householdSize: z.number().int().min(1).optional(),  // people in the household, for income limits by household size

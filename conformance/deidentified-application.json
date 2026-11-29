@@ -1,0 +1,203 @@
+{
+  "valid": [
+    {
+      "name": "oneBorrower",
+      "record": {
+        "schemaVersion": "0.42.0",
+        "scenarioId": "example:sc-deid",
+        "borrowers": [
+          {
+            "role": "primary",
+            "employment": [
+              {
+                "kind": "salaried",
+                "monthsInLine": 60,
+                "monthlyIncomeCents": 950000,
+                "current": true
+              }
+            ],
+            "otherIncome": [],
+            "creditScore": {
+              "range": [
+                740,
+                759
+              ]
+            }
+          }
+        ],
+        "assets": [
+          {
+            "kind": "checking",
+            "balanceCents": 4500000
+          }
+        ],
+        "liabilities": [
+          {
+            "kind": "auto",
+            "monthlyPaymentCents": 45000
+          }
+        ],
+        "realEstateOwned": [],
+        "declarations": {},
+        "subject": {
+          "state": "IL",
+          "county": "17031",
+          "propertyType": "sfr",
+          "units": 1,
+          "occupancy": "primary",
+          "priceOrValueCents": 52500000
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "nameRidesAlong",
+      "record": {
+        "schemaVersion": "0.42.0",
+        "scenarioId": "example:sc-deid",
+        "borrowers": [
+          {
+            "role": "primary",
+            "employment": [
+              {
+                "kind": "salaried",
+                "monthsInLine": 60,
+                "monthlyIncomeCents": 950000,
+                "current": true
+              }
+            ],
+            "otherIncome": [],
+            "creditScore": {
+              "range": [
+                740,
+                759
+              ]
+            },
+            "name": "Pat"
+          }
+        ],
+        "assets": [
+          {
+            "kind": "checking",
+            "balanceCents": 4500000
+          }
+        ],
+        "liabilities": [
+          {
+            "kind": "auto",
+            "monthlyPaymentCents": 45000
+          }
+        ],
+        "realEstateOwned": [],
+        "declarations": {},
+        "subject": {
+          "state": "IL",
+          "county": "17031",
+          "propertyType": "sfr",
+          "units": 1,
+          "occupancy": "primary",
+          "priceOrValueCents": 52500000
+        }
+      }
+    },
+    {
+      "name": "exactIncome",
+      "record": {
+        "schemaVersion": "0.42.0",
+        "scenarioId": "example:sc-deid",
+        "borrowers": [
+          {
+            "role": "primary",
+            "employment": [
+              {
+                "kind": "salaried",
+                "monthsInLine": 60,
+                "monthlyIncomeCents": 951234,
+                "current": true
+              }
+            ],
+            "otherIncome": [],
+            "creditScore": {
+              "range": [
+                740,
+                759
+              ]
+            }
+          }
+        ],
+        "assets": [
+          {
+            "kind": "checking",
+            "balanceCents": 4500000
+          }
+        ],
+        "liabilities": [
+          {
+            "kind": "auto",
+            "monthlyPaymentCents": 45000
+          }
+        ],
+        "realEstateOwned": [],
+        "declarations": {},
+        "subject": {
+          "state": "IL",
+          "county": "17031",
+          "propertyType": "sfr",
+          "units": 1,
+          "occupancy": "primary",
+          "priceOrValueCents": 52500000
+        }
+      }
+    },
+    {
+      "name": "tractLevelLocation",
+      "record": {
+        "schemaVersion": "0.42.0",
+        "scenarioId": "example:sc-deid",
+        "borrowers": [
+          {
+            "role": "primary",
+            "employment": [
+              {
+                "kind": "salaried",
+                "monthsInLine": 60,
+                "monthlyIncomeCents": 950000,
+                "current": true
+              }
+            ],
+            "otherIncome": [],
+            "creditScore": {
+              "range": [
+                740,
+                759
+              ]
+            }
+          }
+        ],
+        "assets": [
+          {
+            "kind": "checking",
+            "balanceCents": 4500000
+          }
+        ],
+        "liabilities": [
+          {
+            "kind": "auto",
+            "monthlyPaymentCents": 45000
+          }
+        ],
+        "realEstateOwned": [],
+        "declarations": {},
+        "subject": {
+          "state": "IL",
+          "county": "17031081500",
+          "propertyType": "sfr",
+          "units": 1,
+          "occupancy": "primary",
+          "priceOrValueCents": 52500000
+        }
+      }
+    }
+  ]
+}

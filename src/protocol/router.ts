@@ -58,7 +58,7 @@ import { Relationship, findRelationship, chainIssues, type RelationshipT } from 
 type Req = z.infer<typeof QuoteRequest>;
 type Resp = z.infer<typeof QuoteResponse>;
 type Profile = z.infer<typeof ProviderProfile>;
-type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline" | "shopper_deadline_near" | "shopper_text" | "shopper_webhook";
+type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline" | "shopper_deadline_near" | "shopper_text" | "shopper_webhook" | "consent_alert";
   requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event>; route?: string; channel?: number;
   text?: { to: string; subject: string; body: string; type: ShopperEvent }; webhook?: { url: string; body: string; id: string } };
 type Route = NonNullable<Profile["routes"]>[number];
@@ -98,6 +98,8 @@ export type RouterOptions = {
   deliveryKey?: { key: KeyObject; kid: string; agentId: string };
 };
 
+/** The highest score a scenario's credit could be: exact, the top of a band, or anything when unknown (so it's routed and asked). */
+const scoreHigh = (c: unknown) => { const x = c as { score?: number; range?: [number, number]; unknown?: boolean } | undefined; return x?.score ?? x?.range?.[1] ?? (x?.unknown ? 900 : 0); };
 const addSeconds = (iso: string, s: number) => new Date(Date.parse(iso) + s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 const minutesBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 60000;
 
@@ -145,6 +147,8 @@ export class ReferenceRouter {
   keyBindings = new Map<string, PersonKeyBindingT>();
   /** Every host-attested consent accepted: the evidence, for the person to see (consentRecord). */
   private consentLog: { householdRef: string; personId: string; consentId: string; type: string; providerId?: string; attestation: HostAttestationT; acceptedAt: string }[] = [];
+  /** Host-attested consents waiting to be announced together: one alert per attested action (person, session, screen). */
+  private pendingConsentAlerts = new Map<string, { personId: string; host: string; providers: Set<string>; types: Set<string>; count: number }>();
   /** Alerts sent to people about their keys. */
   keyAlerts: { personId: string; kind: string; to: string; at: string; body: string }[] = [];
   private watchBest = new Map<string, RateObservationT>();      // daily watches: the best seen since the last digest
@@ -208,7 +212,7 @@ export class ReferenceRouter {
     const fit = profile.accepts.find((a) => a.requestType === r.requestType && a.verticals.includes(s.vertical ?? "")
       && (!a.purposes || (s.purpose != null && a.purposes.includes(s.purpose))) && a.states.includes(s.geo.state)
       && (deposit ? within(a.depositAmountCents) : within(a.loanAmountCents))
-      && (deposit || a.minCreditScore == null || (s.creditScore?.score ?? 0) >= a.minCreditScore));
+      && (deposit || a.minCreditScore == null || scoreHigh(s.creditScore) >= a.minCreditScore));
     if (!fit) out.push("profile doesn't accept this request");
     const inst = this.institutions.get(profile.institutionId);
     if (!inst) out.push("institution not in registry");
@@ -296,7 +300,7 @@ export class ReferenceRouter {
       const day = `${p.institutionId}|${this.o.now().slice(0, 10)}`;
       this.perDay.set(day, (this.perDay.get(day) ?? 0) + 1);
       const ev = this.event("quote_request.created", { requestId: r.id, providerId: p.institutionId },
-        { scenario: r.scenario, variants: r.variants, eligibleScenarioIds: this.eligibleScenarioIds(p, r),
+        { scenario: r.scenario, variants: r.variants, ...(r.application ? { application: r.application } : {}), eligibleScenarioIds: this.eligibleScenarioIds(p, r),
           ...(() => {   // the individual the shopper asked for at this provider, and whether they can take it
             const pref = r.routing.preferredOriginators?.find((x) => x.providerId === p.institutionId);
             if (!pref) return {};
@@ -372,7 +376,7 @@ export class ReferenceRouter {
     const p = this.profiles.get(providerId);
     if (!p) return [];
     return [...this.requests.values()].filter((r) => { this.expireIfDue(r); return r.routing.mode === "open" && r.status === "open" && this.exclusionsFor(p, r, r.scenario).length === 0; })
-      .map((r) => ({ requestId: r.id, scenario: r.scenario, variants: r.variants, respondBy: r.respondBy!, eligibleScenarioIds: this.eligibleScenarioIds(p, r) }));
+      .map((r) => ({ requestId: r.id, scenario: r.scenario, variants: r.variants, ...(r.application ? { application: r.application } : {}), respondBy: r.respondBy!, eligibleScenarioIds: this.eligibleScenarioIds(p, r) }));
   }
 
   private event(type: z.infer<typeof Event>["type"], subject: z.infer<typeof Event>["subject"], data: Record<string, unknown> = {}) {
@@ -1148,9 +1152,13 @@ export class ReferenceRouter {
     if (min === "person_key") return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person's own key (a passkey or wallet) for ${v.claims.type.replace(/_/g, " ")}.` }) };
     if (!this.consentLog.some((x) => x.consentId === v.claims.id)) {
       this.consentLog.push({ householdRef: v.claims.subject, personId: v.claims.personId, consentId: v.claims.id, type: v.claims.type, ...(providerId ? { providerId } : {}), attestation: v.attestation!, acceptedAt: this.o.now() });
-      const who = providerId ? (this.institutions.get(providerId)?.legalName ?? providerId) : undefined;
-      this.alertPerson(v.claims.personId, "A consent was recorded for you",
-        `${v.attestation!.host.name} recorded your consent (${v.claims.type.replace(/_/g, " ")}${who ? ` with ${who}` : ""}) at ${v.attestation!.at.slice(0, 16).replace("T", " ")} UTC. If this wasn't you, contact ${v.attestation!.host.name} at once, at a number you already have.`);
+      // one alert per attested action: consents from the same session and screen are announced together
+      const key = `${v.claims.personId}|${v.attestation!.sessionId}|${v.attestation!.screenSha256}`;
+      let g = this.pendingConsentAlerts.get(key);
+      if (!g) { g = { personId: v.claims.personId, host: v.attestation!.host.name, providers: new Set(), types: new Set(), count: 0 }; this.pendingConsentAlerts.set(key, g);
+        this.timers.push({ at: addSeconds(this.o.now(), 60), kind: "consent_alert", requestId: key, providerId: "" }); }
+      if (providerId) g.providers.add(this.institutions.get(providerId)?.legalName ?? providerId);
+      g.types.add(v.claims.type.replace(/_/g, " ")); g.count++;
     }
     return v;
   }
@@ -1166,14 +1174,14 @@ export class ReferenceRouter {
     return [...seen.values()];
   }
 
-  /** A security alert to a person, at once, on every channel they have (texts still honour STOP). */
-  private alertPerson(personId: string, subject: string, body: string) {
+  /** A security alert to a person, at once, on every channel they have (texts still honour STOP; a text can have its own wording). */
+  private alertPerson(personId: string, subject: string, body: string, smsBody = body) {
     const now = this.o.now();
     for (const c of this.channelsOf(personId)) {
       if (c.kind === "sms" && this.textOptOuts.has(c.to)) continue;
       if (c.kind === "webhook") { const id = `key_${String(++this.seq).padStart(6, "0")}`; this.sendShopperWebhook(c.to, JSON.stringify({ id, type: "person_key.changed", occurredAt: now, personId, subject, body }), id, 0, personId); }
-      else this.o.notify(c.kind as "email" | "sms", c.to, subject, body);
-      this.keyAlerts.push({ personId, kind: c.kind, to: c.to, at: now, body });
+      else this.o.notify(c.kind as "email" | "sms", c.to, subject, c.kind === "sms" ? smsBody : body);
+      this.keyAlerts.push({ personId, kind: c.kind, to: c.to, at: now, body: c.kind === "sms" ? smsBody : body });
     }
   }
 
@@ -1766,6 +1774,17 @@ export class ReferenceRouter {
         if (this.textOptOuts.has(t.text.to)) continue;
         this.o.notify("sms", t.text.to, t.text.subject, t.text.body); this.lastText.set(`${t.requestId}|${t.text.to}`, now);
         this.shopperSent.push({ requestId: t.requestId, personId: t.providerId, kind: "sms", to: t.text.to, type: t.text.type, at: now, body: t.text.body });
+        continue;
+      }
+      if (t.kind === "consent_alert") {
+        const g = this.pendingConsentAlerts.get(t.requestId);
+        if (!g) continue;
+        this.pendingConsentAlerts.delete(t.requestId);
+        const list = [...g.providers];
+        const what = [...g.types].join(", ");
+        const email = `${g.host} recorded your consent (${what})${list.length ? ` to share with: ${list.join(", ")}` : ""}. If this wasn't you, contact ${g.host} at once, at a number you already have.`;
+        const text = `${g.host} recorded ${g.count} consent${g.count === 1 ? "" : "s"} for you just now. If this wasn't you, contact them at a number you already have. Details: ${this.o.portalUrl}/consents`;
+        this.alertPerson(g.personId, g.count === 1 ? "A consent was recorded for you" : `${g.count} consents were recorded for you`, email, text);
         continue;
       }
       if (t.kind === "shopper_webhook" && t.webhook) { this.sendShopperWebhook(t.webhook.url, t.webhook.body, t.webhook.id, t.attempt!, t.requestId); continue; }

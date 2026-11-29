@@ -10,7 +10,7 @@ import { Hono } from "hono";
 type Env = { DATA: R2Bucket; APP_ENV: string; MCP_LIMITER?: RateLimit };
 type Call = (path: string, init?: RequestInit) => Promise<unknown>;
 
-const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.41.0" };
+const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.42.0" };
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
   "The open Personal Finance Protocol registry: lenders' own signed records. Every valid signed record is listed; a listing is not an endorsement, and results come in no ranked or paid order.",

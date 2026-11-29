@@ -15,11 +15,14 @@ export const RatingMethodology = z.object({
     id: z.string().regex(/^[a-z0-9_]+$/),
     label: z.string(),
     definition: z.string(),
-    scale: z.object({ min: z.number(), max: z.number() }),
+    /** A numeric scale, or named tiers (best first): everything in one tier counts as similar. */
+    scale: z.object({ min: z.number(), max: z.number() }).optional(),
+    tiers: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]+$/), label: z.string().min(1), definition: z.string().min(1) })).min(2).optional(),
     inputs: z.array(z.string()),                // where the score comes from
   })).min(1),
   documentationUrl: z.url().optional(),
-}).refine((m) => new Set(m.dimensions.map((d) => d.id)).size === m.dimensions.length, { message: "dimension ids are unique" });
+}).refine((m) => new Set(m.dimensions.map((d) => d.id)).size === m.dimensions.length, { message: "dimension ids are unique" })
+  .refine((m) => m.dimensions.every((d) => !!d.scale !== !!d.tiers), { message: "each dimension has a numeric scale or tiers, not both" });
 
 export const Rating = z.object({
   id: RecordId,
@@ -30,13 +33,16 @@ export const Rating = z.object({
   vertical: z.string(),
   market: z.union([z.literal("national"), GeoRef]),
   dimension: z.string(),                        // a dimension id from the methodology, or "overall"
-  score: z.number(),
+  /** A number on the dimension's scale, or a tier key from its tiers. */
+  score: z.number().optional(),
+  tier: z.string().regex(/^[a-z0-9_]+$/).optional(),
   asOf: IsoDate,
   sampleSize: z.number().int().nonnegative().optional(),
   inputsRef: z.string(),
   publishable: z.boolean(),
   computedAt: IsoDateTime,
-}).refine((r) => !r.publishable || (r.sampleSize ?? 0) > 0, { message: "published ratings state their sample size" });
+}).refine((r) => !r.publishable || (r.sampleSize ?? 0) > 0, { message: "published ratings state their sample size" })
+  .refine((r) => (r.score == null) !== (r.tier == null), { message: "a rating has a score or a tier, not both" });
 
 /** A rating must use a dimension its methodology defines, sit on that dimension's scale, and match its vertical. */
 export function ratingIssues(r: z.infer<typeof Rating>, methodologies: z.infer<typeof RatingMethodology>[]): string[] {
@@ -47,6 +53,7 @@ export function ratingIssues(r: z.infer<typeof Rating>, methodologies: z.infer<t
   if (r.dimension === "overall") return out;
   const d = m.dimensions.find((x) => x.id === r.dimension);
   if (!d) return [...out, `${m.id} has no dimension ${r.dimension}`];
-  if (r.score < d.scale.min || r.score > d.scale.max) out.push(`score outside ${d.id}'s scale`);
+  if (d.tiers) { if (!r.tier || !d.tiers.some((t) => t.key === r.tier)) out.push(`${d.id} rates in tiers: give one of ${d.tiers.map((t) => t.key).join(", ")}`); }
+  else if (r.score == null || !d.scale || r.score < d.scale.min || r.score > d.scale.max) out.push(`score outside ${d.id}'s scale`);
   return out;
 }

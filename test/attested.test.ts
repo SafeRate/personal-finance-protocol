@@ -72,7 +72,18 @@ const app = { ...load("application.json").valid.find((c: { name: string }) => c.
 const n0 = notes.length;
 report(router.shareApplication(app, B, attested()).length === 0, "router: Pat shares the application with one click, attested by the host; no passkey needed");
 report(router.consentRecord(HH).length === 1 && router.consentRecord(HH)[0].attestation.sessionId === "sess-123", "router: the consent and the host's evidence are on record for the household");
+clock = "2026-11-17T15:01:01Z"; router.tick();
 report(notes.slice(n0).some((x) => x.to === "pat@home.example" && x.subject.includes("consent was recorded") && x.body.includes("If this wasn't you")), "router: Pat is told a consent was recorded, so one a breached host invents is loud");
+// one click, several lenders: one alert, not one per lender
+const n1 = notes.length;
+const grouped = att({ sessionId: "sess-456", screenSha256: sha("6") });
+router.shareApplication({ ...app, id: "example:app-g1" }, B, attested(claims({ applicationId: "example:app-g1" }), grouped));
+router.shareApplication({ ...app, id: "example:app-g2" }, B, attested(claims({ applicationId: "example:app-g2" }), grouped));
+report(notes.length === n1, "alerts: consents from one action wait a moment to be announced together");
+clock = "2026-11-17T15:02:30Z"; router.tick();
+const g = notes.slice(n1).filter((x) => x.to === "pat@home.example");
+report(g.length === 1 && g[0].subject.includes("2 consents") && g[0].body.includes("Example Mortgage Brokers"), "alerts: one email for the whole action, naming the lenders", g.map((x) => x.subject + ": " + x.body).join(" | "));
+clock = "2026-11-17T15:00:00Z";
 report(router.shareApplication({ ...app, id: "example:app-att-a", providerId: A }, A, attested(claims({ providerId: A, applicationId: "example:app-att-a" }))).some((x) => x.includes("requires the person's own key")),
   "router: a lender that requires passkeys for data sharing refuses an attested consent");
 report(router.shareApplication({ ...app, id: "example:app-att-a2", providerId: A }, A, signMandate(claims({ providerId: A, applicationId: "example:app-att-a2" }), pat.privateKey, "pat-key")).length === 0,

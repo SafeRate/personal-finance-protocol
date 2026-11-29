@@ -157,8 +157,11 @@ export const Quote = z.object({
    * in answer to a quote request; never lockable. provider_quote: a provider's quote after an application.
    */
   kind: z.enum(["estimate", "indicative", "provider_quote"]),
-  productId: z.string(),
-  productVersion: z.number().int(),
+  /** The product priced. An estimate may instead rest on a market basis (no lender's product), with productId absent. */
+  productId: z.string().optional(),
+  productVersion: z.number().int().optional(),
+  /** For an estimate of the market rather than of any lender's product: the program and where the figures come from. */
+  basis: z.object({ kind: z.literal("market"), program: z.string().min(1), source: z.enum(["wholesale_rate_sheets", "published_indexes", "survey", "other"]), note: z.string().optional() }).optional(),
   provider: Provider,
   lenderOfRecordId: z.string().optional(), // the creditor when a broker quotes
   carrierId: z.string().optional(),        // the insurer when an agency quotes
@@ -214,6 +217,10 @@ export const Quote = z.object({
 }).superRefine((q, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   for (const m of buydownIssues(q as never)) issue(["detail", "buydown"], m);
+  if (q.kind !== "estimate" && (!q.productId || q.productVersion == null)) issue(["productId"], "indicative and provider quotes name the product and its version");
+  if (q.kind !== "estimate" && q.basis) issue(["basis"], "only an estimate can rest on a market basis");
+  if (q.kind === "estimate" && !q.productId && !q.basis) issue(["productId"], "an estimate names a product or a market basis");
+  if (q.kind === "estimate" && q.productId && q.basis) issue(["basis"], "an estimate is of a product or of the market, not both");
   if (q.kind === "estimate") {
     if (q.commitment) issue(["commitment"], "estimates carry no commitment");
     if (q.documents?.some((d) => d.kind === "loan_estimate")) issue(["documents"], "a Loan Estimate is a provider document");

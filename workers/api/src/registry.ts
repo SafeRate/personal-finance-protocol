@@ -25,6 +25,7 @@ import { Manifest } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { Hostname, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
+import { verifyVouch } from "../../../src/protocol/vouch";
 import { ProviderProfile } from "../../../src/protocol/providers";
 import { Scenario } from "../../../src/core/shopper";
 import { FinancingProduct } from "../../../src/core/financingProduct";
@@ -35,12 +36,15 @@ import { screenDepositProduct } from "../../../src/engine/deposits";
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
-export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
+export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
 export const LICENSE = "CC-BY-4.0";
 const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD = 256 * 1024, MAX_MANIFEST = 64 * 1024;
 
 type StoredManifest = z.infer<typeof Manifest>;
-type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string };
+/** How a publisher is trusted: it proved a domain, or a domain-verified host vouched for it (and signs its records). */
+type Trust = { level: "domain_verified" } | { level: "host_vouched"; host: string; method: string; nmlsId?: string; checkedAt: string };
+type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string; trust?: Trust };
+const trustOf = (r: Registration): Trust => r.trust ?? { level: "domain_verified" };
 type History = { id: string; kind: string; publisherId: string; entries: { revision: number; receivedAt: string; hash: string }[] };
 
 const enc = (s: string) => encodeURIComponent(s);
@@ -100,13 +104,22 @@ function manifestIssues(m: StoredManifest, publisherId: string, host: string): s
   return [];
 }
 
-const toRegistration = (r: Registration): PublisherRegistration =>
-  ({ publisherId: r.publisherId, domain: r.domain, keys: keysFromManifest(r.manifest.recordKeys ?? []), host: hostFromManifest(r.manifest.host), domainVerified: true });
+const toRegistration = (r: Registration): PublisherRegistration => {
+  const t = trustOf(r);
+  if (t.level === "host_vouched")   // no keys of its own: the host signs its records, naming itself as host
+    return { publisherId: r.publisherId, domain: r.domain, keys: {}, host: { domain: r.domain, kinds: ["financing-product", "deposit-product", "insurance-product", "provider-profile", "license"], keys: keysFromManifest(r.manifest.recordKeys ?? []) }, domainVerified: true };
+  return { publisherId: r.publisherId, domain: r.domain, keys: keysFromManifest(r.manifest.recordKeys ?? []), host: hostFromManifest(r.manifest.host), domainVerified: true };
+};
 
 /** The registration, with its manifest fetched again if it's over an hour old. A fetch that fails keeps the copy for up to a day. */
 async function currentRegistration(env: RegistryEnv, publisherId: string): Promise<Registration | undefined> {
   const r = (await readJson<Registration>(env, K.publisher(publisherId)))?.value;
   if (!r) return undefined;
+  const t = trustOf(r);
+  if (t.level === "host_vouched") {   // follows its host: the host's current keys, and nothing if the host is gone
+    const host = await currentRegistration(env, t.host);
+    return host && trustOf(host).level === "domain_verified" ? { ...r, domain: host.domain, manifest: host.manifest, fetchedAt: host.fetchedAt } : undefined;
+  }
   const age = Date.now() - Date.parse(r.fetchedAt);
   if (age < MANIFEST_TTL_MS) return r;
   const host = r.manifestHost ?? r.domain, got = await fetchManifest(host);
@@ -146,9 +159,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its licence. */
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
-    endpoints: ["POST /v1/registry/publishers", "GET /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
+    endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
-      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search"] }))
+      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts"] }))
 
   .post("/publishers", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
@@ -171,6 +184,29 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       host: got.manifest.host ? { domain: got.manifest.host.domain, kinds: got.manifest.host.kinds } : null, license: LICENSE }, prior ? 200 : 201);
   })
 
+  /**
+   * A domain-verified host vouches for a party that can't prove a domain (a small broker, a loan officer): it signs a
+   * vouch (src/protocol/vouch.ts) saying how it checked them. The party is registered in the host's namespace with
+   * trust "host_vouched", and the host signs its records on its behalf.
+   */
+  .post("/publishers/vouched", async (c) => {
+    if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
+    const b = await bodyJson(c, 4096);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const body = b.body as { publisherId?: string; hostPublisherId?: string; method?: string; nmlsId?: string; checkedAt?: string };
+    const host = typeof body?.hostPublisherId === "string" ? await currentRegistration(c.env, body.hostPublisherId) : undefined;
+    if (!host || trustOf(host).level !== "domain_verified") return c.json({ error: "the host must be a registered, domain-verified publisher" }, 422);
+    const issues = verifyVouch(b.body, keysFromManifest(host.manifest.recordKeys ?? []));
+    if (issues.length) return c.json({ error: "refused", issues }, 422);
+    if (namespaceOf(body.publisherId!) !== namespaceOf(host.publisherId)) return c.json({ error: `a vouched publisher lives in its host's namespace (${namespaceOf(host.publisherId)}:...)` }, 422);
+    const prior = (await readJson<Registration>(c.env, K.publisher(body.publisherId!)))?.value;
+    if (prior && trustOf(prior).level === "domain_verified") return c.json({ error: "that publisher already proved a domain" }, 409);
+    const reg: Registration = { publisherId: body.publisherId!, domain: host.domain, manifest: host.manifest, fetchedAt: host.fetchedAt, registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE,
+      trust: { level: "host_vouched", host: host.publisherId, method: body.method!, ...(body.nmlsId ? { nmlsId: body.nmlsId } : {}), checkedAt: body.checkedAt! } };
+    await put(c.env, K.publisher(body.publisherId!), reg);
+    return c.json({ publisherId: reg.publisherId, trust: reg.trust, license: LICENSE }, prior ? 200 : 201);
+  })
+
   /** Every registered publisher: its id, domain, manifest host, and when it registered. */
   .get("/publishers", async (c) => {
     const cursor = c.req.query("cursor");
@@ -178,7 +214,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const out = [];
     for (const o of listed.objects) {
       const r = (await readJson<Registration>(c.env, o.key))?.value;
-      if (r) out.push({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt });
+      if (r) out.push({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, trust: trustOf(r) });
     }
     return c.json({ publishers: out, cursor: listed.truncated ? listed.cursor : null });
   })
@@ -186,8 +222,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   .get("/publishers/:id", async (c) => {
     const r = (await readJson<Registration>(c.env, K.publisher(c.req.param("id"))))?.value;
     if (!r) return c.json({ error: "not registered" }, 404);
+    const t = trustOf(r);
     return c.json({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, manifestFetchedAt: r.fetchedAt,
-      recordKeys: r.manifest.recordKeys ?? [], host: r.manifest.host ?? null, license: r.license });
+      trust: t, recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, signsFor: "everything" } : r.manifest.host ?? null, license: r.license });
   })
 
   .post("/records", async (c) => {
@@ -269,7 +306,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         && (f.creditScore == null || a.minCreditScore == null || f.creditScore >= a.minCreditScore));
       const feat = p.data.features;
       const hasFeature = !f.feature || (f.feature === "letters" ? feat.letters : f.feature === "native_signatures" ? feat.signatures.native : f.feature === "shared_documents" ? feat.sharedDocuments : feat.participants);
-      if (accepts.length && hasFeature) out.push({ institutionId: p.data.institutionId, accepts, responseChannels: p.data.responseChannels, commitments: p.data.commitments, features: feat, languages: p.data.languages });
+      const reg = accepts.length && hasFeature ? (await readJson<Registration>(c.env, K.publisher(e.published.publisherId)))?.value : undefined;
+      if (accepts.length && hasFeature) out.push({ institutionId: p.data.institutionId, trust: reg ? trustOf(reg) : { level: "domain_verified" }, accepts, responseChannels: p.data.responseChannels, commitments: p.data.commitments, features: feat, languages: p.data.languages });
     }
     return c.json({ providers: out });
   })
@@ -294,6 +332,18 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     }
     results.sort((a, b) => (rank[a.decision] ?? 3) - (rank[b.decision] ?? 3));
     return c.json({ results: results.slice(0, limit), searched: results.length });
+  })
+
+  /**
+   * What's known about an institution: whether it publishes its own records here (which take precedence), and facts
+   * publishers state about it from public sources, each labelled as not the institution's own, with its citation.
+   */
+  .get("/institutions/:id/facts", async (c) => {
+    const id = c.req.param("id");
+    const reg = (await readJson<Registration>(c.env, K.publisher(id)))?.value;
+    const stated = (await latestOfKind(c.env, ["public-record"])).filter((e) => (e.published.record as { subjectInstitutionId?: string }).subjectInstitutionId === id);
+    return c.json({ institutionId: id, own: reg ? { registered: true, trust: trustOf(reg), note: "the institution publishes its own records here; they take precedence over facts others state" } : { registered: false },
+      statedByOthers: stated.map((e) => ({ statedBy: e.published.publisherId, label: "not the institution's own", revision: e.revision, receivedAt: e.receivedAt, ...(e.published.record as object) })) });
   })
 
   /**

@@ -79,6 +79,75 @@
           }
         ]
       }
+    },
+    {
+      "name": "creditBand",
+      "record": {
+        "id": "example:sc-band",
+        "asOf": "2026-11-17",
+        "family": "financing",
+        "vertical": "mortgage",
+        "purpose": "purchase",
+        "geo": {
+          "state": "IL",
+          "zip": "60614"
+        },
+        "amountCents": 48000000,
+        "creditScore": {
+          "range": [
+            740,
+            759
+          ],
+          "pull": "self_reported"
+        },
+        "occupancy": "primary",
+        "collateral": [
+          {
+            "kind": "property",
+            "propertyType": "condo",
+            "condo": {
+              "reasons": [
+                "litigation"
+              ],
+              "reserveBudgetPct": 6
+            },
+            "estimatedValueCents": 60000000
+          }
+        ]
+      }
+    },
+    {
+      "name": "creditUnknown",
+      "record": {
+        "id": "example:sc-unknown",
+        "asOf": "2026-11-17",
+        "family": "financing",
+        "vertical": "mortgage",
+        "purpose": "purchase",
+        "geo": {
+          "state": "IL",
+          "zip": "60614"
+        },
+        "amountCents": 48000000,
+        "creditScore": {
+          "unknown": true,
+          "pull": "self_reported"
+        },
+        "occupancy": "primary",
+        "collateral": [
+          {
+            "kind": "property",
+            "propertyType": "condo",
+            "condo": {
+              "reasons": [
+                "litigation"
+              ],
+              "reserveBudgetPct": 6
+            },
+            "estimatedValueCents": 60000000
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -180,6 +249,42 @@
           }
         ],
         "subjectAssetId": "example:home-a"
+      }
+    },
+    {
+      "name": "bandFromHardPull",
+      "record": {
+        "id": "example:sc-band",
+        "asOf": "2026-11-17",
+        "family": "financing",
+        "vertical": "mortgage",
+        "purpose": "purchase",
+        "geo": {
+          "state": "IL",
+          "zip": "60614"
+        },
+        "amountCents": 48000000,
+        "creditScore": {
+          "range": [
+            740,
+            759
+          ],
+          "pull": "hard"
+        },
+        "occupancy": "primary",
+        "collateral": [
+          {
+            "kind": "property",
+            "propertyType": "condo",
+            "condo": {
+              "reasons": [
+                "litigation"
+              ],
+              "reserveBudgetPct": 6
+            },
+            "estimatedValueCents": 60000000
+          }
+        ]
       }
     }
   ]

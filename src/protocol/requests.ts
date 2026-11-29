@@ -4,6 +4,7 @@
  * Every response, whether it arrives by API, portal, email, or a pricing engine, is the same QuoteResponse.
  */
 import { z } from "zod";
+import { DeidentifiedApplication } from "./deidentified";
 import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { FIELDS } from "../core/fields";
 import { Scenario } from "../core/shopper";
@@ -18,6 +19,8 @@ export const QuoteRequest = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
   scenario: Scenario,                                  // anonymous and strict; the base case
+  /** Optionally, the full application's shape with nothing identifying (deidentified.ts), so providers can price for real. */
+  application: DeidentifiedApplication.optional(),
   /**
    * Up to three more versions of the same shopper's situation: a different down payment, amount, term, product
    * type, or purchase price. Same state, family, and vertical; one request, one referral, one delivery per provider.
@@ -52,6 +55,7 @@ export const QuoteRequest = z.object({
       ctx.addIssue({ code: "custom", path: ["variants", i], message: "variants share the base scenario's state, family, and vertical" });
     if (v.householdRef !== r.scenario.householdRef) ctx.addIssue({ code: "custom", path: ["variants", i], message: "variants belong to the same household" });
   }
+  if (r.application && r.application.scenarioId !== r.scenario.id) ctx.addIssue({ code: "custom", path: ["application", "scenarioId"], message: "the de-identified application accompanies the request's scenario" });
   if ((r.routing.mode === "chosen" || r.routing.mode === "exclusive") && !r.routing.providerIds?.length) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "chosen and exclusive requests name their providers" });
   if (r.routing.mode === "exclusive" && (r.routing.providerIds?.length ?? 0) !== 1) ctx.addIssue({ code: "custom", path: ["routing", "providerIds"], message: "exclusive requests name exactly one provider" });
   if (r.routing.mode === "open" && !r.respondBy) ctx.addIssue({ code: "custom", path: ["respondBy"], message: "open requests have a deadline" });

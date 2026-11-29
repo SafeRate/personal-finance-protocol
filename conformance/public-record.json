@@ -1,0 +1,112 @@
+{
+  "valid": [
+    {
+      "name": "hmdaFacts",
+      "record": {
+        "id": "example:facts-acme-2025",
+        "schemaVersion": "0.42.0",
+        "subjectInstitutionId": "acme:inst_acme",
+        "facts": [
+          {
+            "key": "hmda_originations",
+            "value": 1240,
+            "unit": "loans",
+            "period": "2025"
+          },
+          {
+            "key": "nmls_id",
+            "value": "0000777"
+          }
+        ],
+        "source": {
+          "kind": "hmda_lar",
+          "ref": "HMDA 2025 LAR",
+          "url": "https://ffiec.cfpb.gov/",
+          "retrievedAt": "2026-11-17T15:00:00Z"
+        },
+        "meta": {
+          "version": 1
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "noSource",
+      "record": {
+        "id": "example:facts-acme-2025",
+        "schemaVersion": "0.42.0",
+        "subjectInstitutionId": "acme:inst_acme",
+        "facts": [
+          {
+            "key": "hmda_originations",
+            "value": 1240,
+            "unit": "loans",
+            "period": "2025"
+          },
+          {
+            "key": "nmls_id",
+            "value": "0000777"
+          }
+        ],
+        "meta": {
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "duplicateFact",
+      "record": {
+        "id": "example:facts-acme-2025",
+        "schemaVersion": "0.42.0",
+        "subjectInstitutionId": "acme:inst_acme",
+        "facts": [
+          {
+            "key": "hmda_originations",
+            "value": 1240,
+            "unit": "loans",
+            "period": "2025"
+          },
+          {
+            "key": "hmda_originations",
+            "value": 1240,
+            "unit": "loans",
+            "period": "2025"
+          }
+        ],
+        "source": {
+          "kind": "hmda_lar",
+          "ref": "HMDA 2025 LAR",
+          "url": "https://ffiec.cfpb.gov/",
+          "retrievedAt": "2026-11-17T15:00:00Z"
+        },
+        "meta": {
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "badKey",
+      "record": {
+        "id": "example:facts-acme-2025",
+        "schemaVersion": "0.42.0",
+        "subjectInstitutionId": "acme:inst_acme",
+        "facts": [
+          {
+            "key": "Total Assets",
+            "value": 1
+          }
+        ],
+        "source": {
+          "kind": "hmda_lar",
+          "ref": "HMDA 2025 LAR",
+          "url": "https://ffiec.cfpb.gov/",
+          "retrievedAt": "2026-11-17T15:00:00Z"
+        },
+        "meta": {
+          "version": 1
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.41.0/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.41.0",
+      "default": "0.42.0",
       "type": "string",
-      "pattern": "^0\\.41\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "country": {
@@ -104,38 +104,102 @@
       "description": "Term in months."
     },
     "creditScore": {
-      "type": "object",
-      "properties": {
-        "score": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "pull": {
-          "type": "string",
-          "enum": [
-            "self_reported",
-            "soft",
-            "hard",
-            "tri_merge"
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "pull": {
+              "type": "string",
+              "enum": [
+                "self_reported",
+                "soft",
+                "hard",
+                "tri_merge"
+              ]
+            },
+            "model": {
+              "type": "string",
+              "enum": [
+                "classic_fico",
+                "fico_8",
+                "fico_9",
+                "fico_10",
+                "fico_10t",
+                "vantage_3",
+                "vantage_4"
+              ]
+            }
+          },
+          "required": [
+            "score",
+            "pull"
           ]
         },
-        "model": {
-          "type": "string",
-          "enum": [
-            "classic_fico",
-            "fico_8",
-            "fico_9",
-            "fico_10",
-            "fico_10t",
-            "vantage_3",
-            "vantage_4"
+        {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 300,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 900
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "pull": {
+              "type": "string",
+              "const": "self_reported"
+            },
+            "model": {
+              "type": "string",
+              "enum": [
+                "classic_fico",
+                "fico_8",
+                "fico_9",
+                "fico_10",
+                "fico_10t",
+                "vantage_3",
+                "vantage_4"
+              ]
+            }
+          },
+          "required": [
+            "range",
+            "pull"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "unknown": {
+              "type": "boolean",
+              "const": true
+            },
+            "pull": {
+              "type": "string",
+              "const": "self_reported"
+            }
+          },
+          "required": [
+            "unknown",
+            "pull"
           ]
         }
-      },
-      "required": [
-        "score",
-        "pull"
       ],
       "description": "Score and how it was obtained (self-reported to tri-merge)."
     },

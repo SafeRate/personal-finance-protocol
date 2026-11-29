@@ -1,0 +1,405 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/deidentified-application.schema.json",
+  "title": "De-identified application",
+  "description": "Experimental. A full loan application's shape (income by job, assets, debts, properties owned, declarations, the subject property) with nothing identifying: an allowlist of strict objects, no free text, dates, names, or addresses, location no finer than a county, and figures coarsened. Travels on an anonymous quote request beside the scenario.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "default": "0.42.0",
+      "type": "string",
+      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$"
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "borrowers": {
+      "minItems": 1,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "coborrower"
+            ]
+          },
+          "employment": {
+            "default": [],
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "salaried",
+                    "hourly",
+                    "self_employed",
+                    "commission",
+                    "military",
+                    "other"
+                  ]
+                },
+                "monthsInLine": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                "monthlyIncomeCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "current": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "monthsInLine",
+                "monthlyIncomeCents",
+                "current"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "otherIncome": {
+            "default": [],
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "rental",
+                    "social_security",
+                    "pension",
+                    "disability",
+                    "alimony_child_support",
+                    "investment",
+                    "trust",
+                    "other"
+                  ]
+                },
+                "monthlyIncomeCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "kind",
+                "monthlyIncomeCents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "creditScore": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "range": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": [
+                  "range"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "score"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "residency": {
+            "type": "string",
+            "enum": [
+              "us_citizen",
+              "permanent_resident",
+              "non_permanent_resident",
+              "daca",
+              "itin",
+              "foreign_national"
+            ]
+          },
+          "firstTimeBuyer": {
+            "type": "boolean"
+          },
+          "militaryService": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assets": {
+      "default": [],
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "savings",
+              "money_market",
+              "cd",
+              "retirement",
+              "brokerage",
+              "gift",
+              "sale_proceeds",
+              "other"
+            ]
+          },
+          "balanceCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "balanceCents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "liabilities": {
+      "default": [],
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "installment",
+              "revolving",
+              "student",
+              "auto",
+              "mortgage",
+              "heloc",
+              "child_support",
+              "alimony",
+              "other"
+            ]
+          },
+          "monthlyPaymentCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "balanceCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "paidOffAtClosing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "monthlyPaymentCents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "realEstateOwned": {
+      "default": [],
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "propertyType": {
+            "type": "string",
+            "enum": [
+              "sfr",
+              "condo",
+              "townhouse",
+              "two_to_four",
+              "manufactured",
+              "land",
+              "other"
+            ]
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "second_home",
+              "investment"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "valueCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "mortgageBalanceCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "monthlyRentCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "retained",
+              "pending_sale",
+              "sold"
+            ]
+          }
+        },
+        "required": [
+          "propertyType",
+          "use",
+          "state",
+          "valueCents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "declarations": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "bankruptcyMonthsAgo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "foreclosureMonthsAgo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "shortSaleOrDeedInLieuMonthsAgo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "delinquentFederalDebt": {
+          "type": "boolean"
+        },
+        "partyToLawsuit": {
+          "type": "boolean"
+        },
+        "coSignerOnOtherDebt": {
+          "type": "boolean"
+        },
+        "ownershipInPast3Years": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "county": {
+          "type": "string",
+          "pattern": "^\\d{5}$"
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": [
+            "sfr",
+            "condo",
+            "townhouse",
+            "two_to_four",
+            "manufactured",
+            "other"
+          ]
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "occupancy": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "second_home",
+            "investment"
+          ]
+        },
+        "priceOrValueCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "state",
+        "propertyType",
+        "occupancy",
+        "priceOrValueCents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "scenarioId",
+    "borrowers",
+    "subject"
+  ],
+  "additionalProperties": false
+}

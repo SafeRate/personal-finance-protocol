@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.41.0/instrument.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/instrument.schema.json",
   "title": "Instrument",
   "description": "Something a person can own: a Treasury, MBS pool, bond, brokered CD, fund, stock, or digital asset. Reference data, not a recommendation; listing is a publisher's choice.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.41.0",
+      "default": "0.42.0",
       "type": "string",
-      "pattern": "^0\\.41\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "meta": {

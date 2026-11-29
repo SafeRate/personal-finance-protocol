@@ -13,6 +13,7 @@ type Person = { id: string; roles: string[]; creditScores?: ScoreFact[] };
 export type RoleCheck = { personId: string; role: string; score: number; minScore: number | null };
 export type LoanScore =
   | { kind: "score"; value: number; model?: string; from: string; roleChecks: RoleCheck[] }
+  | { kind: "band"; low: number; high: number; from: string }   // a self-reported band: never turned into one number
   | { kind: "missing"; content: string }
   | { kind: "model_not_accepted"; model: string; content: string };
 
@@ -40,7 +41,9 @@ function borrowerScore(p: Person, model: string, policy: Policy): number | undef
  * one). Otherwise each borrower's scores come from the household, on the first accepted model every borrower has.
  */
 export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
-  const stated = resolvePath(ctx, "scenario.creditScore") as { score?: number; model?: string } | undefined;
+  const stated = resolvePath(ctx, "scenario.creditScore") as { score?: number; model?: string; range?: [number, number]; unknown?: boolean } | undefined;
+  if (stated?.range) return { kind: "band", low: stated.range[0], high: stated.range[1], from: "scenario.creditScore.range (self-reported band)" };
+  if (stated?.unknown) return { kind: "missing", content: "The shopper isn't sure of their score: need creditScore." };
   if (stated?.score != null) {
     if (stated.model && !policy.models.includes(stated.model as never))
       return { kind: "model_not_accepted", model: stated.model, content: `A ${stated.model} score isn't accepted; the product takes ${policy.models.join(", ")}.` };

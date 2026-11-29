@@ -60,6 +60,13 @@ function test(def: FieldDef | undefined, op: string, actual: unknown, expected: 
 }
 
 type Tri = true | false | "unknown";
+/** A self-reported band ({ range: [low, high] }): a check is decided only when both ends agree. */
+const isBand = (v: unknown): v is { range: [number, number] } => !!v && typeof v === "object" && Array.isArray((v as { range?: unknown }).range);
+function bandTest(def: FieldDef | undefined, op: string, band: { range: [number, number] }, expected: unknown): Tri {
+  if (!["lt", "lte", "gt", "gte", "between"].includes(op) && band.range[0] !== band.range[1]) return "unknown";
+  const lo = test(def, op, band.range[0], expected), hi = test(def, op, band.range[1], expected);
+  return lo === hi ? lo : "unknown";
+}
 function evalWhen(when: unknown, ctx: Context, cache: Cache, used: FieldUse[]): Tri {
   const w = when as { field?: string; checks?: { op: string; value: unknown }[]; join?: "and" | "or"; conditions?: unknown[] };
   if (w.conditions) {
@@ -70,6 +77,10 @@ function evalWhen(when: unknown, ctx: Context, cache: Cache, used: FieldUse[]): 
   const u = getField(ctx, w.field!, cache); used.push(u);
   if (u.value === undefined) return "unknown";
   const def = (FIELDS as Record<string, FieldDef>)[w.field!];
+  if (isBand(u.value)) {
+    const rs = w.checks!.map((c) => bandTest(def, c.op, u.value as { range: [number, number] }, c.value));
+    return rs.includes(false) ? false : rs.includes("unknown") ? "unknown" : true;
+  }
   return w.checks!.every((c) => test(def, c.op, u.value, c.value));
 }
 
@@ -77,6 +88,7 @@ const fmt = (field: string, v: unknown) => {
   const t = (FIELDS as Record<string, FieldDef>)[field]?.type;
   if (t === "cents" && typeof v === "number") return `$${(v / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
   if (t === "pct" && typeof v === "number") return `${v}%`;
+  if (isBand(v)) return `${v.range[0]}–${v.range[1]} (a band)`;
   return String(v);
 };
 
@@ -207,7 +219,14 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   const noCreditCheck = p.extension.vertical === "student" && p.extension.source === "federal";   // federal student loans don't check credit
   const ls = noCreditCheck ? { kind: "missing" as const, content: "" } : loanCreditScore(credit, ctx);
   if (noCreditCheck) { /* nothing to check */ }
-  else if (ls.kind === "score") {
+  else if (ls.kind === "band") {
+    // a band decides only when it's all on one side of the minimum; otherwise screening asks for the score
+    const band: FieldUse = { field: "creditScore", value: { range: [ls.low, ls.high] }, from: ls.from };
+    cache.set("creditScore", band); used.push(band);
+    const min = minimumFor(credit, undefined);
+    if (min != null && ls.high < min) block("eligibility.score_below_min", band, `A score of ${ls.low}–${ls.high} is below the ${min} minimum.`);
+    else if (min != null && ls.low < min) messages.push(msg("eligibility.needs_field", { content: `The score band ${ls.low}–${ls.high} spans the ${min} minimum: need the score.`, field: "creditScore", severity: "advisory", type: "warning" }));
+  } else if (ls.kind === "score") {
     const score: FieldUse = { field: "creditScore", value: ls.value, from: ls.from };
     cache.set("creditScore", score); used.push(score);
     const min = minimumFor(credit, ls.model);

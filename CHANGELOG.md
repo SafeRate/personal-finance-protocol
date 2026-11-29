@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.42.0 — what an integration needed
+
+Published 2026-11-29. Additions and loosening; records name `schemaVersion` 0.42.0.
+
+- **De-identified applications** (schema `deidentified-application`, `deidentificationIssues`): a full application's shape with nothing identifying, as a strict allowlist with coarsened figures and county-level location, riding on an anonymous quote request (`application`) and delivered with it.
+- **Credit as a band or unknown:** `creditScore` can be `{ range }` or `{ unknown }` when self-reported. Screening decides a rule from a band only when the whole band is on one side (band-aware rule checks), and routing sends to lenders whose minimum it could meet.
+- **Market estimates:** an estimate may carry a market `basis` (program and source) instead of a product; `productId` is required only for indicative and provider quotes.
+- **Rating tiers:** a methodology dimension can define named `tiers` instead of a numeric scale, and a rating gives a `tier` or a `score`.
+- **Public-record facts** (schema `public-record`): sourced facts about another institution, labelled as not its own, with the institution's own records taking precedence (`GET /v1/registry/institutions/{id}/facts`).
+- **Host-vouched publishers:** `POST /v1/registry/publishers/vouched` (`signVouch`, `verifyVouch`); registrations and discovery show each publisher's `trust`.
+- **Grouped consent alerts:** host-attested consents from one action (same session and screen) are announced together within a minute; texts give the count, not lender names.
+
 ## 0.41.0 — host-attested consents: passkeys offered, never required
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.41.0.

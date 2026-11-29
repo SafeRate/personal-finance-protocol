@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.41.0/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.41.0",
+      "default": "0.42.0",
       "type": "string",
-      "pattern": "^0\\.41\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "currency": {
@@ -40,13 +40,44 @@
     },
     "productId": {
       "type": "string",
-      "description": "Product record id."
+      "description": "Product record id; absent for a market estimate."
     },
     "productVersion": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991,
       "description": "Product version quoted."
+    },
+    "basis": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "market"
+        },
+        "program": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "wholesale_rate_sheets",
+            "published_indexes",
+            "survey",
+            "other"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "program",
+        "source"
+      ],
+      "description": "For a market estimate: the program and where the figures come from, instead of a product."
     },
     "provider": {
       "type": "object",
@@ -1051,8 +1082,6 @@
   "required": [
     "id",
     "kind",
-    "productId",
-    "productVersion",
     "provider",
     "scenarioId",
     "createdAt",
