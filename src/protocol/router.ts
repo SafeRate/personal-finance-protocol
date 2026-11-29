@@ -33,6 +33,7 @@ import type { SigningKey, HostGrant } from "./registry";
 import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues, type PrequalificationT, type PrequalLetterT } from "./prequal";
 import { PurchaseTransaction, MILESTONES, type PurchaseTransactionT } from "./transaction";
 import { participantLink, watchLink } from "./shopper";
+import { PersonKeyBinding, verifyKeyBinding, personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
 import { RateWatch, RateObservation, observationMeets, better, watchAlert, type RateWatchT, type RateObservationT } from "./watches";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock, appraisalCopyDue,
   type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
@@ -84,6 +85,8 @@ export type RouterOptions = {
    * Estimate, and the figures on it. Without it, figures come from the message text and attachments are kept as "other".
    */
   readDocument?: (ref: string) => { kind: "loan_estimate" | "other"; noteRate?: number; apr?: number; discountPoints?: number; lockDays?: number } | undefined;
+  /** Enrollers' signing keys (by domain, from their manifests): what person-key bindings are checked against. */
+  enrollerKeys?: Record<string, Record<string, SigningKey>>;
   /** Providers' signing keys and managed host, from their manifests: what letters are checked against. */
   providerKeys?: Record<string, { keys: Record<string, SigningKey>; host?: HostGrant }>;
   /** Signing services whose evidence this router accepts: by domain, the keys each lists at its own domain (its manifest's recordKeys). */
@@ -135,6 +138,10 @@ export class ReferenceRouter {
   changedCircumstances = new Map<string, ChangedCircumstanceT>();
   closings = new Map<string, ClosingT>();
   watches = new Map<string, RateWatchT>();
+  /** Person-key bindings the router holds, by id: which key speaks for which person, vouched for by its enroller. */
+  keyBindings = new Map<string, PersonKeyBindingT>();
+  /** Alerts sent to people about their keys. */
+  keyAlerts: { personId: string; kind: string; to: string; at: string; body: string }[] = [];
   private watchBest = new Map<string, RateObservationT>();      // daily watches: the best seen since the last digest
   private watchSentAt = new Map<string, string>();
   private watchEligible = new Map<string, Set<string>>();        // eligibility watches: products already eligible
@@ -585,11 +592,11 @@ export class ReferenceRouter {
    * person), not expired or withdrawn, at most one per person. Returns the claims or the first problem.
    */
   private verifyConsents(consents: z.infer<typeof SignedMandate>[], householdRef: string): Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] | string {
-    if (!this.o.personKeys) return "no person keys to verify consent";
+    if (!this.liveKeyring()) return "no person keys to verify consent";
     if (!consents.length) return "no consent";
     const out: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [];
     for (const m of consents) {
-      const v = verifyMandate(m, this.o.personKeys);
+      const v = verifyMandate(m, this.liveKeyring() ?? {});
       if (!v.ok) return v.message.content;
       const c = v.claims, problems = mandateBasics(c, ["data_sharing_consent"], householdRef, this.o.now()).map((x) => x.content);
       if (problems.length) return problems[0];
@@ -614,8 +621,8 @@ export class ReferenceRouter {
    * delete the data. A withdrawn consent can't be used again.
    */
   revokeConsent(revocation: z.infer<typeof SignedMandate>, subject: string, deletionDays = 45): string[] {
-    if (!this.o.personKeys) return ["no person keys to verify the revocation"];
-    const v = verifyMandate(revocation, this.o.personKeys);
+    if (!this.liveKeyring()) return ["no person keys to verify the revocation"];
+    const v = verifyMandate(revocation, this.liveKeyring() ?? {});
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["revocation"], subject, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "revocation") return problems;
@@ -842,10 +849,10 @@ export class ReferenceRouter {
     const p = this.profiles.get(ask.providerId);
     if (!p) return [`${ask.providerId} has no profile`];
     if (this.prequalAsks.has(ask.id) || this.prequalifications.has(ask.id)) return ["a prequalification with that id exists"];
-    if (!this.o.personKeys) return ["no person keys to verify consent"];
+    if (!this.liveKeyring()) return ["no person keys to verify consent"];
     const shares: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [], pulls: Record<string, "soft" | "hard" | undefined> = {};
     for (const m of consents) {
-      const v = verifyMandate(m, this.o.personKeys);
+      const v = verifyMandate(m, this.liveKeyring() ?? {});
       if (!v.ok) return [v.message.content];
       const c = v.claims, basics = mandateBasics(c, ["data_sharing_consent", "credit_authorization"], ask.householdRef, this.o.now()).map((x) => x.content);
       if (basics.length) return basics;
@@ -945,8 +952,8 @@ export class ReferenceRouter {
 
   /** A borrower authorizes a provider to pull their credit (credit_authorization; a hard pull with the person present). */
   authorizeCredit(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
-    if (!this.o.personKeys) return ["no person keys to verify the authorization"];
-    const v = verifyMandate(mandate, this.o.personKeys);
+    if (!this.liveKeyring()) return ["no person keys to verify the authorization"];
+    const v = verifyMandate(mandate, this.liveKeyring() ?? {});
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["credit_authorization"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "credit_authorization") return problems;
@@ -1078,8 +1085,8 @@ export class ReferenceRouter {
     const needsConsent = (change.costCents ?? 0) > 0 || (change.pointsChange ?? 0) !== 0 || change.noteRate != null;
     if (["extended", "relocked"].includes(change.kind) && !change.expiresAt) return [`a ${change.kind} lock has a new expiry`];
     if (needsConsent) {
-      if (!mandate || !householdRef || !this.o.personKeys) return ["this change costs the borrower or changes the rate: it needs their lock_change mandate"];
-      const v = verifyMandate(mandate, this.o.personKeys);
+      if (!mandate || !householdRef || !this.liveKeyring()) return ["this change costs the borrower or changes the rate: it needs their lock_change mandate"];
+      const v = verifyMandate(mandate, this.liveKeyring() ?? {});
       if (!v.ok) return [v.message.content];
       const c = v.claims, basics = mandateBasics(c, ["lock_change"], householdRef, this.o.now()).map((m) => m.content);
       if (basics.length || c.type !== "lock_change") return basics;
@@ -1106,6 +1113,63 @@ export class ReferenceRouter {
       appraisals: [...this.appraisals.values()].filter((a) => a.applicationId === applicationId).map((a) => ({ id: a.id, kind: a.kind, status: a.status, copyDelivered: a.copyDelivered ?? null, copy: appraisalCopyDue(a, t?.contract?.closingDate) })),
       locks: [...this.locks.values()].filter((l) => l.applicationId === applicationId),
     };
+  }
+
+  // ---------------------------------------------------------------- person keys
+
+  /** The keys mandates are checked against: those configured, plus every binding valid now. Undefined if there are none. */
+  private liveKeyring(): Record<string, KeyObject | PersonKey> | undefined {
+    const now = this.o.now(), live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now)
+      && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id && !(x.revokedAt && x.revokedAt <= now)));
+    if (!this.o.personKeys && !live.length) return undefined;
+    return { ...(this.o.personKeys ?? {}), ...Object.fromEntries(live.map(personKeyFromBinding)) };
+  }
+
+  /** Every channel a person has on any request, deduplicated. */
+  private channelsOf(personId: string) {
+    const seen = new Map<string, { kind: string; to: string }>();
+    for (const n of this.notifications.values()) for (const r of n.recipients) if (r.personId === personId)
+      for (const c of r.channels) { const to = c.kind === "webhook" ? c.url : c.to; seen.set(`${c.kind}|${to}`, { kind: c.kind, to }); }
+    return [...seen.values()];
+  }
+
+  /** A security alert to a person, at once, on every channel they have (texts still honour STOP). */
+  private alertPerson(personId: string, subject: string, body: string) {
+    const now = this.o.now();
+    for (const c of this.channelsOf(personId)) {
+      if (c.kind === "sms" && this.textOptOuts.has(c.to)) continue;
+      if (c.kind === "webhook") { const id = `key_${String(++this.seq).padStart(6, "0")}`; this.sendShopperWebhook(c.to, JSON.stringify({ id, type: "person_key.changed", occurredAt: now, personId, subject, body }), id, 0, personId); }
+      else this.o.notify(c.kind as "email" | "sms", c.to, subject, body);
+      this.keyAlerts.push({ personId, kind: c.kind, to: c.to, at: now, body });
+    }
+  }
+
+  /**
+   * An enroller registers a person-key binding (signed with a key its domain lists), or revokes one by sending it again
+   * with revokedAt. A key already bound to someone else is refused. The person is told at once on every channel: a new
+   * key ("if this wasn't you...") or a removed one.
+   */
+  registerKeyBinding(input: z.input<typeof PersonKeyBinding>): string[] {
+    const parsed = PersonKeyBinding.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const b = parsed.data, keys = this.o.enrollerKeys?.[b.enroller.domain];
+    const issues = verifyKeyBinding(b, keys);
+    if (issues.length) return issues;
+    const prev = this.keyBindings.get(b.id);
+    if (b.revokedAt) {
+      if (!prev || prev.personId !== b.personId || prev.key.kid !== b.key.kid) return ["no such binding to revoke"];
+      this.keyBindings.set(b.id, b);
+      this.alertPerson(b.personId, "A signing key was removed from your account", `${b.enroller.name} removed a signing key (${b.key.format === "webauthn-es256" ? "a passkey" : "a key"}) from your account. It can't sign anything for you now.`);
+      return [];
+    }
+    if (prev) return ["a binding with that id exists; a new one supersedes it"];
+    const clash = [...this.keyBindings.values()].find((x) => x.key.kid === b.key.kid && x.personId !== b.personId && !x.revokedAt);
+    if (clash) return ["that key is already bound to someone else"];
+    if (b.supersedes && this.keyBindings.get(b.supersedes)?.personId !== b.personId) return ["it supersedes a binding of someone else's"];
+    this.keyBindings.set(b.id, b);
+    this.alertPerson(b.personId, "A new signing key was added to your account",
+      `${b.enroller.name} added a ${b.key.format === "webauthn-es256" ? "passkey" : "signing key"} that can sign consents for you (identity check: ${b.identityCheck.level.replace(/_/g, " ")}). If this wasn't you, contact ${b.enroller.name} at once, at a number you already have.`);
+    return [];
   }
 
   // ---------------------------------------------------------------- watches
@@ -1336,10 +1400,10 @@ export class ReferenceRouter {
   grantParticipant(transactionId: string, mandates: z.infer<typeof SignedMandate>[]): string[] {
     const t = this.transactions.get(transactionId);
     if (!t) return ["unknown transaction"];
-    if (!this.o.personKeys) return ["no person keys to verify the grant"];
+    if (!this.liveKeyring()) return ["no person keys to verify the grant"];
     const grants: Extract<MandateClaimsT, { type: "participant_access" }>[] = [];
     for (const m of mandates) {
-      const v = verifyMandate(m, this.o.personKeys);
+      const v = verifyMandate(m, this.liveKeyring() ?? {});
       if (!v.ok) return [v.message.content];
       const c = v.claims, basics = mandateBasics(c, ["participant_access"], t.householdRef, this.o.now()).map((x) => x.content);
       if (basics.length || c.type !== "participant_access") return basics;
@@ -1501,8 +1565,8 @@ export class ReferenceRouter {
 
   /** A person consents to E-SIGN with a provider (their own signed mandate). Withdrawn with a signed revocation. */
   consentToEsign(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
-    if (!this.o.personKeys) return ["no person keys to verify consent"];
-    const v = verifyMandate(mandate, this.o.personKeys);
+    if (!this.liveKeyring()) return ["no person keys to verify consent"];
+    const v = verifyMandate(mandate, this.liveKeyring() ?? {});
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["esign_consent"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "esign_consent") return problems;
@@ -1527,8 +1591,8 @@ export class ReferenceRouter {
    * they have fields on, the request completes and the provider gets documents.signed with the signed mandates.
    */
   signDocument(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
-    if (!this.o.personKeys) return ["no person keys to verify the signature"];
-    const v = verifyMandate(mandate, this.o.personKeys);
+    if (!this.liveKeyring()) return ["no person keys to verify the signature"];
+    const v = verifyMandate(mandate, this.liveKeyring() ?? {});
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["document_signature"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "document_signature") return problems;
@@ -1590,7 +1654,7 @@ export class ReferenceRouter {
     for (const s of e.signers) {
       if (s.consentMandateId && !this.esignConsentsFor(s.personId, r).some((c) => c.id === s.consentMandateId)) issues.push(`${s.personId}'s standing E-SIGN consent ${s.consentMandateId} doesn't cover this request, or was withdrawn`);
       for (const m of s.mandates) {
-        const v = this.o.personKeys ? verifyMandate(m, this.o.personKeys) : undefined;
+        const v = this.liveKeyring() ? verifyMandate(m, this.liveKeyring() ?? {}) : undefined;
         const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
         if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256)
           issues.push(`${s.personId}'s native signature doesn't verify for this request`);

@@ -10,7 +10,7 @@ import { signEs256, verifyEs256 } from "./es256";
 import type { OperationName } from "./protocol";
 
 /**
- * "shopper" covers the person and the agent acting for them. "participant" is a party to a shopper's transaction (a
+ * "shopper" covers the person and the agent acting for them. "publisher" is a comparison or shopping service, or a registry. "participant" is a party to a shopper's transaction (a
  * real estate agent, a settlement agent, a closing attorney): it sees only what the buyers grant it.
  */
 export type Role = "shopper" | "provider" | "publisher" | "participant";
@@ -18,8 +18,8 @@ export type Principal = { role: Role; subjectId: string; scopes: string[] };
 
 /** open: anyone may call it without credentials (registry reads, so records can be read and mirrored freely). */
 export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: string; open?: true }> = {
-  search_products: { roles: ["shopper", "publisher"], scope: "finance:read" },
-  estimate: { roles: ["shopper", "publisher"], scope: "finance:read" },
+  search_products: { roles: ["shopper", "publisher"], scope: "finance:read", open: true },   // the anonymous tier: never behind sign-in
+  estimate: { roles: ["shopper", "publisher"], scope: "finance:read", open: true },
   create_application: { roles: ["shopper"], scope: "finance:apply" },
   submit_application: { roles: ["shopper"], scope: "finance:apply" },
   get_application: { roles: ["shopper", "provider"], scope: "finance:read" },
@@ -64,6 +64,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   add_milestone: { roles: ["shopper", "provider", "participant"], scope: "finance:participate" },
   grant_participant: { roles: ["shopper"], scope: "finance:apply" },
   get_transaction: { roles: ["shopper", "participant"], scope: "finance:participate" },
+  register_key_binding: { roles: ["publisher"], scope: "finance:apply" },
   create_watch: { roles: ["shopper", "publisher"], scope: "finance:read" },
   update_watch: { roles: ["shopper", "publisher"], scope: "finance:read" },
   observe_prices: { roles: ["publisher", "provider"], scope: "finance:publish" },
@@ -86,6 +87,21 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   list_records: { roles: ["shopper", "provider", "publisher"], scope: "finance:read", open: true },
   record_history: { roles: ["shopper", "provider", "publisher"], scope: "finance:read", open: true },
 };
+
+/**
+ * What a call must carry, by transport. Open operations need nothing. Otherwise: over REST, a bearer token and an
+ * RFC 9421 request signature; over MCP, a user-delegated OAuth bearer stands in for the request signature (MCP clients
+ * can't sign requests), since the token already says who's calling and for whom. Every state-changing call carries an
+ * idempotency key, on either transport. Mandates are required for anything that commits the person, whatever the transport.
+ */
+export function callIssues(op: OperationName, transport: "rest" | "mcp", call: { principal: Principal | null; signatureVerified?: boolean; idempotencyKey?: string; mutating: boolean }): string[] {
+  const out: string[] = [];
+  const access = accessIssue(op, call.principal);
+  if (access) out.push(access);
+  if (!OPERATION_ACCESS[op].open && transport === "rest" && !call.signatureVerified) out.push(`${op} over REST needs an RFC 9421 request signature`);
+  if (call.mutating && !call.idempotencyKey) out.push(`${op} changes state: send an idempotency key`);
+  return out;
+}
 
 /** Role and scope check; ownership is checked by the operation, which knows the record. */
 export function accessIssue(op: OperationName, p: Principal | null): string | null {

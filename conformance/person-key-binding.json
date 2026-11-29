@@ -1,0 +1,174 @@
+{
+  "valid": [
+    {
+      "name": "passkeyBinding",
+      "record": {
+        "id": "example:bind-1",
+        "schemaVersion": "0.36.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "example:pat",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn-es256",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
+            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    },
+    {
+      "name": "revokedRawKey",
+      "record": {
+        "id": "example:bind-2",
+        "schemaVersion": "0.36.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "example:pat",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "jws-es256",
+          "kid": "key-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
+            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+          }
+        },
+        "identityCheck": {
+          "level": "email_verified"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "revokedAt": "2026-11-18T15:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "passkeyWithoutRp",
+      "record": {
+        "id": "example:bind-1",
+        "schemaVersion": "0.36.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "example:pat",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn-es256",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
+            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+          }
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    },
+    {
+      "name": "rawKeyWithOrigins",
+      "record": {
+        "id": "example:bind-1",
+        "schemaVersion": "0.36.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "example:pat",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "jws-es256",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
+            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    },
+    {
+      "name": "unsigned",
+      "record": {
+        "id": "example:bind-1",
+        "schemaVersion": "0.36.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "example:pat",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn-es256",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
+            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z"
+      }
+    }
+  ]
+}

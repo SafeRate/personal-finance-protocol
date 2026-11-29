@@ -25,6 +25,7 @@ import { PurchaseTransaction } from "./protocol/transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./protocol/underwriting";
 import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./protocol/closing";
 import { RateWatch, RateObservation } from "./protocol/watches";
+import { PersonKeyBinding } from "./protocol/keyBindings";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
@@ -91,6 +92,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "underwriting-findings": { schema: UnderwritingFindings, stability: "experimental" },
   "appraisal": { schema: Appraisal, stability: "experimental" },
   "rate-lock": { schema: RateLock, stability: "experimental" },
+  "person-key-binding": { schema: PersonKeyBinding, stability: "experimental" },
   "watch": { schema: RateWatch, stability: "experimental" },
   "price-observation": { schema: RateObservation, stability: "experimental" },
   "closing-disclosure": { schema: ClosingDisclosure, stability: "under_review" },

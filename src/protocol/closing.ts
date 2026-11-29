@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
-import { canonicalHash, SignedMandate } from "./mandates";
+import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
 import { signEs256, verifyEs256 } from "./es256";
 import type { SigningKey } from "./registry";
 
@@ -185,7 +185,7 @@ export const WireInstructions = z.object({
   amountCents: Cents.positive().optional(),
   issuedAt: IsoDateTime,
   validUntil: IsoDateTime,
-  signature: SignedMandate,
+  signature: JwsMandate,
 });
 export type WireInstructionsT = z.infer<typeof WireInstructions>;
 

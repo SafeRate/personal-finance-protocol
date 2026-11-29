@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.36.0 — passkeys, key bindings, MCP, and minimal manifests
+
+Published 2026-11-29. Additions and loosening; records name `schemaVersion` 0.36.0.
+
+- **Passkey mandates** (PROTOCOL.md section 6): a second mandate format, `webauthn-es256`, for people without a wallet. The canonical claims' sha256 is the WebAuthn challenge; verification checks the challenge, the allowed origins, the relying party, user presence and (for person-present mandates) user verification, and the signature. `SignedMandate` is now `jws-es256 | webauthn-es256`; institutions' signatures (letters, wires, evidence, bindings) stay JWS (`JwsMandate`). `canonicalJson`, `mandateChallenge`; a software authenticator for tests (`signMandateWithPasskey`).
+- **Person-key bindings** (schema `person-key-binding`): the enroller's signed, revocable statement that a key speaks for a person and household, with the relying party, allowed origins, and identity check. The router checks mandates against configured keys plus live bindings, refuses a key bound to someone else, and tells the person at once on every channel when a key is added or removed (`registerKeyBinding`). Not published to a public registry.
+- **The MCP binding** (section 3): over MCP a user-delegated OAuth bearer stands in for Agent-Id and request signing; state-changing tools take a required `idempotencyKey` argument (`mcpTools`), and mandates are still required. `callIssues` states what a call needs per transport.
+- **Search and estimates are open**, signed out, as the anonymous tier always intended.
+- **Minimal manifests:** `auth`, `mandates`, and `requestSigning` are required only when a listed capability needs them, so a publisher listing products and estimates needs none.
+- **Wording:** the publisher role is "a comparison or shopping service, or a registry".
+
 ## 0.35.0 — watches, for any product
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.35.0.

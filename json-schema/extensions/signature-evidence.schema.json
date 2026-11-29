@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.35.0/signature-evidence.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.36.0/signature-evidence.schema.json",
   "title": "Signature evidence",
   "description": "Experimental. What any e-signature service reports for a completed signature request: each document's pre-signing and sealed hashes and how it was prepared, how each signer was authenticated, when they consented and signed, any native signatures, the seal, and the audit trail's hash-chain head.",
   "x-stability": "experimental",
@@ -7,9 +7,9 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.35.0",
+      "default": "0.36.0",
       "type": "string",
-      "pattern": "^0\\.35\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.36\\.(0|[1-9][0-9]*)$"
     },
     "signatureRequestId": {
       "type": "string",
@@ -165,19 +165,60 @@
             "default": [],
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "format": {
-                  "type": "string",
-                  "const": "jws-es256"
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "format": {
+                      "type": "string",
+                      "const": "jws-es256"
+                    },
+                    "token": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "format",
+                    "token"
+                  ]
                 },
-                "token": {
-                  "type": "string"
+                {
+                  "type": "object",
+                  "properties": {
+                    "format": {
+                      "type": "string",
+                      "const": "webauthn-es256"
+                    },
+                    "claims": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "credentialId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "authenticatorData": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "clientDataJSON": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "signature": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "format",
+                    "claims",
+                    "credentialId",
+                    "authenticatorData",
+                    "clientDataJSON",
+                    "signature"
+                  ]
                 }
-              },
-              "required": [
-                "format",
-                "token"
               ]
             }
           },

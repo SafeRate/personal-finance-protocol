@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 import { signEs256, verifyEs256 } from "./es256";
-import { createHash, type KeyObject } from "node:crypto";
+import { createHash, createVerify, type KeyObject } from "node:crypto";
 import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
 import { evaluateRules } from "../engine/evaluate";
 import { msg, type MessageT } from "../core/messages";
@@ -149,11 +149,39 @@ export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSh
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */
-export const SignedMandate = z.object({ format: z.literal("jws-es256"), token: z.string() });
+export const JwsMandate = z.object({ format: z.literal("jws-es256"), token: z.string() });
+/**
+ * A mandate signed with a passkey (WebAuthn, ES256). The claims are carried as canonical JSON (base64url); their sha256
+ * is the WebAuthn challenge, so the passkey's signature over authenticatorData || sha256(clientDataJSON) commits to
+ * exactly these claims. User verification (Face ID, a fingerprint, a PIN) proves the person was present.
+ */
+export const WebAuthnMandate = z.object({
+  format: z.literal("webauthn-es256"),
+  claims: z.string().min(1),                  // base64url of the claims' canonical JSON
+  credentialId: z.string().min(1),            // the passkey, as bound to the person (person-key-binding)
+  authenticatorData: z.string().min(1),       // base64url
+  clientDataJSON: z.string().min(1),          // base64url
+  signature: z.string().min(1),               // base64url, DER as WebAuthn returns it
+});
+export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate]);
 
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
-export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: string): z.infer<typeof SignedMandate> {
+/** Canonical JSON (sorted keys, no whitespace, undefined dropped): what hashes and challenges are taken over. */
+export function canonicalJson(value: unknown): string {
+  const canon = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(canon) : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => [k, canon((v as Record<string, unknown>)[k])]))
+      : v;
+  return JSON.stringify(canon(value));
+}
+
+/** The WebAuthn challenge for a mandate: base64url of sha256 over its canonical claims. */
+export function mandateChallenge(claims: unknown): string {
+  return createHash("sha256").update(canonicalJson(claims)).digest("base64url");
+}
+
+export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: string): z.infer<typeof JwsMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-mandate+jwt", kid }));
   const payload = b64u(JSON.stringify(claims));
   const sig = signEs256(`${header}.${payload}`, privateKey);
@@ -164,25 +192,46 @@ export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: 
  * A person's mandate key, bound to that person and their household. Mandates signed with it must name both, so one
  * borrower's key can't consent for a coborrower. A bare key (no binding) is only for single-person reference setups.
  */
-export type PersonKey = { key: KeyObject; personId: string; householdRef: string };
+export type PersonKey = { key: KeyObject; personId: string; householdRef: string;
+  /** For a passkey: the relying party it was registered with, the origins allowed to collect signatures, and its binding. */
+  format?: "jws-es256" | "webauthn-es256"; rpId?: string; origins?: string[]; bindingId?: string };
 
-/** Verifies the signature against the subject's keys and parses the claims. */
+/** Verifies the signature against the subject's keys and parses the claims: a JWS, or a passkey (WebAuthn) mandate. */
 export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject | PersonKey>):
   { ok: true; claims: MandateClaimsT } | { ok: false; message: MessageT } {
-  const [h, p, s] = m.token.split(".");
+  const bad = (content?: string) => ({ ok: false as const, message: msg("mandate.invalid_signature", content ? { content } : undefined) });
+  const bound = (entry: KeyObject | PersonKey, claims: MandateClaimsT) => ("personId" in entry && (claims.personId !== entry.personId || claims.subject !== entry.householdRef))
+    ? { ok: false as const, message: msg("mandate.scope_mismatch", { content: "The mandate names a different person or household from the key that signed it." }) } : { ok: true as const, claims };
   try {
+    if (m.format === "webauthn-es256") {
+      const entry = keys[m.credentialId];
+      if (!entry || !("personId" in entry) || entry.format !== "webauthn-es256" || !entry.rpId) return bad("The passkey isn't bound to a person.");
+      const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(m.claims, "base64url").toString()));
+      if (!claims.success) return bad("Mandate claims are malformed.");
+      const clientRaw = Buffer.from(m.clientDataJSON, "base64url"), client = JSON.parse(clientRaw.toString());
+      if (client.type !== "webauthn.get") return bad("Not a WebAuthn assertion.");
+      if (client.challenge !== mandateChallenge(claims.data)) return bad("The passkey signed a different mandate.");
+      if (!(entry.origins ?? [`https://${entry.rpId}`]).includes(client.origin)) return bad(`Signatures for this passkey are collected only at ${(entry.origins ?? [`https://${entry.rpId}`]).join(", ")}.`);
+      const auth = Buffer.from(m.authenticatorData, "base64url");
+      if (auth.length < 37 || !auth.subarray(0, 32).equals(createHash("sha256").update(entry.rpId).digest())) return bad("The passkey belongs to another site.");
+      const flags = auth[32];
+      if (!(flags & 0x01)) return bad("The person wasn't present.");
+      if (claims.data.humanPresent && !(flags & 0x04)) return bad("The person wasn't verified (no Face ID, fingerprint, or PIN).");
+      const signed = Buffer.concat([auth, createHash("sha256").update(clientRaw).digest()]);
+      if (!createVerify("SHA256").update(signed).verify(entry.key, Buffer.from(m.signature, "base64url"))) return bad();
+      return bound(entry, claims.data);
+    }
+    const [h, p, s] = m.token.split(".");
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
     const entry = keys[header.kid];
-    if (!entry || header.alg !== "ES256") return { ok: false, message: msg("mandate.invalid_signature") };
+    if (!entry || header.alg !== "ES256") return bad();
+    if ("personId" in entry && entry.format === "webauthn-es256") return bad("A passkey signs WebAuthn mandates, not JWS.");
     const key = "personId" in entry ? entry.key : entry;
-    const good = verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key);
-    if (!good) return { ok: false, message: msg("mandate.invalid_signature") };
+    if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return bad();
     const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(p, "base64url").toString()));
-    if (!claims.success) return { ok: false, message: msg("mandate.invalid_signature", { content: "Mandate claims are malformed." }) };
-    if ("personId" in entry && (claims.data.personId !== entry.personId || claims.data.subject !== entry.householdRef))
-      return { ok: false, message: msg("mandate.scope_mismatch", { content: "The mandate names a different person or household from the key that signed it." }) };
-    return { ok: true, claims: claims.data };
-  } catch { return { ok: false, message: msg("mandate.invalid_signature") }; }
+    if (!claims.success) return bad("Mandate claims are malformed.");
+    return bound(entry, claims.data);
+  } catch { return bad(); }
 }
 
 /** Common checks: not expired, the expected type, the right household. */

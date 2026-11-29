@@ -17,7 +17,7 @@ import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitiv
 import { canonicalHash } from "./mandates";
 import { signEs256, verifyEs256 } from "./es256";
 import type { SigningKey } from "./registry";
-import { SignedMandate } from "./mandates";
+import { SignedMandate, JwsMandate } from "./mandates";
 
 const Sha256 = z.string().regex(/^[0-9a-f]{64}$/, "a lowercase hex sha256");
 const Fraction = z.number().min(0).max(1);
@@ -156,7 +156,7 @@ export const SignatureEvidence = z.object({
   /** The audit trail is a hash chain; its head commits to every record. */
   auditTrail: z.object({ headSha256: Sha256, records: z.number().int().min(1), ref: z.url().optional() }),
   endedAt: IsoDateTime,                                 // when it completed, was declined, voided, or expired
-  signature: SignedMandate,                             // the service's JWS over the evidence
+  signature: JwsMandate,                             // the service's JWS over the evidence
 }).superRefine((e, ctx) => {
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   e.signers.forEach((s, i) => {

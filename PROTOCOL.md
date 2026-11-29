@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.35.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.36.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -32,6 +32,8 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 - **host**: a managed host that serves the manifest and may sign the listed kinds of record for the provider (section 11b);
 - **profile**: for a provider, where its signed provider profile is hosted on its own domain; **deliveryKeys**: for a router or publisher, the keys it signs webhook deliveries with;
 - **registry**: for a registry, what it hosts and the terms its records are under (section 11a).
+
+Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` are always required. `auth` is required once a listed capability has an operation that needs credentials; `mandates` once one takes a mandate; `requestSigning` once one needs credentials and a REST binding is listed. A publisher listing only products and estimates (open operations) needs none of the three.
 
 Example: `examples/well-known/personal-finance.json`.
 
@@ -94,6 +96,7 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `add_milestone` | `POST /transactions/{id}/milestones` | yes | — |
 | `grant_participant` | `POST /transactions/{id}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
 | `get_transaction` | `GET /transactions/{id}` | no | the household, or a granted participant (its scopes only) |
+| `register_key_binding` | `POST /person-key-bindings` | yes | signed by the enroller's published key; alerts the person |
 | `create_watch` | `POST /watches` | yes | text channels' consent times; an anonymous scenario |
 | `update_watch` | `PATCH /watches/{id}` | yes | — |
 | `observe_prices` | `POST /watches/observations` | yes | the publisher or provider pricing the watches' scenarios |
@@ -123,6 +126,10 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `Idempotency-Key` | Required on every state-changing operation. A replay with the same key and body returns the original result; the same key with a different body is `409 protocol.idempotency_conflict`. Keys are scoped per agent. |
 | `Request-Id` | Required. Echoed in every response. |
 | `Protocol-Version` | Required. The capability version the caller expects; unsupported versions are `400 protocol.unsupported_version`. |
+
+### Bindings: REST and MCP
+
+The headers above are the REST binding. Over **MCP**, clients can't sign HTTP requests, so a user-delegated OAuth bearer stands in for `Agent-Id` and the RFC 9421 signature: the token already says who is calling and for whom. Everything else holds: each state-changing tool takes an `idempotencyKey` argument (required), `requestId` is an optional argument echoed in the result, and anything that commits the person still needs its mandate. Open operations (search, estimates, discovery, registry reads, letter checks) need no credentials on either transport, so an anonymous MCP endpoint and a signed-in one can sit side by side. RFC 9421 stays required for credentialed REST calls, such as an autonomous agent calling a provider (`callIssues` in `src/protocol/security.ts`).
 
 ## 4. Responses
 
@@ -171,6 +178,10 @@ A mandate is a signed record of what a person authorized (schemas: `mandate`, `s
 | `document_signature` | Yes | One document's pre-signing hash in one signature request, and the fields the person filled | Signing (section 13b) |
 
 Every mandate names the household (`subject`) and the person who signed it (`personId`). A person's mandate key is bound to that person and household, so a mandate naming anyone else is refused: one borrower can't consent for a coborrower. Consent covers the signer's own data. Releasing contact details needs a consent from each person released, and an application with several applicants needs each applicant's consent with `jointWith` naming the others, which records each person's intent to apply jointly at the time of application (Regulation B, 12 CFR 1002.7(d)(1), comment 7(d)(1)-3; checked 2026-11-29). Only the person who gave a consent can withdraw it.
+
+**Formats.** A mandate is a compact JWS (`jws-es256`), or a passkey assertion (`webauthn-es256`) for people without a wallet: the mandate's canonical claims travel with it, their sha256 is the WebAuthn challenge, and the passkey signs authenticatorData and the hash of clientDataJSON, so its signature commits to exactly those claims. A verifier checks the challenge, that the client data's origin is one the passkey's binding allows (by default `https://<rpId>`; an enroller can list others under WebAuthn related origins), that authenticatorData is for that relying party, that the person was present, and, for a person-present mandate, verified (Face ID, a fingerprint, a PIN), and the signature. A passkey belongs to one relying party: only that domain, or the origins it lists, can collect its signatures, so other agents hand the person off to the enroller's page to sign. A key held by anyone but the person, the publisher included, doesn't meet section 18.
+
+**Person keys and who vouches for them.** A verifier trusts that a key speaks for a person only because whoever enrolled it says so, so the enroller signs a **person-key binding** (schema: `person-key-binding`) with a key its domain lists: the key (a passkey's credential and public key, or a raw P-256 key), the person and household, the relying party and allowed origins, the identity check behind it (none, email, phone, bank account, document and selfie, in person), when, and optionally an expiry or the binding it supersedes. Bindings are revoked by sending them again with `revokedAt`. A key already bound to someone else is refused. Because a binding links a person to a household, it isn't published to a public registry: it travels with the mandates it vouches for, and the enroller answers for its status. Every new or revoked binding is announced to the person at once on every channel they have, so a key bound by a dishonest or breached enroller is loud. The manifest's `mandates.keyDiscovery` says how a publisher's verifiers get bindings.
 
 Other protocols can carry a mandate. When an agent asks a person to approve something through Poppy's operations extension, or any other approval flow, the approval collects the person's signature on the PFP mandate and carries it. Providers verify the mandate, not the carrier, so one format works with every agent.
 
@@ -447,7 +458,7 @@ Each operation names the roles that may call it and the scope it needs (`OPERATI
 | --- | --- | --- |
 | `shopper` | The person, or an agent with their authorization | search, apply, fulfil conditions, accept a lock, revoke consent |
 | `provider` | A lender, bank, insurer, broker, or agency | respond to quote requests, open and review conditions, confirm deletion |
-| `publisher` | A marketplace or registry | search, send quote requests, maintain provider profiles, publish records |
+| `publisher` | A comparison or shopping service, or a registry | search, send quote requests, maintain provider profiles, publish records |
 | `participant` | A party to a shopper's transaction: a real estate agent, a settlement agent, a closing attorney | see the milestones, letters, contract, and documents the buyers granted it |
 
 Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`. Registry reads need no credentials. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
@@ -461,7 +472,7 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 - Scenarios are anonymous and strict: identity fields are rejected.
 - Household data is shared only under consent, only the fields named, only with the provider named.
 - `x-sensitivity` in the JSON Schema marks personal and sensitive fields so agents can keep them out of logs and model context.
-- Mandates are signed with keys held by the person (device or wallet), not by the agent.
+- Mandates are signed with keys held by the person (a passkey on their device, or a wallet), not by the agent or the publisher; the enroller vouches for each key with a signed, revocable binding, and the person is told whenever their keys change (section 6).
 
 ## 19. Conformance
 

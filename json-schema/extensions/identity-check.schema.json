@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.35.0/identity-check.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.36.0/identity-check.schema.json",
   "title": "Identity check",
   "description": "Experimental. An identity, sanctions, PEP, fraud, MLA, credit-alert, or business verification result and whether others may rely on it.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.35.0",
+      "default": "0.36.0",
       "type": "string",
-      "pattern": "^0\\.35\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.36\\.(0|[1-9][0-9]*)$"
     },
     "subject": {
       "type": "object",

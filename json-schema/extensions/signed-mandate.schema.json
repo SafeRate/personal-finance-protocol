@@ -1,21 +1,62 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.35.0/signed-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.36.0/signed-mandate.schema.json",
   "title": "Signed mandate",
   "description": "Experimental. A mandate as transmitted: a compact JWS signed with ES256.",
   "x-stability": "experimental",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "properties": {
-    "format": {
-      "type": "string",
-      "const": "jws-es256"
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "jws-es256"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "token"
+      ]
     },
-    "token": {
-      "type": "string"
+    {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "webauthn-es256"
+        },
+        "claims": {
+          "type": "string",
+          "minLength": 1
+        },
+        "credentialId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authenticatorData": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientDataJSON": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "format",
+        "claims",
+        "credentialId",
+        "authenticatorData",
+        "clientDataJSON",
+        "signature"
+      ]
     }
-  },
-  "required": [
-    "format",
-    "token"
   ]
 }

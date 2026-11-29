@@ -13,7 +13,7 @@
 import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
-import { canonicalHash, SignedMandate } from "./mandates";
+import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
 import { signEs256, verifyEs256 } from "./es256";
 import type { SigningKey, HostGrant } from "./registry";
 
@@ -79,7 +79,7 @@ export const PrequalLetter = z.object({
   document: z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), contentType: z.string().min(1) }).optional(),
   /** Set when the provider's managed host signed it on the provider's behalf: the host's domain. */
   host: z.string().optional(),
-  signature: SignedMandate,                             // the provider's JWS over the letter
+  signature: JwsMandate,                             // the provider's JWS over the letter
 }).superRefine((l, ctx) => {
   if (l.loanAmountCents > l.purchasePriceCents) ctx.addIssue({ code: "custom", path: ["loanAmountCents"], message: "the loan can't exceed the price" });
   if (l.expiresAt <= l.issuedAt) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's issued" });

@@ -23,6 +23,8 @@ import { PurchaseTransaction, MILESTONES } from "./transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./underwriting";
 import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./closing";
 import { RateWatch, RateObservation } from "./watches";
+import { OPERATION_ACCESS } from "./security";
+import { PersonKeyBinding } from "./keyBindings";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -62,14 +64,17 @@ export const Manifest = z.object({
     spec: z.url(),
   })).min(1),
   bindings: z.array(z.object({ transport: z.enum(["rest", "mcp", "a2a"]), endpoint: z.url() })).min(1),
+  /** Required once a listed capability has an operation that needs credentials (see the manifest rules below). */
   auth: z.object({
     poppy: z.url().optional(),                  // /.well-known/poppy.json: how a personal agent signs a person in
     /** An OAuth 2.1 authorization server that issues this publisher's access tokens; its metadata is at /.well-known/oauth-authorization-server. Any compliant issuer. */
     issuer: z.url().optional(),
     scopes: z.array(z.string()),
-  }),
-  mandates: z.object({ formats: z.array(z.literal("jws-es256")), keyDiscovery: z.string() }),
-  requestSigning: z.object({ standard: z.literal("rfc9421"), algorithms: z.array(z.string()) }),
+  }).optional(),
+  /** Required once a listed capability has an operation that takes a mandate. */
+  mandates: z.object({ formats: z.array(z.enum(["jws-es256", "webauthn-es256"])).min(1), keyDiscovery: z.string() }).optional(),
+  /** Required once a listed capability has an operation that needs credentials and a REST binding is listed. */
+  requestSigning: z.object({ standard: z.literal("rfc9421"), algorithms: z.array(z.string()) }).optional(),
   policies: z.object({ listingPolicy: z.url().optional(), ratingMethodology: z.url().optional(), disclosures: z.url().optional() }).default({}),
   /** Keys this publisher signs records with. Serving them from its own domain is what proves the domain to a registry. */
   recordKeys: z.array(RecordKey).optional(),
@@ -90,6 +95,13 @@ export const Manifest = z.object({
     snapshots: z.url().optional(),                      // where a full copy can be downloaded, for mirrors
   }).optional(),
 }).superRefine((m, ctx) => {
+  // what the listed capabilities need: credentials for any non-open operation, mandates for any that take one,
+  // request signing for credentialed operations over REST (MCP clients use the OAuth bearer instead)
+  const ops = Object.entries(OPERATIONS).filter(([, o]) => m.capabilities.some((c) => c.name === o.capability));
+  const credentialed = ops.some(([name]) => !OPERATION_ACCESS[name as OperationName].open);
+  if (credentialed && !m.auth) ctx.addIssue({ code: "custom", path: ["auth"], message: "a listed capability has operations that need credentials: say how to get them (auth)" });
+  if (ops.some(([, o]) => "mandate" in o) && !m.mandates) ctx.addIssue({ code: "custom", path: ["mandates"], message: "a listed capability takes mandates: say which formats and how person keys are found" });
+  if (credentialed && m.bindings.some((b) => b.transport === "rest") && !m.requestSigning) ctx.addIssue({ code: "custom", path: ["requestSigning"], message: "credentialed operations over REST need request signing" });
   const own = new Set(m.recordKeys?.map((k) => k.kid));
   if (m.host?.keys.some((k) => own.has(k.kid))) ctx.addIssue({ code: "custom", path: ["host", "keys"], message: "a host key can't share a kid with the publisher's own record keys" });
 });
@@ -258,6 +270,9 @@ export const OPERATIONS = {
     request: z.object({ transactionId: RecordId, grants: z.array(SignedMandate).min(1) }), response: z.object({ participantId: z.string() }) },
   get_transaction: { capability: "org.personalfinanceprotocol.transactions", rest: "GET /transactions/{id}", mutating: false,
     request: z.object({ transactionId: RecordId }), response: z.object({ transaction: z.unknown() }) },
+  // person keys
+  register_key_binding: { capability: "org.personalfinanceprotocol.applications", rest: "POST /person-key-bindings", mutating: true,
+    request: z.object({ binding: PersonKeyBinding }), response: z.object({ bindingId: RecordId }) },
   // watches
   create_watch: { capability: "org.personalfinanceprotocol.watches", rest: "POST /watches", mutating: true,
     request: z.object({ watch: RateWatch }), response: z.object({ watchId: RecordId }) },
@@ -308,10 +323,14 @@ export type OperationName = keyof typeof OPERATIONS;
 
 /** MCP tool definitions derived from the operations: same names, same request schemas. */
 export function mcpTools() {
-  return Object.entries(OPERATIONS).map(([name, op]) => ({
-    name, description: `${CAPABILITIES[op.capability as Capability]}${op.mutating ? " Changes state: send an idempotency key." : ""}`,
-    inputSchema: z.toJSONSchema(op.request, { io: "input", unrepresentable: "any" }),
-  }));
+  return Object.entries(OPERATIONS).map(([name, op]) => {
+    const schema = z.toJSONSchema(op.request, { io: "input", unrepresentable: "any" }) as { properties?: Record<string, unknown>; required?: string[] };
+    // what REST carries in headers, MCP carries as arguments: an idempotency key on every state-changing tool
+    if (op.mutating) schema.properties = { ...(schema.properties ?? {}), idempotencyKey: { type: "string", minLength: 8, description: "Replays with the same key and arguments return the original result." } },
+      schema.required = [...(schema.required ?? []), "idempotencyKey"];
+    schema.properties = { ...(schema.properties ?? {}), requestId: { type: "string", description: "Echoed in the result." } };
+    return { name, description: `${CAPABILITIES[op.capability as Capability]}${op.mutating ? " Changes state: send an idempotency key." : ""}`, inputSchema: schema };
+  });
 }
 
 export const PROTOCOL_INFO = { name: PROTOCOL_NAME, capabilityVersion: CAPABILITY_VERSION, schemaVersion: SCHEMA_VERSION };
