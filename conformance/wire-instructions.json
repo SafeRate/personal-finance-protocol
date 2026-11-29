@@ -1,0 +1,86 @@
+{
+  "valid": [
+    {
+      "name": "signedInstructions",
+      "record": {
+        "id": "example:wire-1",
+        "schemaVersion": "0.34.0",
+        "transactionId": "example:tx-1",
+        "version": 1,
+        "issuedBy": {
+          "institutionId": "example:inst_title",
+          "name": "Example Title Co",
+          "partyId": "title"
+        },
+        "beneficiary": {
+          "name": "Example Title Co Escrow",
+          "bankName": "Example Bank",
+          "routingNumber": "123456780",
+          "accountNumber": "000123456789",
+          "reference": "File 2026-0001"
+        },
+        "amountCents": 11000000,
+        "issuedAt": "2026-12-20T15:00:00Z",
+        "validUntil": "2026-12-31T00:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unsigned",
+      "record": {
+        "id": "example:wire-1",
+        "schemaVersion": "0.34.0",
+        "transactionId": "example:tx-1",
+        "version": 1,
+        "issuedBy": {
+          "institutionId": "example:inst_title",
+          "name": "Example Title Co",
+          "partyId": "title"
+        },
+        "beneficiary": {
+          "name": "Example Title Co Escrow",
+          "bankName": "Example Bank",
+          "routingNumber": "123456780",
+          "accountNumber": "000123456789",
+          "reference": "File 2026-0001"
+        },
+        "amountCents": 11000000,
+        "issuedAt": "2026-12-20T15:00:00Z",
+        "validUntil": "2026-12-31T00:00:00Z"
+      }
+    },
+    {
+      "name": "shortRoutingNumber",
+      "record": {
+        "id": "example:wire-1",
+        "schemaVersion": "0.34.0",
+        "transactionId": "example:tx-1",
+        "version": 1,
+        "issuedBy": {
+          "institutionId": "example:inst_title",
+          "name": "Example Title Co",
+          "partyId": "title"
+        },
+        "beneficiary": {
+          "name": "Example Title Co Escrow",
+          "bankName": "Example Bank",
+          "routingNumber": "12345678",
+          "accountNumber": "000123456789",
+          "reference": "File 2026-0001"
+        },
+        "amountCents": 11000000,
+        "issuedAt": "2026-12-20T15:00:00Z",
+        "validUntil": "2026-12-31T00:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    }
+  ]
+}

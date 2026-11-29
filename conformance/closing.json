@@ -1,0 +1,57 @@
+{
+  "valid": [
+    {
+      "name": "completedAndFunded",
+      "record": {
+        "id": "example:closing-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "transactionId": "example:tx-1",
+        "purpose": "purchase",
+        "primaryResidence": true,
+        "scheduledAt": "2026-12-29T15:00:00Z",
+        "format": "remote_online_notarization",
+        "settlementAgentPartyId": "title",
+        "status": "completed",
+        "consummatedAt": "2026-12-29T16:00:00Z",
+        "fundedAt": "2026-12-29T17:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "completedWithoutConsummation",
+      "record": {
+        "id": "example:closing-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "transactionId": "example:tx-1",
+        "purpose": "purchase",
+        "primaryResidence": true,
+        "scheduledAt": "2026-12-29T15:00:00Z",
+        "format": "remote_online_notarization",
+        "settlementAgentPartyId": "title",
+        "status": "completed"
+      }
+    },
+    {
+      "name": "fundedBeforeConsummation",
+      "record": {
+        "id": "example:closing-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "transactionId": "example:tx-1",
+        "purpose": "purchase",
+        "primaryResidence": true,
+        "scheduledAt": "2026-12-29T15:00:00Z",
+        "format": "remote_online_notarization",
+        "settlementAgentPartyId": "title",
+        "status": "scheduled",
+        "fundedAt": "2026-12-29T17:00:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "valid": [
+    {
+      "name": "lowAppraisal",
+      "record": {
+        "id": "example:cc-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "reason": "settlement_charges",
+        "learnedAt": "2026-12-22T12:00:00Z",
+        "description": "appraisal came in low",
+        "revisedLoanEstimate": {
+          "quoteId": "example:le-2",
+          "delivery": {
+            "method": "mail",
+            "at": "2026-12-22T12:00:00Z"
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknownReason",
+      "record": {
+        "id": "example:cc-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "reason": "feeling_lucky",
+        "learnedAt": "2026-12-22T12:00:00Z",
+        "description": "appraisal came in low",
+        "revisedLoanEstimate": {
+          "quoteId": "example:le-2",
+          "delivery": {
+            "method": "mail",
+            "at": "2026-12-22T12:00:00Z"
+          }
+        }
+      }
+    }
+  ]
+}

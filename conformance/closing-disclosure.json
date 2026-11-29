@@ -1,0 +1,169 @@
+{
+  "valid": [
+    {
+      "name": "initial",
+      "record": {
+        "id": "example:cd-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "version": 1,
+        "issuedAt": "2026-12-21T12:00:00Z",
+        "delivery": {
+          "method": "in_person",
+          "at": "2026-12-21T12:00:00Z"
+        },
+        "consummationDate": "2026-12-30",
+        "loanAmountCents": 42000000,
+        "noteRate": 6.0,
+        "apr": 6.12,
+        "product": "30 Year Fixed Rate",
+        "prepaymentPenalty": false,
+        "fees": [
+          {
+            "key": "origination",
+            "description": "Origination charge",
+            "section": "A",
+            "tolerance": "zero",
+            "amountCents": 100000
+          }
+        ],
+        "cashToCloseCents": 11000000
+      }
+    },
+    {
+      "name": "revisedForApr",
+      "record": {
+        "id": "example:cd-2",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "version": 2,
+        "issuedAt": "2026-12-21T12:00:00Z",
+        "delivery": {
+          "method": "electronic",
+          "at": "2026-12-23T12:00:00Z",
+          "esignConsentIds": [
+            "example:m-e"
+          ]
+        },
+        "consummationDate": "2026-12-30",
+        "loanAmountCents": 42000000,
+        "noteRate": 6.0,
+        "apr": 6.4,
+        "product": "30 Year Fixed Rate",
+        "prepaymentPenalty": false,
+        "fees": [
+          {
+            "key": "origination",
+            "description": "Origination charge",
+            "section": "A",
+            "tolerance": "zero",
+            "amountCents": 100000
+          }
+        ],
+        "cashToCloseCents": 11000000,
+        "revision": {
+          "reasons": [
+            "apr_inaccurate"
+          ]
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "revisionWithoutReason",
+      "record": {
+        "id": "example:cd-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "version": 2,
+        "issuedAt": "2026-12-21T12:00:00Z",
+        "delivery": {
+          "method": "in_person",
+          "at": "2026-12-21T12:00:00Z"
+        },
+        "consummationDate": "2026-12-30",
+        "loanAmountCents": 42000000,
+        "noteRate": 6.0,
+        "apr": 6.12,
+        "product": "30 Year Fixed Rate",
+        "prepaymentPenalty": false,
+        "fees": [
+          {
+            "key": "origination",
+            "description": "Origination charge",
+            "section": "A",
+            "tolerance": "zero",
+            "amountCents": 100000
+          }
+        ],
+        "cashToCloseCents": 11000000
+      }
+    },
+    {
+      "name": "electronicWithoutConsent",
+      "record": {
+        "id": "example:cd-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "version": 1,
+        "issuedAt": "2026-12-21T12:00:00Z",
+        "delivery": {
+          "method": "electronic",
+          "at": "2026-12-21T12:00:00Z"
+        },
+        "consummationDate": "2026-12-30",
+        "loanAmountCents": 42000000,
+        "noteRate": 6.0,
+        "apr": 6.12,
+        "product": "30 Year Fixed Rate",
+        "prepaymentPenalty": false,
+        "fees": [
+          {
+            "key": "origination",
+            "description": "Origination charge",
+            "section": "A",
+            "tolerance": "zero",
+            "amountCents": 100000
+          }
+        ],
+        "cashToCloseCents": 11000000
+      }
+    },
+    {
+      "name": "feeSectionD",
+      "record": {
+        "id": "example:cd-1",
+        "schemaVersion": "0.34.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "version": 1,
+        "issuedAt": "2026-12-21T12:00:00Z",
+        "delivery": {
+          "method": "in_person",
+          "at": "2026-12-21T12:00:00Z"
+        },
+        "consummationDate": "2026-12-30",
+        "loanAmountCents": 42000000,
+        "noteRate": 6.0,
+        "apr": 6.12,
+        "product": "30 Year Fixed Rate",
+        "prepaymentPenalty": false,
+        "fees": [
+          {
+            "key": "origination",
+            "description": "Origination charge",
+            "section": "D",
+            "tolerance": "zero",
+            "amountCents": 100000
+          }
+        ],
+        "cashToCloseCents": 11000000
+      }
+    }
+  ]
+}

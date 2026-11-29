@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.0 — closing (under review), and wire instructions anyone can check
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.34.0.
+
+- **A new stability, `under_review`** (VERSIONING.md): facts and indicative dates in an area with legal consequences, pending legal review, changeable in any version, never a compliance determination. The closing schemas carry it.
+- **Closing Disclosures** (schema `closing-disclosure`): versions, delivery (electronic under E-SIGN consent), terms, fees by section and tolerance, cash to close, and revision reasons; APR inaccuracy, a product change, or an added prepayment penalty restart the wait.
+- **Changed circumstances** (schema `changed-circumstance`), with the six reasons of 1026.19(e)(3)(iv) and the revised Loan Estimate's delivery.
+- **The closing** (schema `closing`): scheduled, rescheduled, completed, cancelled; in person or remote online notarization; consummation, rescission notice, funding, disbursement; scheduling, closing and funding become milestones.
+- **Indicative TRID facts** (`closingView`): specific business days under 1026.2(a)(6) with the legal public holidays (`legalPublicHolidays`, `addSpecificBusinessDays`), the mailbox rule (`receivedOn`), the earliest consummation the waits allow (`earliestConsummation`), warnings for an early closing and a revised Loan Estimate after the Closing Disclosure, tolerance cures (`toleranceCure`), and when rescission ends (`rescissionEnds`). Checked against Regulation Z and its commentary on 2026-11-29, including the commentary's own rescission example.
+- **Wire instructions anyone can check** (schema `wire-instructions`): only from the settlement agent, escrow officer or closing attorney, signed with its institution's key, routing numbers checksummed, expiring; buyers are told with a reminder to confirm by phone, and a change of account is sent at once, on every channel, as a warning. `signWireInstructions`, `verifyWireInstructions`.
+- New capability `closing` and its operations, with access rules.
+
 ## 0.33.0 — underwriting
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.33.0.

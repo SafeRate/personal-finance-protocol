@@ -14,7 +14,7 @@ import { Phone } from "../core/shopper";
 export const SHOPPER_EVENTS = [
   "response.quoted", "response.needs_info", "response.declined",
   "quote_request.deadline_near", "quote_request.expired", "quote_request.closed",
-  "forward.received", "signature.requested", "prequalification.issued", "letter.issued", "application.status_changed",
+  "forward.received", "signature.requested", "prequalification.issued", "letter.issued", "application.status_changed", "wire_instructions.issued", "wire_instructions.changed",
 ] as const;
 export type ShopperEvent = (typeof SHOPPER_EVENTS)[number];
 
@@ -164,6 +164,8 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "prequalification.issued": "A lender prequalified you",
     "letter.issued": "Your letter for an offer is ready",
     "application.status_changed": "Your loan moved forward",
+    "wire_instructions.issued": "Wire instructions for your closing",
+    "wire_instructions.changed": "WARNING: your wire instructions changed",
   };
   const lead: Record<ShopperEvent, string> = {
     "response.quoted": "A lender sent a quote.",
@@ -177,8 +179,10 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "prequalification.issued": `${s.lender ?? "A lender"} sent your prequalification.`,
     "letter.issued": `${s.lender ?? "A lender"} sent your letter for an offer.`,
     "application.status_changed": `Your loan reached a new step${s.step ? `: ${s.step}` : ""}.`,
+    "wire_instructions.issued": `${s.lender ?? "Your settlement agent"} sent signed wire instructions. Check them in your account before sending money, and call the settlement agent at a number you already have.`,
+    "wire_instructions.changed": `The wire instructions from ${s.lender ?? "your settlement agent"} changed. Changed instructions are how wire fraud works: don't send money until you've confirmed by phone, at a number you already have.`,
   };
-  const withSummary = ["forward.received", "signature.requested", "prequalification.issued", "letter.issued", "application.status_changed"].includes(type) ? "" : `${count}${lowest}`;
+  const withSummary = ["forward.received", "signature.requested", "prequalification.issued", "letter.issued", "application.status_changed", "wire_instructions.issued", "wire_instructions.changed"].includes(type) ? "" : `${count}${lowest}`;
   return { subject: subjects[type], body: `${lead[type]}${withSummary} See it: ${link}` };
 }
 

@@ -23,6 +23,7 @@ import { SignatureRequest, SignatureEvidence } from "./protocol/signing";
 import { Prequalification, PrequalLetter } from "./protocol/prequal";
 import { PurchaseTransaction } from "./protocol/transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./protocol/underwriting";
+import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./protocol/closing";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
@@ -32,7 +33,8 @@ import { LimitTable } from "./core/limits";
 import { PublishedRecord } from "./protocol/registryRecords";
 import { QuestionSet } from "./extensions/questionSets";
 
-export type Stability = "stable" | "experimental";
+/** under_review: facts and indicative dates pending legal review; may change in any version; not a compliance determination. */
+export type Stability = "stable" | "experimental" | "under_review";
 export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> = {
   "financing-product": { schema: FinancingProduct, stability: "stable" },
   "deposit-product": { schema: DepositProduct, stability: "stable" },
@@ -88,4 +90,8 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "underwriting-findings": { schema: UnderwritingFindings, stability: "experimental" },
   "appraisal": { schema: Appraisal, stability: "experimental" },
   "rate-lock": { schema: RateLock, stability: "experimental" },
+  "closing-disclosure": { schema: ClosingDisclosure, stability: "under_review" },
+  "changed-circumstance": { schema: ChangedCircumstance, stability: "under_review" },
+  "closing": { schema: Closing, stability: "under_review" },
+  "wire-instructions": { schema: WireInstructions, stability: "under_review" },
 };

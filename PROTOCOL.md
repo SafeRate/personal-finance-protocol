@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.33.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.34.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -94,6 +94,11 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `add_milestone` | `POST /transactions/{id}/milestones` | yes | — |
 | `grant_participant` | `POST /transactions/{id}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
 | `get_transaction` | `GET /transactions/{id}` | no | the household, or a granted participant (its scopes only) |
+| `issue_closing_disclosure` | `POST /applications/{id}/closing-disclosures` | yes | versions in order; E-SIGN consents for electronic delivery (under review) |
+| `record_changed_circumstance` | `POST /applications/{id}/changed-circumstances` | yes | the provider (under review) |
+| `schedule_closing` | `PUT /closings/{id}` | yes | the provider (under review) |
+| `issue_wire_instructions` | `POST /transactions/{id}/wire-instructions` | yes | the settlement agent, escrow officer, or closing attorney; signed with its institution's key (under review) |
+| `get_closing` | `GET /applications/{id}/closing` | no | the household or the provider (under review) |
 | `authorize_credit` | `POST /credit-authorizations` | yes | credit-authorization mandate; hard pulls with the person present |
 | `record_credit_report` | `POST /credit-reports` | yes | each person's authorization covering the pull |
 | `record_verification` | `POST /applications/{id}/verifications` | yes | the application shared with the provider; the person's consent |
@@ -251,6 +256,16 @@ Between submission and closing a provider records what happens, so the borrowers
 - **Automated underwriting** (schema: `underwriting-findings`): Desktop Underwriter, Loan Product Advisor, GUS, FHA TOTAL Scorecard, or another system; runs numbered in order; the recommendation as the system states it; the conditions it raised. An application's condition can name its `source`, and one from automated underwriting names the findings and the condition key, which must exist.
 - **Appraisal** (schema: `appraisal`): a full, exterior-only, desktop, or hybrid appraisal, or a waiver; ordered, scheduled, inspected, received (with the value), reviewed, waived, or cancelled. Ordering and receiving it are milestones. It records the right-to-a-copy notice (Regulation B, 12 CFR 1002.14(a)(2): by the third business day after application), the copy given to the borrowers, electronically only under E-SIGN consent (1002.14(a)(5)), and any waiver of the copy's timing (1002.14(a)(1)); checked 2026-11-29. The copy is due promptly on completion or three business days before consummation, whichever is earlier, or at consummation when the timing was waived at least three business days before; `appraisalCopyDue` gives an indicative date counted in weekdays, since section 1002.14 doesn't define business days and the provider applies its own.
 - **Rate lock** (schema: `rate-lock`): after acceptance, every change: extension, float-down, relock, expiry, or cancellation, with any cost or change in points. A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms; a free extension doesn't.
+
+### Closing (under review)
+
+**Under review.** This part records facts and computes indicative dates and amounts from Regulation Z (12 CFR 1026.19, 1026.2(a)(6), 1026.23; checked 2026-11-29). It isn't a compliance determination: the creditor decides what its disclosures say and when, applies its own business days where a rule uses them, and judges changed circumstances and tolerances. Its schemas carry `x-stability: "under_review"` and may change in any version (VERSIONING.md).
+
+- **Closing Disclosure** (schema: `closing-disclosure`): numbered versions; delivery in person, by mail, or electronically under the borrowers' E-SIGN consents; the scheduled consummation date; loan amount, rate, APR, product, and prepayment penalty; fees by section and tolerance (`zero`, `ten_percent`, `unlimited`, 1026.19(e)(3)); cash to close; and for a revision, why. APR that became inaccurate, a changed product, or an added prepayment penalty start a new three-day wait (1026.19(f)(2)(ii)).
+- **Changed circumstances** (schema: `changed-circumstance`): the reason, one of the six in 1026.19(e)(3)(iv)(A)-(F) (settlement charges, eligibility, the borrower's request, an unlocked rate, intent to proceed after 10 business days, new construction), when the creditor learned of it, and the revised Loan Estimate's delivery.
+- **The closing** (schema: `closing`): when, in person, by remote online notarization, or hybrid; the settlement agent; scheduled, rescheduled, completed, or cancelled; consummation, the rescission notice, funding, and disbursement. Scheduling, closing, and funding are milestones.
+- **Indicative dates and amounts** (`closingView`), counted in the specific business days of 1026.2(a)(6) (every day but Sundays and the legal public holidays of 5 U.S.C. 6103(a), on their statutory dates; an observed Friday is a business day, comment 2(a)(6)-2): the earliest consummation the waits allow (seven business days after the Loan Estimate was delivered or mailed, (e)(1)(iii)(B); four after a revised Loan Estimate is received, (e)(4)(ii); three after the Closing Disclosure that started the current wait is received, (f)(1)(ii)(A)), with mailed or electronic disclosures counted as received three business days after delivery unless receipt is known ((f)(1)(iii)); warnings when the closing is scheduled earlier, or a revised Loan Estimate came on or after the Closing Disclosure ((e)(4)(ii)); the tolerance cure (increases in zero-tolerance fees, and the 10% bucket above 110% of the Loan Estimate, refundable within 60 days after consummation, (f)(2)(v)); and for a refinance or home equity loan on the principal dwelling, when the right to rescind ends (midnight of the third business day after the last of consummation, the notice, and the material disclosures, 1026.23(a)(3)). The lender's own three-business-day clocks for the first Loan Estimate and a revised one ((e)(1)(iii)(A), (e)(4)(i)) use its own business days and aren't computed.
+- **Wire instructions anyone can check** (schema: `wire-instructions`): only from the transaction's settlement agent, escrow officer, or closing attorney, signed with a key its institution's domain lists, with a checksummed routing number and an expiry. The buyers are told, with a reminder to confirm by phone at a number they already have; a new version that changes where the money goes is sent at once on every channel as a warning. A buyer's agent checks instructions with `verifyWireInstructions` against the settlement agent's registered keys (`GET /v1/registry/publishers/{id}`), without sending the account details anywhere.
 
 ### Account openings
 
@@ -449,6 +464,6 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 - **RFC 9421 verification** is a pluggable hook in the reference provider, not a built-in verifier.
 - **Watch, order, deposit, and insurance application operations.**
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures; tokens come from the OAuth 2.1 issuer the manifest names, and how agent and person keys are registered belongs to the sign-in layer (Poppy, OAuth).
-- Closing Disclosures, the full MISMO Loan Estimate dataset, and TRID tolerance checks are out of scope.
+- The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope; the closing records (section 9) are under review.
 - **A2A binding** details.
 - **Registration with UCP's capability registry,** if its maintainers accept a financial-services namespace. Until then, the manifest mirrors UCP's shape at its own well-known path.

@@ -1,0 +1,127 @@
+/**
+ * Closing (under review): business days under 1026.2(a)(6), the waiting periods, the mailbox rule, tolerance cures,
+ * rescission, Closing Disclosures and revisions, the closing and funding as milestones, and wire instructions the
+ * buyers can check, with a loud warning when they change.
+ */
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import { ReferenceRouter } from "../src/protocol/router";
+import { signMandate } from "../src/protocol/mandates";
+import { keysFromManifest, RecordKey } from "../src/protocol/registry";
+import { legalPublicHolidays, isSpecificBusinessDay, addSpecificBusinessDays, receivedOn, earliestConsummation, toleranceCure, rescissionEnds, routingNumberValid,
+  ClosingDisclosure, signWireInstructions, verifyWireInstructions } from "../src/protocol/closing";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+let clock = "2026-12-01T15:00:00Z";
+const sha = (c: string) => c.repeat(64).slice(0, 64);
+
+// ---- 1. business days and the waiting periods
+const h2026 = legalPublicHolidays(2026);
+report(h2026.has("2026-11-26") && h2026.has("2026-12-25") && h2026.has("2026-01-19") && h2026.has("2026-06-19") && h2026.size === 11, "business days: the eleven legal public holidays of 5 U.S.C. 6103(a), e.g. Thanksgiving 26 November 2026");
+report(h2026.has("2026-07-04") && isSpecificBusinessDay("2026-07-03"), "business days: Independence Day on a Saturday stays a holiday; the observed Friday is a business day (comment 2(a)(6)-2)");
+report(!isSpecificBusinessDay("2026-12-27") && isSpecificBusinessDay("2026-12-26"), "business days: Sundays don't count; Saturdays do");
+report(addSpecificBusinessDays("2026-12-22", 3) === "2026-12-26", "business days: three after Tuesday 22 December skips Christmas and lands on Saturday 26 December");
+report(receivedOn({ method: "mail", at: "2026-12-14T12:00:00Z" }) === "2026-12-17" && receivedOn({ method: "in_person", at: "2026-12-14T12:00:00Z" }) === "2026-12-14",
+  "mailbox rule: mailed Monday 14 December counts as received Thursday 17 December; in person, that day");
+report(rescissionEnds({ consummatedAt: "2018-06-01T15:00:00Z" }) === "2018-06-05T23:59:59", "rescission: consummation on Friday 1 June 2018 ends at midnight on 5 June, the commentary's own example (comment 23(a)(3)-1)");
+
+const cdRaw = (version: number, over: object = {}) => ({ id: `example:cd-${version}`, schemaVersion: "0.34.0", providerId: "example:inst_chicago_broker", applicationId: "example:app-close", version,
+  issuedAt: "2026-12-21T12:00:00Z", delivery: { method: "in_person", at: "2026-12-21T12:00:00Z" }, consummationDate: "2026-12-30", loanAmountCents: 42000000, noteRate: 6.0, apr: 6.12,
+  product: "30 Year Fixed Rate", prepaymentPenalty: false, cashToCloseCents: 11000000, ...over });
+const cd = (version: number, over: object = {}) => ClosingDisclosure.parse(cdRaw(version, version > 1 && !("revision" in over) ? { revision: { reasons: ["other"] }, ...over } : over));
+const e1 = earliestConsummation({ loanEstimateDeliveredAt: "2026-12-01T12:00:00Z", closingDisclosures: [cd(1)] });
+report(e1.date === "2026-12-24", "waiting periods: seven business days after the Loan Estimate (9 December) and three after the Closing Disclosure received 21 December: 24 December", e1.because.join(" | "));
+const cd2 = cd(2, { issuedAt: "2026-12-23T12:00:00Z", apr: 6.4, delivery: { method: "electronic", at: "2026-12-23T12:00:00Z", receivedAt: "2026-12-23T13:00:00Z", esignConsentIds: ["example:m-e"] }, revision: { reasons: ["apr_inaccurate"] } });
+report(earliestConsummation({ loanEstimateDeliveredAt: "2026-12-01T12:00:00Z", closingDisclosures: [cd(1), cd2] }).date === "2026-12-28", "waiting periods: an APR that became inaccurate starts a new three-day wait, to Monday 28 December");
+const cd3 = cd(3, { issuedAt: "2026-12-26T12:00:00Z", revision: { reasons: ["other"], note: "seller credit adjusted" } });
+report(earliestConsummation({ closingDisclosures: [cd(1), cd2, cd3] }).date === "2026-12-28", "waiting periods: other revisions don't start a new wait");
+report(earliestConsummation({ closingDisclosures: [cd(1)], revisedLoanEstimates: [{ method: "in_person", at: "2026-12-22T12:00:00Z" }] }).date === "2026-12-28", "waiting periods: four business days after a revised Loan Estimate received 22 December, skipping Christmas and the Sunday: 28 December");
+report(!ClosingDisclosure.safeParse(cdRaw(2)).success, "Closing Disclosure: a revision says why");
+
+const le = [{ key: "origination", tolerance: "zero" as const, amountCents: 100000 }, { key: "appraisal", tolerance: "ten_percent" as const, amountCents: 60000 }, { key: "title", tolerance: "ten_percent" as const, amountCents: 140000 }];
+const closingFees = [{ key: "origination", tolerance: "zero" as const, amountCents: 110000 }, { key: "appraisal", tolerance: "ten_percent" as const, amountCents: 60000 }, { key: "title", tolerance: "ten_percent" as const, amountCents: 165000 }];
+const cure = toleranceCure(le, closingFees);
+report(cure.zeroTolerance[0].overCents === 10000 && cure.tenPercent.overCents === 5000 && cure.totalCents === 15000, "tolerances: $100 over on a zero-tolerance fee, and $50 over 110% of the 10% bucket: $150 to cure", JSON.stringify(cure));
+
+// ---- 2. the router: disclosures, the closing, milestones
+const L = load("licenses.json");
+const B = "example:inst_chicago_broker", TITLE = "example:inst_title";
+const profile = { institutionId: B, version: 1, updatedAt: "2026-11-01T00:00:00Z", hostedBy: "registry", accepts: [{ requestType: "quote_request", verticals: ["mortgage"], states: ["IL"] }],
+  delivery: { webhook: { url: "https://broker.example/hooks", signing: "standard-webhooks" }, fallback: { email: ["quotes@broker.example"] } }, responseChannels: ["api"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4 } };
+const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
+const patK = generateKeyPairSync("ec", { namedCurve: "P-256" }), samK = generateKeyPairSync("ec", { namedCurve: "P-256" }), titleK = generateKeyPairSync("ec", { namedCurve: "P-256" }), fraudK = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const tj = titleK.publicKey.export({ format: "jwk" }) as { x: string; y: string };
+const titleKeys = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: { kty: "EC", crv: "P-256", x: tj.x, y: tj.y } })]);
+const notes: { to: string; subject: string; body: string }[] = [];
+const router = new ReferenceRouter({
+  profiles: [profile] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [B]: "secret-b-0123456789" },
+  personKeys: { "pat-key": { key: patK.publicKey, personId: PAT, householdRef: HH }, "sam-key": { key: samK.publicKey, personId: SAM, householdRef: HH } },
+  providerKeys: { [TITLE]: { keys: titleKeys } },
+  now: () => clock, transport: () => 200, notify: (_c, to, subject, body) => notes.push({ to, subject, body }),
+  replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example",
+});
+let n = 0;
+const m = (k: typeof patK, kid: string, personId: string, claims: object) => signMandate({ id: `example:m-${++n}`, subject: HH, personId, issuedAt: clock, expiresAt: "2027-01-31T00:00:00Z", humanPresent: true, ...claims } as never, k.privateKey, kid);
+const idOf = (x: { token: string }) => JSON.parse(Buffer.from(x.token.split(".")[1], "base64url").toString()).id as string;
+const sc = { id: "example:sc-close", asOf: "2026-12-01", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" }, amountCents: 42000000, termMonths: 360,
+  creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 52500000 }] };
+router.submit({ id: "example:qr-close", scenario: sc, routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: "2026-12-02T15:00:00Z" } as never);
+router.setShopperNotifications({ requestId: "example:qr-close", recipients: [{ personId: PAT, channels: [{ kind: "email", to: "pat@home.example" }, { kind: "sms", to: "+13125550111", textConsentAt: clock }] }, { personId: SAM, channels: [{ kind: "email", to: "sam@home.example" }] }] });
+const app = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id: "example:app-close", householdRef: HH, providerId: B,
+  applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
+router.shareApplication(app, B, [m(patK, "pat-key", PAT, { type: "data_sharing_consent", providerId: B, applicationId: app.id, fields: ["income"], ssn: false, jointWith: [SAM] }),
+  m(samK, "sam-key", SAM, { type: "data_sharing_consent", providerId: B, applicationId: app.id, fields: ["income"], ssn: false, jointWith: [PAT] })]);
+router.putTransaction({ id: "example:tx-close", schemaVersion: "0.34.0", kind: "purchase", householdRef: HH, buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
+  parties: [{ id: "title", role: "settlement_agent", name: "Example Title Co", institutionId: TITLE, email: "closings@title.example" }, { id: "buyer-agent", role: "buyer_agent", name: "Alex Agent", email: "alex@realty.example" }],
+  contract: { purchasePriceCents: 52500000, closingDate: "2026-12-30" }, applicationId: app.id, requestId: "example:qr-close" });
+
+report(router.issueClosingDisclosure(cd(2)).some((x) => x.includes("version 1")), "router: Closing Disclosures are numbered in order");
+report(router.issueClosingDisclosure(cd(1)).length === 0, "router: the Closing Disclosure is given in person on 21 December");
+const esign = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "provider" } });
+router.consentToEsign(esign, HH);
+report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: ["example:m-nope"] } }).some((x) => x.includes("E-SIGN")), "router: electronic delivery only under the borrowers' E-SIGN consents");
+report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(esign)] } }).length === 0, "router: the revised Closing Disclosure goes electronically under Pat's consent");
+router.recordChangedCircumstance({ id: "example:cc-1", schemaVersion: "0.34.0", providerId: B, applicationId: app.id, reason: "settlement_charges", learnedAt: "2026-12-22T12:00:00Z",
+  description: "appraisal came in low", revisedLoanEstimate: { quoteId: "example:le-2", delivery: { method: "in_person", at: "2026-12-22T12:00:00Z" } } });
+const closing = { id: "example:closing-1", schemaVersion: "0.34.0", providerId: B, applicationId: app.id, transactionId: "example:tx-close", purpose: "purchase", primaryResidence: true,
+  scheduledAt: "2026-12-24T15:00:00Z", format: "in_person", settlementAgentPartyId: "title", status: "scheduled" };
+report(router.scheduleClosing(closing).length === 0 && router.transactions.get("example:tx-close")!.milestones.some((x) => x.kind === "closing_scheduled"), "router: the closing is scheduled, a milestone");
+const view = router.closingView(app.id, { loanEstimateDeliveredAt: "2026-12-01T12:00:00Z", loanEstimateFees: le });
+report(view.underReview === true && view.earliestConsummation.date === "2026-12-28" && view.warnings.some((w) => w.includes("before the waiting periods allow")), "view: a closing on 24 December is flagged: the new wait runs to the 28th", view.warnings.join(" | "));
+report(view.warnings.some((w) => w.includes("revised Loan Estimate") && w.includes("on or after the Closing Disclosure")), "view: a revised Loan Estimate given after the Closing Disclosure is flagged");
+report(view.warnings.some((w) => w.includes("exceed the tolerances")) === false, "view: no tolerance warning without the closing fees to compare");
+router.issueClosingDisclosure(cd(3, { issuedAt: "2026-12-26T12:00:00Z", revision: { reasons: ["other"] },
+  fees: closingFees.map((f) => ({ ...f, description: f.key, section: f.tolerance === "zero" ? "A" : "C" })) }));
+report(router.closingView(app.id, { loanEstimateFees: le }).toleranceCure?.totalCents === 15000, "view: with the fees, the $150 tolerance cure is shown");
+router.scheduleClosing({ ...closing, scheduledAt: "2026-12-29T15:00:00Z", status: "rescheduled" });
+clock = "2026-12-29T17:00:00Z";
+router.scheduleClosing({ ...closing, scheduledAt: "2026-12-29T15:00:00Z", status: "completed", consummatedAt: "2026-12-29T16:00:00Z", fundedAt: "2026-12-29T17:00:00Z" });
+const ms = router.transactions.get("example:tx-close")!.milestones.map((x) => x.kind);
+report(ms.includes("closed") && ms.includes("funded") && router.transactions.get("example:tx-close")!.status === "closed", "router: closing and funding are milestones, and close the transaction");
+report(router.closingView(app.id).rescissionEnds === undefined, "rescission: none for a purchase");
+
+// ---- 3. wire instructions
+clock = "2026-12-20T15:00:00Z";
+const wire = (version: number, over: object = {}) => ({ id: `example:wire-${version}`, schemaVersion: "0.34.0", transactionId: "example:tx-close", version,
+  issuedBy: { institutionId: TITLE, name: "Example Title Co", partyId: "title" }, beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
+  amountCents: 11000000, issuedAt: clock, validUntil: "2026-12-31T00:00:00Z", ...over });
+report(routingNumberValid("123456780") && !routingNumberValid("123456789"), "wires: routing numbers are checksummed");
+report(router.issueWireInstructions(signWireInstructions({ ...wire(1), issuedBy: { institutionId: TITLE, name: "Example Title Co", partyId: "buyer-agent" } }, titleK.privateKey, "title-1")).some((x) => x.includes("settlement agent")),
+  "wires: only from the settlement agent, escrow officer, or closing attorney");
+report(router.issueWireInstructions(signWireInstructions(wire(1), fraudK.privateKey, "title-1")).some((x) => x.includes("don't send money")), "wires: refused when not signed with the title company's key");
+const n0 = notes.length;
+const w1 = signWireInstructions(wire(1), titleK.privateKey, "title-1");
+report(router.issueWireInstructions(w1).length === 0 && notes.slice(n0).some((x) => x.to === "sam@home.example" && x.body.includes("call the settlement agent")), "wires: signed instructions reach both buyers, with a reminder to confirm by phone");
+report(verifyWireInstructions(w1, titleKeys, clock).length === 0, "wires: the buyers' agent checks them against the title company's keys");
+report(verifyWireInstructions({ ...w1, beneficiary: { ...w1.beneficiary, accountNumber: "999999999999" } }, titleKeys, clock).some((x) => x.includes("changed after")), "wires: an edited account number is caught");
+report(verifyWireInstructions(w1, titleKeys, "2027-01-01T00:00:00Z").some((x) => x.includes("expired")), "wires: expired instructions fail");
+const n1 = notes.length;
+router.issueWireInstructions(signWireInstructions(wire(2, { beneficiary: { ...wire(1).beneficiary, accountNumber: "000987654321" } }), titleK.privateKey, "title-1"));
+const warned = notes.slice(n1);
+report(warned.some((x) => x.subject.includes("WARNING") && x.to === "pat@home.example") && warned.some((x) => x.to === "+13125550111") && warned.some((x) => x.to === "sam@home.example"),
+  "wires: a changed account is a WARNING, sent at once on every channel, texts included");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

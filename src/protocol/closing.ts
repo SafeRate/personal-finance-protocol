@@ -1,0 +1,225 @@
+/**
+ * Closing: the Closing Disclosure, changed circumstances and revised Loan Estimates, fee tolerances, the waiting
+ * periods, the closing itself, funding, rescission, and wire instructions anyone can check.
+ *
+ * UNDER REVIEW. These records and helpers record facts and compute indicative dates and amounts from Regulation Z
+ * (12 CFR 1026.19, 1026.2(a)(6), 1026.23), checked 2026-11-29. They are not a compliance determination: the creditor
+ * decides what its disclosures must say and when, applying its own business days where the rule uses them and its own
+ * judgement on changed circumstances and tolerances. Pending legal review, they may change in any version.
+ */
+import { z } from "zod";
+import { KeyObject } from "node:crypto";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { canonicalHash, SignedMandate } from "./mandates";
+import { signEs256, verifyEs256 } from "./es256";
+import type { SigningKey } from "./registry";
+
+const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+const Delivery = z.object({
+  method: z.enum(["electronic", "mail", "in_person"]),
+  at: IsoDateTime,                                      // delivered, or placed in the mail
+  receivedAt: IsoDateTime.optional(),                   // actual receipt, when known (otherwise the mailbox rule)
+  esignConsentIds: z.array(z.string().min(1)).optional(),
+}).refine((d) => d.method !== "electronic" || d.esignConsentIds?.length, { path: ["esignConsentIds"], message: "electronic delivery names the E-SIGN consents it went under" });
+
+/** Which tolerance a fee falls in (1026.19(e)(3)): zero, the 10% cumulative bucket, or none. */
+export const Tolerance = z.enum(["zero", "ten_percent", "unlimited"]);
+const ClosingFee = z.object({ key: z.string().min(1), description: z.string().min(1), section: z.enum(["A", "B", "C", "E", "F", "G", "H"]), tolerance: Tolerance, amountCents: Cents.nonnegative() });
+
+/** A Closing Disclosure the creditor provided: its terms, fees by tolerance, delivery, and why it was revised. */
+export const ClosingDisclosure = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  applicationId: RecordId,
+  version: z.number().int().min(1),
+  issuedAt: IsoDateTime,
+  delivery: Delivery,
+  consummationDate: IsoDate,                            // scheduled
+  loanAmountCents: Cents.positive(),
+  noteRate: z.number(),
+  apr: z.number(),
+  product: z.string().min(1),                           // e.g. "30 Year Fixed Rate", as disclosed
+  prepaymentPenalty: z.boolean(),
+  fees: z.array(ClosingFee).default([]),
+  cashToCloseCents: Cents,
+  document: z.object({ documentId: RecordId, sha256: Sha256 }).optional(),
+  /** For a revised Closing Disclosure: why. APR inaccuracy, a product change, or an added prepayment penalty restart the wait (1026.19(f)(2)(ii)). */
+  revision: z.object({ reasons: z.array(z.enum(["apr_inaccurate", "product_changed", "prepayment_penalty_added", "other"])).min(1), note: z.string().optional() }).optional(),
+}).superRefine((c, ctx) => {
+  if (c.version > 1 && !c.revision) ctx.addIssue({ code: "custom", path: ["revision"], message: "a revised Closing Disclosure says why" });
+});
+export type ClosingDisclosureT = z.infer<typeof ClosingDisclosure>;
+
+/** A changed circumstance behind a revised Loan Estimate (1026.19(e)(3)(iv)(A)-(F)), and when the creditor learned of it. */
+export const ChangedCircumstance = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  applicationId: RecordId,
+  reason: z.enum(["settlement_charges", "eligibility", "borrower_requested", "rate_lock", "intent_to_proceed_late", "new_construction"]),
+  learnedAt: IsoDateTime,                               // received information sufficient to establish the reason
+  description: z.string().min(1),
+  revisedLoanEstimate: z.object({ quoteId: RecordId, delivery: Delivery }).optional(),
+});
+export type ChangedCircumstanceT = z.infer<typeof ChangedCircumstance>;
+
+/** The closing: when and how, who settles it, and what happened. */
+export const Closing = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  applicationId: RecordId,
+  transactionId: RecordId.optional(),
+  purpose: z.enum(["purchase", "refinance", "home_equity"]),
+  primaryResidence: z.boolean(),
+  scheduledAt: IsoDateTime,
+  format: z.enum(["in_person", "remote_online_notarization", "hybrid"]),
+  settlementAgentPartyId: z.string().optional(),        // the party in the transaction
+  status: z.enum(["scheduled", "rescheduled", "completed", "cancelled"]),
+  consummatedAt: IsoDateTime.optional(),
+  rescissionNoticeAt: IsoDateTime.optional(),           // when the notice of the right to rescind was delivered, where it applies
+  fundedAt: IsoDateTime.optional(),
+  disbursedAt: IsoDateTime.optional(),
+}).superRefine((c, ctx) => {
+  if (c.status === "completed" && !c.consummatedAt) ctx.addIssue({ code: "custom", path: ["consummatedAt"], message: "a completed closing says when it was consummated" });
+  if (c.fundedAt && !c.consummatedAt) ctx.addIssue({ code: "custom", path: ["fundedAt"], message: "funded after consummation" });
+});
+export type ClosingT = z.infer<typeof Closing>;
+
+// ---------------------------------------------------------------- business days and the waiting periods (indicative)
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+const nthWeekday = (y: number, m: number, weekday: number, n: number) => { const d = new Date(Date.UTC(y, m, 1)); while (d.getUTCDay() !== weekday) d.setUTCDate(d.getUTCDate() + 1); d.setUTCDate(d.getUTCDate() + 7 * (n - 1)); return ymd(d); };
+const lastWeekday = (y: number, m: number, weekday: number) => { const d = new Date(Date.UTC(y, m + 1, 0)); while (d.getUTCDay() !== weekday) d.setUTCDate(d.getUTCDate() - 1); return ymd(d); };
+
+/**
+ * The legal public holidays of 5 U.S.C. 6103(a) in a year, on their statutory dates. A fixed-date holiday on a
+ * Saturday may be observed on the Friday, but comment 2(a)(6)-2 treats the observed day as a business day, so the
+ * statutory date is what's excluded.
+ */
+export function legalPublicHolidays(year: number): Set<string> {
+  const f = (m: number, d: number) => ymd(new Date(Date.UTC(year, m, d)));
+  return new Set([f(0, 1), nthWeekday(year, 0, 1, 3), nthWeekday(year, 1, 1, 3), lastWeekday(year, 4, 1), f(5, 19), f(6, 4),
+    nthWeekday(year, 8, 1, 1), nthWeekday(year, 9, 1, 2), f(10, 11), nthWeekday(year, 10, 4, 4), f(11, 25)]);
+}
+
+/** A business day under the specific definition (1026.2(a)(6)): every calendar day except Sundays and those holidays. */
+export function isSpecificBusinessDay(date: string): boolean {
+  const d = new Date(`${date}T00:00:00Z`);
+  return d.getUTCDay() !== 0 && !legalPublicHolidays(d.getUTCFullYear()).has(date);
+}
+
+/** The date `n` specific business days after `date` (the day itself not counted). */
+export function addSpecificBusinessDays(date: string, n: number): string {
+  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  let left = n;
+  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (isSpecificBusinessDay(ymd(d))) left--; }
+  return ymd(d);
+}
+
+/** When a disclosure counts as received: actual receipt if known; in person, that day; otherwise three specific business days after delivery or mailing (1026.19(f)(1)(iii), (e)(4)(ii)). */
+export function receivedOn(d: z.infer<typeof Delivery>): string {
+  if (d.receivedAt) return d.receivedAt.slice(0, 10);
+  return d.method === "in_person" ? d.at.slice(0, 10) : addSpecificBusinessDays(d.at, 3);
+}
+
+/**
+ * The earliest consummation the waiting periods allow, indicatively, and why: seven specific business days after the
+ * first Loan Estimate is delivered or mailed (1026.19(e)(1)(iii)(B)); four after the last revised Loan Estimate is
+ * received ((e)(4)(ii)); three after the Closing Disclosure that started the current wait is received ((f)(1)(ii)(A)),
+ * where a revision for APR inaccuracy, a product change, or an added prepayment penalty starts a new wait ((f)(2)(ii)).
+ */
+export function earliestConsummation(input: { loanEstimateDeliveredAt?: string; revisedLoanEstimates?: z.infer<typeof Delivery>[]; closingDisclosures: ClosingDisclosureT[] }): { date?: string; because: string[] } {
+  const dates: { date: string; why: string }[] = [];
+  if (input.loanEstimateDeliveredAt) dates.push({ date: addSpecificBusinessDays(input.loanEstimateDeliveredAt, 7), why: "seven business days after the Loan Estimate was delivered or mailed (1026.19(e)(1)(iii)(B))" });
+  const lastRevised = (input.revisedLoanEstimates ?? []).map(receivedOn).sort().at(-1);
+  if (lastRevised) dates.push({ date: addSpecificBusinessDays(lastRevised, 4), why: "four business days after the last revised Loan Estimate was received (1026.19(e)(4)(ii))" });
+  const cds = [...input.closingDisclosures].sort((a, b) => a.version - b.version);
+  const resetting = cds.filter((c, i) => i === 0 || c.revision?.reasons.some((r) => r !== "other")).at(-1);
+  if (resetting) dates.push({ date: addSpecificBusinessDays(receivedOn(resetting.delivery), 3), why: `three business days after Closing Disclosure version ${resetting.version} was received (1026.19(f)(1)(ii)(A)${resetting.version > 1 ? ", a new wait under (f)(2)(ii)" : ""})` });
+  if (!dates.length) return { because: ["no disclosures yet"] };
+  const latest = dates.sort((a, b) => a.date.localeCompare(b.date)).at(-1)!;
+  return { date: latest.date, because: dates.map((d) => `${d.date}: ${d.why}`) };
+}
+
+/**
+ * What a creditor may owe back under the tolerances, indicatively: any increase in a zero-tolerance fee, and the
+ * amount by which the 10% bucket's total exceeds 110% of what the Loan Estimate disclosed (1026.19(e)(3)(i)-(ii)),
+ * refundable within 60 days after consummation ((f)(2)(v)). A revised Loan Estimate for a valid changed circumstance
+ * resets the comparison; pass the amounts it disclosed.
+ */
+export function toleranceCure(loanEstimate: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[], closing: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[]) {
+  const le = new Map(loanEstimate.map((f) => [f.key, f]));
+  const zero = closing.filter((f) => f.tolerance === "zero").map((f) => ({ key: f.key, overCents: Math.max(0, f.amountCents - (le.get(f.key)?.amountCents ?? 0)) })).filter((x) => x.overCents > 0);
+  const sum = (xs: { tolerance: string; amountCents: number }[]) => xs.filter((f) => f.tolerance === "ten_percent").reduce((s, f) => s + f.amountCents, 0);
+  const tenLe = sum(loanEstimate), tenCd = sum(closing);
+  const tenOver = Math.max(0, tenCd - Math.floor(tenLe * 1.1));
+  return { zeroTolerance: zero, tenPercent: { loanEstimateCents: tenLe, closingCents: tenCd, overCents: tenOver }, totalCents: zero.reduce((s, z) => s + z.overCents, 0) + tenOver };
+}
+
+/**
+ * When the right to rescind ends (a refinance or home equity loan on the principal dwelling, 1026.23(a)(3)(i)):
+ * midnight of the third specific business day after the last of consummation, the rescission notice, and the
+ * material disclosures.
+ */
+export function rescissionEnds(c: { consummatedAt: string; rescissionNoticeAt?: string; materialDisclosuresAt?: string }): string {
+  const last = [c.consummatedAt, c.rescissionNoticeAt, c.materialDisclosuresAt].filter(Boolean).map((x) => x!.slice(0, 10)).sort().at(-1)!;
+  return `${addSpecificBusinessDays(last, 3)}T23:59:59`;
+}
+
+// ---------------------------------------------------------------- wire instructions anyone can check
+
+/**
+ * Wire instructions from the settlement agent, signed with a key its own domain lists, so the borrowers (and their
+ * agent) can check they're genuine before sending money. A change of account is the classic fraud: every new version
+ * is flagged to the borrowers, who should confirm by phone at a number they already have.
+ */
+export const WireInstructions = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  transactionId: RecordId,
+  version: z.number().int().min(1),
+  issuedBy: z.object({ institutionId: RecordId, name: z.string().min(1), partyId: z.string().min(1) }),
+  beneficiary: z.object({ name: z.string().min(1), bankName: z.string().min(1), routingNumber: z.string().regex(/^\d{9}$/), accountNumber: z.string().regex(/^\d{4,17}$/), reference: z.string().min(1) }),
+  amountCents: Cents.positive().optional(),
+  issuedAt: IsoDateTime,
+  validUntil: IsoDateTime,
+  signature: SignedMandate,
+});
+export type WireInstructionsT = z.infer<typeof WireInstructions>;
+
+const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+const wireClaims = (w: Omit<WireInstructionsT, "signature">) => ({ typ: "pf-wire-instructions", id: w.id, transactionId: w.transactionId, version: w.version, hash: canonicalHash({ ...w, signature: undefined }) });
+
+/** An ABA routing number's checksum. */
+export function routingNumberValid(r: string): boolean {
+  if (!/^\d{9}$/.test(r)) return false;
+  const d = r.split("").map(Number);
+  return (3 * (d[0] + d[3] + d[6]) + 7 * (d[1] + d[4] + d[7]) + (d[2] + d[5] + d[8])) % 10 === 0;
+}
+
+export function signWireInstructions(w: Omit<z.input<typeof WireInstructions>, "signature">, key: KeyObject, kid: string): WireInstructionsT {
+  const normal = WireInstructions.parse({ ...w, signature: { format: "jws-es256", token: "pending" } });
+  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-wire+jwt", kid })), c = b64u(JSON.stringify(wireClaims(normal)));
+  return { ...normal, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(signEs256(`${h}.${c}`, key))}` } };
+}
+
+/** Problems with wire instructions: signed by a key of the issuing institution, unaltered, a valid routing number, and not expired. */
+export function verifyWireInstructions(input: unknown, keys: Record<string, SigningKey> | undefined, at: string): string[] {
+  const parsed = WireInstructions.safeParse(input);
+  if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  const w = parsed.data;
+  if (!keys) return [`no keys on file for ${w.issuedBy.institutionId}: don't send money`];
+  if (!routingNumberValid(w.beneficiary.routingNumber)) return ["the routing number isn't valid"];
+  const [h, c, s] = w.signature.token.split(".");
+  try {
+    const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keys[header.kid];
+    if (!entry || header.alg !== "ES256") return [`not signed with a key of ${w.issuedBy.institutionId}: don't send money`];
+    const key = entry instanceof KeyObject ? entry : entry.key;
+    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), key)) return ["the signature doesn't verify: don't send money"];
+    if (JSON.parse(Buffer.from(c, "base64url").toString()).hash !== wireClaims(w).hash) return ["the instructions changed after they were signed: don't send money"];
+  } catch { return ["the signature is malformed: don't send money"]; }
+  if (Date.parse(w.validUntil) <= Date.parse(at)) return ["these instructions have expired"];
+  return [];
+}

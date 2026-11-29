@@ -21,6 +21,7 @@ import { SignatureRequest, SignatureEvidence } from "./signing";
 import { ShopperNotifications } from "./shopper";
 import { PurchaseTransaction, MILESTONES } from "./transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./underwriting";
+import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./closing";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -42,6 +43,7 @@ export const CAPABILITIES = {
   "org.personalfinanceprotocol.signatures": "Ask borrowers to sign documents after E-SIGN consent, and take native signatures or a signing service's evidence.",
   "org.personalfinanceprotocol.documents": "Share a shopper's documents with providers by grant, fetched through the holder and logged.",
   "org.personalfinanceprotocol.transactions": "Record a purchase and its parties, and give participants scoped access.",
+  "org.personalfinanceprotocol.closing": "Under review: Closing Disclosures, changed circumstances, the closing and funding, waiting periods and tolerances as indicative facts, and wire instructions anyone can check.",
   "org.personalfinanceprotocol.underwriting": "Record credit reports, verifications, automated underwriting findings, the appraisal, application status, and rate-lock changes.",
 } as const;
 export type Capability = keyof typeof CAPABILITIES;
@@ -255,6 +257,17 @@ export const OPERATIONS = {
     request: z.object({ transactionId: RecordId, grants: z.array(SignedMandate).min(1) }), response: z.object({ participantId: z.string() }) },
   get_transaction: { capability: "org.personalfinanceprotocol.transactions", rest: "GET /transactions/{id}", mutating: false,
     request: z.object({ transactionId: RecordId }), response: z.object({ transaction: z.unknown() }) },
+  // closing (under review)
+  issue_closing_disclosure: { capability: "org.personalfinanceprotocol.closing", rest: "POST /applications/{id}/closing-disclosures", mutating: true,
+    request: z.object({ closingDisclosure: ClosingDisclosure }), response: z.object({ closingDisclosureId: RecordId }) },
+  record_changed_circumstance: { capability: "org.personalfinanceprotocol.closing", rest: "POST /applications/{id}/changed-circumstances", mutating: true,
+    request: z.object({ changedCircumstance: ChangedCircumstance }), response: z.object({ changedCircumstanceId: RecordId }) },
+  schedule_closing: { capability: "org.personalfinanceprotocol.closing", rest: "PUT /closings/{id}", mutating: true,
+    request: z.object({ closing: Closing }), response: z.object({ closingId: RecordId }) },
+  issue_wire_instructions: { capability: "org.personalfinanceprotocol.closing", rest: "POST /transactions/{id}/wire-instructions", mutating: true,
+    request: z.object({ wireInstructions: WireInstructions }), response: z.object({ version: z.number().int() }) },
+  get_closing: { capability: "org.personalfinanceprotocol.closing", rest: "GET /applications/{id}/closing", mutating: false,
+    request: z.object({ applicationId: RecordId }), response: z.object({ view: z.unknown() }) },
   // underwriting
   authorize_credit: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /credit-authorizations", mutating: true, mandate: "credit_authorization",
     request: z.object({ householdRef: z.string(), authorization: SignedMandate }), response: z.object({ authorizationId: z.string() }) },
