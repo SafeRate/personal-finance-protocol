@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.27.0/observation.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.28.0/observation.schema.json",
   "title": "Observation",
   "description": "One published value of a reference index, with when it was true and when it was known.",
   "x-stability": "stable",
@@ -7,9 +7,9 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.27.0",
+      "default": "0.28.0",
       "type": "string",
-      "pattern": "^0\\.27\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.28\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "indexId": {

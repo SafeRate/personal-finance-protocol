@@ -5,7 +5,8 @@
  *  - Request signatures: RFC 9421 HTTP Message Signatures (ecdsa-p256-sha256) over the method, path, content digest
  *    (RFC 9530), agent id, and idempotency key, with a creation time to stop replays.
  */
-import { createHash, createSign, createVerify, type KeyObject } from "node:crypto";
+import { createHash, type KeyObject } from "node:crypto";
+import { signEs256, verifyEs256 } from "./es256";
 import type { OperationName } from "./protocol";
 
 export type Role = "shopper" | "provider" | "publisher";   // "shopper" covers the person and the agent acting for them
@@ -72,7 +73,7 @@ export function signRequest(r: Req, key: KeyObject, keyid: string, createdSecond
   const headers: Record<string, string> = { ...r.headers, "content-digest": contentDigest(r.body) };
   const components = COVERED.filter((c) => c.startsWith("@") || headers[c] !== undefined);
   const params = `(${components.map((c) => `"${c}"`).join(" ")});created=${createdSeconds};keyid="${keyid}";alg="ecdsa-p256-sha256"`;
-  const sig = createSign("SHA256").update(signatureBase({ ...r, headers }, components, params)).sign({ key, dsaEncoding: "ieee-p1363" });
+  const sig = signEs256(signatureBase({ ...r, headers }, components, params), key);
   return { ...headers, "signature-input": `sig1=${params}`, signature: `sig1=:${sig.toString("base64")}:` };
 }
 
@@ -90,6 +91,6 @@ export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; age
   if (!k) return ["unknown signing key"];
   if (k.agentId !== r.headers["agent-id"]) return ["the signing key belongs to a different agent"];
   if (r.headers["content-digest"] !== contentDigest(r.body)) return ["content digest doesn't match the body"];
-  const ok = createVerify("SHA256").update(signatureBase(r, components, params)).verify({ key: k.key, dsaEncoding: "ieee-p1363" }, Buffer.from(sigHdr[1], "base64"));
+  const ok = verifyEs256(signatureBase(r, components, params), Buffer.from(sigHdr[1], "base64"), k.key);
   return ok ? [] : ["signature doesn't verify"];
 }

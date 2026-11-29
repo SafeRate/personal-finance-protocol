@@ -16,7 +16,9 @@
 	// (MAX_COMPARISON_WORK in src/engine/guidelines.ts) is about 360 ms, scaled from 190-272 ms measured on staging for 191,000 rule checks.
 	"limits": { "cpu_ms": 600 },
 	// POST /v1/guidelines/:id/compare, per client IP. Namespace ids are account-wide: 8101 to 8199 are this project's.
-	"ratelimits": [{ "name": "COMPARE_LIMITER", "namespace_id": "8101", "simple": { "limit": 30, "period": 60 } }],
+	// POST /v1/registry/publishers and /records, per client IP: 8103 production, 8104 staging.
+	"ratelimits": [{ "name": "COMPARE_LIMITER", "namespace_id": "8101", "simple": { "limit": 30, "period": 60 } },
+		{ "name": "PUBLISH_LIMITER", "namespace_id": "8103", "simple": { "limit": 60, "period": 60 } }],
 	"vars": { "APP_ENV": "production" },
 	"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-prod" }],
 	"routes": [
@@ -29,7 +31,8 @@
 			"preview_urls": false,
 			"observability": { "enabled": true },
 			"limits": { "cpu_ms": 600 },
-			"ratelimits": [{ "name": "COMPARE_LIMITER", "namespace_id": "8102", "simple": { "limit": 30, "period": 60 } }],
+			"ratelimits": [{ "name": "COMPARE_LIMITER", "namespace_id": "8102", "simple": { "limit": 30, "period": 60 } },
+				{ "name": "PUBLISH_LIMITER", "namespace_id": "8104", "simple": { "limit": 60, "period": 60 } }],
 			"vars": { "APP_ENV": "staging" },
 			"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-staging" }],
 			"routes": [

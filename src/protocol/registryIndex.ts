@@ -3,7 +3,8 @@
  * the protocol's public keys (keys.json), and each file a consumer downloads against the sha256 the index lists.
  * A mirror can serve the files; this is how anyone checks they're the protocol's.
  */
-import { createHash, createPublicKey, createVerify } from "node:crypto";
+import { createHash, createPublicKey } from "node:crypto";
+import { signEs256, verifyEs256 } from "./es256";
 import { canonicalHash } from "./mandates";
 
 type Jwk = { kty: string; crv: string; x: string; y: string };
@@ -17,7 +18,7 @@ export function verifyRegistryIndex(index: SignedIndex, keys: { keys: { kid: str
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
     const k = keys.keys.find((x) => x.kid === header.kid);
     if (!k || header.alg !== "ES256") return ["the index is signed with a key keys.json doesn't list"];
-    if (!createVerify("SHA256").update(`${h}.${p}`).verify({ key: createPublicKey({ key: k.jwk, format: "jwk" }), dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url")))
+    if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), createPublicKey({ key: k.jwk, format: "jwk" })))
       return ["the index signature doesn't verify"];
     const claims = JSON.parse(Buffer.from(p, "base64url").toString());
     return claims.indexHash === canonicalHash({ ...index, signature: undefined }) ? [] : ["the index was changed after it was signed"];

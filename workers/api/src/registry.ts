@@ -1,0 +1,229 @@
+/**
+ * The registry API (api.* under /v1/registry): lenders register, publish signed records, and anyone reads and mirrors
+ * them. It uses the protocol's own checks (src/protocol/registry.ts) with R2 for storage, under published/ in the data
+ * bucket:
+ *
+ *   published/records/<sha256>.json          each signed record, stored once, named by the hash of its canonical JSON
+ *   published/history/<id>.json              a record id's revisions: number, when received, and the record's hash
+ *   published/by-publisher/<publisher>/<id>  an empty marker, to list a publisher's records
+ *   published/publishers/<publisher>.json    a publisher's registration: its domain, and the keys and host from its manifest
+ *   published/namespaces/<namespace>.json    which domain a namespace is bound to
+ *
+ * A publisher registers by naming its institution id and domain (and the subdomain serving its manifest, if any). The
+ * registry fetches the manifest from there, which proves the domain, and keeps its keys and managed host. A namespace is
+ * bound to the first domain that proves it, so no one else can publish under it. The manifest is fetched again at most
+ * hourly when the publisher publishes, so rotated keys and ended grants take effect.
+ *
+ * Publishing needs no API key: the record's signature, by a key the publisher's own domain lists, is the credential.
+ * It's rate-limited per client address. Reads are open.
+ */
+import { Hono } from "hono";
+import { z } from "zod";
+import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, type PublisherRegistration } from "../../../src/protocol/registry";
+import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
+import { Manifest } from "../../../src/protocol/protocol";
+import { canonicalHash } from "../../../src/protocol/mandates";
+import { Hostname, RecordId } from "../../../src/core/primitives";
+
+export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit };
+
+/** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
+export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
+export const LICENSE = "CC-BY-4.0";
+const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD = 256 * 1024, MAX_MANIFEST = 64 * 1024;
+
+type StoredManifest = z.infer<typeof Manifest>;
+type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string };
+type History = { id: string; kind: string; publisherId: string; entries: { revision: number; receivedAt: string; hash: string }[] };
+
+const enc = (s: string) => encodeURIComponent(s);
+const K = {
+  record: (hash: string) => `published/records/${hash.replace(/^sha256:/, "")}.json`,
+  history: (id: string) => `published/history/${enc(id)}.json`,
+  byPublisher: (pub: string, id?: string) => `published/by-publisher/${enc(pub)}/${id ? enc(id) : ""}`,
+  publisher: (pub: string) => `published/publishers/${enc(pub)}.json`,
+  namespace: (ns: string) => `published/namespaces/${enc(ns)}.json`,
+};
+const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+async function readJson<T>(env: RegistryEnv, key: string): Promise<{ value: T; etag: string } | undefined> {
+  const o = await env.DATA.get(key);
+  return o ? { value: (await o.json()) as T, etag: o.etag } : undefined;
+}
+const put = (env: RegistryEnv, key: string, value: unknown, onlyIf?: R2Conditional) =>
+  env.DATA.put(key, JSON.stringify(value), { httpMetadata: { contentType: "application/json" }, ...(onlyIf ? { onlyIf } : {}) });
+
+/** Fetches a manifest over HTTPS, small and quick, or says why it couldn't. */
+async function fetchManifest(host: string): Promise<{ manifest: StoredManifest } | { error: string }> {
+  const url = `https://${host}/.well-known/personal-finance.json`;
+  let res: Response;
+  // Redirects aren't followed: the manifest must be served at the domain itself (Workers' fetch has no redirect: "error").
+  try { res = await fetch(url, { headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(5000) }); }
+  catch (e) { return { error: `couldn't fetch ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
+  if (res.status >= 300 && res.status < 400) return { error: `${url} redirects; the manifest must be served at the domain itself` };
+  if (!res.ok) return { error: `${url} returned HTTP ${res.status}` };
+  const text = await res.text();
+  if (text.length > MAX_MANIFEST) return { error: `${url} is over ${MAX_MANIFEST} bytes` };
+  let body: unknown;
+  try { body = JSON.parse(text); } catch { return { error: `${url} isn't JSON` }; }
+  const m = Manifest.safeParse(body);
+  return m.success ? { manifest: m.data } : { error: `${url} isn't a valid manifest: ${m.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` };
+}
+
+/** Problems with a manifest for a publisher: it names the institution, and lists keys or a managed host. */
+function manifestIssues(m: StoredManifest, publisherId: string, host: string): string[] {
+  if (m.publisher.institutionId !== publisherId) return [`the manifest at ${host} is for ${m.publisher.institutionId ?? "no institution"}, not ${publisherId}`];
+  if (!m.recordKeys?.length && !m.host) return [`the manifest at ${host} lists no record keys and no managed host`];
+  return [];
+}
+
+const toRegistration = (r: Registration): PublisherRegistration =>
+  ({ publisherId: r.publisherId, domain: r.domain, keys: keysFromManifest(r.manifest.recordKeys ?? []), host: hostFromManifest(r.manifest.host), domainVerified: true });
+
+/** The registration, with its manifest fetched again if it's over an hour old. A fetch that fails keeps the copy for up to a day. */
+async function currentRegistration(env: RegistryEnv, publisherId: string): Promise<Registration | undefined> {
+  const r = (await readJson<Registration>(env, K.publisher(publisherId)))?.value;
+  if (!r) return undefined;
+  const age = Date.now() - Date.parse(r.fetchedAt);
+  if (age < MANIFEST_TTL_MS) return r;
+  const host = r.manifestHost ?? r.domain, got = await fetchManifest(host);
+  if ("manifest" in got && !manifestIssues(got.manifest, publisherId, host).length) {
+    const fresh = { ...r, manifest: got.manifest, fetchedAt: nowIso() };
+    await put(env, K.publisher(publisherId), fresh);
+    return fresh;
+  }
+  return age < MANIFEST_STALE_MS ? r : undefined;
+}
+
+const RegisterBody = z.object({
+  publisherId: RecordId,
+  domain: Hostname,
+  manifestHost: Hostname.optional(),
+  /** The publisher agrees its records are published under this registry's licence, so anyone may mirror them. */
+  acceptLicense: z.literal(LICENSE),
+}).refine((b) => !b.manifestHost || b.manifestHost === b.domain || b.manifestHost.endsWith(`.${b.domain}`), { path: ["manifestHost"], message: "the manifest host is the domain or one of its subdomains" });
+
+async function bodyJson(c: { req: { text: () => Promise<string> } }, max: number): Promise<{ body: unknown } | { error: string; status: 400 | 413 }> {
+  const text = await c.req.text();
+  if (new TextEncoder().encode(text).length > max) return { error: `the body is over ${max} bytes`, status: 413 };
+  try { return { body: JSON.parse(text) }; } catch { return { error: "the body isn't JSON", status: 400 }; }
+}
+
+async function limited(env: RegistryEnv, ip: string | undefined): Promise<boolean> {
+  if (!env.PUBLISH_LIMITER) return false;
+  return !(await env.PUBLISH_LIMITER.limit({ key: ip ?? "unknown" })).success;
+}
+
+async function entryOf(env: RegistryEnv, e: History["entries"][number]): Promise<RegistryEntryT | undefined> {
+  const rec = (await readJson<PublishedRecordT>(env, K.record(e.hash)))?.value;
+  return rec && { revision: e.revision, receivedAt: e.receivedAt, published: rec };
+}
+
+export const registry = new Hono<{ Bindings: RegistryEnv }>()
+  /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its licence. */
+  .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
+    snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
+    endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
+      "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot"] }))
+
+  .post("/publishers", async (c) => {
+    if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
+    const b = await bodyJson(c, 4096);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const p = RegisterBody.safeParse(b.body);
+    if (!p.success) return c.json({ error: "invalid registration", details: p.error.issues }, 400);
+    const { publisherId, domain, manifestHost } = p.data, host = manifestHost ?? domain, ns = namespaceOf(publisherId);
+    const bound = (await readJson<{ domain: string }>(c.env, K.namespace(ns)))?.value;
+    if (bound && bound.domain !== domain) return c.json({ error: `the namespace ${ns} belongs to ${bound.domain}` }, 409);
+    const got = await fetchManifest(host);
+    if ("error" in got) return c.json({ error: got.error }, 422);
+    const issues = manifestIssues(got.manifest, publisherId, host);
+    if (issues.length) return c.json({ error: issues[0] }, 422);
+    if (!bound) await put(c.env, K.namespace(ns), { namespace: ns, domain, boundAt: nowIso() });
+    const prior = (await readJson<Registration>(c.env, K.publisher(publisherId)))?.value;
+    const reg: Registration = { publisherId, domain, ...(manifestHost ? { manifestHost } : {}), manifest: got.manifest, fetchedAt: nowIso(), registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE };
+    await put(c.env, K.publisher(publisherId), reg);
+    return c.json({ publisherId, domain, manifestHost: manifestHost ?? null, keys: (got.manifest.recordKeys ?? []).map((k) => k.kid),
+      host: got.manifest.host ? { domain: got.manifest.host.domain, kinds: got.manifest.host.kinds } : null, license: LICENSE }, prior ? 200 : 201);
+  })
+
+  .get("/publishers/:id", async (c) => {
+    const r = (await readJson<Registration>(c.env, K.publisher(c.req.param("id"))))?.value;
+    if (!r) return c.json({ error: "not registered" }, 404);
+    return c.json({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, manifestFetchedAt: r.fetchedAt,
+      recordKeys: r.manifest.recordKeys ?? [], host: r.manifest.host ?? null, license: r.license });
+  })
+
+  .post("/records", async (c) => {
+    if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
+    const b = await bodyJson(c, MAX_RECORD);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const publisherId = (b.body as { publisherId?: unknown })?.publisherId;
+    const reg = typeof publisherId === "string" ? await currentRegistration(c.env, publisherId) : undefined;
+    const at = nowIso();
+    const checked = checkPublish(b.body, () => (reg ? toRegistration(reg) : undefined), at, HOSTED);
+    if (!checked.ok) return c.json({ error: "refused", issues: checked.issues }, 422);
+    const p = checked.published, id = String(p.record.id);
+    // append to the history, retrying if another publish of the same id lands first
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const cur = await readJson<History>(c.env, K.history(id));
+      const lastRef = cur?.value.entries.at(-1);
+      const last = lastRef ? await entryOf(c.env, lastRef) : undefined;
+      const next = nextRevision(last, cur?.value.entries.length ?? 0, p, at);
+      if (!next.ok) return c.json({ error: "refused", issues: next.issues }, 409);
+      if (!next.added) return c.json({ entry: next.entry, added: false }, 200);
+      const hash = canonicalHash(p);
+      await put(c.env, K.record(hash), p);
+      const updated: History = { id, kind: p.kind, publisherId: p.publisherId, entries: [...(cur?.value.entries ?? []), { revision: next.entry.revision, receivedAt: at, hash }] };
+      const ok = await put(c.env, K.history(id), updated, cur ? { etagMatches: cur.etag } : undefined);
+      if (!ok) continue;
+      if (!cur) await c.env.DATA.put(K.byPublisher(p.publisherId, id), "");
+      return c.json({ entry: next.entry, added: true }, 201);
+    }
+    return c.json({ error: "the record changed while publishing; try again" }, 409);
+  })
+
+  .get("/records", async (c) => {
+    const q = z.object({ publisherId: RecordId.optional(), kind: z.enum(HOSTED).optional(), cursor: z.string().optional() }).safeParse(c.req.query());
+    if (!q.success) return c.json({ error: "invalid query", details: q.error.issues }, 400);
+    const prefix = q.data.publisherId ? K.byPublisher(q.data.publisherId) : "published/history/";
+    const listed = await c.env.DATA.list({ prefix, limit: 100, ...(q.data.cursor ? { cursor: q.data.cursor } : {}) });
+    const ids = listed.objects.map((o) => decodeURIComponent(o.key.slice(prefix.length).replace(/\.json$/, "")));
+    const out: RegistryEntryT[] = [];
+    for (const id of ids) {
+      const h = (await readJson<History>(c.env, K.history(id)))?.value;
+      if (!h || (q.data.kind && h.kind !== q.data.kind)) continue;
+      const e = await entryOf(c.env, h.entries.at(-1)!);
+      if (e) out.push(e);
+    }
+    return c.json({ records: out, cursor: listed.truncated ? listed.cursor : null });
+  })
+
+  .get("/records/:id/history", async (c) => {
+    const h = (await readJson<History>(c.env, K.history(c.req.param("id"))))?.value;
+    if (!h) return c.json({ error: "not found" }, 404);
+    return c.json({ id: h.id, revisions: (await Promise.all(h.entries.map((e) => entryOf(c.env, e)))).filter(Boolean) });
+  })
+
+  .get("/records/:id", async (c) => {
+    const h = (await readJson<History>(c.env, K.history(c.req.param("id"))))?.value;
+    if (!h) return c.json({ error: "not found" }, 404);
+    const rev = c.req.query("revision");
+    const e = rev ? h.entries.find((x) => x.revision === Number(rev)) : h.entries.at(-1);
+    if (!e) return c.json({ error: `no revision ${rev}` }, 404);
+    return c.json(await entryOf(c.env, e));
+  })
+
+  /** Every revision of every record, one JSON entry per line: what a mirror copies, then checks against each publisher's keys. */
+  .get("/snapshot", async (c) => {
+    const lines: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const listed = await c.env.DATA.list({ prefix: "published/history/", limit: 1000, ...(cursor ? { cursor } : {}) });
+      for (const o of listed.objects) {
+        const h = (await readJson<History>(c.env, o.key))?.value;
+        for (const e of h?.entries ?? []) { const entry = await entryOf(c.env, e); if (entry) lines.push(JSON.stringify(entry)); }
+      }
+      cursor = listed.truncated ? listed.cursor : undefined;
+    } while (cursor);
+    return new Response(lines.join("\n") + (lines.length ? "\n" : ""), { headers: { "content-type": "application/x-ndjson", "cache-control": "public, max-age=300" } });
+  });

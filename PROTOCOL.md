@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.27.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.28.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -276,7 +276,13 @@ A **registry** hosts records that providers publish: financing and deposit produ
 - **History is append-only.** A new version adds a revision; earlier ones stay readable. A changed record needs a higher `meta.version`, and the same record sent again adds nothing.
 - **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under (an SPDX id) and may offer snapshots, and a mirror checks each signature against the publisher's keys without trusting the registry.
 
-Operations: `publish_record` (providers and publishers, scope `finance:publish`), `get_record`, `list_records`, and `record_history`. The reference registry is `src/protocol/registry.ts`; `test/registry.test.ts` exercises it.
+- **A namespace belongs to one domain.** A registry binds a namespace to the first domain that proves it with a manifest naming one of its institutions, and refuses the namespace to any other domain, so nobody can publish as `acme:` from their own domain.
+- **Registration and freshness.** A publisher registers with its institution id, its domain, and the subdomain serving its manifest if not the domain itself, and accepts the registry's licence. The registry fetches the manifest there and keeps its keys and managed host. It fetches it again when the copy is over an hour old, so rotated keys and ended grants take effect, and keeps using a copy under a day old if the domain can't be reached.
+- **The signature is the credential.** Only the publisher's key can produce a valid published record, so a registry may accept one without any other credential, as long as it rate-limits.
+
+Operations: `publish_record` (providers and publishers, scope `finance:publish`, or the record's own signature), `get_record`, `list_records`, and `record_history`. The reference registry is `src/protocol/registry.ts`; `test/registry.test.ts` exercises it.
+
+**The project's registry** runs at `https://api.personalfinanceprotocol.org/v1/registry` (staging: `api-staging`). It hosts providers' own records (financing, deposit and insurance products, provider profiles, institutions, licenses) under CC BY 4.0: `POST /publishers` registers, `POST /records` publishes, `GET /records`, `/records/{id}` (`?revision=`), `/records/{id}/history` and `/publishers/{id}` read, and `GET /snapshot` returns every revision as NDJSON for mirrors. Each signed record is stored once in R2, named by the hash of its canonical JSON, and each record id keeps an append-only list of revisions (`workers/api/src/registry.ts`; `test/registry-api.test.ts`).
 
 ## 11b. Managed hosting
 

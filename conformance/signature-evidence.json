@@ -3,7 +3,7 @@
     {
       "name": "sealedTwoSigners",
       "record": {
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -79,7 +79,7 @@
     {
       "name": "signedBeforeConsent",
       "record": {
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -132,7 +132,7 @@
     {
       "name": "noAuditTrail",
       "record": {
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -200,7 +200,7 @@
     {
       "name": "noAuthentication",
       "record": {
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",

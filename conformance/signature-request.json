@@ -4,7 +4,7 @@
       "name": "sequentialTwoSigners",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -120,7 +120,7 @@
       "name": "declinedByCoborrower",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -241,7 +241,7 @@
       "name": "declinedWantingPaper",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -365,7 +365,7 @@
       "name": "fieldOffPage",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -481,7 +481,7 @@
       "name": "declinedWithoutReason",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -597,7 +597,7 @@
       "name": "sequentialWithoutOrder",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -711,7 +711,7 @@
       "name": "hashNotHex",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.27.0",
+        "schemaVersion": "0.28.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",

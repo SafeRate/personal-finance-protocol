@@ -3,7 +3,8 @@
  * application, or action), and a hash of the placements, with its own key listed in its manifest. A provider
  * verifies before acting on credit; anyone can check that the placements weren't edited after the fact.
  */
-import { createSign, createVerify, type KeyObject } from "node:crypto";
+import { type KeyObject } from "node:crypto";
+import { signEs256, verifyEs256 } from "./es256";
 import type { AttributionT } from "../core/attribution";
 import { canonicalHash } from "./mandates";
 
@@ -13,7 +14,7 @@ const claims = (a: AttributionT, subject: string) =>
 
 export function signAttribution(a: AttributionT, subject: string, key: KeyObject, kid: string): AttributionT {
   const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-attribution+jwt", kid })), p = b64u(JSON.stringify(claims(a, subject)));
-  const sig = createSign("SHA256").update(`${h}.${p}`).sign({ key, dsaEncoding: "ieee-p1363" });
+  const sig = signEs256(`${h}.${p}`, key);
   return { ...a, signature: { format: "jws-es256", token: `${h}.${p}.${b64u(sig)}` } };
 }
 
@@ -25,7 +26,7 @@ export function verifyAttribution(a: AttributionT, subject: string, publisherKey
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
     const key = publisherKeys[header.kid];
     if (!key) return ["unknown publisher key"];
-    if (!createVerify("SHA256").update(`${h}.${p}`).verify({ key, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"))) return ["attribution signature doesn't verify"];
+    if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return ["attribution signature doesn't verify"];
     const got = JSON.parse(Buffer.from(p, "base64url").toString());
     const want = claims(a, subject);
     return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `attribution ${k} doesn't match what was signed`);

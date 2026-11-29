@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.28.0 — the registry, running
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.28.0.
+
+- **The project's registry** at `api.personalfinanceprotocol.org/v1/registry`: lenders register (the registry fetches the manifest from their domain or manifest host, which proves it, and keeps its keys and managed host), publish signed records, and anyone reads the latest or any revision, a record's history, a publisher's registration, lists by publisher and kind, and a full NDJSON snapshot for mirrors. It hosts financing, deposit and insurance products, provider profiles, institutions and licenses, under CC BY 4.0, which publishers accept when registering.
+- **Storage in R2** under `published/`: each signed record stored once, named by its hash; an append-only revision list per record id, written with an etag condition so concurrent publishes can't lose a revision; publisher registrations; namespace bindings.
+- **A namespace belongs to the first domain that proves it,** closing a gap where any domain could publish under another's namespace.
+- **The manifest is fetched again** when the registry's copy is over an hour old, so key rotation and ended host grants take effect; a copy under a day old is used while the domain is unreachable.
+- **The signature is the credential** for publishing, with a per-address rate limit (60 a minute).
+- **ES256 everywhere through one helper** (`src/protocol/es256.ts`): signatures are made and checked in DER and converted to and from JWS's raw r||s form, because Cloudflare Workers' node:crypto rejects a key object with `dsaEncoding: "ieee-p1363"`. Verified in the Workers runtime. Signatures are unchanged on the wire.
+- `checkPublish` and `nextRevision` are exported from the reference registry, so any registry can reuse its checks with its own storage.
+
 ## 0.27.0 — paper requests and fuller signing evidence
 
 Published 2026-11-29. Additions only; records name `schemaVersion` 0.27.0.

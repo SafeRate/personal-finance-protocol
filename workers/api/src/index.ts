@@ -21,9 +21,10 @@ import { FinancingProduct } from "../../../src/core/financingProduct";
 import { FIELDS, type FieldDef } from "../../../src/core/fields";
 import { ComparisonTooLarge, compareRules, compareToGuideline } from "../../../src/engine/guidelines";
 import { evaluateRules } from "../../../src/engine/evaluate";
+import { registry } from "./registry";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
-type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit };
+type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit };
 type FileRef = { path: string; sha256: string; bytes: number };
 type Entry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string;
   checkedAt?: string; version?: string; nationalCents?: number; source?: unknown; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> } };
@@ -146,7 +147,8 @@ const api = new Hono<{ Bindings: Env }>()
     name: "Personal Finance Protocol lookup API", docs: "https://personalfinanceprotocol.org", data: "https://data.personalfinanceprotocol.org/index.json",
     endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amount=&county=&units=&date=", "/v1/ami?tract=|county=[&subdivision=]&publisher=&date=", "/v1/income-limit?county=[&subdivision=]&householdSize=[&level=low|very_low|extremely_low]&date=",
       "/v1/question-sets/resolve?set=&state=", "/v1/guidelines", "/v1/guidelines/:id", "/v1/guidelines/:id/cell?<field>=<value>...",
-      "POST /v1/guidelines/:id/compare (body: a financing product)", "/v1/index", "/health"],
+      "POST /v1/guidelines/:id/compare (body: a financing product)", "/v1/index", "/health",
+      "/v1/registry (lenders' signed records: register, publish, read, history, snapshot)"],
   }))
   .get("/health", (c) => c.json({ ok: true, env: c.env.APP_ENV }))
   .get("/v1/index", async (c) => c.json(await loadIndex(c.env)))
@@ -263,6 +265,7 @@ const api = new Hono<{ Bindings: Env }>()
     return c.json({ guideline: g.id, version: g.version, product: p.data.id, terms: compareToGuideline(p.data, g),
       cellsCompared: cells.cellsCompared, regions: cells.regions, ...(c.req.query("cells") === "true" ? { cells: cells.differences } : {}) });
   })
+  .route("/v1/registry", registry)
   .notFound((c) => c.json({ error: "not found" }, 404))
   .onError((err, c) => c.json({ error: "internal error", detail: err.message }, 500));
 

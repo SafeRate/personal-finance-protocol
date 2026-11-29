@@ -1,0 +1,166 @@
+/**
+ * The registry API (workers/api, /v1/registry) against a stand-in for the R2 bucket and lenders' manifests served from
+ * their own domains: registering proves the domain and binds the namespace; publishing stores each signed record once
+ * by its hash and appends revisions; reads, listing and snapshots work; a rotated key and a managed host take effect.
+ */
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import worker from "../workers/api/src/index";
+import { signRecord, keysFromManifest, ReferenceRegistry, RecordKey } from "../src/protocol/registry";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+
+// ---- a stand-in for R2: get, head, put (with etag conditions), list
+const store = new Map<string, { text: string; etag: string }>();
+let etags = 0;
+const DATA = {
+  get: async (key: string) => { const o = store.get(key); return o ? { key, etag: o.etag, httpEtag: `"${o.etag}"`, size: o.text.length, body: new Response(o.text).body!, json: async () => JSON.parse(o.text), text: async () => o.text } : null; },
+  head: async (key: string) => { const o = store.get(key); return o ? { size: o.text.length, httpEtag: `"${o.etag}"`, etag: o.etag } : null; },
+  put: async (key: string, value: string, opts?: { onlyIf?: { etagMatches?: string } }) => {
+    const cur = store.get(key);
+    if (opts?.onlyIf?.etagMatches && cur?.etag !== opts.onlyIf.etagMatches) return null;
+    const o = { text: value, etag: `e${++etags}` }; store.set(key, o); return { key, etag: o.etag };
+  },
+  list: async ({ prefix, limit = 1000, cursor }: { prefix: string; limit?: number; cursor?: string }) => {
+    const keys = [...store.keys()].filter((k) => k.startsWith(prefix)).sort(), from = cursor ? Number(cursor) : 0, page = keys.slice(from, from + limit);
+    return { objects: page.map((key) => ({ key })), truncated: from + limit < keys.length, cursor: String(from + limit) };
+  },
+};
+let publishes = 0, limitAt = Infinity;
+const PUBLISH_LIMITER = { limit: async () => ({ success: ++publishes <= limitAt }) };
+const env = { DATA, APP_ENV: "test", PUBLISH_LIMITER } as never;
+const call = async (method: string, path: string, body?: unknown, ip = "203.0.113.7") => {
+  const r = await worker.fetch(new Request(`https://api.personalfinanceprotocol.org${path}`, { method, headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+    ...(body !== undefined ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}) }), env, {} as never);
+  const text = await r.text();
+  let json: Record<string, unknown> = {};
+  try { json = JSON.parse(text); } catch { /* NDJSON or empty */ }
+  return { status: r.status, body: json, text };
+};
+
+// ---- lenders' manifests, served from their own domains
+const manifests = new Map<string, unknown>();
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async (input: RequestInfo | URL) => {
+  const url = String(input instanceof Request ? input.url : input), m = url.match(/^https:\/\/([^/]+)\/\.well-known\/personal-finance\.json$/);
+  if (m && manifests.get(m[1]) === "REDIRECT") return new Response(null, { status: 302, headers: { location: "https://evil.example/.well-known/personal-finance.json" } });
+  if (m && manifests.has(m[1])) return new Response(JSON.stringify(manifests.get(m[1])), { status: 200 });
+  if (m) return new Response("not found", { status: 404 });
+  return realFetch(input as never);
+}) as typeof fetch;
+
+const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
+const k1 = key(), k2 = key(), hk = key(), stranger = key();
+const LENDER = "example:inst_wholesale";
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.28.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+  capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
+  bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
+  requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
+manifests.set("wholesale.example", manifest(LENDER));
+const product = load("financing-product.json").valid.find((c: { name: string }) => c.name === "wholesaleConforming").record;
+const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+const sign = (record: Record<string, unknown>, k = k1, kid = "records-1", over: object = {}) => signRecord({ kind: "financing-product", record, publisherId: LENDER, publishedAt: now(), ...over } as never, k.privateKey, kid);
+const ver = (n: number, over: object = {}) => ({ ...product, meta: { ...product.meta, version: n }, ...over });
+
+// ---- 1. the registry
+const info = await call("GET", "/v1/registry");
+report(info.status === 200 && info.body.listing === "every_valid_signed_record" && info.body.history === "append_only" && info.body.license === "CC-BY-4.0" && !(info.body.hosts as string[]).includes("guideline"),
+  "registry: lists every valid signed record, keeps history, CC BY 4.0, hosts providers' own records");
+
+// ---- 2. registering
+report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example" })).status === 400, "register: the publisher accepts the licence records are published under");
+report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "nowhere.example", acceptLicense: "CC-BY-4.0" })).status === 422, "register: refused when no manifest is served at the domain");
+manifests.set("redirect.example", "REDIRECT");
+report(JSON.stringify((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "redirect.example", acceptLicense: "CC-BY-4.0" })).body).includes("redirects"), "register: a manifest that redirects elsewhere is refused");
+manifests.set("impostor.example", manifest("example:inst_other"));
+const imp = await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "impostor.example", acceptLicense: "CC-BY-4.0" });
+report(imp.status === 422 && String(imp.body.error).includes("is for example:inst_other"), "register: refused when the domain's manifest is for another institution");
+report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", manifestHost: "pfp.elsewhere.example", acceptLicense: "CC-BY-4.0" })).status === 400,
+  "register: a manifest host must be the domain or its subdomain");
+const reg = await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", acceptLicense: "CC-BY-4.0" });
+report(reg.status === 201 && (reg.body.keys as string[])[0] === "records-1", "register: the manifest at the lender's domain proves it, and its keys are kept", JSON.stringify(reg.body));
+manifests.set("squatter.example", manifest("example:inst_squat"));
+const squat = await call("POST", "/v1/registry/publishers", { publisherId: "example:inst_squat", domain: "squatter.example", acceptLicense: "CC-BY-4.0" });
+report(squat.status === 409 && String(squat.body.error).includes("belongs to wholesale.example"), "register: the namespace stays with the domain that proved it first");
+const pubInfo = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`);
+report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 1, "register: the registration can be read");
+
+// ---- 3. publishing
+const unreg = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "acme:p", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() }, stranger.privateKey, "x"));
+report(unreg.status === 422 && JSON.stringify(unreg.body).includes("isn't registered"), "publish: refused for a publisher that hasn't registered");
+const p1 = await call("POST", "/v1/registry/records", sign(ver(1)));
+report(p1.status === 201 && (p1.body.entry as { revision: number }).revision === 1, "publish: a signed record is listed as revision 1", JSON.stringify(p1.body).slice(0, 300));
+const again = await call("POST", "/v1/registry/records", sign(ver(1)));
+report(again.status === 200 && again.body.added === false, "publish: the same record again adds no revision");
+const p2 = await call("POST", "/v1/registry/records", sign(ver(2, { borrower: { ...product.borrower, dti: { max: 45 } } })));
+report(p2.status === 201 && (p2.body.entry as { revision: number }).revision === 2, "publish: a new version is revision 2");
+const stale = await call("POST", "/v1/registry/records", sign(ver(2, { borrower: { ...product.borrower, dti: { max: 44 } } })));
+report(stale.status === 409 && JSON.stringify(stale.body).includes("doesn't follow"), "publish: a change without a higher version is refused");
+const forged = await call("POST", "/v1/registry/records", sign(ver(3), stranger, "records-1"));
+report(forged.status === 422 && JSON.stringify(forged.body).includes("signature"), "publish: refused when signed with a key the lender's domain doesn't list");
+const tampered = { ...sign(ver(3)), record: ver(3, { borrower: { ...product.borrower, credit: { ...product.borrower.credit, minScore: 500 } } }) };
+report((await call("POST", "/v1/registry/records", tampered)).status === 422, "publish: refused when the record changed after signing");
+const guideline = signRecord({ kind: "guideline", record: { id: "example:g" }, publisherId: LENDER, publishedAt: now() }, k1.privateKey, "records-1");
+const g = await call("POST", "/v1/registry/records", guideline);
+report(g.status === 422 && JSON.stringify(g.body).includes("doesn't host"), "publish: guidelines are the project's, not hosted for lenders");
+report((await call("POST", "/v1/registry/records", "x".repeat(300 * 1024))).status === 413, "publish: bodies over 256 KB are refused");
+const hashes = [...store.keys()].filter((k) => k.startsWith("published/records/"));
+report(hashes.length === 2 && hashes.every((k) => /^published\/records\/[0-9a-f]{64}\.json$/.test(k)), "storage: each signed record is stored once, named by its hash");
+
+// ---- 4. reading and mirroring
+const id = encodeURIComponent(product.id);
+const latest = await call("GET", `/v1/registry/records/${id}`);
+report(latest.status === 200 && (latest.body as { revision: number }).revision === 2, "read: the latest revision");
+const first = await call("GET", `/v1/registry/records/${id}?revision=1`);
+report(first.status === 200 && ((first.body as { published: { record: { meta: { version: number } } } }).published.record.meta.version === 1), "read: an earlier revision is still there");
+const hist = await call("GET", `/v1/registry/records/${id}/history`);
+report((hist.body.revisions as unknown[]).length === 2, "read: the history, oldest first");
+const listed = await call("GET", `/v1/registry/records?publisherId=${encodeURIComponent(LENDER)}`);
+report((listed.body.records as unknown[]).length === 1 && (await call("GET", "/v1/registry/records?kind=deposit-product")).body.records !== undefined
+  && ((await call("GET", "/v1/registry/records?kind=deposit-product")).body.records as unknown[]).length === 0, "list: by publisher and by kind, latest revisions");
+const snap = await call("GET", "/v1/registry/snapshot");
+const entries = snap.text.trim().split("\n").map((l) => JSON.parse(l));
+report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk })])).length === 0,
+  "mirror: the snapshot has every revision, each verifying against the lender's own keys");
+report((await call("GET", "/v1/registry/records/example%3Anothing")).status === 404, "read: unknown records are 404");
+
+// ---- 5. the lender rotates its key: the registry fetches the manifest again once its copy is an hour old
+await new Promise((r) => setTimeout(r, 1100));   // the old key retires after the revisions it signed arrived
+const retiredAt = now();
+await new Promise((r) => setTimeout(r, 1100));
+manifests.set("wholesale.example", manifest(LENDER, { recordKeys: [{ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }, { kid: "records-2", jwk: k2.jwk }] }));
+const regKey = `published/publishers/${encodeURIComponent(LENDER)}.json`;
+const aged = (hoursAgo: number) => { const r = JSON.parse(store.get(regKey)!.text); r.fetchedAt = new Date(Date.now() - hoursAgo * 3600_000).toISOString(); store.set(regKey, { text: JSON.stringify(r), etag: `e${++etags}` }); };
+aged(2);
+const oldKey = await call("POST", "/v1/registry/records", sign(ver(3)));
+report(oldKey.status === 422 && JSON.stringify(oldKey.body).includes("stopped being valid"), "rotation: after the manifest is fetched again, the retired key signs nothing new");
+report((await call("POST", "/v1/registry/records", sign(ver(3), k2, "records-2"))).status === 201, "rotation: the new key publishes");
+const snap2 = (await call("GET", "/v1/registry/snapshot")).text.trim().split("\n").map((l) => JSON.parse(l));
+report(ReferenceRegistry.verifySnapshot(snap2, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }), RecordKey.parse({ kid: "records-2", jwk: k2.jwk })])).length === 0,
+  "rotation: mirrors still verify the revisions the old key signed while valid");
+manifests.delete("wholesale.example");
+aged(2);
+report((await call("POST", "/v1/registry/records", sign(ver(4), k2, "records-2"))).status === 201, "availability: if the domain is down, the copy under a day old is used");
+aged(25);
+const down = await call("POST", "/v1/registry/records", sign(ver(5), k2, "records-2"));
+report(down.status === 422 && JSON.stringify(down.body).includes("isn't registered"), "availability: after a day without reaching the domain, publishing stops");
+
+// ---- 6. a managed host signs for a lender on its own subdomain
+const HOSTED_LENDER = "hosted:inst_lender";
+manifests.set("pfp.hostedlender.example", manifest(HOSTED_LENDER, { recordKeys: undefined, host: { name: "Example Host", domain: "host.example", keys: [{ kid: "host-1", jwk: hk.jwk }], kinds: ["financing-product"] } }));
+const hreg = await call("POST", "/v1/registry/publishers", { publisherId: HOSTED_LENDER, domain: "hostedlender.example", manifestHost: "pfp.hostedlender.example", acceptLicense: "CC-BY-4.0" });
+report(hreg.status === 201 && (hreg.body.host as { domain: string }).domain === "host.example", "managed host: a lender registers with its manifest on its own subdomain, naming its host");
+const hrec = { ...product, id: "hosted:conforming", institutionId: HOSTED_LENDER };
+const hp = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: hrec, publisherId: HOSTED_LENDER, publishedAt: now(), host: "host.example" }, hk.privateKey, "host-1"));
+report(hp.status === 201 && (hp.body.entry as { published: { host: string } }).published.host === "host.example", "managed host: the host's signature publishes, and the record shows who signed it");
+
+// ---- 7. rate limits
+limitAt = publishes;
+const limited = await call("POST", "/v1/registry/records", sign(ver(6), k2, "records-2"));
+report(limited.status === 429, "rate limit: publishing is limited per address");
+
+globalThis.fetch = realFetch;
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

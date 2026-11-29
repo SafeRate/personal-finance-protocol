@@ -9,7 +9,8 @@
  *   doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/build-distribution.ts
  *   bun run scripts/build-distribution.ts --unsigned      (a local preview; the deploy script refuses to upload it)
  */
-import { createHash, createPrivateKey, createSign, type KeyObject } from "node:crypto";
+import { createHash, createPrivateKey, type KeyObject } from "node:crypto";
+import { signEs256, verifyEs256 } from "../src/protocol/es256";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -43,7 +44,7 @@ export const indexClaims = (index: DistributionIndex) => ({ typ: "pf-registry-in
 
 export function signIndex(index: DistributionIndex, key: KeyObject, kid: string): DistributionIndex {
   const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-registry-index+jwt", kid })), p = b64u(JSON.stringify(indexClaims(index)));
-  const sig = createSign("SHA256").update(`${h}.${p}`).sign({ key, dsaEncoding: "ieee-p1363" });
+  const sig = signEs256(`${h}.${p}`, key);
   return { ...index, signature: { format: "jws-es256", kid, token: `${h}.${p}.${b64u(sig)}` } };
 }
 

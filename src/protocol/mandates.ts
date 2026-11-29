@@ -6,7 +6,8 @@
  * This is a strict subset of SD-JWT VC: an issuer can later add selective disclosure without changing the claims.
  */
 import { z } from "zod";
-import { createHash, createSign, createVerify, type KeyObject } from "node:crypto";
+import { signEs256, verifyEs256 } from "./es256";
+import { createHash, type KeyObject } from "node:crypto";
 import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
 import { evaluateRules } from "../engine/evaluate";
 import { msg, type MessageT } from "../core/messages";
@@ -116,7 +117,7 @@ const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: string): z.infer<typeof SignedMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-mandate+jwt", kid }));
   const payload = b64u(JSON.stringify(claims));
-  const sig = createSign("SHA256").update(`${header}.${payload}`).sign({ key: privateKey, dsaEncoding: "ieee-p1363" });
+  const sig = signEs256(`${header}.${payload}`, privateKey);
   return { format: "jws-es256", token: `${header}.${payload}.${b64u(sig)}` };
 }
 
@@ -135,7 +136,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
     const entry = keys[header.kid];
     if (!entry || header.alg !== "ES256") return { ok: false, message: msg("mandate.invalid_signature") };
     const key = "personId" in entry ? entry.key : entry;
-    const good = createVerify("SHA256").update(`${h}.${p}`).verify({ key, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"));
+    const good = verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key);
     if (!good) return { ok: false, message: msg("mandate.invalid_signature") };
     const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(p, "base64url").toString()));
     if (!claims.success) return { ok: false, message: msg("mandate.invalid_signature", { content: "Mandate claims are malformed." }) };

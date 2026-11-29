@@ -14,7 +14,8 @@
  *    own keys, and every record it signs carries the host's domain, so it's visible who signed for whom.
  */
 import { z } from "zod";
-import { createPublicKey, createSign, createVerify, KeyObject } from "node:crypto";
+import { signEs256, verifyEs256 } from "./es256";
+import { createPublicKey, KeyObject } from "node:crypto";
 import { ROOTS } from "../roots";
 import { canonicalHash } from "./mandates";
 
@@ -30,7 +31,7 @@ const claims = (p: Omit<PublishedRecordT, "signature">) =>
 /** Signs a record for publishing. */
 export function signRecord(p: Omit<PublishedRecordT, "signature">, key: KeyObject, kid: string): PublishedRecordT {
   const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-record+jwt", kid })), c = b64u(JSON.stringify(claims(p)));
-  const sig = createSign("SHA256").update(`${h}.${c}`).sign({ key, dsaEncoding: "ieee-p1363" });
+  const sig = signEs256(`${h}.${c}`, key);
   return { ...p, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(sig)}` } };
 }
 
@@ -54,7 +55,7 @@ export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKe
     const { validFrom, validUntil } = windowOf(entry);
     if (validFrom && before(at, validFrom)) return [`key ${header.kid} wasn't valid yet at ${at}`];
     if (validUntil && !before(at, validUntil)) return [`key ${header.kid} stopped being valid at ${validUntil}`];
-    if (!createVerify("SHA256").update(`${h}.${c}`).verify({ key: keyOf(entry), dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"))) return ["the signature doesn't verify"];
+    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), keyOf(entry))) return ["the signature doesn't verify"];
     const got = JSON.parse(Buffer.from(c, "base64url").toString()), want = claims(p);
     return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
   } catch { return ["the signature is malformed"]; }
@@ -94,6 +95,46 @@ export type PublisherRegistration = { publisherId: string; domain: string; keys:
 
 type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[] };
 
+/**
+ * Every check a registry makes before storing a record, with no storage: it parses, the publisher is registered with
+ * a verified domain, the kind is hosted, the record matches its schema, isn't dated in the future, is signed by a key
+ * (or managed host) valid now, and is in the publisher's namespace and names no other institution.
+ */
+export function checkPublish(input: unknown, publisher: (id: string) => PublisherRegistration | undefined, at: string,
+  hosts?: readonly (typeof PUBLISHABLE)[number][]): { ok: true; published: PublishedRecordT } | { ok: false; issues: string[] } {
+  const parsed = PublishedRecord.safeParse(input);
+  if (!parsed.success) return { ok: false, issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+  const p = parsed.data, issues: string[] = [];
+  const pub = publisher(p.publisherId);
+  if (!pub) return { ok: false, issues: [`${p.publisherId} isn't registered`] };
+  if (!pub.domainVerified) return { ok: false, issues: [`${p.publisherId}'s domain isn't verified`] };
+  if (hosts && !hosts.includes(p.kind)) return { ok: false, issues: [`this registry doesn't host ${p.kind} records`] };
+  const schema = (ROOTS as Record<string, { schema: z.ZodType }>)[p.kind].schema.safeParse(p.record);
+  if (!schema.success) issues.push(...schema.error.issues.map((i) => `record.${i.path.join(".")}: ${i.message}`));
+  if (Date.parse(p.publishedAt) > Date.parse(at) + 5 * 60000) issues.push("publishedAt is in the future");
+  issues.push(...verifyPublished(p, pub.keys, pub.host, at));
+  const id = String(p.record.id ?? ""), inst = p.record.institutionId;
+  if (!id) issues.push("the record has no id");
+  else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
+  if (typeof inst === "string" && inst !== p.publisherId) issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
+  return issues.length ? { ok: false, issues } : { ok: true, published: p };
+}
+
+/**
+ * Where a checked record goes in its history: nowhere new if it's the same record as the latest revision; refused if
+ * it changed without a higher meta.version; otherwise the next revision.
+ */
+export function nextRevision(last: RegistryEntryT | undefined, revisions: number, p: PublishedRecordT, receivedAt: string): { ok: true; entry: RegistryEntryT; added: boolean } | { ok: false; issues: string[] } {
+  if (last && canonicalHash(last.published.record) === canonicalHash(p.record)) return { ok: true, entry: last, added: false };
+  const version = (r: Record<string, unknown>) => (r.meta as { version?: number } | undefined)?.version;
+  const before = last && version(last.published.record), now = version(p.record);
+  if (before != null && (now == null || now <= before)) return { ok: false, issues: [`version ${now} doesn't follow version ${before}`] };
+  return { ok: true, entry: { revision: revisions + 1, receivedAt, published: p }, added: true };
+}
+
+/** A record id's namespace: the part before the colon. */
+export const namespaceOf = (id: string) => id.split(":")[0];
+
 /** A reference registry, in memory, enforcing the rules above. */
 export class ReferenceRegistry {
   private publishers = new Map<string, PublisherRegistration>();
@@ -104,32 +145,14 @@ export class ReferenceRegistry {
   registerPublisher(r: PublisherRegistration) { this.publishers.set(r.publisherId, r); }
 
   publish(input: unknown): Result {
-    const parsed = PublishedRecord.safeParse(input);
-    if (!parsed.success) return { ok: false, issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
-    const p = parsed.data, issues: string[] = [];
-    const pub = this.publishers.get(p.publisherId);
-    if (!pub) return { ok: false, issues: [`${p.publisherId} isn't registered`] };
-    if (!pub.domainVerified) return { ok: false, issues: [`${p.publisherId}'s domain isn't verified`] };
-    if (this.o.hosts && !this.o.hosts.includes(p.kind)) return { ok: false, issues: [`this registry doesn't host ${p.kind} records`] };
-    const schema = (ROOTS as Record<string, { schema: z.ZodType }>)[p.kind].schema.safeParse(p.record);
-    if (!schema.success) issues.push(...schema.error.issues.map((i) => `record.${i.path.join(".")}: ${i.message}`));
-    const at = this.o.now();
-    if (Date.parse(p.publishedAt) > Date.parse(at) + 5 * 60000) issues.push("publishedAt is in the future");
-    issues.push(...verifyPublished(p, pub.keys, pub.host, at));
-    const id = String(p.record.id ?? ""), inst = p.record.institutionId;
-    if (!id) issues.push("the record has no id");
-    else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
-    if (typeof inst === "string" && inst !== p.publisherId) issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
-    if (issues.length) return { ok: false, issues };
+    const checked = checkPublish(input, (id) => this.publishers.get(id), this.o.now(), this.o.hosts);
+    if (!checked.ok) return checked;
+    const p = checked.published, id = String(p.record.id);
     const history = this.entries.get(id) ?? [];
-    const last = history.at(-1);
-    if (last && canonicalHash(last.published.record) === canonicalHash(p.record)) return { ok: true, entry: last };   // the same record again: no new revision
-    const version = (r: Record<string, unknown>) => (r.meta as { version?: number } | undefined)?.version;
-    const before = last && version(last.published.record), now = version(p.record);
-    if (before != null && (now == null || now <= before)) return { ok: false, issues: [`version ${now} doesn't follow version ${before}`] };
-    const entry = { revision: history.length + 1, receivedAt: this.o.now(), published: p };
-    this.entries.set(id, [...history, entry]);
-    return { ok: true, entry };
+    const next = nextRevision(history.at(-1), history.length, p, this.o.now());
+    if (!next.ok) return next;
+    if (next.added) this.entries.set(id, [...(this.entries.get(id) ?? []), next.entry]);
+    return { ok: true, entry: next.entry };
   }
 
   /** The latest revision of a record, or a given one. */
