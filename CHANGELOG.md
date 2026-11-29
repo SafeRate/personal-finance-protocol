@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.1 — personalfinanceprotocol.org is live
+
+Published 2026-11-29. Infrastructure; records name `schemaVersion` 0.38.x.
+
+- `https://personalfinanceprotocol.org` now serves the project's PFP manifest (`/.well-known/personal-finance.json`), its UCP profile (`/.well-known/ucp`), and the UCP documents under `/ucp/2026-08-25/` (capability schemas, OpenAPI, OpenRPC), directly with no redirects, as UCP's schema binding requires. Staging is `staging.personalfinanceprotocol.org`. Mail for the domain is unaffected.
+
 ## 0.38.0 — speaking UCP too
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.38.0.

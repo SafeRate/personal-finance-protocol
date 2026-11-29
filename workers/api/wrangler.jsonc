@@ -1,6 +1,7 @@
 // The Personal Finance Protocol's public data and lookup API: one Worker, two hostnames.
 //   data.personalfinanceprotocol.org  the published registry files and the signed index, from a private R2 bucket
-//   api.personalfinanceprotocol.org   lookups (loan limits, loan limit class, area median income, question sets, guidelines)
+//   api.personalfinanceprotocol.org   lookups (loan limits, loan limit class, area median income, question sets, guidelines), the registry, and the public MCP connector
+//   personalfinanceprotocol.org       the project's PFP manifest, its UCP profile, and the UCP schemas (staging.personalfinanceprotocol.org on staging)
 // Deploys go through scripts/deploy-data.ts with the personal-finance-protocol-api Doppler token, never a personal login.
 {
 	"$schema": "../../node_modules/wrangler/config-schema.json",
@@ -25,7 +26,9 @@
 	"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-prod" }],
 	"routes": [
 		{ "pattern": "api.personalfinanceprotocol.org", "custom_domain": true },
-		{ "pattern": "data.personalfinanceprotocol.org", "custom_domain": true }
+		{ "pattern": "data.personalfinanceprotocol.org", "custom_domain": true },
+		// the bare domain: the project's PFP manifest, its UCP profile, and the UCP schemas PFP capabilities name
+		{ "pattern": "personalfinanceprotocol.org", "custom_domain": true }
 	],
 	"env": {
 		"staging": {
@@ -40,7 +43,8 @@
 			"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-staging" }],
 			"routes": [
 				{ "pattern": "api-staging.personalfinanceprotocol.org", "custom_domain": true },
-				{ "pattern": "data-staging.personalfinanceprotocol.org", "custom_domain": true }
+				{ "pattern": "data-staging.personalfinanceprotocol.org", "custom_domain": true },
+				{ "pattern": "staging.personalfinanceprotocol.org", "custom_domain": true }
 			]
 		}
 	}
