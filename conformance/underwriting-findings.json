@@ -1,0 +1,74 @@
+{
+  "valid": [
+    {
+      "name": "approveEligible",
+      "record": {
+        "id": "example:aus-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "system": "desktop_underwriter",
+        "submission": 1,
+        "recommendation": "Approve/Eligible",
+        "eligible": true,
+        "runAt": "2026-11-17T15:00:00Z",
+        "conditions": [
+          {
+            "key": "paystub-30-days",
+            "text": "Most recent 30 days of pay stubs",
+            "category": "income"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "duplicateConditionKeys",
+      "record": {
+        "id": "example:aus-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "system": "desktop_underwriter",
+        "submission": 1,
+        "recommendation": "Approve/Eligible",
+        "eligible": true,
+        "runAt": "2026-11-17T15:00:00Z",
+        "conditions": [
+          {
+            "key": "paystub-30-days",
+            "text": "Most recent 30 days of pay stubs",
+            "category": "income"
+          },
+          {
+            "key": "paystub-30-days",
+            "text": "Most recent 30 days of pay stubs",
+            "category": "income"
+          }
+        ]
+      }
+    },
+    {
+      "name": "submissionZero",
+      "record": {
+        "id": "example:aus-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "system": "desktop_underwriter",
+        "submission": 0,
+        "recommendation": "Approve/Eligible",
+        "eligible": true,
+        "runAt": "2026-11-17T15:00:00Z",
+        "conditions": [
+          {
+            "key": "paystub-30-days",
+            "text": "Most recent 30 days of pay stubs",
+            "category": "income"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -393,7 +393,9 @@ export const Scenario = z.object({
 
 export const ApplicationStatus = z.enum([
   "draft", "consented", "delivered", "acknowledged", "in_review", "quoted",
-  "approved", "conditionally_approved", "counteroffered", "denied", "withdrawn", "expired", "closed",
+  "processing", "submitted_to_underwriting", "suspended", "resubmitted",   // underwriting milestones
+  "approved", "conditionally_approved", "counteroffered", "denied", "withdrawn", "expired",
+  "clear_to_close", "closing_scheduled", "closed", "funded",
   "opened", "pending_review",                     // account openings
 ]);
 

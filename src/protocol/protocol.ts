@@ -20,6 +20,7 @@ import { Prequalification, PrequalLetter } from "./prequal";
 import { SignatureRequest, SignatureEvidence } from "./signing";
 import { ShopperNotifications } from "./shopper";
 import { PurchaseTransaction, MILESTONES } from "./transaction";
+import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./underwriting";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -41,6 +42,7 @@ export const CAPABILITIES = {
   "org.personalfinanceprotocol.signatures": "Ask borrowers to sign documents after E-SIGN consent, and take native signatures or a signing service's evidence.",
   "org.personalfinanceprotocol.documents": "Share a shopper's documents with providers by grant, fetched through the holder and logged.",
   "org.personalfinanceprotocol.transactions": "Record a purchase and its parties, and give participants scoped access.",
+  "org.personalfinanceprotocol.underwriting": "Record credit reports, verifications, automated underwriting findings, the appraisal, application status, and rate-lock changes.",
 } as const;
 export type Capability = keyof typeof CAPABILITIES;
 
@@ -253,6 +255,25 @@ export const OPERATIONS = {
     request: z.object({ transactionId: RecordId, grants: z.array(SignedMandate).min(1) }), response: z.object({ participantId: z.string() }) },
   get_transaction: { capability: "org.personalfinanceprotocol.transactions", rest: "GET /transactions/{id}", mutating: false,
     request: z.object({ transactionId: RecordId }), response: z.object({ transaction: z.unknown() }) },
+  // underwriting
+  authorize_credit: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /credit-authorizations", mutating: true, mandate: "credit_authorization",
+    request: z.object({ householdRef: z.string(), authorization: SignedMandate }), response: z.object({ authorizationId: z.string() }) },
+  record_credit_report: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /credit-reports", mutating: true,
+    request: z.object({ report: CreditReport }), response: z.object({ reportId: RecordId }) },
+  record_verification: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /applications/{id}/verifications", mutating: true,
+    request: z.object({ verification: Verification }), response: z.object({ verificationId: RecordId }) },
+  record_findings: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /applications/{id}/findings", mutating: true,
+    request: z.object({ findings: UnderwritingFindings }), response: z.object({ findingsId: RecordId }) },
+  update_appraisal: { capability: "org.personalfinanceprotocol.underwriting", rest: "PUT /appraisals/{id}", mutating: true,
+    request: z.object({ appraisal: Appraisal }), response: z.object({ appraisalId: RecordId }) },
+  update_application_status: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /applications/{id}/status", mutating: true,
+    request: z.object({ applicationId: RecordId, status: z.string() }), response: z.object({ applicationId: RecordId, status: z.string() }) },
+  record_lock: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /locks", mutating: true,
+    request: z.object({ lock: RateLock }), response: z.object({ lockId: RecordId }) },
+  change_lock: { capability: "org.personalfinanceprotocol.underwriting", rest: "POST /locks/{id}/changes", mutating: true, mandate: "lock_change (when it costs or changes the rate)",
+    request: z.object({ lockId: RecordId, change: z.unknown(), mandate: SignedMandate.optional(), householdRef: z.string().optional() }), response: z.object({ lock: RateLock }) },
+  get_underwriting: { capability: "org.personalfinanceprotocol.underwriting", rest: "GET /applications/{id}/underwriting", mutating: false,
+    request: z.object({ applicationId: RecordId }), response: z.object({ view: z.unknown() }) },
   publish_record: { capability: "org.personalfinanceprotocol.registry", rest: "POST /records", mutating: true,
     request: z.object({ published: PublishedRecord }), response: z.object({ recordId: z.string(), revision: z.number().int(), receivedAt: IsoDateTime }) },
   get_record: { capability: "org.personalfinanceprotocol.registry", rest: "GET /records/{id}", mutating: false,

@@ -33,6 +33,9 @@ import type { SigningKey, HostGrant } from "./registry";
 import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues, type PrequalificationT, type PrequalLetterT } from "./prequal";
 import { PurchaseTransaction, MILESTONES, type PurchaseTransactionT } from "./transaction";
 import { participantLink } from "./shopper";
+import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock, appraisalCopyDue,
+  type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
+import { ApplicationStatus } from "../core/shopper";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
@@ -119,6 +122,14 @@ export class ReferenceRouter {
   private letterAsks = new Map<string, { prequalificationId: string; purchasePriceCents: number; loanAmountCents: number; property: unknown; askedAt: string }>();
   letters = new Map<string, PrequalLetterT>();
   transactions = new Map<string, PurchaseTransactionT>();
+  private creditAuths = new Map<string, Extract<MandateClaimsT, { type: "credit_authorization" }>>();
+  creditReports = new Map<string, CreditReportT>();
+  verifications = new Map<string, VerificationT>();
+  findings = new Map<string, UnderwritingFindingsT>();
+  appraisals = new Map<string, AppraisalT>();
+  locks = new Map<string, RateLockT>();
+  /** Each application's status as its provider reports it, with the history. */
+  applicationStatus = new Map<string, { status: z.infer<typeof ApplicationStatus>; at: string; providerId: string }[]>();
   /** What each participant may see: transaction|participant → scopes, documents, the grants it rests on, and expiry. */
   private participantGrants = new Map<string, { transactionId: string; participantId: string; scopes: Set<string>; documentIds: Set<string>; mandateIds: string[]; expiresAt: string; revokedAt?: string }>();
   /** Every fetch of a shared document: who, which, when. The shopper can see it. */
@@ -596,6 +607,15 @@ export class ReferenceRouter {
     if (problems.length || c.type !== "revocation") return problems;
     const signer = this.consentBy.get(c.revokesMandateId);
     if (signer && signer !== c.personId) return ["only the person who gave a consent can withdraw it"];
+    const credit = this.creditAuths.get(c.revokesMandateId);
+    if (credit && !this.revokedMandates.has(credit.id)) {
+      // credit authorization withdrawn: no further pull under it, and the provider is told
+      this.revokedMandates.add(credit.id);
+      const p = this.profiles.get(credit.providerId);
+      const ev = this.event("consent.revoked", { providerId: credit.providerId }, { consentId: credit.id, kind: "credit", personId: c.personId, revokedAt: this.o.now() });
+      if (p) this.dispatch(p, ev);
+      return [];
+    }
     const esign = this.esignConsents.get(c.revokesMandateId);
     if (esign) {
       // E-SIGN consent withdrawn: nothing more is signed or delivered electronically under it, and the provider is told
@@ -699,10 +719,10 @@ export class ReferenceRouter {
   }
 
   /** Tells a request's borrowers (or one of them) about an event, on each of their channels. */
-  private tellShopper(type: ShopperEvent, requestId: string, extra: { lender?: string; minutesLeft?: number; onlyPersonId?: string; onlyPersonIds?: string[] } = {}) {
+  private tellShopper(type: ShopperEvent, requestId: string, extra: { lender?: string; minutesLeft?: number; step?: string; onlyPersonId?: string; onlyPersonIds?: string[] } = {}) {
     const n = this.notifications.get(requestId), r = this.requests.get(requestId);
     if (!n || !r || !n.on.includes(type)) return;
-    const now = this.o.now(), summary = { ...this.shopperSummary(requestId), lender: extra.lender, minutesLeft: extra.minutesLeft };
+    const now = this.o.now(), summary = { ...this.shopperSummary(requestId), lender: extra.lender, minutesLeft: extra.minutesLeft, step: extra.step };
     const linkExpires = addSeconds(r.respondBy ?? r.createdAt, 30 * 86400);
     for (const who of n.recipients) {
       if (extra.onlyPersonId && who.personId !== extra.onlyPersonId) continue;
@@ -823,6 +843,7 @@ export class ReferenceRouter {
         if (c.providerId !== ask.providerId || (c.prequalificationId && c.prequalificationId !== ask.id)) return [`${c.personId}'s credit authorization names a different provider or prequalification`];
         if (c.pull === "hard" && !c.humanPresent) return [`a hard pull needs ${c.personId} present`];
         pulls[c.personId] = c.pull === "hard" || pulls[c.personId] === "hard" ? "hard" : "soft";
+        this.creditAuths.set(c.id, c); this.consentBy.set(c.id, c.personId);
       }
     }
     const missing = ask.people.filter((x) => !shares.some((c) => c.personId === x));
@@ -898,6 +919,179 @@ export class ReferenceRouter {
     this.letterAsks.delete(l.id);
     if (q.requestId) this.tellShopper("letter.issued", q.requestId, { lender: l.lender.name, onlyPersonIds: q.people });
     return [];
+  }
+
+  // ---------------------------------------------------------------- underwriting
+
+  /** The provider an application was shared with, if it was (and still is). */
+  private sharedWith(applicationId: string, providerId: string) {
+    const s = this.shared.get(`${applicationId}|${providerId}`);
+    return s && !s.revokedAt ? s : undefined;
+  }
+
+  /** A borrower authorizes a provider to pull their credit (credit_authorization; a hard pull with the person present). */
+  authorizeCredit(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
+    if (!this.o.personKeys) return ["no person keys to verify the authorization"];
+    const v = verifyMandate(mandate, this.o.personKeys);
+    if (!v.ok) return [v.message.content];
+    const c = v.claims, problems = mandateBasics(c, ["credit_authorization"], householdRef, this.o.now()).map((m) => m.content);
+    if (problems.length || c.type !== "credit_authorization") return problems;
+    if (c.pull === "hard" && !c.humanPresent) return ["a hard pull needs the person present"];
+    this.creditAuths.set(c.id, c); this.consentBy.set(c.id, c.personId);
+    return [];
+  }
+
+  /**
+   * A provider records a credit report it pulled. Each person on it needs their own authorization among the report's,
+   * for this provider, covering the pull (a hard pull needs a hard authorization), unexpired and unwithdrawn when pulled,
+   * and for this application or prequalification. The household can list every pull (creditInquiries).
+   */
+  recordCreditReport(input: z.input<typeof CreditReport>): string[] {
+    const parsed = CreditReport.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const r = parsed.data, problems: string[] = [];
+    if (r.applicationId && !this.sharedWith(r.applicationId, r.providerId)) return [`${r.applicationId} wasn't shared with ${r.providerId}`];
+    if (r.prequalificationId && !this.prequalifications.has(r.prequalificationId) && !this.prequalAsks.has(r.prequalificationId)) return ["no such prequalification"];
+    for (const person of r.people) {
+      const ok = r.authorizationIds.map((id) => this.creditAuths.get(id)).some((a) => a && a.personId === person && a.providerId === r.providerId && !this.revokedMandates.has(a.id)
+        && (r.pull === "soft" || a.pull === "hard") && a.issuedAt <= r.pulledAt && r.pulledAt < a.expiresAt
+        && (!a.applicationId || a.applicationId === r.applicationId) && (!a.prequalificationId || a.prequalificationId === r.prequalificationId));
+      if (!ok) problems.push(`${person} didn't authorize a ${r.pull} pull by ${r.providerId} for this`);
+    }
+    if (problems.length) return problems;
+    this.creditReports.set(r.id, r);
+    return [];
+  }
+
+  /** Every credit pull on a household's people, for them to see. */
+  creditInquiries(householdRef: string) {
+    const people = new Set([...this.creditAuths.values()].filter((a) => a.subject === householdRef).map((a) => a.personId));
+    return [...this.creditReports.values()].filter((r) => r.people.some((p) => people.has(p))).map((r) => ({ id: r.id, providerId: r.providerId, pull: r.pull, bureaus: r.bureaus, pulledAt: r.pulledAt, people: r.people }));
+  }
+
+  /** A provider records how it verified something about a borrower on an application shared with it, under that borrower's consent. */
+  recordVerification(input: z.input<typeof Verification>): string[] {
+    const parsed = Verification.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const v = parsed.data, s = this.sharedWith(v.applicationId, v.providerId);
+    if (!s) return [`${v.applicationId} wasn't shared with ${v.providerId}`];
+    if (s.application.applicants && !s.application.applicants.some((a) => a.personId === v.personId)) return [`${v.personId} isn't an applicant`];
+    if (s.application.applicants && !s.consentIds.some((id) => this.consentBy.get(id) === v.personId)) return [`${v.personId} hasn't consented to sharing their data with ${v.providerId}`];
+    this.verifications.set(v.id, v);
+    return [];
+  }
+
+  /** Automated underwriting findings for an application shared with the provider; each run numbered after the last for that system. */
+  recordFindings(input: z.input<typeof UnderwritingFindings>): string[] {
+    const parsed = UnderwritingFindings.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const f = parsed.data;
+    if (!this.sharedWith(f.applicationId, f.providerId)) return [`${f.applicationId} wasn't shared with ${f.providerId}`];
+    const last = Math.max(0, ...[...this.findings.values()].filter((x) => x.applicationId === f.applicationId && x.system === f.system).map((x) => x.submission));
+    if (f.submission !== last + 1) return [`the next ${f.system} submission is ${last + 1}`];
+    this.findings.set(f.id, f);
+    return [];
+  }
+
+  /** Problems with conditions that say they came from automated underwriting: the findings exist, for this application, with that condition. */
+  conditionSourceIssues(applicationId: string, conditions: { key: string; source?: { kind: string; findingsId?: string; conditionKey?: string } }[]): string[] {
+    return conditions.filter((c) => c.source?.kind === "automated_underwriting").flatMap((c) => {
+      const f = this.findings.get(c.source!.findingsId!);
+      if (!f || f.applicationId !== applicationId) return [`${c.key} points to findings this application doesn't have`];
+      return f.conditions.some((x) => x.key === c.source!.conditionKey) ? [] : [`${c.key} points to a condition the findings don't raise`];
+    });
+  }
+
+  /**
+   * The provider records the appraisal's progress. An electronic copy names E-SIGN consents the borrowers gave this
+   * provider. Ordering and receiving it are transaction milestones.
+   */
+  updateAppraisal(input: z.input<typeof Appraisal>): string[] {
+    const parsed = Appraisal.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const a = parsed.data;
+    if (!this.sharedWith(a.applicationId, a.providerId)) return [`${a.applicationId} wasn't shared with ${a.providerId}`];
+    if (a.copyDelivered?.method === "electronic" && a.copyDelivered.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== a.providerId))
+      return ["an electronic copy goes only under E-SIGN consents the borrowers gave this provider, still in force"];
+    const prev = this.appraisals.get(a.id);
+    this.appraisals.set(a.id, a);
+    if (a.status === "ordered" && !prev) this.milestoneFor(a.applicationId, "appraisal_ordered", "provider");
+    if (["received", "reviewed"].includes(a.status) && !["received", "reviewed"].includes(prev?.status ?? "")) this.milestoneFor(a.applicationId, "appraisal_received", "provider");
+    return [];
+  }
+
+  /** Adds a milestone to every transaction using an application, and tells the borrowers. */
+  private milestoneFor(applicationId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant") {
+    for (const t of this.transactions.values()) if (t.applicationId === applicationId) {
+      this.addMilestone(t.id, kind, by);
+      if (t.requestId) this.tellShopper("application.status_changed", t.requestId, { step: kind.replace(/_/g, " "), onlyPersonIds: t.buyers.map((b) => b.personId) });
+    }
+  }
+
+  /**
+   * The provider reports an application's status (processing, submitted to underwriting, conditionally approved, clear
+   * to close, closing scheduled, closed, funded...). Statuses that are transaction milestones become milestones.
+   */
+  updateApplicationStatus(applicationId: string, providerId: string, status: z.infer<typeof ApplicationStatus>): string[] {
+    if (!ApplicationStatus.safeParse(status).success) return [`${status} isn't an application status`];
+    if (!this.sharedWith(applicationId, providerId)) return [`${applicationId} wasn't shared with ${providerId}`];
+    this.applicationStatus.set(applicationId, [...(this.applicationStatus.get(applicationId) ?? []), { status, at: this.o.now(), providerId }]);
+    const asMilestone = ({ submitted_to_underwriting: "application_submitted", conditionally_approved: "conditionally_approved", clear_to_close: "clear_to_close",
+      closing_scheduled: "closing_scheduled", closed: "closed", funded: "funded" } as Record<string, (typeof MILESTONES)[number]>)[status];
+    if (asMilestone) this.milestoneFor(applicationId, asMilestone, "provider");
+    return [];
+  }
+
+  /** The provider records a lock the borrower accepted. */
+  recordLock(input: z.input<typeof RateLock>): string[] {
+    const parsed = RateLock.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const l = parsed.data;
+    if (l.applicationId && !this.sharedWith(l.applicationId, l.providerId)) return [`${l.applicationId} wasn't shared with ${l.providerId}`];
+    this.locks.set(l.id, l);
+    return [];
+  }
+
+  /**
+   * A change to a lock. One that costs the borrower, moves points, or changes the rate (an extension with a fee, a
+   * float-down, a relock) needs a borrower's lock_change mandate with exactly those terms; a free extension doesn't.
+   * Expiry and cancellation are recorded as they happen.
+   */
+  changeLock(lockId: string, providerId: string, change: RateLockT["changes"][number], mandate?: z.infer<typeof SignedMandate>, householdRef?: string): string[] {
+    const l = this.locks.get(lockId);
+    if (!l || l.providerId !== providerId) return ["no such lock from this provider"];
+    if (l.status !== "active") return [`the lock is ${l.status}`];
+    const needsConsent = (change.costCents ?? 0) > 0 || (change.pointsChange ?? 0) !== 0 || change.noteRate != null;
+    if (["extended", "relocked"].includes(change.kind) && !change.expiresAt) return [`a ${change.kind} lock has a new expiry`];
+    if (needsConsent) {
+      if (!mandate || !householdRef || !this.o.personKeys) return ["this change costs the borrower or changes the rate: it needs their lock_change mandate"];
+      const v = verifyMandate(mandate, this.o.personKeys);
+      if (!v.ok) return [v.message.content];
+      const c = v.claims, basics = mandateBasics(c, ["lock_change"], householdRef, this.o.now()).map((m) => m.content);
+      if (basics.length || c.type !== "lock_change") return basics;
+      if (c.lockId !== lockId || c.change !== change.kind || c.newExpiresAt !== change.expiresAt || c.noteRate !== change.noteRate || (c.costCents ?? 0) !== (change.costCents ?? 0) || (c.pointsChange ?? 0) !== (change.pointsChange ?? 0))
+        return ["the borrower agreed to different terms"];
+      change = { ...change, mandateId: c.id };
+    }
+    l.changes.push({ ...change, at: change.at ?? this.o.now() });
+    if (change.expiresAt) l.expiresAt = change.expiresAt;
+    if (change.noteRate != null) l.noteRate = change.noteRate;
+    if (change.kind === "expired") l.status = "expired";
+    if (change.kind === "cancelled") l.status = "cancelled";
+    return [];
+  }
+
+  /** Everything the borrowers can see about where their application is. */
+  underwritingView(applicationId: string) {
+    const t = [...this.transactions.values()].find((x) => x.applicationId === applicationId);
+    return {
+      applicationId, status: this.applicationStatus.get(applicationId)?.at(-1)?.status, statusHistory: this.applicationStatus.get(applicationId) ?? [],
+      creditReports: [...this.creditReports.values()].filter((r) => r.applicationId === applicationId).map((r) => ({ id: r.id, pull: r.pull, bureaus: r.bureaus, pulledAt: r.pulledAt })),
+      verifications: [...this.verifications.values()].filter((v) => v.applicationId === applicationId).map((v) => ({ personId: v.personId, kind: v.kind, method: v.method, result: v.result, verifiedAt: v.verifiedAt })),
+      findings: [...this.findings.values()].filter((f) => f.applicationId === applicationId).map((f) => ({ system: f.system, submission: f.submission, recommendation: f.recommendation, conditions: f.conditions.length })),
+      appraisals: [...this.appraisals.values()].filter((a) => a.applicationId === applicationId).map((a) => ({ id: a.id, kind: a.kind, status: a.status, copyDelivered: a.copyDelivered ?? null, copy: appraisalCopyDue(a, t?.contract?.closingDate) })),
+      locks: [...this.locks.values()].filter((l) => l.applicationId === applicationId),
+    };
   }
 
   // ---------------------------------------------------------------- transactions and participants

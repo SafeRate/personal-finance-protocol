@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.32.0/rating-methodology.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.33.0/rating-methodology.schema.json",
   "title": "Rating methodology",
   "description": "Experimental. A publisher's rating method: dimensions, definitions, scales, inputs.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.32.0",
+      "default": "0.33.0",
       "type": "string",
-      "pattern": "^0\\.32\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.33\\.(0|[1-9][0-9]*)$"
     },
     "publisher": {
       "type": "string"

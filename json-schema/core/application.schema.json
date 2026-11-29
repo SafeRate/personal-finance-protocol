@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.32.0/application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.33.0/application.schema.json",
   "title": "Application",
   "description": "What a shopper shares with one provider under consent, its status history, and the provider's decision.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.32.0",
+      "default": "0.33.0",
       "type": "string",
-      "pattern": "^0\\.32\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.33\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "kind": {
@@ -509,13 +509,20 @@
         "acknowledged",
         "in_review",
         "quoted",
+        "processing",
+        "submitted_to_underwriting",
+        "suspended",
+        "resubmitted",
         "approved",
         "conditionally_approved",
         "counteroffered",
         "denied",
         "withdrawn",
         "expired",
+        "clear_to_close",
+        "closing_scheduled",
         "closed",
+        "funded",
         "opened",
         "pending_review"
       ],
@@ -639,6 +646,33 @@
             },
             "required": [
               "documentId"
+            ]
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "automated_underwriting",
+                  "underwriter",
+                  "investor",
+                  "appraisal",
+                  "title",
+                  "other"
+                ]
+              },
+              "findingsId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              },
+              "conditionKey": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind"
             ]
           },
           "reason": {
@@ -866,13 +900,20 @@
               "acknowledged",
               "in_review",
               "quoted",
+              "processing",
+              "submitted_to_underwriting",
+              "suspended",
+              "resubmitted",
               "approved",
               "conditionally_approved",
               "counteroffered",
               "denied",
               "withdrawn",
               "expired",
+              "clear_to_close",
+              "closing_scheduled",
               "closed",
+              "funded",
               "opened",
               "pending_review"
             ]

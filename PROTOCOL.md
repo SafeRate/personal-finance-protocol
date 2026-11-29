@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.32.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.33.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -94,6 +94,15 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `add_milestone` | `POST /transactions/{id}/milestones` | yes | — |
 | `grant_participant` | `POST /transactions/{id}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
 | `get_transaction` | `GET /transactions/{id}` | no | the household, or a granted participant (its scopes only) |
+| `authorize_credit` | `POST /credit-authorizations` | yes | credit-authorization mandate; hard pulls with the person present |
+| `record_credit_report` | `POST /credit-reports` | yes | each person's authorization covering the pull |
+| `record_verification` | `POST /applications/{id}/verifications` | yes | the application shared with the provider; the person's consent |
+| `record_findings` | `POST /applications/{id}/findings` | yes | the next submission number for that system |
+| `update_appraisal` | `PUT /appraisals/{id}` | yes | E-SIGN consents for an electronic copy |
+| `update_application_status` | `POST /applications/{id}/status` | yes | the provider the application was shared with |
+| `record_lock` | `POST /locks` | yes | the provider |
+| `change_lock` | `POST /locks/{id}/changes` | yes | lock-change mandate when it costs the borrower or changes the rate |
+| `get_underwriting` | `GET /applications/{id}/underwriting` | no | the household or the provider |
 
 ## 3. Headers
 
@@ -231,6 +240,17 @@ A provider quote on an application can carry a `loanEstimate` block: the Loan Es
 A Loan Estimate says how it was delivered (`delivery`: `electronic`, `mail`, or `in_person`); an electronic one names the E-SIGN consents it went under (`esignConsentIds`, section 13b). A Loan Estimate a borrower forwards (section 13a) is recorded as a `loan_estimate` document when the router's document reader recognizes it, with its figures read from the document rather than the email; from a verified lender holding the household's shared application, it's tied to that application.
 
 After receiving it, the person can sign an `intent_to_proceed` mandate bound to the Loan Estimate's hash, with the person present. Under TRID, a lender generally can't charge fees beyond a credit report until then; counsel should confirm the rules an implementation enforces.
+
+### Underwriting
+
+Between submission and closing a provider records what happens, so the borrowers, and the participants they grant milestones, can see where the loan is. The protocol records facts and dates; compliance judgements stay with the provider.
+
+- **Status.** The application's status moves through `processing`, `submitted_to_underwriting`, `suspended`, `resubmitted`, `conditionally_approved`, `clear_to_close`, `closing_scheduled`, `closed`, and `funded` (beside approval, counteroffer, denial, and withdrawal). Submission to underwriting, conditional approval, clear to close, scheduling, closing, and funding become milestones of every transaction using the application, and the borrowers are told.
+- **Credit** (schema: `credit-report`). Each borrower authorizes pulls with their own `credit_authorization` (soft or hard; hard with the person present). A report says whose credit, soft or hard, single, bi-merge or tri-merge with its bureaus, the vendor's reference for reissue, when, the scores, and the authorizations it rests on; each person needs one of their own covering that pull, for that provider and application or prequalification, unexpired and unwithdrawn. Withdrawing an authorization stops further pulls and tells the provider. The household can list every pull.
+- **Verifications** (schema: `verification`): income, employment, assets, or identity, by payroll or bank connection, an employment database, a tax transcript, written or verbal verification, or documents, with the result (including a discrepancy), for an applicant who consented.
+- **Automated underwriting** (schema: `underwriting-findings`): Desktop Underwriter, Loan Product Advisor, GUS, FHA TOTAL Scorecard, or another system; runs numbered in order; the recommendation as the system states it; the conditions it raised. An application's condition can name its `source`, and one from automated underwriting names the findings and the condition key, which must exist.
+- **Appraisal** (schema: `appraisal`): a full, exterior-only, desktop, or hybrid appraisal, or a waiver; ordered, scheduled, inspected, received (with the value), reviewed, waived, or cancelled. Ordering and receiving it are milestones. It records the right-to-a-copy notice (Regulation B, 12 CFR 1002.14(a)(2): by the third business day after application), the copy given to the borrowers, electronically only under E-SIGN consent (1002.14(a)(5)), and any waiver of the copy's timing (1002.14(a)(1)); checked 2026-11-29. The copy is due promptly on completion or three business days before consummation, whichever is earlier, or at consummation when the timing was waived at least three business days before; `appraisalCopyDue` gives an indicative date counted in weekdays, since section 1002.14 doesn't define business days and the provider applies its own.
+- **Rate lock** (schema: `rate-lock`): after acceptance, every change: extension, float-down, relock, expiry, or cancellation, with any cost or change in points. A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms; a free extension doesn't.
 
 ### Account openings
 

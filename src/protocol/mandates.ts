@@ -116,6 +116,15 @@ export const ParticipantAccess = z.object({ ...Base, type: z.literal("participan
   scopes: z.array(z.enum(["milestones", "letters", "contract", "documents"])).min(1),
   documentIds: z.array(RecordId).min(1).optional(),
 }).refine((m) => !m.scopes.includes("documents") || m.documentIds, { path: ["documentIds"], message: "name the documents a participant may see" });
+/** The borrower agrees to a change to their rate lock that costs them something or changes the rate: an extension, a float-down, a relock. */
+export const LockChange = z.object({ ...Base, type: z.literal("lock_change"),
+  lockId: RecordId,
+  change: z.enum(["extended", "float_down", "relocked"]),
+  newExpiresAt: IsoDateTime.optional(),             // the lock's new expiry (the mandate's own expiry is expiresAt)
+  noteRate: z.number().optional(),
+  costCents: z.number().int().nonnegative().optional(),
+  pointsChange: z.number().optional(),
+});
 /** Accept a specific quote's lock, bound to the quote's hash. */
 export const LockAcceptance = z.object({ ...Base, type: z.literal("lock_acceptance"),
   quoteId: RecordId, quoteHash: z.string(), lockDays: z.number().int().positive(),
@@ -136,7 +145,7 @@ export const Revocation = z.object({ ...Base, type: z.literal("revocation"),
   revokesMandateId: z.string(), applicationId: RecordId.optional(), providerId: RecordId.optional(), reason: z.string().optional(),
 });
 
-export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization, ParticipantAccess]);
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization, ParticipantAccess, LockChange]);
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */

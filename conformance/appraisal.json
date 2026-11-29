@@ -1,0 +1,93 @@
+{
+  "valid": [
+    {
+      "name": "receivedWithElectronicCopy",
+      "record": {
+        "id": "example:appr-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "kind": "full_interior",
+        "status": "received",
+        "orderedAt": "2026-11-17T15:00:00Z",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "appraisedValueCents": 53000000,
+        "effectiveDate": "2026-11-28",
+        "noticeOfRightAt": "2026-11-17T15:00:00Z",
+        "copyDelivered": {
+          "at": "2026-12-01T16:00:00Z",
+          "method": "electronic",
+          "esignConsentIds": [
+            "example:m-esign"
+          ]
+        }
+      }
+    },
+    {
+      "name": "appraisalWaiver",
+      "record": {
+        "id": "example:appr-2",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "kind": "waiver",
+        "status": "waived"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "electronicCopyWithoutConsent",
+      "record": {
+        "id": "example:appr-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "kind": "full_interior",
+        "status": "received",
+        "orderedAt": "2026-11-17T15:00:00Z",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "appraisedValueCents": 53000000,
+        "effectiveDate": "2026-11-28",
+        "noticeOfRightAt": "2026-11-17T15:00:00Z",
+        "copyDelivered": {
+          "at": "2026-12-01T16:00:00Z",
+          "method": "electronic"
+        }
+      }
+    },
+    {
+      "name": "receivedWithoutValue",
+      "record": {
+        "id": "example:appr-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "kind": "full_interior",
+        "status": "received",
+        "orderedAt": "2026-11-17T15:00:00Z",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "effectiveDate": "2026-11-28",
+        "noticeOfRightAt": "2026-11-17T15:00:00Z",
+        "copyDelivered": {
+          "at": "2026-12-01T16:00:00Z",
+          "method": "electronic",
+          "esignConsentIds": [
+            "example:m-esign"
+          ]
+        }
+      }
+    },
+    {
+      "name": "waivedButFullInterior",
+      "record": {
+        "id": "example:appr-2",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "kind": "full_interior",
+        "status": "waived"
+      }
+    }
+  ]
+}

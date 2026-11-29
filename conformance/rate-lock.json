@@ -1,0 +1,55 @@
+{
+  "valid": [
+    {
+      "name": "extendedThenFloatedDown",
+      "record": {
+        "id": "example:lock-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "quoteId": "example:q-1",
+        "applicationId": "example:app-1",
+        "noteRate": 6.0,
+        "lockedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-01-06T00:00:00Z",
+        "status": "active",
+        "changes": [
+          {
+            "kind": "extended",
+            "at": "2026-12-10T15:00:00Z",
+            "expiresAt": "2027-01-06T00:00:00Z",
+            "costCents": 52500,
+            "mandateId": "example:m-ext"
+          },
+          {
+            "kind": "float_down",
+            "at": "2026-12-12T15:00:00Z",
+            "noteRate": 6.0,
+            "mandateId": "example:m-fd"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknownChange",
+      "record": {
+        "id": "example:lock-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "quoteId": "example:q-1",
+        "applicationId": "example:app-1",
+        "noteRate": 6.0,
+        "lockedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-01-06T00:00:00Z",
+        "status": "active",
+        "changes": [
+          {
+            "kind": "teleported",
+            "at": "2026-12-10T15:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

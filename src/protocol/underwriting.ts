@@ -1,0 +1,150 @@
+/**
+ * Underwriting: what a provider records about an application between submission and closing, so the shopper (and the
+ * participants they grant) can see where the loan is, and the facts are on record.
+ *  - credit reports pulled, under each borrower's credit authorization;
+ *  - verifications of income, employment, assets, and identity, and how each was done;
+ *  - automated underwriting findings (Desktop Underwriter, Loan Product Advisor, and others), whose conditions an
+ *    application's conditions can point back to;
+ *  - the appraisal: ordered, received, waived, and the borrower's copy;
+ *  - the rate lock after it's accepted: extensions, float-downs, relocks, expiry.
+ *
+ * The protocol records facts and dates. Compliance judgements (which business days count, whether a waiver is
+ * effective) stay with the provider.
+ */
+import { z } from "zod";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, Bureau, CreditModel } from "../core/primitives";
+
+const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+
+/** A credit report a provider pulled: whose, how, from which bureaus, under which authorizations, and the scores. */
+export const CreditReport = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  applicationId: RecordId.optional(),
+  prequalificationId: RecordId.optional(),
+  people: z.array(RecordId).min(1),
+  pull: z.enum(["soft", "hard"]),
+  reportType: z.enum(["single_bureau", "bi_merge", "tri_merge"]),
+  bureaus: z.array(Bureau).min(1),
+  referenceNumber: z.string().min(1),                   // the credit vendor's report reference, for reissue
+  pulledAt: IsoDateTime,
+  authorizationIds: z.array(z.string().min(1)).min(1),  // each borrower's credit_authorization mandate
+  scores: z.array(z.object({ personId: RecordId, bureau: Bureau, model: CreditModel, score: z.number().int().min(300).max(900) })).default([]),
+}).superRefine((r, ctx) => {
+  if (!r.applicationId && !r.prequalificationId) ctx.addIssue({ code: "custom", path: ["applicationId"], message: "a credit report is for an application or a prequalification" });
+  const n = { single_bureau: 1, bi_merge: 2, tri_merge: 3 }[r.reportType];
+  if (r.bureaus.length !== n) ctx.addIssue({ code: "custom", path: ["bureaus"], message: `a ${r.reportType} report names ${n} bureau${n > 1 ? "s" : ""}` });
+  if (r.scores.some((s) => !r.people.includes(s.personId) || !r.bureaus.includes(s.bureau))) ctx.addIssue({ code: "custom", path: ["scores"], message: "scores are for the report's people and bureaus" });
+});
+export type CreditReportT = z.infer<typeof CreditReport>;
+
+/** How something about a borrower was verified, and what came of it. */
+export const Verification = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  applicationId: RecordId,
+  personId: RecordId,
+  kind: z.enum(["income", "employment", "assets", "identity"]),
+  method: z.enum(["payroll_connection", "bank_connection", "employment_database", "tax_transcript", "written_verification", "verbal_verification", "documents"]),
+  source: z.string().min(1).optional(),                 // e.g. the employer or institution, as the provider records it
+  result: z.enum(["verified", "partially_verified", "unable_to_verify", "discrepancy"]),
+  verifiedAt: IsoDateTime,
+  documentIds: z.array(RecordId).default([]),
+  note: z.string().optional(),
+});
+export type VerificationT = z.infer<typeof Verification>;
+
+/** An automated underwriting run's result, and the conditions it raised. */
+export const UnderwritingFindings = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  applicationId: RecordId,
+  system: z.enum(["desktop_underwriter", "loan_product_advisor", "guaranteed_underwriting_system", "fha_total_scorecard", "other"]),
+  submission: z.number().int().min(1),                  // runs are numbered; a resubmission is the next
+  recommendation: z.string().min(1),                    // as the system states it, e.g. "Approve/Eligible", "Accept", "Refer"
+  eligible: z.boolean().optional(),
+  caseRef: z.string().optional(),                       // the system's casefile or key, as the provider records it
+  runAt: IsoDateTime,
+  conditions: z.array(z.object({ key: z.string().min(1), text: z.string().min(1), category: z.enum(["credit", "income", "assets", "property", "identity", "other"]) })).default([]),
+}).superRefine((f, ctx) => {
+  if (new Set(f.conditions.map((c) => c.key)).size !== f.conditions.length) ctx.addIssue({ code: "custom", path: ["conditions"], message: "each condition has its own key" });
+});
+export type UnderwritingFindingsT = z.infer<typeof UnderwritingFindings>;
+
+/** The appraisal (or a waiver of one), and the borrower's copy. */
+export const Appraisal = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  applicationId: RecordId,
+  kind: z.enum(["full_interior", "exterior_only", "desktop", "hybrid", "waiver"]),
+  status: z.enum(["ordered", "scheduled", "inspected", "received", "reviewed", "waived", "cancelled"]),
+  orderedAt: IsoDateTime.optional(),
+  inspectionAt: IsoDateTime.optional(),
+  receivedAt: IsoDateTime.optional(),                   // when the provider received the completed report: the copy rule runs from here
+  appraisedValueCents: Cents.positive().optional(),
+  effectiveDate: IsoDate.optional(),
+  document: z.object({ documentId: RecordId, sha256: Sha256 }).optional(),
+  /** When the right-to-a-copy notice went out (Regulation B, 12 CFR 1002.14(a)(2): by the third business day after application). */
+  noticeOfRightAt: IsoDateTime.optional(),
+  /** The copy given to the borrowers: when and how. Electronically only under E-SIGN consent (1002.14(a)(5)). */
+  copyDelivered: z.object({ at: IsoDateTime, method: z.enum(["electronic", "mail", "in_person"]), esignConsentIds: z.array(z.string().min(1)).optional() }).optional(),
+  /** The borrowers waived the timing of the copy (1002.14(a)(1)): when, and who. */
+  timingWaiver: z.object({ at: IsoDateTime, personIds: z.array(RecordId).min(1) }).optional(),
+}).superRefine((a, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (["received", "reviewed"].includes(a.status) && (!a.receivedAt || !a.appraisedValueCents)) issue(["receivedAt"], "a received appraisal says when, and the value");
+  if ((a.kind === "waiver") !== (a.status === "waived")) issue(["status"], "a waiver's status is waived, and only a waiver's");
+  if (a.copyDelivered?.method === "electronic" && !a.copyDelivered.esignConsentIds?.length) issue(["copyDelivered", "esignConsentIds"], "an electronic copy names the E-SIGN consents it went under");
+  if (a.copyDelivered && !a.receivedAt) issue(["copyDelivered"], "a copy is delivered after the report is received");
+});
+export type AppraisalT = z.infer<typeof Appraisal>;
+
+/** Weekdays before a date: an indicative count only, since the provider's business days (and holidays) are its own. */
+export function weekdaysBefore(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  let left = days;
+  while (left > 0) { d.setUTCDate(d.getUTCDate() - 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) left--; }
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * When the borrowers' copy is due, indicatively: on completion (when received) or three business days before the
+ * closing date, whichever is earlier, unless they waived the timing (then at or before closing). Counted in weekdays;
+ * the provider applies its own business days.
+ */
+export function appraisalCopyDue(a: AppraisalT, closingDate?: string): { dueBy?: string; basis: string } {
+  if (a.kind === "waiver" || a.status === "cancelled") return { basis: "no appraisal to copy" };
+  if (!a.receivedAt) return { basis: "not received yet" };
+  if (a.timingWaiver) return { dueBy: closingDate, basis: "timing waived: at or before closing" };
+  const onCompletion = a.receivedAt.slice(0, 10);
+  if (!closingDate) return { dueBy: onCompletion, basis: "promptly on completion" };
+  const before = weekdaysBefore(closingDate, 3);
+  return before < onCompletion ? { dueBy: before, basis: "three business days before closing (indicative, weekdays)" } : { dueBy: onCompletion, basis: "promptly on completion" };
+}
+
+/** A rate lock after it's accepted, and every change to it. */
+export const RateLock = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  quoteId: RecordId,
+  applicationId: RecordId.optional(),
+  noteRate: z.number(),
+  lockedAt: IsoDateTime,
+  expiresAt: IsoDateTime,
+  status: z.enum(["active", "expired", "cancelled"]),
+  changes: z.array(z.object({
+    kind: z.enum(["extended", "float_down", "relocked", "expired", "cancelled"]),
+    at: IsoDateTime,
+    expiresAt: IsoDateTime.optional(),                  // the new expiry, for an extension or relock
+    noteRate: z.number().optional(),                    // the new rate, for a float-down or relock
+    costCents: Cents.optional(),                        // what the change cost the borrower, if anything
+    pointsChange: z.number().optional(),
+    mandateId: z.string().optional(),                   // the borrower's lock_change mandate, when it had a cost or changed the rate
+  })).default([]),
+});
+export type RateLockT = z.infer<typeof RateLock>;

@@ -14,7 +14,7 @@ import { Phone } from "../core/shopper";
 export const SHOPPER_EVENTS = [
   "response.quoted", "response.needs_info", "response.declined",
   "quote_request.deadline_near", "quote_request.expired", "quote_request.closed",
-  "forward.received", "signature.requested", "prequalification.issued", "letter.issued",
+  "forward.received", "signature.requested", "prequalification.issued", "letter.issued", "application.status_changed",
 ] as const;
 export type ShopperEvent = (typeof SHOPPER_EVENTS)[number];
 
@@ -148,7 +148,7 @@ export function verifyShopperLink(secret: string, url: string, now: string): { r
 }
 
 /** The message for a shopper event: what happened, a summary when asked for, and the link. */
-export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?: { noteRate: number; apr?: number }; lender?: string; minutesLeft?: number }, summaries: boolean, link: string): { subject: string; body: string } {
+export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?: { noteRate: number; apr?: number }; lender?: string; minutesLeft?: number; step?: string }, summaries: boolean, link: string): { subject: string; body: string } {
   const pct = (n: number) => `${n}%`;
   const lowest = summaries && s.lowest ? ` Lowest ${pct(s.lowest.noteRate)}${s.lowest.apr != null ? ` (${pct(s.lowest.apr)} APR)` : ""}.` : "";
   const count = summaries ? ` ${s.quotes} quote${s.quotes === 1 ? "" : "s"} so far.` : "";
@@ -163,6 +163,7 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "signature.requested": "A lender sent documents for you to sign",
     "prequalification.issued": "A lender prequalified you",
     "letter.issued": "Your letter for an offer is ready",
+    "application.status_changed": "Your loan moved forward",
   };
   const lead: Record<ShopperEvent, string> = {
     "response.quoted": "A lender sent a quote.",
@@ -175,8 +176,9 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "signature.requested": `${s.lender ?? "A lender"} sent documents for you to sign.`,
     "prequalification.issued": `${s.lender ?? "A lender"} sent your prequalification.`,
     "letter.issued": `${s.lender ?? "A lender"} sent your letter for an offer.`,
+    "application.status_changed": `Your loan reached a new step${s.step ? `: ${s.step}` : ""}.`,
   };
-  const withSummary = ["forward.received", "signature.requested", "prequalification.issued", "letter.issued"].includes(type) ? "" : `${count}${lowest}`;
+  const withSummary = ["forward.received", "signature.requested", "prequalification.issued", "letter.issued", "application.status_changed"].includes(type) ? "" : `${count}${lowest}`;
   return { subject: subjects[type], body: `${lead[type]}${withSummary} See it: ${link}` };
 }
 

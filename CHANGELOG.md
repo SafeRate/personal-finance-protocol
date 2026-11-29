@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.33.0 — underwriting
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.33.0.
+
+- **Application status milestones** (PROTOCOL.md section 9): `processing`, `submitted_to_underwriting`, `suspended`, `resubmitted`, `clear_to_close`, `closing_scheduled`, `funded`, beside the existing ones. Reported by the provider (`updateApplicationStatus`); the key ones become transaction milestones, visible to granted participants, and the borrowers are told (`application.status_changed`).
+- **Credit reports** (schema `credit-report`) under each borrower's `credit_authorization` (`authorizeCredit`): soft or hard, bureaus, report type, the vendor reference, scores. A pull needs every person's covering authorization; withdrawing one stops further pulls and tells the provider. The household lists every pull (`creditInquiries`).
+- **Verifications** (schema `verification`): income, employment, assets, identity; method and result, discrepancies included.
+- **Automated underwriting findings** (schema `underwriting-findings`): DU, LPA, GUS, FHA TOTAL Scorecard, or other; numbered runs, recommendation, conditions. Conditions gain `source`, pointing back to the finding that raised them (`conditionSourceIssues`).
+- **Appraisal** (schema `appraisal`): kinds including a waiver, statuses, value, the right-to-a-copy notice, the borrowers' copy (electronic only under E-SIGN consent), and any timing waiver, per Regulation B 12 CFR 1002.14; ordering and receipt are milestones. `appraisalCopyDue` gives an indicative due date.
+- **Rate lock lifecycle** (schema `rate-lock`): extensions, float-downs, relocks, expiry, cancellation; a change that costs the borrower or changes the rate needs their new `lock_change` mandate with exactly those terms.
+- **The borrowers' view** of underwriting (`underwritingView`): status and history, credit pulls, verifications, findings, the appraisal and their copy, and the lock's history.
+- New capability `underwriting` and its operations, with access rules.
+
 ## 0.32.0 — transaction parties, and discovery
 
 Published 2026-11-29. Additions and fixes; records name `schemaVersion` 0.32.0.

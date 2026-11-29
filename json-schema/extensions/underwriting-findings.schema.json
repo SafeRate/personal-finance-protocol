@@ -1,0 +1,99 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.33.0/underwriting-findings.schema.json",
+  "title": "Underwriting findings",
+  "description": "Experimental. An automated underwriting run (Desktop Underwriter, Loan Product Advisor, GUS, FHA TOTAL Scorecard): its submission number, recommendation, eligibility, and the conditions it raised, which an application's conditions can point back to.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "schemaVersion": {
+      "default": "0.33.0",
+      "type": "string",
+      "pattern": "^0\\.33\\.(0|[1-9][0-9]*)$"
+    },
+    "providerId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "applicationId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "system": {
+      "type": "string",
+      "enum": [
+        "desktop_underwriter",
+        "loan_product_advisor",
+        "guaranteed_underwriting_system",
+        "fha_total_scorecard",
+        "other"
+      ]
+    },
+    "submission": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "recommendation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "eligible": {
+      "type": "boolean"
+    },
+    "caseRef": {
+      "type": "string"
+    },
+    "runAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "conditions": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "income",
+              "assets",
+              "property",
+              "identity",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "text",
+          "category"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "providerId",
+    "applicationId",
+    "system",
+    "submission",
+    "recommendation",
+    "runAt"
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "valid": [
+    {
+      "name": "triMerge",
+      "record": {
+        "id": "example:cr-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "pull": "hard",
+        "reportType": "tri_merge",
+        "bureaus": [
+          "equifax",
+          "experian",
+          "transunion"
+        ],
+        "referenceNumber": "CR-000001",
+        "pulledAt": "2026-11-17T15:00:00Z",
+        "authorizationIds": [
+          "example:m-1",
+          "example:m-2"
+        ],
+        "scores": [
+          {
+            "personId": "example:pat",
+            "bureau": "equifax",
+            "model": "classic_fico",
+            "score": 742
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "triMergeTwoBureaus",
+      "record": {
+        "id": "example:cr-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "pull": "hard",
+        "reportType": "tri_merge",
+        "bureaus": [
+          "equifax",
+          "experian"
+        ],
+        "referenceNumber": "CR-000001",
+        "pulledAt": "2026-11-17T15:00:00Z",
+        "authorizationIds": [
+          "example:m-1",
+          "example:m-2"
+        ],
+        "scores": [
+          {
+            "personId": "example:pat",
+            "bureau": "equifax",
+            "model": "classic_fico",
+            "score": 742
+          }
+        ]
+      }
+    },
+    {
+      "name": "neitherApplicationNorPrequal",
+      "record": {
+        "id": "example:cr-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "pull": "hard",
+        "reportType": "tri_merge",
+        "bureaus": [
+          "equifax",
+          "experian",
+          "transunion"
+        ],
+        "referenceNumber": "CR-000001",
+        "pulledAt": "2026-11-17T15:00:00Z",
+        "authorizationIds": [
+          "example:m-1",
+          "example:m-2"
+        ],
+        "scores": [
+          {
+            "personId": "example:pat",
+            "bureau": "equifax",
+            "model": "classic_fico",
+            "score": 742
+          }
+        ]
+      }
+    },
+    {
+      "name": "noAuthorization",
+      "record": {
+        "id": "example:cr-1",
+        "schemaVersion": "0.33.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "pull": "hard",
+        "reportType": "tri_merge",
+        "bureaus": [
+          "equifax",
+          "experian",
+          "transunion"
+        ],
+        "referenceNumber": "CR-000001",
+        "pulledAt": "2026-11-17T15:00:00Z",
+        "authorizationIds": [],
+        "scores": [
+          {
+            "personId": "example:pat",
+            "bureau": "equifax",
+            "model": "classic_fico",
+            "score": 742
+          }
+        ]
+      }
+    }
+  ]
+}

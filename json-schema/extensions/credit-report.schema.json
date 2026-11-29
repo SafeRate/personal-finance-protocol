@@ -1,0 +1,138 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.33.0/credit-report.schema.json",
+  "title": "Credit report",
+  "description": "Experimental. A credit report a provider pulled: whose, soft or hard, which bureaus, the vendor's reference for reissue, when, the scores, and each borrower's credit authorization it rests on.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "schemaVersion": {
+      "default": "0.33.0",
+      "type": "string",
+      "pattern": "^0\\.33\\.(0|[1-9][0-9]*)$"
+    },
+    "providerId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "applicationId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "prequalificationId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "people": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      }
+    },
+    "pull": {
+      "type": "string",
+      "enum": [
+        "soft",
+        "hard"
+      ]
+    },
+    "reportType": {
+      "type": "string",
+      "enum": [
+        "single_bureau",
+        "bi_merge",
+        "tri_merge"
+      ]
+    },
+    "bureaus": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "equifax",
+          "experian",
+          "transunion"
+        ]
+      }
+    },
+    "referenceNumber": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pulledAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "authorizationIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "scores": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          },
+          "bureau": {
+            "type": "string",
+            "enum": [
+              "equifax",
+              "experian",
+              "transunion"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "classic_fico",
+              "fico_8",
+              "fico_9",
+              "fico_10",
+              "fico_10t",
+              "vantage_3",
+              "vantage_4"
+            ]
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 300,
+            "maximum": 900
+          }
+        },
+        "required": [
+          "personId",
+          "bureau",
+          "model",
+          "score"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "providerId",
+    "people",
+    "pull",
+    "reportType",
+    "bureaus",
+    "referenceNumber",
+    "pulledAt",
+    "authorizationIds"
+  ]
+}

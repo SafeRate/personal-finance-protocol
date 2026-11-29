@@ -42,6 +42,9 @@ export const InfoRequest = z.object({
   explanation: z.object({ topic: z.string().min(1) }).optional(),        // a letter of explanation: "the $8,000 deposit on 9/14"
   verification: z.object({ by: z.enum(["employer", "bank", "insurer", "title", "appraiser", "other"]), what: z.string() }).optional(),
   signature: z.object({ documentId: RecordId }).optional(),
+  /** Where the condition came from: an automated underwriting finding (by findings id and its condition key), an underwriter, an investor, the appraisal, title. */
+  source: z.object({ kind: z.enum(["automated_underwriting", "underwriter", "investor", "appraisal", "title", "other"]), findingsId: RecordId.optional(), conditionKey: z.string().min(1).optional() })
+    .refine((s) => s.kind !== "automated_underwriting" || (s.findingsId && s.conditionKey), { message: "a condition from automated underwriting names the findings and the condition" }).optional(),
   reason: z.string().min(1),
   requestedOf: z.enum(["borrower", "third_party"]),
   status: RequestStatus,
