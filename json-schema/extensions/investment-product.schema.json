@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.25.0/investment-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.26.0/investment-product.schema.json",
   "title": "Investment product",
   "description": "Experimental. An account a provider offers for holding instruments.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.25.0",
+      "default": "0.26.0",
       "type": "string",
-      "pattern": "^0\\.25\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.26\\.(0|[1-9][0-9]*)$"
     },
     "institutionId": {
       "type": "string"

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.25.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.26.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -128,6 +128,8 @@ A mandate is a signed record of what a person authorized (schemas: `mandate`, `s
 | `data_sharing_consent` | Yes if `ssn` is true or raw transactions are shared | One provider, one application, named fields; raw transactions only with a `transactions` scope (months, accounts) | `submit_application` |
 | `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure | `request_lock` |
 | `lock_acceptance` | Yes | A quote id and the hash of the exact quote | `request_lock` |
+| `esign_consent` | Yes | One provider, the E-SIGN disclosure by version and hash, a demonstration that the person can open the records, and a scope (one signature request, one application, or the provider) | Signing and electronic delivery (section 13b) |
+| `document_signature` | Yes | One document's pre-signing hash in one signature request, and the fields the person filled | Signing (section 13b) |
 
 Every mandate names the household (`subject`) and the person who signed it (`personId`). A person's mandate key is bound to that person and household, so a mandate naming anyone else is refused: one borrower can't consent for a coborrower. Consent covers the signer's own data. Releasing contact details needs a consent from each person released, and an application with several applicants needs each applicant's consent with `jointWith` naming the others, which records each person's intent to apply jointly at the time of application (Regulation B, 12 CFR 1002.7(d)(1), comment 7(d)(1)-3; checked 2026-11-29). Only the person who gave a consent can withdraw it.
 
@@ -203,6 +205,8 @@ Statuses run `open` → `submitted` → `under_review` → `cleared`, or `reject
 ### Loan Estimates
 
 A provider quote on an application can carry a `loanEstimate` block: the Loan Estimate document, issue and delivery dates. The document must be among the quote's documents and bound as a must-present disclosure by its hash. The quote's fields (rate, APR, points, fees by section, totals, cash to close) make it comparable to the indicative quote it's based on; the document stays authoritative.
+
+A Loan Estimate says how it was delivered (`delivery`: `electronic`, `mail`, or `in_person`); an electronic one names the E-SIGN consents it went under (`esignConsentIds`, section 13b). A Loan Estimate a borrower forwards (section 13a) is recorded as a `loan_estimate` document when the router's document reader recognizes it, with its figures read from the document rather than the email; from a verified lender holding the household's shared application, it's tied to that application.
 
 After receiving it, the person can sign an `intent_to_proceed` mandate bound to the Loan Estimate's hash, with the person present. Under TRID, a lender generally can't charge fees beyond a credit report until then; counsel should confirm the rules an implementation enforces.
 
@@ -305,6 +309,18 @@ The router keeps a request's borrowers informed and takes quotes they forward. N
 - **Releasing contact details** (schema: `contact-release`). When the shopper chooses a provider, each person released appears with their name, their emails and phones (marking the preferred ones and the numbers cleared for texts), and how they prefer to be reached, each under their own consent (section 6). Only the chosen provider receives it.
 
 People in a household carry their name and contacts (`contacts`: emails and phones, each with a label, preferred flag, verification time, and for phones the person's text consent), all personal data that leaves the household only in a contact release.
+
+## 13b. Signatures
+
+A provider asks borrowers to sign documents with a **signature request** (schema: `signature-request`), and gets back proof they did. The protocol doesn't favour a signing service: any service can collect signatures, including the protocol's own.
+
+- **The request** binds each document by the hash of the exact file the signers see and sign, the **pre-signing hash**. When the provider's upload was changed to prepare it (scripts removed, form fields flattened), it also gives the uploaded file's hash and what changed. It lists the signers (each with a role, and an order for `sequential` routing), people who only get the completed copy (`cc`), and the fields: signature, initials, date signed, text, checkbox, or attachment, each for one signer and placed as fractions of the page. It names the E-SIGN disclosure each signer must consent to first, by version and the hash of its text, and when it expires. For an application, it goes only to a provider the application was shared with, and borrowers signing must be its applicants. Signers are told on their notification channels (section 13a).
+- **E-SIGN consent comes first.** Before signing or receiving required records electronically, each person signs an `esign_consent` mandate for that disclosure, given in a way that shows they can open the records (15 U.S.C. 7001(c)(1)(C)(ii), after the statement 7001(c)(1)(B) requires, including the right to withdraw; checked 2026-11-29). Withdrawal is explicit: a signed revocation, after which nothing more is signed or delivered electronically under that consent, and the provider is told (`consent.revoked`, kind `esign`).
+- **Native signatures.** A person with a mandate key signs a `document_signature` mandate over the document's pre-signing hash, naming the fields they filled and any values they entered. Anyone can verify it from the person's key without trusting a service. A signer can only sign the pre-signing hash: the sealed file's hash exists only after everyone has signed. An electronic signature is any electronic sound, symbol or process attached to or logically associated with a record and adopted with intent to sign (15 U.S.C. 7006(5)); whether a given signature binds is for counsel, and the protocol records the facts.
+- **Evidence from a signing service** (schema: `signature-evidence`): for each document, the pre-signing hash and the sealed file's hash and how it was prepared; for each signer, how they were authenticated, when they consented (to which disclosure) and signed, any native signatures, and attachment hashes; the seal over the completed file (for example PAdES with an RFC 3161 timestamp); and the audit trail as the head of a hash chain. The router accepts it only if every signer is there, every pre-signing hash is the request's, every signer consented to the request's disclosure, sequential signers signed in order, and any native signature verifies.
+- **Ending.** The request completes when every signer has signed every document they have fields on; the provider gets `documents.signed` with the signatures or the evidence. Any signer declining (with a reason) ends it for everyone (`signature.declined`). The provider can void it, and nothing is signed after it expires.
+
+The reference router implements it (`requestSignatures`, `consentToEsign`, `signDocument`, `receiveSignatureEvidence`, `declineSignature`, `voidSignatureRequest`); `test/signing.test.ts` exercises it.
 
 ## 14. Routing
 

@@ -60,6 +60,31 @@ export const DisclosureAcknowledgment = z.object({ ...Base, type: z.literal("dis
   quoteId: RecordId, disclosures: z.array(z.object({ code: z.string(), contentHash: z.string() })).min(1),
 });
 
+/**
+ * Consent to receive records and sign electronically (E-SIGN, 15 U.S.C. 7001(c)): the disclosure the person saw, by
+ * version and the hash of its text, and that they showed they can open the documents. Withdrawn with a revocation.
+ */
+export const EsignConsent = z.object({ ...Base, type: z.literal("esign_consent"),
+  providerId: RecordId,
+  disclosure: z.object({ version: z.string().min(1), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+  accessDemonstrated: z.literal(true),                // 7001(c)(1)(C)(ii): consent given in a way that shows the person can access the records
+  /** What it covers: one signature request, one application, or everything with this provider until withdrawn. */
+  scope: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("signature_request"), signatureRequestId: RecordId }),
+    z.object({ kind: z.literal("application"), applicationId: RecordId }),
+    z.object({ kind: z.literal("provider") }),
+  ]),
+});
+/**
+ * The person signs a document: their key over the document's pre-signing hash (the exact file they were shown), naming
+ * the fields they filled. The sealed file's hash can't be signed, since it exists only once everyone has signed.
+ */
+export const DocumentSignature = z.object({ ...Base, type: z.literal("document_signature"),
+  signatureRequestId: RecordId, documentId: z.string().min(1),
+  preSigningSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  fieldKeys: z.array(z.string().min(1)).min(1),
+  values: z.record(z.string(), z.union([z.string(), z.boolean()])).default({}),   // what the person entered in text, date, and checkbox fields
+});
 /** Accept a specific quote's lock, bound to the quote's hash. */
 export const LockAcceptance = z.object({ ...Base, type: z.literal("lock_acceptance"),
   quoteId: RecordId, quoteHash: z.string(), lockDays: z.number().int().positive(),
@@ -80,7 +105,7 @@ export const Revocation = z.object({ ...Base, type: z.literal("revocation"),
   revokesMandateId: z.string(), applicationId: RecordId.optional(), providerId: RecordId.optional(), reason: z.string().optional(),
 });
 
-export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation]);
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature]);
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */

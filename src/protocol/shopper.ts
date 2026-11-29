@@ -14,7 +14,7 @@ import { Phone } from "../core/shopper";
 export const SHOPPER_EVENTS = [
   "response.quoted", "response.needs_info", "response.declined",
   "quote_request.deadline_near", "quote_request.expired", "quote_request.closed",
-  "forward.received",
+  "forward.received", "signature.requested",
 ] as const;
 export type ShopperEvent = (typeof SHOPPER_EVENTS)[number];
 
@@ -103,7 +103,10 @@ export const ForwardedQuote = z.object({
     name: z.string().optional(),                         // as it appeared, unverified
   }),
   extracted: z.object({ noteRate: z.number().optional(), apr: z.number().optional(), discountPoints: z.number().optional(), lockDays: z.number().optional() }),
-  documents: z.array(z.string()).default([]),            // attachments kept as documents, e.g. a Loan Estimate PDF
+  /** Attachments kept as documents. A Loan Estimate is marked so, and its figures are read from it when the router can read it. */
+  documents: z.array(z.object({ ref: z.string().min(1), kind: z.enum(["loan_estimate", "other"]) })).default([]),
+  /** When the lender is verified and the shopper shared an application with it: the application this Loan Estimate belongs to. */
+  applicationId: RecordId.optional(),
   status: z.enum(["received", "confirmed", "dismissed"]),
   confirmedAt: IsoDateTime.optional(),                   // the borrower checked what was read
 }).superRefine((f, ctx) => {
@@ -157,6 +160,7 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "quote_request.expired": "Your request has closed",
     "quote_request.closed": "Your request has all the quotes it asked for",
     "forward.received": "We got the quote you forwarded",
+    "signature.requested": "A lender sent documents for you to sign",
   };
   const lead: Record<ShopperEvent, string> = {
     "response.quoted": "A lender sent a quote.",
@@ -166,8 +170,9 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
     "quote_request.expired": "The deadline passed.",
     "quote_request.closed": "Enough lenders quoted that the request closed.",
     "forward.received": `We read the quote you forwarded${s.lender ? ` from ${s.lender}` : ""}. Check what we read before it's added.`,
+    "signature.requested": `${s.lender ?? "A lender"} sent documents for you to sign.`,
   };
-  const withSummary = type === "forward.received" ? "" : `${count}${lowest}`;
+  const withSummary = type === "forward.received" || type === "signature.requested" ? "" : `${count}${lowest}`;
   return { subject: subjects[type], body: `${lead[type]}${withSummary} See it: ${link}` };
 }
 

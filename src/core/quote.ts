@@ -176,8 +176,11 @@ export const Quote = z.object({
     documentId: z.string(),
     issuedAt: IsoDateTime,
     deliveredAt: IsoDateTime.optional(),
+    /** How it was delivered. Electronically only to people who gave E-SIGN consent first, named here by their consents. */
+    delivery: z.enum(["electronic", "mail", "in_person"]).optional(),
+    esignConsentIds: z.array(z.string().min(1)).min(1).optional(),
     intentToProceedAt: IsoDateTime.optional(),   // recorded from the person's signed intent-to-proceed mandate
-  }).optional(),
+  }).refine((le) => le.delivery !== "electronic" || le.esignConsentIds, { path: ["esignConsentIds"], message: "an electronically delivered Loan Estimate names the E-SIGN consents it went under" }).optional(),
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,                    // price validity, not the lock
   status: z.enum(["active", "expired", "superseded", "accepted", "declined"]),

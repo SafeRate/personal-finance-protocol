@@ -22,10 +22,14 @@
           "lockDays": 30
         },
         "documents": [
-          "doc:le-direct.pdf"
+          {
+            "ref": "doc:le-direct.pdf",
+            "kind": "loan_estimate"
+          }
         ],
         "status": "confirmed",
-        "confirmedAt": "2026-11-17T15:35:00Z"
+        "confirmedAt": "2026-11-17T15:35:00Z",
+        "applicationId": "example:app-1"
       }
     },
     {
@@ -74,7 +78,10 @@
           "lockDays": 30
         },
         "documents": [
-          "doc:le-direct.pdf"
+          {
+            "ref": "doc:le-direct.pdf",
+            "kind": "loan_estimate"
+          }
         ],
         "status": "confirmed",
         "confirmedAt": "2026-11-17T15:35:00Z"

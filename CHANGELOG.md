@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.26.0 — signatures, E-SIGN, and Loan Estimate delivery
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.26.0.
+
+- **Signature requests** (PROTOCOL.md section 13b, schema `signature-request`): a provider asks borrowers to sign documents, each bound by its pre-signing hash (with the uploaded file's hash and what preparation changed), with signers and roles, parallel or sequential order, copies, and fields (signature, initials, date signed, text, checkbox, attachment) placed as page fractions. For an application, only a provider it was shared with can send one, and signing borrowers must be its applicants. Signers are told on their notification channels (`signature.requested`).
+- **E-SIGN consent** (`esign_consent` mandate): per person and provider, for a disclosure named by version and hash, with the access demonstration E-SIGN requires (15 U.S.C. 7001(c)(1)(C)(ii)), scoped to one request, one application, or the provider. Withdrawn explicitly with a signed revocation; the provider is told.
+- **Native signatures** (`document_signature` mandate): the person's key over a document's pre-signing hash, naming the fields filled. Required fields, field ownership, the document version, E-SIGN consent, and sequential order are checked.
+- **Evidence from any signing service** (schema `signature-evidence`): pre-signing and sealed hashes, preparation, signer authentication, consent and signing times, native signatures, attachment hashes, the seal, and the audit trail's hash-chain head, checked against the request.
+- **Completion, declining, voiding, expiry:** providers get `documents.signed` (native signatures or evidence) and `signature.declined`, both routable.
+- **Loan Estimates:** `loanEstimate.delivery` (`electronic`, `mail`, `in_person`); electronic delivery names its E-SIGN consents. A forwarded Loan Estimate is recorded as a `loan_estimate` document when the router's document reader (`readDocument`) recognizes it, its figures come from the document, and from a verified lender holding the household's application it's tied to that application. Forwarded documents are now `{ ref, kind }`.
+
 ## 0.25.0 — the shopper's side, coborrowers, and sign-in
 
 Published 2026-11-29. Breaking for mandates (see below); records name `schemaVersion` 0.25.0.

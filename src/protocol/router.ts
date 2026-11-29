@@ -27,6 +27,7 @@ import type { Manifest } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics, type PersonKey, type MandateClaimsT } from "./mandates";
 import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress, verifyForwardingAddress, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START,
   type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
+import { SignatureRequest, SignatureEvidence, evidenceIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
@@ -67,6 +68,11 @@ export type RouterOptions = {
   /** Fetches a URL over HTTPS (manifests and hosted profiles). Without it, hosted profiles are loaded with loadHostedProfile. */
   fetch?: (url: string) => { status: number; body: string; maxAgeSeconds?: number };
   profileTtlSeconds?: number;                                      // how long a fetched profile is used before fetching again (default 3600)
+  /**
+   * Reads an attachment a borrower forwarded (a mail or text gateway's PDF or image reader): whether it's a Loan
+   * Estimate, and the figures on it. Without it, figures come from the message text and attachments are kept as "other".
+   */
+  readDocument?: (ref: string) => { kind: "loan_estimate" | "other"; noteRate?: number; apr?: number; discountPoints?: number; lockDays?: number } | undefined;
   /** Signs rfc9421 webhook deliveries; providers verify against deliveryKeys in this publisher's manifest. */
   deliveryKey?: { key: KeyObject; kid: string; agentId: string };
 };
@@ -93,6 +99,10 @@ export class ReferenceRouter {
   private lastText = new Map<string, string>();      // request|number → when last texted
   private textOptOuts = new Set<string>();           // numbers that texted STOP: nothing more is texted to them
   forwarded = new Map<string, ForwardedQuoteT[]>();  // request → quotes its borrowers forwarded
+  signatureRequests = new Map<string, SignatureRequestT>();
+  /** Native signatures so far: request → person → document → the signed mandate. */
+  private signatures = new Map<string, Map<string, Map<string, z.infer<typeof SignedMandate>>>>();
+  private esignConsents = new Map<string, Extract<MandateClaimsT, { type: "esign_consent" }>>();   // consent id → claims, while not withdrawn
   private revokedMandates = new Set<string>();
   private hostedAt = new Map<string, number>();   // institution → when its hosted profile was last fetched (ms)
   events: z.infer<typeof Event>[] = [];
@@ -367,7 +377,8 @@ export class ReferenceRouter {
   private dispatch(p: Profile, ev: z.infer<typeof Event>): void {
     const route = this.routeFor(p, ev);
     if (route) return this.sendRoute(p, ev, route, 0, 0);
-    if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked") this.deliver(p, ev, 0);
+    if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked"
+      || ev.type === "documents.signed" || ev.type === "signature.declined") this.deliver(p, ev, 0);
   }
 
   private sendRoute(p: Profile, ev: z.infer<typeof Event>, route: Route, channel: number, attempt: number): void {
@@ -560,6 +571,15 @@ export class ReferenceRouter {
     if (problems.length || c.type !== "revocation") return problems;
     const signer = this.consentBy.get(c.revokesMandateId);
     if (signer && signer !== c.personId) return ["only the person who gave a consent can withdraw it"];
+    const esign = this.esignConsents.get(c.revokesMandateId);
+    if (esign) {
+      // E-SIGN consent withdrawn: nothing more is signed or delivered electronically under it, and the provider is told
+      this.esignConsents.delete(c.revokesMandateId); this.revokedMandates.add(c.revokesMandateId);
+      const p = this.profiles.get(esign.providerId);
+      const ev = this.event("consent.revoked", { providerId: esign.providerId }, { consentId: c.revokesMandateId, kind: "esign", personId: c.personId, revokedAt: this.o.now() });
+      if (p) this.dispatch(p, ev);
+      return [];
+    }
     const hits = [...this.shared.entries()].filter(([k, s]) => s.consentIds.includes(c.revokesMandateId) && !s.revokedAt
       && (!c.applicationId || k.startsWith(`${c.applicationId}|`)) && (!c.providerId || k.endsWith(`|${c.providerId}`)));
     if (!hits.length) return ["no shared application under that consent"];
@@ -644,13 +664,14 @@ export class ReferenceRouter {
   }
 
   /** Tells a request's borrowers (or one of them) about an event, on each of their channels. */
-  private tellShopper(type: ShopperEvent, requestId: string, extra: { lender?: string; minutesLeft?: number; onlyPersonId?: string } = {}) {
+  private tellShopper(type: ShopperEvent, requestId: string, extra: { lender?: string; minutesLeft?: number; onlyPersonId?: string; onlyPersonIds?: string[] } = {}) {
     const n = this.notifications.get(requestId), r = this.requests.get(requestId);
     if (!n || !r || !n.on.includes(type)) return;
     const now = this.o.now(), summary = { ...this.shopperSummary(requestId), lender: extra.lender, minutesLeft: extra.minutesLeft };
     const linkExpires = addSeconds(r.respondBy ?? r.createdAt, 30 * 86400);
     for (const who of n.recipients) {
       if (extra.onlyPersonId && who.personId !== extra.onlyPersonId) continue;
+      if (extra.onlyPersonIds && !extra.onlyPersonIds.includes(who.personId)) continue;
       const link = shopperLink(this.o.replySecret, this.o.portalUrl, requestId, who.personId, linkExpires);
       const { subject, body } = shopperMessage(type, summary, n.summaries, link);
       const log = (kind: string, to: string) => this.shopperSent.push({ requestId, personId: who.personId, kind, to, type, at: this.o.now(), body });
@@ -664,7 +685,7 @@ export class ReferenceRouter {
           continue;
         }
         if (this.textOptOuts.has(c.to)) continue;
-        const urgent = type === "response.needs_info" || type === "quote_request.deadline_near" || type === "quote_request.expired";
+        const urgent = type === "response.needs_info" || type === "signature.requested" || type === "quote_request.deadline_near" || type === "quote_request.expired";
         const last = this.lastText.get(`${requestId}|${c.to}`);
         const throttledUntil = !urgent && last && n.textEveryMinutes ? addSeconds(last, n.textEveryMinutes * 60) : undefined;
         const quiet = quietUntil(now, n.quietHours);
@@ -713,10 +734,16 @@ export class ReferenceRouter {
     const dkim = input.original?.dkimDomain?.toLowerCase();
     const inst = dkim ? [...this.institutions.values()].find((i) => [i.domain, i.manifestHost].some((d) => d && (dkim === d || dkim.endsWith(`.${d}`)))) : undefined;
     const list = this.forwarded.get(bound.requestId) ?? [];
+    const read = (input.attachments ?? []).map((ref) => ({ ref, info: this.o.readDocument?.(ref) }));
+    const le = read.find((x) => x.info?.kind === "loan_estimate")?.info;
+    const fromText = parseEmailReply(input.text);
+    const extracted = le ? Object.fromEntries(Object.entries({ ...fromText, noteRate: le.noteRate ?? fromText.noteRate, apr: le.apr ?? fromText.apr, discountPoints: le.discountPoints ?? fromText.discountPoints, lockDays: le.lockDays ?? fromText.lockDays }).filter(([, v]) => v != null)) : fromText;
+    // a verified lender's Loan Estimate belongs with the application the household shared with that lender, if there is one
+    const applicationId = le && inst ? [...this.shared.entries()].find(([k, s]) => k.endsWith(`|${inst.id}`) && !s.revokedAt && (!r.scenario.householdRef || s.application.householdRef === r.scenario.householdRef))?.[1].application.id : undefined;
     const fq = ForwardedQuote.parse({ id: `${bound.requestId}-fwd-${list.length + 1}`, requestId: bound.requestId, personId: bound.personId, via: input.via, from: input.from, receivedAt: now,
       lender: { verified: !!inst, ...(inst ? { institutionId: inst.id } : {}), ...((dkim ?? input.original?.fromDomain) ? { domain: (dkim ?? input.original!.fromDomain!).toLowerCase() } : {}),
         ...(input.original?.fromName ? { name: input.original.fromName } : {}) },
-      extracted: parseEmailReply(input.text), documents: input.attachments ?? [], status: "received" });
+      extracted, documents: read.map((x) => ({ ref: x.ref, kind: x.info?.kind ?? "other" })), ...(applicationId ? { applicationId } : {}), status: "received" });
     this.forwarded.set(bound.requestId, [...list, fq]);
     this.tellShopper("forward.received", bound.requestId, { lender: inst?.legalName ?? input.original?.fromName ?? fq.lender.domain, onlyPersonId: bound.personId });
     return [];
@@ -730,6 +757,143 @@ export class ReferenceRouter {
     if (corrected) f.extracted = corrected;
     if (f.extracted.noteRate == null) return ["say the rate before it's compared"];
     f.status = "confirmed"; f.confirmedAt = this.o.now();
+    return [];
+  }
+
+  // ---------------------------------------------------------------- signatures
+
+  /**
+   * A provider asks borrowers to sign documents. For an application, the provider must be one it was shared with, and
+   * the applicants it lists must be among the signers' people. Signers are told on their notification channels.
+   */
+  requestSignatures(input: z.input<typeof SignatureRequest>): string[] {
+    const parsed = SignatureRequest.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const r = parsed.data;
+    if (r.status !== "sent") return ["a new signature request is sent"];
+    if (this.signatureRequests.has(r.id)) return ["a signature request with that id exists"];
+    if (r.applicationId) {
+      const s = this.shared.get(`${r.applicationId}|${r.providerId}`);
+      if (!s || s.revokedAt) return [`${r.applicationId} wasn't shared with ${r.providerId}`];
+      const applicants = s.application.applicants?.map((a) => a.personId);
+      const strangers = applicants ? r.signers.filter((x) => x.role !== "seller" && x.role !== "other" && !applicants.includes(x.personId)) : [];
+      if (strangers.length) return [`${strangers.map((x) => x.personId).join(", ")} isn't an applicant`];
+    }
+    this.signatureRequests.set(r.id, r);
+    if (r.requestId) this.tellShopper("signature.requested", r.requestId, { lender: this.institutions.get(r.providerId)?.legalName, onlyPersonIds: r.signers.map((x) => x.personId) });
+    return [];
+  }
+
+  private openSignatureRequest(id: string): SignatureRequestT | string {
+    const r = this.signatureRequests.get(id);
+    if (!r) return "unknown signature request";
+    if (r.status === "sent" && r.expiresAt <= this.o.now()) r.status = "expired";
+    return r.status === "sent" ? r : `the signature request is ${r.status}`;
+  }
+
+  /** A person consents to E-SIGN with a provider (their own signed mandate). Withdrawn with a signed revocation. */
+  consentToEsign(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
+    if (!this.o.personKeys) return ["no person keys to verify consent"];
+    const v = verifyMandate(mandate, this.o.personKeys);
+    if (!v.ok) return [v.message.content];
+    const c = v.claims, problems = mandateBasics(c, ["esign_consent"], householdRef, this.o.now()).map((m) => m.content);
+    if (problems.length || c.type !== "esign_consent") return problems;
+    if (!c.humanPresent) return ["E-SIGN consent is given by the person, present"];
+    if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
+    this.esignConsents.set(c.id, c); this.consentBy.set(c.id, c.personId);
+    return [];
+  }
+
+  /** The person's E-SIGN consent that covers this request, if any. */
+  private esignConsentFor(personId: string, r: SignatureRequestT) {
+    return [...this.esignConsents.values()].find((c) => c.personId === personId && c.providerId === r.providerId && c.expiresAt > this.o.now()
+      && c.disclosure.sha256 === r.esignDisclosure.sha256
+      && (c.scope.kind === "provider" || (c.scope.kind === "signature_request" && c.scope.signatureRequestId === r.id) || (c.scope.kind === "application" && c.scope.applicationId === r.applicationId)));
+  }
+
+  /**
+   * A native signature: the person's document_signature mandate over a document's pre-signing hash, after E-SIGN
+   * consent. In sequential routing, everyone earlier must have finished. When every signer has signed every document
+   * they have fields on, the request completes and the provider gets documents.signed with the signed mandates.
+   */
+  signDocument(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
+    if (!this.o.personKeys) return ["no person keys to verify the signature"];
+    const v = verifyMandate(mandate, this.o.personKeys);
+    if (!v.ok) return [v.message.content];
+    const c = v.claims, problems = mandateBasics(c, ["document_signature"], householdRef, this.o.now()).map((m) => m.content);
+    if (problems.length || c.type !== "document_signature") return problems;
+    if (!c.humanPresent) return ["a document is signed by the person, present"];
+    const r = this.openSignatureRequest(c.signatureRequestId);
+    if (typeof r === "string") return [r];
+    const signer = r.signers.find((x) => x.personId === c.personId);
+    if (!signer) return [`${c.personId} isn't a signer`];
+    const doc = r.documents.find((d) => d.id === c.documentId);
+    if (!doc) return ["no such document"];
+    if (c.preSigningSha256 !== doc.sha256) return ["signed a different version of the document from the one requested"];
+    const mine = r.fields.filter((f) => f.signer === c.personId && f.documentId === doc.id);
+    const stray = c.fieldKeys.filter((k) => !mine.some((f) => f.key === k));
+    if (stray.length) return [`${stray.join(", ")} aren't this person's fields on this document`];
+    const missing = mine.filter((f) => f.required && !c.fieldKeys.includes(f.key));
+    if (missing.length) return [`required fields left out: ${missing.map((f) => f.key).join(", ")}`];
+    if (!this.esignConsentFor(c.personId, r)) return [`${c.personId} hasn't given E-SIGN consent to this disclosure for ${r.providerId}`];
+    const done = this.signatures.get(r.id) ?? new Map<string, Map<string, z.infer<typeof SignedMandate>>>();
+    const finished = (personId: string) => r.fields.filter((f) => f.signer === personId).every((f) => done.get(personId)?.has(f.documentId));
+    if (r.routing === "sequential" && r.signers.some((x) => x.order! < signer.order! && !finished(x.personId))) return ["it isn't this person's turn to sign"];
+    if (!done.has(c.personId)) done.set(c.personId, new Map());
+    done.get(c.personId)!.set(doc.id, mandate);
+    this.signatures.set(r.id, done);
+    if (r.signers.every((x) => finished(x.personId))) {
+      r.status = "completed";
+      const p = this.profiles.get(r.providerId);
+      const ev = this.event("documents.signed", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}), ...(r.requestId ? { requestId: r.requestId } : {}) },
+        { signatureRequestId: r.id, method: "native", signatures: [...done.entries()].map(([personId, docs]) => ({ personId, documents: [...docs.entries()].map(([documentId, m]) => ({ documentId, mandate: m })) })) });
+      if (p) this.dispatch(p, ev);
+    }
+    return [];
+  }
+
+  /** Evidence from an e-signature service that a request was completed: checked against the request, then sent to the provider. */
+  receiveSignatureEvidence(input: z.input<typeof SignatureEvidence>): string[] {
+    const parsed = SignatureEvidence.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const e: SignatureEvidenceT = parsed.data;
+    const r = this.openSignatureRequest(e.signatureRequestId);
+    if (typeof r === "string") return [r];
+    const issues = evidenceIssues(r, e);
+    for (const s of e.signers) for (const m of s.mandates) {
+      const v = this.o.personKeys ? verifyMandate(m, this.o.personKeys) : undefined;
+      const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
+      if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256)
+        issues.push(`${s.personId}'s native signature doesn't verify for this request`);
+    }
+    if (issues.length) return issues;
+    r.status = "completed";
+    const p = this.profiles.get(r.providerId);
+    const ev = this.event("documents.signed", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}), ...(r.requestId ? { requestId: r.requestId } : {}) },
+      { signatureRequestId: r.id, method: "evidence", evidence: e });
+    if (p) this.dispatch(p, ev);
+    return [];
+  }
+
+  /** A signer declines, with a reason: the request ends for everyone, and the provider is told. */
+  declineSignature(id: string, personId: string, reason: string): string[] {
+    const r = this.openSignatureRequest(id);
+    if (typeof r === "string") return [r];
+    if (!r.signers.some((x) => x.personId === personId)) return [`${personId} isn't a signer`];
+    if (!reason.trim()) return ["say why"];
+    r.status = "declined"; r.declined = { personId, reason, at: this.o.now() };
+    const p = this.profiles.get(r.providerId);
+    const ev = this.event("signature.declined", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}) }, { signatureRequestId: id, personId, reason });
+    if (p) this.dispatch(p, ev);
+    return [];
+  }
+
+  /** The provider withdraws a request before it completes. */
+  voidSignatureRequest(id: string, providerId: string, reason: string): string[] {
+    const r = this.openSignatureRequest(id);
+    if (typeof r === "string") return [r];
+    if (r.providerId !== providerId) return ["only the provider that sent it can void it"];
+    r.status = "voided"; r.voided = { reason, at: this.o.now() };
     return [];
   }
 

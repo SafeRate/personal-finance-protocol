@@ -19,6 +19,7 @@ import { MandateClaims, SignedMandate } from "./protocol/mandates";
 import { QuoteRequest, QuoteResponse } from "./protocol/requests";
 import { ProviderProfile } from "./protocol/providers";
 import { ShopperNotifications, ContactRelease, ForwardedQuote } from "./protocol/shopper";
+import { SignatureRequest, SignatureEvidence } from "./protocol/signing";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
@@ -74,4 +75,6 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "shopper-notifications": { schema: ShopperNotifications, stability: "experimental" },
   "contact-release": { schema: ContactRelease, stability: "experimental" },
   "forwarded-quote": { schema: ForwardedQuote, stability: "experimental" },
+  "signature-request": { schema: SignatureRequest, stability: "experimental" },
+  "signature-evidence": { schema: SignatureEvidence, stability: "experimental" },
 };

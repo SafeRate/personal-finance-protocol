@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.25.0/forwarded-quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.26.0/forwarded-quote.schema.json",
   "title": "Forwarded quote",
   "description": "Experimental. A quote a borrower forwarded from a lender who reached them directly. It names a lender only when the original email's DKIM signature matches that lender's domain, and joins the comparison once the borrower confirms what was read.",
   "x-stability": "experimental",
@@ -77,8 +77,29 @@
       "default": [],
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loan_estimate",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "ref",
+          "kind"
+        ]
       }
+    },
+    "applicationId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "status": {
       "type": "string",
