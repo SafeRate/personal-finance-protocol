@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.0 — sign-in on bindings, and UCP identity linking
+
+Published 2026-11-29. Additions and a fix; records name `schemaVersion` 0.39.0.
+
+- **Bindings say whether they take sign-in** (`bindings[].auth`: `none`, `optional`, `required`). A binding that takes sign-in needs the manifest's `auth`.
+- **UCP identity linking** (PROTOCOL.md section 1): when a binding takes sign-in, `ucpProfile` declares `dev.ucp.common.identity_linking` with a scope per PFP OAuth scope that gates each listed capability's credentialed operations (`ucpScopes`, e.g. `org.personalfinanceprotocol.finance.applications:apply`); open operations stay ungated. Platforms sign in through the publisher's own authorization server (RFC 9728, RFC 8414, authorization code with PKCE S256).
+- **One UCP entry per transport,** preferring an endpoint where sign-in is optional, then an open one, then one that requires sign-in, since UCP defines neither a choice among entries nor per-endpoint sign-in. The recommended design is one endpoint per transport with sign-in optional.
+- **Fix:** `ucpProfileIssues` rejected every `dev.ucp.*` capability, but businesses list UCP's own capabilities (identity linking among them); the schema-host binding is the real rule. Names and scopes may contain underscores, and identity-linking scopes must name capabilities the profile lists.
+
 ## 0.38.1 — personalfinanceprotocol.org is live
 
 Published 2026-11-29. Infrastructure; records name `schemaVersion` 0.38.x.

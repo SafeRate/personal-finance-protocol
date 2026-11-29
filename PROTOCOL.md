@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.38.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.39.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -23,7 +23,7 @@ What finance adds: required disclosures that must reach the person intact, conse
 A provider or publisher serves a manifest at `/.well-known/personal-finance.json` (schema: `protocol-manifest`). It lists:
 
 - **capabilities**, each with a date version and a spec URL;
-- **bindings** (`rest`, `mcp`, `a2a`) and their endpoints;
+- **bindings** (`rest`, `mcp`, `a2a`), their endpoints, and whether each takes sign-in (`auth`: `none`, open operations only; `optional`, open operations for anyone and credentialed ones for a signed-in caller; or `required`);
 - **auth**: the Poppy document for signing a person in, the OAuth 2.1 `issuer` whose tokens the publisher accepts (any compliant authorization server, with its metadata at `/.well-known/oauth-authorization-server`), and OAuth scopes;
 - **mandates**: accepted formats and how person keys are discovered;
 - **requestSigning**: RFC 9421 algorithms;
@@ -39,7 +39,9 @@ Example: `examples/well-known/personal-finance.json`.
 
 ### Speaking UCP too
 
-A publisher can speak the Universal Commerce Protocol (UCP) and PFP from one place: UCP for commerce, PFP for personal finance. In its UCP business profile at `/.well-known/ucp` it declares PFP as the service `org.personalfinanceprotocol.finance`, with a transport for each of its PFP bindings (REST with an OpenAPI schema, MCP with an OpenRPC schema), each PFP capability it supports as `org.personalfinanceprotocol.finance.<capability>` at its PFP capability version, empty `payment_handlers` (PFP moves no payments), and its record and delivery keys in `keys` with RFC 7638 thumbprint ids. Its PFP manifest names the profile (`ucp`). UCP needs no registration for a vendor namespace, but binds a capability's schema to the host its name reverses to, so PFP's capability schemas are served from `https://personalfinanceprotocol.org/ucp/<UCP version>/`, without redirects. `ucpProfile` in `src/protocol/ucp.ts` builds the profile from a PFP manifest and `ucpProfileIssues` checks it, written against UCP 2026-08-25 (https://ucp.dev/2026-08-25/specification/overview/, read 2026-11-29). PFP's own manifest stays the authority for PFP.
+A publisher can speak the Universal Commerce Protocol (UCP) and PFP from one place: UCP for commerce, PFP for personal finance. In its UCP business profile at `/.well-known/ucp` it declares PFP as the service `org.personalfinanceprotocol.finance`, with a transport for each of its PFP bindings (REST with an OpenAPI schema, MCP with an OpenRPC schema), each PFP capability it supports as `org.personalfinanceprotocol.finance.<capability>` at its PFP capability version, empty `payment_handlers` (PFP moves no payments), and its record and delivery keys in `keys` with RFC 7638 thumbprint ids. Its PFP manifest names the profile (`ucp`). UCP needs no registration for a vendor namespace, but binds a capability's schema to the host its name reverses to, so PFP's capability schemas are served from `https://personalfinanceprotocol.org/ucp/<UCP version>/`, without redirects. **Sign-in under UCP.** UCP lists one entry per transport and has no way to mark an endpoint as needing sign-in; it gates operations by scope instead, through its identity-linking capability, and leaves ungated operations open. So the profile lists one endpoint per transport, preferring one where sign-in is `optional` (it serves everyone, and signed-in callers too), then an open one, then one that requires sign-in. The cleanest design for a publisher is a single endpoint per transport with sign-in optional: open operations for anyone, credentialed ones once the caller signs in, with a 401 (`identity_required`) on a credentialed call without a token and a 403 (`insufficient_scope`) on one without the scope. When a binding takes sign-in, the profile declares `dev.ucp.common.identity_linking` with one scope per PFP OAuth scope each listed capability's credentialed operations need (e.g. `org.personalfinanceprotocol.finance.applications:apply`); open operations get none. Platforms then sign in through the publisher's own authorization server, found by RFC 9728 protected-resource metadata and RFC 8414 metadata at its domain, with the authorization code flow and PKCE (S256), and present the token as a bearer; the publisher serves that metadata, and the profile names no providers (UCP identity linking, https://ucp.dev/2026-08-25/specification/common/identity-linking/, read 2026-11-29).
+
+`ucpProfile` in `src/protocol/ucp.ts` builds the profile from a PFP manifest and `ucpProfileIssues` checks it, written against UCP 2026-08-25 (https://ucp.dev/2026-08-25/specification/overview/, read 2026-11-29). PFP's own manifest stays the authority for PFP.
 
 | Capability | Purpose |
 | --- | --- |

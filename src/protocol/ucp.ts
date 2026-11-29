@@ -17,7 +17,8 @@
  */
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { Manifest, OPERATIONS, CAPABILITIES, CAPABILITY_VERSION, mcpTools, type Capability } from "./protocol";
+import { Manifest, OPERATIONS, CAPABILITIES, CAPABILITY_VERSION, mcpTools, type Capability, type OperationName } from "./protocol";
+import { OPERATION_ACCESS } from "./security";
 
 export const UCP_VERSION = "2026-08-25";
 export const UCP_SERVICE = "org.personalfinanceprotocol.finance";
@@ -32,16 +33,50 @@ export function jwkThumbprint(jwk: { kty: string; crv: string; x: string; y: str
   return createHash("sha256").update(JSON.stringify({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y })).digest("base64url");
 }
 
-/** The UCP business profile for a PFP manifest: PFP as a service with its transports, each capability, and the publisher's keys. */
+export const UCP_IDENTITY_LINKING = "dev.ucp.common.identity_linking";
+
+/**
+ * The identity-linking scopes for a manifest's capabilities: for each listed capability with operations that need
+ * sign-in, one scope per PFP OAuth scope those operations need, e.g. org.personalfinanceprotocol.finance.applications:apply.
+ * Operations not gated stay open, as UCP intends (guest access beside signed-in access).
+ */
+export function ucpScopes(m: z.infer<typeof Manifest>): Record<string, { description: { plain: string } }> {
+  const out: Record<string, { description: { plain: string } }> = {};
+  for (const c of m.capabilities) for (const [name, o] of Object.entries(OPERATIONS)) {
+    if (o.capability !== c.name) continue;
+    const a = OPERATION_ACCESS[name as OperationName];
+    if (a.open) continue;
+    const verb = a.scope.split(":")[1];
+    out[`${ucpCapabilityName(c.name)}:${verb}`] = { description: { plain: `${CAPABILITIES[c.name]} (PFP scope ${a.scope})` } };
+  }
+  return out;
+}
+
+/**
+ * The UCP business profile for a PFP manifest: PFP as a service, each capability, the publisher's keys, and, when a
+ * binding takes sign-in, identity linking with the scopes that gate credentialed operations.
+ *
+ * One entry per transport, since UCP's examples show one and it defines no way to choose among several or to mark an
+ * endpoint as needing sign-in: per transport, a binding where sign-in is optional is preferred (it serves everyone,
+ * and signed-in callers too), then an open one, then one that requires sign-in. Platforms sign in by discovering the
+ * business's own authorization server (RFC 9728 protected-resource metadata, then RFC 8414), so the publisher serves
+ * those at its domain; the profile lists no providers.
+ */
 export function ucpProfile(input: z.input<typeof Manifest>) {
   const m = Manifest.parse(input);
-  const transports = m.bindings.map((b) => ({
+  const rank = (a?: string) => ({ optional: 0, none: 1, undefined: 2, required: 3 } as Record<string, number>)[String(a)];
+  const chosen = [...new Map([...m.bindings].sort((x, y) => rank(x.auth) - rank(y.auth)).reverse().map((b) => [b.transport, b])).values()];
+  const signIn = m.bindings.some((b) => b.auth === "optional" || b.auth === "required") && !!m.auth;
+  const scopes = signIn ? ucpScopes(m) : {};
+  const transports = chosen.map((b) => ({
     version: UCP_VERSION, spec: `${SPEC_BASE}/${CAPABILITY_VERSION}/`, transport: b.transport, endpoint: b.endpoint,
     ...(b.transport === "rest" ? { schema: `${UCP_SCHEMA_BASE}/services/finance/rest.openapi.json` } : b.transport === "mcp" ? { schema: `${UCP_SCHEMA_BASE}/services/finance/mcp.openrpc.json` } : {}),
   }));
-  const capabilities = Object.fromEntries(m.capabilities.map((c) => [ucpCapabilityName(c.name), [{
+  const capabilities: Record<string, { version: string; spec: string; schema: string; config?: unknown }[]> = Object.fromEntries(m.capabilities.map((c) => [ucpCapabilityName(c.name), [{
     version: c.version, spec: c.spec, schema: `${UCP_SCHEMA_BASE}/schemas/${c.name.split(".").at(-1)}.json`,
   }]]));
+  if (signIn && Object.keys(scopes).length) capabilities[UCP_IDENTITY_LINKING] = [{ version: UCP_VERSION, spec: `https://ucp.dev/${UCP_VERSION}/specification/common/identity-linking/`,
+    schema: `https://ucp.dev/${UCP_VERSION}/schemas/common/identity_linking.json`, config: { scopes } }];
   const keys = [...(m.recordKeys ?? []), ...(m.deliveryKeys ?? [])].map((k) => ({ kid: jwkThumbprint(k.jwk), kty: k.jwk.kty, crv: k.jwk.crv, x: k.jwk.x, y: k.jwk.y, use: "sig", alg: "ES256" }));
   return { ucp: { version: UCP_VERSION, services: { [UCP_SERVICE]: transports }, capabilities, payment_handlers: {} }, keys: [...new Map(keys.map((k) => [k.kid, k])).values()] };
 }
@@ -55,7 +90,7 @@ export function ucpProfileIssues(p: { ucp?: { version?: string; services?: Recor
   if (!p.ucp.version || !date.test(p.ucp.version)) out.push("ucp.version is a YYYY-MM-DD date");
   if (!p.ucp.services) out.push("ucp.services is required");
   if (!p.ucp.payment_handlers) out.push("ucp.payment_handlers is required (it may be empty)");
-  const nameOk = (n: string) => /^[a-z0-9-]+(\.[a-z0-9-]+){2,}$/.test(n);
+  const nameOk = (n: string) => /^[a-z0-9_-]+(\.[a-z0-9_-]+){2,}$/.test(n);
   const https = (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && !x.username && !x.password; } catch { return false; } };
   const boundTo = (schema: string, name: string) => { const host = new URL(schema).hostname.split(".").reverse().join("."); return name === host || name.startsWith(`${host}.`); };
   for (const [name, entries] of Object.entries(p.ucp.services ?? {})) {
@@ -70,13 +105,19 @@ export function ucpProfileIssues(p: { ucp?: { version?: string; services?: Recor
   }
   for (const [name, entries] of Object.entries(p.ucp.capabilities ?? {})) {
     if (!nameOk(name)) out.push(`${name}: names are {reverse-domain}.{service}.{capability}`);
-    if (name.startsWith("dev.ucp.")) out.push(`${name}: dev.ucp.* belongs to UCP's governing body`);
     for (const e of entries) {
       if (!date.test(e.version)) out.push(`${name}: versions are dates`);
       if (!https(e.spec)) out.push(`${name}: spec is https`);
       if (!https(e.schema)) out.push(`${name}: schema is https`);
-      else if (!boundTo(e.schema, name)) out.push(`${name}: the schema's host must reverse to a prefix of the name`);
+      else if (!boundTo(e.schema, name)) out.push(`${name}: the schema's host must reverse to a prefix of the name (dev.ucp.* schemas come from ucp.dev)`);
     }
+  }
+  // identity linking: scopes are {capability}:{scope}, for capabilities the profile lists (platforms ignore the rest)
+  const il = (p.ucp.capabilities?.[UCP_IDENTITY_LINKING]?.[0] as { config?: { scopes?: Record<string, unknown> } } | undefined)?.config?.scopes ?? {};
+  for (const s of Object.keys(il)) {
+    const m = s.match(/^([a-z0-9_-]+(?:\.[a-z0-9_-]+)+):([a-z][a-z0-9_]*)$/);
+    if (!m) out.push(`${s}: identity-linking scopes are {capability}:{scope}`);
+    else if (!p.ucp.capabilities?.[m[1]]) out.push(`${s}: names a capability the profile doesn't list, so platforms ignore it`);
   }
   return out;
 }

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.38.1/shopper-notifications.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.39.0/shopper-notifications.schema.json",
   "title": "Shopper notifications",
   "description": "Experimental. How a router keeps a request's borrowers informed: each person's email, texts (with their consent), or their own agent's webhook, which events, summaries, quiet hours, and text throttling. Held by the router; never sent to providers.",
   "x-stability": "experimental",

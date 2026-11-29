@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.38.1/prequalification.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.39.0/prequalification.schema.json",
   "title": "Prequalification",
   "description": "Experimental. How much a provider would lend borrowers and on what basis: prequalified or preapproved, how credit was checked, what was verified, any automated underwriting, the ceiling, programs, assumptions, conditions, and expiry. Not a commitment to lend.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.38.1",
+      "default": "0.39.0",
       "type": "string",
-      "pattern": "^0\\.38\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.39\\.(0|[1-9][0-9]*)$"
     },
     "providerId": {
       "type": "string",

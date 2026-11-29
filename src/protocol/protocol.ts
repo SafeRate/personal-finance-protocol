@@ -63,7 +63,11 @@ export const Manifest = z.object({
     version: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     spec: z.url(),
   })).min(1),
-  bindings: z.array(z.object({ transport: z.enum(["rest", "mcp", "a2a"]), endpoint: z.url() })).min(1),
+  /**
+   * Where the protocol is served, and whether sign-in is needed there: none (open operations only), optional (open
+   * operations for anyone, and credentialed ones for a signed-in caller), or required.
+   */
+  bindings: z.array(z.object({ transport: z.enum(["rest", "mcp", "a2a"]), endpoint: z.url(), auth: z.enum(["none", "optional", "required"]).optional() })).min(1),
   /** Required once a listed capability has an operation that needs credentials (see the manifest rules below). */
   auth: z.object({
     poppy: z.url().optional(),                  // /.well-known/poppy.json: how a personal agent signs a person in
@@ -102,6 +106,7 @@ export const Manifest = z.object({
   const ops = Object.entries(OPERATIONS).filter(([, o]) => m.capabilities.some((c) => c.name === o.capability));
   const credentialed = ops.some(([name]) => !OPERATION_ACCESS[name as OperationName].open);
   if (credentialed && !m.auth) ctx.addIssue({ code: "custom", path: ["auth"], message: "a listed capability has operations that need credentials: say how to get them (auth)" });
+  if (m.bindings.some((b) => b.auth === "optional" || b.auth === "required") && !m.auth) ctx.addIssue({ code: "custom", path: ["auth"], message: "a binding takes sign-in: say how to get credentials (auth)" });
   if (ops.some(([, o]) => "mandate" in o) && !m.mandates) ctx.addIssue({ code: "custom", path: ["mandates"], message: "a listed capability takes mandates: say which formats and how person keys are found" });
   if (credentialed && m.bindings.some((b) => b.transport === "rest") && !m.requestSigning) ctx.addIssue({ code: "custom", path: ["requestSigning"], message: "credentialed operations over REST need request signing" });
   const own = new Set(m.recordKeys?.map((k) => k.kid));

@@ -283,7 +283,7 @@ const mcp = new Hono<{ Bindings: Env }>().use("*", secure).route("/mcp", mcpApp(
 const PROJECT_MANIFEST = {
   protocol: "personal-finance", schemaVersion: SCHEMA_VERSION, publisher: { name: "Personal Finance Protocol registry", url: "https://personalfinanceprotocol.org" },
   capabilities: [{ name: "org.personalfinanceprotocol.discovery", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/discovery" }],
-  bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1/registry" }],
+  bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp", auth: "none" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1/registry", auth: "none" }],
   ucp: "https://personalfinanceprotocol.org/.well-known/ucp",
 } as const;
 const UCP_DOCS = ucpDocuments();
