@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.44.0 — step-up authentication at the moment of sharing
+
+Published 2026-11-29. Additions and loosening; records name `schemaVersion` 0.44.0.
+
+- **Step-up evidence:** a host attestation can record a fresh authentication at the moment of consenting (`stepUp`: method and time).
+- **The SSN rule, relaxed:** sharing an SSN or raw transactions, or a hard credit pull, now needs the person present and a step-up within 15 minutes before consenting (`STEP_UP_WINDOW_MINUTES`), instead of verification beyond email, which becomes recommended. The person-present requirement, which stops an agent sharing an SSN by itself, stays.
+- **Lenders can ask for more, precisely:** `minimumAssurance` takes keys by kind of consent or by what's shared (`ssn`, `transactions`, `hard_pull`), and values `person_key`, or `{ verifiedAtLeast, stepUp }` for host-attested consents.
+- **Agent-started shares:** the spec points to the OAuth step-up challenge (RFC 9470) for asking the person to re-authenticate.
+
 ## 0.43.0 — custody
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.43.0.

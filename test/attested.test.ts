@@ -62,9 +62,14 @@ report(pv.ok && pv.assurance === "person_key", "verify: the person's own signatu
 // ---- 2. where the protocol requires more
 const intent = verifyMandate(attested(claims({ type: "intent", allowedOperations: ["request_lock"], constraints: [] }), att()), keyring);
 report(!intent.ok && intent.message.content.includes("delegated action"), "rules: a delegated action (intent) needs the person's own key");
-report(!verifyMandate(attested(claims({ ssn: true }), att()), keyring).ok, "rules: sharing an SSN on an email-verified attestation is refused");
-report(verifyMandate(attested(claims({ ssn: true }), att({ verifiedBy: "phone_verified" })), keyring).ok, "rules: with the person present and phone-verified, it's accepted");
-report(!verifyMandate(attested(claims({ type: "credit_authorization", providerId: B, pull: "hard", purpose: "application" }), att()), keyring).ok, "rules: a hard credit pull needs more than email");
+const fresh = { method: "email_code" as const, at: "2026-11-17T14:55:00Z" };   // five minutes before consenting
+report(!verifyMandate(attested(claims({ ssn: true }), att()), keyring).ok, "rules: sharing an SSN without a fresh authentication is refused");
+report(verifyMandate(attested(claims({ ssn: true }), att({ stepUp: fresh })), keyring).ok, "rules: with the person present and a fresh step-up, an email-verified shopper can share their SSN, as on a lender's own site");
+report(!verifyMandate(attested(claims({ ssn: true }), att({ stepUp: { method: "sms_code", at: "2026-11-17T14:30:00Z" } })), keyring).ok, "rules: a step-up half an hour old is too stale");
+report(!verifyMandate(attested(claims({ ssn: true }), att({ stepUp: fresh, personPresent: false })), keyring).ok, "rules: and the person must be present: an agent can't share an SSN by itself");
+report(!verifyMandate(attested(claims({ type: "credit_authorization", providerId: B, pull: "hard", purpose: "application" }), att()), keyring).ok
+  && verifyMandate(attested(claims({ type: "credit_authorization", providerId: B, pull: "hard", purpose: "application" }), att({ stepUp: { method: "passkey", at: clock } })), keyring).ok,
+  "rules: a hard credit pull needs a fresh step-up too");
 report(!verifyMandate(attested(claims(), att({ personPresent: false })), keyring).ok, "rules: a person-present consent needs the host to attest the person was present");
 
 // ---- 3. the router: sharing, the log, alerts, a lender's minimum
@@ -88,6 +93,14 @@ report(router.shareApplication({ ...app, id: "example:app-att-a", providerId: A 
   "router: a lender that requires passkeys for data sharing refuses an attested consent");
 report(router.shareApplication({ ...app, id: "example:app-att-a2", providerId: A }, A, signMandate(claims({ providerId: A, applicationId: "example:app-att-a2" }), pat.privateKey, "pat-key")).length === 0,
   "router: and accepts the person's own signature");
+const strict = new ReferenceRouter({
+  profiles: [profile(B, "broker.example", { minimumAssurance: { ssn: { verifiedAtLeast: "phone_verified" }, transactions: { stepUp: true } } })] as never,
+  institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [B]: "secret-b-0123456789" }, attestingHosts: { "publisher.example": hostKeys },
+  now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "reply.example", portalUrl: "https://publisher.example" });
+const appS = { ...app, id: "example:app-strict" };
+report(strict.shareApplication(appS, B, attested(claims({ applicationId: appS.id, ssn: true }), att({ stepUp: fresh }))).some((x) => x.includes("phone verified")),
+  "lenders: one that wants phone verification for SSNs says so, and an email-verified share is refused");
+report(strict.shareApplication(appS, B, attested(claims({ applicationId: appS.id, ssn: true }), att({ stepUp: fresh, verifiedBy: "phone_verified" }))).length === 0, "lenders: and a phone-verified one is accepted");
 const joint = { ...app, id: "example:app-joint-att", applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
 report(router.shareApplication(joint, B, [attested(claims({ applicationId: joint.id, jointWith: [SAM] })), attested(claims({ personId: SAM, applicationId: joint.id, jointWith: [PAT] }))]).length === 0,
   "router: Sam, invited by email, consents to the joint application with one click too, each consent attested and stating joint intent");

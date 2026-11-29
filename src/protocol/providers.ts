@@ -62,10 +62,16 @@ export const ProviderProfile = z.object({
   }).optional(),
   languages: z.array(LanguageTag).default(["en-US"]),
   /**
-   * The lowest assurance this provider accepts for a kind of consent, e.g. { data_sharing_consent: "person_key" } to
-   * require a passkey or wallet signature. Absent: host_attested consents are accepted wherever the protocol allows them.
+   * The lowest assurance this provider accepts, by kind of consent (e.g. data_sharing_consent) or by what's shared
+   * ("ssn", "transactions", "hard_pull"): "person_key" for a passkey or wallet signature, or for host-attested consents
+   * a verification level and/or a step-up, e.g. { ssn: { verifiedAtLeast: "phone_verified" } }. Absent: host_attested
+   * consents are accepted wherever the protocol allows them.
    */
-  minimumAssurance: z.record(z.string(), z.enum(["person_key", "host_attested"])).optional(),
+  minimumAssurance: z.record(z.string(), z.union([
+    z.enum(["person_key", "host_attested"]),
+    /** Or, for host-attested consents, what the host must have done: verified the person at least this well, and/or a step-up. */
+    z.object({ verifiedAtLeast: z.enum(["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"]).optional(), stepUp: z.boolean().optional() }).strict(),
+  ])).optional(),
   /** What else the provider supports, so agents and publishers can find it: letters, signatures, shared documents, transaction participants. */
   features: z.object({
     letters: z.boolean().default(false),               // signed prequalification letters for an offer

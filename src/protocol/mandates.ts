@@ -180,7 +180,11 @@ export const HostAttestation = z.object({
   at: IsoDateTime,
   personPresent: z.boolean(),
   screenSha256: z.string().regex(/^[0-9a-f]{64}$/),   // the exact screen and disclosure text the person agreed to
+  /** A fresh authentication at the moment of consenting ("confirm it's you"): how, and when. */
+  stepUp: z.object({ method: z.enum(["email_code", "sms_code", "totp", "passkey", "password"]), at: IsoDateTime }).optional(),
 });
+/** How recent a step-up must be, before the consent it supports. */
+export const STEP_UP_WINDOW_MINUTES = 15;
 export type HostAttestationT = z.infer<typeof HostAttestation>;
 export type Assurance = "person_key" | "host_attested";
 
@@ -221,14 +225,19 @@ export type PersonKey = { key: KeyObject; personId: string; householdRef: string
 /**
  * Where host attestation isn't enough, or needs more: a delegated action (an intent mandate) needs the person's own key,
  * since nobody is present to click; a person-present claim needs the person present; sharing an SSN or raw
- * transactions, or a hard credit pull, needs the person present and verified beyond email. Lenders can require a
- * person key for more (provider profile `minimumAssurance`).
+ * transactions, or a hard credit pull, needs the person present and a fresh step-up authentication (within
+ * STEP_UP_WINDOW_MINUTES before the consent). Verification beyond email is recommended, not required. Lenders can
+ * require more (provider profile `minimumAssurance`).
  */
 export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string | undefined {
   if (c.type === "intent") return "A delegated action needs the person's own key, not a host's attestation.";
   if (c.humanPresent && !a.personPresent) return "The consent says the person was present; the host's attestation doesn't.";
   const sensitive = (c.type === "data_sharing_consent" && (c.ssn || !!c.transactions)) || (c.type === "credit_authorization" && c.pull === "hard");
-  if (sensitive && (!a.personPresent || a.verifiedBy === "email_verified")) return "Sharing an SSN or raw transactions, or a hard credit pull, needs the person present and verified beyond email.";
+  if (sensitive && !a.personPresent) return "Sharing an SSN or raw transactions, or a hard credit pull, needs the person present.";
+  if (sensitive) {
+    const gap = a.stepUp ? (Date.parse(a.at) - Date.parse(a.stepUp.at)) / 60000 : Infinity;
+    if (!(gap >= 0 && gap <= STEP_UP_WINDOW_MINUTES)) return `Sharing an SSN or raw transactions, or a hard credit pull, needs a fresh authentication (step-up) within ${STEP_UP_WINDOW_MINUTES} minutes before consenting.`;
+  }
   return undefined;
 }
 

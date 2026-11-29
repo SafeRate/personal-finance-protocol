@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.43.0/provider-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.44.0/provider-profile.schema.json",
   "title": "Provider profile",
   "description": "Experimental. A provider's public settings: what it accepts, where requests go (signed webhook, fallback email or SMS), how it can respond, and its response commitments. Internal team settings are not part of it.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.43.0",
+      "default": "0.44.0",
       "type": "string",
-      "pattern": "^0\\.43\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.44\\.(0|[1-9][0-9]*)$"
     },
     "version": {
       "type": "integer",
@@ -280,10 +280,33 @@
         "type": "string"
       },
       "additionalProperties": {
-        "type": "string",
-        "enum": [
-          "person_key",
-          "host_attested"
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "person_key",
+              "host_attested"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "verifiedAtLeast": {
+                "type": "string",
+                "enum": [
+                  "email_verified",
+                  "phone_verified",
+                  "bank_account_verified",
+                  "document_and_selfie",
+                  "in_person"
+                ]
+              },
+              "stepUp": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
         ]
       }
     },

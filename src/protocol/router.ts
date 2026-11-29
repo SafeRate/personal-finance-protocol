@@ -1148,8 +1148,17 @@ export class ReferenceRouter {
     const v = verifyMandate(m, this.liveKeyring() ?? {});
     if (!v.ok || v.assurance !== "host_attested") return v;
     const providerId = (v.claims as { providerId?: string }).providerId;
-    const min = providerId ? this.profiles.get(providerId)?.minimumAssurance?.[v.claims.type] : undefined;
-    if (min === "person_key") return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person's own key (a passkey or wallet) for ${v.claims.type.replace(/_/g, " ")}.` }) };
+    const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };
+    const keys = [c.type, ...(c.ssn ? ["ssn"] : []), ...(c.transactions ? ["transactions"] : []), ...(c.type === "credit_authorization" && c.pull === "hard" ? ["hard_pull"] : [])];
+    const levels = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"];
+    for (const k of keys) {
+      const min = providerId ? this.profiles.get(providerId)?.minimumAssurance?.[k] : undefined;
+      if (!min || min === "host_attested") continue;
+      const what = k.replace(/_/g, " ");
+      if (min === "person_key") return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person's own key (a passkey or wallet) for ${what}.` }) };
+      if (min.verifiedAtLeast && levels.indexOf(v.attestation!.verifiedBy) < levels.indexOf(min.verifiedAtLeast)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person verified at least by ${min.verifiedAtLeast.replace(/_/g, " ")} for ${what}.` }) };
+      if (min.stepUp && !v.attestation!.stepUp) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a fresh authentication (step-up) for ${what}.` }) };
+    }
     if (!this.consentLog.some((x) => x.consentId === v.claims.id)) {
       this.consentLog.push({ householdRef: v.claims.subject, personId: v.claims.personId, consentId: v.claims.id, type: v.claims.type, ...(providerId ? { providerId } : {}), attestation: v.attestation!, acceptedAt: this.o.now() });
       // one alert per attested action: consents from the same session and screen are announced together
