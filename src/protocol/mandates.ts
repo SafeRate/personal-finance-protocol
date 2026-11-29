@@ -163,7 +163,26 @@ export const WebAuthnMandate = z.object({
   clientDataJSON: z.string().min(1),          // base64url
   signature: z.string().min(1),               // base64url, DER as WebAuthn returns it
 });
-export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate]);
+/**
+ * A consent the host attests to: the publisher or enroller signs, as itself, that the person did this in its signed-in
+ * session, with how they were verified and the hash of exactly what they were shown. It never claims to be the
+ * person's own signature, and carries the assurance level host_attested so everyone can see which it is.
+ */
+export const HostAttestedMandate = z.object({ format: z.literal("host-attested-es256"), token: z.string() });
+export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate, HostAttestedMandate]);
+
+/** How the person was verified in the host's session, from weakest to strongest. */
+export const ATTESTED_VERIFICATION = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;
+export const HostAttestation = z.object({
+  host: z.object({ domain: z.string().min(1), name: z.string().min(1) }),
+  sessionId: z.string().min(1),                       // the host's authenticated session
+  verifiedBy: z.enum(ATTESTED_VERIFICATION),
+  at: IsoDateTime,
+  personPresent: z.boolean(),
+  screenSha256: z.string().regex(/^[0-9a-f]{64}$/),   // the exact screen and disclosure text the person agreed to
+});
+export type HostAttestationT = z.infer<typeof HostAttestation>;
+export type Assurance = "person_key" | "host_attested";
 
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
@@ -192,17 +211,54 @@ export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: 
  * A person's mandate key, bound to that person and their household. Mandates signed with it must name both, so one
  * borrower's key can't consent for a coborrower. A bare key (no binding) is only for single-person reference setups.
  */
+/** A host's attestation key, from the host's manifest: it signs as the host, never as a person. */
+export type HostKey = { key: KeyObject; host: string; kind: "host" };
+
 export type PersonKey = { key: KeyObject; personId: string; householdRef: string;
   /** For a passkey: the relying party it was registered with, the origins allowed to collect signatures, and its binding. */
   format?: "jws-es256" | "webauthn-es256"; rpId?: string; origins?: string[]; bindingId?: string };
 
+/**
+ * Where host attestation isn't enough, or needs more: a delegated action (an intent mandate) needs the person's own key,
+ * since nobody is present to click; a person-present claim needs the person present; sharing an SSN or raw
+ * transactions, or a hard credit pull, needs the person present and verified beyond email. Lenders can require a
+ * person key for more (provider profile `minimumAssurance`).
+ */
+export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string | undefined {
+  if (c.type === "intent") return "A delegated action needs the person's own key, not a host's attestation.";
+  if (c.humanPresent && !a.personPresent) return "The consent says the person was present; the host's attestation doesn't.";
+  const sensitive = (c.type === "data_sharing_consent" && (c.ssn || !!c.transactions)) || (c.type === "credit_authorization" && c.pull === "hard");
+  if (sensitive && (!a.personPresent || a.verifiedBy === "email_verified")) return "Sharing an SSN or raw transactions, or a hard credit pull, needs the person present and verified beyond email.";
+  return undefined;
+}
+
+/** A host signs an attested consent, as itself, with a key its domain lists. */
+export function signHostAttested(claims: MandateClaimsT, attestation: HostAttestationT, key: KeyObject, kid: string): z.infer<typeof HostAttestedMandate> {
+  const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-attested+jwt", kid }));
+  const payload = b64u(JSON.stringify({ claims, attestation }));
+  return { format: "host-attested-es256", token: `${header}.${payload}.${b64u(signEs256(`${header}.${payload}`, key))}` };
+}
+
 /** Verifies the signature against the subject's keys and parses the claims: a JWS, or a passkey (WebAuthn) mandate. */
-export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject | PersonKey>):
-  { ok: true; claims: MandateClaimsT } | { ok: false; message: MessageT } {
+export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject | PersonKey | HostKey>):
+  { ok: true; claims: MandateClaimsT; assurance: Assurance; attestation?: HostAttestationT } | { ok: false; message: MessageT } {
   const bad = (content?: string) => ({ ok: false as const, message: msg("mandate.invalid_signature", content ? { content } : undefined) });
   const bound = (entry: KeyObject | PersonKey, claims: MandateClaimsT) => ("personId" in entry && (claims.personId !== entry.personId || claims.subject !== entry.householdRef))
-    ? { ok: false as const, message: msg("mandate.scope_mismatch", { content: "The mandate names a different person or household from the key that signed it." }) } : { ok: true as const, claims };
+    ? { ok: false as const, message: msg("mandate.scope_mismatch", { content: "The mandate names a different person or household from the key that signed it." }) } : { ok: true as const, claims, assurance: "person_key" as Assurance };
   try {
+    if (m.format === "host-attested-es256") {
+      const [h, p, s] = m.token.split(".");
+      const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keys[header.kid];
+      if (!entry || !("kind" in entry) || entry.kind !== "host" || header.alg !== "ES256") return bad("Not signed with an attesting host's key.");
+      if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), entry.key)) return bad();
+      const body = JSON.parse(Buffer.from(p, "base64url").toString());
+      const claims = MandateClaims.safeParse(body.claims), att = HostAttestation.safeParse(body.attestation);
+      if (!claims.success || !att.success) return bad("Attested consent is malformed.");
+      if (att.data.host.domain !== entry.host) return bad("The attestation names a different host from the key that signed it.");
+      const issue = attestationIssue(claims.data, att.data);
+      if (issue) return { ok: false, message: msg("mandate.scope_mismatch", { content: issue }) };
+      return { ok: true, claims: claims.data, assurance: "host_attested", attestation: att.data };
+    }
     if (m.format === "webauthn-es256") {
       const entry = keys[m.credentialId];
       if (!entry || !("personId" in entry) || entry.format !== "webauthn-es256" || !entry.rpId) return bad("The passkey isn't bound to a person.");
@@ -226,6 +282,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
     const entry = keys[header.kid];
     if (!entry || header.alg !== "ES256") return bad();
     if ("personId" in entry && entry.format === "webauthn-es256") return bad("A passkey signs WebAuthn mandates, not JWS.");
+    if ("kind" in entry) return bad("A host's key attests; it doesn't sign as a person.");
     const key = "personId" in entry ? entry.key : entry;
     if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return bad();
     const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(p, "base64url").toString()));

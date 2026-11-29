@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.0 — host-attested consents: passkeys offered, never required
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.41.0.
+
+- **Host-attested consents** (PROTOCOL.md section 6): a third mandate format, `host-attested-es256`, signed by the host as itself (`signHostAttested`), carrying the session, how the person was verified, when, whether they were present, and the sha256 of exactly what they were shown. It never claims to be the person's signature.
+- **Assurance levels:** every verified mandate is `person_key` or `host_attested` (`verifyMandate` returns it, with the host's evidence).
+- **Where more is required:** delegated actions (`intent`) need a person key; a person-present claim needs attested presence; SSN or raw-transaction sharing and hard credit pulls need the person present and verified beyond email (`attestationIssue`).
+- **Lenders can require more:** `minimumAssurance` in a provider profile, per kind of consent.
+- **Audit and alerts:** routers log every host-attested consent with its evidence (`consentRecord`) and tell the person at once on every channel. Routers accept attestations from listed hosts (`attestingHosts`). Manifests can list `host-attested-es256` among their mandate formats.
+
 ## 0.40.0 — insurance distribution: brokers, MGAs, wholesalers, networks
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.40.0.

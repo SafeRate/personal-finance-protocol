@@ -1,0 +1,85 @@
+/**
+ * Host-attested consents: passkeys offered, never required for ordinary consents. The host (a publisher like Safe
+ * Rate) signs, as itself, that the person agreed in its signed-in session, with how they were verified and the hash of
+ * what they saw. Visible as host_attested; never accepted for a delegated action; sensitive sharing needs the person
+ * present and verified beyond email; a lender can require a person key; every one is logged and announced to the person.
+ */
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import { ReferenceRouter } from "../src/protocol/router";
+import { signHostAttested, signMandate, verifyMandate, type MandateClaimsT, type HostAttestationT } from "../src/protocol/mandates";
+import { keysFromManifest, RecordKey } from "../src/protocol/registry";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+let clock = "2026-11-17T15:00:00Z";
+const sha = (c: string) => c.repeat(64).slice(0, 64);
+const kp = () => generateKeyPairSync("ec", { namedCurve: "P-256" });
+const host = kp(), other = kp(), pat = kp();
+const hj = host.publicKey.export({ format: "jwk" }) as { x: string; y: string };
+const hostKeys = keysFromManifest([RecordKey.parse({ kid: "attest-1", jwk: { kty: "EC", crv: "P-256", x: hj.x, y: hj.y } })]);
+
+const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
+const B = "example:inst_chicago_broker", A = "example:inst_first_bank";
+const L = load("licenses.json");
+const profile = (id: string, host_: string, over: object = {}) => ({ institutionId: id, version: 1, updatedAt: "2026-11-01T00:00:00Z", hostedBy: "registry", accepts: [{ requestType: "quote_request", verticals: ["mortgage"], states: ["IL"] }],
+  delivery: { webhook: { url: `https://${host_}/hooks`, signing: "standard-webhooks" }, fallback: { email: [`quotes@${host_}`] } }, responseChannels: ["api"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4 }, ...over });
+const notes: { to: string; subject: string; body: string }[] = [];
+const router = new ReferenceRouter({
+  profiles: [profile(B, "broker.example"), profile(A, "bank.example", { minimumAssurance: { data_sharing_consent: "person_key" } })] as never,
+  institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [B]: "secret-b-0123456789", [A]: "secret-a-0123456789" },
+  personKeys: { "pat-key": { key: pat.publicKey, personId: PAT, householdRef: HH } },
+  attestingHosts: { "publisher.example": hostKeys },
+  now: () => clock, transport: () => 200, notify: (_c, to, subject, body) => notes.push({ to, subject, body }),
+  replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example",
+});
+const sc = { id: "example:sc-att", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" }, amountCents: 40000000, termMonths: 360,
+  creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
+router.submit({ id: "example:qr-att", scenario: sc, routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: "2026-11-18T15:00:00Z" } as never);
+router.setShopperNotifications({ requestId: "example:qr-att", recipients: [{ personId: PAT, channels: [{ kind: "email", to: "pat@home.example" }] }, { personId: SAM, channels: [{ kind: "email", to: "sam@home.example" }] }] });
+
+let n = 0;
+const claims = (over: object = {}) => ({ id: `example:m-att-${++n}`, subject: HH, personId: PAT, issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
+  type: "data_sharing_consent", providerId: B, applicationId: "example:app-att", fields: ["income"], ssn: false, ...over }) as MandateClaimsT;
+const att = (over: Partial<HostAttestationT> = {}): HostAttestationT => ({ host: { domain: "publisher.example", name: "Example Publisher" }, sessionId: "sess-123", verifiedBy: "email_verified", at: clock,
+  personPresent: true, screenSha256: sha("5"), ...over });
+const attested = (c = claims(), a = att(), key = host, kid = "attest-1") => signHostAttested(c, a, key.privateKey, kid);
+
+// ---- 1. verification
+const keyring = { "attest-1": { key: host.publicKey, host: "publisher.example", kind: "host" as const } };
+const v = verifyMandate(attested(), keyring);
+report(v.ok && v.assurance === "host_attested" && v.attestation?.verifiedBy === "email_verified", "verify: a host-attested consent verifies, labelled host_attested, with the host's evidence");
+report(!verifyMandate(attested(claims(), att(), other), keyring).ok, "verify: one not signed by the attesting host's key fails");
+report(!verifyMandate(attested(claims(), att({ host: { domain: "other.example", name: "Other" } })), keyring).ok, "verify: the attestation must name the host whose key signed it");
+const forged = attested();
+const [h, p, s] = forged.token.split("."), body = JSON.parse(Buffer.from(p, "base64url").toString());
+body.claims.ssn = true;
+report(!verifyMandate({ format: "host-attested-es256", token: `${h}.${Buffer.from(JSON.stringify(body)).toString("base64url")}.${s}` }, keyring).ok, "verify: changing what was consented to breaks the host's signature");
+const pv = verifyMandate(signMandate(claims(), pat.privateKey, "pat-key"), { "pat-key": { key: pat.publicKey, personId: PAT, householdRef: HH } });
+report(pv.ok && pv.assurance === "person_key", "verify: the person's own signature is labelled person_key");
+
+// ---- 2. where the protocol requires more
+const intent = verifyMandate(attested(claims({ type: "intent", allowedOperations: ["request_lock"], constraints: [] }), att()), keyring);
+report(!intent.ok && intent.message.content.includes("delegated action"), "rules: a delegated action (intent) needs the person's own key");
+report(!verifyMandate(attested(claims({ ssn: true }), att()), keyring).ok, "rules: sharing an SSN on an email-verified attestation is refused");
+report(verifyMandate(attested(claims({ ssn: true }), att({ verifiedBy: "phone_verified" })), keyring).ok, "rules: with the person present and phone-verified, it's accepted");
+report(!verifyMandate(attested(claims({ type: "credit_authorization", providerId: B, pull: "hard", purpose: "application" }), att()), keyring).ok, "rules: a hard credit pull needs more than email");
+report(!verifyMandate(attested(claims(), att({ personPresent: false })), keyring).ok, "rules: a person-present consent needs the host to attest the person was present");
+
+// ---- 3. the router: sharing, the log, alerts, a lender's minimum
+const app = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id: "example:app-att", householdRef: HH, providerId: B };
+const n0 = notes.length;
+report(router.shareApplication(app, B, attested()).length === 0, "router: Pat shares the application with one click, attested by the host; no passkey needed");
+report(router.consentRecord(HH).length === 1 && router.consentRecord(HH)[0].attestation.sessionId === "sess-123", "router: the consent and the host's evidence are on record for the household");
+report(notes.slice(n0).some((x) => x.to === "pat@home.example" && x.subject.includes("consent was recorded") && x.body.includes("If this wasn't you")), "router: Pat is told a consent was recorded, so one a breached host invents is loud");
+report(router.shareApplication({ ...app, id: "example:app-att-a", providerId: A }, A, attested(claims({ providerId: A, applicationId: "example:app-att-a" }))).some((x) => x.includes("requires the person's own key")),
+  "router: a lender that requires passkeys for data sharing refuses an attested consent");
+report(router.shareApplication({ ...app, id: "example:app-att-a2", providerId: A }, A, signMandate(claims({ providerId: A, applicationId: "example:app-att-a2" }), pat.privateKey, "pat-key")).length === 0,
+  "router: and accepts the person's own signature");
+const joint = { ...app, id: "example:app-joint-att", applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
+report(router.shareApplication(joint, B, [attested(claims({ applicationId: joint.id, jointWith: [SAM] })), attested(claims({ personId: SAM, applicationId: joint.id, jointWith: [PAT] }))]).length === 0,
+  "router: Sam, invited by email, consents to the joint application with one click too, each consent attested and stating joint intent");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.40.0/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.41.0/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -143,7 +143,8 @@
             "type": "string",
             "enum": [
               "jws-es256",
-              "webauthn-es256"
+              "webauthn-es256",
+              "host-attested-es256"
             ]
           }
         },

@@ -4,7 +4,7 @@
       "name": "sequentialTwoSigners",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -123,7 +123,7 @@
       "name": "declinedByCoborrower",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -249,7 +249,7 @@
       "name": "declinedWantingPaper",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -376,7 +376,7 @@
       "name": "endsForSignerTest",
       "record": {
         "id": "example:sr-test",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -497,7 +497,7 @@
       "name": "fieldOffPage",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -616,7 +616,7 @@
       "name": "declinedWithoutReason",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -735,7 +735,7 @@
       "name": "sequentialWithoutOrder",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -852,7 +852,7 @@
       "name": "hashNotHex",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -959,7 +959,7 @@
       "name": "noDeclinePolicy",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
@@ -1077,7 +1077,7 @@
       "name": "twoDeclinesWhenOneEndsAll",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.40.0",
+        "schemaVersion": "0.41.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",

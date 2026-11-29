@@ -25,7 +25,7 @@ import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
 import { verifyPublished, keysFromManifest, hostFromManifest, type PublishedRecordT } from "./registry";
 import type { Manifest } from "./protocol";
-import { canonicalHash, verifyMandate, mandateBasics, type PersonKey, type MandateClaimsT } from "./mandates";
+import { canonicalHash, verifyMandate, mandateBasics, type PersonKey, type HostKey, type MandateClaimsT, type HostAttestationT } from "./mandates";
 import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress, verifyForwardingAddress, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START,
   type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
 import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
@@ -40,7 +40,8 @@ import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock, 
 import { ApplicationStatus } from "../core/shopper";
 import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions, verifyWireInstructions, earliestConsummation, toleranceCure, rescissionEnds, addSpecificBusinessDays,
   type ClosingDisclosureT, type ChangedCircumstanceT, type ClosingT, type WireInstructionsT } from "./closing";
-import type { KeyObject } from "node:crypto";
+import { KeyObject } from "node:crypto";
+import { msg } from "../core/messages";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
 import { baseOption, breakEvenMonths } from "../engine/options";
@@ -85,6 +86,8 @@ export type RouterOptions = {
    * Estimate, and the figures on it. Without it, figures come from the message text and attachments are kept as "other".
    */
   readDocument?: (ref: string) => { kind: "loan_estimate" | "other"; noteRate?: number; apr?: number; discountPoints?: number; lockDays?: number } | undefined;
+  /** Hosts whose attested consents this router accepts: by domain, the keys each lists at its own domain. */
+  attestingHosts?: Record<string, Record<string, SigningKey>>;
   /** Enrollers' signing keys (by domain, from their manifests): what person-key bindings are checked against. */
   enrollerKeys?: Record<string, Record<string, SigningKey>>;
   /** Providers' signing keys and managed host, from their manifests: what letters are checked against. */
@@ -140,6 +143,8 @@ export class ReferenceRouter {
   watches = new Map<string, RateWatchT>();
   /** Person-key bindings the router holds, by id: which key speaks for which person, vouched for by its enroller. */
   keyBindings = new Map<string, PersonKeyBindingT>();
+  /** Every host-attested consent accepted: the evidence, for the person to see (consentRecord). */
+  private consentLog: { householdRef: string; personId: string; consentId: string; type: string; providerId?: string; attestation: HostAttestationT; acceptedAt: string }[] = [];
   /** Alerts sent to people about their keys. */
   keyAlerts: { personId: string; kind: string; to: string; at: string; body: string }[] = [];
   private watchBest = new Map<string, RateObservationT>();      // daily watches: the best seen since the last digest
@@ -600,7 +605,7 @@ export class ReferenceRouter {
     if (!consents.length) return "no consent";
     const out: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [];
     for (const m of consents) {
-      const v = verifyMandate(m, this.liveKeyring() ?? {});
+      const v = this.check(m);
       if (!v.ok) return v.message.content;
       const c = v.claims, problems = mandateBasics(c, ["data_sharing_consent"], householdRef, this.o.now()).map((x) => x.content);
       if (problems.length) return problems[0];
@@ -626,7 +631,7 @@ export class ReferenceRouter {
    */
   revokeConsent(revocation: z.infer<typeof SignedMandate>, subject: string, deletionDays = 45): string[] {
     if (!this.liveKeyring()) return ["no person keys to verify the revocation"];
-    const v = verifyMandate(revocation, this.liveKeyring() ?? {});
+    const v = this.check(revocation);
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["revocation"], subject, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "revocation") return problems;
@@ -856,7 +861,7 @@ export class ReferenceRouter {
     if (!this.liveKeyring()) return ["no person keys to verify consent"];
     const shares: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [], pulls: Record<string, "soft" | "hard" | undefined> = {};
     for (const m of consents) {
-      const v = verifyMandate(m, this.liveKeyring() ?? {});
+      const v = this.check(m);
       if (!v.ok) return [v.message.content];
       const c = v.claims, basics = mandateBasics(c, ["data_sharing_consent", "credit_authorization"], ask.householdRef, this.o.now()).map((x) => x.content);
       if (basics.length) return basics;
@@ -957,7 +962,7 @@ export class ReferenceRouter {
   /** A borrower authorizes a provider to pull their credit (credit_authorization; a hard pull with the person present). */
   authorizeCredit(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
     if (!this.liveKeyring()) return ["no person keys to verify the authorization"];
-    const v = verifyMandate(mandate, this.liveKeyring() ?? {});
+    const v = this.check(mandate);
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["credit_authorization"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "credit_authorization") return problems;
@@ -1090,7 +1095,7 @@ export class ReferenceRouter {
     if (["extended", "relocked"].includes(change.kind) && !change.expiresAt) return [`a ${change.kind} lock has a new expiry`];
     if (needsConsent) {
       if (!mandate || !householdRef || !this.liveKeyring()) return ["this change costs the borrower or changes the rate: it needs their lock_change mandate"];
-      const v = verifyMandate(mandate, this.liveKeyring() ?? {});
+      const v = this.check(mandate);
       if (!v.ok) return [v.message.content];
       const c = v.claims, basics = mandateBasics(c, ["lock_change"], householdRef, this.o.now()).map((m) => m.content);
       if (basics.length || c.type !== "lock_change") return basics;
@@ -1122,12 +1127,36 @@ export class ReferenceRouter {
   // ---------------------------------------------------------------- person keys
 
   /** The keys mandates are checked against: those configured, plus every binding valid now. Undefined if there are none. */
-  private liveKeyring(): Record<string, KeyObject | PersonKey> | undefined {
+  private liveKeyring(): Record<string, KeyObject | PersonKey | HostKey> | undefined {
+    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).map(([kid, k]) => [kid, { key: k instanceof KeyObject ? k : k.key, host, kind: "host" as const }]));
     const now = this.o.now(), live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now)
       && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id && !(x.revokedAt && x.revokedAt <= now)));
-    if (!this.o.personKeys && !live.length) return undefined;
-    return { ...(this.o.personKeys ?? {}), ...Object.fromEntries(live.map(personKeyFromBinding)) };
+    if (!this.o.personKeys && !live.length && !hosts.length) return undefined;
+    return { ...(this.o.personKeys ?? {}), ...Object.fromEntries(live.map(personKeyFromBinding)), ...Object.fromEntries(hosts) };
   }
+
+  /**
+   * Verifies a consent (a person-key signature, a passkey, or a host's attestation). A host-attested one must also meet
+   * the provider's minimum assurance for that kind of consent; it's logged for the person to see, and the person is told
+   * on every channel, so consents recorded by a breached host can't go unnoticed.
+   */
+  private check(m: z.infer<typeof SignedMandate>): ReturnType<typeof verifyMandate> {
+    const v = verifyMandate(m, this.liveKeyring() ?? {});
+    if (!v.ok || v.assurance !== "host_attested") return v;
+    const providerId = (v.claims as { providerId?: string }).providerId;
+    const min = providerId ? this.profiles.get(providerId)?.minimumAssurance?.[v.claims.type] : undefined;
+    if (min === "person_key") return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person's own key (a passkey or wallet) for ${v.claims.type.replace(/_/g, " ")}.` }) };
+    if (!this.consentLog.some((x) => x.consentId === v.claims.id)) {
+      this.consentLog.push({ householdRef: v.claims.subject, personId: v.claims.personId, consentId: v.claims.id, type: v.claims.type, ...(providerId ? { providerId } : {}), attestation: v.attestation!, acceptedAt: this.o.now() });
+      const who = providerId ? (this.institutions.get(providerId)?.legalName ?? providerId) : undefined;
+      this.alertPerson(v.claims.personId, "A consent was recorded for you",
+        `${v.attestation!.host.name} recorded your consent (${v.claims.type.replace(/_/g, " ")}${who ? ` with ${who}` : ""}) at ${v.attestation!.at.slice(0, 16).replace("T", " ")} UTC. If this wasn't you, contact ${v.attestation!.host.name} at once, at a number you already have.`);
+    }
+    return v;
+  }
+
+  /** The host-attested consents accepted for a household: what each was, with whom, and the host's evidence. */
+  consentRecord(householdRef: string) { return this.consentLog.filter((x) => x.householdRef === householdRef); }
 
   /** Every channel a person has on any request, deduplicated. */
   private channelsOf(personId: string) {
@@ -1407,7 +1436,7 @@ export class ReferenceRouter {
     if (!this.liveKeyring()) return ["no person keys to verify the grant"];
     const grants: Extract<MandateClaimsT, { type: "participant_access" }>[] = [];
     for (const m of mandates) {
-      const v = verifyMandate(m, this.liveKeyring() ?? {});
+      const v = this.check(m);
       if (!v.ok) return [v.message.content];
       const c = v.claims, basics = mandateBasics(c, ["participant_access"], t.householdRef, this.o.now()).map((x) => x.content);
       if (basics.length || c.type !== "participant_access") return basics;
@@ -1570,7 +1599,7 @@ export class ReferenceRouter {
   /** A person consents to E-SIGN with a provider (their own signed mandate). Withdrawn with a signed revocation. */
   consentToEsign(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
     if (!this.liveKeyring()) return ["no person keys to verify consent"];
-    const v = verifyMandate(mandate, this.liveKeyring() ?? {});
+    const v = this.check(mandate);
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["esign_consent"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "esign_consent") return problems;
@@ -1596,7 +1625,7 @@ export class ReferenceRouter {
    */
   signDocument(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
     if (!this.liveKeyring()) return ["no person keys to verify the signature"];
-    const v = verifyMandate(mandate, this.liveKeyring() ?? {});
+    const v = this.check(mandate);
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["document_signature"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "document_signature") return problems;
@@ -1658,7 +1687,7 @@ export class ReferenceRouter {
     for (const s of e.signers) {
       if (s.consentMandateId && !this.esignConsentsFor(s.personId, r).some((c) => c.id === s.consentMandateId)) issues.push(`${s.personId}'s standing E-SIGN consent ${s.consentMandateId} doesn't cover this request, or was withdrawn`);
       for (const m of s.mandates) {
-        const v = this.liveKeyring() ? verifyMandate(m, this.liveKeyring() ?? {}) : undefined;
+        const v = this.liveKeyring() ? this.check(m) : undefined;
         const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
         if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256)
           issues.push(`${s.personId}'s native signature doesn't verify for this request`);

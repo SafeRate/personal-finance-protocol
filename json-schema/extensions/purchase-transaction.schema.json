@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.40.0/purchase-transaction.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.41.0/purchase-transaction.schema.json",
   "title": "Purchase transaction",
   "description": "Experimental. A purchase or refinance and its parties: buyers (and whether each borrows), sellers, the agents on each side, the settlement agent, closing attorney, appraiser and lender, the contract's price and dates, milestones, and the prequalification and application it uses. Participants see only what the buyers grant them.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.40.0",
+      "default": "0.41.0",
       "type": "string",
-      "pattern": "^0\\.40\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.41\\.(0|[1-9][0-9]*)$"
     },
     "kind": {
       "type": "string",
