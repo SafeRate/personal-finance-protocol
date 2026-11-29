@@ -38,7 +38,7 @@ report(ucpProfileIssues({ ...profile, ucp: { ...profile.ucp, payment_handlers: u
 
 // ---- 3. sign-in: binding auth markers and UCP identity linking
 const caps = (names: string[]) => names.map((n) => ({ name: `org.personalfinanceprotocol.${n}`, version: "2026-11-18", spec: `https://personalfinanceprotocol.org/spec/2026-11-18/${n}` }));
-const base = { protocol: "personal-finance", schemaVersion: "0.44.0", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
+const base = { protocol: "personal-finance", schemaVersion: "0.45.0", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
   auth: { issuer: "https://publisher.example", scopes: ["finance:apply", "finance:read"] }, mandates: { formats: ["webauthn-es256"], keyDiscovery: "person-key-binding" } };
 report(!Manifest.safeParse({ ...base, auth: undefined, capabilities: caps(["estimates"]), bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] }).success, "bindings: one that takes sign-in needs auth");
 const two = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] });

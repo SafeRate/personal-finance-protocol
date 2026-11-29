@@ -4,7 +4,7 @@
       "name": "signedInstructions",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.44.0",
+        "schemaVersion": "0.45.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -34,7 +34,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.44.0",
+        "schemaVersion": "0.45.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -58,7 +58,7 @@
       "name": "shortRoutingNumber",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.44.0",
+        "schemaVersion": "0.45.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {

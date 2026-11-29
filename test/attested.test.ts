@@ -66,6 +66,7 @@ const fresh = { method: "email_code" as const, at: "2026-11-17T14:55:00Z" };   /
 report(!verifyMandate(attested(claims({ ssn: true }), att()), keyring).ok, "rules: sharing an SSN without a fresh authentication is refused");
 report(verifyMandate(attested(claims({ ssn: true }), att({ stepUp: fresh })), keyring).ok, "rules: with the person present and a fresh step-up, an email-verified shopper can share their SSN, as on a lender's own site");
 report(!verifyMandate(attested(claims({ ssn: true }), att({ stepUp: { method: "sms_code", at: "2026-11-17T14:30:00Z" } })), keyring).ok, "rules: a step-up half an hour old is too stale");
+report(verifyMandate(attested(claims({ ssn: true }), att({ stepUp: { method: "magic_link", at: "2026-11-17T14:58:00Z" } })), keyring).ok, "rules: signing in with a magic link two minutes earlier is the step-up: no extra prompt");
 report(!verifyMandate(attested(claims({ ssn: true }), att({ stepUp: fresh, personPresent: false })), keyring).ok, "rules: and the person must be present: an agent can't share an SSN by itself");
 report(!verifyMandate(attested(claims({ type: "credit_authorization", providerId: B, pull: "hard", purpose: "application" }), att()), keyring).ok
   && verifyMandate(attested(claims({ type: "credit_authorization", providerId: B, pull: "hard", purpose: "application" }), att({ stepUp: { method: "passkey", at: clock } })), keyring).ok,

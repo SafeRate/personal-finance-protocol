@@ -180,8 +180,11 @@ export const HostAttestation = z.object({
   at: IsoDateTime,
   personPresent: z.boolean(),
   screenSha256: z.string().regex(/^[0-9a-f]{64}$/),   // the exact screen and disclosure text the person agreed to
-  /** A fresh authentication at the moment of consenting ("confirm it's you"): how, and when. */
-  stepUp: z.object({ method: z.enum(["email_code", "sms_code", "totp", "passkey", "password"]), at: IsoDateTime }).optional(),
+  /**
+   * A fresh authentication at the moment of consenting ("confirm it's you"): how, and when. The sign-in itself counts
+   * when it falls within the window, so a shopper who signs in and shares straight away isn't asked again.
+   */
+  stepUp: z.object({ method: z.enum(["email_code", "magic_link", "sms_code", "totp", "passkey", "password"]), at: IsoDateTime }).optional(),
 });
 /** How recent a step-up must be, before the consent it supports. */
 export const STEP_UP_WINDOW_MINUTES = 15;

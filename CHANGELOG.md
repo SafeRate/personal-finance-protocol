@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.45.0 — magic links count as a step-up
+
+Published 2026-11-29. Addition; records name `schemaVersion` 0.45.0.
+
+- `stepUp.method` adds `magic_link`: a fresh single-use sign-in link proves control of the inbox as an emailed code does. The spec says the sign-in itself is the step-up when it falls within the 15-minute window, so a shopper who signs in and shares straight away isn't prompted again.
+
 ## 0.44.0 — step-up authentication at the moment of sharing
 
 Published 2026-11-29. Additions and loosening; records name `schemaVersion` 0.44.0.
