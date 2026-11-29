@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.0 — speaking UCP too
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.38.0.
+
+- **Declaring PFP in a UCP profile** (PROTOCOL.md section 1, `src/protocol/ucp.ts`), written against UCP 2026-08-25: PFP is the service `org.personalfinanceprotocol.finance` with a transport per binding, each capability is `org.personalfinanceprotocol.finance.<capability>`, keys are thumbprinted JWKs, and payment handlers are empty. `ucpProfile` builds it from a PFP manifest; `ucpProfileIssues` checks UCP's naming, https, schema-host binding, versions, and required members.
+- **The UCP documents:** each capability's schema (its operations' requests and responses), the REST binding as OpenAPI 3.1, and the MCP binding as OpenRPC (`ucpDocuments`), for serving at `https://personalfinanceprotocol.org/ucp/2026-08-25/`, the host UCP binds the namespace to. The Worker serves them, the project's PFP manifest, and its UCP profile on that host once it's attached.
+- **Manifests can name a UCP profile** (`ucp`).
+- **Discovery's REST routes** move under the registry (`GET /registry/providers`, `POST /registry/products/search`), so `discover_products` no longer shares a route with `search_products`.
+
 ## 0.37.1 — security headers on the connector
 
 Published 2026-11-29. A fix; records name `schemaVersion` 0.37.x.

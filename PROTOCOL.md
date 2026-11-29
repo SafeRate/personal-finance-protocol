@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.37.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.38.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -36,6 +36,10 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` are always required. `auth` is required once a listed capability has an operation that needs credentials; `mandates` once one takes a mandate; `requestSigning` once one needs credentials and a REST binding is listed. A publisher listing only products and estimates (open operations) needs none of the three.
 
 Example: `examples/well-known/personal-finance.json`.
+
+### Speaking UCP too
+
+A publisher can speak the Universal Commerce Protocol (UCP) and PFP from one place: UCP for commerce, PFP for personal finance. In its UCP business profile at `/.well-known/ucp` it declares PFP as the service `org.personalfinanceprotocol.finance`, with a transport for each of its PFP bindings (REST with an OpenAPI schema, MCP with an OpenRPC schema), each PFP capability it supports as `org.personalfinanceprotocol.finance.<capability>` at its PFP capability version, empty `payment_handlers` (PFP moves no payments), and its record and delivery keys in `keys` with RFC 7638 thumbprint ids. Its PFP manifest names the profile (`ucp`). UCP needs no registration for a vendor namespace, but binds a capability's schema to the host its name reverses to, so PFP's capability schemas are served from `https://personalfinanceprotocol.org/ucp/<UCP version>/`, without redirects. `ucpProfile` in `src/protocol/ucp.ts` builds the profile from a PFP manifest and `ucpProfileIssues` checks it, written against UCP 2026-08-25 (https://ucp.dev/2026-08-25/specification/overview/, read 2026-11-29). PFP's own manifest stays the authority for PFP.
 
 | Capability | Purpose |
 | --- | --- |
@@ -74,8 +78,8 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `post_message` | `POST /applications/{id}/conditions/{key}/messages` | yes | — |
 | `indicate_intent_to_proceed` | `POST /quotes/{id}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
 | `put_provider_profile` | `PUT /providers/{id}/profile` | yes | the provider, or a registry hosting for it |
-| `find_providers` | `GET /providers` | no | — (open) |
-| `discover_products` | `POST /products/search` (registry) | no | — (open); an anonymous scenario |
+| `find_providers` | `GET /registry/providers` | no | — (open) |
+| `discover_products` | `POST /registry/products/search` | no | — (open); an anonymous scenario |
 | `set_notifications` | `PUT /quote-requests/{id}/notifications` | yes | each text channel's consent time |
 | `confirm_forwarded_quote` | `POST /quote-requests/{id}/forwarded/{forwardedId}/confirm` | yes | a borrower on the request |
 | `request_prequalification` | `POST /prequalifications` | yes | each borrower's data-sharing consent; credit authorization for a pull |
@@ -488,4 +492,4 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures; tokens come from the OAuth 2.1 issuer the manifest names, and how agent and person keys are registered belongs to the sign-in layer (Poppy, OAuth).
 - The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope; the closing records (section 9) are under review.
 - **A2A binding** details.
-- **Registration with UCP's capability registry,** if its maintainers accept a financial-services namespace. Until then, the manifest mirrors UCP's shape at its own well-known path.
+- **UCP:** UCP 2026-08-25 needs no central registration for a vendor namespace, so PFP is declared in UCP profiles as `org.personalfinanceprotocol.finance` (section 1). Recognition by UCP's maintainers, or a UCP extension for finance, remains to be discussed with them.

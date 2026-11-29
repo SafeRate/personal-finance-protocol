@@ -84,6 +84,8 @@ export const Manifest = z.object({
   profile: z.url().optional(),
   /** A router or publisher: keys it signs webhook deliveries with (RFC 9421), so providers can verify them without a shared secret. */
   deliveryKeys: z.array(RecordKey).optional(),
+  /** Where this publisher's Universal Commerce Protocol profile is, when it also speaks UCP (it declares PFP there too). */
+  ucp: z.url().optional(),
   /** Registries this publisher publishes to. Its own manifest and records take precedence over their copies. */
   registries: z.array(z.url()).optional(),
   /** For a registry: what it hosts and the terms every record is under. */
@@ -217,11 +219,11 @@ export const OPERATIONS = {
   put_provider_profile: { capability: "org.personalfinanceprotocol.providers", rest: "PUT /providers/{id}/profile", mutating: true,
     request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
   // discovery
-  find_providers: { capability: "org.personalfinanceprotocol.discovery", rest: "GET /providers", mutating: false,
+  find_providers: { capability: "org.personalfinanceprotocol.discovery", rest: "GET /registry/providers", mutating: false,
     request: z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval"]), vertical: z.string(), state: z.string().length(2),
       amountCents: Cents.optional(), creditScore: z.number().int().optional(), purpose: z.string().optional(), feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }),
     response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(z.unknown()), responseChannels: z.array(z.string()), commitments: z.unknown(), features: z.unknown() })) }) },
-  discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /products/search", mutating: false,
+  discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/products/search", mutating: false,
     request: z.object({ scenario: Scenario, kinds: z.array(z.enum(["financing-product", "deposit-product"])).optional(), limit: z.number().int().min(1).max(100).default(25) }),
     response: z.object({ results: z.array(z.object({ productId: RecordId, institutionId: RecordId, decision: z.string(), messages: z.array(Message) })) }) },
   // notifications and forwarded quotes

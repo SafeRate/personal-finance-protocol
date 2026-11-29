@@ -23,6 +23,8 @@ import { ComparisonTooLarge, compareRules, compareToGuideline } from "../../../s
 import { evaluateRules } from "../../../src/engine/evaluate";
 import { registry } from "./registry";
 import { mcpApp } from "./mcp";
+import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp";
+import { SCHEMA_VERSION } from "../../../src/core/primitives";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
 type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit };
@@ -277,10 +279,30 @@ const mcp = new Hono<{ Bindings: Env }>().use("*", secure).route("/mcp", mcpApp(
   return res.json();
 }));
 
+// ---- personalfinanceprotocol.org: the project's own manifest, its UCP profile, and the UCP schemas PFP capabilities name
+const PROJECT_MANIFEST = {
+  protocol: "personal-finance", schemaVersion: SCHEMA_VERSION, publisher: { name: "Personal Finance Protocol registry", url: "https://personalfinanceprotocol.org" },
+  capabilities: [{ name: "org.personalfinanceprotocol.discovery", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/discovery" }],
+  bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1/registry" }],
+  ucp: "https://personalfinanceprotocol.org/.well-known/ucp",
+} as const;
+const UCP_DOCS = ucpDocuments();
+const site = new Hono<{ Bindings: Env }>()
+  .use("*", secure)
+  .get("/.well-known/personal-finance.json", (c) => c.json(PROJECT_MANIFEST, 200, { "cache-control": "public, max-age=300" }))
+  .get("/.well-known/ucp", (c) => c.json(ucpProfile(PROJECT_MANIFEST as never), 200, { "cache-control": "public, max-age=300" }))
+  .get(`/ucp/${UCP_VERSION}/*`, (c) => {
+    const doc = UCP_DOCS[new URL(c.req.url).pathname.slice(`/ucp/${UCP_VERSION}/`.length)];
+    return doc ? c.json(doc, 200, { "cache-control": "public, max-age=3600" }) : c.json({ error: "not found" }, 404);
+  })
+  .get("/", (c) => c.json({ name: "Personal Finance Protocol", manifest: "/.well-known/personal-finance.json", ucp: "/.well-known/ucp", registry: "https://api.personalfinanceprotocol.org/v1/registry", connector: "https://api.personalfinanceprotocol.org/mcp" }))
+  .notFound((c) => c.json({ error: "not found" }, 404));
+
 export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(req.url);
     if (url.hostname.startsWith("data")) return data.fetch(req, env, ctx);
+    if (url.hostname === "personalfinanceprotocol.org" || url.hostname === "staging.personalfinanceprotocol.org") return site.fetch(req, env, ctx);
     return (url.pathname === "/mcp" || url.pathname.startsWith("/mcp/") ? mcp : api).fetch(req, env, ctx);
   },
 };
