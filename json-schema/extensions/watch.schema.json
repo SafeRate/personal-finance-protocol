@@ -1,0 +1,1128 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.35.0/watch.schema.json",
+  "title": "Watch",
+  "description": "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "schemaVersion": {
+      "default": "0.35.0",
+      "type": "string",
+      "pattern": "^0\\.35\\.(0|[1-9][0-9]*)$"
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "schemaVersion": {
+          "default": "0.35.0",
+          "type": "string",
+          "pattern": "^0\\.35\\.(0|[1-9][0-9]*)$"
+        },
+        "country": {
+          "default": "US",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "currency": {
+          "default": "USD",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "locale": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
+        },
+        "asOf": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "family": {
+          "type": "string",
+          "enum": [
+            "financing",
+            "insurance",
+            "deposit",
+            "annuity",
+            "equity_share"
+          ]
+        },
+        "vertical": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "geo": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 2
+            },
+            "county": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "zip": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 5
+            },
+            "tract": {
+              "type": "string",
+              "pattern": "^\\d{11}$"
+            },
+            "countySubdivision": {
+              "type": "string",
+              "pattern": "^\\d{5}$"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        },
+        "amountCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "termMonths": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "creditScore": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "pull": {
+              "type": "string",
+              "enum": [
+                "self_reported",
+                "soft",
+                "hard",
+                "tri_merge"
+              ]
+            },
+            "model": {
+              "type": "string",
+              "enum": [
+                "classic_fico",
+                "fico_8",
+                "fico_9",
+                "fico_10",
+                "fico_10t",
+                "vantage_3",
+                "vantage_4"
+              ]
+            }
+          },
+          "required": [
+            "score",
+            "pull"
+          ]
+        },
+        "dti": {
+          "type": "number"
+        },
+        "annualIncomeCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "householdSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "residualIncomeCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "coverages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "limitCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "deductibleCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "incomeDocType": {
+          "type": "string"
+        },
+        "incomeDocMonths": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "residency": {
+          "type": "string",
+          "enum": [
+            "us_citizen",
+            "permanent_resident",
+            "non_permanent_resident",
+            "daca",
+            "itin",
+            "foreign_national"
+          ]
+        },
+        "occupancy": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "second_home",
+            "investment"
+          ]
+        },
+        "rateType": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "arm",
+            "variable"
+          ]
+        },
+        "interestOnly": {
+          "type": "boolean"
+        },
+        "cashOutCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "ownFundsPct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sellerConcessionPct": {
+          "type": "number",
+          "minimum": 0
+        },
+        "seasoningMonths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "monthsOnTitle": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "monthsSinceListedForSale": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "dscr": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rentalType": {
+          "type": "string",
+          "enum": [
+            "long_term_lease",
+            "unleased",
+            "short_term"
+          ]
+        },
+        "borrowerCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "grossResidualIncomeCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "underwritingMethod": {
+          "type": "string",
+          "enum": [
+            "automated",
+            "manual"
+          ]
+        },
+        "identityOfInterest": {
+          "type": "boolean"
+        },
+        "usdaEligibleArea": {
+          "type": "boolean"
+        },
+        "usdaIncomeEligible": {
+          "type": "boolean"
+        },
+        "creditHistory": {
+          "type": "object",
+          "properties": {
+            "housingLates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "daysLate": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 30
+                      },
+                      {
+                        "type": "number",
+                        "const": 60
+                      },
+                      {
+                        "type": "number",
+                        "const": 90
+                      },
+                      {
+                        "type": "number",
+                        "const": 120
+                      }
+                    ]
+                  },
+                  "monthsAgo": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "mortgage",
+                      "rent"
+                    ]
+                  }
+                },
+                "required": [
+                  "daysLate",
+                  "monthsAgo",
+                  "type"
+                ]
+              }
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "bankruptcy_ch7",
+                      "bankruptcy_ch11",
+                      "bankruptcy_ch13",
+                      "foreclosure",
+                      "short_sale",
+                      "deed_in_lieu",
+                      "mortgage_charge_off",
+                      "loan_modification",
+                      "forbearance",
+                      "notice_of_default"
+                    ]
+                  },
+                  "monthsAgo": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "type",
+                  "monthsAgo"
+                ]
+              }
+            }
+          }
+        },
+        "occupiedMonths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "firstLien": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "balanceCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "balanceCents"
+          ]
+        },
+        "collateral": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "subject",
+                      "additional",
+                      "existing"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "property"
+                  },
+                  "propertyType": {
+                    "type": "string"
+                  },
+                  "units": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "squareFeet": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "acres": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "decliningMarket": {
+                    "type": "boolean"
+                  },
+                  "estimatedValueCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "purchasePriceCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "appraisedValueCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "condo": {
+                    "type": "object",
+                    "properties": {
+                      "reasons": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "single_entity_concentration",
+                            "commercial_space",
+                            "litigation",
+                            "hoa_delinquency",
+                            "insufficient_reserves",
+                            "budget_shortfall",
+                            "incomplete_project",
+                            "presale_shortfall",
+                            "investor_concentration",
+                            "condotel",
+                            "short_term_rental",
+                            "critical_repairs",
+                            "deferred_maintenance",
+                            "special_assessment",
+                            "inadequate_insurance"
+                          ]
+                        }
+                      },
+                      "reserveBudgetPct": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "reasons"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "propertyType"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "subject",
+                      "additional",
+                      "existing"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "vehicle"
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "make": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "mileage": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "vehicleType": {
+                    "type": "string",
+                    "enum": [
+                      "car",
+                      "truck",
+                      "suv",
+                      "motorcycle",
+                      "rv",
+                      "ev"
+                    ]
+                  },
+                  "titleStatus": {
+                    "type": "string",
+                    "enum": [
+                      "clean",
+                      "salvage",
+                      "rebuilt"
+                    ]
+                  },
+                  "valueCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "condition": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "used",
+                      "certified_pre_owned"
+                    ]
+                  },
+                  "sellerType": {
+                    "type": "string",
+                    "enum": [
+                      "dealer",
+                      "private_party"
+                    ]
+                  },
+                  "ownership": {
+                    "type": "string",
+                    "enum": [
+                      "owned_free_and_clear",
+                      "owned_with_lien",
+                      "leased"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "year",
+                  "make",
+                  "model",
+                  "mileage",
+                  "vehicleType",
+                  "titleStatus",
+                  "valueCents"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "subject",
+                      "additional",
+                      "existing"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "vessel"
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "lengthFt": {
+                    "type": "number"
+                  },
+                  "make": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "vesselType": {
+                    "type": "string",
+                    "enum": [
+                      "powerboat",
+                      "sailboat",
+                      "pontoon",
+                      "personal_watercraft",
+                      "yacht"
+                    ]
+                  },
+                  "condition": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "used"
+                    ]
+                  },
+                  "sellerType": {
+                    "type": "string",
+                    "enum": [
+                      "dealer",
+                      "private_party",
+                      "broker"
+                    ]
+                  },
+                  "registration": {
+                    "type": "string",
+                    "enum": [
+                      "state_titled",
+                      "uscg_documented"
+                    ]
+                  },
+                  "valueCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "year",
+                  "lengthFt",
+                  "registration",
+                  "valueCents"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "subject",
+                      "additional",
+                      "existing"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "manufactured_home"
+                  },
+                  "titling": {
+                    "type": "string",
+                    "enum": [
+                      "personal_property",
+                      "real_property"
+                    ]
+                  },
+                  "landArrangement": {
+                    "type": "string",
+                    "enum": [
+                      "owned_land",
+                      "family_land",
+                      "leased_lot",
+                      "land_lease_community"
+                    ]
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "valueCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "sections": {
+                    "type": "string",
+                    "enum": [
+                      "single",
+                      "multi"
+                    ]
+                  },
+                  "saleType": {
+                    "type": "string",
+                    "enum": [
+                      "new_from_retailer",
+                      "used_retailer",
+                      "used_private",
+                      "in_place_refinance"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "titling",
+                  "landArrangement",
+                  "year",
+                  "valueCents"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "subject",
+                      "additional",
+                      "existing"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "account"
+                  },
+                  "wrapper": {
+                    "type": "string"
+                  },
+                  "balanceCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "wrapper",
+                  "balanceCents"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "subject",
+                      "additional",
+                      "existing"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "business_assets"
+                  },
+                  "types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "valueCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "types",
+                  "valueCents"
+                ]
+              }
+            ]
+          }
+        },
+        "business": {
+          "type": "object",
+          "properties": {
+            "naics": {
+              "type": "string"
+            },
+            "ageMonths": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "annualRevenueCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "netOperatingIncomeCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "naics",
+            "ageMonths",
+            "annualRevenueCents"
+          ]
+        },
+        "borrower": {
+          "type": "object",
+          "properties": {
+            "firstTimeBuyer": {
+              "type": "boolean"
+            },
+            "veteran": {
+              "type": "boolean"
+            },
+            "profession": {
+              "type": "string",
+              "enum": [
+                "md",
+                "do",
+                "dds",
+                "dmd",
+                "dvm",
+                "pharmd",
+                "od",
+                "dpm",
+                "crna",
+                "jd",
+                "cpa"
+              ]
+            },
+            "careerStage": {
+              "type": "string",
+              "enum": [
+                "student",
+                "resident",
+                "fellow",
+                "attending"
+              ]
+            },
+            "youngestAge": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "financedProperties": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "nonOccupant": {
+              "type": "boolean"
+            },
+            "nonOccupantFamily": {
+              "type": "boolean"
+            },
+            "vaEntitlementUsedCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "vaResidualReduction": {
+              "type": "boolean"
+            },
+            "firstTimeInvestor": {
+              "type": "boolean"
+            },
+            "businessOwnershipPct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        "student": {
+          "type": "object",
+          "properties": {
+            "degreeLevel": {
+              "type": "string",
+              "enum": [
+                "undergrad",
+                "graduate",
+                "mba",
+                "law",
+                "medical",
+                "dental",
+                "health_professions",
+                "certificate"
+              ]
+            },
+            "enrollment": {
+              "type": "string",
+              "enum": [
+                "full_time",
+                "half_time_plus",
+                "less_than_half_time",
+                "not_enrolled"
+              ]
+            },
+            "borrowerType": {
+              "type": "string",
+              "enum": [
+                "student",
+                "parent"
+              ]
+            }
+          }
+        },
+        "householdRef": {
+          "type": "string"
+        },
+        "subjectAssetId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        }
+      },
+      "required": [
+        "id",
+        "asOf",
+        "family",
+        "geo"
+      ],
+      "additionalProperties": false
+    },
+    "watch": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "threshold"
+            },
+            "metric": {
+              "type": "string",
+              "enum": [
+                "note_rate",
+                "apr",
+                "monthly_payment_cents",
+                "points",
+                "apy",
+                "premium_cents"
+              ]
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "below",
+                "above"
+              ]
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "productIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              }
+            },
+            "institutionIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              }
+            },
+            "program": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "metric",
+            "direction",
+            "threshold"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "eligibility"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "channels": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "email"
+              },
+              "to": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              }
+            },
+            "required": [
+              "kind",
+              "to"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "sms"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^\\+[1-9]\\d{6,14}$"
+              },
+              "textConsentAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "kind",
+              "to",
+              "textConsentAt"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "webhook"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "kind",
+              "url"
+            ]
+          }
+        ]
+      }
+    },
+    "frequency": {
+      "default": "immediate",
+      "type": "string",
+      "enum": [
+        "immediate",
+        "daily"
+      ]
+    },
+    "quietHours": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "timeZone": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "timeZone"
+      ]
+    },
+    "once": {
+      "default": true,
+      "type": "boolean"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "status": {
+      "default": "active",
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "triggered",
+        "expired",
+        "cancelled"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "scenario",
+    "watch",
+    "channels",
+    "createdAt",
+    "expiresAt"
+  ]
+}

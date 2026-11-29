@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "The Personal Finance Protocol: an open schema and agentic protocol for shopping loans, savings, insurance, and investments with AI agents.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -21,7 +21,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && bun run scripts/build-json-schema.ts && bun run scripts/build-docs.ts && bun run scripts/build-registry-index.ts",
-    "test": "bun run scripts/fetch-registry.ts --if-missing && bun run test/conformance.test.ts && bun run test/flow.test.ts && bun run test/routing.test.ts && bun run test/attribution.test.ts && bun run test/security.test.ts && bun run test/registry.test.ts && bun run test/shopper.test.ts && bun run test/signing.test.ts && bun run test/documents.test.ts && bun run test/prequal.test.ts && bun run test/transaction.test.ts && bun run test/underwriting.test.ts && bun run test/closing.test.ts && bun run test/api.test.ts && bun run test/registry-api.test.ts",
+    "test": "bun run scripts/fetch-registry.ts --if-missing && bun run test/conformance.test.ts && bun run test/flow.test.ts && bun run test/routing.test.ts && bun run test/attribution.test.ts && bun run test/security.test.ts && bun run test/registry.test.ts && bun run test/shopper.test.ts && bun run test/signing.test.ts && bun run test/documents.test.ts && bun run test/prequal.test.ts && bun run test/transaction.test.ts && bun run test/underwriting.test.ts && bun run test/closing.test.ts && bun run test/watches.test.ts && bun run test/api.test.ts && bun run test/registry-api.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p workers/api/tsconfig.json"
   },
   "peerDependencies": {

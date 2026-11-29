@@ -1,0 +1,85 @@
+{
+  "valid": [
+    {
+      "name": "mortgageEstimate",
+      "record": {
+        "watchIds": [
+          "example:w-1"
+        ],
+        "productId": "example:wholesale-conforming-30",
+        "institutionId": "example:inst_first_bank",
+        "provider": {
+          "name": "Example Bank",
+          "nmlsId": "0000002",
+          "affiliated": false
+        },
+        "program": "30-year fixed",
+        "source": "estimate",
+        "asOf": "2026-11-20T15:00:00Z",
+        "noteRate": 5.99,
+        "apr": 6.05,
+        "monthlyPaymentCents": 239600
+      }
+    },
+    {
+      "name": "cdRateSheet",
+      "record": {
+        "watchIds": [
+          "example:w-cd"
+        ],
+        "productId": "example:cd-12",
+        "institutionId": "example:inst_first_bank",
+        "provider": {
+          "name": "Example Bank",
+          "affiliated": true
+        },
+        "program": "12-month CD",
+        "source": "rate_sheet",
+        "asOf": "2026-11-20T15:00:00Z",
+        "apy": 4.7
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "noWatches",
+      "record": {
+        "watchIds": [],
+        "productId": "example:wholesale-conforming-30",
+        "institutionId": "example:inst_first_bank",
+        "provider": {
+          "name": "Example Bank",
+          "nmlsId": "0000002",
+          "affiliated": false
+        },
+        "program": "30-year fixed",
+        "source": "estimate",
+        "asOf": "2026-11-20T15:00:00Z",
+        "noteRate": 5.99,
+        "apr": 6.05,
+        "monthlyPaymentCents": 239600
+      }
+    },
+    {
+      "name": "unknownSource",
+      "record": {
+        "watchIds": [
+          "example:w-1"
+        ],
+        "productId": "example:wholesale-conforming-30",
+        "institutionId": "example:inst_first_bank",
+        "provider": {
+          "name": "Example Bank",
+          "nmlsId": "0000002",
+          "affiliated": false
+        },
+        "program": "30-year fixed",
+        "source": "rumor",
+        "asOf": "2026-11-20T15:00:00Z",
+        "noteRate": 5.99,
+        "apr": 6.05,
+        "monthlyPaymentCents": 239600
+      }
+    }
+  ]
+}

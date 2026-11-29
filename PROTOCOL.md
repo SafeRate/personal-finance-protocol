@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.34.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.35.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -94,6 +94,9 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `add_milestone` | `POST /transactions/{id}/milestones` | yes | — |
 | `grant_participant` | `POST /transactions/{id}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
 | `get_transaction` | `GET /transactions/{id}` | no | the household, or a granted participant (its scopes only) |
+| `create_watch` | `POST /watches` | yes | text channels' consent times; an anonymous scenario |
+| `update_watch` | `PATCH /watches/{id}` | yes | — |
+| `observe_prices` | `POST /watches/observations` | yes | the publisher or provider pricing the watches' scenarios |
 | `issue_closing_disclosure` | `POST /applications/{id}/closing-disclosures` | yes | versions in order; E-SIGN consents for electronic delivery (under review) |
 | `record_changed_circumstance` | `POST /applications/{id}/changed-circumstances` | yes | the provider (under review) |
 | `schedule_closing` | `PUT /closings/{id}` | yes | the provider (under review) |
@@ -296,6 +299,12 @@ The originating publisher signs the referral id, the subject, and hashes of the 
 
 Providers report outcomes with the referral id they were sent: `application.decided`, `account.opened`, `account.funded`, `bonus.earned`, `loan.funded`, `loan.withdrawn`. A provider that wasn't sent a referral can't claim it. `attributionReport` assembles one referral's trail, from placement through engagement to outcome. Which touch gets credit, and any fee, is the publisher's own policy, outside the protocol.
 
+### Watches
+
+A shopper can watch for a price or for eligibility, in any product family (schema: `watch`): a 30-year fixed at 6% or less, a 12-month CD paying 4.5% or more, a homeowners premium under $1,800, or "tell me when I may qualify". A threshold watch names a metric and its direction (rate, APR, payment, or points below; APY above; premium below, each only for its product family) and can be narrowed to products, providers, or a program. It holds an anonymous scenario and the shopper's channels (email, text with consent, or their own agent's webhook), alerts immediately or as a daily digest of the best seen, once or until it expires (at most a year), with quiet hours for texts and `STOP` honoured.
+
+Rates live with whoever prices them: a publisher's estimates, providers' quotes, published rate sheets. They feed **price observations** in (schema: `price-observation`): the watches whose scenario was priced, the product and provider (with its NMLS id and whether it's affiliated with the publisher), the program, whether it's an estimate, a quote, or a published rate, as of when, and the figures. Each alert says what was seen, from whom, as of when, what it is (an estimate or published rate is not a quote), and whether the provider is affiliated, with a link to manage the watch. An eligibility watch is checked again whenever the products change, and alerts when a product stops ruling the scenario out (the same test routing matches on), saying a lender may still need details and that eligibility isn't approval.
+
 ### Finding providers and products
 
 A provider's profile says what it accepts (`accepts`): anonymous quote requests (`quote_request`), applications, prequalification, or preapproval, for which verticals, purposes, states, amounts, and minimum score. Its `features` say what else it supports: signed letters, native signatures and the signing services whose evidence it takes, shared documents, and transaction participants. A provider's manifest lists the capabilities it implements, including `discovery`, `notifications`, `prequalification`, `signatures`, `documents`, and `transactions`.
@@ -462,7 +471,7 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 
 - **SD-JWT VC** selective disclosure for mandates. The current format is the plain-JWS subset.
 - **RFC 9421 verification** is a pluggable hook in the reference provider, not a built-in verifier.
-- **Watch, order, deposit, and insurance application operations.**
+- **Order, deposit, and insurance application operations.**
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures; tokens come from the OAuth 2.1 issuer the manifest names, and how agent and person keys are registered belongs to the sign-in layer (Poppy, OAuth).
 - The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope; the closing records (section 9) are under review.
 - **A2A binding** details.

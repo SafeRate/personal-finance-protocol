@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0 — watches, for any product
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.35.0.
+
+- **Watches** (PROTOCOL.md section 9, schema `watch`): a threshold on a metric in the right direction for the scenario's family (rate, APR, payment, points below; APY above; premium below), narrowed by products, providers, or program; or eligibility. Channels, immediate or daily digest, once or ongoing, quiet hours, at most a year. The `watches` capability now has its operations: `create_watch`, `update_watch`, `observe_prices`.
+- **Price observations** (schema `price-observation`) from whoever prices (estimates, quotes, rate sheets), checked against the watches they name; daily watches keep the best seen for one digest a day.
+- **Alerts say what they are:** the figure, the provider with its NMLS id, the date, that an estimate or published rate is not a quote, and whether the provider is affiliated with the publisher; with a link to manage the watch. Texts respect STOP and quiet hours; the shopper's own agent gets `watch.triggered`.
+- **Eligibility watches** are re-checked when products change (`updateProducts`) and alert when a product stops ruling the scenario out, saying a lender may still need details and that eligibility isn't approval.
+
 ## 0.34.0 — closing (under review), and wire instructions anyone can check
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.34.0.

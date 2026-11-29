@@ -22,6 +22,7 @@ import { ShopperNotifications } from "./shopper";
 import { PurchaseTransaction, MILESTONES } from "./transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./underwriting";
 import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./closing";
+import { RateWatch, RateObservation } from "./watches";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -32,7 +33,7 @@ export const CAPABILITIES = {
   "org.personalfinanceprotocol.applications": "Create, consent, submit, and track applications to one provider.",
   "org.personalfinanceprotocol.quotes": "Retrieve provider quotes for an application.",
   "org.personalfinanceprotocol.locks": "Accept a quote's rate lock under a signed mandate.",
-  "org.personalfinanceprotocol.watches": "Alerts when products, quotes, or rates change.",
+  "org.personalfinanceprotocol.watches": "Alerts when a rate, APY, payment, or premium crosses a shopper's threshold, or when they may newly qualify, for any product family.",
   "org.personalfinanceprotocol.requests": "Send anonymous quote requests to providers and collect their responses.",
   "org.personalfinanceprotocol.responses": "For providers: acknowledge, quote, ask for information, or decline a quote request.",
   "org.personalfinanceprotocol.providers": "Publish a provider's public profile: what it accepts, delivery, response channels, commitments.",
@@ -257,6 +258,13 @@ export const OPERATIONS = {
     request: z.object({ transactionId: RecordId, grants: z.array(SignedMandate).min(1) }), response: z.object({ participantId: z.string() }) },
   get_transaction: { capability: "org.personalfinanceprotocol.transactions", rest: "GET /transactions/{id}", mutating: false,
     request: z.object({ transactionId: RecordId }), response: z.object({ transaction: z.unknown() }) },
+  // watches
+  create_watch: { capability: "org.personalfinanceprotocol.watches", rest: "POST /watches", mutating: true,
+    request: z.object({ watch: RateWatch }), response: z.object({ watchId: RecordId }) },
+  update_watch: { capability: "org.personalfinanceprotocol.watches", rest: "PATCH /watches/{id}", mutating: true,
+    request: z.object({ watchId: RecordId, status: z.enum(["active", "paused", "cancelled"]) }), response: z.object({ watchId: RecordId, status: z.string() }) },
+  observe_prices: { capability: "org.personalfinanceprotocol.watches", rest: "POST /watches/observations", mutating: true,
+    request: z.object({ observations: z.array(RateObservation).min(1) }), response: z.object({ accepted: z.number().int() }) },
   // closing (under review)
   issue_closing_disclosure: { capability: "org.personalfinanceprotocol.closing", rest: "POST /applications/{id}/closing-disclosures", mutating: true,
     request: z.object({ closingDisclosure: ClosingDisclosure }), response: z.object({ closingDisclosureId: RecordId }) },

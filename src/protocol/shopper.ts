@@ -214,3 +214,15 @@ export function verifyParticipantLink(secret: string, url: string, now: string):
   const p = JSON.parse(dec(m[1])) as { t: string; u: string; e: string };
   return p.e > now ? { transactionId: p.t, participantId: p.u } : null;
 }
+
+/** A link to manage one watch (see what was seen, pause, or stop it). Separate from every other kind of link. */
+export function watchLink(secret: string, baseUrl: string, watchId: string, expiresAt: string): string {
+  const payload = enc(JSON.stringify({ w: watchId, e: expiresAt }));
+  return `${baseUrl}/w/${payload}.${mac(secret, "watch-link", payload)}`;
+}
+export function verifyWatchLink(secret: string, url: string, now: string): { watchId: string } | null {
+  const m = url.match(/\/w\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);
+  if (!m || !same(mac(secret, "watch-link", m[1]), m[2])) return null;
+  const p = JSON.parse(dec(m[1])) as { w: string; e: string };
+  return p.e > now ? { watchId: p.w } : null;
+}

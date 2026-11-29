@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.34.0/protocol-error.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.35.0/protocol-error.schema.json",
   "title": "Protocol error",
   "description": "Experimental. A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.",
   "x-stability": "experimental",

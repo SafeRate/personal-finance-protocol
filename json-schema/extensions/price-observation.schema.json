@@ -1,0 +1,92 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.35.0/price-observation.schema.json",
+  "title": "Price observation",
+  "description": "Experimental. A price someone saw for a product, for the scenarios of named watches: the provider (with its NMLS id and whether it's affiliated with the publisher), the program, whether it's an estimate, a quote, or a published rate, as of when, and the rate, APR, points, payment, APY, or premium.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "watchIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      }
+    },
+    "productId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "institutionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "provider": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nmlsId": {
+          "type": "string"
+        },
+        "affiliated": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "program": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "estimate",
+        "quote",
+        "rate_sheet"
+      ]
+    },
+    "asOf": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "noteRate": {
+      "type": "number"
+    },
+    "apr": {
+      "type": "number"
+    },
+    "points": {
+      "type": "number"
+    },
+    "monthlyPaymentCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "apy": {
+      "type": "number"
+    },
+    "premiumCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "watchIds",
+    "productId",
+    "institutionId",
+    "provider",
+    "source",
+    "asOf"
+  ]
+}

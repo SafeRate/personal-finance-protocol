@@ -1,0 +1,363 @@
+{
+  "valid": [
+    {
+      "name": "mortgageRate",
+      "record": {
+        "id": "example:w-1",
+        "schemaVersion": "0.35.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "threshold",
+          "metric": "note_rate",
+          "direction": "below",
+          "threshold": 6.0,
+          "program": "30-year fixed"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          },
+          {
+            "kind": "sms",
+            "to": "+13125550111",
+            "textConsentAt": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "frequency": "immediate",
+        "once": true,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "cdApyDaily",
+      "record": {
+        "id": "example:w-cd",
+        "schemaVersion": "0.35.0",
+        "scenario": {
+          "id": "example:sc-cd-watch",
+          "asOf": "2026-11-17",
+          "family": "deposit",
+          "vertical": "cd",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 1000000,
+          "termMonths": 12,
+          "residency": "us_citizen"
+        },
+        "watch": {
+          "kind": "threshold",
+          "metric": "apy",
+          "direction": "above",
+          "threshold": 4.5,
+          "program": "12-month CD"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          }
+        ],
+        "frequency": "daily",
+        "once": false,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "eligibility",
+      "record": {
+        "id": "example:w-elig",
+        "schemaVersion": "0.35.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "eligibility"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          },
+          {
+            "kind": "sms",
+            "to": "+13125550111",
+            "textConsentAt": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "frequency": "immediate",
+        "once": true,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "apyOnMortgage",
+      "record": {
+        "id": "example:w-1",
+        "schemaVersion": "0.35.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "threshold",
+          "metric": "apy",
+          "direction": "above",
+          "threshold": 4.5
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          },
+          {
+            "kind": "sms",
+            "to": "+13125550111",
+            "textConsentAt": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "frequency": "immediate",
+        "once": true,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "rateAbove",
+      "record": {
+        "id": "example:w-1",
+        "schemaVersion": "0.35.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "threshold",
+          "metric": "note_rate",
+          "direction": "above",
+          "threshold": 6.0,
+          "program": "30-year fixed"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          },
+          {
+            "kind": "sms",
+            "to": "+13125550111",
+            "textConsentAt": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "frequency": "immediate",
+        "once": true,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "longerThanAYear",
+      "record": {
+        "id": "example:w-1",
+        "schemaVersion": "0.35.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "threshold",
+          "metric": "note_rate",
+          "direction": "below",
+          "threshold": 6.0,
+          "program": "30-year fixed"
+        },
+        "channels": [
+          {
+            "kind": "email",
+            "to": "pat@home.example"
+          },
+          {
+            "kind": "sms",
+            "to": "+13125550111",
+            "textConsentAt": "2026-11-17T15:00:00Z"
+          }
+        ],
+        "frequency": "immediate",
+        "once": true,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2028-01-01T00:00:00Z",
+        "status": "active"
+      }
+    },
+    {
+      "name": "textWithoutConsent",
+      "record": {
+        "id": "example:w-1",
+        "schemaVersion": "0.35.0",
+        "scenario": {
+          "id": "example:sc-watch",
+          "asOf": "2026-11-17",
+          "family": "financing",
+          "vertical": "mortgage",
+          "purpose": "purchase",
+          "geo": {
+            "state": "IL"
+          },
+          "amountCents": 40000000,
+          "termMonths": 360,
+          "creditScore": {
+            "score": 742,
+            "pull": "soft"
+          },
+          "dti": 36,
+          "occupancy": "primary",
+          "collateral": [
+            {
+              "kind": "property",
+              "propertyType": "sfr",
+              "purchasePriceCents": 50000000
+            }
+          ]
+        },
+        "watch": {
+          "kind": "threshold",
+          "metric": "note_rate",
+          "direction": "below",
+          "threshold": 6.0,
+          "program": "30-year fixed"
+        },
+        "channels": [
+          {
+            "kind": "sms",
+            "to": "+13125550111"
+          }
+        ],
+        "frequency": "immediate",
+        "once": true,
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2027-02-15T00:00:00Z",
+        "status": "active"
+      }
+    }
+  ]
+}
