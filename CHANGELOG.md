@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.0 — custody
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.43.0.
+
+- **Custody on investment products** (PROTOCOL.md section 9): the model (self-clearing, introducing broker with its clearing firm, bank custodian, fund direct, TreasuryDirect, digital-asset custodian), how assets are held, the SIPC member carrying the accounts, excess coverage, and securities lending; an introducing broker needs an active `clearing_agreement` (new relationship kind) with its clearing firm (`custodyIssues`).
+- **Accounts and holdings:** `Account.custodianId` and `Holding.heldVia`.
+- **De-identified applications carry exact ratios** (`ratios`: LTV, CLTV, DTI, housing DTI) computed before coarsening, and the spec says pricing uses the scenario's exact amounts, so rounding can't move a loan across a pricing threshold.
+
 ## 0.42.0 — what an integration needed
 
 Published 2026-11-29. Additions and loosening; records name `schemaVersion` 0.42.0.

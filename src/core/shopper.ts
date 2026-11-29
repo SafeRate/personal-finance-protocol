@@ -44,6 +44,7 @@ export const Account = z.object({
     "homeowners", "auto_policy", "boat_policy", "annuity",
   ]),
   productId: z.string().optional(),               // the product it was opened from, when known
+  custodianId: z.string().optional(),             // who actually holds the assets, when not the institution (e.g. the clearing firm)
   balanceCents: fact(Cents),
   vestedBalanceCents: fact(Cents).optional(),     // retirement plans
   planLoanAvailable: z.boolean().optional(),      // 401(k) loans
@@ -177,6 +178,8 @@ export const Holding = z.object({
   accountId: z.string(),
   instrumentId: z.string(),
   quantity: z.object({ kind: z.enum(["shares", "par_cents", "units"]), value: z.number().nonnegative() }),   // par_cents: face value in cents
+  /** How this position is held: in the broker's name for the customer, registered to the customer, as a Fed book entry, and so on. */
+  heldVia: z.enum(["street_name", "direct_registration", "book_entry_fed", "treasurydirect", "fund_transfer_agent", "self_custody", "exchange_custody"]).optional(),
   costBasisCents: Cents.optional(),
   marketValueCents: fact(Cents),
   lots: z.array(z.object({ acquiredOn: IsoDate, quantity: z.number(), costBasisCents: Cents })).optional(),

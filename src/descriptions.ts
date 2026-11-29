@@ -138,7 +138,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   holding: {
     title: "Holding", description: "A position in an instrument inside an account.",
     fields: { ...pick(common, "id", "schemaVersion"), accountId: "Account record id.", instrumentId: "Instrument record id.",
-      quantity: "Shares, units, or par in cents.", costBasisCents: "Cost basis in cents.", marketValueCents: "Market value in cents, as a Fact.", lots: "Tax lots." },
+      quantity: "Shares, units, or par in cents.", costBasisCents: "Cost basis in cents.", marketValueCents: "Market value in cents, as a Fact.", lots: "Tax lots.", heldVia: "How the position is held: street name, direct registration, a Fed book entry, TreasuryDirect, a fund transfer agent, or self-custody." },
     sensitivity: { costBasisCents: "personal", marketValueCents: "personal", lots: "personal" },
   },
   application: {

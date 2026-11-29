@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/metric.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.43.0/metric.schema.json",
   "title": "Metric",
   "description": "A computed number (APR, DSCR, tax-equivalent yield...) with its method version and inputs. Outputs, never inputs.",
   "x-stability": "stable",
@@ -7,9 +7,9 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.42.0",
+      "default": "0.43.0",
       "type": "string",
-      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.43\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "kind": {

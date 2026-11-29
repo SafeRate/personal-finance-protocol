@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/holding.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.43.0/holding.schema.json",
   "title": "Holding",
   "description": "A position in an instrument inside an account.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.42.0",
+      "default": "0.43.0",
       "type": "string",
-      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.43\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "accountId": {
@@ -46,6 +46,19 @@
         "value"
       ],
       "description": "Shares, units, or par in cents."
+    },
+    "heldVia": {
+      "type": "string",
+      "enum": [
+        "street_name",
+        "direct_registration",
+        "book_entry_fed",
+        "treasurydirect",
+        "fund_transfer_agent",
+        "self_custody",
+        "exchange_custody"
+      ],
+      "description": "How the position is held: street name, direct registration, a Fed book entry, TreasuryDirect, a fund transfer agent, or self-custody."
     },
     "costBasisCents": {
       "type": "integer",

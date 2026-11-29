@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/closing-disclosure.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.43.0/closing-disclosure.schema.json",
   "title": "Closing Disclosure",
   "description": "Under review: records facts and indicative dates from Regulation Z, not a compliance determination. A Closing Disclosure the creditor provided: version, delivery (and the mailbox rule), scheduled consummation, loan terms, fees by section and tolerance, cash to close, the document, and why a revision was issued.",
   "x-stability": "under_review",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.42.0",
+      "default": "0.43.0",
       "type": "string",
-      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.43\\.(0|[1-9][0-9]*)$"
     },
     "providerId": {
       "type": "string",

@@ -11,9 +11,10 @@ import { IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitive
  * wholesale_approval, correspondent: a lender and a broker or correspondent. carrier_appointment: a carrier appoints an
  * agency or producer. delegated_authority: a carrier gives a managing general agent authority to quote, underwrite, or
  * bind. producer_agreement: an MGA, wholesaler, network, or agency lets another sell under its appointment (a
- * sub-appointment). network_membership: an agency belongs to an agency network. franchise, employment.
+ * sub-appointment). network_membership: an agency belongs to an agency network. clearing_agreement: a clearing firm
+ * clears and carries accounts for an introducing broker. franchise, employment.
  */
-export const RelationshipKind = z.enum(["wholesale_approval", "correspondent", "carrier_appointment", "delegated_authority", "producer_agreement", "network_membership", "franchise", "employment"]);
+export const RelationshipKind = z.enum(["wholesale_approval", "correspondent", "carrier_appointment", "delegated_authority", "producer_agreement", "network_membership", "clearing_agreement", "franchise", "employment"]);
 
 export const Relationship = z.object({
   id: RecordId,

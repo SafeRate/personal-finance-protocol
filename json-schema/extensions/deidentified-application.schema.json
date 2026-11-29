@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/deidentified-application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.43.0/deidentified-application.schema.json",
   "title": "De-identified application",
   "description": "Experimental. A full loan application's shape (income by job, assets, debts, properties owned, declarations, the subject property) with nothing identifying: an allowlist of strict objects, no free text, dates, names, or addresses, location no finer than a county, and figures coarsened. Travels on an anonymous quote request beside the scenario.",
   "x-stability": "experimental",
@@ -7,13 +7,39 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.42.0",
+      "default": "0.43.0",
       "type": "string",
-      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.43\\.(0|[1-9][0-9]*)$"
     },
     "scenarioId": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "ratios": {
+      "type": "object",
+      "properties": {
+        "ltv": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "cltv": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "dti": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "housingDti": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
     },
     "borrowers": {
       "minItems": 1,

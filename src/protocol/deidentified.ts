@@ -25,6 +25,11 @@ const Months = z.number().int().min(0).max(600);
 export const DeidentifiedApplication = z.object({
   schemaVersion: SchemaVersion,
   scenarioId: RecordId,                                 // the anonymous scenario it accompanies
+  /**
+   * Exact ratios, computed before coarsening: rounding can move LTV or DTI across a pricing threshold, and a bare ratio
+   * identifies no one. Pricing uses the scenario's exact amounts and these; the rounded figures never override them.
+   */
+  ratios: z.object({ ltv: z.number().min(0).max(200).optional(), cltv: z.number().min(0).max(200).optional(), dti: z.number().min(0).max(100).optional(), housingDti: z.number().min(0).max(100).optional() }).strict().optional(),
   borrowers: z.array(z.object({
     role: z.enum(["primary", "coborrower"]),
     employment: z.array(z.object({

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.42.0/application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.43.0/application.schema.json",
   "title": "Application",
   "description": "What a shopper shares with one provider under consent, its status history, and the provider's decision.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.42.0",
+      "default": "0.43.0",
       "type": "string",
-      "pattern": "^0\\.42\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.43\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "kind": {

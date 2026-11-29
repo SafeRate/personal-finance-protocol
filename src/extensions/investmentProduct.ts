@@ -23,5 +23,36 @@ export const InvestmentProduct = z.object({
   fractionalShares: z.boolean().default(false),
   treasuryAuctions: z.boolean().default(false),
   cashSweep: z.object({ insurer: z.enum(["fdic", "none"]), programBanks: z.array(z.string()).optional(), apy: z.number().optional() }).optional(),
+  /**
+   * Who actually holds the customer's assets, and how. An app is often an introducing broker: its clearing firm holds
+   * the securities, usually in street name, with equities at the central depository and Treasuries as book entries.
+   */
+  custody: z.object({
+    model: z.enum(["self_clearing", "introducing_broker", "bank_custodian", "fund_direct", "treasurydirect", "digital_asset_custodian"]),
+    clearingFirmId: RecordId.optional(),                 // for an introducing broker: the firm that clears and carries the accounts
+    custodianId: RecordId.optional(),                    // the institution that holds the assets, when not the clearing firm
+    holdingMethods: z.array(z.enum(["street_name", "direct_registration", "book_entry_fed", "fund_transfer_agent", "treasurydirect", "segregated_digital", "omnibus_digital"])).min(1),
+    /** Whose SIPC membership protects the securities: the member that carries the customer accounts. */
+    sipcMemberId: RecordId.optional(),
+    /** Coverage beyond SIPC's, bought privately: who underwrites it and its limits, as the firm states them. */
+    excessCoverage: z.object({ underwriter: z.string().min(1), aggregateLimitCents: Cents.optional(), perCustomerLimitCents: Cents.optional() }).optional(),
+    /** Whether customers' fully paid securities are lent out, and on what terms. */
+    securitiesLending: z.enum(["none", "fully_paid_opt_in", "fully_paid_default_on"]).default("none"),
+  }).optional(),
+}).superRefine((p, ctx) => {
+  const c = p.custody;
+  if (!c) return;
+  if (c.model === "introducing_broker" && !c.clearingFirmId) ctx.addIssue({ code: "custom", path: ["custody", "clearingFirmId"], message: "an introducing broker names its clearing firm" });
+  if (c.model === "bank_custodian" && !c.custodianId) ctx.addIssue({ code: "custom", path: ["custody", "custodianId"], message: "a bank custodian is named" });
+  if (p.sipcMember && !c.sipcMemberId && ["self_clearing", "introducing_broker"].includes(c.model)) ctx.addIssue({ code: "custom", path: ["custody", "sipcMemberId"], message: "say which SIPC member carries the accounts" });
+  if (c.model === "treasurydirect" && c.holdingMethods.some((m) => m !== "treasurydirect")) ctx.addIssue({ code: "custom", path: ["custody", "holdingMethods"], message: "TreasuryDirect holds securities directly with the Treasury" });
 });
+
+/** Problems with a product's custody chain: an introducing broker needs an active clearing agreement with its clearing firm. */
+export function custodyIssues(p: z.infer<typeof InvestmentProduct>, rels: { principalId: string; agentId: string; kind: string; status: string; effectiveFrom: string; expiresAt?: string }[], onDate: string): string[] {
+  const c = p.custody;
+  if (!c || c.model !== "introducing_broker") return [];
+  const ok = rels.some((r) => r.principalId === c.clearingFirmId && r.agentId === p.institutionId && r.kind === "clearing_agreement" && r.status === "active" && r.effectiveFrom <= onDate && (!r.expiresAt || r.expiresAt >= onDate));
+  return ok ? [] : [`${p.institutionId} has no active clearing agreement with ${c.clearingFirmId}`];
+}
 

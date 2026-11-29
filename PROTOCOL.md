@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.42.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.43.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -333,8 +333,12 @@ A registry can answer both questions across everyone it hosts. The project's reg
 ### What a shopper can share, and how exactly
 
 - **Credit as a band.** A self-reported score can be an exact score, a band (`range`, e.g. [740, 759]), or `unknown`. A band is never turned into one number: screening decides a rule only when the whole band is on one side of it (a band wholly above a 640 minimum passes it, wholly below fails it), and otherwise asks for the score; routing sends a request to a lender whose minimum the band could meet.
-- **The de-identified application** (schema: `deidentified-application`) can ride on an anonymous quote request beside the scenario (`application`): the shape of a full application (income by job, other income, assets, debts, properties owned, declarations, the subject property) with nothing identifying. It's an allowlist of strict objects, so no other field can ride along and anyone can check it holds no personal data by validating it: no names, contact details, identifiers, addresses, employers, account numbers, dates, or free text; location no finer than a county; income rounded to $100 a month, payments to $10, balances to $1,000, and property values to $5,000. Coarsening lowers re-identification risk but can't remove it for every household, so it travels under the same rules as a scenario.
+- **The de-identified application** (schema: `deidentified-application`) can ride on an anonymous quote request beside the scenario (`application`): the shape of a full application (income by job, other income, assets, debts, properties owned, declarations, the subject property) with nothing identifying. It's an allowlist of strict objects, so no other field can ride along and anyone can check it holds no personal data by validating it: no names, contact details, identifiers, addresses, employers, account numbers, dates, or free text; location no finer than a county; income rounded to $100 a month, payments to $10, balances to $1,000, and property values to $5,000. Coarsening lowers re-identification risk but can't remove it for every household, so it travels under the same rules as a scenario. Rounding can move a ratio across a pricing threshold, so pricing uses the scenario's exact amounts, and the application can carry exact `ratios` (LTV, CLTV, DTI, housing DTI) computed before coarsening; the rounded figures never override either.
 - **Market estimates.** An estimate of the market, rather than of any lender's product, names no product: it carries a `basis` (`market`, the program, and where the figures come from, such as wholesale rate sheets). Indicative and provider quotes always name the product.
+
+### Custody
+
+An investment product says who actually holds the customer's assets (`custody`): the firm itself (`self_clearing`), a clearing firm behind an app that's an introducing broker (`introducing_broker`, naming `clearingFirmId`), a bank custodian, a fund's transfer agent (`fund_direct`), the Treasury (`treasurydirect`), or a digital-asset custodian. It says how assets are held (street name, direct registration, Fed book entry, the fund's transfer agent, TreasuryDirect, segregated or omnibus digital), which SIPC member carries the accounts, any excess coverage bought privately (its underwriter and limits as the firm states them), and whether fully paid securities are lent out. An introducing broker's clearing firm must have an active `clearing_agreement` with it (`custodyIssues`). Accounts name their `custodianId` and holdings say how each position is held (`heldVia`).
 
 ### Prequalification and preapproval
 
