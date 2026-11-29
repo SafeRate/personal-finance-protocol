@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.0 — paper requests and fuller signing evidence
+
+Published 2026-11-29. Additions only; records name `schemaVersion` 0.27.0.
+
+- **Wanting paper ends E-SIGN consent:** a signer who declines because they want paper has the withdrawal recorded by the signing service (`declined.esignWithdrawnAt` on the signature request; `declineSignature` takes it). Their E-SIGN consents with that provider end, the provider gets `consent.revoked` (kind `esign`, source `signing_service`) beside `signature.declined`, and they can't sign or receive records electronically from that provider until they consent again.
+- **Signature evidence** carries each document's `uploadedSha256` (checked against the request's when both give it) and the seal's `sealedAt`.
+
 ## 0.26.0 — signatures, E-SIGN, and Loan Estimate delivery
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.26.0.

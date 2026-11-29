@@ -64,8 +64,11 @@ export const SignatureRequest = z.object({
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
   status: z.enum(["sent", "completed", "declined", "voided", "expired"]).default("sent"),
-  /** Any signer declining ends it for everyone. */
-  declined: z.object({ personId: RecordId, reason: z.string().min(1), at: IsoDateTime }).optional(),
+  /**
+   * Any signer declining ends it for everyone. A signer who wants paper withdraws their E-SIGN consent as they decline;
+   * the signing service records when, and the provider must stop delivering to them electronically.
+   */
+  declined: z.object({ personId: RecordId, reason: z.string().min(1), at: IsoDateTime, esignWithdrawnAt: IsoDateTime.optional() }).optional(),
   voided: z.object({ reason: z.string().min(1), at: IsoDateTime }).optional(),
 }).superRefine((r, ctx) => {
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
@@ -104,6 +107,7 @@ export const SignatureEvidence = z.object({
   envelopeId: z.string().min(1),
   documents: z.array(z.object({
     documentId: z.string().min(1),
+    uploadedSha256: Sha256.optional(),                  // the file as the provider uploaded it, when preparation changed it
     preSigningSha256: Sha256,                           // what the signers signed
     sealedSha256: Sha256,                               // the completed file: filled fields, completion pages, and any seal
     preparation: z.array(z.string().min(1)).default([]),
@@ -119,7 +123,7 @@ export const SignatureEvidence = z.object({
     attachments: z.array(z.object({ fieldKey: z.string(), sha256: Sha256 })).default([]),
   })).min(1),
   /** A seal over the completed file, e.g. a PAdES document signature with an RFC 3161 timestamp. */
-  seal: z.object({ format: z.enum(["pades", "other"]), timestamped: z.boolean() }).optional(),
+  seal: z.object({ format: z.enum(["pades", "other"]), timestamped: z.boolean(), sealedAt: IsoDateTime.optional() }).optional(),
   /** The audit trail is a hash chain; its head commits to every record. */
   auditTrail: z.object({ headSha256: Sha256, records: z.number().int().min(1), ref: z.url().optional() }),
   completedAt: IsoDateTime,
@@ -136,6 +140,7 @@ export function evidenceIssues(req: SignatureRequestT, e: SignatureEvidenceT): s
     const got = e.documents.find((x) => x.documentId === d.id);
     if (!got) out.push(`no evidence for ${d.id}`);
     else if (got.preSigningSha256 !== d.sha256) out.push(`${d.id} was signed in a different version from the one requested`);
+    else if (got.uploadedSha256 && d.uploadedSha256 && got.uploadedSha256 !== d.uploadedSha256) out.push(`${d.id} was prepared from a different upload`);
   }
   for (const s of req.signers) {
     const got = e.signers.find((x) => x.personId === s.personId);

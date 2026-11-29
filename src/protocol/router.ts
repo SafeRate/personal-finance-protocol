@@ -875,16 +875,27 @@ export class ReferenceRouter {
     return [];
   }
 
-  /** A signer declines, with a reason: the request ends for everyone, and the provider is told. */
-  declineSignature(id: string, personId: string, reason: string): string[] {
+  /**
+   * A signer declines, with a reason: the request ends for everyone, and the provider is told. With `esignWithdrawnAt`
+   * (the signer wanted paper, recorded by the signing service), the person's E-SIGN consents with that provider end
+   * too: the provider gets consent.revoked (kind esign) and nothing more is signed or delivered to them electronically.
+   */
+  declineSignature(id: string, personId: string, reason: string, esignWithdrawnAt?: string): string[] {
     const r = this.openSignatureRequest(id);
     if (typeof r === "string") return [r];
     if (!r.signers.some((x) => x.personId === personId)) return [`${personId} isn't a signer`];
     if (!reason.trim()) return ["say why"];
-    r.status = "declined"; r.declined = { personId, reason, at: this.o.now() };
+    r.status = "declined"; r.declined = { personId, reason, at: this.o.now(), ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) };
     const p = this.profiles.get(r.providerId);
-    const ev = this.event("signature.declined", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}) }, { signatureRequestId: id, personId, reason });
+    const ev = this.event("signature.declined", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}) },
+      { signatureRequestId: id, personId, reason, ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) });
     if (p) this.dispatch(p, ev);
+    if (esignWithdrawnAt) {
+      const ended = [...this.esignConsents.values()].filter((c) => c.personId === personId && c.providerId === r.providerId);
+      for (const c of ended) { this.esignConsents.delete(c.id); this.revokedMandates.add(c.id); }
+      const rev = this.event("consent.revoked", { providerId: r.providerId }, { kind: "esign", personId, revokedAt: esignWithdrawnAt, source: "signing_service", signatureRequestId: id, consentIds: ended.map((c) => c.id) });
+      if (p) this.dispatch(p, rev);
+    }
     return [];
   }
 
