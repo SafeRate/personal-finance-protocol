@@ -7,7 +7,13 @@
 import { z } from "zod";
 import { IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 
-export const RelationshipKind = z.enum(["wholesale_approval", "correspondent", "carrier_appointment", "franchise", "employment"]);
+/**
+ * wholesale_approval, correspondent: a lender and a broker or correspondent. carrier_appointment: a carrier appoints an
+ * agency or producer. delegated_authority: a carrier gives a managing general agent authority to quote, underwrite, or
+ * bind. producer_agreement: an MGA, wholesaler, network, or agency lets another sell under its appointment (a
+ * sub-appointment). network_membership: an agency belongs to an agency network. franchise, employment.
+ */
+export const RelationshipKind = z.enum(["wholesale_approval", "correspondent", "carrier_appointment", "delegated_authority", "producer_agreement", "network_membership", "franchise", "employment"]);
 
 export const Relationship = z.object({
   id: RecordId,
@@ -19,11 +25,15 @@ export const Relationship = z.object({
     verticals: z.array(z.string()).optional(),
     productIds: z.array(RecordId).optional(),
     states: z.array(z.string().length(2)).optional(),
+    /** Insurance lines of authority covered. */
+    lines: z.array(z.enum(["property", "casualty", "personal_lines", "life", "health", "variable_life_annuity"])).optional(),
+    /** What the agent may do for the principal: quote, underwrite, bind. Absent: quote only. */
+    authority: z.object({ quote: z.boolean().default(true), underwrite: z.boolean().default(false), bind: z.boolean().default(false) }).optional(),
   }).default({}),
   status: z.enum(["active", "suspended", "terminated"]),
   effectiveFrom: IsoDate,
   expiresAt: IsoDate.optional(),
-  source: z.enum(["principal_attested", "nmls_sponsorship", "state_appointment", "agreement_on_file"]),
+  source: z.enum(["principal_attested", "nmls_sponsorship", "state_appointment", "agreement_on_file", "network_attested"]),
   verifiedAt: IsoDateTime,
 }).refine((r) => r.principalId !== r.agentId, { message: "a relationship joins two different parties" });
 
@@ -37,4 +47,25 @@ export function findRelationship(rels: RelationshipT[], principalId: string, age
     && (!r.scope.verticals || !at.vertical || r.scope.verticals.includes(at.vertical))
     && (!r.scope.states || !at.state || r.scope.states.includes(at.state))
     && (!r.scope.productIds || !at.productId || r.scope.productIds.includes(at.productId)));
+}
+
+/** Which relationship kinds can join each hop of a distribution chain, from the principal (lender or carrier) down. */
+export const FIRST_HOP = ["wholesale_approval", "correspondent", "carrier_appointment", "delegated_authority", "franchise"] as const;
+export const LATER_HOPS = ["producer_agreement", "network_membership", "carrier_appointment", "franchise"] as const;
+
+/**
+ * Problems with a distribution chain: [principal, ...intermediaries, responding provider]. Every consecutive pair needs
+ * an active relationship covering the vertical, state, product and date: the first from the principal (an approval,
+ * appointment, delegated authority, or franchise), the rest sub-appointments, network memberships, appointments, or
+ * franchises. With `needs` (e.g. bind), every hop's authority must include it. [] when the whole chain holds.
+ */
+export function chainIssues(rels: RelationshipT[], path: string[], at: { vertical?: string; state?: string; productId?: string; onDate: string }, needs?: "underwrite" | "bind"): string[] {
+  if (path.length < 2) return ["a chain runs from a principal to a provider"];
+  if (new Set(path).size !== path.length) return ["a chain doesn't loop back on itself"];
+  for (let i = 0; i < path.length - 1; i++) {
+    const r = findRelationship(rels, path[i], path[i + 1], [...(i === 0 ? FIRST_HOP : LATER_HOPS)], at);
+    if (!r) return [`no active relationship lets ${path[i + 1]} act for ${path[i]} here`];
+    if (needs && !r.scope.authority?.[needs]) return [`${path[i + 1]} has no authority to ${needs} for ${path[i]}`];
+  }
+  return [];
 }

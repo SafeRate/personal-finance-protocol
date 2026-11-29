@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.39.0/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.40.0/quote-response.schema.json",
   "title": "Quote response",
   "description": "Experimental. A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.39.0",
+      "default": "0.40.0",
       "type": "string",
-      "pattern": "^0\\.39\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.40\\.(0|[1-9][0-9]*)$"
     },
     "requestId": {
       "type": "string",
@@ -83,6 +83,15 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
+    "chain": {
+      "default": [],
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      }
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -106,9 +115,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.39.0",
+            "default": "0.40.0",
             "type": "string",
-            "pattern": "^0\\.39\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.40\\.(0|[1-9][0-9]*)$"
           },
           "currency": {
             "default": "USD",
@@ -154,7 +163,11 @@
                   "captive_agency",
                   "independent_agency",
                   "broker_dealer",
-                  "government"
+                  "government",
+                  "insurance_broker",
+                  "managing_general_agent",
+                  "wholesale_broker",
+                  "agency_network"
                 ]
               },
               "role": {
@@ -165,6 +178,37 @@
                   "carrier",
                   "agent",
                   "issuer"
+                ]
+              },
+              "represents": {
+                "type": "string",
+                "enum": [
+                  "carrier",
+                  "buyer"
+                ]
+              },
+              "compensation": {
+                "type": "object",
+                "properties": {
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "commission",
+                      "fee",
+                      "commission_and_fee"
+                    ]
+                  },
+                  "feeCents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "basis"
                 ]
               },
               "channel": {

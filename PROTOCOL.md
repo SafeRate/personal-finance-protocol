@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.39.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.40.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -448,6 +448,10 @@ The reference router (`src/protocol/router.ts`):
 
 A publisher's ranking, pricing, and exclusivity rules sit on top, privately.
 
+
+### Insurance distribution
+
+Carriers rarely sell straight to every agency. A carrier gives a **managing general agent** delegated authority (`delegated_authority`, with its lines and whether it may quote, underwrite, and bind), the MGA or a **wholesale broker** lets retail agencies sell under its appointment (`producer_agreement`), agencies belong to **agency networks** (`network_membership`), and carriers still appoint agencies directly (`carrier_appointment`). A response quoting for a carrier names the carrier (`onBehalfOf`) and the intermediaries in order (`chain`); every hop from the carrier to the responding provider must be an active relationship covering the vertical, state, product, and date, and binding needs bind authority at every hop (`chainIssues` in `src/protocol/relationships.ts`). Lenders' one-hop approvals use the same check. An agent represents the carrier; an **insurance broker** represents the buyer (`provider.represents`), and a producer representing the buyer discloses how it's paid (`provider.compensation`: commission, fee, or both). A broker or MGA may hold its own license type (insurance broker, surplus lines broker, MGA) or a producer license.
 ## 15. What belongs where
 
 | Layer | Test | Lender examples |

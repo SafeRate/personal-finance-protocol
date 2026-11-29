@@ -934,6 +934,69 @@
           "minDepositCents": 100000
         }
       }
+    },
+    {
+      "name": "brokerForBuyer",
+      "record": {
+        "id": "example:q-home-broker",
+        "kind": "provider_quote",
+        "productId": "example:prairie-mutual-ho3",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "insurance_broker",
+          "role": "broker",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001",
+          "represents": "buyer",
+          "compensation": {
+            "basis": "commission",
+            "note": "paid by the carrier"
+          }
+        },
+        "carrierId": "example:inst_prairie_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500
+        }
+      }
     }
   ],
   "invalid": [
@@ -2722,6 +2785,65 @@
           "family": "deposit",
           "apy": 4.25,
           "termMonths": 12
+        }
+      }
+    },
+    {
+      "name": "brokerWithoutCompensation",
+      "record": {
+        "id": "example:q-home-broker",
+        "kind": "provider_quote",
+        "productId": "example:prairie-mutual-ho3",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "insurance_broker",
+          "role": "broker",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001",
+          "represents": "buyer"
+        },
+        "carrierId": "example:inst_prairie_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500
         }
       }
     }

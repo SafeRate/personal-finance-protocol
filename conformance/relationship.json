@@ -55,6 +55,62 @@
         "source": "agreement_on_file",
         "verifiedAt": "2026-11-01T00:00:00Z"
       }
+    },
+    {
+      "name": "mgaDelegatedAuthority",
+      "record": {
+        "id": "example:rel-carrier-mga",
+        "principalId": "example:inst_carrier",
+        "agentId": "example:inst_mga",
+        "kind": "delegated_authority",
+        "scope": {
+          "verticals": [
+            "homeowners"
+          ],
+          "states": [
+            "IL"
+          ],
+          "lines": [
+            "property",
+            "casualty"
+          ],
+          "authority": {
+            "quote": true,
+            "underwrite": true,
+            "bind": true
+          }
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "agreement_on_file",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "subAppointment",
+      "record": {
+        "id": "example:rel-mga-agency",
+        "principalId": "example:inst_mga",
+        "agentId": "example:inst_retail_agency",
+        "kind": "producer_agreement",
+        "scope": {
+          "verticals": [
+            "homeowners"
+          ],
+          "states": [
+            "IL"
+          ],
+          "authority": {
+            "quote": true,
+            "underwrite": false,
+            "bind": false
+          }
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "agreement_on_file",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
     }
   ],
   "invalid": [
@@ -97,6 +153,35 @@
         "status": "active",
         "effectiveFrom": "2026-01-01",
         "source": "principal_attested",
+        "verifiedAt": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "unknownLine",
+      "record": {
+        "id": "example:rel-carrier-mga",
+        "principalId": "example:inst_carrier",
+        "agentId": "example:inst_mga",
+        "kind": "delegated_authority",
+        "scope": {
+          "verticals": [
+            "homeowners"
+          ],
+          "states": [
+            "IL"
+          ],
+          "lines": [
+            "pets"
+          ],
+          "authority": {
+            "quote": true,
+            "underwrite": true,
+            "bind": true
+          }
+        },
+        "status": "active",
+        "effectiveFrom": "2026-01-01",
+        "source": "agreement_on_file",
         "verifiedAt": "2026-11-01T00:00:00Z"
       }
     }

@@ -52,7 +52,7 @@ import { Institution, License, licenseIssues } from "../core/institution";
 import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
-import { Relationship, findRelationship, type RelationshipT } from "./relationships";
+import { Relationship, findRelationship, chainIssues, type RelationshipT } from "./relationships";
 
 type Req = z.infer<typeof QuoteRequest>;
 type Resp = z.infer<typeof QuoteResponse>;
@@ -213,8 +213,12 @@ export class ReferenceRouter {
         || (inst.kind === "credit_union" && inst.identifiers.some((i) => i.scheme === "ncua_charter"));
       if (!insured) out.push(`${inst.id} isn't an insured bank or credit union`);
     } else {
-      const activity = s.family === "insurance" ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender";
-      out.push(...licenseIssues(inst, activity, s.geo.state, s.asOf, this.licenses));
+      // any license that fits the provider's kind will do: a broker or MGA may hold its own license type or a producer's
+      const activities: Parameters<typeof licenseIssues>[1][] = s.family === "insurance"
+        ? (inst.kind === "insurance_broker" ? ["insurance_broker", "insurance_producer"] : inst.kind === "managing_general_agent" ? ["managing_general_agent", "insurance_producer"] : ["insurance_producer"])
+        : [inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender"];
+      const tries = activities.map((a) => licenseIssues(inst, a, s.geo.state, s.asOf, this.licenses));
+      if (!tries.some((t) => !t.length)) out.push(...tries[0]);
     }
     if (fit?.productIds?.length) {
       const ok = fit.productIds.some((id) => {
@@ -1780,8 +1784,11 @@ export class ReferenceRouter {
       }
     }
     const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId: resp.quotes[0]?.productId, onDate: r.scenario.asOf };
-    if (resp.onBehalfOf && !findRelationship(this.rels, resp.onBehalfOf, resp.providerId, ["wholesale_approval", "correspondent", "carrier_appointment", "franchise"], at))
-      return [`no active relationship lets ${resp.providerId} quote for ${resp.onBehalfOf} here`];
+    if (resp.onBehalfOf) {
+      // the whole distribution chain, principal to provider, every hop active and covering this request
+      const issues = chainIssues(this.rels, [resp.onBehalfOf, ...resp.chain, resp.providerId], at);
+      if (issues.length) return issues.map((x) => x.startsWith("no active relationship") ? `${x} (quoting for ${resp.onBehalfOf})` : x);
+    }
     if (resp.respondedBy.kind === "person") {
       const issues = this.originatorIssues(r, resp.providerId, resp.respondedBy.personId, resp.quotes[0]?.productId);
       if (issues.length) return issues;

@@ -4,7 +4,7 @@
       "name": "autoRollInstruction",
       "record": {
         "id": "example:act_autoroll",
-        "schemaVersion": "0.39.0",
+        "schemaVersion": "0.40.0",
         "idempotencyKey": "hh2-autoroll-0001",
         "actor": {
           "type": "personal_agent",
@@ -47,7 +47,7 @@
       "name": "filledBondOrder",
       "record": {
         "id": "example:act_order_1",
-        "schemaVersion": "0.39.0",
+        "schemaVersion": "0.40.0",
         "idempotencyKey": "hh2-order-0001",
         "actor": {
           "type": "shopper"
@@ -108,7 +108,7 @@
       "name": "lockRequest",
       "record": {
         "id": "example:act_lock_1",
-        "schemaVersion": "0.39.0",
+        "schemaVersion": "0.40.0",
         "idempotencyKey": "hh1-lock-0001",
         "actor": {
           "type": "shopper"
@@ -141,7 +141,7 @@
       "name": "badOrderStandingNoPlan",
       "record": {
         "id": "example:act_bad1",
-        "schemaVersion": "0.39.0",
+        "schemaVersion": "0.40.0",
         "idempotencyKey": "hh2-order-0001",
         "actor": {
           "type": "shopper"
@@ -202,7 +202,7 @@
       "name": "badCompleteNoFills",
       "record": {
         "id": "example:act_bad2",
-        "schemaVersion": "0.39.0",
+        "schemaVersion": "0.40.0",
         "idempotencyKey": "hh2-order-0001",
         "actor": {
           "type": "shopper"
@@ -254,7 +254,7 @@
       "name": "badAgentAnonymous",
       "record": {
         "id": "example:act_bad3",
-        "schemaVersion": "0.39.0",
+        "schemaVersion": "0.40.0",
         "idempotencyKey": "hh2-autoroll-0001",
         "actor": {
           "type": "personal_agent"

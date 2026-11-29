@@ -79,6 +79,8 @@ export const QuoteResponse = z.object({
   ]),
   /** The principal whose product is quoted: the wholesale lender, carrier, or franchise brand, when not the provider itself. */
   onBehalfOf: RecordId.optional(),
+  /** The intermediaries between the principal and the provider, in order (an MGA, a wholesaler, a network), when it sells through them. */
+  chain: z.array(RecordId).max(5).default([]),
   status: z.enum(["draft", "acknowledged", "quoted", "needs_info", "declined", "referred", "withdrawn"]),
   quotes: z.array(Quote).default([]),                   // several options allowed, e.g. rate versus points
   requests: z.array(InfoRequest).default([]),           // what the provider needs before it can quote (stage pre_quote)
@@ -116,6 +118,7 @@ export const QuoteResponse = z.object({
       issue(["onBehalfOf"], `the quote's ${q.lenderOfRecordId ? "lender of record" : "carrier"} ${principal} must be named in onBehalfOf`);
     if (r.onBehalfOf && principal !== r.onBehalfOf) issue(["quotes", String(i)], "quotes made on behalf of a principal name it as lender of record or carrier");
   }
+  if (r.chain.length && !r.onBehalfOf) issue(["chain"], "a chain runs from the principal named in onBehalfOf");
   if (r.entry === "extracted" && r.status !== "draft" && !r.confirmedAt) issue(["confirmedAt"], "a response parsed from email or a document is a draft until the provider confirms it");
   if (r.entry === "priced" && !r.pricing) issue(["pricing"], "engine-priced responses say when and for which scenario");
   const declined = new Set(r.declinedScenarios.map((d) => d.scenarioId));

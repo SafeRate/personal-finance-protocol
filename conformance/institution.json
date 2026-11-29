@@ -164,6 +164,45 @@
           "charteringAuthority": "State LLC"
         }
       }
+    },
+    {
+      "name": "insuranceBroker",
+      "record": {
+        "id": "example:inst_insurancebroker",
+        "legalName": "insuranceBroker",
+        "kind": "insurance_broker",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
+    },
+    {
+      "name": "mga",
+      "record": {
+        "id": "example:inst_mga",
+        "legalName": "mga",
+        "kind": "managing_general_agent",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
+    },
+    {
+      "name": "agencyNetwork",
+      "record": {
+        "id": "example:inst_agencynetwork",
+        "legalName": "agencyNetwork",
+        "kind": "agency_network",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
     }
   ],
   "invalid": [

@@ -27,6 +27,7 @@ export const LicenseActivity = z.enum([
   "mortgage_lender", "mortgage_broker", "mortgage_loan_originator", "consumer_lender", "sales_finance",
   "insurance_company", "insurance_producer", "broker_dealer", "investment_adviser", "money_transmitter",
   "real_estate_broker", "real_estate_salesperson", "title_insurance_agent", "escrow_agent", "appraiser", "appraisal_management_company", "attorney",
+  "insurance_broker", "surplus_lines_broker", "managing_general_agent",
 ]);
 
 export const License = z.object({
@@ -63,6 +64,7 @@ export const Institution = z.object({
     "bank", "credit_union", "independent_mortgage_bank", "mortgage_broker", "nonbank_lender",
     "insurer", "captive_agency", "independent_agency", "broker_dealer", "fund_sponsor", "government",
     "real_estate_brokerage", "title_company", "escrow_company", "law_firm", "appraisal_management_company",
+    "insurance_broker", "managing_general_agent", "wholesale_broker", "agency_network",
   ]),
   identifiers: z.array(z.object({
     scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),

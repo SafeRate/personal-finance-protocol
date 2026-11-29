@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.40.0 — insurance distribution: brokers, MGAs, wholesalers, networks
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.40.0.
+
+- **New parties:** institution kinds `insurance_broker`, `managing_general_agent`, `wholesale_broker`, `agency_network`; license types `insurance_broker`, `surplus_lines_broker`, `managing_general_agent`. The router accepts a broker's or MGA's own license type, or a producer license.
+- **New relationships:** `delegated_authority` (carrier to MGA), `producer_agreement` (a sub-appointment), and `network_membership`, with scope `lines` and `authority` (quote, underwrite, bind).
+- **Distribution chains** (PROTOCOL.md section 14): a quote response names its intermediaries (`chain`) between the principal (`onBehalfOf`) and itself; every hop must be active and cover the request (`chainIssues`), and binding needs bind authority throughout.
+- **Whose side:** `provider.represents` (carrier or buyer); an insurance broker represents the buyer, and a producer representing the buyer discloses `compensation`.
+
 ## 0.39.0 — sign-in on bindings, and UCP identity linking
 
 Published 2026-11-29. Additions and a fix; records name `schemaVersion` 0.39.0.

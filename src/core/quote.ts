@@ -134,8 +134,13 @@ export const Provider = z.object({
   kindAtQuote: z.enum([
     "bank", "credit_union", "independent_mortgage_bank", "mortgage_broker", "nonbank_lender",
     "insurer", "captive_agency", "independent_agency", "broker_dealer", "government",
+    "insurance_broker", "managing_general_agent", "wholesale_broker", "agency_network",
   ]),
   role: z.enum(["lender", "broker", "carrier", "agent", "issuer"]),
+  /** For insurance: whose side the producer is on. An agent represents the carrier; a broker, the buyer. */
+  represents: z.enum(["carrier", "buyer"]).optional(),
+  /** How a producer who represents the buyer is paid, disclosed to the buyer (some states require it). */
+  compensation: z.object({ basis: z.enum(["commission", "fee", "commission_and_fee"]), feeCents: z.number().int().nonnegative().optional(), note: z.string().optional() }).optional(),
   channel: z.enum(["retail", "wholesale_broker", "correspondent", "direct"]),
   affiliated: z.boolean(),                 // the provider is affiliated with the publisher
   nmlsId: z.string().optional(),           // lenders and brokers
@@ -245,6 +250,8 @@ export const Quote = z.object({
     issue(["disclosures"], "affiliated providers carry the affiliated disclosure");
   if (["lender", "broker"].includes(pr.role) && q.detail.family === "financing" && !pr.nmlsId)
     issue(["provider", "nmlsId"], "lenders and brokers are identified by NMLS ID");
+  if (pr.represents === "buyer" && !pr.compensation) issue(["provider", "compensation"], "a producer representing the buyer discloses how it's paid");
+  if (pr.kindAtQuote === "insurance_broker" && pr.represents === "carrier") issue(["provider", "represents"], "an insurance broker represents the buyer; an agent represents the carrier");
   if (pr.kindAtQuote === "mortgage_broker" && pr.role !== "broker")
     issue(["provider", "role"], "a mortgage broker quotes in the broker role");
   const priced = q.lines?.filter((l) => l.premiumCents != null) ?? [];
