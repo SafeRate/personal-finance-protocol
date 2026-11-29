@@ -10,7 +10,7 @@ import { signEs256, verifyEs256 } from "./es256";
 import type { OperationName } from "./protocol";
 
 /**
- * "shopper" covers the person and the agent acting for them. "publisher" is a comparison or shopping service, or a registry. "participant" is a party to a shopper's transaction (a
+ * "shopper" covers the person and the agent acting for them. "publisher" is a shopping service for personal finance products, or a registry. "participant" is a party to a shopper's transaction (a
  * real estate agent, a settlement agent, a closing attorney): it sees only what the buyers grant it.
  */
 export type Role = "shopper" | "provider" | "publisher" | "participant";

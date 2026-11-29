@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.36.0/transaction.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.37.0/transaction.schema.json",
   "title": "Transaction",
   "description": "A bank, card, or investment transaction, aligned to FDX and the aggregators' formats. Always sensitive; lives in the household.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.36.0",
+      "default": "0.37.0",
       "type": "string",
-      "pattern": "^0\\.36\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.37\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "accountId": {

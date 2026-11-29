@@ -55,7 +55,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.36.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.37.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -164,7 +164,7 @@ const lk = key(), LL = "letters:inst_lender";
 manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.36.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.37.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -200,7 +200,30 @@ const hit = (search.body.results as { productId: string; decision: string; messa
 report(search.status === 200 && !!hit && ["eligible", "needs_info", "ineligible"].includes(hit.decision) && Array.isArray(hit.messages), "products: a scenario is screened against every published product, with the reasons", JSON.stringify(search.body).slice(0, 200));
 report((await call("POST", "/v1/registry/products/search", { scenario: { ...scenario, name: "Pat" } })).status === 400, "products: a scenario carrying identity is refused; it stays anonymous");
 
-// ---- 9. rate limits
+// ---- 9. the public MCP connector over the registry
+const rpc = async (body: unknown) => { const r = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+  body: JSON.stringify(body) }), env, {} as never); return { status: r.status, body: r.status === 202 ? null : await r.json() as { result?: Record<string, unknown>; error?: { message: string } } }; };
+const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
+report(init.body!.result!.protocolVersion === "2025-06-18" && (init.body!.result!.serverInfo as { name: string }).name === "personal-finance-protocol" && String(init.body!.result!.instructions).includes("not an endorsement"),
+  "MCP: initializes, saying listings aren't endorsements and screening isn't approval");
+report((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).status === 202, "MCP: notifications get no reply");
+const tools = (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).body!.result!.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+report(tools.map((t) => t.name).join(",") === "find_lenders,discover_products,verify_letter,get_lender,get_record" && tools.every((t) => t.annotations.readOnlyHint), "MCP: five read-only tools");
+const tool = async (name: string, args: unknown) => (await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name, arguments: args } })).body!.result as { structuredContent: Record<string, unknown>; isError: boolean };
+const lenders = await tool("find_lenders", { requestType: "quote_request", vertical: "mortgage", state: "IL", amountCents: 40000000 });
+report((lenders.structuredContent.providers as { institutionId: string }[]).some((x) => x.institutionId === LL), "MCP: find_lenders finds the lender taking anonymous mortgage quote requests in IL");
+const prods = await tool("discover_products", { scenario });
+report((prods.structuredContent.results as { productId: string }[]).some((x) => x.productId === "letters:conforming"), "MCP: discover_products screens the scenario against published products");
+const lv = await tool("verify_letter", { letter });
+report(lv.structuredContent.valid === true && !lv.isError, "MCP: verify_letter checks a letter against the lender's registered keys");
+const lender = await tool("get_lender", { institutionId: LL });
+report(((lender.structuredContent.registration as { domain: string }).domain === "letters.example") && !!(lender.structuredContent.profile as { published?: unknown }).published, "MCP: get_lender returns the registration and the signed profile");
+const rec = await tool("get_record", { id: "letters:conforming" });
+report(!!(rec.structuredContent as { published?: { signature?: unknown } }).published?.signature, "MCP: get_record returns the record with the lender's signature");
+report((await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "send_quote_request", arguments: {} } })).body!.error?.message.includes("unknown tool") === true, "MCP: it sends nothing to lenders: no such tool");
+report((await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp"), env, {} as never)).status === 405, "MCP: no event stream on GET");
+
+// ---- 10. rate limits
 limitAt = publishes;
 const limited = await call("POST", "/v1/registry/records", sign(ver(6), k2, "records-2"));
 report(limited.status === 429, "rate limit: publishing is limited per address");

@@ -22,9 +22,10 @@ import { FIELDS, type FieldDef } from "../../../src/core/fields";
 import { ComparisonTooLarge, compareRules, compareToGuideline } from "../../../src/engine/guidelines";
 import { evaluateRules } from "../../../src/engine/evaluate";
 import { registry } from "./registry";
+import { mcpApp } from "./mcp";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
-type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit };
+type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit };
 type FileRef = { path: string; sha256: string; bytes: number };
 type Entry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string;
   checkedAt?: string; version?: string; nationalCents?: number; source?: unknown; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> } };
@@ -148,7 +149,8 @@ const api = new Hono<{ Bindings: Env }>()
     endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amount=&county=&units=&date=", "/v1/ami?tract=|county=[&subdivision=]&publisher=&date=", "/v1/income-limit?county=[&subdivision=]&householdSize=[&level=low|very_low|extremely_low]&date=",
       "/v1/question-sets/resolve?set=&state=", "/v1/guidelines", "/v1/guidelines/:id", "/v1/guidelines/:id/cell?<field>=<value>...",
       "POST /v1/guidelines/:id/compare (body: a financing product)", "/v1/index", "/health",
-      "/v1/registry (lenders' signed records: register, publish, read, history, snapshot)"],
+      "/v1/registry (lenders' signed records: register, publish, read, history, snapshot)",
+      "POST /mcp (the public MCP connector: find lenders, discover products, verify letters, read records)"],
   }))
   .get("/health", (c) => c.json({ ok: true, env: c.env.APP_ENV }))
   .get("/v1/index", async (c) => c.json(await loadIndex(c.env)))
@@ -269,10 +271,17 @@ const api = new Hono<{ Bindings: Env }>()
   .notFound((c) => c.json({ error: "not found" }, 404))
   .onError((err, c) => c.json({ error: "internal error", detail: err.message }, 500));
 
+/** The public connector at /mcp on the api host: its tools call the API's own routes in-process (its own rate limit stands in for theirs). */
+const mcp = new Hono<{ Bindings: Env }>().route("/mcp", mcpApp((env, ctx) => async (path: string, init?: RequestInit): Promise<unknown> => {
+  const res: Response = await api.fetch(new Request(`https://api.personalfinanceprotocol.org${path}`, init), { ...env, PUBLISH_LIMITER: undefined, COMPARE_LIMITER: undefined }, ctx);
+  return res.json();
+}));
+
 export default {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
-    const host = new URL(req.url).hostname;
-    return (host.startsWith("data") ? data : api).fetch(req, env, ctx);
+    const url = new URL(req.url);
+    if (url.hostname.startsWith("data")) return data.fetch(req, env, ctx);
+    return (url.pathname === "/mcp" || url.pathname.startsWith("/mcp/") ? mcp : api).fetch(req, env, ctx);
   },
 };
 export { api, data };

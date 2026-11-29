@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0 — the public connector
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.37.0.
+
+- **The public MCP connector** at `https://api.personalfinanceprotocol.org/mcp` (PROTOCOL.md section 11a): streamable HTTP with JSON responses, stateless, open, read-only. Tools: `find_lenders`, `discover_products`, `verify_letter`, `get_lender`, `get_record`, each calling the registry's own endpoints. Its server instructions say listings aren't endorsements or ranked, screening isn't approval or a quote, lenders are named with NMLS ids, and scenarios stay anonymous. It sends nothing to lenders. Rate-limited per address (120 a minute; namespaces 8105 production, 8106 staging).
+- **Wording:** the publisher role is "a shopping service for personal finance products, or a registry".
+
 ## 0.36.0 — passkeys, key bindings, MCP, and minimal manifests
 
 Published 2026-11-29. Additions and loosening; records name `schemaVersion` 0.36.0.

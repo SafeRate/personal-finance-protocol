@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.36.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.37.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -382,6 +382,8 @@ Operations: `publish_record` (providers and publishers, scope `finance:publish`,
 
 **The project's registry** runs at `https://api.personalfinanceprotocol.org/v1/registry` (staging: `api-staging`). It hosts providers' own records (financing, deposit and insurance products, provider profiles, institutions, licenses) under CC BY 4.0: `POST /publishers` registers, `POST /records` publishes, `GET /records`, `/records/{id}` (`?revision=`), `/records/{id}/history`, `/publishers` and `/publishers/{id}` read, and `GET /snapshot` returns every revision as NDJSON for mirrors. Each signed record is stored once in R2, named by the hash of its canonical JSON, and each record id keeps an append-only list of revisions (`workers/api/src/registry.ts`; `test/registry-api.test.ts`).
 
+**The public connector.** The registry is also an MCP server at `https://api.personalfinanceprotocol.org/mcp` (streamable HTTP, JSON responses, stateless, no sign-in), so any assistant that takes MCP connectors can use it: `find_lenders` (by request type, vertical, state, amount, score, purpose, feature), `discover_products` (an anonymous scenario screened against every published product, with reasons), `verify_letter`, `get_lender` (registration and signed profile), and `get_record`. Every tool is read-only and calls the registry's own endpoints. It sends nothing to lenders and stores nothing: quote requests and applications go through a shopping service. Its instructions tell assistants that a listing isn't an endorsement, results aren't ranked or paid, screening isn't approval or a quote, lenders are named with their NMLS ids, and scenarios stay anonymous. A lender that registers and publishes is findable through it, with no integration of its own (`workers/api/src/mcp.ts`).
+
 ## 11b. Managed hosting
 
 A provider that doesn't want to run its own endpoints can use a **managed host**: a service that serves its manifest, profile and records, receives its deliveries, and may sign some records for it. The provider stays the one whose domain and keys say what the host may do.
@@ -458,7 +460,7 @@ Each operation names the roles that may call it and the scope it needs (`OPERATI
 | --- | --- | --- |
 | `shopper` | The person, or an agent with their authorization | search, apply, fulfil conditions, accept a lock, revoke consent |
 | `provider` | A lender, bank, insurer, broker, or agency | respond to quote requests, open and review conditions, confirm deletion |
-| `publisher` | A comparison or shopping service, or a registry | search, send quote requests, maintain provider profiles, publish records |
+| `publisher` | A shopping service for personal finance products, or a registry | search, send quote requests, maintain provider profiles, publish records |
 | `participant` | A party to a shopper's transaction: a real estate agent, a settlement agent, a closing attorney | see the milestones, letters, contract, and documents the buyers granted it |
 
 Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`. Registry reads need no credentials. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
