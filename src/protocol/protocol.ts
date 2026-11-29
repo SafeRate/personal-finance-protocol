@@ -15,6 +15,11 @@ import { SignedMandate } from "./mandates";
 import { QuoteRequest, QuoteResponse } from "./requests";
 import { ProviderProfile } from "./providers";
 import { InfoRequest, Fulfilment, ThreadMessage } from "../core/infoRequests";
+import { Document } from "../core/primitives";
+import { Prequalification, PrequalLetter } from "./prequal";
+import { SignatureRequest, SignatureEvidence } from "./signing";
+import { ShopperNotifications } from "./shopper";
+import { PurchaseTransaction, MILESTONES } from "./transaction";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -30,6 +35,12 @@ export const CAPABILITIES = {
   "org.personalfinanceprotocol.responses": "For providers: acknowledge, quote, ask for information, or decline a quote request.",
   "org.personalfinanceprotocol.providers": "Publish a provider's public profile: what it accepts, delivery, response channels, commitments.",
   "org.personalfinanceprotocol.registry": "Publish signed records (products, profiles, licenses) to a registry, and read them with their full history.",
+  "org.personalfinanceprotocol.discovery": "Find providers by what they accept, and products a scenario qualifies for, across a registry.",
+  "org.personalfinanceprotocol.notifications": "Keep a request's borrowers informed by email, text, or their own agent, and take quotes they forward.",
+  "org.personalfinanceprotocol.prequalification": "Prequalify or preapprove borrowers under consent, and issue signed letters for an offer anyone can check.",
+  "org.personalfinanceprotocol.signatures": "Ask borrowers to sign documents after E-SIGN consent, and take native signatures or a signing service's evidence.",
+  "org.personalfinanceprotocol.documents": "Share a shopper's documents with providers by grant, fetched through the holder and logged.",
+  "org.personalfinanceprotocol.transactions": "Record a purchase and its parties, and give participants scoped access.",
 } as const;
 export type Capability = keyof typeof CAPABILITIES;
 
@@ -188,6 +199,60 @@ export const OPERATIONS = {
     response: z.object({ confirmedAt: IsoDateTime }) },
   put_provider_profile: { capability: "org.personalfinanceprotocol.providers", rest: "PUT /providers/{id}/profile", mutating: true,
     request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
+  // discovery
+  find_providers: { capability: "org.personalfinanceprotocol.discovery", rest: "GET /providers", mutating: false,
+    request: z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval"]), vertical: z.string(), state: z.string().length(2),
+      amountCents: Cents.optional(), creditScore: z.number().int().optional(), purpose: z.string().optional(), feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }),
+    response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(z.unknown()), responseChannels: z.array(z.string()), commitments: z.unknown(), features: z.unknown() })) }) },
+  discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /products/search", mutating: false,
+    request: z.object({ scenario: Scenario, kinds: z.array(z.enum(["financing-product", "deposit-product"])).optional(), limit: z.number().int().min(1).max(100).default(25) }),
+    response: z.object({ results: z.array(z.object({ productId: RecordId, institutionId: RecordId, decision: z.string(), messages: z.array(Message) })) }) },
+  // notifications and forwarded quotes
+  set_notifications: { capability: "org.personalfinanceprotocol.notifications", rest: "PUT /quote-requests/{id}/notifications", mutating: true,
+    request: z.object({ notifications: ShopperNotifications }), response: z.object({ requestId: RecordId }) },
+  confirm_forwarded_quote: { capability: "org.personalfinanceprotocol.notifications", rest: "POST /quote-requests/{id}/forwarded/{forwardedId}/confirm", mutating: true,
+    request: z.object({ requestId: RecordId, forwardedId: RecordId, personId: RecordId, corrected: z.record(z.string(), z.number()).optional() }), response: z.object({ forwardedId: RecordId, confirmedAt: IsoDateTime }) },
+  // prequalification
+  request_prequalification: { capability: "org.personalfinanceprotocol.prequalification", rest: "POST /prequalifications", mutating: true, mandate: "data_sharing_consent, credit_authorization",
+    request: z.object({ prequalificationId: RecordId, providerId: RecordId, householdRef: z.string(), people: z.array(RecordId).min(1), level: z.enum(["prequalified", "preapproved"]),
+      requestId: RecordId.optional(), consents: z.array(SignedMandate).min(1) }), response: z.object({ prequalificationId: RecordId, status: z.literal("requested") }) },
+  issue_prequalification: { capability: "org.personalfinanceprotocol.prequalification", rest: "PUT /prequalifications/{id}", mutating: true,
+    request: z.object({ prequalification: Prequalification }), response: z.object({ prequalificationId: RecordId }) },
+  request_letter: { capability: "org.personalfinanceprotocol.prequalification", rest: "POST /prequalifications/{id}/letters", mutating: true,
+    request: z.object({ letterId: RecordId, prequalificationId: RecordId, purchasePriceCents: Cents.positive(), loanAmountCents: Cents.positive(), property: z.unknown() }), response: z.object({ letterId: RecordId }) },
+  issue_letter: { capability: "org.personalfinanceprotocol.prequalification", rest: "PUT /letters/{id}", mutating: true,
+    request: z.object({ letter: PrequalLetter }), response: z.object({ letterId: RecordId }) },
+  verify_letter: { capability: "org.personalfinanceprotocol.prequalification", rest: "POST /letters/verify", mutating: false,
+    request: z.object({ letter: PrequalLetter }), response: z.object({ valid: z.boolean(), issues: z.array(z.string()) }) },
+  // signatures
+  request_signatures: { capability: "org.personalfinanceprotocol.signatures", rest: "POST /signature-requests", mutating: true,
+    request: z.object({ request: SignatureRequest }), response: z.object({ signatureRequestId: RecordId }) },
+  give_esign_consent: { capability: "org.personalfinanceprotocol.signatures", rest: "POST /esign-consents", mutating: true, mandate: "esign_consent",
+    request: z.object({ householdRef: z.string(), consent: SignedMandate }), response: z.object({ consentId: z.string() }) },
+  sign_document: { capability: "org.personalfinanceprotocol.signatures", rest: "POST /signature-requests/{id}/signatures", mutating: true, mandate: "document_signature",
+    request: z.object({ householdRef: z.string(), signature: SignedMandate }), response: z.object({ signatureRequestId: RecordId, status: z.string() }) },
+  decline_signature: { capability: "org.personalfinanceprotocol.signatures", rest: "POST /signature-requests/{id}/decline", mutating: true,
+    request: z.object({ signatureRequestId: RecordId, personId: RecordId, reason: z.string().min(1), esignWithdrawnAt: IsoDateTime.optional() }), response: z.object({ status: z.string() }) },
+  void_signature_request: { capability: "org.personalfinanceprotocol.signatures", rest: "POST /signature-requests/{id}/void", mutating: true,
+    request: z.object({ signatureRequestId: RecordId, reason: z.string().min(1) }), response: z.object({ status: z.literal("voided") }) },
+  submit_signature_evidence: { capability: "org.personalfinanceprotocol.signatures", rest: "POST /signature-requests/{id}/evidence", mutating: true,
+    request: z.object({ evidence: SignatureEvidence }), response: z.object({ status: z.string() }) },
+  // shared documents
+  share_documents: { capability: "org.personalfinanceprotocol.documents", rest: "POST /documents/shares", mutating: true, mandate: "data_sharing_consent",
+    request: z.object({ providerId: RecordId, householdRef: z.string(), consents: z.array(SignedMandate).min(1) }), response: z.object({ shared: z.array(RecordId) }) },
+  fetch_document: { capability: "org.personalfinanceprotocol.documents", rest: "GET /documents/{id}", mutating: false,
+    request: z.object({ documentId: RecordId }), response: z.object({ document: Document, url: z.url() }) },
+  list_document_access: { capability: "org.personalfinanceprotocol.documents", rest: "GET /documents/access", mutating: false,
+    request: z.object({ householdRef: z.string() }), response: z.object({ access: z.array(z.object({ providerId: z.string(), documentId: RecordId, at: IsoDateTime })) }) },
+  // transactions
+  put_transaction: { capability: "org.personalfinanceprotocol.transactions", rest: "PUT /transactions/{id}", mutating: true,
+    request: z.object({ transaction: PurchaseTransaction }), response: z.object({ transactionId: RecordId }) },
+  add_milestone: { capability: "org.personalfinanceprotocol.transactions", rest: "POST /transactions/{id}/milestones", mutating: true,
+    request: z.object({ transactionId: RecordId, kind: z.enum(MILESTONES) }), response: z.object({ transactionId: RecordId }) },
+  grant_participant: { capability: "org.personalfinanceprotocol.transactions", rest: "POST /transactions/{id}/participants", mutating: true, mandate: "participant_access",
+    request: z.object({ transactionId: RecordId, grants: z.array(SignedMandate).min(1) }), response: z.object({ participantId: z.string() }) },
+  get_transaction: { capability: "org.personalfinanceprotocol.transactions", rest: "GET /transactions/{id}", mutating: false,
+    request: z.object({ transactionId: RecordId }), response: z.object({ transaction: z.unknown() }) },
   publish_record: { capability: "org.personalfinanceprotocol.registry", rest: "POST /records", mutating: true,
     request: z.object({ published: PublishedRecord }), response: z.object({ recordId: z.string(), revision: z.number().int(), receivedAt: IsoDateTime }) },
   get_record: { capability: "org.personalfinanceprotocol.registry", rest: "GET /records/{id}", mutating: false,

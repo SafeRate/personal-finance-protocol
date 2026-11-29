@@ -1,0 +1,385 @@
+{
+  "valid": [
+    {
+      "name": "purchaseWithParties",
+      "record": {
+        "id": "example:tx-1",
+        "schemaVersion": "0.32.0",
+        "kind": "purchase",
+        "householdRef": "example:hh_pat_sam",
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "buyers": [
+          {
+            "personId": "example:pat",
+            "borrower": true
+          },
+          {
+            "personId": "example:sam",
+            "borrower": true
+          }
+        ],
+        "sellers": [
+          {
+            "name": "Example Seller"
+          }
+        ],
+        "parties": [
+          {
+            "id": "buyer-agent",
+            "role": "buyer_agent",
+            "name": "Alex Agent",
+            "institutionId": "example:inst_realty",
+            "personId": "example:agent_alex",
+            "license": {
+              "state": "IL",
+              "number": "475.000001",
+              "type": "real_estate_salesperson"
+            },
+            "email": "alex@realty.example"
+          },
+          {
+            "id": "title",
+            "role": "settlement_agent",
+            "name": "Example Title Co",
+            "institutionId": "example:inst_title",
+            "email": "closings@title.example"
+          }
+        ],
+        "contract": {
+          "purchasePriceCents": 52500000,
+          "acceptedAt": "2026-11-17T15:00:00Z",
+          "earnestMoneyCents": 1000000,
+          "closingDate": "2026-12-30"
+        },
+        "prequalificationId": "example:pq-1",
+        "milestones": [
+          {
+            "kind": "offer_accepted",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "shopper"
+          }
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "name": "cashBuyer",
+      "record": {
+        "id": "example:tx-cash",
+        "schemaVersion": "0.32.0",
+        "kind": "purchase",
+        "householdRef": "example:hh_pat_sam",
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "buyers": [
+          {
+            "personId": "example:pat",
+            "borrower": false
+          }
+        ],
+        "sellers": [
+          {
+            "name": "Example Seller"
+          }
+        ],
+        "parties": [
+          {
+            "id": "buyer-agent",
+            "role": "buyer_agent",
+            "name": "Alex Agent",
+            "institutionId": "example:inst_realty",
+            "personId": "example:agent_alex",
+            "license": {
+              "state": "IL",
+              "number": "475.000001",
+              "type": "real_estate_salesperson"
+            },
+            "email": "alex@realty.example"
+          },
+          {
+            "id": "title",
+            "role": "settlement_agent",
+            "name": "Example Title Co",
+            "institutionId": "example:inst_title",
+            "email": "closings@title.example"
+          }
+        ],
+        "contract": {
+          "purchasePriceCents": 52500000,
+          "acceptedAt": "2026-11-17T15:00:00Z",
+          "earnestMoneyCents": 1000000,
+          "closingDate": "2026-12-30"
+        },
+        "milestones": [
+          {
+            "kind": "offer_accepted",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "shopper"
+          }
+        ],
+        "status": "active"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "refinanceWithSeller",
+      "record": {
+        "id": "example:tx-1",
+        "schemaVersion": "0.32.0",
+        "kind": "refinance",
+        "householdRef": "example:hh_pat_sam",
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "buyers": [
+          {
+            "personId": "example:pat",
+            "borrower": true
+          },
+          {
+            "personId": "example:sam",
+            "borrower": true
+          }
+        ],
+        "sellers": [
+          {
+            "name": "Example Seller"
+          }
+        ],
+        "parties": [
+          {
+            "id": "buyer-agent",
+            "role": "buyer_agent",
+            "name": "Alex Agent",
+            "institutionId": "example:inst_realty",
+            "personId": "example:agent_alex",
+            "license": {
+              "state": "IL",
+              "number": "475.000001",
+              "type": "real_estate_salesperson"
+            },
+            "email": "alex@realty.example"
+          },
+          {
+            "id": "title",
+            "role": "settlement_agent",
+            "name": "Example Title Co",
+            "institutionId": "example:inst_title",
+            "email": "closings@title.example"
+          }
+        ],
+        "contract": {
+          "purchasePriceCents": 52500000,
+          "acceptedAt": "2026-11-17T15:00:00Z",
+          "earnestMoneyCents": 1000000,
+          "closingDate": "2026-12-30"
+        },
+        "prequalificationId": "example:pq-1",
+        "milestones": [
+          {
+            "kind": "offer_accepted",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "shopper"
+          }
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "name": "duplicatePartyIds",
+      "record": {
+        "id": "example:tx-1",
+        "schemaVersion": "0.32.0",
+        "kind": "purchase",
+        "householdRef": "example:hh_pat_sam",
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "buyers": [
+          {
+            "personId": "example:pat",
+            "borrower": true
+          },
+          {
+            "personId": "example:sam",
+            "borrower": true
+          }
+        ],
+        "sellers": [
+          {
+            "name": "Example Seller"
+          }
+        ],
+        "parties": [
+          {
+            "id": "buyer-agent",
+            "role": "buyer_agent",
+            "name": "Alex Agent",
+            "institutionId": "example:inst_realty",
+            "personId": "example:agent_alex",
+            "license": {
+              "state": "IL",
+              "number": "475.000001",
+              "type": "real_estate_salesperson"
+            },
+            "email": "alex@realty.example"
+          },
+          {
+            "id": "buyer-agent",
+            "role": "buyer_agent",
+            "name": "Alex Agent",
+            "institutionId": "example:inst_realty",
+            "personId": "example:agent_alex",
+            "license": {
+              "state": "IL",
+              "number": "475.000001",
+              "type": "real_estate_salesperson"
+            },
+            "email": "alex@realty.example"
+          }
+        ],
+        "contract": {
+          "purchasePriceCents": 52500000,
+          "acceptedAt": "2026-11-17T15:00:00Z",
+          "earnestMoneyCents": 1000000,
+          "closingDate": "2026-12-30"
+        },
+        "prequalificationId": "example:pq-1",
+        "milestones": [
+          {
+            "kind": "offer_accepted",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "shopper"
+          }
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "name": "partyWithNoWayToIdentify",
+      "record": {
+        "id": "example:tx-1",
+        "schemaVersion": "0.32.0",
+        "kind": "purchase",
+        "householdRef": "example:hh_pat_sam",
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "buyers": [
+          {
+            "personId": "example:pat",
+            "borrower": true
+          },
+          {
+            "personId": "example:sam",
+            "borrower": true
+          }
+        ],
+        "sellers": [
+          {
+            "name": "Example Seller"
+          }
+        ],
+        "parties": [
+          {
+            "id": "x",
+            "role": "appraiser",
+            "name": "Someone"
+          }
+        ],
+        "contract": {
+          "purchasePriceCents": 52500000,
+          "acceptedAt": "2026-11-17T15:00:00Z",
+          "earnestMoneyCents": 1000000,
+          "closingDate": "2026-12-30"
+        },
+        "prequalificationId": "example:pq-1",
+        "milestones": [
+          {
+            "kind": "offer_accepted",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "shopper"
+          }
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "name": "noBuyers",
+      "record": {
+        "id": "example:tx-1",
+        "schemaVersion": "0.32.0",
+        "kind": "purchase",
+        "householdRef": "example:hh_pat_sam",
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "buyers": [],
+        "sellers": [
+          {
+            "name": "Example Seller"
+          }
+        ],
+        "parties": [
+          {
+            "id": "buyer-agent",
+            "role": "buyer_agent",
+            "name": "Alex Agent",
+            "institutionId": "example:inst_realty",
+            "personId": "example:agent_alex",
+            "license": {
+              "state": "IL",
+              "number": "475.000001",
+              "type": "real_estate_salesperson"
+            },
+            "email": "alex@realty.example"
+          },
+          {
+            "id": "title",
+            "role": "settlement_agent",
+            "name": "Example Title Co",
+            "institutionId": "example:inst_title",
+            "email": "closings@title.example"
+          }
+        ],
+        "contract": {
+          "purchasePriceCents": 52500000,
+          "acceptedAt": "2026-11-17T15:00:00Z",
+          "earnestMoneyCents": 1000000,
+          "closingDate": "2026-12-30"
+        },
+        "prequalificationId": "example:pq-1",
+        "milestones": [
+          {
+            "kind": "offer_accepted",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "shopper"
+          }
+        ],
+        "status": "active"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.31.0/license.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.32.0/license.schema.json",
   "title": "License",
   "description": "A state license held by an institution or a person.",
   "x-stability": "stable",
@@ -7,9 +7,9 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.31.0",
+      "default": "0.32.0",
       "type": "string",
-      "pattern": "^0\\.31\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.32\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "holder": {
@@ -46,7 +46,14 @@
         "insurance_producer",
         "broker_dealer",
         "investment_adviser",
-        "money_transmitter"
+        "money_transmitter",
+        "real_estate_broker",
+        "real_estate_salesperson",
+        "title_insurance_agent",
+        "escrow_agent",
+        "appraiser",
+        "appraisal_management_company",
+        "attorney"
       ],
       "description": "Licensed activity."
     },
@@ -88,7 +95,12 @@
         "nipr",
         "state_doi",
         "finra_brokercheck",
-        "sec_iapd"
+        "sec_iapd",
+        "state_real_estate_commission",
+        "state_bar",
+        "state_appraiser_board",
+        "asc_national_registry",
+        "state_escrow_regulator"
       ],
       "description": "Where it was verified (NMLS Consumer Access, NIPR, state DOI, BrokerCheck, IAPD)."
     },

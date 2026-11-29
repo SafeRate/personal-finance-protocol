@@ -26,6 +26,7 @@ export const DepositInsurance = z.object({
 export const LicenseActivity = z.enum([
   "mortgage_lender", "mortgage_broker", "mortgage_loan_originator", "consumer_lender", "sales_finance",
   "insurance_company", "insurance_producer", "broker_dealer", "investment_adviser", "money_transmitter",
+  "real_estate_broker", "real_estate_salesperson", "title_insurance_agent", "escrow_agent", "appraiser", "appraisal_management_company", "attorney",
 ]);
 
 export const License = z.object({
@@ -38,7 +39,8 @@ export const License = z.object({
   linesOfAuthority: z.array(z.enum(["property", "casualty", "personal_lines", "life", "health", "variable_life_annuity"])).optional(),
   number: z.string(),
   status: z.enum(["approved", "pending", "inactive", "suspended", "revoked", "expired"]),
-  source: z.enum(["nmls_consumer_access", "nipr", "state_doi", "finra_brokercheck", "sec_iapd"]),
+  source: z.enum(["nmls_consumer_access", "nipr", "state_doi", "finra_brokercheck", "sec_iapd",
+    "state_real_estate_commission", "state_bar", "state_appraiser_board", "asc_national_registry", "state_escrow_regulator"]),
   verifiedAt: IsoDateTime,
   expiresAt: IsoDate.optional(),
 });
@@ -60,6 +62,7 @@ export const Institution = z.object({
   kind: z.enum([
     "bank", "credit_union", "independent_mortgage_bank", "mortgage_broker", "nonbank_lender",
     "insurer", "captive_agency", "independent_agency", "broker_dealer", "fund_sponsor", "government",
+    "real_estate_brokerage", "title_company", "escrow_company", "law_firm", "appraisal_management_company",
   ]),
   identifiers: z.array(z.object({
     scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),

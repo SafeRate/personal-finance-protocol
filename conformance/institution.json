@@ -125,6 +125,45 @@
         "domain": "broker.example",
         "manifestHost": "pfp.broker.example"
       }
+    },
+    {
+      "name": "realtyBrokerage",
+      "record": {
+        "id": "example:inst_realtybrokerage",
+        "legalName": "realtyBrokerage",
+        "kind": "real_estate_brokerage",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
+    },
+    {
+      "name": "titleCompany",
+      "record": {
+        "id": "example:inst_titlecompany",
+        "legalName": "titleCompany",
+        "kind": "title_company",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
+    },
+    {
+      "name": "closingLawFirm",
+      "record": {
+        "id": "example:inst_closinglawfirm",
+        "legalName": "closingLawFirm",
+        "kind": "law_firm",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
     }
   ],
   "invalid": [

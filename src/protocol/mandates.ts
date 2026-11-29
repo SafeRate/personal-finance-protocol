@@ -106,6 +106,16 @@ export const CreditAuthorization = z.object({ ...Base, type: z.literal("credit_a
   prequalificationId: RecordId.optional(),
   applicationId: RecordId.optional(),
 });
+/**
+ * A buyer lets a participant in a transaction (a buyer's agent, a settlement agent) see parts of it: milestones,
+ * letters, the contract, and named documents. Documents also need the consent of each person whose data they hold.
+ */
+export const ParticipantAccess = z.object({ ...Base, type: z.literal("participant_access"),
+  transactionId: RecordId,
+  participantId: z.string().min(1),                  // the party's id within the transaction
+  scopes: z.array(z.enum(["milestones", "letters", "contract", "documents"])).min(1),
+  documentIds: z.array(RecordId).min(1).optional(),
+}).refine((m) => !m.scopes.includes("documents") || m.documentIds, { path: ["documentIds"], message: "name the documents a participant may see" });
 /** Accept a specific quote's lock, bound to the quote's hash. */
 export const LockAcceptance = z.object({ ...Base, type: z.literal("lock_acceptance"),
   quoteId: RecordId, quoteHash: z.string(), lockDays: z.number().int().positive(),
@@ -126,7 +136,7 @@ export const Revocation = z.object({ ...Base, type: z.literal("revocation"),
   revokesMandateId: z.string(), applicationId: RecordId.optional(), providerId: RecordId.optional(), reason: z.string().optional(),
 });
 
-export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization]);
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization, ParticipantAccess]);
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */

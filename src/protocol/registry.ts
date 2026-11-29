@@ -26,7 +26,7 @@ import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntry
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const namespace = (id: string) => id.split(":")[0];
 const claims = (p: Omit<PublishedRecordT, "signature">) =>
-  ({ kind: p.kind, recordId: String(p.record.id ?? ""), recordHash: canonicalHash(p.record), publisherId: p.publisherId, publishedAt: p.publishedAt, ...(p.host ? { host: p.host } : {}) });
+  ({ kind: p.kind, recordId: recordIdOf(p.kind, p.record), recordHash: canonicalHash(p.record), publisherId: p.publisherId, publishedAt: p.publishedAt, ...(p.host ? { host: p.host } : {}) });
 
 /** Signs a record for publishing. */
 export function signRecord(p: Omit<PublishedRecordT, "signature">, key: KeyObject, kid: string): PublishedRecordT {
@@ -113,7 +113,7 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
   if (!schema.success) issues.push(...schema.error.issues.map((i) => `record.${i.path.join(".")}: ${i.message}`));
   if (Date.parse(p.publishedAt) > Date.parse(at) + 5 * 60000) issues.push("publishedAt is in the future");
   issues.push(...verifyPublished(p, pub.keys, pub.host, at));
-  const id = String(p.record.id ?? ""), inst = p.record.institutionId;
+  const id = recordIdOf(p.kind, p.record), inst = p.record.institutionId;
   if (!id) issues.push("the record has no id");
   else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
   if (typeof inst === "string" && inst !== p.publisherId) issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
@@ -126,10 +126,24 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
  */
 export function nextRevision(last: RegistryEntryT | undefined, revisions: number, p: PublishedRecordT, receivedAt: string): { ok: true; entry: RegistryEntryT; added: boolean } | { ok: false; issues: string[] } {
   if (last && canonicalHash(last.published.record) === canonicalHash(p.record)) return { ok: true, entry: last, added: false };
-  const version = (r: Record<string, unknown>) => (r.meta as { version?: number } | undefined)?.version;
+  const version = (r: Record<string, unknown>) => (r.meta as { version?: number } | undefined)?.version ?? (typeof r.version === "number" ? r.version : undefined);
   const before = last && version(last.published.record), now = version(p.record);
   if (before != null && (now == null || now <= before)) return { ok: false, issues: [`version ${now} doesn't follow version ${before}`] };
   return { ok: true, entry: { revision: revisions + 1, receivedAt, published: p }, added: true };
+}
+
+/**
+ * The id a registry files a record under: its own id, or for records that have none, one derived from what identifies
+ * them: a provider profile by its institution (`<institutionId>/profile`), a license by holder, state, type and number.
+ */
+export function recordIdOf(kind: string, r: Record<string, unknown>): string {
+  if (typeof r.id === "string" && r.id) return r.id;
+  if (kind === "provider-profile" && typeof r.institutionId === "string") return `${r.institutionId}/profile`;
+  if (kind === "license") {
+    const h = r.holder as { institutionId?: string; personId?: string } | undefined, holder = h?.institutionId ?? h?.personId;
+    if (holder && r.state && r.type && r.number) return `${holder}/license/${String(r.state)}-${String(r.type)}-${String(r.number).replace(/[^A-Za-z0-9_.-]/g, "-")}`;
+  }
+  return "";
 }
 
 /** A record id's namespace: the part before the colon. */
@@ -147,7 +161,7 @@ export class ReferenceRegistry {
   publish(input: unknown): Result {
     const checked = checkPublish(input, (id) => this.publishers.get(id), this.o.now(), this.o.hosts);
     if (!checked.ok) return checked;
-    const p = checked.published, id = String(p.record.id);
+    const p = checked.published, id = recordIdOf(p.kind, p.record);
     const history = this.entries.get(id) ?? [];
     const next = nextRevision(history.at(-1), history.length, p, this.o.now());
     if (!next.ok) return next;

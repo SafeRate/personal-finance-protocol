@@ -4,7 +4,7 @@
       "name": "offerLetter",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.31.0",
+        "schemaVersion": "0.32.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -55,7 +55,7 @@
       "name": "propertyToBeDetermined",
       "record": {
         "id": "example:letter-2",
-        "schemaVersion": "0.31.0",
+        "schemaVersion": "0.32.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -103,7 +103,7 @@
       "name": "loanOverPrice",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.31.0",
+        "schemaVersion": "0.32.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -154,7 +154,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.31.0",
+        "schemaVersion": "0.32.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -201,7 +201,7 @@
       "name": "badPostalCode",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.31.0",
+        "schemaVersion": "0.32.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {

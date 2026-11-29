@@ -196,3 +196,15 @@ export function quietUntil(at: string, q: { from: string; to: string; timeZone: 
 /** Words that stop or restart texts, as carriers expect them. */
 export const TEXT_STOP = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*$/i;
 export const TEXT_START = /^\s*(start|unstop|yes)\s*$/i;
+
+/** A link to a participant's view of a transaction (an agent, a settlement agent): separate from shoppers' and providers' links. */
+export function participantLink(secret: string, baseUrl: string, transactionId: string, participantId: string, expiresAt: string): string {
+  const payload = enc(JSON.stringify({ t: transactionId, u: participantId, e: expiresAt }));
+  return `${baseUrl}/t/${payload}.${mac(secret, "participant-link", payload)}`;
+}
+export function verifyParticipantLink(secret: string, url: string, now: string): { transactionId: string; participantId: string } | null {
+  const m = url.match(/\/t\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);
+  if (!m || !same(mac(secret, "participant-link", m[1]), m[2])) return null;
+  const p = JSON.parse(dec(m[1])) as { t: string; u: string; e: string };
+  return p.e > now ? { transactionId: p.t, participantId: p.u } : null;
+}

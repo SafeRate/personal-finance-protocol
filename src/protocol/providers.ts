@@ -33,7 +33,8 @@ export const ProviderProfile = z.object({
   updatedAt: IsoDateTime,
   hostedBy: z.enum(["provider", "registry"]),           // the provider's own manifest wins when both exist
   accepts: z.array(z.object({
-    requestType: z.enum(["quote_request", "application"]),
+    /** quote_request: anonymous quote requests; application: applications; prequalification and preapproval: asked for under consent. */
+    requestType: z.enum(["quote_request", "application", "prequalification", "preapproval"]),
     verticals: z.array(z.string()).min(1),
     purposes: z.array(z.string()).optional(),
     productIds: z.array(RecordId).optional(),
@@ -60,6 +61,16 @@ export const ProviderProfile = z.object({
     maxAgents: z.number().int().positive().default(3),
   }).optional(),
   languages: z.array(LanguageTag).default(["en-US"]),
+  /** What else the provider supports, so agents and publishers can find it: letters, signatures, shared documents, transaction participants. */
+  features: z.object({
+    letters: z.boolean().default(false),               // signed prequalification letters for an offer
+    signatures: z.object({
+      native: z.boolean().default(false),              // document_signature mandates from borrowers' own keys
+      evidenceFrom: z.array(z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)).default([]),   // signing services whose evidence it accepts, by domain
+    }).default({ native: false, evidenceFrom: [] }),
+    sharedDocuments: z.boolean().default(false),       // fetches documents shoppers grant it through their holder
+    participants: z.boolean().default(false),          // works with transaction participants (agents, settlement agents)
+  }).default({ letters: false, signatures: { native: false, evidenceFrom: [] }, sharedDocuments: false, participants: false }),
   /**
    * How each kind of event reaches the provider, e.g. quote requests to a pricing engine's webhook, released contacts
    * to a loan officer by text. The first route whose events and condition (field-dictionary terms on the scenario)

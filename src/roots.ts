@@ -21,6 +21,7 @@ import { ProviderProfile } from "./protocol/providers";
 import { ShopperNotifications, ContactRelease, ForwardedQuote } from "./protocol/shopper";
 import { SignatureRequest, SignatureEvidence } from "./protocol/signing";
 import { Prequalification, PrequalLetter } from "./protocol/prequal";
+import { PurchaseTransaction } from "./protocol/transaction";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
@@ -80,4 +81,5 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "signature-evidence": { schema: SignatureEvidence, stability: "experimental" },
   "prequalification": { schema: Prequalification, stability: "experimental" },
   "prequal-letter": { schema: PrequalLetter, stability: "experimental" },
+  "purchase-transaction": { schema: PurchaseTransaction, stability: "experimental" },
 };

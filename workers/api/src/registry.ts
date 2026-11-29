@@ -19,12 +19,18 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, type PublisherRegistration } from "../../../src/protocol/registry";
+import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, type PublisherRegistration } from "../../../src/protocol/registry";
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { Hostname, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
+import { ProviderProfile } from "../../../src/protocol/providers";
+import { Scenario } from "../../../src/core/shopper";
+import { FinancingProduct } from "../../../src/core/financingProduct";
+import { DepositProduct } from "../../../src/core/depositProduct";
+import { screenFinancingProduct } from "../../../src/engine/evaluate";
+import { screenDepositProduct } from "../../../src/engine/deposits";
 
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit };
 
@@ -52,6 +58,23 @@ async function readJson<T>(env: RegistryEnv, key: string): Promise<{ value: T; e
 }
 const put = (env: RegistryEnv, key: string, value: unknown, onlyIf?: R2Conditional) =>
   env.DATA.put(key, JSON.stringify(value), { httpMetadata: { contentType: "application/json" }, ...(onlyIf ? { onlyIf } : {}) });
+
+/** The latest revision of every hosted record of a kind. Lists the history index; fine at registry scale for now. */
+async function latestOfKind(env: RegistryEnv, kinds: readonly string[]): Promise<RegistryEntryT[]> {
+  const out: RegistryEntryT[] = [];
+  let cursor: string | undefined;
+  do {
+    const listed = await env.DATA.list({ prefix: "published/history/", limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (const o of listed.objects) {
+      const h = (await readJson<History>(env, o.key))?.value;
+      if (!h || !kinds.includes(h.kind)) continue;
+      const e = await entryOf(env, h.entries.at(-1)!);
+      if (e) out.push(e);
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+  return out;
+}
 
 /** Fetches a manifest over HTTPS, small and quick, or says why it couldn't. */
 async function fetchManifest(host: string): Promise<{ manifest: StoredManifest } | { error: string }> {
@@ -124,7 +147,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "GET /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
-      "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify"] }))
+      "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
+      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search"] }))
 
   .post("/publishers", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
@@ -175,7 +199,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const at = nowIso();
     const checked = checkPublish(b.body, () => (reg ? toRegistration(reg) : undefined), at, HOSTED);
     if (!checked.ok) return c.json({ error: "refused", issues: checked.issues }, 422);
-    const p = checked.published, id = String(p.record.id);
+    const p = checked.published, id = recordIdOf(p.kind, p.record);
     // append to the history, retrying if another publish of the same id lands first
     for (let attempt = 0; attempt < 3; attempt++) {
       const cur = await readJson<History>(c.env, K.history(id));
@@ -224,6 +248,52 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const e = rev ? h.entries.find((x) => x.revision === Number(rev)) : h.entries.at(-1);
     if (!e) return c.json({ error: `no revision ${rev}` }, 404);
     return c.json(await entryOf(c.env, e));
+  })
+
+  /**
+   * Providers by what they accept: a request type (anonymous quote requests, applications, prequalification,
+   * preapproval) for a vertical in a state, and optionally an amount, a credit score, a purpose, and a feature.
+   */
+  .get("/providers", async (c) => {
+    const q = z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval"]), vertical: z.string().min(1), state: z.string().length(2),
+      amountCents: z.coerce.number().int().optional(), creditScore: z.coerce.number().int().optional(), purpose: z.string().optional(),
+      feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }).safeParse(c.req.query());
+    if (!q.success) return c.json({ error: "invalid query", details: q.error.issues }, 400);
+    const f = q.data, out = [];
+    for (const e of await latestOfKind(c.env, ["provider-profile"])) {
+      const p = ProviderProfile.safeParse(e.published.record);
+      if (!p.success) continue;
+      const accepts = p.data.accepts.filter((a) => a.requestType === f.requestType && a.verticals.includes(f.vertical) && a.states.includes(f.state)
+        && (!f.purpose || !a.purposes || a.purposes.includes(f.purpose))
+        && (f.amountCents == null || ((a.loanAmountCents?.min ?? 0) <= f.amountCents && f.amountCents <= (a.loanAmountCents?.max ?? Infinity)))
+        && (f.creditScore == null || a.minCreditScore == null || f.creditScore >= a.minCreditScore));
+      const feat = p.data.features;
+      const hasFeature = !f.feature || (f.feature === "letters" ? feat.letters : f.feature === "native_signatures" ? feat.signatures.native : f.feature === "shared_documents" ? feat.sharedDocuments : feat.participants);
+      if (accepts.length && hasFeature) out.push({ institutionId: p.data.institutionId, accepts, responseChannels: p.data.responseChannels, commitments: p.data.commitments, features: feat, languages: p.data.languages });
+    }
+    return c.json({ providers: out });
+  })
+
+  /**
+   * Products a scenario qualifies for: every hosted financing (or deposit) product, screened against the anonymous
+   * scenario, eligible first, each with the reasons. The scenario stays anonymous; nothing is stored.
+   */
+  .post("/products/search", async (c) => {
+    const b = await bodyJson(c, 64 * 1024);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const q = z.object({ scenario: Scenario, kinds: z.array(z.enum(["financing-product", "deposit-product"])).optional(), limit: z.number().int().min(1).max(100).default(25) }).safeParse(b.body);
+    if (!q.success) return c.json({ error: "invalid search", details: q.error.issues.slice(0, 20) }, 400);
+    const { scenario, limit } = q.data, kinds = q.data.kinds ?? (scenario.family === "deposit" ? ["deposit-product"] : ["financing-product"]);
+    const rank = { eligible: 0, needs_info: 1, ineligible: 2 } as Record<string, number>;
+    const results = [];
+    for (const e of await latestOfKind(c.env, kinds)) {
+      const rec = e.published.record;
+      const fp = e.published.kind === "financing-product" ? FinancingProduct.safeParse(rec) : undefined, dp = e.published.kind === "deposit-product" ? DepositProduct.safeParse(rec) : undefined;
+      const ev = fp?.success ? screenFinancingProduct(fp.data, { scenario }) : dp?.success ? screenDepositProduct(dp.data, { scenario }) : undefined;
+      if (ev) results.push({ productId: recordIdOf(e.published.kind, rec), institutionId: String(rec.institutionId), kind: e.published.kind, decision: ev.decision, messages: ev.messages, revision: e.revision });
+    }
+    results.sort((a, b) => (rank[a.decision] ?? 3) - (rank[b.decision] ?? 3));
+    return c.json({ results: results.slice(0, limit), searched: results.length });
   })
 
   /**

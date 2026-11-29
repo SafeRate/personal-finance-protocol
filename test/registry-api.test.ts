@@ -55,7 +55,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.31.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.32.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -164,7 +164,7 @@ const lk = key(), LL = "letters:inst_lender";
 manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.31.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.32.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -175,7 +175,32 @@ report(edited.body.valid === false && JSON.stringify(edited.body.issues).include
 const fake = await call("POST", "/v1/registry/letters/verify", { ...letter, providerId: "nobody:inst" });
 report(fake.body.valid === false && JSON.stringify(fake.body.issues).includes("isn't a registered lender"), "letters: a letter from an unregistered lender fails");
 
-// ---- 8. rate limits
+// ---- 8. discovery: lenders by what they accept, and products a scenario qualifies for
+const profileRec = { ...load("provider-profile.json").valid[0].record, institutionId: LL, version: 1,
+  accepts: [{ requestType: "quote_request", verticals: ["mortgage"], purposes: ["purchase"], states: ["IL"], loanAmountCents: { min: 10000000, max: 200000000 }, minCreditScore: 620 },
+    { requestType: "preapproval", verticals: ["mortgage"], states: ["IL"] }],
+  features: { letters: true, signatures: { native: false, evidenceFrom: ["sign.example"] }, sharedDocuments: true, participants: false } };
+const signedProfile = signRecord({ kind: "provider-profile", record: profileRec, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1");
+const pubProfile = await call("POST", "/v1/registry/records", signedProfile);
+report(pubProfile.status === 201, "discovery: the lender publishes its profile", JSON.stringify(pubProfile.body).slice(0, 400));
+const staleProfile = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: { ...profileRec, languages: ["en-US", "es-US"] }, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"));
+report(staleProfile.status === 409 && (await call("GET", `/v1/registry/records/${encodeURIComponent(`${LL}/profile`)}`)).status === 200, "discovery: profiles are filed under <institution>/profile, and a change needs a higher version");
+const llProduct = { ...product, id: "letters:conforming", institutionId: LL };
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: llProduct, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "discovery: and a product");
+const find = async (q: string) => ((await call("GET", `/v1/registry/providers?${q}`)).body.providers as { institutionId: string }[] | undefined) ?? [];
+report((await find("requestType=quote_request&vertical=mortgage&state=IL&amountCents=40000000&creditScore=740")).some((x) => x.institutionId === LL), "discovery: lenders taking anonymous mortgage quote requests in IL for $400,000 at 740");
+report(!(await find("requestType=quote_request&vertical=mortgage&state=WI")).some((x) => x.institutionId === LL), "discovery: not where it doesn't lend");
+report(!(await find("requestType=quote_request&vertical=mortgage&state=IL&creditScore=600")).some((x) => x.institutionId === LL), "discovery: not below its minimum score");
+report((await find("requestType=preapproval&vertical=mortgage&state=IL&feature=letters")).some((x) => x.institutionId === LL), "discovery: lenders that preapprove and sign letters");
+report(!(await find("requestType=quote_request&vertical=mortgage&state=IL&feature=participants")).some((x) => x.institutionId === LL), "discovery: by feature");
+report((await call("GET", "/v1/registry/providers?vertical=mortgage")).status === 400, "discovery: a request type and state are needed");
+const scenario = load("scenario.json").valid[0].record;
+const search = await call("POST", "/v1/registry/products/search", { scenario });
+const hit = (search.body.results as { productId: string; decision: string; messages: unknown[] }[] | undefined)?.find((r) => r.productId === "letters:conforming");
+report(search.status === 200 && !!hit && ["eligible", "needs_info", "ineligible"].includes(hit.decision) && Array.isArray(hit.messages), "products: a scenario is screened against every published product, with the reasons", JSON.stringify(search.body).slice(0, 200));
+report((await call("POST", "/v1/registry/products/search", { scenario: { ...scenario, name: "Pat" } })).status === 400, "products: a scenario carrying identity is refused; it stays anonymous");
+
+// ---- 9. rate limits
 limitAt = publishes;
 const limited = await call("POST", "/v1/registry/records", sign(ver(6), k2, "records-2"));
 report(limited.status === 429, "rate limit: publishing is limited per address");

@@ -9,7 +9,11 @@ import { createHash, type KeyObject } from "node:crypto";
 import { signEs256, verifyEs256 } from "./es256";
 import type { OperationName } from "./protocol";
 
-export type Role = "shopper" | "provider" | "publisher";   // "shopper" covers the person and the agent acting for them
+/**
+ * "shopper" covers the person and the agent acting for them. "participant" is a party to a shopper's transaction (a
+ * real estate agent, a settlement agent, a closing attorney): it sees only what the buyers grant it.
+ */
+export type Role = "shopper" | "provider" | "publisher" | "participant";
 export type Principal = { role: Role; subjectId: string; scopes: string[] };
 
 /** open: anyone may call it without credentials (registry reads, so records can be read and mirrored freely). */
@@ -38,6 +42,28 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   put_provider_profile: { roles: ["provider", "publisher"], scope: "finance:profile" },
   revoke_consent: { roles: ["shopper"], scope: "finance:apply" },
   confirm_deletion: { roles: ["provider"], scope: "finance:privacy" },
+  find_providers: { roles: ["shopper", "provider", "publisher", "participant"], scope: "finance:read", open: true },
+  discover_products: { roles: ["shopper", "provider", "publisher", "participant"], scope: "finance:read", open: true },
+  set_notifications: { roles: ["shopper", "publisher"], scope: "finance:apply" },
+  confirm_forwarded_quote: { roles: ["shopper"], scope: "finance:apply" },
+  request_prequalification: { roles: ["shopper"], scope: "finance:apply" },
+  issue_prequalification: { roles: ["provider"], scope: "finance:respond" },
+  request_letter: { roles: ["shopper"], scope: "finance:apply" },
+  issue_letter: { roles: ["provider"], scope: "finance:respond" },
+  verify_letter: { roles: ["shopper", "provider", "publisher", "participant"], scope: "finance:read", open: true },
+  request_signatures: { roles: ["provider"], scope: "finance:sign" },
+  give_esign_consent: { roles: ["shopper"], scope: "finance:sign" },
+  sign_document: { roles: ["shopper"], scope: "finance:sign" },
+  decline_signature: { roles: ["shopper"], scope: "finance:sign" },
+  void_signature_request: { roles: ["provider"], scope: "finance:sign" },
+  submit_signature_evidence: { roles: ["provider", "publisher"], scope: "finance:sign" },
+  share_documents: { roles: ["shopper"], scope: "finance:apply" },
+  fetch_document: { roles: ["provider", "participant"], scope: "finance:read" },
+  list_document_access: { roles: ["shopper"], scope: "finance:read" },
+  put_transaction: { roles: ["shopper"], scope: "finance:apply" },
+  add_milestone: { roles: ["shopper", "provider", "participant"], scope: "finance:participate" },
+  grant_participant: { roles: ["shopper"], scope: "finance:apply" },
+  get_transaction: { roles: ["shopper", "participant"], scope: "finance:participate" },
   publish_record: { roles: ["provider", "publisher"], scope: "finance:publish" },
   get_record: { roles: ["shopper", "provider", "publisher"], scope: "finance:read", open: true },
   list_records: { roles: ["shopper", "provider", "publisher"], scope: "finance:read", open: true },

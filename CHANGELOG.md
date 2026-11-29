@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.32.0 — transaction parties, and discovery
+
+Published 2026-11-29. Additions and fixes; records name `schemaVersion` 0.32.0.
+
+- **Transactions** (PROTOCOL.md section 11c, schema `purchase-transaction`): a purchase or refinance with buyers (and whether each borrows), sellers, the property, the contract, the prequalification and application, milestones, and parties: buyer's and listing agents, settlement agent, escrow officer, closing attorney, title insurer, appraiser, lender, and more.
+- **Participants:** a new access role for parties who aren't shoppers or providers. Buyers grant scoped access (`milestones`, `letters`, `contract`, `documents`) with a new `participant_access` mandate; documents need every data subject's grant. Participants get a link, see only their scopes, and fetch granted documents through the holder, logged. Withdrawal ends access.
+- **Institutions and licenses:** new kinds `real_estate_brokerage`, `title_company`, `escrow_company`, `law_firm`, `appraisal_management_company`; new license types for real estate brokers and salespeople, title insurance agents, escrow agents, appraisers, AMCs, and attorneys, with their sources.
+- **Discovery** (PROTOCOL.md section 9): profiles accept `prequalification` and `preapproval` request types and list `features` (letters, native signatures and accepted signing services, shared documents, participants). The registry finds providers (`GET /v1/registry/providers`, by request type, vertical, state, amount, score, purpose, feature) and products a scenario qualifies for (`POST /v1/registry/products/search`, screened with reasons, eligible first).
+- **Every operation is now in the protocol's operation list** (REST, MCP tools, access rules): discovery, notifications, prequalification and letters, signatures, shared documents, and transactions had router functions but no operations. New capabilities `discovery`, `notifications`, `prequalification`, `signatures`, `documents`, `transactions`; new scopes `finance:sign` and `finance:participate`.
+- **Fix: provider profiles and licenses couldn't be published to a registry,** having no `id`. They're filed under `<institutionId>/profile` and by holder, state, type, and number (`recordIdOf`), and a profile's top-level `version` now orders its revisions.
+
 ## 0.31.0 — prequalification, preapproval, and letters anyone can check
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.31.0.

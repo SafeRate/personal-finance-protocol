@@ -31,6 +31,8 @@ import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress
 import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
 import type { SigningKey, HostGrant } from "./registry";
 import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues, type PrequalificationT, type PrequalLetterT } from "./prequal";
+import { PurchaseTransaction, MILESTONES, type PurchaseTransactionT } from "./transaction";
+import { participantLink } from "./shopper";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
@@ -116,6 +118,9 @@ export class ReferenceRouter {
   prequalifications = new Map<string, PrequalificationT>();
   private letterAsks = new Map<string, { prequalificationId: string; purchasePriceCents: number; loanAmountCents: number; property: unknown; askedAt: string }>();
   letters = new Map<string, PrequalLetterT>();
+  transactions = new Map<string, PurchaseTransactionT>();
+  /** What each participant may see: transaction|participant → scopes, documents, the grants it rests on, and expiry. */
+  private participantGrants = new Map<string, { transactionId: string; participantId: string; scopes: Set<string>; documentIds: Set<string>; mandateIds: string[]; expiresAt: string; revokedAt?: string }>();
   /** Every fetch of a shared document: who, which, when. The shopper can see it. */
   documentAccess: { providerId: string; documentId: string; householdRef: string; at: string }[] = [];
   signatureRequests = new Map<string, SignatureRequestT>();
@@ -602,13 +607,15 @@ export class ReferenceRouter {
     }
     const hits = [...this.shared.entries()].filter(([k, s]) => s.consentIds.includes(c.revokesMandateId) && !s.revokedAt
       && (!c.applicationId || k.startsWith(`${c.applicationId}|`)) && (!c.providerId || k.endsWith(`|${c.providerId}`)));
+    const partHits = [...this.participantGrants.values()].filter((g) => g.mandateIds.includes(c.revokesMandateId) && !g.revokedAt);
     const docHits = [...this.documentGrants.values()].filter((g) => g.consentIds.includes(c.revokesMandateId) && !g.revokedAt && (!c.providerId || g.providerId === c.providerId));
-    if (!hits.length && !docHits.length) return ["no shared application or documents under that consent"];
+    if (!hits.length && !docHits.length && !partHits.length) return ["no shared application, documents, or participant access under that consent"];
+    for (const g of partHits) g.revokedAt = this.o.now();
     this.revokedMandates.add(c.revokesMandateId);
     const now = this.o.now(), dueBy = addSeconds(now, deletionDays * 86400);
     // documents: access ends now; each provider is told once, with the documents it must delete
     for (const g of docHits) g.revokedAt = now;
-    for (const providerId of new Set(docHits.map((g) => g.providerId))) {
+    for (const providerId of new Set(docHits.map((g) => g.providerId).filter((x) => !x.startsWith("participant:")))) {
       const p = this.profiles.get(providerId);
       const ev = this.event("consent.revoked", { providerId }, { consentId: c.revokesMandateId, kind: "documents", documentIds: docHits.filter((g) => g.providerId === providerId).map((g) => g.documentId), revokedAt: now, deletionDueBy: dueBy });
       if (p) this.dispatch(p, ev);
@@ -891,6 +898,92 @@ export class ReferenceRouter {
     this.letterAsks.delete(l.id);
     if (q.requestId) this.tellShopper("letter.issued", q.requestId, { lender: l.lender.name, onlyPersonIds: q.people });
     return [];
+  }
+
+  // ---------------------------------------------------------------- transactions and participants
+
+  /** The shopper records a purchase (or refinance) and its parties. Replaces an earlier version of the same transaction. */
+  putTransaction(input: z.input<typeof PurchaseTransaction>): string[] {
+    const parsed = PurchaseTransaction.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const t = parsed.data, prior = this.transactions.get(t.id);
+    if (prior && prior.householdRef !== t.householdRef) return ["a transaction with that id belongs to another household"];
+    if (t.prequalificationId && this.prequalifications.get(t.prequalificationId)?.householdRef !== t.householdRef) return ["the prequalification isn't this household's"];
+    this.transactions.set(t.id, { ...t, milestones: prior?.milestones.length && !t.milestones.length ? prior.milestones : t.milestones });
+    return [];
+  }
+
+  /** A milestone in the transaction, from the shopper, a provider, or a participant. */
+  addMilestone(transactionId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant"): string[] {
+    const t = this.transactions.get(transactionId);
+    if (!t) return ["unknown transaction"];
+    if (!MILESTONES.includes(kind)) return [`${kind} isn't a milestone`];
+    t.milestones.push({ kind, at: this.o.now(), by });
+    if (kind === "closed") t.status = "closed";
+    if (kind === "cancelled") t.status = "cancelled";
+    return [];
+  }
+
+  /**
+   * Buyers grant a participant access, each with their own participant_access mandate. Milestones, letters and the
+   * contract need one buyer's grant; each document needs a grant from every person whose data it holds. The participant
+   * is sent a link to their view, at the email the transaction gives for them.
+   */
+  grantParticipant(transactionId: string, mandates: z.infer<typeof SignedMandate>[]): string[] {
+    const t = this.transactions.get(transactionId);
+    if (!t) return ["unknown transaction"];
+    if (!this.o.personKeys) return ["no person keys to verify the grant"];
+    const grants: Extract<MandateClaimsT, { type: "participant_access" }>[] = [];
+    for (const m of mandates) {
+      const v = verifyMandate(m, this.o.personKeys);
+      if (!v.ok) return [v.message.content];
+      const c = v.claims, basics = mandateBasics(c, ["participant_access"], t.householdRef, this.o.now()).map((x) => x.content);
+      if (basics.length || c.type !== "participant_access") return basics;
+      if (c.transactionId !== t.id) return ["the grant is for another transaction"];
+      if (!t.buyers.some((b) => b.personId === c.personId)) return [`${c.personId} isn't a buyer in this transaction`];
+      if (this.revokedMandates.has(c.id)) return ["that grant was withdrawn"];
+      grants.push(c); this.consentBy.set(c.id, c.personId);
+    }
+    const pids = new Set(grants.map((g) => g.participantId));
+    if (pids.size !== 1) return ["grant one participant at a time"];
+    const pid = [...pids][0], party = t.parties.find((x) => x.id === pid);
+    if (!party) return [`${pid} isn't a party to this transaction`];
+    const docIds = new Set(grants.flatMap((g) => g.documentIds ?? []));
+    for (const id of docIds) {
+      const held = this.documents.get(id);
+      if (!held || held.householdRef !== t.householdRef) return [`${id} isn't one of this household's documents`];
+      const people = held.doc.people ?? (held.doc.subject?.personId ? [held.doc.subject.personId] : []);
+      const missing = people.filter((person) => !grants.some((g) => g.personId === person && g.documentIds?.includes(id)));
+      if (missing.length) return [`${id} holds ${missing.join(", ")}'s data, who hasn't granted it`];
+    }
+    const key = `${t.id}|${pid}`, prev = this.participantGrants.get(key);
+    const expiresAt = grants.map((g) => g.expiresAt).sort()[0];
+    this.participantGrants.set(key, { transactionId: t.id, participantId: pid, scopes: new Set([...(prev && !prev.revokedAt ? prev.scopes : []), ...grants.flatMap((g) => g.scopes)]),
+      documentIds: new Set([...(prev && !prev.revokedAt ? prev.documentIds : []), ...docIds]), mandateIds: [...(prev && !prev.revokedAt ? prev.mandateIds : []), ...grants.map((g) => g.id)], expiresAt });
+    for (const id of docIds) this.documentGrants.set(`participant:${key}|${id}`, { providerId: `participant:${key}`, documentId: id, consentIds: grants.filter((g) => g.documentIds?.includes(id)).map((g) => g.id), expiresAt, updates: "none" });
+    if (party.email) this.o.notify("email", party.email, "You've been given access to a transaction", `The buyers gave you access to their ${t.kind}. See it: ${participantLink(this.o.replySecret, this.o.portalUrl, t.id, pid, expiresAt)}`);
+    return [];
+  }
+
+  /** What a participant sees: only the scopes the buyers granted, while the grant lasts. */
+  participantView(transactionId: string, participantId: string) {
+    const g = this.participantGrants.get(`${transactionId}|${participantId}`), t = this.transactions.get(transactionId);
+    if (!g || !t || g.revokedAt || g.expiresAt <= this.o.now()) return undefined;
+    const party = t.parties.find((x) => x.id === participantId)!;
+    return {
+      transactionId, kind: t.kind, status: t.status, you: { id: party.id, role: party.role }, ...(t.property ? { property: t.property } : {}),
+      ...(g.scopes.has("milestones") ? { milestones: t.milestones } : {}),
+      ...(g.scopes.has("contract") && t.contract ? { contract: t.contract, sellers: t.sellers } : {}),
+      ...(g.scopes.has("letters") ? { letters: [...this.letters.values()].filter((l) => l.prequalificationId === t.prequalificationId) } : {}),
+      ...(g.scopes.has("documents") ? { documents: [...g.documentIds].map((id) => ({ documentId: id, kind: this.documents.get(id)?.doc.kind, fetch: this.documentLink(id) })) } : {}),
+    };
+  }
+
+  /** A participant fetches a document the buyers granted them, through the holder; logged like any fetch. */
+  participantFetchDocument(transactionId: string, participantId: string, documentId: string) {
+    const g = this.participantGrants.get(`${transactionId}|${participantId}`);
+    if (!g || g.revokedAt || !g.scopes.has("documents") || !g.documentIds.has(documentId)) return undefined;
+    return this.fetchDocument(`participant:${transactionId}|${participantId}`, documentId);
   }
 
   // ---------------------------------------------------------------- shared documents

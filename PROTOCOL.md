@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.31.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.32.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -72,6 +72,28 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `post_message` | `POST /applications/{id}/conditions/{key}/messages` | yes | — |
 | `indicate_intent_to_proceed` | `POST /quotes/{id}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
 | `put_provider_profile` | `PUT /providers/{id}/profile` | yes | the provider, or a registry hosting for it |
+| `find_providers` | `GET /providers` | no | — (open) |
+| `discover_products` | `POST /products/search` (registry) | no | — (open); an anonymous scenario |
+| `set_notifications` | `PUT /quote-requests/{id}/notifications` | yes | each text channel's consent time |
+| `confirm_forwarded_quote` | `POST /quote-requests/{id}/forwarded/{forwardedId}/confirm` | yes | a borrower on the request |
+| `request_prequalification` | `POST /prequalifications` | yes | each borrower's data-sharing consent; credit authorization for a pull |
+| `issue_prequalification` | `PUT /prequalifications/{id}` | yes | the provider asked |
+| `request_letter` | `POST /prequalifications/{id}/letters` | yes | an active prequalification covering the amounts |
+| `issue_letter` | `PUT /letters/{id}` | yes | signed with the provider's key (or its host's, if allowed) |
+| `verify_letter` | `POST /letters/verify` | no | — (open) |
+| `request_signatures` | `POST /signature-requests` | yes | the application was shared with the provider |
+| `give_esign_consent` | `POST /esign-consents` | yes | E-SIGN consent mandate, person present |
+| `sign_document` | `POST /signature-requests/{id}/signatures` | yes | document-signature mandate over the pre-signing hash; E-SIGN consent |
+| `decline_signature` | `POST /signature-requests/{id}/decline` | yes | a signer, with a reason |
+| `void_signature_request` | `POST /signature-requests/{id}/void` | yes | the provider that sent it |
+| `submit_signature_evidence` | `POST /signature-requests/{id}/evidence` | yes | evidence signed by the signing service |
+| `share_documents` | `POST /documents/shares` | yes | data-sharing consents naming the documents, from each person whose data they hold |
+| `fetch_document` | `GET /documents/{id}` | no | an active grant; logged |
+| `list_document_access` | `GET /documents/access` | no | the household |
+| `put_transaction` | `PUT /transactions/{id}` | yes | the household |
+| `add_milestone` | `POST /transactions/{id}/milestones` | yes | — |
+| `grant_participant` | `POST /transactions/{id}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
+| `get_transaction` | `GET /transactions/{id}` | no | the household, or a granted participant (its scopes only) |
 
 ## 3. Headers
 
@@ -239,6 +261,12 @@ The originating publisher signs the referral id, the subject, and hashes of the 
 
 Providers report outcomes with the referral id they were sent: `application.decided`, `account.opened`, `account.funded`, `bonus.earned`, `loan.funded`, `loan.withdrawn`. A provider that wasn't sent a referral can't claim it. `attributionReport` assembles one referral's trail, from placement through engagement to outcome. Which touch gets credit, and any fee, is the publisher's own policy, outside the protocol.
 
+### Finding providers and products
+
+A provider's profile says what it accepts (`accepts`): anonymous quote requests (`quote_request`), applications, prequalification, or preapproval, for which verticals, purposes, states, amounts, and minimum score. Its `features` say what else it supports: signed letters, native signatures and the signing services whose evidence it takes, shared documents, and transaction participants. A provider's manifest lists the capabilities it implements, including `discovery`, `notifications`, `prequalification`, `signatures`, `documents`, and `transactions`.
+
+A registry can answer both questions across everyone it hosts. The project's registry offers `GET /v1/registry/providers?requestType=&vertical=&state=` (with `amountCents`, `creditScore`, `purpose`, and `feature` to narrow it), returning each matching provider's accepted terms, response channels, commitments, and features; and `POST /v1/registry/products/search`, which screens an anonymous scenario against every published financing or deposit product and returns each product's decision (`eligible`, `needs_info`, `ineligible`) with the reasons, eligible first. A scenario carrying identity is refused, and nothing is stored. Provider profiles are filed under `<institutionId>/profile` and licenses under their holder, state, type, and number, since neither has an id of its own; a changed profile needs a higher `version`.
+
 ### Prequalification and preapproval
 
 A shopper asks a provider to prequalify them (`requestPrequalification`). Each borrower shares their own data with a data-sharing consent naming the provider and the prequalification (`prequalificationId`), and authorizes any credit pull with a `credit_authorization` mandate: soft or hard, for prequalification, preapproval, or an application; a hard pull needs the person present. The provider gets `prequalification.requested` with a link and fetches the data under the consents.
@@ -274,6 +302,12 @@ A provider's **public** settings: what it accepts (request types, verticals, pur
 - **Shared documents.** A shopper keeps documents with a holder (the publisher they shop with): the 1003 they built (`loan_application`, as a PDF or MISMO file), pay stubs, statements, and so on. Each `document` record gives its hash, its media type, whose personal data it holds (`people`), and its `version`; the bytes stay with the holder at `storageRef`. A shopper grants a provider access with data-sharing consents that name it and the documents by id (`documents.ids`), and a document holding several people's data, like a joint 1003, needs each of their consents, given in person. The provider gets `documents.shared` with a link to each document, never the bytes; it fetches each through the holder, checks the hash, and every fetch is logged where the shopper can see it. A new version names the document it supersedes; where the grant asked for updates (`documents.updates: share`), the provider gets `document.updated` and access to the new version, and keeps the old one for its records. Access ends when a consent expires or is withdrawn, and the provider is told when it must delete what it fetched.
 - **Replying by text.** A provider that lists `sms` among its response channels gets a six-character reply code with each quote request it's texted. A reply carrying the code, from a number the text went to, is tied to that request and kept with what it seems to state, like an email reply: it reaches the shopper only once the provider confirms it in the portal.
 - **Signed both ways.** A webhook route can use `rfc9421` signing: the router signs each delivery with a key listed in its own manifest (`deliveryKeys`), so the provider verifies it from the router's domain with no shared secret. `standard-webhooks` with a privately exchanged secret remains available.
+## 11c. Transactions and participants
+
+A shopper records a purchase or refinance (schema: `purchase-transaction`): the buyers in the household and whether each is borrowing (a cash buyer isn't; a non-occupant coborrower may not be a buyer), the sellers by name, the property, the contract's price and dates, the prequalification and application it uses, and its parties: the buyer's and listing agents with their brokerages and licenses, the settlement agent, escrow officer, closing attorney, title insurer, appraiser, lender, and others. Real estate brokerages, title and escrow companies, law firms, and appraisal management companies are institutions; real estate, title, escrow, appraiser, and attorney licenses are licenses. Milestones (offer accepted, preapproved, application submitted, appraisal ordered and received, conditionally approved, clear to close, closing scheduled, closed, funded, cancelled) are added by the shopper, providers, or participants.
+
+Parties other than the shopper and providers are **participants**. A buyer grants one access with a `participant_access` mandate naming the transaction, the party, and the scopes: `milestones`, `letters`, `contract`, and `documents` (by id). One buyer's grant is enough for milestones, letters, and the contract; each document needs a grant from every person whose data it holds. The participant is emailed a link to its view, sees only its scopes while the grant lasts, and fetches granted documents through the holder, logged like any fetch. Withdrawing a grant ends access at once.
+
 ## 11a. Registries
 
 A **registry** hosts records that providers publish: financing and deposit products, provider profiles, institutions, licenses, and the protocol's own guidelines and limit tables. The protocol defines the role, and any party can run one. A provider can publish to several, and its own manifest and records take precedence over any registry's copy.
@@ -370,8 +404,9 @@ Each operation names the roles that may call it and the scope it needs (`OPERATI
 | `shopper` | The person, or an agent with their authorization | search, apply, fulfil conditions, accept a lock, revoke consent |
 | `provider` | A lender, bank, insurer, broker, or agency | respond to quote requests, open and review conditions, confirm deletion |
 | `publisher` | A marketplace or registry | search, send quote requests, maintain provider profiles, publish records |
+| `participant` | A party to a shopper's transaction: a real estate agent, a settlement agent, a closing attorney | see the milestones, letters, contract, and documents the buyers granted it |
 
-Scopes: `finance:read`, `finance:apply`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`. Registry reads need no credentials. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
+Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`. Registry reads need no credentials. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
 
 ## 17. Withdrawing consent and deletion
 

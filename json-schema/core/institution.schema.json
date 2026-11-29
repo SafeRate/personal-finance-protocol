@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.31.0/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.32.0/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, or other provider.",
   "x-stability": "stable",
@@ -12,9 +12,9 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.31.0",
+      "default": "0.32.0",
       "type": "string",
-      "pattern": "^0\\.31\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.32\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "legalName": {
@@ -52,7 +52,12 @@
         "independent_agency",
         "broker_dealer",
         "fund_sponsor",
-        "government"
+        "government",
+        "real_estate_brokerage",
+        "title_company",
+        "escrow_company",
+        "law_firm",
+        "appraisal_management_company"
       ],
       "description": "Institution kind, e.g. bank, credit_union, mortgage_broker."
     },
@@ -191,7 +196,14 @@
               "insurance_producer",
               "broker_dealer",
               "investment_adviser",
-              "money_transmitter"
+              "money_transmitter",
+              "real_estate_broker",
+              "real_estate_salesperson",
+              "title_insurance_agent",
+              "escrow_agent",
+              "appraiser",
+              "appraisal_management_company",
+              "attorney"
             ]
           },
           "states": {
