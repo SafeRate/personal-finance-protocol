@@ -3,7 +3,7 @@
     {
       "name": "sealedTwoSigners",
       "record": {
-        "schemaVersion": "0.28.0",
+        "schemaVersion": "0.29.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -71,7 +71,164 @@
           "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "records": 14
         },
-        "completedAt": "2026-11-17T15:22:00Z"
+        "outcome": "completed",
+        "test": false,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
+      }
+    },
+    {
+      "name": "declinedWantingPaper",
+      "record": {
+        "schemaVersion": "0.29.0",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "authenticatedBy": [
+              "email_code"
+            ],
+            "consentedAt": "2026-11-17T15:10:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "signedAt": "2026-11-17T15:12:00Z",
+            "mandates": [],
+            "attachments": []
+          },
+          {
+            "personId": "example:sam",
+            "authenticatedBy": [
+              "federated_sign_in"
+            ],
+            "consentedAt": "2026-11-17T15:20:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "mandates": [],
+            "attachments": [
+              {
+                "fieldKey": "sam-attach",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ],
+            "declinedAt": "2026-11-17T15:21:00Z",
+            "declineReason": "wants paper",
+            "esignWithdrawnAt": "2026-11-17T15:21:00Z"
+          }
+        ],
+        "auditTrail": {
+          "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "declined",
+        "test": false,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:21:00Z"
+      }
+    },
+    {
+      "name": "standingConsentTest",
+      "record": {
+        "schemaVersion": "0.29.0",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "authenticatedBy": [
+              "email_code"
+            ],
+            "signedAt": "2026-11-17T15:12:00Z",
+            "mandates": [],
+            "attachments": [],
+            "consentMandateId": "example:m-esign-pat"
+          },
+          {
+            "personId": "example:sam",
+            "authenticatedBy": [
+              "federated_sign_in"
+            ],
+            "consentedAt": "2026-11-17T15:20:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "signedAt": "2026-11-17T15:21:00Z",
+            "mandates": [],
+            "attachments": [
+              {
+                "fieldKey": "sam-attach",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ]
+          }
+        ],
+        "seal": {
+          "format": "pades",
+          "timestamped": true,
+          "sealedAt": "2026-11-17T15:22:00Z"
+        },
+        "auditTrail": {
+          "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "completed",
+        "test": true,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
       }
     }
   ],
@@ -79,7 +236,7 @@
     {
       "name": "signedBeforeConsent",
       "record": {
-        "schemaVersion": "0.28.0",
+        "schemaVersion": "0.29.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -126,13 +283,19 @@
           "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "records": 14
         },
-        "completedAt": "2026-11-17T15:22:00Z"
+        "outcome": "completed",
+        "test": false,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
       }
     },
     {
       "name": "noAuditTrail",
       "record": {
-        "schemaVersion": "0.28.0",
+        "schemaVersion": "0.29.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -194,13 +357,19 @@
           "format": "pades",
           "timestamped": true
         },
-        "completedAt": "2026-11-17T15:22:00Z"
+        "outcome": "completed",
+        "test": false,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
       }
     },
     {
       "name": "noAuthentication",
       "record": {
-        "schemaVersion": "0.28.0",
+        "schemaVersion": "0.29.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -245,7 +414,239 @@
           "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "records": 14
         },
-        "completedAt": "2026-11-17T15:22:00Z"
+        "outcome": "completed",
+        "test": false,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
+      }
+    },
+    {
+      "name": "unsigned",
+      "record": {
+        "schemaVersion": "0.29.0",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "authenticatedBy": [
+              "email_code"
+            ],
+            "consentedAt": "2026-11-17T15:10:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "signedAt": "2026-11-17T15:12:00Z",
+            "mandates": [],
+            "attachments": []
+          },
+          {
+            "personId": "example:sam",
+            "authenticatedBy": [
+              "federated_sign_in"
+            ],
+            "consentedAt": "2026-11-17T15:20:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "signedAt": "2026-11-17T15:21:00Z",
+            "mandates": [],
+            "attachments": [
+              {
+                "fieldKey": "sam-attach",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ]
+          }
+        ],
+        "seal": {
+          "format": "pades",
+          "timestamped": true,
+          "sealedAt": "2026-11-17T15:22:00Z"
+        },
+        "auditTrail": {
+          "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "completed",
+        "test": false,
+        "endedAt": "2026-11-17T15:22:00Z"
+      }
+    },
+    {
+      "name": "declinedWithSealedFile",
+      "record": {
+        "schemaVersion": "0.29.0",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sealedSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "authenticatedBy": [
+              "email_code"
+            ],
+            "consentedAt": "2026-11-17T15:10:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "signedAt": "2026-11-17T15:12:00Z",
+            "mandates": [],
+            "attachments": []
+          },
+          {
+            "personId": "example:sam",
+            "authenticatedBy": [
+              "federated_sign_in"
+            ],
+            "consentedAt": "2026-11-17T15:20:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "mandates": [],
+            "attachments": [
+              {
+                "fieldKey": "sam-attach",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ],
+            "declinedAt": "2026-11-17T15:21:00Z",
+            "declineReason": "wants paper",
+            "esignWithdrawnAt": "2026-11-17T15:21:00Z"
+          }
+        ],
+        "auditTrail": {
+          "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "declined",
+        "test": false,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:21:00Z"
+      }
+    },
+    {
+      "name": "declineWithoutReason",
+      "record": {
+        "schemaVersion": "0.29.0",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "authenticatedBy": [
+              "email_code"
+            ],
+            "consentedAt": "2026-11-17T15:10:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "signedAt": "2026-11-17T15:12:00Z",
+            "mandates": [],
+            "attachments": []
+          },
+          {
+            "personId": "example:sam",
+            "authenticatedBy": [
+              "federated_sign_in"
+            ],
+            "consentedAt": "2026-11-17T15:20:00Z",
+            "consentDisclosure": {
+              "version": "esign-2026-11",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "mandates": [],
+            "attachments": [
+              {
+                "fieldKey": "sam-attach",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+              }
+            ],
+            "declinedAt": "2026-11-17T15:21:00Z",
+            "esignWithdrawnAt": "2026-11-17T15:21:00Z"
+          }
+        ],
+        "auditTrail": {
+          "headSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "declined",
+        "test": false,
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:21:00Z"
       }
     }
   ]

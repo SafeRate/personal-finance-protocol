@@ -27,7 +27,8 @@ import type { Manifest } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics, type PersonKey, type MandateClaimsT } from "./mandates";
 import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress, verifyForwardingAddress, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START,
   type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
-import { SignatureRequest, SignatureEvidence, evidenceIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
+import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
+import type { SigningKey } from "./registry";
 import type { KeyObject } from "node:crypto";
 import { fulfil } from "../core/infoRequests";
 import { verifyAttribution } from "./attribution";
@@ -73,6 +74,8 @@ export type RouterOptions = {
    * Estimate, and the figures on it. Without it, figures come from the message text and attachments are kept as "other".
    */
   readDocument?: (ref: string) => { kind: "loan_estimate" | "other"; noteRate?: number; apr?: number; discountPoints?: number; lockDays?: number } | undefined;
+  /** Signing services whose evidence this router accepts: by domain, the keys each lists at its own domain (its manifest's recordKeys). */
+  signingServices?: Record<string, Record<string, SigningKey>>;
   /** Signs rfc9421 webhook deliveries; providers verify against deliveryKeys in this publisher's manifest. */
   deliveryKey?: { key: KeyObject; kid: string; agentId: string };
 };
@@ -805,9 +808,11 @@ export class ReferenceRouter {
   }
 
   /** The person's E-SIGN consent that covers this request, if any. */
-  private esignConsentFor(personId: string, r: SignatureRequestT) {
-    return [...this.esignConsents.values()].find((c) => c.personId === personId && c.providerId === r.providerId && c.expiresAt > this.o.now()
-      && c.disclosure.sha256 === r.esignDisclosure.sha256
+  private esignConsentFor(personId: string, r: SignatureRequestT) { return this.esignConsentsFor(personId, r)[0]; }
+  /** Every E-SIGN consent of the person's that covers this request. */
+  private esignConsentsFor(personId: string, r: SignatureRequestT) {
+    return [...this.esignConsents.values()].filter((c) => c.personId === personId && c.providerId === r.providerId && c.expiresAt > this.o.now()
+      && c.disclosure.sha256 === r.esignDisclosure.sha256 && (!c.records || r.documents.every((d) => c.records!.includes(d.kind)))
       && (c.scope.kind === "provider" || (c.scope.kind === "signature_request" && c.scope.signatureRequestId === r.id) || (c.scope.kind === "application" && c.scope.applicationId === r.applicationId)));
   }
 
@@ -835,68 +840,103 @@ export class ReferenceRouter {
     if (stray.length) return [`${stray.join(", ")} aren't this person's fields on this document`];
     const missing = mine.filter((f) => f.required && !c.fieldKeys.includes(f.key));
     if (missing.length) return [`required fields left out: ${missing.map((f) => f.key).join(", ")}`];
+    if (r.declines.some((d) => d.personId === c.personId)) return [`${c.personId} declined this request`];
     if (!this.esignConsentFor(c.personId, r)) return [`${c.personId} hasn't given E-SIGN consent to this disclosure for ${r.providerId}`];
     const done = this.signatures.get(r.id) ?? new Map<string, Map<string, z.infer<typeof SignedMandate>>>();
     const finished = (personId: string) => r.fields.filter((f) => f.signer === personId).every((f) => done.get(personId)?.has(f.documentId));
-    if (r.routing === "sequential" && r.signers.some((x) => x.order! < signer.order! && !finished(x.personId))) return ["it isn't this person's turn to sign"];
+    const declined = (personId: string) => r.declines.some((d) => d.personId === personId);
+    if (r.routing === "sequential" && r.signers.some((x) => x.order! < signer.order! && !finished(x.personId) && !declined(x.personId))) return ["it isn't this person's turn to sign"];
     if (!done.has(c.personId)) done.set(c.personId, new Map());
     done.get(c.personId)!.set(doc.id, mandate);
     this.signatures.set(r.id, done);
-    if (r.signers.every((x) => finished(x.personId))) {
+    this.completeIfNativeDone(r);
+    return [];
+  }
+
+  /** Completes a request whose signers have all signed natively (or declined, where that ends only their part). */
+  private completeIfNativeDone(r: SignatureRequestT) {
+    const done = this.signatures.get(r.id) ?? new Map<string, Map<string, z.infer<typeof SignedMandate>>>();
+    const remaining = r.signers.filter((x) => !r.declines.some((d) => d.personId === x.personId));
+    if (r.status !== "sent" || !remaining.length || !done.size) return;
+    if (!remaining.every((x) => r.fields.filter((f) => f.signer === x.personId).every((f) => done.get(x.personId)?.has(f.documentId)))) return;
+    r.status = "completed";
+    const p = this.profiles.get(r.providerId);
+    const ev = this.event("documents.signed", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}), ...(r.requestId ? { requestId: r.requestId } : {}) },
+      { signatureRequestId: r.id, method: "native", declined: r.declines.map((d) => d.personId),
+        signatures: [...done.entries()].map(([personId, docs]) => ({ personId, documents: [...docs.entries()].map(([documentId, m]) => ({ documentId, mandate: m })) })) });
+    if (p) this.dispatch(p, ev);
+  }
+
+  /**
+   * Evidence from an e-signature service: signed by the service with a key it lists at its domain, checked against
+   * the request, then applied. Completed goes to the provider as documents.signed; declined applies each decline (and
+   * any E-SIGN withdrawal); voided and expired end the request. A standing PFP consent the service honoured must be one
+   * the router holds, from that person, still valid, and covering the request.
+   */
+  receiveSignatureEvidence(input: z.input<typeof SignatureEvidence>): string[] {
+    const parsed = SignatureEvidence.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const e: SignatureEvidenceT = parsed.data;
+    const sigIssues = evidenceSignatureIssues(e, this.o.signingServices?.[e.service.domain]);
+    if (sigIssues.length) return sigIssues;
+    const r = this.openSignatureRequest(e.signatureRequestId);
+    if (typeof r === "string") return [r];
+    const issues = evidenceIssues(r, e);
+    for (const s of e.signers) {
+      if (s.consentMandateId && !this.esignConsentsFor(s.personId, r).some((c) => c.id === s.consentMandateId)) issues.push(`${s.personId}'s standing E-SIGN consent ${s.consentMandateId} doesn't cover this request, or was withdrawn`);
+      for (const m of s.mandates) {
+        const v = this.o.personKeys ? verifyMandate(m, this.o.personKeys) : undefined;
+        const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
+        if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256)
+          issues.push(`${s.personId}'s native signature doesn't verify for this request`);
+      }
+    }
+    if (issues.length) return issues;
+    for (const s of e.signers) if (s.declinedAt) this.applyDecline(r, s.personId, s.declineReason!, s.declinedAt, s.esignWithdrawnAt);
+    if (e.outcome === "voided") { r.status = "voided"; r.voided = { reason: "voided at the signing service", at: e.endedAt }; }
+    if (e.outcome === "expired") r.status = "expired";
+    if (e.outcome === "completed") {
       r.status = "completed";
       const p = this.profiles.get(r.providerId);
       const ev = this.event("documents.signed", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}), ...(r.requestId ? { requestId: r.requestId } : {}) },
-        { signatureRequestId: r.id, method: "native", signatures: [...done.entries()].map(([personId, docs]) => ({ personId, documents: [...docs.entries()].map(([documentId, m]) => ({ documentId, mandate: m })) })) });
+        { signatureRequestId: r.id, method: "evidence", ...(e.test ? { test: true } : {}), declined: r.declines.map((d) => d.personId), evidence: e });
       if (p) this.dispatch(p, ev);
     }
     return [];
   }
 
-  /** Evidence from an e-signature service that a request was completed: checked against the request, then sent to the provider. */
-  receiveSignatureEvidence(input: z.input<typeof SignatureEvidence>): string[] {
-    const parsed = SignatureEvidence.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const e: SignatureEvidenceT = parsed.data;
-    const r = this.openSignatureRequest(e.signatureRequestId);
-    if (typeof r === "string") return [r];
-    const issues = evidenceIssues(r, e);
-    for (const s of e.signers) for (const m of s.mandates) {
-      const v = this.o.personKeys ? verifyMandate(m, this.o.personKeys) : undefined;
-      const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
-      if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256)
-        issues.push(`${s.personId}'s native signature doesn't verify for this request`);
-    }
-    if (issues.length) return issues;
-    r.status = "completed";
-    const p = this.profiles.get(r.providerId);
-    const ev = this.event("documents.signed", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}), ...(r.requestId ? { requestId: r.requestId } : {}) },
-      { signatureRequestId: r.id, method: "evidence", evidence: e });
-    if (p) this.dispatch(p, ev);
-    return [];
-  }
-
   /**
-   * A signer declines, with a reason: the request ends for everyone, and the provider is told. With `esignWithdrawnAt`
-   * (the signer wanted paper, recorded by the signing service), the person's E-SIGN consents with that provider end
-   * too: the provider gets consent.revoked (kind esign) and nothing more is signed or delivered to them electronically.
+   * A signer declines, with a reason. Under ends_for_all the request ends; under ends_for_signer it goes on for the
+   * others (and ends if everyone has declined). With `esignWithdrawnAt` (the signer wanted paper, recorded by the
+   * signing service), the person's E-SIGN consents with that provider end too: the provider gets consent.revoked (kind
+   * esign) and nothing more is signed or delivered to them electronically.
    */
   declineSignature(id: string, personId: string, reason: string, esignWithdrawnAt?: string): string[] {
     const r = this.openSignatureRequest(id);
     if (typeof r === "string") return [r];
     if (!r.signers.some((x) => x.personId === personId)) return [`${personId} isn't a signer`];
+    if (r.declines.some((d) => d.personId === personId)) return [`${personId} already declined`];
     if (!reason.trim()) return ["say why"];
-    r.status = "declined"; r.declined = { personId, reason, at: this.o.now(), ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) };
+    this.applyDecline(r, personId, reason, this.o.now(), esignWithdrawnAt);
+    return [];
+  }
+
+  private applyDecline(r: SignatureRequestT, personId: string, reason: string, at: string, esignWithdrawnAt?: string) {
+    if (r.declines.some((d) => d.personId === personId)) return;
+    r.declines.push({ personId, reason, at, ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) });
+    const endsAll = r.onDecline === "ends_for_all" || r.declines.length === r.signers.length;
+    if (endsAll) r.status = "declined";
     const p = this.profiles.get(r.providerId);
     const ev = this.event("signature.declined", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}) },
-      { signatureRequestId: id, personId, reason, ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) });
+      { signatureRequestId: r.id, personId, reason, endsFor: endsAll ? "all" : "signer", ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) });
     if (p) this.dispatch(p, ev);
     if (esignWithdrawnAt) {
       const ended = [...this.esignConsents.values()].filter((c) => c.personId === personId && c.providerId === r.providerId);
       for (const c of ended) { this.esignConsents.delete(c.id); this.revokedMandates.add(c.id); }
-      const rev = this.event("consent.revoked", { providerId: r.providerId }, { kind: "esign", personId, revokedAt: esignWithdrawnAt, source: "signing_service", signatureRequestId: id, consentIds: ended.map((c) => c.id) });
+      const rev = this.event("consent.revoked", { providerId: r.providerId }, { kind: "esign", personId, revokedAt: esignWithdrawnAt, source: "signing_service", signatureRequestId: r.id, consentIds: ended.map((c) => c.id) });
       if (p) this.dispatch(p, rev);
     }
-    return [];
+    if (!endsAll) this.completeIfNativeDone(r);
   }
 
   /** The provider withdraws a request before it completes. */

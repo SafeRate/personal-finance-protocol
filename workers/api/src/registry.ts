@@ -122,7 +122,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its licence. */
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
-    endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
+    endpoints: ["POST /v1/registry/publishers", "GET /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot"] }))
 
   .post("/publishers", async (c) => {
@@ -144,6 +144,18 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     await put(c.env, K.publisher(publisherId), reg);
     return c.json({ publisherId, domain, manifestHost: manifestHost ?? null, keys: (got.manifest.recordKeys ?? []).map((k) => k.kid),
       host: got.manifest.host ? { domain: got.manifest.host.domain, kinds: got.manifest.host.kinds } : null, license: LICENSE }, prior ? 200 : 201);
+  })
+
+  /** Every registered publisher: its id, domain, manifest host, and when it registered. */
+  .get("/publishers", async (c) => {
+    const cursor = c.req.query("cursor");
+    const listed = await c.env.DATA.list({ prefix: "published/publishers/", limit: 100, ...(cursor ? { cursor } : {}) });
+    const out = [];
+    for (const o of listed.objects) {
+      const r = (await readJson<Registration>(c.env, o.key))?.value;
+      if (r) out.push({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt });
+    }
+    return c.json({ publishers: out, cursor: listed.truncated ? listed.cursor : null });
   })
 
   .get("/publishers/:id", async (c) => {

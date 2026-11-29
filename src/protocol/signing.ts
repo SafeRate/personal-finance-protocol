@@ -12,7 +12,11 @@
  * A signer can only sign the pre-signing hash: the sealed document's hash exists only after everyone has signed.
  */
 import { z } from "zod";
+import { KeyObject } from "node:crypto";
 import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { canonicalHash } from "./mandates";
+import { signEs256, verifyEs256 } from "./es256";
+import type { SigningKey } from "./registry";
 import { SignedMandate } from "./mandates";
 
 const Sha256 = z.string().regex(/^[0-9a-f]{64}$/, "a lowercase hex sha256");
@@ -34,8 +38,11 @@ export const SignatureField = z.object({
 
 export const SIGNER_ROLES = ["borrower", "coborrower", "cosigner", "guarantor", "seller", "other"] as const;
 
-/** The E-SIGN disclosure a person consents to, by version and by the hash of its exact text. */
-export const DisclosureRef = z.object({ version: z.string().min(1), sha256: Sha256 });
+/**
+ * The E-SIGN disclosure a person consents to, by version and by the sha256 of its exact text: the UTF-8 bytes, with LF
+ * line endings and no byte-order mark, as served at `url` when one is given, so anyone can fetch it and check the hash.
+ */
+export const DisclosureRef = z.object({ version: z.string().min(1), sha256: Sha256, url: z.url().optional() });
 
 export const SignatureRequest = z.object({
   id: RecordId,
@@ -63,12 +70,19 @@ export const SignatureRequest = z.object({
   esignDisclosure: DisclosureRef,
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
+  /**
+   * What one signer declining does: ends the request for every signer, or only for that signer while the others go on.
+   * Which applies is the provider's (and its counsel's) decision, so every request states it.
+   */
+  onDecline: z.enum(["ends_for_all", "ends_for_signer"]),
+  /** A test: not a legal record. Only test evidence completes it, and test evidence completes nothing else. */
+  test: z.boolean().default(false),
   status: z.enum(["sent", "completed", "declined", "voided", "expired"]).default("sent"),
   /**
    * Any signer declining ends it for everyone. A signer who wants paper withdraws their E-SIGN consent as they decline;
    * the signing service records when, and the provider must stop delivering to them electronically.
    */
-  declined: z.object({ personId: RecordId, reason: z.string().min(1), at: IsoDateTime, esignWithdrawnAt: IsoDateTime.optional() }).optional(),
+  declines: z.array(z.object({ personId: RecordId, reason: z.string().min(1), at: IsoDateTime, esignWithdrawnAt: IsoDateTime.optional() })).default([]),
   voided: z.object({ reason: z.string().min(1), at: IsoDateTime }).optional(),
 }).superRefine((r, ctx) => {
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
@@ -87,7 +101,9 @@ export const SignatureRequest = z.object({
   r.documents.forEach((d, i) => { if (d.preparation.length && !d.uploadedSha256) issue(["documents", i, "uploadedSha256"], "say what was uploaded when preparation changed it"); });
   if (r.routing === "sequential" && (r.signers.some((s) => s.order == null) || new Set(r.signers.map((s) => s.order)).size !== r.signers.length))
     issue(["signers"], "sequential signing gives every signer its own order");
-  if (r.status === "declined" && !r.declined) issue(["declined"], "a declined request says who declined and why");
+  if (r.status === "declined" && !r.declines.length) issue(["declines"], "a declined request says who declined and why");
+  if (r.declines.some((d) => !people.has(d.personId))) issue(["declines"], "only signers decline");
+  if (r.onDecline === "ends_for_all" && r.declines.length > 1) issue(["declines"], "when one decline ends it for everyone, there's one decline");
   if (r.status === "voided" && !r.voided) issue(["voided"], "a voided request says why");
   if (r.expiresAt <= r.createdAt) issue(["expiresAt"], "expires after it's created");
 });
@@ -97,27 +113,40 @@ export type SignatureRequestT = z.infer<typeof SignatureRequest>;
 export const SIGNER_AUTH = ["email_code", "email_link", "federated_sign_in", "organization_sso", "sms_code", "passkey", "person_key"] as const;
 
 /**
- * What an e-signature service reports for a completed request. A provider checks each pre-signing hash against the
- * request, and keeps the sealed document whose hash is given here.
+ * What an e-signature service reports about a signature request: completed, or declined, voided or expired. A provider
+ * checks each pre-signing hash against the request and keeps the sealed document whose hash is given here.
+ *
+ * The service signs it (`signature`, a JWS over its canonical hash with a key the service lists at its own domain), so
+ * it can't be forged by whoever passes it on. Each signer's `personId` is what the requester told the service: the
+ * service identified the signer its own way (`authenticatedBy`), and only a native signature with the person's own
+ * key ties the signature to that person.
  */
 export const SignatureEvidence = z.object({
   schemaVersion: SchemaVersion,
   signatureRequestId: RecordId,
+  outcome: z.enum(["completed", "declined", "voided", "expired"]),
+  test: z.boolean().default(false),
   service: z.object({ name: z.string().min(1), domain: Hostname }),
   envelopeId: z.string().min(1),
   documents: z.array(z.object({
     documentId: z.string().min(1),
     uploadedSha256: Sha256.optional(),                  // the file as the provider uploaded it, when preparation changed it
     preSigningSha256: Sha256,                           // what the signers signed
-    sealedSha256: Sha256,                               // the completed file: filled fields, completion pages, and any seal
+    sealedSha256: Sha256.optional(),                    // the completed file (filled fields, completion pages, any seal); completed only
     preparation: z.array(z.string().min(1)).default([]),
   })).min(1),
   signers: z.array(z.object({
-    personId: RecordId,
+    personId: RecordId,                                 // as the requester gave it
     authenticatedBy: z.array(z.enum(SIGNER_AUTH)).min(1),
-    consentedAt: IsoDateTime,
-    consentDisclosure: DisclosureRef,
-    signedAt: IsoDateTime,
+    /** Consent collected by the service for this envelope... */
+    consentedAt: IsoDateTime.optional(),
+    consentDisclosure: DisclosureRef.optional(),
+    /** ...or the person's standing PFP esign_consent mandate the service honoured instead. */
+    consentMandateId: z.string().min(1).optional(),
+    signedAt: IsoDateTime.optional(),
+    declinedAt: IsoDateTime.optional(),
+    declineReason: z.string().min(1).optional(),
+    esignWithdrawnAt: IsoDateTime.optional(),           // the signer withdrew E-SIGN consent (wanting paper)
     /** Native signatures, when the signer has a key: one document_signature mandate per document. */
     mandates: z.array(SignedMandate).default([]),
     attachments: z.array(z.object({ fieldKey: z.string(), sha256: Sha256 })).default([]),
@@ -126,32 +155,81 @@ export const SignatureEvidence = z.object({
   seal: z.object({ format: z.enum(["pades", "other"]), timestamped: z.boolean(), sealedAt: IsoDateTime.optional() }).optional(),
   /** The audit trail is a hash chain; its head commits to every record. */
   auditTrail: z.object({ headSha256: Sha256, records: z.number().int().min(1), ref: z.url().optional() }),
-  completedAt: IsoDateTime,
+  endedAt: IsoDateTime,                                 // when it completed, was declined, voided, or expired
+  signature: SignedMandate,                             // the service's JWS over the evidence
 }).superRefine((e, ctx) => {
-  e.signers.forEach((s, i) => { if (s.signedAt < s.consentedAt) ctx.addIssue({ code: "custom", path: ["signers", i, "signedAt"], message: "consent comes before signing" }); });
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  e.signers.forEach((s, i) => {
+    if (!s.consentMandateId && (!s.consentedAt || !s.consentDisclosure) && (s.signedAt || s.esignWithdrawnAt)) issue(["signers", i], "a signer consents (here, or by a standing consent) before signing");
+    if (s.signedAt && s.consentedAt && s.signedAt < s.consentedAt) issue(["signers", i, "signedAt"], "consent comes before signing");
+    if (s.signedAt && s.declinedAt) issue(["signers", i], "a signer signs or declines, not both");
+    if (s.declinedAt && !s.declineReason) issue(["signers", i, "declineReason"], "a decline says why");
+  });
+  if (e.outcome === "completed" && e.documents.some((d) => !d.sealedSha256)) issue(["documents"], "a completed envelope gives each sealed file's hash");
+  if (e.outcome !== "completed" && e.documents.some((d) => d.sealedSha256)) issue(["documents"], "only a completed envelope has sealed files");
+  if (e.outcome === "declined" && !e.signers.some((s) => s.declinedAt)) issue(["signers"], "a declined envelope says who declined");
 });
 export type SignatureEvidenceT = z.infer<typeof SignatureEvidence>;
 
-/** Problems with evidence for a request: every signer present, every document's pre-signing hash the request's, the same disclosure. */
+const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+const evidenceClaims = (e: Omit<SignatureEvidenceT, "signature">) =>
+  ({ typ: "pf-signature-evidence", signatureRequestId: e.signatureRequestId, envelopeId: e.envelopeId, evidenceHash: canonicalHash({ ...e, signature: undefined }) });
+
+/** The service signs its evidence with one of its keys. */
+export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input<typeof SignatureEvidence>, "signature">, key: KeyObject, kid: string): SignatureEvidenceT {
+  // hash the evidence as the schema reads it (defaults filled in), so the checker hashes the same thing
+  const normal = SignatureEvidence.parse({ ...e, signature: { format: "jws-es256", token: "pending" } });
+  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-evidence+jwt", kid })), c = b64u(JSON.stringify(evidenceClaims(normal)));
+  return { ...normal, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(signEs256(`${h}.${c}`, key))}` } };
+}
+
+/** Problems with the service's signature on evidence, against the keys that service lists at its domain. */
+export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Record<string, SigningKey> | undefined): string[] {
+  if (!serviceKeys) return [`${e.service.domain} isn't a signing service this router knows the keys of`];
+  const [h, c, s] = e.signature.token.split(".");
+  try {
+    const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = serviceKeys[header.kid];
+    if (!entry || header.alg !== "ES256") return [`the evidence isn't signed with a key of ${e.service.domain}`];
+    const key = entry instanceof KeyObject ? entry : entry.key;
+    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), key)) return ["the evidence signature doesn't verify"];
+    const got = JSON.parse(Buffer.from(c, "base64url").toString()), want = evidenceClaims(e);
+    return got.evidenceHash === want.evidenceHash && got.signatureRequestId === want.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
+  } catch { return ["the evidence signature is malformed"]; }
+}
+
+/**
+ * Problems with evidence for a request: the same test flag; every document's pre-signing hash the request's; and for a
+ * completed envelope, every signer who hasn't declined (where a decline ends only that signer's part) signed, consented
+ * to the request's disclosure or holds a standing consent, in order when routing is sequential, before it expired.
+ */
 export function evidenceIssues(req: SignatureRequestT, e: SignatureEvidenceT): string[] {
   const out: string[] = [];
   if (e.signatureRequestId !== req.id) out.push("the evidence is for a different request");
+  if (e.test !== req.test) out.push(req.test ? "a test request takes only test evidence" : "test evidence can't complete a real request");
   for (const d of req.documents) {
     const got = e.documents.find((x) => x.documentId === d.id);
     if (!got) out.push(`no evidence for ${d.id}`);
     else if (got.preSigningSha256 !== d.sha256) out.push(`${d.id} was signed in a different version from the one requested`);
     else if (got.uploadedSha256 && d.uploadedSha256 && got.uploadedSha256 !== d.uploadedSha256) out.push(`${d.id} was prepared from a different upload`);
   }
-  for (const s of req.signers) {
-    const got = e.signers.find((x) => x.personId === s.personId);
-    if (!got) { out.push(`${s.personId} didn't sign`); continue; }
-    if (got.consentDisclosure.sha256 !== req.esignDisclosure.sha256) out.push(`${s.personId} consented to a different E-SIGN disclosure`);
+  for (const s of e.signers) {
+    if (!req.signers.some((x) => x.personId === s.personId)) out.push(`${s.personId} isn't a signer`);
+    if (s.consentDisclosure && s.consentDisclosure.sha256 !== req.esignDisclosure.sha256) out.push(`${s.personId} consented to a different E-SIGN disclosure`);
   }
-  if (req.routing === "sequential") {
-    const byOrder = [...req.signers].sort((a, b) => a.order! - b.order!).map((s) => e.signers.find((x) => x.personId === s.personId)?.signedAt);
-    if (byOrder.some((t, i) => i > 0 && t && byOrder[i - 1] && t < byOrder[i - 1]!)) out.push("signed out of order");
+  if (e.outcome === "completed") {
+    const declined = (id: string) => e.signers.find((x) => x.personId === id)?.declinedAt;
+    if (req.onDecline === "ends_for_all" && e.signers.some((s) => s.declinedAt)) out.push("a decline ends this request for everyone, so it can't complete");
+    for (const s of req.signers) {
+      const got = e.signers.find((x) => x.personId === s.personId);
+      if (req.onDecline === "ends_for_signer" && declined(s.personId)) continue;
+      if (!got?.signedAt) out.push(`${s.personId} didn't sign`);
+    }
+    if (req.routing === "sequential") {
+      const byOrder = [...req.signers].sort((a, b) => a.order! - b.order!).map((s) => e.signers.find((x) => x.personId === s.personId)?.signedAt).filter(Boolean) as string[];
+      if (byOrder.some((t, i) => i > 0 && t < byOrder[i - 1])) out.push("signed out of order");
+    }
+    if (e.endedAt > req.expiresAt) out.push("completed after the request expired");
   }
-  if (e.completedAt > req.expiresAt) out.push("completed after the request expired");
   return out;
 }
 

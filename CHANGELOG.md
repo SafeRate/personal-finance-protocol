@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.29.0 — signing evidence you can trust, and decline scope left to counsel
+
+Published 2026-11-29. Breaking for signature requests and evidence (see below); records name `schemaVersion` 0.29.0.
+
+- **Evidence is signed by the signing service** (`signature`, a JWS over its canonical hash, made with `signEvidence`), and the router checks it against the keys each service lists at its domain (`signingServices`). Before, whoever passed evidence to the router could forge it.
+- **Evidence reports its outcome:** `completed`, `declined`, `voided`, or `expired` (with `endedAt`, replacing `completedAt`), with per-signer `declinedAt`, `declineReason` and `esignWithdrawnAt`. Declined evidence applies its declines and withdrawals; voided and expired end the request. Sealed hashes are only for completed envelopes.
+- **Test records:** `test` on signature requests and evidence. Test evidence completes only a test request, and isn't a legal record.
+- **What a decline ends is the provider's call** (breaking): every signature request states `onDecline` (`ends_for_all` or `ends_for_signer`), with no default. `declined` becomes `declines` (one per signer). Under `ends_for_signer` the request goes on for the others and completes listing who declined; `signature.declined` says `endsFor`.
+- **Standing E-SIGN consent:** a signing service may honour a person's standing `esign_consent` (named in evidence as `consentMandateId`) instead of collecting its own; the router accepts it only while it's valid and covers the request. Consents can be limited to kinds of record (`records`).
+- **The disclosure's text can be checked:** `esignDisclosure.url`, and the hash is defined over its UTF-8 bytes with LF line endings and no byte-order mark.
+- **The spec says a signer's `personId` in evidence is the requester's assertion;** only a native signature ties a signature to the person's own key.
+- **Registry:** `GET /v1/registry/publishers` lists registered publishers.
+
 ## 0.28.0 — the registry, running
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.28.0.

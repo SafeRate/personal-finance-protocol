@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.28.0/rating.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.29.0/rating.schema.json",
   "title": "Rating",
   "description": "Experimental. A publisher's score for one institution, vertical, market, and dimension under a named methodology version.",
   "x-stability": "experimental",
@@ -11,9 +11,9 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.28.0",
+      "default": "0.29.0",
       "type": "string",
-      "pattern": "^0\\.28\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.29\\.(0|[1-9][0-9]*)$"
     },
     "institutionId": {
       "type": "string"

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate } from "../src/protocol/mandates";
-import { SignatureRequest, SignatureEvidence } from "../src/protocol/signing";
+import { SignatureRequest, SignatureEvidence, signEvidence } from "../src/protocol/signing";
 import { Quote } from "../src/core/quote";
 
 let failures = 0, passes = 0;
@@ -29,6 +29,8 @@ const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
 const { privateKey: patKey, publicKey: patPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const { privateKey: samKey, publicKey: samPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const keys = { pat: [patKey, "pat-key", PAT] as const, sam: [samKey, "sam-key", SAM] as const };
+const { privateKey: svcKey, publicKey: svcPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });   // the signing service's key, listed at sign.example
+const { privateKey: forgerKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const sent: { url: string; body: string }[] = [];
 const notes: { to: string; body: string }[] = [];
 const router = new ReferenceRouter({
@@ -37,6 +39,7 @@ const router = new ReferenceRouter({
   personKeys: { "pat-key": { key: patPub, personId: PAT, householdRef: HH }, "sam-key": { key: samPub, personId: SAM, householdRef: HH } },
   now: () => clock, transport: (url, _h, body) => { sent.push({ url, body }); return 200; }, notify: (_c, to, _s, body) => notes.push({ to, body }),
   replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example",
+  signingServices: { "sign.example": { "svc-1": svcPub } },
   readDocument: (ref) => (ref.endsWith("le.pdf") ? { kind: "loan_estimate", noteRate: 6.25, apr: 6.41, discountPoints: 0.125 } : undefined),
 });
 type K = readonly [typeof patKey, string, string];
@@ -56,7 +59,7 @@ report(router.shareApplication(app, B, [share(keys.pat, SAM), share(keys.sam, PA
 // ---- 1. the signature request
 const DISCLOSURE = { version: "esign-2026-11", sha256: sha("e") };
 const request = (id: string, over: object = {}) => ({
-  id, schemaVersion: "0.28.0", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE,
+  id, schemaVersion: "0.29.0", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE, onDecline: "ends_for_all",
   documents: [
     { id: "disclosures", title: "Initial disclosures", kind: "disclosure", pages: 6, sha256: sha("a"), uploadedSha256: sha("9"), preparation: ["removed scripts", "flattened form fields"] },
     { id: "auth", title: "Borrower authorization", kind: "authorization", pages: 1, sha256: sha("b") }],
@@ -116,14 +119,19 @@ report(router.signDocument(sign(keys.sam, r2.id, "disclosures", sha("a"), ["sam-
 const r3 = request("example:sr-3");
 router.requestSignatures(r3);
 at(30);
-const evidence = (over: object = {}) => ({ schemaVersion: "0.28.0", signatureRequestId: r3.id, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
+const evidence = (over: object = {}, key = svcKey) => signEvidence({ schemaVersion: "0.29.0", signatureRequestId: r3.id, outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
   documents: [{ documentId: "disclosures", uploadedSha256: sha("9"), preSigningSha256: sha("a"), sealedSha256: sha("f"), preparation: ["removed scripts"] }, { documentId: "auth", preSigningSha256: sha("b"), sealedSha256: sha("1") }],
   signers: [
     { personId: PAT, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T15:10:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T15:12:00Z" },
     { personId: SAM, authenticatedBy: ["federated_sign_in"], consentedAt: "2026-11-17T15:20:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T15:21:00Z", attachments: [{ fieldKey: "sam-note", sha256: sha("2") }] }],
-  seal: { format: "pades", timestamped: true, sealedAt: "2026-11-17T15:22:00Z" }, auditTrail: { headSha256: sha("3"), records: 14 }, completedAt: "2026-11-17T15:22:00Z", ...over });
+  seal: { format: "pades", timestamped: true, sealedAt: "2026-11-17T15:22:00Z" }, auditTrail: { headSha256: sha("3"), records: 14 }, endedAt: "2026-11-17T15:22:00Z", ...over } as never, key, "svc-1");
 report(SignatureEvidence.safeParse(evidence()).success, "evidence: pre-signing and sealed hashes, how each signer was authenticated, consent and signing times, the audit trail's hash-chain head");
-report(!SignatureEvidence.safeParse(evidence({ signers: [{ ...evidence().signers[0], signedAt: "2026-11-17T15:00:00Z" }] })).success, "evidence: consent comes before signing");
+const rejects = (f: () => unknown) => { try { f(); return false; } catch { return true; } };
+report(rejects(() => evidence({ signers: [{ ...evidence().signers[0], signedAt: "2026-11-17T15:00:00Z" }] })), "evidence: consent comes before signing");
+report(router.receiveSignatureEvidence({ ...evidence(), envelopeId: "env-999" }).some((x) => x.includes("changed after")), "evidence: refused when changed after the service signed it");
+report(router.receiveSignatureEvidence(evidence({}, forgerKey)).some((x) => x.includes("doesn't verify")), "evidence: refused when not signed with the service's key");
+report(router.receiveSignatureEvidence(evidence({ service: { name: "Other Sign", domain: "other-sign.example" } })).some((x) => x.includes("isn't a signing service")), "evidence: refused from a service whose keys the router doesn't know");
+report(router.receiveSignatureEvidence(evidence({ test: true })).some((x) => x.includes("test evidence")), "evidence: test evidence can't complete a real request");
 report(router.receiveSignatureEvidence(evidence({ documents: [{ documentId: "disclosures", preSigningSha256: sha("c"), sealedSha256: sha("f") }, evidence().documents[1]] })).some((x) => x.includes("different version")),
   "evidence: refused when a document was signed in another version");
 report(router.receiveSignatureEvidence(evidence({ signers: [evidence().signers[0], { ...evidence().signers[1], consentDisclosure: { version: "old", sha256: sha("d") } }] })).some((x) => x.includes("different E-SIGN disclosure")),
@@ -158,7 +166,7 @@ router.consentToEsign(esign(keys.sam, { kind: "provider" }), HH);
 const r7 = request("example:sr-7");
 router.requestSignatures(r7);
 const s4 = sent.length;
-report(router.declineSignature(r7.id, SAM, "I want paper copies", "2026-11-17T16:02:00Z").length === 0 && router.signatureRequests.get(r7.id)!.declined?.esignWithdrawnAt === "2026-11-17T16:02:00Z",
+report(router.declineSignature(r7.id, SAM, "I want paper copies", "2026-11-17T16:02:00Z").length === 0 && router.signatureRequests.get(r7.id)!.declines[0]?.esignWithdrawnAt === "2026-11-17T16:02:00Z",
   "paper: Sam declines and withdraws E-SIGN consent; the request records when");
 const evs = sent.slice(s4).map((x) => JSON.parse(x.body));
 report(evs.some((e) => e.type === "signature.declined" && e.data.esignWithdrawnAt) && evs.some((e) => e.type === "consent.revoked" && e.data.kind === "esign" && e.data.source === "signing_service" && e.data.consentIds.length >= 1),
@@ -178,7 +186,47 @@ report(router.revokeConsent(revoke(keys.pat, consentId), HH).length === 0 && sen
   "withdrawal: Pat withdraws it, explicitly, and the broker is told");
 report(router.consentToEsign(patConsent, HH).some((x) => x.includes("withdrawn")), "withdrawal: a withdrawn consent can't be used again");
 
-// ---- 7. Loan Estimates
+// ---- 7. what a decline ends, outcomes in evidence, standing consent, consent by kind of record
+at(70);
+const rx = (id: string, over: object = {}) => request(id, over);
+const freshConsent = (k: K, over: object = {}) => { const m = esign(k, { kind: "provider" }, DISCLOSURE, over); router.consentToEsign(m, HH); return { m, id: JSON.parse(Buffer.from(m.token.split(".")[1], "base64url").toString()).id as string }; };
+freshConsent(keys.pat); freshConsent(keys.sam);
+report(!SignatureRequest.safeParse({ ...rx("example:sr-x"), onDecline: undefined }).success, "decline scope: every request says what one decline ends; there's no default");
+const r10 = rx("example:sr-10", { onDecline: "ends_for_signer" });
+router.requestSignatures(r10);
+const s5 = sent.length;
+router.declineSignature(r10.id, SAM, "not my loan to sign");
+report(router.signatureRequests.get(r10.id)!.status === "sent" && sent.slice(s5).some((x) => JSON.parse(x.body).data?.endsFor === "signer"), "ends_for_signer: Sam declines; the request goes on for Pat, and the broker is told it ended only Sam's part");
+router.signDocument(sign(keys.pat, r10.id, "disclosures", sha("a"), ["pat-sign-1", "pat-date-1"]), HH);
+const s6 = sent.length;
+router.signDocument(sign(keys.pat, r10.id, "auth", sha("b"), ["pat-sign-2"]), HH);
+const done10 = sent.slice(s6).map((x) => JSON.parse(x.body)).find((e) => e.type === "documents.signed");
+report(router.signatureRequests.get(r10.id)!.status === "completed" && done10?.data.declined.includes(SAM), "ends_for_signer: once Pat has signed, it completes, saying Sam declined");
+const r11 = rx("example:sr-11");
+router.requestSignatures(r11);
+const declinedEvidence = signEvidence({ ...evidence({ signatureRequestId: r11.id, outcome: "declined",
+  documents: [{ documentId: "disclosures", preSigningSha256: sha("a") }, { documentId: "auth", preSigningSha256: sha("b") }],
+  signers: [{ personId: PAT, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T16:10:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T16:11:00Z" },
+    { personId: SAM, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T16:12:00Z", consentDisclosure: DISCLOSURE, declinedAt: "2026-11-17T16:13:00Z", declineReason: "wants paper", esignWithdrawnAt: "2026-11-17T16:13:00Z" }],
+  endedAt: "2026-11-17T16:13:00Z", seal: undefined }), signature: undefined } as never, svcKey, "svc-1");
+const s7 = sent.length;
+report(router.receiveSignatureEvidence(declinedEvidence).length === 0 && router.signatureRequests.get(r11.id)!.status === "declined"
+  && sent.slice(s7).some((x) => JSON.parse(x.body).type === "consent.revoked"), "evidence outcome: a declined envelope's evidence declines the request and carries Sam's E-SIGN withdrawal");
+report(!SignatureEvidence.safeParse({ ...declinedEvidence, documents: [{ documentId: "disclosures", preSigningSha256: sha("a"), sealedSha256: sha("f") }] }).success, "evidence outcome: only a completed envelope has sealed files");
+const r12 = rx("example:sr-12");
+router.requestSignatures(r12);
+const standing = freshConsent(keys.pat);
+const withStanding = (consentMandateId: string) => evidence({ signatureRequestId: r12.id, signers: [
+  { personId: PAT, authenticatedBy: ["email_code"], consentMandateId, signedAt: "2026-11-17T16:20:00Z" },
+  { personId: SAM, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T16:21:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T16:22:00Z" }], endedAt: "2026-11-17T16:23:00Z" });
+report(router.receiveSignatureEvidence(withStanding("example:m-not-a-consent")).some((x) => x.includes("standing E-SIGN consent")), "standing consent: refused when the service names a consent the router doesn't hold");
+report(router.receiveSignatureEvidence(withStanding(standing.id)).length === 0 && router.signatureRequests.get(r12.id)!.status === "completed", "standing consent: a service may honour Pat's standing consent instead of collecting its own");
+const r13 = rx("example:sr-13", { signers: [{ personId: PAT, role: "borrower" }], fields: r1.fields.filter((f) => f.signer === PAT), esignDisclosure: { ...DISCLOSURE, version: "esign-2026-12", sha256: sha("7"), url: "https://broker.example/esign-2026-12.txt" } });
+report(router.requestSignatures(r13).length === 0, "disclosure: a request can link the disclosure's exact text");
+router.consentToEsign(esign(keys.pat, { kind: "provider" }, { version: "esign-2026-12", sha256: sha("7") }, { records: ["authorization"] }), HH);
+report(router.signDocument(sign(keys.pat, r13.id, "disclosures", sha("a"), ["pat-sign-1", "pat-date-1"]), HH).some((x) => x.includes("E-SIGN consent")), "consent by kind: consent to authorizations only doesn't cover a disclosure package");
+
+// ---- 8. Loan Estimates
 const pq = load("quote.json").valid.find((c: { name: string }) => c.name === "providerQuote").record;
 const leDoc = { ...(pq.documents?.[0] ?? {}), kind: "loan_estimate", ref: "doc:le-1", issuedAt: "2026-11-17T15:00:00Z" };
 const withLe = (le: object) => ({ ...pq, documents: [...(pq.documents ?? []), leDoc], disclosures: [...pq.disclosures, { code: "tila", mustPresent: true, documentId: "doc:le-1", contentHash: `sha256:${sha("4")}` }],

@@ -75,6 +75,8 @@ export const EsignConsent = z.object({ ...Base, type: z.literal("esign_consent")
     z.object({ kind: z.literal("application"), applicationId: RecordId }),
     z.object({ kind: z.literal("provider") }),
   ]),
+  /** Which kinds of record it covers; absent, every kind within the scope. How long: until expiresAt, or withdrawal. */
+  records: z.array(z.enum(["loan_estimate", "disclosure", "authorization", "application", "agreement", "other"])).min(1).optional(),
 });
 /**
  * The person signs a document: their key over the document's pre-signing hash (the exact file they were shown), naming

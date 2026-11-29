@@ -54,7 +54,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.28.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.29.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -86,6 +86,8 @@ const squat = await call("POST", "/v1/registry/publishers", { publisherId: "exam
 report(squat.status === 409 && String(squat.body.error).includes("belongs to wholesale.example"), "register: the namespace stays with the domain that proved it first");
 const pubInfo = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`);
 report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 1, "register: the registration can be read");
+const pubs = await call("GET", "/v1/registry/publishers");
+report(pubs.status === 200 && (pubs.body.publishers as { publisherId: string }[]).some((x) => x.publisherId === LENDER), "register: every publisher can be listed");
 
 // ---- 3. publishing
 const unreg = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "acme:p", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() }, stranger.privateKey, "x"));
