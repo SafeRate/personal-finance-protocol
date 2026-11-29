@@ -433,7 +433,7 @@ export class ReferenceRouter {
     if (published.kind !== "provider-profile") return ["not a provider profile"];
     if (published.publisherId !== inst || published.record.institutionId !== inst) return [`the profile isn't ${inst}'s`];
     if (!manifest.recordKeys?.length && !manifest.host) return ["the manifest lists no record keys"];
-    const bad = verifyPublished(published, keysFromManifest(manifest.recordKeys ?? []), hostFromManifest(manifest.host));
+    const bad = verifyPublished(published, keysFromManifest(manifest.recordKeys ?? []), hostFromManifest(manifest.host), this.o.now());
     if (bad.length) return bad;
     const parsed = ProviderProfile.safeParse(published.record);
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);

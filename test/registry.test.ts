@@ -23,7 +23,7 @@ const { privateKey: otherKey, publicKey: otherPub } = generateKeyPairSync("ec", 
 const jwk = lenderPub.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string };
 const recordKeys = [RecordKey.parse({ kid: "records-2026", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } })];
 const lenderManifest = Manifest.safeParse({
-  protocol: "personal-finance", schemaVersion: "0.23.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
+  protocol: "personal-finance", schemaVersion: "0.24.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/personal-finance" }], auth: { scopes: ["finance:publish"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -119,6 +119,56 @@ const revoked = registry.publish(hostSign(v4rec));
 report(!revoked.ok && revoked.issues.some((i) => i.includes("managed host")) && registry.history(product.id).length === 3,
   "host: once the lender removes it from its manifest, it can sign nothing more; what it signed before stays in the history");
 report(registry.publish(sign(v4rec)).ok, "host: the lender still publishes with its own key");
+
+// ---- 6. rotating and revoking keys: judged by when a registry received each record
+const LATER = "2026-12-23T15:00:00Z", MUCH_LATER = "2027-01-23T15:00:00Z";
+let clock = NOW;
+const rot = new ReferenceRegistry({ now: () => clock, hosts: ["financing-product"] });
+const { privateKey: newKey, publicKey: newPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const njwk = newPub.export({ format: "jwk" }) as { x: string; y: string };
+const newRecordKey = { kid: "records-2027", jwk: { kty: "EC" as const, crv: "P-256" as const, x: njwk.x, y: njwk.y } };
+const reg = (keys: typeof recordKeys) => rot.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(keys), domainVerified: true });
+reg(recordKeys);
+const signAt = (record: Record<string, unknown>, at: string, key = lenderKey, kid = "records-2026") => signRecord({ kind: "financing-product", record, publisherId: LENDER, publishedAt: at }, key, kid);
+const ver = (n: number) => ({ ...product, meta: { ...product.meta, version: n } });
+report(rot.publish(signAt(ver(1), NOW)).ok, "rotation: a record signed with the current key");
+report(!RecordKey.safeParse({ ...recordKeys[0], compromised: true }).success, "rotation: a compromised key must say from when it isn't trusted");
+report(!RecordKey.safeParse({ ...recordKeys[0], validFrom: LATER, validUntil: NOW }).success, "rotation: validUntil comes after validFrom");
+// the lender rotates: a new key, and the old one retired from LATER but still listed
+const rotated = [RecordKey.parse({ ...recordKeys[0], validUntil: LATER }), RecordKey.parse({ ...newRecordKey, validFrom: LATER })];
+reg(rotated);
+clock = MUCH_LATER;
+const oldAfter = rot.publish(signAt(ver(2), MUCH_LATER));
+report(!oldAfter.ok && oldAfter.issues.some((i) => i.includes("stopped being valid")), "rotation: the retired key can't sign anything new", oldAfter.ok ? "" : oldAfter.issues.join("; "));
+const backdated = rot.publish(signAt(ver(2), NOW));
+report(!backdated.ok && backdated.issues.some((i) => i.includes("stopped being valid")), "rotation: backdating publishedAt doesn't help; the registry judges by when it receives it");
+report(rot.publish(signAt(ver(2), MUCH_LATER, newKey, "records-2027")).ok, "rotation: the new key signs from its validFrom");
+report(ReferenceRegistry.verifySnapshot(rot.snapshot(), keysFromManifest(rotated)).length === 0, "rotation: a mirror still verifies the old key's revision, received while it was valid",
+  ReferenceRegistry.verifySnapshot(rot.snapshot(), keysFromManifest(rotated)).join("; "));
+report(verifyRecord(rot.get(product.id, 1)!.published, keysFromManifest(rotated), MUCH_LATER).length > 0, "rotation: judged as of now instead, the retired key's record would fail, so mirrors use the received time");
+report(Manifest.safeParse({ ...lenderManifest.data, recordKeys: rotated.map((k) => ({ ...k, jwk: { ...k.jwk } })) }).success, "rotation: a manifest lists the retired key beside the new one");
+// the new key leaks; the lender marks it compromised from a time between the two revisions it signed
+const leakedAt = "2027-02-01T00:00:00Z";
+clock = "2027-02-10T00:00:00Z";
+const forged = signAt(ver(3), "2027-01-24T00:00:00Z", newKey, "records-2027");   // the attacker backdates
+const compromisedKeys = [rotated[0], RecordKey.parse({ ...rotated[1], compromised: true, validUntil: leakedAt })];
+reg(compromisedKeys);
+const f = rot.publish(forged);
+report(!f.ok && f.issues.some((i) => i.includes("stopped being valid")), "compromise: a record signed with the leaked key and received after the leak is refused, backdated or not");
+report(ReferenceRegistry.verifySnapshot(rot.snapshot(), keysFromManifest(compromisedKeys)).length === 0, "compromise: revisions received before the leak still verify");
+// a managed host's grant ended with validUntil rather than removed: what it signed before still verifies
+const hostRot = new ReferenceRegistry({ now: () => clock, hosts: ["financing-product"] });
+clock = NOW;
+hostRot.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), host: grant, domainVerified: true });
+report(hostRot.publish(hostSign(ver(1))).ok, "host grant: the host signs while its grant runs");
+const ended = hostFromManifest({ ...hostedManifest.data!.host!, validUntil: LATER });
+hostRot.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), host: ended, domainVerified: true });
+clock = MUCH_LATER;
+const afterEnd = hostRot.publish(signRecord({ kind: "financing-product", record: ver(2), publisherId: LENDER, publishedAt: MUCH_LATER, host: "host.example" }, hostKey, "host-2026"));
+report(!afterEnd.ok && afterEnd.issues.some((i) => i.includes("grant") && i.includes("ended")), "host grant: nothing new after it ends");
+report(ReferenceRegistry.verifySnapshot(hostRot.snapshot(), keysFromManifest(recordKeys), ended).length === 0, "host grant: what the host signed during the grant still verifies for mirrors");
+const future = hostRot.publish(signAt(ver(2), "2027-02-23T15:00:00Z"));
+report(!future.ok && future.issues.includes("publishedAt is in the future"), "intake: a record dated in the future is refused");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

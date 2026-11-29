@@ -20,8 +20,19 @@ export type PublishedRecordT = z.infer<typeof PublishedRecord>;
 export const RegistryEntry = z.object({ revision: z.number().int().min(1), receivedAt: IsoDateTime, published: PublishedRecord });
 export type RegistryEntryT = z.infer<typeof RegistryEntry>;
 
-/** A public key a publisher signs records with, listed in its manifest as a JWK. */
-export const RecordKey = z.object({ kid: z.string().min(1), jwk: z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string() }) });
+/**
+ * A public key a publisher signs records with, listed in its manifest as a JWK. To rotate, the publisher adds a new key
+ * and gives the old one a validUntil, keeping it listed so what it signed still verifies. A key that leaked is marked
+ * compromised, with validUntil set to when it may have leaked: anything it signed that wasn't received before then is void.
+ */
+export const RecordKey = z.object({
+  kid: z.string().min(1),
+  jwk: z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string() }),
+  validFrom: IsoDateTime.optional(),
+  validUntil: IsoDateTime.optional(),
+  compromised: z.boolean().optional(),
+}).refine((k) => !k.compromised || k.validUntil, { path: ["validUntil"], message: "a compromised key says from when it isn't trusted (validUntil)" })
+  .refine((k) => !k.validFrom || !k.validUntil || k.validFrom < k.validUntil, { path: ["validUntil"], message: "validUntil comes after validFrom" });
 
 /**
  * A managed host the publisher names in its manifest: a service that serves its manifest and records and may sign
@@ -33,5 +44,7 @@ export const ManagedHost = z.object({
   institutionId: RecordId.optional(),                   // the host's institution record, when it has one
   keys: z.array(RecordKey).min(1),
   kinds: z.array(z.enum(PUBLISHABLE)).min(1),           // what it may sign; anything else needs the publisher's own key
+  /** When the grant ends. Ending it this way, rather than removing the host, keeps what it signed before verifiable. */
+  validUntil: IsoDateTime.optional(),
 }).refine((h) => !h.kinds.includes("institution"), { path: ["kinds"], message: "a host can't sign the publisher's institution record: who it is and its domain stay under its own key" });
 export type ManagedHostT = z.infer<typeof ManagedHost>;

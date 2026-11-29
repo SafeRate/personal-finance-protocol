@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0 — key rotation and revocation
+
+Published 2026-11-29. Additions only; records name `schemaVersion` 0.24.0.
+
+- **Record keys have validity windows:** `validFrom`, `validUntil`, and `compromised` (which needs `validUntil`, the time the key may have leaked from) on every key in `recordKeys`, `deliveryKeys`, and a managed host's `keys`. Rotating means adding a new key and retiring the old one with `validUntil`, keeping it listed.
+- **Records are judged by a trusted time:** a registry checks the key was valid when it receives a record and refuses one dated in the future, so a backdated `publishedAt` doesn't get past a retired or leaked key. Mirrors check each revision as of when the registry received it, with the new `ReferenceRegistry.verifySnapshot`, so retiring or revoking a key doesn't undo what was received while it was valid. `verifyRecord` and `verifyPublished` take the time to judge at.
+- **A managed host's grant can end with `validUntil`,** which keeps what the host signed before verifiable. Removing the host still ends it too.
+
 ## 0.23.0 — managed hosting
 
 Published 2026-11-28. Additions only; records name `schemaVersion` 0.23.0.

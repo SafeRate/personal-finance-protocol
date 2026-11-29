@@ -14,7 +14,7 @@
  *    own keys, and every record it signs carries the host's domain, so it's visible who signed for whom.
  */
 import { z } from "zod";
-import { createPublicKey, createSign, createVerify, type KeyObject } from "node:crypto";
+import { createPublicKey, createSign, createVerify, KeyObject } from "node:crypto";
 import { ROOTS } from "../roots";
 import { canonicalHash } from "./mandates";
 
@@ -34,41 +34,55 @@ export function signRecord(p: Omit<PublishedRecordT, "signature">, key: KeyObjec
   return { ...p, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(sig)}` } };
 }
 
-/** Problems with a published record's signature, or [] when it verifies against the publisher's keys and matches the record. */
-export function verifyRecord(p: PublishedRecordT, keys: Record<string, KeyObject>): string[] {
+/** A key and the window it may sign in. A bare key has no window. */
+export type SigningKey = KeyObject | { key: KeyObject; validFrom?: string; validUntil?: string };
+const keyOf = (k: SigningKey) => (k instanceof KeyObject ? k : k.key);
+const windowOf = (k: SigningKey): { validFrom?: string; validUntil?: string } => (k instanceof KeyObject ? {} : k);
+const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
+
+/**
+ * Problems with a published record's signature, or [] when it verifies against the publisher's keys and matches the
+ * record. `at` is the trusted time the record is judged at: when a registry first received it, or now for a record
+ * fetched fresh. The key must have been valid then; it defaults to the record's own publishedAt.
+ */
+export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string = p.publishedAt): string[] {
   const [h, c, s] = p.signature.token.split(".");
   try {
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    const key = keys[header.kid];
-    if (!key || header.alg !== "ES256") return ["the signing key isn't one of the publisher's"];
-    if (!createVerify("SHA256").update(`${h}.${c}`).verify({ key, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"))) return ["the signature doesn't verify"];
+    const entry = keys[header.kid];
+    if (!entry || header.alg !== "ES256") return ["the signing key isn't one of the publisher's"];
+    const { validFrom, validUntil } = windowOf(entry);
+    if (validFrom && before(at, validFrom)) return [`key ${header.kid} wasn't valid yet at ${at}`];
+    if (validUntil && !before(at, validUntil)) return [`key ${header.kid} stopped being valid at ${validUntil}`];
+    if (!createVerify("SHA256").update(`${h}.${c}`).verify({ key: keyOf(entry), dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url"))) return ["the signature doesn't verify"];
     const got = JSON.parse(Buffer.from(c, "base64url").toString()), want = claims(p);
     return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
   } catch { return ["the signature is malformed"]; }
 }
 
 /** The publisher's record keys, from the record keys in its manifest. */
-export function keysFromManifest(recordKeys: z.infer<typeof RecordKey>[]): Record<string, KeyObject> {
-  return Object.fromEntries(recordKeys.map((k) => [k.kid, createPublicKey({ key: k.jwk, format: "jwk" })]));
+export function keysFromManifest(recordKeys: z.infer<typeof RecordKey>[]): Record<string, SigningKey> {
+  return Object.fromEntries(recordKeys.map((k) => [k.kid, { key: createPublicKey({ key: k.jwk, format: "jwk" }), validFrom: k.validFrom, validUntil: k.validUntil }]));
 }
 
 /** A managed host's grant, from the publisher's manifest: its domain, the kinds it may sign, and its keys. */
-export type HostGrant = { domain: string; kinds: readonly string[]; keys: Record<string, KeyObject> };
+export type HostGrant = { domain: string; kinds: readonly string[]; keys: Record<string, SigningKey>; validUntil?: string };
 
 /** The managed host's grant, from the host named in the publisher's manifest. */
 export function hostFromManifest(host: ManagedHostT | undefined): HostGrant | undefined {
-  return host && { domain: host.domain, kinds: host.kinds, keys: keysFromManifest(host.keys) };
+  return host && { domain: host.domain, kinds: host.kinds, keys: keysFromManifest(host.keys), validUntil: host.validUntil };
 }
 
 /**
  * Problems with a published record's signature, or []: a record without a host must verify against the publisher's
  * own keys; one naming a host must name the publisher's managed host, be a kind it may sign, and verify against its keys.
  */
-export function verifyPublished(p: PublishedRecordT, keys: Record<string, KeyObject>, host?: HostGrant): string[] {
-  if (p.host == null) return verifyRecord(p, keys);
+export function verifyPublished(p: PublishedRecordT, keys: Record<string, SigningKey>, host?: HostGrant, at: string = p.publishedAt): string[] {
+  if (p.host == null) return verifyRecord(p, keys, at);
   if (!host || host.domain !== p.host) return [`${p.host} isn't ${p.publisherId}'s managed host`];
   if (!host.kinds.includes(p.kind)) return [`${p.publisherId}'s managed host can't sign ${p.kind} records`];
-  return verifyRecord(p, host.keys);
+  if (host.validUntil && !before(at, host.validUntil)) return [`${p.publisherId}'s grant to ${p.host} ended at ${host.validUntil}`];
+  return verifyRecord(p, host.keys, at);
 }
 
 /**
@@ -76,7 +90,7 @@ export function verifyPublished(p: PublishedRecordT, keys: Record<string, KeyObj
  * subdomain its institution record names): its keys, and the managed host it names, if any. Registering again with
  * a newer manifest replaces both, so a host removed from the manifest can't sign anything more.
  */
-export type PublisherRegistration = { publisherId: string; domain: string; keys: Record<string, KeyObject>; host?: HostGrant; domainVerified: boolean };
+export type PublisherRegistration = { publisherId: string; domain: string; keys: Record<string, SigningKey>; host?: HostGrant; domainVerified: boolean };
 
 type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[] };
 
@@ -99,7 +113,9 @@ export class ReferenceRegistry {
     if (this.o.hosts && !this.o.hosts.includes(p.kind)) return { ok: false, issues: [`this registry doesn't host ${p.kind} records`] };
     const schema = (ROOTS as Record<string, { schema: z.ZodType }>)[p.kind].schema.safeParse(p.record);
     if (!schema.success) issues.push(...schema.error.issues.map((i) => `record.${i.path.join(".")}: ${i.message}`));
-    issues.push(...verifyPublished(p, pub.keys, pub.host));
+    const at = this.o.now();
+    if (Date.parse(p.publishedAt) > Date.parse(at) + 5 * 60000) issues.push("publishedAt is in the future");
+    issues.push(...verifyPublished(p, pub.keys, pub.host, at));
     const id = String(p.record.id ?? ""), inst = p.record.institutionId;
     if (!id) issues.push("the record has no id");
     else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
@@ -127,6 +143,13 @@ export class ReferenceRegistry {
   list(f: { publisherId?: string; kind?: string } = {}): RegistryEntryT[] {
     return [...this.entries.values()].map((h) => h.at(-1)!)
       .filter((e) => (!f.publisherId || e.published.publisherId === f.publisherId) && (!f.kind || e.published.kind === f.kind));
+  }
+  /**
+   * Problems with every revision in a snapshot, judged by when the registry received each one: a key retired or found
+   * compromised later doesn't undo what was received while it was valid.
+   */
+  static verifySnapshot(entries: RegistryEntryT[], keys: Record<string, SigningKey>, host?: HostGrant): string[] {
+    return entries.flatMap((e) => verifyPublished(e.published, keys, host, e.receivedAt).map((i) => `${e.published.record.id} revision ${e.revision}: ${i}`));
   }
   /** Everything, every revision: what a mirror copies. */
   snapshot(): RegistryEntryT[] { return [...this.entries.values()].flat(); }
