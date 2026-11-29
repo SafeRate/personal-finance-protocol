@@ -9,7 +9,7 @@ import { IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, Co
 /** Events a provider can route. Only quote_request.* carry nothing about who the shopper is. */
 export const ROUTABLE_EVENTS = [
   "quote_request.created", "quote_request.withdrawn", "quote_request.expired", "quote_request.closed", "quote_request.extended",
-  "contact.released", "application.delivered", "lock.requested", "consent.revoked", "documents.signed", "signature.declined",
+  "contact.released", "application.delivered", "lock.requested", "consent.revoked", "documents.signed", "signature.declined", "documents.shared", "document.updated",
 ] as const;
 const ANONYMOUS_EVENTS: readonly string[] = ["quote_request.created", "quote_request.withdrawn", "quote_request.expired", "quote_request.closed", "quote_request.extended"];
 

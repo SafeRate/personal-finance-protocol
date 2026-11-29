@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.29.0/mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.30.0/mandate.schema.json",
   "title": "Mandate claims",
   "description": "Experimental. What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
   "x-stability": "experimental",
@@ -407,11 +407,24 @@
               "items": {
                 "type": "string"
               }
+            },
+            "ids": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              }
+            },
+            "updates": {
+              "default": "none",
+              "type": "string",
+              "enum": [
+                "share",
+                "none"
+              ]
             }
-          },
-          "required": [
-            "kinds"
-          ]
+          }
         },
         "transactions": {
           "type": "object",

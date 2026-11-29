@@ -55,7 +55,7 @@ export const Hostname = z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61
 export const IsoDate = z.iso.date();
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.29.0" as const;
+export const SCHEMA_VERSION = "0.30.0" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor
@@ -370,16 +370,23 @@ export const Document = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
   kind: z.enum([
+    "loan_application",                       // the uniform residential loan application (1003), as a PDF or MISMO file
     "loan_estimate", "closing_disclosure", "rate_lock_confirmation", "bank_statement", "pay_stub", "tax_return",
     "w2", "1099", "profit_loss", "hoa_questionnaire", "appraisal", "policy_quote", "policy_declarations",
     "annuity_illustration", "order_confirmation", "account_statement", "identity_document", "other",
   ]),
   issuedBy: z.string().optional(),            // institution id
   subject: z.object({ personId: z.string().optional(), businessId: z.string().optional(), assetId: z.string().optional() }).optional(),
+  /** Whose personal data it holds; sharing it needs each of their consents (a joint 1003 holds both borrowers'). */
+  people: z.array(RecordId).min(1).optional(),
+  contentType: z.string().min(1).optional(),  // e.g. application/pdf, application/xml (MISMO)
+  /** A new version replaces an earlier one of the same document: its version number and the id it supersedes. */
+  version: z.number().int().min(1).default(1),
+  supersedes: RecordId.optional(),
   periodOrDate: z.union([z.object({ from: IsoDate, to: IsoDate }), IsoDate]),
   receivedAt: IsoDateTime,
   sha256: z.string().length(64),
-  storageRef: z.string(),                     // where the bytes live; never inline
+  storageRef: z.string(),                     // the holder's reference to where the bytes live; never inline. Providers fetch through the holder.
   sensitivity: Sensitivity,
   retainUntil: IsoDate.optional(),
 });
@@ -421,3 +428,4 @@ export const PublicationEvent = z.object({
   receivedAt: IsoDateTime.optional(),
   status: z.enum(["expected", "received", "late", "missing"]),
 });
+export type DocumentT = z.infer<typeof Document>;

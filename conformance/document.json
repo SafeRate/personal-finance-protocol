@@ -12,7 +12,65 @@
         "storageRef": "r2://documents/doc_le_1.pdf",
         "sensitivity": "personal"
       }
+    },
+    {
+      "name": "jointLoanApplicationV2",
+      "record": {
+        "id": "example:doc-urla-v2",
+        "kind": "loan_application",
+        "issuedBy": "example:inst_wholesale",
+        "periodOrDate": "2026-11-17",
+        "receivedAt": "2026-11-17T15:00:00Z",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_le_1.pdf",
+        "sensitivity": "personal",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "contentType": "application/xml",
+        "version": 2,
+        "supersedes": "example:doc-urla"
+      }
     }
   ],
-  "invalid": []
+  "invalid": [
+    {
+      "name": "versionZero",
+      "record": {
+        "id": "example:doc-urla-v2",
+        "kind": "loan_application",
+        "issuedBy": "example:inst_wholesale",
+        "periodOrDate": "2026-11-17",
+        "receivedAt": "2026-11-17T15:00:00Z",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_le_1.pdf",
+        "sensitivity": "personal",
+        "people": [
+          "example:pat",
+          "example:sam"
+        ],
+        "contentType": "application/xml",
+        "version": 0,
+        "supersedes": "example:doc-urla"
+      }
+    },
+    {
+      "name": "noPeople",
+      "record": {
+        "id": "example:doc-urla-v2",
+        "kind": "loan_application",
+        "issuedBy": "example:inst_wholesale",
+        "periodOrDate": "2026-11-17",
+        "receivedAt": "2026-11-17T15:00:00Z",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_le_1.pdf",
+        "sensitivity": "personal",
+        "people": [],
+        "contentType": "application/xml",
+        "version": 2,
+        "supersedes": "example:doc-urla"
+      }
+    }
+  ]
 }

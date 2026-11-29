@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.30.0 — shared documents
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.30.0.
+
+- **Shared documents** (PROTOCOL.md section 11): a shopper keeps documents with a holder, such as the 1003 they built with it, and grants a provider access to specific ones. Data-sharing consents name documents by id (`documents.ids`, beside `kinds`); a document holding several people's data needs each of their consents, given in person. The provider gets `documents.shared` with a link per document (never the bytes or where they're stored), fetches each through the holder, and every fetch is logged for the shopper (`fetchDocument`, `documentAccessLog`).
+- **Versions:** `document.version` and `supersedes`. A new version of a shared document goes to providers whose grant asked for updates (`documents.updates: share`), with `document.updated`; they keep the earlier version.
+- **Withdrawal and expiry end access;** the provider gets `consent.revoked` (kind `documents`) with the documents and when to delete them.
+- **Documents:** new kind `loan_application` (the 1003), `people` (whose personal data it holds), and `contentType`.
+- New routable events `documents.shared` and `document.updated`.
+
 ## 0.29.0 — signing evidence you can trust, and decline scope left to counsel
 
 Published 2026-11-29. Breaking for signature requests and evidence (see below); records name `schemaVersion` 0.29.0.

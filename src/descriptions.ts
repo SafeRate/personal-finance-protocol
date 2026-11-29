@@ -193,9 +193,11 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   document: {
     title: "Document", description: "A referenced document. Bytes live elsewhere; this records kind, issuer, date, hash, storage pointer, sensitivity.",
     fields: { ...pick(common, "id", "schemaVersion"), kind: "Document kind.", issuedBy: "Issuer's record id.", subject: "Person, business, or asset it is about.",
-      periodOrDate: "Statement period or document date.", receivedAt: "When received.", sha256: "SHA-256 of the bytes.", storageRef: "Where the bytes live.",
+      periodOrDate: "Statement period or document date.", receivedAt: "When received.", sha256: "SHA-256 of the bytes.", storageRef: "The holder's reference to where the bytes live; providers fetch through the holder.",
+      people: "Whose personal data it holds; sharing it needs each of their consents.", contentType: "Media type, e.g. application/pdf or application/xml (MISMO).",
+      version: "Version number; a new version supersedes an earlier one.", supersedes: "The document id this version replaces.",
       sensitivity: "public, personal, or sensitive.", retainUntil: "Retention date." },
-    sensitivity: { storageRef: "personal", subject: "personal" },
+    sensitivity: { storageRef: "personal", subject: "personal", people: "personal" },
   },
   metric: {
     title: "Metric", description: "A computed number (APR, DSCR, tax-equivalent yield...) with its method version and inputs. Outputs, never inputs.",

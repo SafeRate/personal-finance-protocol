@@ -19,6 +19,7 @@ import { replyAddress, replyCode, signedLink, parseEmailReply } from "./email";
 import { PublishedRecord } from "./registryRecords";
 import { Manifest as ManifestSchema } from "./protocol";
 import { Application } from "../core/shopper";
+import { Document, type DocumentT } from "../core/primitives";
 import { SignedMandate } from "./mandates";
 import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
@@ -102,6 +103,12 @@ export class ReferenceRouter {
   private lastText = new Map<string, string>();      // request|number → when last texted
   private textOptOuts = new Set<string>();           // numbers that texted STOP: nothing more is texted to them
   forwarded = new Map<string, ForwardedQuoteT[]>();  // request → quotes its borrowers forwarded
+  /** Documents the shopper keeps with this holder (the bytes live at storageRef), by id, with their household. */
+  private documents = new Map<string, { doc: DocumentT; householdRef: string }>();
+  /** Who may fetch which document: one grant per provider and document, under the consents that cover it. */
+  private documentGrants = new Map<string, { providerId: string; documentId: string; consentIds: string[]; expiresAt: string; updates: "share" | "none"; revokedAt?: string }>();
+  /** Every fetch of a shared document: who, which, when. The shopper can see it. */
+  documentAccess: { providerId: string; documentId: string; householdRef: string; at: string }[] = [];
   signatureRequests = new Map<string, SignatureRequestT>();
   /** Native signatures so far: request → person → document → the signed mandate. */
   private signatures = new Map<string, Map<string, Map<string, z.infer<typeof SignedMandate>>>>();
@@ -381,7 +388,7 @@ export class ReferenceRouter {
     const route = this.routeFor(p, ev);
     if (route) return this.sendRoute(p, ev, route, 0, 0);
     if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked"
-      || ev.type === "documents.signed" || ev.type === "signature.declined") this.deliver(p, ev, 0);
+      || ev.type === "documents.signed" || ev.type === "signature.declined" || ev.type === "documents.shared" || ev.type === "document.updated") this.deliver(p, ev, 0);
   }
 
   private sendRoute(p: Profile, ev: z.infer<typeof Event>, route: Route, channel: number, attempt: number): void {
@@ -585,9 +592,17 @@ export class ReferenceRouter {
     }
     const hits = [...this.shared.entries()].filter(([k, s]) => s.consentIds.includes(c.revokesMandateId) && !s.revokedAt
       && (!c.applicationId || k.startsWith(`${c.applicationId}|`)) && (!c.providerId || k.endsWith(`|${c.providerId}`)));
-    if (!hits.length) return ["no shared application under that consent"];
+    const docHits = [...this.documentGrants.values()].filter((g) => g.consentIds.includes(c.revokesMandateId) && !g.revokedAt && (!c.providerId || g.providerId === c.providerId));
+    if (!hits.length && !docHits.length) return ["no shared application or documents under that consent"];
     this.revokedMandates.add(c.revokesMandateId);
     const now = this.o.now(), dueBy = addSeconds(now, deletionDays * 86400);
+    // documents: access ends now; each provider is told once, with the documents it must delete
+    for (const g of docHits) g.revokedAt = now;
+    for (const providerId of new Set(docHits.map((g) => g.providerId))) {
+      const p = this.profiles.get(providerId);
+      const ev = this.event("consent.revoked", { providerId }, { consentId: c.revokesMandateId, kind: "documents", documentIds: docHits.filter((g) => g.providerId === providerId).map((g) => g.documentId), revokedAt: now, deletionDueBy: dueBy });
+      if (p) this.dispatch(p, ev);
+    }
     for (const [k, s] of hits) {
       s.revokedAt = now;
       const providerId = k.split("|")[1], p = this.profiles.get(providerId);
@@ -762,6 +777,84 @@ export class ReferenceRouter {
     f.status = "confirmed"; f.confirmedAt = this.o.now();
     return [];
   }
+
+  // ---------------------------------------------------------------- shared documents
+
+  /**
+   * Keeps a shopper's document (the 1003 as a PDF or MISMO file, a pay stub, a statement): its record, with the bytes at
+   * storageRef. A new version names the one it supersedes, in the same household, with the next version number; where
+   * a grant on the earlier version asked for updates, the provider gets the new one too (document.updated).
+   */
+  holdDocument(input: z.input<typeof Document>, householdRef: string): string[] {
+    const parsed = Document.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const doc = parsed.data;
+    if (this.documents.has(doc.id)) return ["a document with that id is held; a new version has its own id and supersedes it"];
+    const prev = doc.supersedes ? this.documents.get(doc.supersedes) : undefined;
+    if (doc.supersedes && (!prev || prev.householdRef !== householdRef)) return ["it supersedes a document this household doesn't hold"];
+    if (prev && doc.version !== prev.doc.version + 1) return [`the next version of ${prev.doc.id} is ${prev.doc.version + 1}`];
+    this.documents.set(doc.id, { doc, householdRef });
+    if (prev) {
+      const now = this.o.now();
+      for (const g of [...this.documentGrants.values()].filter((x) => x.documentId === prev.doc.id && x.updates === "share" && !x.revokedAt && x.expiresAt > now)) {
+        this.documentGrants.set(`${g.providerId}|${doc.id}`, { ...g, documentId: doc.id });
+        const p = this.profiles.get(g.providerId);
+        const ev = this.event("document.updated", { providerId: g.providerId }, { documentId: doc.id, supersedes: prev.doc.id, version: doc.version, kind: doc.kind, sha256: doc.sha256, fetch: this.documentLink(doc.id) });
+        if (p) this.dispatch(p, ev);
+      }
+    }
+    return [];
+  }
+
+  private documentLink(id: string) { return `${this.o.portalUrl}/documents/${encodeURIComponent(id)}`; }
+
+  /**
+   * Shares documents with a provider under data-sharing consents that name it and the documents by id. A document
+   * holding several people's data (a joint 1003) needs each of their consents, given in person. The provider gets
+   * documents.shared with a link to each, never the bytes; it fetches each through the holder while the consents last.
+   */
+  shareDocuments(providerId: string, consents: z.infer<typeof SignedMandate>[], householdRef: string): string[] {
+    const p = this.profiles.get(providerId);
+    if (!p) return [`${providerId} has no profile`];
+    const signed = this.verifyConsents(consents, householdRef);
+    if (typeof signed === "string") return [signed];
+    const problems: string[] = [];
+    for (const c of signed) {
+      if (c.providerId !== providerId) problems.push(`${c.personId}'s consent names a different provider`);
+      if (!c.documents?.ids?.length) problems.push(`${c.personId}'s consent doesn't name documents`);
+      if (!c.humanPresent) problems.push(`sharing ${c.personId}'s documents needs them present`);
+    }
+    if (problems.length) return problems;
+    const ids = [...new Set(signed.flatMap((c) => c.documents!.ids!))];
+    for (const id of ids) {
+      const held = this.documents.get(id);
+      if (!held || held.householdRef !== householdRef) { problems.push(`${id} isn't one of this household's documents`); continue; }
+      const people = held.doc.people ?? (held.doc.subject?.personId ? [held.doc.subject.personId] : []);
+      const missing = people.filter((person) => !signed.some((c) => c.personId === person && c.documents!.ids!.includes(id)));
+      if (missing.length) problems.push(`${id} holds ${missing.join(", ")}'s data, who hasn't consented to sharing it`);
+    }
+    if (problems.length) return problems;
+    const shared = [];
+    for (const id of ids) {
+      const covering = signed.filter((c) => c.documents!.ids!.includes(id)), doc = this.documents.get(id)!.doc;
+      this.documentGrants.set(`${providerId}|${id}`, { providerId, documentId: id, consentIds: covering.map((c) => c.id), expiresAt: covering.map((c) => c.expiresAt).sort()[0],
+        updates: covering.every((c) => c.documents!.updates === "share") ? "share" : "none" });
+      shared.push({ documentId: id, kind: doc.kind, version: doc.version, sha256: doc.sha256, ...(doc.contentType ? { contentType: doc.contentType } : {}), fetch: this.documentLink(id) });
+    }
+    this.dispatch(p, this.event("documents.shared", { providerId }, { documents: shared }));
+    return [];
+  }
+
+  /** A provider fetches a shared document through the holder: its record and where to get the bytes, while the grant lasts. Logged. */
+  fetchDocument(providerId: string, documentId: string): { document: DocumentT; url: string } | undefined {
+    const g = this.documentGrants.get(`${providerId}|${documentId}`), held = this.documents.get(documentId);
+    if (!g || !held || g.revokedAt || g.expiresAt <= this.o.now()) return undefined;
+    this.documentAccess.push({ providerId, documentId, householdRef: held.householdRef, at: this.o.now() });
+    return { document: held.doc, url: this.documentLink(documentId) };
+  }
+
+  /** Who fetched which of a household's documents, and when. */
+  documentAccessLog(householdRef: string) { return this.documentAccess.filter((a) => a.householdRef === householdRef); }
 
   // ---------------------------------------------------------------- signatures
 

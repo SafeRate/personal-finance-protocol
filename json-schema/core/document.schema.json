@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.29.0/document.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.30.0/document.schema.json",
   "title": "Document",
   "description": "A referenced document. Bytes live elsewhere; this records kind, issuer, date, hash, storage pointer, sensitivity.",
   "x-stability": "stable",
@@ -12,15 +12,16 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.29.0",
+      "default": "0.30.0",
       "type": "string",
-      "pattern": "^0\\.29\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.30\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "kind": {
       "type": "string",
       "enum": [
         "1099",
+        "loan_application",
         "loan_estimate",
         "closing_disclosure",
         "rate_lock_confirmation",
@@ -60,6 +61,33 @@
       },
       "description": "Person, business, or asset it is about.",
       "x-sensitivity": "personal"
+    },
+    "people": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      },
+      "description": "Whose personal data it holds; sharing it needs each of their consents.",
+      "x-sensitivity": "personal"
+    },
+    "contentType": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Media type, e.g. application/pdf or application/xml (MISMO)."
+    },
+    "version": {
+      "default": 1,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Version number; a new version supersedes an earlier one."
+    },
+    "supersedes": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The document id this version replaces."
     },
     "periodOrDate": {
       "anyOf": [
@@ -104,7 +132,7 @@
     },
     "storageRef": {
       "type": "string",
-      "description": "Where the bytes live.",
+      "description": "The holder's reference to where the bytes live; providers fetch through the holder.",
       "x-sensitivity": "personal"
     },
     "sensitivity": {

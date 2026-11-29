@@ -269,7 +269,7 @@ export class ReferenceProvider {
           issues.push(...v.messages);
           if (c) {
             if (c.providerId !== app.providerId || c.applicationId !== app.id) issues.push(msg("mandate.scope_mismatch", { content: "Consent names a different provider or application." }));
-            if (f.documentIds?.length && (!c.documents || (cond.document && !c.documents.kinds.includes(cond.document.kind)))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these documents." }));
+            if (f.documentIds?.length && (!c.documents || (cond.document && !c.documents.kinds?.includes(cond.document.kind) && !f.documentIds.every((id) => c.documents!.ids?.includes(id))))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these documents." }));
             if (f.documentIds?.length && !c.humanPresent) issues.push(msg("mandate.human_required", { content: "Sharing documents needs the person present." }));
             if (f.values && Object.keys(f.values).some((k) => !c.fields.includes(k))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these fields." }));
             consentOk = !issues.length;

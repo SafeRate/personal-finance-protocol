@@ -51,7 +51,13 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
    */
   jointWith: z.array(RecordId).min(1).optional(),
   /** Documents, only when named here, by kind (for fulfilling requests and conditions). */
-  documents: z.object({ kinds: z.array(z.string()).min(1) }).optional(),
+  documents: z.object({
+    kinds: z.array(z.string()).min(1).optional(),
+    /** Specific documents, by id: shared now, fetched through the holder while the consent lasts. */
+    ids: z.array(RecordId).min(1).optional(),
+    /** When the shopper replaces a shared document with a new version: share it too and tell the provider, or not. */
+    updates: z.enum(["share", "none"]).default("none"),
+  }).refine((d) => d.kinds || d.ids, { message: "name documents by kind or by id" }).optional(),
   /** Raw transactions, only when named here: how many months, which accounts. Without it, providers get derived facts. */
   transactions: z.object({ months: z.number().int().min(1).max(24), accountIds: z.array(z.string()).optional() }).optional(),
 });
