@@ -4,7 +4,7 @@
       "name": "signedInstructions",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -27,6 +27,40 @@
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
+    },
+    {
+      "name": "hybridEs256AndMlDsa",
+      "record": {
+        "id": "example:wire-1",
+        "schemaVersion": "0.46.0",
+        "transactionId": "example:tx-1",
+        "version": 1,
+        "issuedBy": {
+          "institutionId": "example:inst_title",
+          "name": "Example Title Co",
+          "partyId": "title"
+        },
+        "beneficiary": {
+          "name": "Example Title Co Escrow",
+          "bankName": "Example Bank",
+          "routingNumber": "123456780",
+          "accountNumber": "000123456789",
+          "reference": "File 2026-0001"
+        },
+        "amountCents": 11000000,
+        "issuedAt": "2026-12-20T15:00:00Z",
+        "validUntil": "2026-12-31T00:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "cosignatures": [
+          {
+            "format": "jws",
+            "token": "eyJhbGciOiJNTC1EU0EtNjUiLCJ0eXAiOiJwZi1yZWNvcmQrand0Iiwia2lkIjoicHEtMSJ9.e30.c2ln"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -34,7 +68,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -58,7 +92,7 @@
       "name": "shortRoutingNumber",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -80,6 +114,69 @@
           "format": "jws-es256",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
+      }
+    },
+    {
+      "name": "an empty list of cosignatures",
+      "record": {
+        "id": "example:wire-1",
+        "schemaVersion": "0.46.0",
+        "transactionId": "example:tx-1",
+        "version": 1,
+        "issuedBy": {
+          "institutionId": "example:inst_title",
+          "name": "Example Title Co",
+          "partyId": "title"
+        },
+        "beneficiary": {
+          "name": "Example Title Co Escrow",
+          "bankName": "Example Bank",
+          "routingNumber": "123456780",
+          "accountNumber": "000123456789",
+          "reference": "File 2026-0001"
+        },
+        "amountCents": 11000000,
+        "issuedAt": "2026-12-20T15:00:00Z",
+        "validUntil": "2026-12-31T00:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "cosignatures": []
+      }
+    },
+    {
+      "name": "a cosignature in a format the protocol doesn't define",
+      "record": {
+        "id": "example:wire-1",
+        "schemaVersion": "0.46.0",
+        "transactionId": "example:tx-1",
+        "version": 1,
+        "issuedBy": {
+          "institutionId": "example:inst_title",
+          "name": "Example Title Co",
+          "partyId": "title"
+        },
+        "beneficiary": {
+          "name": "Example Title Co Escrow",
+          "bankName": "Example Bank",
+          "routingNumber": "123456780",
+          "accountNumber": "000123456789",
+          "reference": "File 2026-0001"
+        },
+        "amountCents": 11000000,
+        "issuedAt": "2026-12-20T15:00:00Z",
+        "validUntil": "2026-12-31T00:00:00Z",
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "cosignatures": [
+          {
+            "format": "jws-rs256",
+            "token": "a.b.c"
+          }
+        ]
       }
     }
   ]

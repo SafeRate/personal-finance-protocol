@@ -15,10 +15,9 @@
  * (the S3 pair derived from that token: its id, and the SHA-256 of its value), and PFP_INDEX_SIGNING_KEY. It stops
  * without any of them, and never falls back to a personal wrangler or cf login.
  */
-import { createPrivateKey } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { buildDistribution } from "./build-distribution";
+import { buildDistribution, indexSigners } from "./build-distribution";
 import { verifyRegistryIndex } from "../src/protocol/registryIndex";
 import { putObject } from "./s3";
 
@@ -33,7 +32,7 @@ for (const name of ["CLOUDFLARE_API_TOKEN", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCES
   console.error(`${name} is not set. Run under: doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-data.ts ${env}`);
   process.exit(1);
 }
-const keys = JSON.parse(readFileSync("registry/keys.json", "utf8")) as { keys: { kid: string; jwk: { kty: string; crv: string; x: string; y: string } }[] };
+const keys = JSON.parse(readFileSync("registry/keys.json", "utf8")) as { keys: { kid: string; jwk: { kty: string }; required?: boolean }[] };
 if (!keys.keys.length) { console.error("registry/keys.json has no keys: make one with scripts/make-index-key.ts first."); process.exit(1); }
 
 const run = (args: string[]) => {
@@ -44,11 +43,11 @@ const run = (args: string[]) => {
 
 // 1. Build and sign; check locally before anything is uploaded.
 const out = "out/data";
-const index = buildDistribution(out, { key: createPrivateKey(process.env.PFP_INDEX_SIGNING_KEY!.replace(/\\n/g, "\n")), kid: keys.keys.at(-1)!.kid,
+const index = buildDistribution(out, { ...indexSigners(process.env.PFP_INDEX_SIGNING_KEY!, process.env.PFP_INDEX_PQ_SIGNING_KEY),
   publishedAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z") });
 const bad = verifyRegistryIndex(index as never, keys);
 if (bad.length) { console.error(`the new index doesn't verify against registry/keys.json: ${bad.join("; ")}`); process.exit(1); }
-console.log(`built and signed ${index.entries.length} records with ${index.signature!.kid}`);
+console.log(`built and signed ${index.entries.length} records with ${[index.signature!.kid, ...(index.cosignatures ?? []).map((c) => c.kid)].join(" + ")}`);
 
 // 2. Upload what isn't published yet; the index last.
 const live = await fetch(`https://${TARGET.data}.personalfinanceprotocol.org/index.json`).then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined) as

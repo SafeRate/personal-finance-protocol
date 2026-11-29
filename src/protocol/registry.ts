@@ -14,8 +14,7 @@
  *    own keys, and every record it signs carries the host's domain, so it's visible who signed for whom.
  */
 import { z } from "zod";
-import { signEs256, verifyEs256 } from "./es256";
-import { createPublicKey, KeyObject } from "node:crypto";
+import { checkSigned, keyFromJwk, signClaims, windowOf, type SignKey, type Signer, type SigningKey } from "./signatures";
 import { ROOTS } from "../roots";
 import { canonicalHash } from "./mandates";
 
@@ -23,22 +22,16 @@ export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedR
 export { ManagedHost, type ManagedHostT } from "./registryRecords";
 import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntryT, type RecordKey, type ManagedHostT } from "./registryRecords";
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const namespace = (id: string) => id.split(":")[0];
 const claims = (p: Omit<PublishedRecordT, "signature">) =>
   ({ kind: p.kind, recordId: recordIdOf(p.kind, p.record), recordHash: canonicalHash(p.record), publisherId: p.publisherId, publishedAt: p.publishedAt, ...(p.host ? { host: p.host } : {}) });
 
-/** Signs a record for publishing. */
-export function signRecord(p: Omit<PublishedRecordT, "signature">, key: KeyObject, kid: string): PublishedRecordT {
-  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-record+jwt", kid })), c = b64u(JSON.stringify(claims(p)));
-  const sig = signEs256(`${h}.${c}`, key);
-  return { ...p, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(sig)}` } };
+/** Signs a record for publishing, with an ES256 or ML-DSA key; `also` cosigns it with more keys (a hybrid record). */
+export function signRecord(p: Omit<PublishedRecordT, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = []): PublishedRecordT {
+  return { ...p, ...signClaims("pf-record+jwt", claims(p), { key, kid }, also) };
 }
 
-/** A key and the window it may sign in. A bare key has no window. */
-export type SigningKey = KeyObject | { key: KeyObject; validFrom?: string; validUntil?: string };
-const keyOf = (k: SigningKey) => (k instanceof KeyObject ? k : k.key);
-const windowOf = (k: SigningKey): { validFrom?: string; validUntil?: string } => (k instanceof KeyObject ? {} : k);
+export type { SigningKey } from "./signatures";
 const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
 
 /**
@@ -47,23 +40,20 @@ const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
  * fetched fresh. The key must have been valid then; it defaults to the record's own publishedAt.
  */
 export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string = p.publishedAt): string[] {
-  const [h, c, s] = p.signature.token.split(".");
-  try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    const entry = keys[header.kid];
-    if (!entry || header.alg !== "ES256") return ["the signing key isn't one of the publisher's"];
-    const { validFrom, validUntil } = windowOf(entry);
-    if (validFrom && before(at, validFrom)) return [`key ${header.kid} wasn't valid yet at ${at}`];
-    if (validUntil && !before(at, validUntil)) return [`key ${header.kid} stopped being valid at ${validUntil}`];
-    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), keyOf(entry))) return ["the signature doesn't verify"];
-    const got = JSON.parse(Buffer.from(c, "base64url").toString()), want = claims(p);
-    return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
-  } catch { return ["the signature is malformed"]; }
+  const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's");
+  if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the signature doesn't verify" : r.issue];
+  for (const c of r.all) {
+    const { validFrom, validUntil } = windowOf(c.entry);
+    if (validFrom && before(at, validFrom)) return [`key ${c.kid} wasn't valid yet at ${at}`];
+    if (validUntil && !before(at, validUntil)) return [`key ${c.kid} stopped being valid at ${validUntil}`];
+  }
+  const got = r.primary.claims, want = claims(p);
+  return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
 }
 
 /** The publisher's record keys, from the record keys in its manifest. */
 export function keysFromManifest(recordKeys: z.infer<typeof RecordKey>[]): Record<string, SigningKey> {
-  return Object.fromEntries(recordKeys.map((k) => [k.kid, { key: createPublicKey({ key: k.jwk, format: "jwk" }), validFrom: k.validFrom, validUntil: k.validUntil }]));
+  return Object.fromEntries(recordKeys.map((k) => [k.kid, { key: keyFromJwk(k.jwk), validFrom: k.validFrom, validUntil: k.validUntil, required: k.required }]));
 }
 
 /** A managed host's grant, from the publisher's manifest: its domain, the kinds it may sign, and its keys. */

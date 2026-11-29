@@ -77,7 +77,7 @@ export function ucpProfile(input: z.input<typeof Manifest>) {
   }]]));
   if (signIn && Object.keys(scopes).length) capabilities[UCP_IDENTITY_LINKING] = [{ version: UCP_VERSION, spec: `https://ucp.dev/${UCP_VERSION}/specification/common/identity-linking/`,
     schema: `https://ucp.dev/${UCP_VERSION}/schemas/common/identity_linking.json`, config: { scopes } }];
-  const keys = [...(m.recordKeys ?? []), ...(m.deliveryKeys ?? [])].map((k) => ({ kid: jwkThumbprint(k.jwk), kty: k.jwk.kty, crv: k.jwk.crv, x: k.jwk.x, y: k.jwk.y, use: "sig", alg: "ES256" }));
+  const keys = [...(m.recordKeys ?? []), ...(m.deliveryKeys ?? [])].flatMap((k) => (k.jwk.kty === "EC" ? [{ ...k, jwk: k.jwk }] : [])).map((k) => ({ kid: jwkThumbprint(k.jwk), kty: k.jwk.kty, crv: k.jwk.crv, x: k.jwk.x, y: k.jwk.y, use: "sig", alg: "ES256" }));
   return { ucp: { version: UCP_VERSION, services: { [UCP_SERVICE]: transports }, capabilities, payment_handlers: {} }, keys: [...new Map(keys.map((k) => [k.kid, k])).values()] };
 }
 export type UcpProfile = ReturnType<typeof ucpProfile>;

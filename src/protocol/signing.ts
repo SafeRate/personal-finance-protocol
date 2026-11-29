@@ -15,7 +15,8 @@ import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { canonicalHash } from "./mandates";
-import { signEs256, verifyEs256 } from "./es256";
+import { signEs256 } from "./es256";
+import { verifyWith } from "./signatures";
 import type { SigningKey } from "./registry";
 import { SignedMandate, JwsMandate } from "./mandates";
 
@@ -191,7 +192,7 @@ export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Reco
     const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = serviceKeys[header.kid];
     if (!entry || header.alg !== "ES256") return [`the evidence isn't signed with a key of ${e.service.domain}`];
     const key = entry instanceof KeyObject ? entry : entry.key;
-    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), key)) return ["the evidence signature doesn't verify"];
+    if (!verifyWith("ES256", `${h}.${c}`, Buffer.from(s, "base64url"), key)) return ["the evidence signature doesn't verify"];
     const got = JSON.parse(Buffer.from(c, "base64url").toString()), want = evidenceClaims(e);
     return got.evidenceHash === want.evidenceHash && got.signatureRequestId === want.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
   } catch { return ["the evidence signature is malformed"]; }

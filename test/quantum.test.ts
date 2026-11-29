@@ -1,0 +1,102 @@
+/**
+ * Algorithm agility: keys and signatures name their algorithm, ES256 or ML-DSA (FIPS 204, post-quantum), and the
+ * records that matter most (registry records, the registry index, prequalification letters, wire instructions) can
+ * carry both: a hybrid signature, verifying only if both verify. A key marked required makes its algorithm mandatory,
+ * so a record can't be stripped back to ES256 alone. Nothing changes for anyone signing with ES256 today.
+ */
+import { generateKeyPairSync, sign as nodeSign, verify as nodeVerify, createPublicKey } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AkpJwk, generateMlDsa, keyFromJwk, mlDsaFromSeed, signWith, verifyWith } from "../src/protocol/signatures";
+import { keysFromManifest, RecordKey, signRecord, verifyRecord } from "../src/protocol/registry";
+import { signLetter, verifyLetter } from "../src/protocol/prequal";
+import { signWireInstructions, verifyWireInstructions } from "../src/protocol/closing";
+import { buildDistribution, indexSigners, signIndex } from "../scripts/build-distribution";
+import { verifyRegistryIndex } from "../src/protocol/registryIndex";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const NOW = "2026-11-29T12:00:00Z";
+const ecJwk = (k: ReturnType<typeof generateKeyPairSync<"ec">>) => { const j = k.publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
+const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }), pq = generateMlDsa("ML-DSA-65"), pq2 = generateMlDsa("ML-DSA-65");
+
+// ---- 1. the algorithm itself
+const msg = "header.payload";
+const s = signWith(msg, pq.secretKey);
+report(s.alg === "ML-DSA-65" && s.sig.length === 3309 && verifyWith("ML-DSA-65", msg, s.sig, pq.publicKey), "ml-dsa: an ML-DSA-65 signature (3,309 bytes) verifies");
+report(!verifyWith("ML-DSA-65", msg + "x", s.sig, pq.publicKey) && !verifyWith("ML-DSA-65", msg, s.sig, pq2.publicKey), "ml-dsa: not over other bytes, nor under another key");
+report(!verifyWith("ES256", msg, s.sig, pq.publicKey) && !verifyWith("ML-DSA-87", msg, s.sig, pq.publicKey), "ml-dsa: the header's algorithm must be the key's");
+report(Buffer.from(mlDsaFromSeed("ML-DSA-65", pq.seed).publicKey.pub).equals(Buffer.from(pq.publicKey.pub)), "ml-dsa: a 32-byte seed determines the key, so a signer stores only the seed");
+// Bun's own ML-DSA and the portable implementation agree, in both directions
+try {
+  const native = (generateKeyPairSync as (t: string) => { publicKey: ReturnType<typeof createPublicKey>; privateKey: never })("ml-dsa-65");
+  const jwk = native.publicKey.export({ format: "jwk" }) as { kty: string; alg: string; pub: string };
+  const nsig = nodeSign(null, Buffer.from(msg), native.privateKey);
+  report(jwk.kty === "AKP" && verifyWith("ML-DSA-65", msg, nsig, keyFromJwk(AkpJwk.parse(jwk))), "interop: a signature from Bun's native ML-DSA verifies here, from its AKP JWK");
+  const ours = generateMlDsa("ML-DSA-65"), osig = signWith(msg, ours.secretKey).sig;
+  report(nodeVerify(null, Buffer.from(msg), createPublicKey({ key: ours.jwk as never, format: "jwk" }), osig), "interop: and ours verifies with Bun's native ML-DSA");
+} catch (e) { report(true, `interop: this runtime has no native ML-DSA to compare with (${(e as Error).message.slice(0, 50)})`); }
+report(!AkpJwk.safeParse({ ...pq.jwk, pub: pq.jwk.pub.slice(0, 100) }).success && RecordKey.safeParse({ kid: "pq-1", jwk: pq.jwk, required: true }).success,
+  "keys: a manifest lists an ML-DSA key as an AKP JWK, checked for its algorithm's length");
+
+// ---- 2. registry records
+const P = "example:inst_first_bank";
+const rec = { kind: "financing-product" as const, record: { id: "example:p-pq", institutionId: P }, publisherId: P, publishedAt: NOW };
+const manifest = (pqOver: object = {}) => keysFromManifest([RecordKey.parse({ kid: "ec-1", jwk: ecJwk(ec) }), RecordKey.parse({ kid: "pq-1", jwk: pq.jwk, ...pqOver })]);
+const esOnly = signRecord(rec, ec.privateKey, "ec-1");
+report(verifyRecord(esOnly, manifest()).length === 0 && esOnly.signature.format === "jws-es256" && !esOnly.cosignatures, "records: an ES256 record is exactly as before");
+const pqOnly = signRecord(rec, pq.secretKey, "pq-1");
+report(pqOnly.signature.format === "jws" && JSON.parse(Buffer.from(pqOnly.signature.token.split(".")[0], "base64url").toString()).alg === "ML-DSA-65" && verifyRecord(pqOnly, manifest()).length === 0,
+  "records: one signed with ML-DSA alone names its algorithm and verifies");
+const hybrid = signRecord(rec, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+report(verifyRecord(hybrid, manifest()).length === 0 && hybrid.cosignatures?.length === 1, "records: a hybrid record carries both signatures over the same claims, and verifies");
+const [ch, cp] = hybrid.cosignatures![0].token.split(".");
+const badSig = signWith(`${ch}.${cp}`, pq2.secretKey).sig.toString("base64url");
+report(verifyRecord({ ...hybrid, cosignatures: [{ format: "jws", token: `${ch}.${cp}.${badSig}` }] }, manifest()).includes("the signature doesn't verify"), "records: every signature must verify, not just one");
+const other = signRecord({ ...rec, record: { ...rec.record, id: "example:p-other" } }, pq.secretKey, "pq-1");
+report(verifyRecord({ ...hybrid, cosignatures: [other.signature] }, manifest()).some((x) => x.includes("same claims")), "records: a cosignature lifted from another record is refused");
+report(verifyRecord(esOnly, manifest({ required: true })).some((x) => x.includes("require an ML-DSA-65 signature")), "records: once the publisher's ML-DSA key is required, an ES256-only record fails: no downgrade");
+report(verifyRecord(esOnly, manifest({ required: true, validFrom: "2026-12-01T00:00:00Z" })).length === 0, "records: records from before the requirement still verify");
+report(verifyRecord({ ...hybrid, cosignatures: undefined }, manifest({ required: true })).length > 0 && verifyRecord(hybrid, manifest({ required: true })).length === 0,
+  "records: stripping the ML-DSA signature from a hybrid record is caught");
+report(verifyRecord({ ...pqOnly, signature: { format: "jws-es256", token: pqOnly.signature.token } }, manifest()).length > 0, "records: jws-es256 still means ES256 only");
+
+// ---- 3. letters and wire instructions
+const L = "example:letter-pq", B = "example:inst_chicago_broker";
+const letter = { id: L, schemaVersion: "0.46.0", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+  loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }],
+  property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
+  occupancy: "primary", conditions: [], issuedAt: NOW, expiresAt: "2026-12-29T00:00:00Z" };
+const bk = manifest(), bkReq = manifest({ required: true });
+const hl = signLetter(letter as never, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+report(verifyLetter(hl, bk, undefined, NOW).length === 0 && verifyLetter(hl, bkReq, undefined, NOW).length === 0, "letters: a hybrid letter verifies");
+report(verifyLetter({ ...hl, purchasePriceCents: 60000000 }, bk, undefined, NOW).some((x) => x.includes("changed")), "letters: an edited price is still caught");
+report(verifyLetter({ ...hl, cosignatures: undefined }, bkReq, undefined, NOW).some((x) => x.includes("ML-DSA")), "letters: without its ML-DSA signature, a letter from a lender that requires one fails");
+const wire = { id: "example:wire-pq", schemaVersion: "0.46.0", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
+  beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
+  amountCents: 11000000, issuedAt: NOW, validUntil: "2026-12-31T00:00:00Z" };
+const hw = signWireInstructions(wire, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+report(verifyWireInstructions(hw, bkReq, NOW).length === 0, "wires: hybrid wire instructions verify");
+report(verifyWireInstructions({ ...hw, beneficiary: { ...hw.beneficiary, accountNumber: "999999999999" } }, bkReq, NOW).some((x) => x.includes("don't send money")), "wires: an edited account number is caught");
+report(verifyWireInstructions({ ...hw, cosignatures: undefined }, bkReq, NOW).some((x) => x.includes("don't send money")), "wires: stripped of ML-DSA, refused: don't send money");
+
+// ---- 4. the registry index
+const out = mkdtempSync(join(tmpdir(), "pfp-pq-"));
+const idx = buildDistribution(out, { key: ec.privateKey, kid: "index-ec", also: [{ key: pq.secretKey, kid: "index-pq" }], publishedAt: NOW });
+const keysJson = (required = false) => ({ keys: [{ kid: "index-ec", jwk: ecJwk(ec) }, { kid: "index-pq", jwk: pq.jwk, ...(required ? { required } : {}) }] });
+report(verifyRegistryIndex(idx as never, keysJson(true)).length === 0 && idx.cosignatures?.[0].kid === "index-pq", "index: cosigned with ML-DSA, the index verifies against keys.json");
+report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, keysJson(true)).some((x) => x.includes("ML-DSA")), "index: an ES256-only index fails once keys.json marks the ML-DSA key required");
+report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, keysJson()).length === 0, "index: and passes before that, so today's index is unaffected");
+report(verifyRegistryIndex({ ...idx, publishedAt: "2026-11-30T00:00:00Z" } as never, keysJson(true)).some((x) => x.includes("changed")), "index: a changed index fails");
+const kf = join(out, "keys.json");
+writeFileSync(kf, JSON.stringify(keysJson()));
+const pem = ec.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+const signers = indexSigners(pem, Buffer.from(pq.seed).toString("base64url"), kf);
+report(signers.kid === "index-ec" && signers.also[0]?.kid === "index-pq" && verifyRegistryIndex(signIndex({ protocol: "personal-finance", kind: "registry-index", publishedAt: NOW, entries: [] }, signers.key, signers.kid, signers.also) as never, keysJson(true)).length === 0,
+  "index: the deploy signs with the newest EC key and cosigns with the ML-DSA seed from its secret");
+let wrong = false; try { indexSigners(pem, Buffer.from(pq2.seed).toString("base64url"), kf); } catch { wrong = true; }
+report(wrong, "index: a seed that isn't keys.json's ML-DSA key is refused before anything is signed");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

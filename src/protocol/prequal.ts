@@ -14,7 +14,7 @@ import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
-import { signEs256, verifyEs256 } from "./es256";
+import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
 
 export const Prequalification = z.object({
@@ -79,7 +79,8 @@ export const PrequalLetter = z.object({
   document: z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), contentType: z.string().min(1) }).optional(),
   /** Set when the provider's managed host signed it on the provider's behalf: the host's domain. */
   host: z.string().optional(),
-  signature: JwsMandate,                             // the provider's JWS over the letter
+  signature: Jws,                                    // the provider's JWS over the letter (ES256 or ML-DSA)
+  cosignatures: Cosignatures.optional(),             // hybrid: the same claims signed by another of its keys
 }).superRefine((l, ctx) => {
   if (l.loanAmountCents > l.purchasePriceCents) ctx.addIssue({ code: "custom", path: ["loanAmountCents"], message: "the loan can't exceed the price" });
   if (l.expiresAt <= l.issuedAt) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's issued" });
@@ -87,14 +88,14 @@ export const PrequalLetter = z.object({
 export type PrequalLetterT = z.infer<typeof PrequalLetter>;
 
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
-const letterClaims = (l: Omit<PrequalLetterT, "signature">) =>
-  ({ typ: "pf-prequal-letter", letterId: l.id, providerId: l.providerId, expiresAt: l.expiresAt, letterHash: canonicalHash({ ...l, signature: undefined }) });
+const letterClaims = (l: Omit<PrequalLetterT, "signature" | "cosignatures">) =>
+  ({ typ: "pf-prequal-letter", letterId: l.id, providerId: l.providerId, expiresAt: l.expiresAt, letterHash: canonicalHash({ ...l, signature: undefined, cosignatures: undefined }) });
 
 /** The provider (or its managed host, naming itself in `host`) signs a letter. */
-export function signLetter(l: z.input<typeof PrequalLetter> | Omit<z.input<typeof PrequalLetter>, "signature">, key: KeyObject, kid: string): PrequalLetterT {
-  const normal = PrequalLetter.parse({ ...l, signature: { format: "jws-es256", token: "pending" } });
-  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-letter+jwt", kid })), c = b64u(JSON.stringify(letterClaims(normal)));
-  return { ...normal, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(signEs256(`${h}.${c}`, key))}` } };
+export function signLetter(l: z.input<typeof PrequalLetter> | Omit<z.input<typeof PrequalLetter>, "signature">, key: SignKey, kid: string, also: Signer[] = []): PrequalLetterT {
+  const normal = PrequalLetter.parse({ ...l, signature: { format: "jws-es256", token: "pending" }, cosignatures: undefined });
+  const { cosignatures: _, ...rest } = normal;
+  return { ...rest, ...signClaims("pf-letter+jwt", letterClaims(normal), { key, kid }, also) };
 }
 
 /**
@@ -112,15 +113,10 @@ export function verifyLetter(input: unknown, keys: Record<string, SigningKey>, h
     if (host.validUntil && Date.parse(at) >= Date.parse(host.validUntil)) return [`${l.providerId}'s grant to ${l.host} has ended`];
     ring = host.keys;
   }
-  const [h, c, s] = l.signature.token.split(".");
-  try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = ring[header.kid];
-    if (!entry || header.alg !== "ES256") return [`the letter isn't signed with a key of ${l.providerId}`];
-    const key = entry instanceof KeyObject ? entry : entry.key, win: { validUntil?: string } = entry instanceof KeyObject ? {} : entry;
-    if (win.validUntil && Date.parse(l.issuedAt) >= Date.parse(win.validUntil)) return [`the key had stopped being valid when the letter was issued`];
-    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), key)) return ["the letter's signature doesn't verify"];
-    if (JSON.parse(Buffer.from(c, "base64url").toString()).letterHash !== letterClaims(l).letterHash) return ["the letter changed after it was signed"];
-  } catch { return ["the letter's signature is malformed"]; }
+  const r = checkSigned(l.signature, l.cosignatures, ring, l.issuedAt, `${l.providerId}'s`);
+  if (!r.ok) return [r.issue.startsWith("signed with a key") ? `the letter isn't signed with a key of ${l.providerId}` : r.issue === "a signature doesn't verify" ? "the letter's signature doesn't verify" : r.issue.startsWith("a signature is malformed") ? "the letter's signature is malformed" : `the letter: ${r.issue}`];
+  if (r.all.some((c) => { const w = windowOf(c.entry); return w.validUntil && Date.parse(l.issuedAt) >= Date.parse(w.validUntil); })) return [`the key had stopped being valid when the letter was issued`];
+  if (r.primary.claims.letterHash !== letterClaims(l).letterHash) return ["the letter changed after it was signed"];
   if (Date.parse(l.expiresAt) <= Date.parse(at)) return [`the letter expired at ${l.expiresAt}`];
   return [];
 }

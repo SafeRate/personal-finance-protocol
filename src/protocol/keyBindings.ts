@@ -17,7 +17,8 @@ import { createHash, createSign, KeyObject, createPublicKey } from "node:crypto"
 import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { JwsMandate, canonicalHash, canonicalJson, mandateChallenge, type MandateClaimsT, type PersonKey } from "./mandates";
 import { RecordKey } from "./registryRecords";
-import { signEs256, verifyEs256 } from "./es256";
+import { signEs256 } from "./es256";
+import { EcJwk, verifyWith } from "./signatures";
 import type { SigningKey } from "./registry";
 
 export const IDENTITY_CHECKS = ["none", "email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;
@@ -31,7 +32,7 @@ export const PersonKeyBinding = z.object({
   key: z.object({
     format: z.enum(["webauthn-es256", "jws-es256"]),
     kid: z.string().min(1),                             // a passkey's credential id, or a key id
-    jwk: RecordKey.shape.jwk,
+    jwk: EcJwk,                                          // passkeys and person keys are ES256
     rpId: Hostname.optional(),                          // a passkey's relying party
     origins: z.array(z.url()).optional(),               // where its signatures may be collected (default https://<rpId>)
   }),
@@ -67,7 +68,7 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
   try {
     const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = enrollerKeys[header.kid];
     if (!entry || header.alg !== "ES256") return [`the binding isn't signed with a key of ${b.enroller.domain}`];
-    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), entry instanceof KeyObject ? entry : entry.key)) return ["the binding's signature doesn't verify"];
+    if (!verifyWith("ES256", `${h}.${c}`, Buffer.from(s, "base64url"), entry instanceof KeyObject ? entry : entry.key)) return ["the binding's signature doesn't verify"];
     if (JSON.parse(Buffer.from(c, "base64url").toString()).hash !== bindingClaims(b).hash) return ["the binding changed after the enroller signed it"];
   } catch { return ["the binding's signature is malformed"]; }
   if (at && b.revokedAt && b.revokedAt <= at) return [`the binding was revoked at ${b.revokedAt}`];

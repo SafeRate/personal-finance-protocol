@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.46.0 — post-quantum signatures
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.46.0. Nothing changes for an ES256 signer.
+
+- **ML-DSA keys** (FIPS 204, post-quantum): a record key's `jwk` can be an `AKP` JWK for `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`, checked for its algorithm's key length. Signature headers name their algorithm, which must be the cited key's; format `jws` carries any supported algorithm, and `jws-es256` stays ES256 only.
+- **Hybrid signatures:** published records, prequalification letters, wire instructions and the registry index take `cosignatures`, the same claims signed by other keys. Every signature must verify, by distinct keys, over one payload.
+- **No downgrade:** a key marked `required` makes its algorithm mandatory while it's valid, so a hybrid record stripped of its ML-DSA signature fails. Records from before its `validFrom` are unaffected.
+- **Registry index:** `scripts/make-index-key.ts --ml-dsa` makes a cosigning key (stored as a 32-byte seed in `PFP_INDEX_PQ_SIGNING_KEY`), and the deploy cosigns when it's set. The project's index isn't cosigned yet.
+- **Mandates, passkeys, host attestations and webhooks stay ES256**: passkeys don't offer ML-DSA yet.
+- **New dependency:** `@noble/post-quantum` 0.7.1 (MIT), a pure-JavaScript ML-DSA, because Cloudflare Workers and Node 22 can't verify ML-DSA natively; it interoperates with Bun's native ML-DSA in both directions (`test/quantum.test.ts`).
+- Not verified: the IETF JOSE draft for ML-DSA (`AKP` keys) isn't final, and its key format could still change before it is.
+
 ## 0.45.0 — magic links count as a step-up
 
 Published 2026-11-29. Addition; records name `schemaVersion` 0.45.0.

@@ -11,7 +11,7 @@ import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
-import { signEs256, verifyEs256 } from "./es256";
+import { checkSigned, Cosignatures, Jws, signClaims, type SignKey, type Signer } from "./signatures";
 import type { SigningKey } from "./registry";
 
 const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -185,12 +185,13 @@ export const WireInstructions = z.object({
   amountCents: Cents.positive().optional(),
   issuedAt: IsoDateTime,
   validUntil: IsoDateTime,
-  signature: JwsMandate,
+  signature: Jws,                                       // ES256 or ML-DSA
+  cosignatures: Cosignatures.optional(),                // hybrid: the same claims signed by another of the institution's keys
 });
 export type WireInstructionsT = z.infer<typeof WireInstructions>;
 
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
-const wireClaims = (w: Omit<WireInstructionsT, "signature">) => ({ typ: "pf-wire-instructions", id: w.id, transactionId: w.transactionId, version: w.version, hash: canonicalHash({ ...w, signature: undefined }) });
+const wireClaims = (w: Omit<WireInstructionsT, "signature" | "cosignatures">) => ({ typ: "pf-wire-instructions", id: w.id, transactionId: w.transactionId, version: w.version, hash: canonicalHash({ ...w, signature: undefined, cosignatures: undefined }) });
 
 /** An ABA routing number's checksum. */
 export function routingNumberValid(r: string): boolean {
@@ -199,10 +200,9 @@ export function routingNumberValid(r: string): boolean {
   return (3 * (d[0] + d[3] + d[6]) + 7 * (d[1] + d[4] + d[7]) + (d[2] + d[5] + d[8])) % 10 === 0;
 }
 
-export function signWireInstructions(w: Omit<z.input<typeof WireInstructions>, "signature">, key: KeyObject, kid: string): WireInstructionsT {
-  const normal = WireInstructions.parse({ ...w, signature: { format: "jws-es256", token: "pending" } });
-  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-wire+jwt", kid })), c = b64u(JSON.stringify(wireClaims(normal)));
-  return { ...normal, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(signEs256(`${h}.${c}`, key))}` } };
+export function signWireInstructions(w: Omit<z.input<typeof WireInstructions>, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = []): WireInstructionsT {
+  const { cosignatures: _, ...normal } = WireInstructions.parse({ ...w, signature: { format: "jws-es256", token: "pending" } });
+  return { ...normal, ...signClaims("pf-wire+jwt", wireClaims(normal), { key, kid }, also) };
 }
 
 /** Problems with wire instructions: signed by a key of the issuing institution, unaltered, a valid routing number, and not expired. */
@@ -212,14 +212,9 @@ export function verifyWireInstructions(input: unknown, keys: Record<string, Sign
   const w = parsed.data;
   if (!keys) return [`no keys on file for ${w.issuedBy.institutionId}: don't send money`];
   if (!routingNumberValid(w.beneficiary.routingNumber)) return ["the routing number isn't valid"];
-  const [h, c, s] = w.signature.token.split(".");
-  try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keys[header.kid];
-    if (!entry || header.alg !== "ES256") return [`not signed with a key of ${w.issuedBy.institutionId}: don't send money`];
-    const key = entry instanceof KeyObject ? entry : entry.key;
-    if (!verifyEs256(`${h}.${c}`, Buffer.from(s, "base64url"), key)) return ["the signature doesn't verify: don't send money"];
-    if (JSON.parse(Buffer.from(c, "base64url").toString()).hash !== wireClaims(w).hash) return ["the instructions changed after they were signed: don't send money"];
-  } catch { return ["the signature is malformed: don't send money"]; }
+  const r = checkSigned(w.signature, w.cosignatures, keys, w.issuedAt, `${w.issuedBy.institutionId}'s`);
+  if (!r.ok) return [r.issue.startsWith("signed with a key") ? `not signed with a key of ${w.issuedBy.institutionId}: don't send money` : r.issue === "a signature doesn't verify" ? "the signature doesn't verify: don't send money" : r.issue === "a signature is malformed" ? "the signature is malformed: don't send money" : `${r.issue}: don't send money`];
+  if (r.primary.claims.hash !== wireClaims(w).hash) return ["the instructions changed after they were signed: don't send money"];
   if (Date.parse(w.validUntil) <= Date.parse(at)) return ["these instructions have expired"];
   return [];
 }

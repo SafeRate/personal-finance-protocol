@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.45.0/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.46.0/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -204,28 +204,57 @@
             "minLength": 1
           },
           "jwk": {
-            "type": "object",
-            "properties": {
-              "kty": {
-                "type": "string",
-                "const": "EC"
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kty": {
+                    "type": "string",
+                    "const": "EC"
+                  },
+                  "crv": {
+                    "type": "string",
+                    "const": "P-256"
+                  },
+                  "x": {
+                    "type": "string"
+                  },
+                  "y": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kty",
+                  "crv",
+                  "x",
+                  "y"
+                ]
               },
-              "crv": {
-                "type": "string",
-                "const": "P-256"
-              },
-              "x": {
-                "type": "string"
-              },
-              "y": {
-                "type": "string"
+              {
+                "type": "object",
+                "properties": {
+                  "kty": {
+                    "type": "string",
+                    "const": "AKP"
+                  },
+                  "alg": {
+                    "type": "string",
+                    "enum": [
+                      "ML-DSA-44",
+                      "ML-DSA-65",
+                      "ML-DSA-87"
+                    ]
+                  },
+                  "pub": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kty",
+                  "alg",
+                  "pub"
+                ]
               }
-            },
-            "required": [
-              "kty",
-              "crv",
-              "x",
-              "y"
             ]
           },
           "validFrom": {
@@ -239,6 +268,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "compromised": {
+            "type": "boolean"
+          },
+          "required": {
             "type": "boolean"
           }
         },
@@ -274,28 +306,57 @@
                 "minLength": 1
               },
               "jwk": {
-                "type": "object",
-                "properties": {
-                  "kty": {
-                    "type": "string",
-                    "const": "EC"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kty": {
+                        "type": "string",
+                        "const": "EC"
+                      },
+                      "crv": {
+                        "type": "string",
+                        "const": "P-256"
+                      },
+                      "x": {
+                        "type": "string"
+                      },
+                      "y": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kty",
+                      "crv",
+                      "x",
+                      "y"
+                    ]
                   },
-                  "crv": {
-                    "type": "string",
-                    "const": "P-256"
-                  },
-                  "x": {
-                    "type": "string"
-                  },
-                  "y": {
-                    "type": "string"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kty": {
+                        "type": "string",
+                        "const": "AKP"
+                      },
+                      "alg": {
+                        "type": "string",
+                        "enum": [
+                          "ML-DSA-44",
+                          "ML-DSA-65",
+                          "ML-DSA-87"
+                        ]
+                      },
+                      "pub": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kty",
+                      "alg",
+                      "pub"
+                    ]
                   }
-                },
-                "required": [
-                  "kty",
-                  "crv",
-                  "x",
-                  "y"
                 ]
               },
               "validFrom": {
@@ -309,6 +370,9 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
               },
               "compromised": {
+                "type": "boolean"
+              },
+              "required": {
                 "type": "boolean"
               }
             },
@@ -368,28 +432,57 @@
             "minLength": 1
           },
           "jwk": {
-            "type": "object",
-            "properties": {
-              "kty": {
-                "type": "string",
-                "const": "EC"
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kty": {
+                    "type": "string",
+                    "const": "EC"
+                  },
+                  "crv": {
+                    "type": "string",
+                    "const": "P-256"
+                  },
+                  "x": {
+                    "type": "string"
+                  },
+                  "y": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kty",
+                  "crv",
+                  "x",
+                  "y"
+                ]
               },
-              "crv": {
-                "type": "string",
-                "const": "P-256"
-              },
-              "x": {
-                "type": "string"
-              },
-              "y": {
-                "type": "string"
+              {
+                "type": "object",
+                "properties": {
+                  "kty": {
+                    "type": "string",
+                    "const": "AKP"
+                  },
+                  "alg": {
+                    "type": "string",
+                    "enum": [
+                      "ML-DSA-44",
+                      "ML-DSA-65",
+                      "ML-DSA-87"
+                    ]
+                  },
+                  "pub": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kty",
+                  "alg",
+                  "pub"
+                ]
               }
-            },
-            "required": [
-              "kty",
-              "crv",
-              "x",
-              "y"
             ]
           },
           "validFrom": {
@@ -403,6 +496,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "compromised": {
+            "type": "boolean"
+          },
+          "required": {
             "type": "boolean"
           }
         },

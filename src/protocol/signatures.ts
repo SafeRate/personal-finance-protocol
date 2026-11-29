@@ -1,0 +1,159 @@
+/**
+ * Signature algorithms, chosen by each signature's header: ES256 (ECDSA P-256, the default) and ML-DSA (FIPS 204,
+ * post-quantum: ML-DSA-44, ML-DSA-65, ML-DSA-87). A quantum computer would break ES256 but not ML-DSA; a record can
+ * carry both (hybrid), so it stays verifiable however that turns out.
+ *
+ * ES256 goes through node:crypto (es256.ts). ML-DSA goes through @noble/post-quantum (MIT), because Cloudflare Workers
+ * and older Node can't verify it natively yet; Bun's native ML-DSA produces and accepts the same bytes.
+ */
+import { createPublicKey, KeyObject } from "node:crypto";
+import { z } from "zod";
+import { ml_dsa44, ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
+import { signEs256, verifyEs256 } from "./es256";
+
+export const ML_DSA = ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"] as const;
+export type MlDsaAlg = (typeof ML_DSA)[number];
+export type SignatureAlg = "ES256" | MlDsaAlg;
+const impl = { "ML-DSA-44": ml_dsa44, "ML-DSA-65": ml_dsa65, "ML-DSA-87": ml_dsa87 } as const;
+
+/** A post-quantum public key: its algorithm and raw bytes (the JWK's `pub`). */
+export type MlDsaPublicKey = { alg: MlDsaAlg; pub: Uint8Array };
+/** A post-quantum signing key, for signers: its algorithm and secret key bytes. */
+export type MlDsaSecretKey = { alg: MlDsaAlg; secretKey: Uint8Array };
+
+type MlDsaPair = { publicKey: MlDsaPublicKey; secretKey: MlDsaSecretKey; jwk: { kty: "AKP"; alg: MlDsaAlg; pub: string } };
+/** The ML-DSA key pair a 32-byte seed determines (FIPS 204 key generation), so a signer need store only the seed. */
+export function mlDsaFromSeed(alg: MlDsaAlg, seed: Uint8Array): MlDsaPair {
+  if (seed.length !== 32) throw new Error("an ML-DSA seed is 32 bytes");
+  const k = impl[alg].keygen(seed);
+  return { publicKey: { alg, pub: k.publicKey }, secretKey: { alg, secretKey: k.secretKey }, jwk: { kty: "AKP", alg, pub: Buffer.from(k.publicKey).toString("base64url") } };
+}
+/** A fresh ML-DSA key pair, and its seed. */
+export function generateMlDsa(alg: MlDsaAlg = "ML-DSA-65"): MlDsaPair & { seed: Uint8Array } {
+  const seed = new Uint8Array(32); crypto.getRandomValues(seed);
+  return { ...mlDsaFromSeed(alg, seed), seed };
+}
+
+/** Signs a JWS signing input with ES256 (a P-256 KeyObject) or ML-DSA (secret key bytes); returns the raw signature. */
+export function signWith(data: string, key: KeyObject | MlDsaSecretKey): { alg: SignatureAlg; sig: Buffer } {
+  if (key instanceof KeyObject) return { alg: "ES256", sig: signEs256(data, key) };
+  return { alg: key.alg, sig: Buffer.from(impl[key.alg].sign(new TextEncoder().encode(data), key.secretKey)) };
+}
+
+/** Whether a raw signature over a JWS signing input verifies, for the algorithm its header names and a key of that kind. */
+export function verifyWith(alg: string, data: string, sig: Uint8Array, key: KeyObject | MlDsaPublicKey): boolean {
+  try {
+    if (alg === "ES256") return key instanceof KeyObject && verifyEs256(data, sig, key);
+    if ((ML_DSA as readonly string[]).includes(alg) && !(key instanceof KeyObject) && key.alg === alg) return impl[key.alg].verify(sig, new TextEncoder().encode(data), key.pub);
+    return false;
+  } catch { return false; }
+}
+
+const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+
+/** A compact JWS with whichever algorithm the key is. */
+export function signJws(header: Record<string, unknown>, payload: string, key: KeyObject | MlDsaSecretKey): string {
+  const alg = key instanceof KeyObject ? "ES256" : key.alg;
+  const h = b64u(JSON.stringify({ ...header, alg })), p = b64u(payload);
+  return `${h}.${p}.${b64u(signWith(`${h}.${p}`, key).sig)}`;
+}
+
+// ---- keys as JWKs, keyrings, and checking signatures
+
+
+/** An ES256 public key as a JWK. */
+export const EcJwk = z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string() });
+/** An ML-DSA public key as a JWK ("AKP", the IETF draft for ML-DSA in JOSE): its algorithm and raw public key, base64url. */
+export const AkpJwk = z.object({ kty: z.literal("AKP"), alg: z.enum(ML_DSA), pub: z.string() })
+  .refine((k) => Buffer.from(k.pub, "base64url").length === PUBLIC_KEY_BYTES[k.alg], { path: ["pub"], message: "the public key isn't the length its algorithm's is" });
+export const PublicJwk = z.union([EcJwk, AkpJwk]);
+export type PublicJwkT = z.infer<typeof PublicJwk>;
+const PUBLIC_KEY_BYTES: Record<MlDsaAlg, number> = { "ML-DSA-44": 1312, "ML-DSA-65": 1952, "ML-DSA-87": 2592 };
+
+/** A key that verifies: ES256 as a KeyObject, ML-DSA as its bytes. */
+export type VerifyKey = KeyObject | MlDsaPublicKey;
+/** A key that signs. */
+export type SignKey = KeyObject | MlDsaSecretKey;
+export const algOf = (k: VerifyKey | SignKey): SignatureAlg => (k instanceof KeyObject ? "ES256" : k.alg);
+
+/** The verifying key a JWK describes. */
+export function keyFromJwk(jwk: PublicJwkT): VerifyKey {
+  if (jwk.kty === "AKP") return { alg: jwk.alg, pub: new Uint8Array(Buffer.from(jwk.pub, "base64url")) };
+  return createPublicKey({ key: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y }, format: "jwk" });
+}
+
+/**
+ * A key in a keyring, and the window it may sign in. `required` marks a key whose algorithm every record signed while
+ * it's valid must carry: once a publisher lists a required ML-DSA key, a record with only an ES256 signature (one a
+ * quantum computer could forge, or one stripped of its ML-DSA signature) fails.
+ */
+export type SigningKey = KeyObject | { key: VerifyKey; validFrom?: string; validUntil?: string; required?: boolean };
+export const keyOf = (k: SigningKey): VerifyKey => (k instanceof KeyObject ? k : k.key);
+export const windowOf = (k: SigningKey): { validFrom?: string; validUntil?: string; required?: boolean } => (k instanceof KeyObject ? {} : k);
+
+/** A compact JWS. "jws-es256" is ES256 only, as before; "jws" names its algorithm in its header (ES256 or ML-DSA). */
+export const Jws = z.object({ format: z.enum(["jws-es256", "jws"]), token: z.string() });
+export type JwsT = z.infer<typeof Jws>;
+/**
+ * More signatures over the same claims, by other keys: a hybrid record carries ES256 and ML-DSA. Every signature on a
+ * record must verify; none can be dropped once its algorithm is required.
+ */
+export const Cosignatures = z.array(Jws).min(1).max(3);
+
+export type JwsCheck = { ok: true; kid: string; alg: SignatureAlg; entry: SigningKey; header: Record<string, unknown>; claims: Record<string, unknown>; payload: string } | { ok: false; why: "unknown_key" | "bad_signature" | "malformed" };
+
+/** Checks one compact JWS against a keyring: a key it lists, of the algorithm the header names, and a signature that verifies. */
+export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck {
+  try {
+    const [h, p, s, extra] = sig.token.split(".");
+    if (!h || !p || !s || extra !== undefined) return { ok: false, why: "malformed" };
+    const header = JSON.parse(Buffer.from(h, "base64url").toString());
+    const entry = ring[header.kid];
+    if (!entry || typeof header.alg !== "string" || (sig.format === "jws-es256" && header.alg !== "ES256")) return { ok: false, why: "unknown_key" };
+    const key = keyOf(entry);
+    if (algOf(key) !== header.alg) return { ok: false, why: "unknown_key" };
+    if (!verifyWith(header.alg, `${h}.${p}`, Buffer.from(s, "base64url"), key)) return { ok: false, why: "bad_signature" };
+    return { ok: true, kid: header.kid, alg: header.alg, entry, header, claims: JSON.parse(Buffer.from(p, "base64url").toString()), payload: p };
+  } catch { return { ok: false, why: "malformed" }; }
+}
+
+/** The algorithms a keyring requires at a time: those of its required keys valid then. */
+export function requiredAlgs(ring: Record<string, SigningKey>, at: string): SignatureAlg[] {
+  const t = Date.parse(at);
+  return [...new Set(Object.values(ring).filter((e) => {
+    const w = windowOf(e);
+    return w.required && (!w.validFrom || Date.parse(w.validFrom) <= t) && (!w.validUntil || t < Date.parse(w.validUntil));
+  }).map((e) => algOf(keyOf(e))))];
+}
+
+/** A key to sign with and its kid. */
+export type Signer = { key: SignKey; kid: string };
+
+/** Signs claims as a compact JWS, and cosigns them with any other keys over the identical payload (a hybrid signature). */
+export function signClaims(typ: string, claims: unknown, primary: Signer, also: Signer[] = []): { signature: JwsT; cosignatures?: JwsT[] } {
+  const p = b64u(JSON.stringify(claims));
+  const one = ({ key, kid }: Signer): JwsT => {
+    const alg = algOf(key), h = b64u(JSON.stringify({ alg, typ, kid }));
+    return { format: alg === "ES256" ? "jws-es256" : "jws", token: `${h}.${p}.${b64u(signWith(`${h}.${p}`, key).sig)}` };
+  };
+  return { signature: one(primary), ...(also.length ? { cosignatures: also.map(one) } : {}) };
+}
+
+/**
+ * Checks a signature and its cosignatures together: each by a key in the ring, verifying, over one payload, and between
+ * them covering every algorithm the ring requires at `at`. Returns the primary's check and any problem.
+ */
+export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, ring: Record<string, SigningKey>, at: string, whose: string):
+  { ok: true; primary: Extract<JwsCheck, { ok: true }>; all: Extract<JwsCheck, { ok: true }>[] } | { ok: false; issue: string } {
+  const all: Extract<JwsCheck, { ok: true }>[] = [];
+  for (const s of [signature, ...(cosignatures ?? [])]) {
+    const c = checkJws(s, ring);
+    if (!c.ok) return { ok: false, issue: c.why === "unknown_key" ? `signed with a key that isn't ${whose}` : c.why === "bad_signature" ? "a signature doesn't verify" : "a signature is malformed" };
+    all.push(c);
+  }
+  if (new Set(all.map((c) => c.payload)).size !== 1) return { ok: false, issue: "the signatures aren't over the same claims" };
+  if (new Set(all.map((c) => c.kid)).size !== all.length) return { ok: false, issue: "each signature is by a different key" };
+  const missing = requiredAlgs(ring, at).filter((a) => !all.some((c) => c.alg === a));
+  if (missing.length) return { ok: false, issue: `${whose} keys require an ${missing.join(" and an ")} signature, and this has none` };
+  return { ok: true, primary: all[0], all };
+}

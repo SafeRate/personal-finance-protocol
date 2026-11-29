@@ -4,7 +4,7 @@
       "name": "offerLetter",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -55,7 +55,7 @@
       "name": "propertyToBeDetermined",
       "record": {
         "id": "example:letter-2",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -96,6 +96,63 @@
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
+    },
+    {
+      "name": "hybridEs256AndMlDsa",
+      "record": {
+        "id": "example:letter-1",
+        "schemaVersion": "0.46.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 42000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        },
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "cosignatures": [
+          {
+            "format": "jws",
+            "token": "eyJhbGciOiJNTC1EU0EtNjUiLCJ0eXAiOiJwZi1yZWNvcmQrand0Iiwia2lkIjoicHEtMSJ9.e30.c2ln"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -103,7 +160,7 @@
       "name": "loanOverPrice",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -154,7 +211,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -201,7 +258,7 @@
       "name": "badPostalCode",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.45.0",
+        "schemaVersion": "0.46.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -246,6 +303,115 @@
           "format": "jws-es256",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
+      }
+    },
+    {
+      "name": "an empty list of cosignatures",
+      "record": {
+        "id": "example:letter-1",
+        "schemaVersion": "0.46.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 42000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        },
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "cosignatures": []
+      }
+    },
+    {
+      "name": "a cosignature in a format the protocol doesn't define",
+      "record": {
+        "id": "example:letter-1",
+        "schemaVersion": "0.46.0",
+        "prequalificationId": "example:pq-1",
+        "providerId": "example:inst_chicago_broker",
+        "lender": {
+          "name": "Example Mortgage Brokers LLC",
+          "nmlsId": "0000001"
+        },
+        "loanOfficer": {
+          "name": "Example Officer",
+          "nmlsId": "0000101"
+        },
+        "level": "preapproved",
+        "borrowers": [
+          {
+            "given": "Pat",
+            "family": "Shopper"
+          },
+          {
+            "given": "Sam",
+            "family": "Shopper"
+          }
+        ],
+        "property": {
+          "line1": "123 Example St",
+          "city": "Chicago",
+          "state": "IL",
+          "postalCode": "60601"
+        },
+        "purchasePriceCents": 52500000,
+        "loanAmountCents": 42000000,
+        "program": "Conventional 30-year fixed",
+        "occupancy": "primary",
+        "conditions": [
+          "satisfactory appraisal"
+        ],
+        "issuedAt": "2026-11-17T16:00:00Z",
+        "expiresAt": "2026-12-17T00:00:00Z",
+        "document": {
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "contentType": "application/pdf"
+        },
+        "signature": {
+          "format": "jws-es256",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "cosignatures": [
+          {
+            "format": "jws-rs256",
+            "token": "a.b.c"
+          }
+        ]
       }
     }
   ]

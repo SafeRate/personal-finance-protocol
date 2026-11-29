@@ -1,27 +1,30 @@
 /**
- * Verifying the published registry index (data.personalfinanceprotocol.org/index.json): its ES256 signature against
- * the protocol's public keys (keys.json), and each file a consumer downloads against the sha256 the index lists.
+ * Verifying the published registry index (data.personalfinanceprotocol.org/index.json): its signature (ES256, and
+ * ML-DSA too once the protocol cosigns) against the protocol's public keys (keys.json), and each file a consumer downloads against the sha256 the index lists.
  * A mirror can serve the files; this is how anyone checks they're the protocol's.
  */
-import { createHash, createPublicKey } from "node:crypto";
-import { signEs256, verifyEs256 } from "./es256";
+import { createHash } from "node:crypto";
 import { canonicalHash } from "./mandates";
+import { checkSigned, keyFromJwk, PublicJwk, type JwsT, type SigningKey } from "./signatures";
 
-type Jwk = { kty: string; crv: string; x: string; y: string };
-type SignedIndex = { signature?: { format: string; kid: string; token: string }; [k: string]: unknown };
+type IndexSignature = { format: string; kid: string; token: string };
+type SignedIndex = { signature?: IndexSignature; cosignatures?: IndexSignature[]; [k: string]: unknown };
+type IndexKey = { kid: string; jwk: unknown; required?: boolean };
 
-/** Problems with an index's signature, or [] when it verifies against one of the keys and matches the index. */
-export function verifyRegistryIndex(index: SignedIndex, keys: { keys: { kid: string; jwk: Jwk }[] }): string[] {
+/**
+ * Problems with an index's signature, or [] when it verifies against keys.json and matches the index. A key marked
+ * required there (an ML-DSA key, once the protocol cosigns) must have signed it too, so the index can't be stripped
+ * back to ES256 alone.
+ */
+export function verifyRegistryIndex(index: SignedIndex, keys: { keys: IndexKey[] }): string[] {
   if (!index.signature) return ["the index isn't signed"];
-  const [h, p, s] = index.signature.token.split(".");
   try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    const k = keys.keys.find((x) => x.kid === header.kid);
-    if (!k || header.alg !== "ES256") return ["the index is signed with a key keys.json doesn't list"];
-    if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), createPublicKey({ key: k.jwk, format: "jwk" })))
-      return ["the index signature doesn't verify"];
-    const claims = JSON.parse(Buffer.from(p, "base64url").toString());
-    return claims.indexHash === canonicalHash({ ...index, signature: undefined }) ? [] : ["the index was changed after it was signed"];
+    const ring: Record<string, SigningKey> = Object.fromEntries(keys.keys.flatMap((k) => { const j = PublicJwk.safeParse(k.jwk); return j.success ? [[k.kid, { key: keyFromJwk(j.data), required: k.required }]] : []; }));
+    const jws = (s: IndexSignature): JwsT => ({ format: s.format === "jws" ? "jws" : "jws-es256", token: s.token });
+    const at = typeof index.publishedAt === "string" ? index.publishedAt : new Date().toISOString();
+    const r = checkSigned(jws(index.signature), index.cosignatures?.map(jws), ring, at, "keys.json's");
+    if (!r.ok) return [r.issue.startsWith("signed with a key") ? "the index is signed with a key keys.json doesn't list" : r.issue === "a signature doesn't verify" ? "the index signature doesn't verify" : `the index: ${r.issue}`];
+    return r.primary.claims.indexHash === canonicalHash({ ...index, signature: undefined, cosignatures: undefined }) ? [] : ["the index was changed after it was signed"];
   } catch { return ["the index signature is malformed"]; }
 }
 

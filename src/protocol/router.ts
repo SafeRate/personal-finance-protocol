@@ -1132,7 +1132,7 @@ export class ReferenceRouter {
 
   /** The keys mandates are checked against: those configured, plus every binding valid now. Undefined if there are none. */
   private liveKeyring(): Record<string, KeyObject | PersonKey | HostKey> | undefined {
-    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).map(([kid, k]) => [kid, { key: k instanceof KeyObject ? k : k.key, host, kind: "host" as const }]));
+    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return key instanceof KeyObject ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // consents are ES256
     const now = this.o.now(), live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now)
       && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id && !(x.revokedAt && x.revokedAt <= now)));
     if (!this.o.personKeys && !live.length && !hosts.length) return undefined;
