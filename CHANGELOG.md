@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.1 — security headers on the connector
+
+Published 2026-11-29. A fix; records name `schemaVersion` 0.37.x.
+
+- `/mcp` responses now send `strict-transport-security` and `x-content-type-options`, like every other API response. The connector was mounted beside the API's security middleware; it now has its own.
+
 ## 0.37.0 — the public connector
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.37.0.

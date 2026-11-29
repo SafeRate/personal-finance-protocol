@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.37.0/deposit-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.37.1/deposit-product.schema.json",
   "title": "Deposit product",
   "description": "A checking, savings, money market, or CD account a bank or credit union offers.",
   "x-stability": "stable",
@@ -12,7 +12,7 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.37.0",
+      "default": "0.37.1",
       "type": "string",
       "pattern": "^0\\.37\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."

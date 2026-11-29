@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.37.0/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.37.1/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, or other provider.",
   "x-stability": "stable",
@@ -12,7 +12,7 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.37.0",
+      "default": "0.37.1",
       "type": "string",
       "pattern": "^0\\.37\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."

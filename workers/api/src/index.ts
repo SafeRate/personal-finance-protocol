@@ -272,7 +272,7 @@ const api = new Hono<{ Bindings: Env }>()
   .onError((err, c) => c.json({ error: "internal error", detail: err.message }, 500));
 
 /** The public connector at /mcp on the api host: its tools call the API's own routes in-process (its own rate limit stands in for theirs). */
-const mcp = new Hono<{ Bindings: Env }>().route("/mcp", mcpApp((env, ctx) => async (path: string, init?: RequestInit): Promise<unknown> => {
+const mcp = new Hono<{ Bindings: Env }>().use("*", secure).route("/mcp", mcpApp((env, ctx) => async (path: string, init?: RequestInit): Promise<unknown> => {
   const res: Response = await api.fetch(new Request(`https://api.personalfinanceprotocol.org${path}`, init), { ...env, PUBLISH_LIMITER: undefined, COMPARE_LIMITER: undefined }, ctx);
   return res.json();
 }));

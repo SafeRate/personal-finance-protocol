@@ -55,7 +55,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.37.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.37.1", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -164,7 +164,7 @@ const lk = key(), LL = "letters:inst_lender";
 manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.37.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.37.1", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -221,7 +221,11 @@ report(((lender.structuredContent.registration as { domain: string }).domain ===
 const rec = await tool("get_record", { id: "letters:conforming" });
 report(!!(rec.structuredContent as { published?: { signature?: unknown } }).published?.signature, "MCP: get_record returns the record with the lender's signature");
 report((await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "send_quote_request", arguments: {} } })).body!.error?.message.includes("unknown tool") === true, "MCP: it sends nothing to lenders: no such tool");
-report((await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp"), env, {} as never)).status === 405, "MCP: no event stream on GET");
+const getMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp"), env, {} as never);
+report(getMcp.status === 405, "MCP: no event stream on GET");
+const postMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "ping" }) }), env, {} as never);
+report([getMcp, postMcp].every((r) => r.headers.get("strict-transport-security") === "max-age=63072000; includeSubDomains; preload" && r.headers.get("x-content-type-options") === "nosniff"),
+  "MCP: every response sends HSTS and nosniff, like the rest of the API");
 
 // ---- 10. rate limits
 limitAt = publishes;

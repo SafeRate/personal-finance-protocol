@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.37.0/attribution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.37.1/attribution.schema.json",
   "title": "Attribution",
   "description": "Experimental. Which protocol source originated something, through which touches (agents, publishers), and how each provider was placed: recommended (with rank and methodology), shopper-selected, matched, agent-selected, exclusive, or provider-direct, and whether payment affected it. Signed by the originating publisher.",
   "x-stability": "experimental",
