@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.49.0 — the request path is stable
+
+Published 2026-11-30. Stability only; records name `schemaVersion` 0.49.0. No field changes.
+
+- **Marked stable:** `quote-request`, `quote-response`, `provider-profile`, `mandate`, `signed-mandate`, and `deidentified-application`, joining `scenario`, `quote`, `application` and `document`. Each top-level field now has a description (FIELDS.md).
+- **A commitment before 1.0** (VERSIONING.md): from this version, stable records only gain things in a minor version. Removing, renaming, tightening or changing the meaning of a stable field waits for a major version, and so do changes to the routes and operations that carry them. Experimental and under-review records can still change in any minor version.
+
 ## 0.48.0 — audit and examination
 
 Published 2026-11-30. Additions; records name `schemaVersion` 0.48.0. Under review, like closing: indicative facts and dates, not a compliance determination.

@@ -1,19 +1,21 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.48.0/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.0/quote-request.schema.json",
   "title": "Quote request",
-  "description": "Experimental. An anonymous request for quotes: a scenario, how to route it (chosen, matched, exclusive), and when responses are due. Providers never see who the shopper is.",
-  "x-stability": "experimental",
+  "description": "An anonymous request for quotes: a scenario, how to route it (chosen, matched, exclusive, open), and when responses are due. Providers never see who the shopper is.",
+  "x-stability": "stable",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.48.0",
+      "default": "0.49.0",
       "type": "string",
-      "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$",
+      "description": "Schema version this record follows."
     },
     "scenario": {
       "type": "object",
@@ -23,9 +25,9 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "schemaVersion": {
-          "default": "0.48.0",
+          "default": "0.49.0",
           "type": "string",
-          "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$"
+          "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
         },
         "country": {
           "default": "US",
@@ -987,15 +989,16 @@
         "family",
         "geo"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The shopper's situation, anonymous: the base case providers price."
     },
     "application": {
       "type": "object",
       "properties": {
         "schemaVersion": {
-          "default": "0.48.0",
+          "default": "0.49.0",
           "type": "string",
-          "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$"
+          "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
         },
         "scenarioId": {
           "type": "string",
@@ -1413,7 +1416,8 @@
         "borrowers",
         "subject"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Optional. The full application's shape with nothing identifying (a de-identified application), for this request's scenario, so providers can price for real."
     },
     "variants": {
       "default": [],
@@ -1427,9 +1431,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.48.0",
+            "default": "0.49.0",
             "type": "string",
-            "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
           },
           "country": {
             "default": "US",
@@ -2392,7 +2396,8 @@
           "geo"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Up to three more versions of the same situation (another down payment, amount, term, product type or price), in the same state, family and vertical. Each has its own scenario id."
     },
     "requestType": {
       "default": "quote_request",
@@ -2400,7 +2405,8 @@
       "enum": [
         "quote_request",
         "application"
-      ]
+      ],
+      "description": "quote_request (the default) or application."
     },
     "routing": {
       "type": "object",
@@ -2459,7 +2465,8 @@
       },
       "required": [
         "mode"
-      ]
+      ],
+      "description": "Who gets it: chosen (the providers the shopper picked), matched (the best matches, up to maxProviders), exclusive (one provider), or open (every licensed provider that fits, until respondBy or maxResponses quotes). Also any loan officers the shopper asked for."
     },
     "attribution": {
       "type": "object",
@@ -2642,17 +2649,20 @@
         "originator",
         "touches",
         "firstTouchAt"
-      ]
+      ],
+      "description": "Which source originated the request, and each provider's placement."
     },
     "createdAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the request was made."
     },
     "respondBy": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When responses are due: at least 60 minutes after createdAt. Required for open requests."
     },
     "status": {
       "default": "open",
@@ -2662,7 +2672,8 @@
         "closed",
         "withdrawn",
         "expired"
-      ]
+      ],
+      "description": "open, closed (enough providers quoted), withdrawn, or expired."
     }
   },
   "required": [

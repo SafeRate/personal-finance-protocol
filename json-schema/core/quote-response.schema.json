@@ -1,27 +1,31 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.48.0/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.0/quote-response.schema.json",
   "title": "Quote response",
-  "description": "Experimental. A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
-  "x-stability": "experimental",
+  "description": "A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
+  "x-stability": "stable",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.48.0",
+      "default": "0.49.0",
       "type": "string",
-      "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$",
+      "description": "Schema version this record follows."
     },
     "requestId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The quote request answered."
     },
     "providerId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The responding provider's institution id."
     },
     "respondedBy": {
       "oneOf": [
@@ -77,11 +81,13 @@
             "systemId"
           ]
         }
-      ]
+      ],
+      "description": "Who did it: a person (with role and any NMLS id or NPN) or the provider's system (an engine or automation)."
     },
     "onBehalfOf": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The principal whose product is quoted (a wholesale lender, carrier or franchise brand), when not the provider itself."
     },
     "chain": {
       "default": [],
@@ -90,7 +96,8 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
-      }
+      },
+      "description": "The intermediaries between the principal and the provider, in order. Needs onBehalfOf."
     },
     "status": {
       "type": "string",
@@ -102,7 +109,8 @@
         "declined",
         "referred",
         "withdrawn"
-      ]
+      ],
+      "description": "draft, acknowledged, quoted, needs_info, declined, referred, or withdrawn."
     },
     "quotes": {
       "default": [],
@@ -115,9 +123,9 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.48.0",
+            "default": "0.49.0",
             "type": "string",
-            "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$"
+            "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
           },
           "currency": {
             "default": "USD",
@@ -1163,7 +1171,8 @@
           "headline",
           "detail"
         ]
-      }
+      },
+      "description": "The quotes: indicative or provider quotes, from the responding provider. Only a quoted response carries them."
     },
     "requests": {
       "default": [],
@@ -1519,11 +1528,13 @@
           "status",
           "history"
         ]
-      }
+      },
+      "description": "What the provider needs before it can quote, as open pre-quote requests for field values. Required for needs_info."
     },
     "supersedes": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "An earlier response from this provider that this one replaces."
     },
     "decline": {
       "type": "object",
@@ -1554,7 +1565,8 @@
       },
       "required": [
         "reasonCodes"
-      ]
+      ],
+      "description": "For a decline: reason codes, and an optional note."
     },
     "referral": {
       "type": "object",
@@ -1567,7 +1579,8 @@
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         }
-      }
+      },
+      "description": "For a referral: the institution or product referred to."
     },
     "assumptions": {
       "default": [],
@@ -1589,7 +1602,8 @@
           "requested",
           "used"
         ]
-      }
+      },
+      "description": "Where the provider priced something different from the request: the field, what was requested and what was used. Shown to the shopper."
     },
     "declinedScenarios": {
       "default": [],
@@ -1628,7 +1642,8 @@
           "scenarioId",
           "reasonCodes"
         ]
-      }
+      },
+      "description": "Variants this provider won't quote, with reason codes. A variant is quoted or declined, not both."
     },
     "channel": {
       "type": "string",
@@ -1638,7 +1653,8 @@
         "email",
         "sms",
         "pricing_engine"
-      ]
+      ],
+      "description": "How the response arrived: api, portal, email, sms, or pricing_engine."
     },
     "entry": {
       "type": "string",
@@ -1646,7 +1662,8 @@
         "priced",
         "manual",
         "extracted"
-      ]
+      ],
+      "description": "priced (engine output), manual (typed by a person), or extracted (parsed from an email or document)."
     },
     "pricing": {
       "type": "object",
@@ -1674,7 +1691,8 @@
       },
       "required": [
         "pricedAt"
-      ]
+      ],
+      "description": "For priced responses: the engine, when it priced, and the hash of the scenario (or of each variant) it priced."
     },
     "documents": {
       "default": [],
@@ -1682,20 +1700,24 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
-      }
+      },
+      "description": "Ids of documents sent with the response."
     },
     "confirmedBy": {
-      "type": "string"
+      "type": "string",
+      "description": "Who at the provider confirmed an extracted response. An extracted response is a draft until confirmed."
     },
     "confirmedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it was confirmed."
     },
     "respondedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the provider responded."
     }
   },
   "required": [

@@ -1,19 +1,21 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.48.0/deidentified-application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.0/deidentified-application.schema.json",
   "title": "De-identified application",
-  "description": "Experimental. A full loan application's shape (income by job, assets, debts, properties owned, declarations, the subject property) with nothing identifying: an allowlist of strict objects, no free text, dates, names, or addresses, location no finer than a county, and figures coarsened. Travels on an anonymous quote request beside the scenario.",
-  "x-stability": "experimental",
+  "description": "A full loan application's shape (income by job, assets, debts, properties owned, declarations, the subject property) with nothing identifying: an allowlist of strict objects, no free text, dates, names, or addresses, location no finer than a county, and figures coarsened. Travels on an anonymous quote request beside the scenario.",
+  "x-stability": "stable",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.48.0",
+      "default": "0.49.0",
       "type": "string",
-      "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$"
+      "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$",
+      "description": "Schema version this record follows."
     },
     "scenarioId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The anonymous scenario it accompanies."
     },
     "ratios": {
       "type": "object",
@@ -39,7 +41,8 @@
           "maximum": 100
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Exact LTV, CLTV, DTI and housing DTI, computed before coarsening, so rounding can't move a loan across a pricing threshold."
     },
     "borrowers": {
       "minItems": 1,
@@ -196,7 +199,8 @@
           "role"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "One to four borrowers by role: each job's kind, months in the line of work and monthly income (to $100); other income by kind; credit score or band; residency; first-time buyer; military service. No names or employers."
     },
     "assets": {
       "default": [],
@@ -230,7 +234,8 @@
           "balanceCents"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Assets by kind, balances to $1,000. No account numbers or institutions."
     },
     "liabilities": {
       "default": [],
@@ -272,7 +277,8 @@
           "monthlyPaymentCents"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Debts by kind: monthly payment (to $10), balance (to $1,000), and whether it's paid off at closing."
     },
     "realEstateOwned": {
       "default": [],
@@ -336,7 +342,8 @@
           "valueCents"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Properties owned: type, use, state, value (to $5,000), mortgage balance, rent, and whether it's kept or sold. No addresses."
     },
     "declarations": {
       "default": {},
@@ -370,7 +377,8 @@
           "type": "boolean"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Declarations as months since (bankruptcy, foreclosure, short sale or deed in lieu) or yes/no, never dates."
     },
     "subject": {
       "type": "object",
@@ -419,7 +427,8 @@
         "occupancy",
         "priceOrValueCents"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "The property: state, county (no finer), type, units, occupancy, and price or value (to $5,000)."
     }
   },
   "required": [

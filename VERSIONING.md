@@ -4,7 +4,9 @@ The schema follows [Semantic Versioning](https://semver.org). Every record carri
 
 ## Before 1.0
 
-Minor versions (0.x) may change core records. Each change is listed in the [changelog](CHANGELOG.md) with a migration note.
+Minor versions (0.x) may change experimental and under-review records. Each change is listed in the [changelog](CHANGELOG.md) with a migration note.
+
+From 0.49.0, records marked **stable** follow the table below already: a minor version only adds to them (optional fields, enum values, looser validation), and anything that would remove, rename, tighten or change the meaning of a stable field waits for a major version. An integration can pin one minor version and move to a later one without changes to its stable records. Protocol routes and operations that carry stable records follow the same rule.
 
 ## From 1.0
 
