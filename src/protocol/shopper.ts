@@ -123,16 +123,26 @@ const dec = (s: string) => Buffer.from(s, "base64url").toString();
 const mac = (secret: string, purpose: string, payload: string) => createHmac("sha256", `${purpose}:${secret}`).update(payload).digest("base64url").slice(0, 22);
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-/** fwd+<payload>.<sig>@domain: where one borrower forwards quotes for one request, until it expires. */
+/** Lower-case base32 (RFC 4648 alphabet, lower-cased, no padding): survives mail systems that change a local part's case. */
+const base32 = (b: Buffer) => { let bits = 0, v = 0, out = ""; for (const x of b) { v = (v << 8) | x; bits += 8; while (bits >= 5) { out += "abcdefghijklmnopqrstuvwxyz234567"[(v >>> (bits - 5)) & 31]; bits -= 5; } } return bits ? out + "abcdefghijklmnopqrstuvwxyz234567"[(v << (5 - bits)) & 31] : out; };
+const forwardCode = (secret: string, requestId: string, personId: string, expiresAt: string) =>
+  base32(createHmac("sha256", `fwd:${secret}`).update(JSON.stringify([requestId, personId, expiresAt])).digest().subarray(0, 20));
+
+/**
+ * fwd+<code>@domain: where one borrower forwards quotes for one request, until it expires. The code is 32 lower-case
+ * characters keyed to the request, the person and the expiry, so the local part fits SMTP's 64 octets (RFC 5321
+ * section 4.5.3.1.1) and still matches if a mail system changes its case. It carries nothing readable: the router,
+ * which issued it, checks it against the addresses it gave out.
+ */
 export function forwardingAddress(secret: string, domain: string, requestId: string, personId: string, expiresAt: string): string {
-  const payload = enc(JSON.stringify({ r: requestId, u: personId, e: expiresAt }));
-  return `fwd+${payload}.${mac(secret, "fwd", payload)}@${domain}`;
+  return `fwd+${forwardCode(secret, requestId, personId, expiresAt)}@${domain}`;
 }
-export function verifyForwardingAddress(secret: string, address: string, now: string): { requestId: string; personId: string } | null {
-  const m = address.toLowerCase().startsWith("fwd+") ? address.match(/^fwd\+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)@/) : null;
-  if (!m || !same(mac(secret, "fwd", m[1]), m[2])) return null;
-  const p = JSON.parse(dec(m[1])) as { r: string; u: string; e: string };
-  return p.e > now ? { requestId: p.r, personId: p.u } : null;
+/** The request and person a forwarding address was issued for, among those given, if it's one of them and hasn't expired. */
+export function verifyForwardingAddress(secret: string, address: string, now: string, issued: Iterable<{ requestId: string; personId: string; expiresAt: string }>): { requestId: string; personId: string } | null {
+  const code = address.toLowerCase().match(/^fwd\+([a-z2-7]{32})@/)?.[1];
+  if (!code) return null;
+  for (const i of issued) if (same(forwardCode(secret, i.requestId, i.personId, i.expiresAt), code)) return i.expiresAt > now ? { requestId: i.requestId, personId: i.personId } : null;
+  return null;
 }
 
 /** A link to the borrower's own view of a request. Separate from providers' links: one can't be used as the other. */
@@ -188,15 +198,22 @@ export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?:
 
 /** When quiet hours end next, as an ISO time, or null if `at` isn't in quiet hours. */
 export function quietUntil(at: string, q: { from: string; to: string; timeZone: string } | undefined): string | null {
-  if (!q) return null;
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: q.timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(at));
-  const local = Number(parts.find((p) => p.type === "hour")!.value) * 60 + Number(parts.find((p) => p.type === "minute")!.value);
+  if (!q || !validTimeZone(q.timeZone)) return null;
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: q.timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const localAt = (ms: number) => { const parts = fmt.formatToParts(new Date(ms)); return Number(parts.find((p) => p.type === "hour")!.value) * 60 + Number(parts.find((p) => p.type === "minute")!.value); };
   const min = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
-  const from = min(q.from), to = min(q.to);
+  const from = min(q.from), to = min(q.to), start = Date.parse(at), local = localAt(start);
   const quiet = from <= to ? local >= from && local < to : local >= from || local < to;
   if (!quiet) return null;
-  const wait = (to - local + 1440) % 1440;
-  return new Date(Date.parse(at) + wait * 60000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  // the wall-clock wait, then corrected for a clock change in between, so it ends at the local time quiet hours end
+  let t = start + ((to - local + 1440) % 1440) * 60000;
+  for (let i = 0; i < 2; i++) { let d = (to - localAt(t) + 1440) % 1440; if (d > 720) d -= 1440; if (!d) break; t += d * 60000; }
+  return new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/** An IANA time zone this runtime knows ("America/Chicago"), not an abbreviation or a made-up name. */
+export function validTimeZone(tz: string): boolean {
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; }
 }
 
 /** Words that stop or restart texts, as carriers expect them. */

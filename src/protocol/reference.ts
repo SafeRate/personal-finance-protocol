@@ -13,7 +13,7 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
-import { canonicalHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT } from "./mandates";
+import { canonicalHash, quoteTermsHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT } from "./mandates";
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
 import { accessIssue, verifyRequest, type Principal } from "./security";
 
@@ -69,16 +69,26 @@ export class ReferenceProvider {
   /** Provider side: a quote arrives for an application (e.g. after underwriting). */
   receiveProviderQuote(q: z.input<typeof Quote>) {
     const quote = Quote.parse(q);
+    // a disclosure the person must be shown is acknowledged by its content's hash: without one it could never be
+    const unhashed = quote.disclosures.filter((d) => d.mustPresent && !d.contentHash).map((d) => d.code);
+    if (unhashed.length) throw new Error(`disclosures the person must be shown need a contentHash: ${unhashed.join(", ")}`);
     this.quotes.set(quote.id, quote);
     if (quote.applicationId) this.quotesByApplication.set(quote.applicationId, [...(this.quotesByApplication.get(quote.applicationId) ?? []), quote.id]);
     const app = quote.applicationId && this.applications.get(quote.applicationId);
-    if (app) this.transition(app, "quoted", "provider");
+    // a quote moves an application the provider has received to quoted; a draft or a decided one keeps its status
+    if (app && ["delivered", "acknowledged", "in_review"].includes(app.status)) this.transition(app, "quoted", "provider");
   }
 
   /** The person finished a human-only step (identity verification) via the continue URL. */
   completeIdentityVerification(householdId: string) { this.verifiedIdentity.add(householdId); }
 
-  handle(op: string, headers: Record<string, string>, body: unknown, target?: { method: string; path: string }): Result {
+  /**
+   * Handles one call. `body` is the request body: its raw text as received (a string), which is what a signature's
+   * content digest covers, or an already-parsed value from an in-process caller. `target` is the method and path the
+   * request was sent to; with agent keys, an operation whose path has an id in it needs it, since the signature covers
+   * the real path, not the template.
+   */
+  handle(op: string, headers: Record<string, string>, rawBody: unknown, target?: { method: string; path: string }): Result {
     const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
     const requestId = h["request-id"];
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
@@ -88,9 +98,12 @@ export class ReferenceProvider {
       if (!h[k]) return err(400, "protocol.missing_header", k);
     if (def.mutating && !h["idempotency-key"]) return err(400, "protocol.missing_header", "idempotency-key");
     if (h["protocol-version"] !== CAPABILITY_VERSION) return err(400, "protocol.unsupported_version", `supported: ${CAPABILITY_VERSION}`);
+    let body: unknown = rawBody;
+    if (typeof rawBody === "string") { try { body = rawBody === "" ? {} : JSON.parse(rawBody); } catch { return err(400, "protocol.invalid_request", "the body isn't JSON"); } }
     if (this.o.agentKeys) {
+      if (!target && def.rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${def.rest} has an id in it)`);
       const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");
-      const bad = verifyRequest({ method, path, headers: h, body: JSON.stringify(body) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
+      const bad = verifyRequest({ method, path, headers: h, body: typeof rawBody === "string" ? rawBody : JSON.stringify(rawBody) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
       if (bad.length) return err(401, "protocol.invalid_signature", bad.join("; "));
     } else if (this.o.verifyRequestSignature && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
     let principal: Principal | undefined;
@@ -254,7 +267,8 @@ export class ReferenceProvider {
         const c = v.claims;
         if (c?.type === "lock_acceptance") {
           if (!c.humanPresent) issues.push(msg("mandate.human_required"));
-          if (c.quoteId !== quote.id || c.quoteHash !== canonicalHash(quote)) issues.push(msg("mandate.scope_mismatch", { content: "Accepted a different version of this quote." }));
+          // the terms the person accepted: what the provider records on the quote later (intent to proceed) doesn't change them
+          if (c.quoteId !== quote.id || c.quoteHash !== quoteTermsHash(quote)) issues.push(msg("mandate.scope_mismatch", { content: "Accepted a different version of this quote." }));
           if (c.lockDays !== b.lockDays) issues.push(msg("mandate.scope_mismatch", { content: `The person accepted a ${c.lockDays}-day lock, not ${b.lockDays} days.` }));
         } else if (c?.type === "intent") {
           const parties = [quote.provider.institutionId, quote.lenderOfRecordId].filter(Boolean) as string[];
@@ -262,7 +276,7 @@ export class ReferenceProvider {
           if (c.scope.productIds && (!quote.productId || !c.scope.productIds.includes(quote.productId))) issues.push(msg("mandate.scope_mismatch", { content: "The intent mandate doesn't cover this product." }));
           if (c.agentId !== this.callerAgent) issues.push(msg("mandate.scope_mismatch", { content: `The intent mandate was given to ${c.agentId}, not ${this.callerAgent}.` }));
           const scenario = this.scenarios.get(this.scenarioKey(quote.scenarioId, app.householdRef));   // the household's own copy
-          issues.push(...intentConstraintIssues(c, "request_lock", { quote, scenario }));
+          issues.push(...intentConstraintIssues(c, "request_lock", { quote, scenario, inputs: { lockDays: b.lockDays } }));   // a limit may name the lock period asked for
         }
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
         const lockedAt = this.o.now(), expiresAt = lockEnds.toISOString().replace(/\.\d{3}Z$/, "Z");

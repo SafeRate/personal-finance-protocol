@@ -9,7 +9,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { ReferenceProvider } from "../src/protocol/reference";
 import { LimitTable } from "../src/core/limits";
 import { Manifest, Envelope, ProtocolError, CAPABILITY_VERSION, OPERATIONS, mcpTools } from "../src/protocol/protocol";
-import { signMandate, canonicalHash, type MandateClaimsT } from "../src/protocol/mandates";
+import { signMandate, canonicalHash, quoteTermsHash, type MandateClaimsT } from "../src/protocol/mandates";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -62,7 +62,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.49.12",
+  protocol: "personal-finance", schemaVersion: "0.49.13",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -196,6 +196,13 @@ const i3 = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate:
 report(i3.body.status === "ok" && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === NOW, "intent to proceed: recorded on the Loan Estimate quote");
 const i4 = call("indicate_intent_to_proceed", { quoteId: "example:q-a", mandate: itp("example:q-a", leHash, { id: "example:m-itp-2" }) }, { "idempotency-key": "itp-4" });
 report(i4.body.status === "rejected" && provider.quotes.get("example:q-a")!.loanEstimate!.intentToProceedAt === NOW, "intent to proceed: indicated once; a second doesn't move the date");
+{
+  const after = provider.quotes.get("example:q-a")!, { intentToProceedAt: _i, ...le } = after.loanEstimate!;
+  report(quoteTermsHash(after) === canonicalHash({ ...after, loanEstimate: le }), "lock: an acceptance of the quote as shown still holds after intent to proceed is recorded on it");
+  const pq = providerQuote("example:q-unhashed", 6.1), unhashed = { ...pq, disclosures: [...pq.disclosures, { code: "privacy_notice", mustPresent: true }] };
+  let refused = ""; try { provider.receiveProviderQuote(unhashed as never); } catch (e) { refused = String(e); }
+  report(refused.includes("contentHash") && !provider.quotes.has("example:q-unhashed"), "lock: a quote whose must-present disclosure has no content hash is refused, since it could never be acknowledged");
+}
 
 // ---- 7c. underwriting conditions: one request model, agents fulfil, the person attests
 const cond = (key: string, kind: string, extra: object, requestedOf = "borrower") => ({ key, stage: "prior_to_approval", kind, reason: "Underwriting", requestedOf, status: "open",

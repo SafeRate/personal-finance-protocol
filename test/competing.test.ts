@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate } from "../src/protocol/mandates";
-import { CompetingOfferRequest, LoanEstimateFigures, compareLoanEstimates, totals, type LoanEstimateFiguresT } from "../src/protocol/competing";
+import { CompetingOfferRequest, CompetingOfferResponse, LoanEstimateFigures, compareLoanEstimates, competingResponseIssues, totals, type LoanEstimateFiguresT } from "../src/protocol/competing";
 import { monthlyPrincipalAndInterestCents } from "../src/engine/options";
 
 let failures = 0, passes = 0;
@@ -62,7 +62,7 @@ router.setShopperNotifications({ requestId: "example:qr-cmp", recipients: [{ per
 const app = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, householdRef: HH, providerId: A,
   applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
 const LE = "example:doc-le-firstbank";
-router.holdDocument({ id: LE, schemaVersion: "0.49.12", kind: "loan_estimate", issuedBy: A, people: [PAT, SAM], periodOrDate: "2026-11-16", receivedAt: clock, sha256: sha("e"),
+router.holdDocument({ id: LE, schemaVersion: "0.49.13", kind: "loan_estimate", issuedBy: A, people: [PAT, SAM], periodOrDate: "2026-11-16", receivedAt: clock, sha256: sha("e"),
   storageRef: `vault://${LE}`, sensitivity: "sensitive", contentType: "application/pdf" }, HH);
 let n = 0;
 const consent = (who: "pat" | "sam", over: object = {}) => signMandate({ id: `example:m-cmp-${++n}`, subject: HH, personId: who === "pat" ? PAT : SAM, issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
@@ -70,7 +70,7 @@ const consent = (who: "pat" | "sam", over: object = {}) => signMandate({ id: `ex
   who === "pat" ? pk.privateKey : sk.privateKey, `${who}-key`);
 const both = (over: object = {}) => [consent("pat", over), consent("sam", over)];
 let r = 0;
-const ask = (over: object = {}, offer: object = {}) => ({ id: `example:co-${++r}`, schemaVersion: "0.49.12", householdRef: HH, applicationId: APP, providerId: B, createdAt: clock, respondBy: "2026-11-19T15:00:00Z",
+const ask = (over: object = {}, offer: object = {}) => ({ id: `example:co-${++r}`, schemaVersion: "0.49.13", householdRef: HH, applicationId: APP, providerId: B, createdAt: clock, respondBy: "2026-11-19T15:00:00Z",
   offer: { documentId: LE, sha256: sha("e"), issuer: { institutionId: A, name: "First Bank", nmlsId: "0000002" }, figures: firstBank, ...offer }, ...over });
 
 // ---- 1. the request's shape
@@ -89,6 +89,9 @@ report(router.requestToBeat(ask(), [consent("pat")], app).some((x) => x.includes
 report(router.requestToBeat(ask(), both({ documents: { ids: ["example:doc-other"] } }), app).some((x) => x.includes("doesn't name the Loan Estimate")), "send: the consents name the Loan Estimate");
 report(router.requestToBeat(ask(), both({ humanPresent: false }), app).some((x) => x.includes("present")), "send: with the shopper present");
 report(router.requestToBeat(ask({}, { sha256: sha("f") }), both(), app).some((x) => x.includes("hash")), "send: the hash must be the Loan Estimate's");
+report(router.requestToBeat(ask(), both({ documents: { ids: [LE, "example:doc-not-held"] } }), app).some((x) => x.includes("doc-not-held")) && router.getApplication(B, APP) === undefined
+  && !router.events.some((e) => e.type === "application.delivered" && e.subject.providerId === B),
+  "send: a document the consents name but the household doesn't hold stops it before anything, the application included, is shared");
 const s0 = sent.length, n0 = notes.length, first = ask();
 const out = router.requestToBeat(first, both(), app);
 report(out.length === 0, "send: with both consents, the application and the Loan Estimate go to the broker together", out.join("; "));
@@ -114,7 +117,7 @@ report(rev?.data.provenance === "figures_only" && rev.data.redacted && !rev.data
 const base = load("quote.json").valid.find((c: { name: string }) => c.name === "providerQuoteWithLoanEstimate").record;
 const brokerFigures = figures(6.25, { A: 150000, B: 95000, C: 180000 }, 50000);
 const quote = (f: LoanEstimateFiguresT, leHash = sha("b"), over: object = {}) => ({ ...base, id: `example:q-broker-${f.noteRate}`, applicationId: APP,
-  detail: { ...base.detail, noteRate: f.noteRate, apr: f.apr, buydown: undefined }, paymentSchedule: undefined, headline: { ...base.headline, value: f.apr },
+  detail: { ...base.detail, noteRate: f.noteRate, apr: f.apr, buydown: undefined, totalLoanCostsCents: f.sections.A + f.sections.B + f.sections.C, cashToCloseCents: f.cashToCloseCents },   // the quote's own figures paymentSchedule: undefined, headline: { ...base.headline, value: f.apr },
   disclosures: base.disclosures.map((d: { documentId?: string }) => d.documentId === base.loanEstimate.documentId ? { ...d, contentHash: `sha256:${leHash}` } : d), ...over });
 const answer = (over: object = {}) => ({ requestId: first.id, providerId: B, outcome: "loan_estimate", quote: quote(brokerFigures), figures: brokerFigures, respondedAt: clock, ...over });
 const wrongLender = router.respondToBeat(answer({ providerId: A }));
@@ -142,6 +145,13 @@ const unlocked = compareLoanEstimates(firstBank, figures(6.25, { A: 150000, B: 9
 report(unlocked.differences.some((d) => d.includes("locked")), "compare: a locked rate against a floating one is flagged");
 const mixed = compareLoanEstimates(firstBank, figures(6.125, { A: 420000, B: 95000, C: 180000 }));
 report(mixed.summary.startsWith("Mixed"), "compare: a lower rate bought with points is called mixed, not better");
+const arm = compareLoanEstimates(firstBank, { ...figures(6.0, { A: 150000, B: 95000, C: 180000 }), product: "5/1 Adjustable Rate" });
+report(!arm.comparable && arm.differences.some((d) => d.includes("adjustable")), "compare: a 5/1 ARM against a 30-year fixed isn't like for like", arm.differences.join("; "));
+const higherApr = compareLoanEstimates(firstBank, { ...firstBank, noteRate: 6.25, apr: 6.9 });
+report(!higherApr.summary.includes("beats"), "compare: a lower rate with a higher APR doesn't 'beat' the offer", higherApr.summary);
+report(competingResponseIssues(first, { ...answer(), respondedAt: "2026-11-25T00:00:00Z" } as never).some((x) => x.includes("deadline")), "answer: one sent after the deadline is flagged");
+report(!CompetingOfferResponse.safeParse({ ...answer(), quote: quote(brokerFigures, sha("b"), { detail: { ...quote(brokerFigures).detail, totalLoanCostsCents: 990000 } }) }).success,
+  "answer: its figures must be its own quote's (loan costs and cash to close)");
 
 // ---- 6. the deadline
 const late = ask();

@@ -4,7 +4,7 @@
       "name": "autoRollInstruction",
       "record": {
         "id": "example:act_autoroll",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "idempotencyKey": "hh2-autoroll-0001",
         "actor": {
           "type": "personal_agent",
@@ -47,7 +47,7 @@
       "name": "filledBondOrder",
       "record": {
         "id": "example:act_order_1",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "idempotencyKey": "hh2-order-0001",
         "actor": {
           "type": "shopper"
@@ -108,7 +108,7 @@
       "name": "lockRequest",
       "record": {
         "id": "example:act_lock_1",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "idempotencyKey": "hh1-lock-0001",
         "actor": {
           "type": "shopper"
@@ -141,7 +141,7 @@
       "name": "badOrderStandingNoPlan",
       "record": {
         "id": "example:act_bad1",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "idempotencyKey": "hh2-order-0001",
         "actor": {
           "type": "shopper"
@@ -202,7 +202,7 @@
       "name": "badCompleteNoFills",
       "record": {
         "id": "example:act_bad2",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "idempotencyKey": "hh2-order-0001",
         "actor": {
           "type": "shopper"
@@ -254,7 +254,7 @@
       "name": "badAgentAnonymous",
       "record": {
         "id": "example:act_bad3",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "idempotencyKey": "hh2-autoroll-0001",
         "actor": {
           "type": "personal_agent"
@@ -292,6 +292,6 @@
         ]
       }
     },
-    {"name": "emptyEvents (refused, not a crash)", "record": {"id": "example:act_autoroll", "schemaVersion": "0.49.12", "idempotencyKey": "hh2-autoroll-0001", "actor": {"type": "personal_agent", "agentId": "agent:muse"}, "onBehalfOf": "example:hh_2", "providerId": "example:inst_partner_broker", "authorization": {"scope": "poppy:write", "grantedAt": "2026-11-17T15:00:00Z", "confirmedBy": "standing_consent", "expiresAt": "2027-11-17T00:00:00Z"}, "status": "accepted", "providerRef": "BRK-SI-778", "payload": {"kind": "standing_instruction", "instruction": "auto_roll", "instrumentId": "example:ust-tips-91282cxx0", "accountId": "example:acct_brokerage", "frequency": "each_maturity"}, "events": []}}
+    {"name": "emptyEvents (refused, not a crash)", "record": {"id": "example:act_autoroll", "schemaVersion": "0.49.13", "idempotencyKey": "hh2-autoroll-0001", "actor": {"type": "personal_agent", "agentId": "agent:muse"}, "onBehalfOf": "example:hh_2", "providerId": "example:inst_partner_broker", "authorization": {"scope": "poppy:write", "grantedAt": "2026-11-17T15:00:00Z", "confirmedBy": "standing_consent", "expiresAt": "2027-11-17T00:00:00Z"}, "status": "accepted", "providerRef": "BRK-SI-778", "payload": {"kind": "standing_instruction", "instruction": "auto_roll", "instrumentId": "example:ust-tips-91282cxx0", "accountId": "example:acct_brokerage", "frequency": "each_maturity"}, "events": []}}
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.12/prequal-letter.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.13/prequal-letter.schema.json",
   "title": "Prequalification letter",
   "description": "Experimental. A letter for one offer: the borrowers, the property or to be determined, the offer price and loan amount up to what's approved, the program, conditions, and expiry, signed by the provider (or its managed host) so anyone can check it against the provider's keys.",
   "x-stability": "experimental",
@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.49.12",
+      "default": "0.49.13",
       "type": "string",
       "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
     },

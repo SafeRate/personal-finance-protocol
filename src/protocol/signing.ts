@@ -213,9 +213,15 @@ export function evidenceIssues(req: SignatureRequestT, e: SignatureEvidenceT): s
     else if (got.preSigningSha256 !== d.sha256) out.push(`${d.id} was signed in a different version from the one requested`);
     else if (got.uploadedSha256 && d.uploadedSha256 && got.uploadedSha256 !== d.uploadedSha256) out.push(`${d.id} was prepared from a different upload`);
   }
+  for (const d of e.documents) if (!req.documents.some((x) => x.id === d.documentId)) out.push(`${d.documentId} wasn't in the request`);
+  const t = (x: string) => Date.parse(x), opened = t(req.createdAt), closed = Math.min(t(req.expiresAt), t(e.endedAt));
   for (const s of e.signers) {
     if (!req.signers.some((x) => x.personId === s.personId)) out.push(`${s.personId} isn't a signer`);
     if (s.consentDisclosure && s.consentDisclosure.sha256 !== req.esignDisclosure.sha256) out.push(`${s.personId} consented to a different E-SIGN disclosure`);
+    for (const [what, at] of [["signed", s.signedAt], ["declined", s.declinedAt], ["consented", s.consentedAt]] as const)
+      if (at && (t(at) < opened || t(at) > closed)) out.push(`${s.personId} ${what} at ${at}, outside the request (${req.createdAt} to ${t(req.expiresAt) < t(e.endedAt) ? req.expiresAt : e.endedAt})`);
+    // what a signer filled in or attached goes on one of their own fields
+    for (const a of s.attachments) if (!req.fields.some((f) => f.key === a.fieldKey && f.signer === s.personId)) out.push(`${s.personId} filled in ${a.fieldKey}, which isn't one of their fields`);
   }
   if (e.outcome === "completed") {
     const declined = (id: string) => e.signers.find((x) => x.personId === id)?.declinedAt;
@@ -225,11 +231,12 @@ export function evidenceIssues(req: SignatureRequestT, e: SignatureEvidenceT): s
       if (req.onDecline === "ends_for_signer" && declined(s.personId)) continue;
       if (!got?.signedAt) out.push(`${s.personId} didn't sign`);
     }
+    if (!req.signers.some((s) => e.signers.find((x) => x.personId === s.personId)?.signedAt)) out.push("no one signed, so it can't be completed");
     if (req.routing === "sequential") {
       const byOrder = [...req.signers].sort((a, b) => a.order! - b.order!).map((s) => e.signers.find((x) => x.personId === s.personId)?.signedAt).filter(Boolean) as string[];
-      if (byOrder.some((t, i) => i > 0 && t < byOrder[i - 1])) out.push("signed out of order");
+      if (byOrder.some((x, i) => i > 0 && t(x) < t(byOrder[i - 1]))) out.push("signed out of order");   // as instants: precision varies
     }
-    if (e.endedAt > req.expiresAt) out.push("completed after the request expired");
+    if (t(e.endedAt) > t(req.expiresAt)) out.push("completed after the request expired");
   }
   return out;
 }

@@ -43,7 +43,7 @@
             "apr": 6.305,
             "aprMethod": "reg_z_actuarial",
             "discountPoints": 0.25,
-            "totalLoanCostsCents": 540000
+            "totalLoanCostsCents": 425000
           },
           "applicationId": "example:app_1",
           "fees": [
@@ -341,6 +341,114 @@
             "lockedAt": "2026-11-17T12:00:00Z",
             "lockDays": 45,
             "expiresAt": "2027-01-01T23:59:00Z"
+          },
+          "basedOnQuoteId": "example:q-a1",
+          "varianceReasons": [
+            "market_moved"
+          ]
+        },
+        "figures": {
+          "loanAmountCents": 42000000,
+          "termMonths": 360,
+          "product": "30 Year Fixed Rate",
+          "loanType": "conventional",
+          "purpose": "purchase",
+          "noteRate": 6.25,
+          "apr": 6.305,
+          "monthlyPrincipalInterestCents": 258601,
+          "rateLockedUntil": "2026-12-30T00:00:00Z",
+          "sections": {
+            "A": 150000,
+            "B": 95000,
+            "C": 180000,
+            "E": 45000,
+            "F": 380000,
+            "G": 290000,
+            "H": 150000
+          },
+          "lenderCreditsCents": 50000,
+          "cashToCloseCents": 11740000
+        },
+        "respondedAt": "2026-11-18T15:00:00Z"
+      }
+    },
+    {
+      "name": "figuresNotTheQuotes",
+      "record": {
+        "requestId": "example:co-1",
+        "providerId": "example:inst_chicago_broker",
+        "outcome": "loan_estimate",
+        "quote": {
+          "id": "example:q-co-1",
+          "kind": "provider_quote",
+          "productId": "example:wholesale-conforming-30",
+          "productVersion": 1,
+          "scenarioId": "example:sc_1",
+          "provider": {
+            "institutionId": "example:inst_chicago_broker",
+            "kindAtQuote": "mortgage_broker",
+            "role": "broker",
+            "channel": "wholesale_broker",
+            "affiliated": false,
+            "nmlsId": "0000001"
+          },
+          "lenderOfRecordId": "example:inst_wholesale",
+          "createdAt": "2026-11-17T12:00:00Z",
+          "expiresAt": "2026-11-17T23:59:00Z",
+          "status": "active",
+          "headline": {
+            "value": 6.305,
+            "unit": "pct",
+            "basis": "apr"
+          },
+          "disclosures": [
+            {
+              "code": "tila",
+              "mustPresent": true,
+              "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "documentId": "example:doc_le_1"
+            }
+          ],
+          "detail": {
+            "family": "financing",
+            "noteRate": 6.25,
+            "apr": 6.305,
+            "aprMethod": "reg_z_actuarial",
+            "discountPoints": 0.25,
+            "totalLoanCostsCents": 990000
+          },
+          "applicationId": "example:app_1",
+          "fees": [
+            {
+              "type": "origination",
+              "pct": 0.5,
+              "leSection": "A",
+              "inApr": true
+            },
+            {
+              "type": "appraisal",
+              "amountCents": 65000,
+              "leSection": "B",
+              "inApr": false
+            }
+          ],
+          "documents": [
+            {
+              "kind": "loan_estimate",
+              "ref": "example:doc_le_1",
+              "issuedAt": "2026-11-17T15:00:00Z"
+            }
+          ],
+          "commitment": {
+            "kind": "lock",
+            "status": "locked",
+            "lockedAt": "2026-11-17T12:00:00Z",
+            "lockDays": 45,
+            "expiresAt": "2027-01-01T23:59:00Z"
+          },
+          "loanEstimate": {
+            "documentId": "example:doc_le_1",
+            "issuedAt": "2026-11-17T15:00:00Z"
           },
           "basedOnQuoteId": "example:q-a1",
           "varianceReasons": [

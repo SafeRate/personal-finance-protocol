@@ -207,6 +207,17 @@ export function mandateChallenge(claims: unknown): string {
   return createHash("sha256").update(canonicalJson(claims)).digest("base64url");
 }
 
+/**
+ * What a lock acceptance's `quoteHash` covers: canonicalHash of the quote as the person was shown it. Indicating intent
+ * to proceed records a time on the quote's Loan Estimate afterwards; that isn't a change to the terms, so it's left out
+ * and an acceptance signed before it still holds. (A lock needs the quote active and unlocked, as it was shown.)
+ */
+export function quoteTermsHash(quote: { loanEstimate?: { intentToProceedAt?: unknown } & Record<string, unknown> } & Record<string, unknown>): string {
+  if (!quote.loanEstimate?.intentToProceedAt) return canonicalHash(quote);
+  const { intentToProceedAt: _i, ...le } = quote.loanEstimate;
+  return canonicalHash({ ...quote, loanEstimate: le });
+}
+
 export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: string): z.infer<typeof JwsMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-mandate+jwt", kid }));
   const payload = b64u(JSON.stringify(claims));

@@ -11,7 +11,7 @@
 import { z } from "zod";
 import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { Scenario } from "../core/shopper";
-import { ShopperChannel } from "./shopper";
+import { ShopperChannel, validTimeZone } from "./shopper";
 
 /** What can be watched, and which way is better. */
 export const WATCH_METRICS = {
@@ -35,7 +35,7 @@ export const RateWatch = z.object({
   /** immediate: when it happens (texts still respect quiet hours and STOP). daily: one digest a day with the best seen. */
   frequency: z.enum(["immediate", "daily"]).default("immediate"),
   /** Texts wait until the end of quiet hours in the person's time zone. */
-  quietHours: z.object({ from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), to: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), timeZone: z.string().min(1) }).optional(),
+  quietHours: z.object({ from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), to: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), timeZone: z.string().min(1).refine(validTimeZone, { message: "an IANA time zone, such as America/Chicago" }) }).optional(),
   /** Stop after the first alert, or keep watching until it expires. */
   once: z.boolean().default(true),
   createdAt: IsoDateTime,
@@ -89,17 +89,19 @@ export function observationMeets(w: RateWatchT, o: RateObservationT): boolean {
 /** Which of two observations is better for a watch's metric. */
 export function better(w: RateWatchT, a: RateObservationT, b: RateObservationT): RateObservationT {
   if (w.watch.kind !== "threshold") return a;
-  const m = w.watch.metric, va = valueOf(a, m)!, vb = valueOf(b, m)!;
+  const m = w.watch.metric, va = valueOf(a, m), vb = valueOf(b, m);
+  if (va == null || vb == null) return va == null ? b : a;   // one with the figure beats one without
   return (WATCH_METRICS[m] === "below" ? va <= vb : va >= vb) ? a : b;
 }
 
-const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+/** Whole dollars when the amount is whole, otherwise to the cent: $2,499.50 isn't rounded up past a $2,500 threshold. */
+const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 /** The alert for an observation: what was seen, from whom, as of when, and what it is (and isn't). */
 export function watchAlert(w: RateWatchT, o: RateObservationT, link: string): { subject: string; body: string } {
   const figure = o.apy != null && w.scenario.family === "deposit" ? `${o.apy}% APY`
     : o.premiumCents != null && w.scenario.family === "insurance" ? `${money(o.premiumCents)} a year`
-    : [o.noteRate != null ? `${o.noteRate}%` : "", o.apr != null ? `(${o.apr}% APR)` : "", o.monthlyPaymentCents != null ? `${money(o.monthlyPaymentCents)} a month` : ""].filter(Boolean).join(" ");
+    : [o.noteRate != null ? `${o.noteRate}%` : "", o.apr != null ? `(${o.apr}% APR)` : "", o.points != null ? `with ${o.points} points` : "", o.monthlyPaymentCents != null ? `${money(o.monthlyPaymentCents)} a month` : ""].filter(Boolean).join(" ") || "a new price";
   const who = `${o.provider.name}${o.provider.nmlsId ? ` (NMLS ${o.provider.nmlsId})` : ""}${o.provider.affiliated ? ", which is affiliated with us" : ""}`;
   const what = o.source === "quote" ? "a quote" : o.source === "estimate" ? "an estimate, not a quote" : "a published rate, not a quote";
   return { subject: `Your watch: ${o.program ?? "a product"} at ${figure}`, body: `${o.program ?? "A product"} at ${figure} from ${who}, as of ${o.asOf.slice(0, 10)}. This is ${what}. See it or stop this watch: ${link}` };

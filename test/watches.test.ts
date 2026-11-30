@@ -29,7 +29,7 @@ const mortgage = { id: "example:sc-watch", asOf: "2026-11-17", family: "financin
   creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
 const cd = { id: "example:sc-cd-watch", asOf: "2026-11-17", family: "deposit", vertical: "cd", geo: { state: "IL" }, amountCents: 1000000, termMonths: 12, residency: "us_citizen" };
 const channels = [{ kind: "email", to: "pat@home.example" }, { kind: "sms", to: "+13125550111", textConsentAt: clock }];
-const watch = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.12", scenario: mortgage, watch: { kind: "threshold", metric: "note_rate", direction: "below", threshold: 6.0, program: "30-year fixed" },
+const watch = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.13", scenario: mortgage, watch: { kind: "threshold", metric: "note_rate", direction: "below", threshold: 6.0, program: "30-year fixed" },
   channels, createdAt: clock, expiresAt: "2027-02-15T00:00:00Z", ...over });
 
 // ---- 1. the records
@@ -111,6 +111,35 @@ report(notes.slice(n5).some((n) => n.to === "+13125550111" && n.body.includes("5
 clock = "2027-02-16T00:00:00Z";
 router.observeRates([obs({ watchIds: ["example:w-2"], noteRate: 5.5, asOf: clock })]);
 report(router.watches.get("example:w-2")!.status === "expired", "expiry: a watch past its date expires and says nothing more");
+
+// ---- the watch's own clock, stale and repeated observations, and what an alert says
+{
+  at(0);
+  const w2 = new ReferenceRouter({ profiles: [] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: {}, now: () => clock, transport: () => 200,
+    notify: (channel, to, subject, body) => notes.push({ channel, to, subject, body }), replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example" });
+  report(w2.createWatch(watch("example:w-back", { createdAt: "2026-01-01T00:00:00Z", expiresAt: "2026-12-31T00:00:00Z" })).length === 0 && w2.watches.get("example:w-back")!.createdAt === clock,
+    "clock: a watch starts when the router sets it, not at a createdAt the caller sends");
+  report(w2.createWatch(watch("example:w-far", { createdAt: "2026-11-17T15:00:00Z", expiresAt: "2027-11-17T15:00:00Z" })).length === 0
+    && w2.createWatch(watch("example:w-past", { createdAt: "2026-06-01T00:00:00Z", expiresAt: "2026-11-10T00:00:00Z" })).some((x) => x.includes("after now")),
+    "clock: one that has already expired by the router's clock is refused");
+  w2.createWatch(watch("example:w-many", { once: false, channels: [{ kind: "email", to: "many@home.example" }] }));
+  const o = { watchIds: ["example:w-many"], productId: strict.id, institutionId: "example:inst_first_bank", provider: { name: "Example Bank", nmlsId: "0000002" }, program: "30-year fixed", source: "quote", asOf: clock, noteRate: 5.875, apr: 5.95 };
+  const before = notes.length;
+  for (let i = 0; i < 5; i++) w2.observeRates([o]);
+  report(notes.slice(before).filter((x) => x.to === "many@home.example").length === 1, "repeats: the same observation arriving five times alerts once");
+  const old = notes.length;
+  report(w2.observeRates([{ ...o, asOf: "2021-03-01T00:00:00Z", noteRate: 5.5 }]).length === 0 && notes.length === old, "stale: a price seen before the watch began doesn't alert");
+  report(w2.observeRates([{ ...o, institutionId: "example:inst_nowhere", noteRate: 5.4 }]).some((x) => x.includes("registry")) && notes.length === old, "observations: only from a lender in the registry");
+  w2.createWatch(watch("example:w-pts", { watch: { kind: "threshold", metric: "points", direction: "below", threshold: 0.5, program: "30-year fixed" }, channels: [{ kind: "email", to: "pts@home.example" }] }));
+  w2.observeRates([{ ...o, watchIds: ["example:w-pts"], noteRate: undefined, apr: undefined, points: 0.25 }]);
+  const pts = notes.find((x) => x.to === "pts@home.example");
+  report(!!pts && pts.subject.includes("0.25 points"), "alerts: a points watch says the points", pts?.subject);
+  w2.createWatch(watch("example:w-pay", { watch: { kind: "threshold", metric: "monthly_payment_cents", direction: "below", threshold: 250000, program: "30-year fixed" }, channels: [{ kind: "email", to: "pay@home.example" }] }));
+  w2.observeRates([{ ...o, watchIds: ["example:w-pay"], monthlyPaymentCents: 249950 }]);
+  const pay = notes.find((x) => x.to === "pay@home.example");
+  report(!!pay && pay.subject.includes("$2,499.50") && !pay.subject.includes("$2,500 "), "alerts: a $2,499.50 payment isn't rounded up to $2,500", pay?.subject);
+  report(RateWatch.safeParse(watch("example:w-tz", { quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus_Mons" } })).success === false, "quiet hours: a watch's time zone must be a real one");
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

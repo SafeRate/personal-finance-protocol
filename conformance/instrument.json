@@ -4,7 +4,7 @@
       "name": "tips",
       "record": {
         "id": "example:ust-tips-91282cxx0",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -51,7 +51,7 @@
       "name": "treasuryMmf",
       "record": {
         "id": "example:fund-treasury-mmf",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -97,7 +97,7 @@
       "name": "bitcoin",
       "record": {
         "id": "example:btc",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -134,7 +134,7 @@
       "name": "listedBitcoin",
       "record": {
         "id": "example:btc_bad",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -171,7 +171,7 @@
       "name": "equity",
       "record": {
         "id": "example:eq-acme",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -212,7 +212,7 @@
       "name": "etf",
       "record": {
         "id": "example:etf-total",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -252,7 +252,7 @@
       "name": "corporateBond",
       "record": {
         "id": "example:bond-acme-2031",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -297,7 +297,7 @@
       "name": "muniBond",
       "record": {
         "id": "example:muni-chicago-2036",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -342,7 +342,7 @@
       "name": "brokeredCd",
       "record": {
         "id": "example:bcd-firstbank-12m",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -387,7 +387,7 @@
       "name": "badTipsNoCpi",
       "record": {
         "id": "example:tips_bad",
-        "schemaVersion": "0.49.12",
+        "schemaVersion": "0.49.13",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",

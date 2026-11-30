@@ -106,7 +106,11 @@ export const CompetingOfferResponse = z.object({
   if (r.outcome === "loan_estimate" && !r.quote.loanEstimate) issue(["quote", "loanEstimate"], "a Loan Estimate answer carries the lender's Loan Estimate");
   const d = r.quote.detail;
   if (d.family !== "financing") issue(["quote", "detail"], "a financing quote");
-  else if (Math.abs(d.noteRate - r.figures.noteRate) > 1e-9 || d.apr == null || Math.abs(d.apr - r.figures.apr) > 1e-9) issue(["figures"], "the figures are the quote's: its rate and APR");
+  else {
+    if (Math.abs(d.noteRate - r.figures.noteRate) > 1e-9 || d.apr == null || Math.abs(d.apr - r.figures.apr) > 1e-9) issue(["figures"], "the figures are the quote's: its rate and APR");
+    if (d.totalLoanCostsCents != null && d.totalLoanCostsCents !== totals(r.figures).D) issue(["figures", "sections"], `the figures' loan costs (D) are the quote's: ${d.totalLoanCostsCents} cents, not ${totals(r.figures).D}`);
+    if (d.cashToCloseCents != null && d.cashToCloseCents !== r.figures.cashToCloseCents) issue(["figures", "cashToCloseCents"], `the figures' cash to close is the quote's: ${d.cashToCloseCents} cents, not ${r.figures.cashToCloseCents}`);
+  }
 });
 export type CompetingOfferResponseT = z.infer<typeof CompetingOfferResponse>;
 
@@ -115,12 +119,19 @@ export function competingResponseIssues(req: CompetingOfferRequestT, res: Compet
   const out: string[] = [];
   if (res.requestId !== req.id) out.push("the answer is to a different request");
   if (res.providerId !== req.providerId) out.push("only the lender asked can answer");
+  if (Date.parse(res.respondedAt) > Date.parse(req.respondBy)) out.push(`the answer came after the deadline (${req.respondBy})`);
   if (res.quote) {
     if (res.quote.provider.institutionId !== req.providerId) out.push("the quote must be the answering lender's own");
     if (res.quote.applicationId !== req.applicationId) out.push("the quote must be on the shopper's application");
     if (leHashes.shared && leHashes.answer && leHashes.shared === leHashes.answer) out.push("the answer's Loan Estimate is the one it was shown: a lender answers with its own");
   }
   return out;
+}
+
+/** Fixed or adjustable, as a Loan Estimate's product line states it ("30 Year Fixed Rate", "5/1 Adjustable Rate", "7/6 ARM"); undefined when it doesn't say. */
+function rateKind(product: string): "fixed" | "adjustable" | undefined {
+  if (/\barm\b|adjustable|\b\d+\s*\/\s*\d+\b/i.test(product)) return "adjustable";
+  return /fixed/i.test(product) ? "fixed" : undefined;
 }
 
 type Line = { key: string; label: string; offered: number; answer: number; delta: number; better: "answer" | "offered" | "same"; lenderControlled: boolean };
@@ -136,6 +147,8 @@ export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: Loan
   if (offered.termMonths !== answer.termMonths) differences.push(`the terms differ (${offered.termMonths} and ${answer.termMonths} months)`);
   if (offered.loanType !== answer.loanType) differences.push(`the loan types differ (${offered.loanType} and ${answer.loanType})`);
   if (offered.purpose !== answer.purpose) differences.push("the purposes differ");
+  const ro = rateKind(offered.product), ra = rateKind(answer.product);
+  if (ro && ra && ro !== ra) differences.push(`one is ${ro}-rate and the other ${ra}-rate (${offered.product} and ${answer.product})`);
   if (!!offered.rateLockedUntil !== !!answer.rateLockedUntil) differences.push(offered.rateLockedUntil ? "the offer shared is locked; the answer isn't" : "the answer is locked; the offer shared isn't");
   const to = totals(offered), ta = totals(answer);
   const rows: [string, string, number, number, boolean, boolean?][] = [
@@ -160,7 +173,8 @@ export function compareLoanEstimates(offered: LoanEstimateFiguresT, answer: Loan
     const better = delta === 0 ? "same" : (delta < 0) !== !!higherIsBetter ? "answer" : "offered";
     return { key, label, offered: o, answer: a, delta, better, lenderControlled };
   });
-  const lc = lines.filter((l) => ["noteRate", "D", "lenderCredits"].includes(l.key));
+  // what the lender controls: its rate, its loan costs, its credits, and the APR, which folds its charges into one rate
+  const lc = lines.filter((l) => ["noteRate", "apr", "D", "lenderCredits"].includes(l.key));
   const summary = differences.length ? "The loans differ, so the figures don't compare like for like." :
     lc.every((l) => l.better !== "offered") && lc.some((l) => l.better === "answer") ? "The answer beats the offer shared on what the lender controls." :
     lc.every((l) => l.better === "same") ? "The answer matches the offer shared on what the lender controls." :

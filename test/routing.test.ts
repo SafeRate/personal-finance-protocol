@@ -126,7 +126,8 @@ report(bAttempts === 4 && notes.some((n) => n.to === "team@broker.example") && n
 
 // ---- 3. responses from three channels
 const hash = canonicalHash(router.requests.get(req.id)!.scenario);
-const quoteBase = load("quote.json").valid.find((c: { name: string }) => c.name === "providerQuote").record;
+// price validity runs past the clock these tests move through (the fixture expires the evening it was made; the router refuses an expired quote)
+const quoteBase = { ...load("quote.json").valid.find((c: { name: string }) => c.name === "providerQuote").record, expiresAt: "2026-12-31T00:00:00Z" };
 const indicative = (id: string, provider: object, rate: number, apr: number, extra: object = {}) => ({ ...quoteBase, id, kind: "indicative", applicationId: undefined, lenderOfRecordId: undefined, scenarioId: scenario.id,
   provider, documents: [], commitment: undefined, disclosures: [{ code: "indicative_not_binding" }], headline: { value: apr, unit: "pct", basis: "apr" },
   detail: { family: "financing", noteRate: rate, apr, aprMethod: "reg_z_actuarial", discountPoints: 0.25 }, ...extra });
@@ -474,7 +475,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.12", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.13", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -615,6 +616,117 @@ const janeIssues = loRouter.receive(janeQuote as never);
 report(janeIssues.length === 0, "assignment: the assigned loan officer answers directly, under her own name", janeIssues.join("; "));
 loRouter.withdraw(loReq.id);
 report(loRouter.assign(loReq.id, A, "example:lo_jane").some((x) => x.includes("withdrawn")), "assignment: not once the request is withdrawn");
+
+// ---- delivery, closing, and the smaller router checks (v0.49.13), each on a fresh router
+const fresh = (over: { profiles?: object[]; status?: (url: string) => number } = {}) => {
+  const out = { sent: [] as string[], notes: [] as { to: string; subject: string; body: string }[] };
+  const r = new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: (over.profiles ?? profiles) as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets,
+    now: () => clock, transport: (url) => { out.sent.push(url); return over.status ? over.status(url) : 200; }, notify: (_c, to, subject, body) => out.notes.push({ to, subject, body }),
+    replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders" });
+  return { r, ...out };
+};
+const qr = (id: string, over: object = {}) => ({ id, scenario, routing: { mode: "chosen", providerIds: [A] }, createdAt: clock, respondBy: "2026-11-17T17:00:00Z", ...over });
+const bankQuote = (id: string, requestId: string, quoteId: string, over: object = {}) => ({ id, requestId, providerId: A, respondedBy: { kind: "system", systemId: "bank-ppe" }, status: "quoted", channel: "portal", entry: "manual",
+  respondedAt: clock, quotes: [indicative(quoteId, bankProvider, 5.875, 6.01)], ...over });
+const brokerQuote = (id: string, requestId: string, quoteId: string, providerId = C) => ({ id, requestId, providerId, respondedBy: { kind: "system", systemId: "c-sys" }, status: "quoted", channel: "portal", entry: "manual",
+  respondedAt: clock, onBehalfOf: W, quotes: [indicative(quoteId, broker(providerId, "0000003"), 5.99, 6.08, { lenderOfRecordId: W })] });
+{
+  at(0);
+  // an email-only broker chosen after the deadline: told what happened, with a link that works
+  const { r, notes: n } = fresh();
+  r.submit(qr("example:qr-d1", { routing: { mode: "chosen", providerIds: [C] } }) as never);
+  at(30); r.receive(brokerQuote("example:resp-d1", "example:qr-d1", "example:q-d1") as never);
+  at(180); r.tick();
+  const before = n.length;
+  r.releaseContact("example:qr-d1", C, [consentFor(C, { id: "example:m-d1", requestId: "example:qr-d1" })], "example:hh_flow", contact);
+  const mail = n.slice(before).find((x) => x.to.startsWith("quotes@inst-email-broker"));
+  const link = mail?.body.match(/https:\/\/\S+/)?.[0] ?? "";
+  report(!!mail && mail.subject.includes("shared their contact details") && !mail.body.includes("requested a quote") && verifySignedLink("reply-secret", link, clock) !== null,
+    "delivery: a broker without a webhook is told a shopper chose it, with a link that still works after the deadline", mail ? `${mail.subject} | ${mail.body}` : "no email");
+}
+{
+  at(0);
+  const { r, notes: n } = fresh();
+  const auth = signMandate({ id: "example:m-credit-d", subject: "example:hh_flow", personId: "example:pat", issuedAt: clock, expiresAt: "2026-11-17T20:00:00Z", humanPresent: true,
+    type: "credit_authorization", providerId: C, pull: "soft", purpose: "prequalification" } as never, personKey, "person-key-1");
+  r.authorizeCredit(auth, "example:hh_flow");
+  r.revokeConsent(signMandate({ id: "example:m-credit-rev", subject: "example:hh_flow", personId: "example:pat", issuedAt: clock, expiresAt: "2026-11-17T16:00:00Z", humanPresent: false,
+    type: "revocation", revokesMandateId: "example:m-credit-d" } as never, personKey, "person-key-1"), "example:hh_flow");
+  const told = n.find((x) => x.subject.includes("withdrew consent"));
+  report(!!told && told.body.includes("credit authorization") && !told.body.includes("undefined"), "delivery: a withdrawn credit authorization is worded as one, with no 'delete it by undefined'", told?.body);
+}
+{
+  at(0);
+  const routed = profiles.map((p) => (p.institutionId === B ? { ...p, routes: [{ key: "engine", on: ["quote_request.created"], channels: [{ kind: "webhook", url: "https://broker.example/pfp" }] }] } : p));
+  const { r, notes: n } = fresh({ profiles: routed, status: (url) => (url.includes("broker.example") ? 503 : 200) });
+  r.submit(qr("example:qr-d3", { routing: { mode: "chosen", providerIds: [B] }, respondBy: "2026-11-17T23:00:00Z" }) as never);
+  for (const m of [1, 6, 21, 22]) { at(m); r.tick(); }
+  report(n.some((x) => x.to.startsWith("team@broker.example") && x.body.startsWith("We couldn't reach your system")), "delivery: a route whose only channel is a failing webhook ends with the provider's fallback, not silence");
+}
+{
+  // closing at the cap, and reopening under it
+  at(0);
+  const { r } = fresh();
+  r.submit(qr("example:qr-cap", { routing: { mode: "chosen", providerIds: [A, C], maxResponses: 1 } }) as never);
+  at(5); r.receive(bankQuote("example:resp-cap-a", "example:qr-cap", "example:q-cap-a") as never);
+  const closed = r.requests.get("example:qr-cap")!.status;
+  r.receive({ id: "example:resp-cap-a2", requestId: "example:qr-cap", providerId: A, respondedBy: { kind: "system", systemId: "bank-ppe" }, status: "declined", channel: "portal", entry: "manual", respondedAt: clock,
+    supersedes: "example:resp-cap-a", quotes: [], decline: { reasonCodes: ["other"], note: "rates moved" } } as never);
+  report(closed === "closed" && r.requests.get("example:qr-cap")!.status === "open", "cap: a request closed at its cap reopens when the quote is taken back");
+  report(r.receive(brokerQuote("example:resp-cap-c", "example:qr-cap", "example:q-cap-c") as never).length === 0, "cap: and another provider can then quote");
+  at(0);
+  const { r: r2 } = fresh();
+  r2.submit(qr("example:qr-cap2", { routing: { mode: "chosen", providerIds: [A, C], maxResponses: 1 } }) as never);
+  r2.receive({ id: "example:resp-cap2-c", requestId: "example:qr-cap2", providerId: C, respondedBy: { kind: "system", systemId: "c-sys" }, status: "acknowledged", channel: "portal", entry: "manual", respondedAt: clock, quotes: [] } as never);
+  r2.receive(bankQuote("example:resp-cap2-a", "example:qr-cap2", "example:q-cap2-a") as never);
+  report(r2.receive(brokerQuote("example:resp-cap2-c2", "example:qr-cap2", "example:q-cap2-c") as never).some((x) => x.includes("closed")), "cap: a provider that only acknowledged can't quote past the cap");
+}
+{
+  at(0);
+  const { r } = fresh();
+  const out = r.submit(qr("example:qr-s1", { routing: { mode: "chosen", providerIds: [A, "example:inst_nobody"] } }) as never);
+  report(out.excluded.some((e) => e.providerId === "example:inst_nobody"), "chosen: a provider the router doesn't know is reported as excluded, not dropped");
+  r.setShopperNotifications({ requestId: "example:qr-s1", recipients: [{ personId: "example:pat", channels: [{ kind: "email", to: "pat@example.com" }] }] });
+  const resp = bankQuote("example:resp-s1", "example:qr-s1", "example:q-s1");
+  r.receive(resp as never); r.receive(resp as never);
+  report(r.events.filter((e) => e.type === "response.quoted" && e.subject.requestId === "example:qr-s1").length === 1, "responses: the same response delivered twice counts once");
+  const stale = bankQuote("example:resp-s1b", "example:qr-s1", "example:q-s1b", { quotes: [{ ...indicative("example:q-s1b", bankProvider, 5.5, 5.6), createdAt: "2026-01-01T00:00:00Z", expiresAt: "2026-01-02T00:00:00Z" }] });
+  report(r.receive(stale as never).some((x) => x.includes("expired")), "responses: a quote whose price validity has ended is refused");
+}
+{
+  at(0);
+  const { r } = fresh();
+  r.submit(qr("example:qr-s2", { scenario: { ...scenario, householdRef: "example:hh_flow" } }) as never);
+  const created = r.events.find((e) => e.type === "quote_request.created" && e.subject.requestId === "example:qr-s2");
+  report(!!created && !("householdRef" in (created.data.scenario as object)), "privacy: providers get the scenario without the household it was priced for");
+  at(5); r.receive(bankQuote("example:resp-s2", "example:qr-s2", "example:q-s2") as never);
+  const stranger = signMandate({ id: "example:m-s2", subject: "example:hh_other", personId: "example:pat", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
+    type: "data_sharing_consent", providerId: A, requestId: "example:qr-s2", fields: ["contact"], ssn: false } as never, personKey, "person-key-1");
+  report(r.releaseContact("example:qr-s2", A, [stranger], "example:hh_other", contact).some((x) => x.includes("another household")),
+    "privacy: another household's consent can't release contact on a request priced for a named household");
+}
+{
+  at(0);
+  const wProfile = profile(W, { network: { deliverTo: "network", relationshipKinds: ["wholesale_approval"] } });
+  const { r } = fresh({ profiles: [wProfile, profile(B, {}), profile(C, { responseChannels: ["email", "portal"] })] });
+  report(r.submit(qr("example:qr-s3", { routing: { mode: "exclusive", providerIds: [W] } }) as never).matched.length === 1, "exclusive: a request to a principal that delivers to its network reaches one company");
+  const narrow = profile(W, { accepts: accepts(["WI"]), network: { deliverTo: "network", relationshipKinds: ["wholesale_approval"] } });
+  const { r: r2 } = fresh({ profiles: [narrow, profile(B, {})] });
+  const out = r2.submit(qr("example:qr-s4", { routing: { mode: "chosen", providerIds: [W] } }) as never);
+  report(out.matched.length === 0 && out.excluded.some((e) => e.providerId === W), "network: a principal's agents get only requests the principal would take itself");
+}
+{
+  at(0);
+  const open = profiles.map((p) => (p.institutionId === C ? { ...p, accepts: accepts(["WI"]) } : p));
+  const { r } = fresh({ profiles: open });
+  r.submit(qr("example:qr-s5", { routing: { mode: "open", providerIds: [A] } }) as never);
+  r.profiles.set(C, { ...r.profiles.get(C)!, accepts: r.profiles.get(A)!.accepts });   // C starts taking IL after the request went out
+  const bad = { id: "example:resp-s5", requestId: "example:qr-s5", providerId: C, respondedBy: { kind: "system", systemId: "c-sys" }, status: "acknowledged", channel: "portal", entry: "manual", respondedAt: clock,
+    quotes: [], declinedScenarios: [{ scenarioId: "example:not-here", reasonCodes: ["other"] }] };
+  const refused = r.receive(bad as never);
+  report(refused.length > 0 && !(r.matched.get("example:qr-s5") ?? []).includes(C), "open: a late joiner whose response fails validation isn't made a recipient", refused.join("; "));
+  report(r.receive({ ...bad, id: "example:resp-s5b", declinedScenarios: [] } as never).length === 0 && (r.matched.get("example:qr-s5") ?? []).includes(C), "open: one whose response holds up is");
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -42,8 +42,9 @@ export const PurchaseTransaction = z.object({
   /** Sellers aren't in the household: a name is all the protocol keeps. */
   sellers: z.array(z.object({ name: z.string().min(1) })).default([]),
   parties: z.array(TransactionParty).default([]),
+  /** The purchase contract's terms, or for a refinance only its dates (a closing date): a refinance has no price. */
   contract: z.object({
-    purchasePriceCents: Cents.positive(),
+    purchasePriceCents: Cents.positive().optional(),
     acceptedAt: IsoDateTime.optional(),
     earnestMoneyCents: Cents.nonnegative().optional(),
     financingContingencyDate: IsoDate.optional(),
@@ -60,6 +61,7 @@ export const PurchaseTransaction = z.object({
   if (new Set(t.parties.map((p) => p.id)).size !== t.parties.length) issue(["parties"], "each party has its own id");
   if (new Set(t.buyers.map((b) => b.personId)).size !== t.buyers.length) issue(["buyers"], "each buyer once");
   if (t.kind === "refinance" && (t.sellers.length || t.contract?.purchasePriceCents)) issue(["kind"], "a refinance has no sellers or purchase price");
+  if (t.kind !== "refinance" && t.contract && !t.contract.purchasePriceCents) issue(["contract", "purchasePriceCents"], "a purchase contract has a price");
   t.parties.forEach((p, i) => { if (!p.institutionId && !p.personId && !p.email) issue(["parties", i], "a party is an institution, a person, or at least an email to reach them"); });
 });
 export type PurchaseTransactionT = z.infer<typeof PurchaseTransaction>;

@@ -85,7 +85,8 @@ export const Closing = z.object({
   disbursedAt: IsoDateTime.optional(),
 }).superRefine((c, ctx) => {
   if (c.status === "completed" && !c.consummatedAt) ctx.addIssue({ code: "custom", path: ["consummatedAt"], message: "a completed closing says when it was consummated" });
-  if (c.fundedAt && !c.consummatedAt) ctx.addIssue({ code: "custom", path: ["fundedAt"], message: "funded after consummation" });
+  if (c.fundedAt && (!c.consummatedAt || Date.parse(c.fundedAt) < Date.parse(c.consummatedAt))) ctx.addIssue({ code: "custom", path: ["fundedAt"], message: "funded after consummation" });
+  if (c.disbursedAt && c.fundedAt && Date.parse(c.disbursedAt) < Date.parse(c.fundedAt)) ctx.addIssue({ code: "custom", path: ["disbursedAt"], message: "disbursed after funding" });
 });
 export type ClosingT = z.infer<typeof Closing>;
 

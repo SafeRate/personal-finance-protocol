@@ -31,15 +31,15 @@ const router = new ReferenceRouter({
 });
 
 // ---- 1. the parties exist as institutions and licensees
-const brokerage = { id: "example:inst_realty", schemaVersion: "0.49.12", legalName: "Example Realty LLC", kind: "real_estate_brokerage", identifiers: [], charter: { type: "nonbank", charteringAuthority: "State LLC" } };
+const brokerage = { id: "example:inst_realty", schemaVersion: "0.49.13", legalName: "Example Realty LLC", kind: "real_estate_brokerage", identifiers: [], charter: { type: "nonbank", charteringAuthority: "State LLC" } };
 const title = { ...brokerage, id: "example:inst_title", legalName: "Example Title Co", kind: "title_company" };
 report(Institution.safeParse(brokerage).success && Institution.safeParse(title).success && Institution.safeParse({ ...brokerage, kind: "law_firm" }).success, "parties: brokerages, title companies and law firms are institutions");
-const reLicense = { schemaVersion: "0.49.12", holder: { personId: "example:agent_alex" }, state: "IL", regulator: "IDFPR", type: "real_estate_salesperson", number: "475.000001", status: "approved", source: "state_real_estate_commission", verifiedAt: clock };
+const reLicense = { schemaVersion: "0.49.13", holder: { personId: "example:agent_alex" }, state: "IL", regulator: "IDFPR", type: "real_estate_salesperson", number: "475.000001", status: "approved", source: "state_real_estate_commission", verifiedAt: clock };
 report(License.safeParse(reLicense).success && License.safeParse({ ...reLicense, type: "attorney", source: "state_bar" }).success, "parties: real estate, title, appraiser and attorney licenses");
 
 // ---- 2. the transaction
 const tx = {
-  id: "example:tx-1", schemaVersion: "0.49.12", kind: "purchase", householdRef: HH,
+  id: "example:tx-1", schemaVersion: "0.49.13", kind: "purchase", householdRef: HH,
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" },
   buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }], sellers: [{ name: "Example Seller" }],
   parties: [
@@ -50,6 +50,8 @@ const tx = {
 };
 report(PurchaseTransaction.safeParse(tx).success, "transaction: buyers (who also borrow), sellers, the agents on both sides, the settlement agent, and the contract", PurchaseTransaction.safeParse(tx).error?.message ?? "");
 report(!PurchaseTransaction.safeParse({ ...tx, kind: "refinance" }).success, "transaction: a refinance has no sellers or purchase price");
+report(PurchaseTransaction.safeParse({ ...tx, kind: "refinance", sellers: [], contract: { closingDate: "2026-12-30" } }).success && !PurchaseTransaction.safeParse({ ...tx, contract: { closingDate: "2026-12-30" } }).success,
+  "transaction: a refinance records its closing date without a price; a purchase contract still has one");
 report(PurchaseTransaction.safeParse({ ...tx, buyers: [{ personId: PAT, borrower: false }] }).success, "transaction: a cash buyer buys without borrowing");
 report(router.putTransaction(tx).length === 0 && router.addMilestone(tx.id, "offer_accepted", "shopper").length === 0, "transaction: recorded, with its first milestone");
 
@@ -68,7 +70,7 @@ report(!!agentView.milestones && agentView.milestones[0].kind === "offer_accepte
 report(router.participantView(tx.id, "listing-agent") === undefined, "view: a party with no grant sees nothing");
 
 // the settlement agent: contract and the joint 1003, which needs both borrowers
-const urla = { id: "example:doc-urla", schemaVersion: "0.49.12", kind: "loan_application", people: [PAT, SAM], periodOrDate: "2026-11-17", receivedAt: clock, sha256: sha("1"), storageRef: "vault://urla", sensitivity: "sensitive" };
+const urla = { id: "example:doc-urla", schemaVersion: "0.49.13", kind: "loan_application", people: [PAT, SAM], periodOrDate: "2026-11-17", receivedAt: clock, sha256: sha("1"), storageRef: "vault://urla", sensitivity: "sensitive" };
 router.holdDocument(urla, HH);
 report(router.grantParticipant(tx.id, [grant(patK, "pat-key", PAT, { participantId: "title", scopes: ["contract", "documents"], documentIds: [urla.id] })]).some((x) => x.includes(`${SAM}'s data`)), "grant: the joint 1003 needs Sam's grant too");
 const samTitleGrant = grant(samK, "sam-key", SAM, { participantId: "title", scopes: ["documents"], documentIds: [urla.id] });

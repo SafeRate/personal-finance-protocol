@@ -112,6 +112,15 @@ const imposter = signRequest({ method: "POST", path: "/applications", headers: {
 report(err(sp.handle("create_application", imposter, body)).includes("different agent"), "signature: a key can't sign for another agent id");
 const noIdem = signRequest({ method: "POST", path: "/applications", headers: { ...base, "idempotency-key": undefined as never }, body: JSON.stringify(body) }, agentKey, "agent-key-1", created_s);
 report(err(sp.handle("create_application", { ...noIdem, "idempotency-key": "sig-5" }, body)).includes("idempotency-key"), "signature: must cover the idempotency key when there is one");
+const pretty = JSON.stringify(body, null, 2);
+const prettyH = signRequest({ method: "POST", path: "/applications", headers: { ...base, "idempotency-key": "sig-6" }, body: pretty }, agentKey, "agent-key-1", created_s);
+report(sp.handle("create_application", prettyH, pretty).httpStatus === 200, "signature: checked over the body's bytes as received, so pretty-printed JSON signed as sent verifies");
+const appPath = `/applications/${encodeURIComponent("provider:app-x")}`, getBase = { ...base, "idempotency-key": undefined as never, "request-id": "r-get" };
+const overPath = signRequest({ method: "GET", path: appPath, headers: getBase, body: "" }, agentKey, "agent-key-1", created_s);
+const overTemplate = signRequest({ method: "GET", path: "/applications/{id}", headers: getBase, body: "" }, agentKey, "agent-key-1", created_s);
+report(sp.handle("get_application", overTemplate, "").httpStatus === 400 && err(sp.handle("get_application", overPath, "", { method: "GET", path: "/applications/{id}" })).includes("doesn't verify")
+  && sp.handle("get_application", overPath, "", { method: "GET", path: appPath }).httpStatus !== 401,
+  "signature: checked against the real path; a path with an id in it must be given, and a signature over the template doesn't stand in for it");
 
 // ---- 5. business hours
 const hours = { timezone: "America/Chicago", weekdays: "08:00-20:00" };

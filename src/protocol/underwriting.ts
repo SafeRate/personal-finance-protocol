@@ -119,7 +119,9 @@ export function weekdaysBefore(date: string, days: number): string {
 export function appraisalCopyDue(a: AppraisalT, closingDate?: string): { dueBy?: string; basis: string } {
   if (a.kind === "waiver" || a.status === "cancelled") return { basis: "no appraisal to copy" };
   if (!a.receivedAt) return { basis: "not received yet" };
-  if (a.timingWaiver) return { dueBy: closingDate, basis: "timing waived: at or before closing" };
+  // a waiver of the timing counts only when given at least three business days before consummation (1002.14(a)(1))
+  const waived = a.timingWaiver && (!closingDate || a.timingWaiver.at.slice(0, 10) <= weekdaysBefore(closingDate, 3));
+  if (waived) return { dueBy: closingDate, basis: "timing waived: at or before closing" };
   const onCompletion = a.receivedAt.slice(0, 10);
   if (!closingDate) return { dueBy: onCompletion, basis: "promptly on completion" };
   const before = weekdaysBefore(closingDate, 3);

@@ -7,7 +7,7 @@
  */
 import { ManagedHost, PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { z } from "zod";
-import { Cents, IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
 import { Message } from "../core/messages";
 import { Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
@@ -222,7 +222,7 @@ export const OPERATIONS = {
   revoke_consent: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/consent/revoke", mutating: true, mandate: "revocation",
     request: z.object({ applicationId: RecordId, revocation: SignedMandate }), response: z.object({ revokedAt: IsoDateTime, deletionDueBy: IsoDateTime }) },
   confirm_deletion: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/consent/deletion", mutating: true,
-    request: z.object({ applicationId: RecordId, retained: z.array(z.object({ category: z.string(), basis: z.enum(["legal_retention", "legal_hold", "regulatory_reporting"]), until: z.string().optional() })).default([]) }),
+    request: z.object({ applicationId: RecordId, retained: z.array(z.object({ category: z.string(), basis: z.enum(["legal_retention", "legal_hold", "regulatory_reporting"]), until: z.union([IsoDate, IsoDateTime]).optional() })).default([]) }),
     response: z.object({ confirmedAt: IsoDateTime }) },
   put_provider_profile: { capability: "org.personalfinanceprotocol.providers", rest: "PUT /providers/{id}/profile", mutating: true,
     request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
@@ -352,7 +352,8 @@ export function mcpTools() {
     // what REST carries in headers, MCP carries as arguments: an idempotency key on every state-changing tool
     if (op.mutating) schema.properties = { ...(schema.properties ?? {}), idempotencyKey: { type: "string", minLength: 8, description: "Replays with the same key and arguments return the original result." } },
       schema.required = [...(schema.required ?? []), "idempotencyKey"];
-    schema.properties = { ...(schema.properties ?? {}), requestId: { type: "string", description: "Echoed in the result." } };
+    // the call's own id, echoed in the result, unless the operation already has a requestId (a quote request's id): that one stays
+    if (!schema.properties?.requestId) schema.properties = { ...(schema.properties ?? {}), requestId: { type: "string", description: "Echoed in the result." } };
     return { name, description: `${CAPABILITIES[op.capability as Capability]}${op.mutating ? " Changes state: send an idempotency key." : ""}`, inputSchema: schema };
   });
 }

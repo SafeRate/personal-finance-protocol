@@ -69,7 +69,7 @@ report(!ShopperNotifications.safeParse({ ...prefs, recipients: [prefs.recipients
 report(!ShopperNotifications.safeParse({ ...prefs, quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus" } }).success, "notifications: quiet hours need a real time zone");
 report(!ShopperNotifications.safeParse({ ...prefs, recipients: [{ personId: PAT, channels: [{ kind: "sms", to: "312-555-0111", textConsentAt: clock }] }] }).success, "notifications: phone numbers are E.164");
 
-const household = { id: HH, schemaVersion: "0.49.12", people: [
+const household = { id: HH, schemaVersion: "0.49.13", people: [
   { id: PAT, roles: ["borrower"], name: { given: "Pat", family: "Shopper" }, contacts: [
     { id: "e1", kind: "email", value: "pat@home.example", preferred: true, verifiedAt: clock }, { id: "e2", kind: "email", value: "pat@work.example", label: "work" },
     { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: "sha256:abc" } }] },
@@ -114,14 +114,21 @@ report(patTexts().length === 2 && patTexts()[1].body.includes("2 quotes so far")
 // ---- 4. quiet hours
 report(quietUntil("2026-11-18T04:00:00Z", { from: "21:00", to: "08:00", timeZone: "America/Chicago" }) === "2026-11-18T14:00:00Z", "quiet hours: at 10pm in Chicago, texts wait until 8am");
 report(quietUntil("2026-11-17T15:00:00Z", { from: "21:00", to: "08:00", timeZone: "America/Chicago" }) === null, "quiet hours: at 9am, texts go");
+const chi = { from: "21:00", to: "08:00", timeZone: "America/Chicago" };
+report(quietUntil("2026-11-01T04:30:00Z", chi) === "2026-11-01T14:00:00Z", "quiet hours: on the night clocks go back (11:30pm CDT), texts wait until 8am CST, not 7am", String(quietUntil("2026-11-01T04:30:00Z", chi)));
+report(quietUntil("2027-03-14T05:30:00Z", chi) === "2027-03-14T13:00:00Z", "quiet hours: on the night clocks go forward (11:30pm CST), until 8am CDT, not 9am", String(quietUntil("2027-03-14T05:30:00Z", chi)));
+report(quietUntil("2026-11-18T04:00:00Z", { ...chi, timeZone: "Mars/Olympus_Mons" }) === null, "quiet hours: an unknown time zone doesn't throw");
 
 // ---- 5. forwarding a quote from a lender who reached Pat directly
 const fwd = router.forwardingAddressFor(req.id, PAT)!;
-report(verifyForwardingAddress("reply-secret", fwd, clock)?.personId === PAT, "forwarding: each borrower has a forwarding address for the request");
+const fwdExpiry = new Date(Date.parse(req.respondBy) + 30 * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z"), issued = [{ requestId: req.id, personId: PAT, expiresAt: fwdExpiry }];
+report(verifyForwardingAddress("reply-secret", fwd, clock, issued)?.personId === PAT, "forwarding: each borrower has a forwarding address for the request");
+report(fwd.split("@")[0].length <= 64 && verifyForwardingAddress("reply-secret", fwd.toUpperCase(), clock, issued)?.personId === PAT,
+  "forwarding: the address's local part fits SMTP's 64 octets and still works if a mail system changes its case", `${fwd.split("@")[0].length} characters`);
 report(router.forwardingAddressFor(req.id, "example:stranger") === undefined, "forwarding: only for people on the request");
 at(30);
 report(router.receiveForward({ via: "email", to: fwd, from: "someone@else.example", text: "rate 5.875% APR 5.99%" }).some((x) => x.includes("isn't one of")), "forwarding: refused from an address the borrower didn't list");
-report(router.receiveForward({ via: "email", to: fwd.replace("fwd+", "fwd+x"), from: "pat@home.example", text: "rate 5.875%" }).some((x) => x.includes("forwarding address")), "forwarding: refused at an altered address");
+report(router.receiveForward({ via: "email", to: fwd.replace(/fwd\+./, (m) => `fwd+${m.at(-1) === "a" ? "b" : "a"}`), from: "pat@home.example", text: "rate 5.875%" }).some((x) => x.includes("forwarding address")), "forwarding: refused at an altered address");
 const expired = forwardingAddress("reply-secret", "reply.publisher.example", req.id, PAT, "2026-11-17T15:20:00Z");
 report(router.receiveForward({ via: "email", to: expired, from: "pat@home.example", text: "rate 5.875%" }).length > 0, "forwarding: refused once the address expires");
 const before = notes.length;
