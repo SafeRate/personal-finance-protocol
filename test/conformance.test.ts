@@ -286,6 +286,25 @@ for (const c of EV.screening) {
   }
   checkEval(`evaluator screening: ${c.name}`, screenFinancingProduct(product, { scenario: Scenario.parse(raw), household, inputs: c.inputs, limits: LIMITS }), c.expect);
 }
+// A scenario that states its subject's own value isn't mixed with the household's only property (another home).
+{
+  const conforming = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "wholesaleConforming").record);
+  const otherHome = { id: "example:hh_other_home", income: [], accounts: [], people: [{ id: "example:p1", roles: ["borrower"], attributes: [] }],
+    assets: [{ id: "example:home-now", kind: "property", propertyId: "example:prop-now", address: "Illustrative", fips: "17031", propertyType: "2_4_unit", units: 2, attributes: [],
+      valuations: [{ valueCents: 30000000, effectiveDate: "2026-10-01", method: "full_appraisal", formType: "uniform_residential_appraisal_report" }] }] };
+  const purchase = Scenario.parse({ ...EV.baseScenario, id: "example:sc_new_home", householdRef: "example:hh_other_home", amountCents: 48000000,
+    collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: 60000000 }] });
+  const r = screenFinancingProduct(conforming, { scenario: purchase, household: Household.parse(otherHome), limits: LIMITS });
+  const use = (f: string) => r.fieldsUsed.find((u) => u.field === f);
+  report(use("ltv")?.value === 80 && !String(use("ltvValueBasisCents")?.from).includes("household") && use("units")?.value === 1 && r.decision !== "ineligible",
+    "evaluator: a purchase priced in the scenario isn't valued at the household's other home", JSON.stringify({ ltv: use("ltv"), units: use("units"), decision: r.decision }));
+  // and with nothing stated about the subject's value, the household's only property is still taken as the subject
+  const refi = Scenario.parse({ ...EV.baseScenario, id: "example:sc_refi_home", purpose: "rate_term_refi", householdRef: "example:hh_other_home", amountCents: 21000000,
+    collateral: [{ kind: "property", propertyType: "2_4_unit", units: 2 }] });
+  const r2 = screenFinancingProduct(conforming, { scenario: refi, household: Household.parse(otherHome), limits: LIMITS });
+  report(r2.fieldsUsed.find((u) => u.field === "ltv")?.value === 70, "evaluator: with no value stated for the subject, the household's only property is the subject", JSON.stringify(r2.fieldsUsed.find((u) => u.field === "ltv")));
+}
+
 // Deposit screening: decisions, and the APY, minimums, interest, and penalty expected for the amount.
 const deps = load("deposit-product.json").valid as { name: string; record: Record<string, unknown> }[];
 for (const c of EV.deposits) {

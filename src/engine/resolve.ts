@@ -6,6 +6,7 @@ export type Context = {
   inputs?: Record<string, unknown>;   // values the caller provides (provided fields, lookups)
   asOf?: string;                      // for derivations like age; defaults to the scenario's asOf
   limits?: LimitTableT[];             // published loan limits, for amounts that refer to them
+  lienPosition?: "first" | "second"; // the lien the loan being screened would be; screening a mortgage product sets it
 };
 
 type Seg = { key: string; selectors: string[] };

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.49.3 — screening answers
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.3. No schema changes: screening decisions change, so the same product and scenario can screen differently. `conformance/evaluator.json` has 17 new cases, one or more for each fix.
+
+- **A rule's cap on a missing value asks for it.** A cap on DTI, reserves, cash-out, the score or LTV, with no value to test, passed as eligible; it's now `needs_info` naming the field, as every other check does (PROTOCOL.md: a missing value never passes or fails silently).
+- **Score bands.** A self-reported band is judged against rules and caps as it is against the product's minimum: wholly below a rule's floor is ineligible, spanning it asks for the score. Before, rules saw a band as a pass.
+- **Minimums by model.** With per-model minimums and a score that names no model, a score below every model's minimum is ineligible, at or above all of them passes, and in between the model is asked for. A band can name its model too. Before, a product with only per-model minimums checked no minimum at all.
+- **A score the policy rejects stays rejected.** When the product's credit policy doesn't accept the stated score (another model) or can't form one from the household, rules and caps see the score as missing; they used to read the rejected score.
+- **CLTV.** It adds the first lien only for a second lien (home equity, piggyback), and an unknown first lien is unknown, not zero. A refinance pays the first lien off, so a $300,000 refinance of a $295,000 mortgage on a $400,000 home is 75%, not 148.75%. The lien position is the screened mortgage product's; without a product, it follows from the purpose.
+- **Geography below the state.** Products offered or excluded by county, census tract or ZIP code are checked against the property (`countyFips`, `censusTract`, and a new `zip` field); before, only states were. A subdivision outside the US (`CA-ON`) now matches a scenario in that country. One check now serves financing, deposit and insurance screening.
+- **The subject property.** A household's only property is taken as the subject unless the scenario states the subject's own price, appraisal or estimate. A purchase of a new home was being valued at the household's current home.
+- Not changed yet, from the same review: insurance screening's handling of unanswered questions and of several properties, stated product terms screening doesn't read (term, acreage, documentation type, non-warrantable condos and others), and the converters' categories.
+
 ## 0.49.2 — registry hardening
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.2. No schema changes: the registry's publishing rules and the public Worker change.

@@ -13,7 +13,7 @@ type Person = { id: string; roles: string[]; creditScores?: ScoreFact[] };
 export type RoleCheck = { personId: string; role: string; score: number; minScore: number | null };
 export type LoanScore =
   | { kind: "score"; value: number; model?: string; from: string; roleChecks: RoleCheck[] }
-  | { kind: "band"; low: number; high: number; from: string }   // a self-reported band: never turned into one number
+  | { kind: "band"; low: number; high: number; model?: string; from: string }   // a self-reported band: never turned into one number
   | { kind: "missing"; content: string }
   | { kind: "model_not_accepted"; model: string; content: string };
 
@@ -42,7 +42,11 @@ function borrowerScore(p: Person, model: string, policy: Policy): number | undef
  */
 export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
   const stated = resolvePath(ctx, "scenario.creditScore") as { score?: number; model?: string; range?: [number, number]; unknown?: boolean } | undefined;
-  if (stated?.range) return { kind: "band", low: stated.range[0], high: stated.range[1], from: "scenario.creditScore.range (self-reported band)" };
+  if (stated?.range) {
+    if (stated.model && !policy.models.includes(stated.model as never))
+      return { kind: "model_not_accepted", model: stated.model, content: `A ${stated.model} score isn't accepted; the product takes ${policy.models.join(", ")}.` };
+    return { kind: "band", low: stated.range[0], high: stated.range[1], ...(stated.model ? { model: stated.model } : {}), from: "scenario.creditScore.range (self-reported band)" };
+  }
   if (stated?.unknown) return { kind: "missing", content: "The shopper isn't sure of their score: need creditScore." };
   if (stated?.score != null) {
     if (stated.model && !policy.models.includes(stated.model as never))
@@ -77,4 +81,16 @@ export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
 /** The minimum that applies to a model: its own, or the product's general minimum. */
 export function minimumFor(policy: Policy, model: string | undefined): number | null {
   return policy.modelMinimums?.find((m) => m.model === model)?.minScore ?? policy.minScore;
+}
+
+/**
+ * The minimums a score could face when its model isn't known: the lowest and highest over the accepted models (null
+ * lowest when some accepted model has no minimum at all, so no score is below every floor). A score below the lowest
+ * fails under every model; at or above the highest it passes under every model; in between, the model decides.
+ */
+export function minimumRange(policy: Policy, model: string | undefined): { lowest: number | null; highest: number | null } {
+  if (model) { const m = minimumFor(policy, model); return { lowest: m, highest: m }; }
+  const mins = policy.models.map((m) => minimumFor(policy, m));
+  const set = mins.filter((m): m is number => m != null);
+  return { lowest: set.length === mins.length && set.length ? Math.min(...set) : null, highest: set.length ? Math.max(...set) : null };
 }

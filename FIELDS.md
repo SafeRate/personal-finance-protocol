@@ -1,4 +1,4 @@
-# Field dictionary (v0.49.2)
+# Field dictionary (v0.49.3)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -15,6 +15,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `creditPull` | enum: self_reported, soft, hard, tri_merge | `scenario.creditScore.pull` | How the score was obtained. |
 | `dti` | pct | `scenario.dti` | Debt-to-income ratio. |
 | `annualIncomeCents` | cents | `scenario.annualIncomeCents` | Qualifying annual income: stated in the scenario, or the borrowers' monthly income in the household × 12. |
+| `zip` | string | `scenario.geo.zip` | Five-digit ZIP code of the property or shopper, for products offered by ZIP code. |
 | `censusTract` | string | `scenario.geo.tract` | Eleven-digit census tract of the property, for tract-level area median income. |
 | `countySubdivision` | string | `scenario.geo.countySubdivision` | Five-digit county subdivision FIPS of the property (a town in New England), for HUD income limits there. Elsewhere HUD's areas are whole counties. |
 | `vaEntitlementUsedCents` | cents | `scenario.borrower.vaEntitlementUsedCents` | VA guaranty entitlement the Veteran has in use and not restored (0 for full entitlement), e.g. on a VA loan they're keeping. |
@@ -99,7 +100,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `estimatedValueCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].estimatedValueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` |
 | `ltvValueBasisCents` | cents | derived from `purpose`, `purchasePriceCents`, `appraisedValueCents`, `estimatedValueCents` | Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate. |
 | `ltv` | pct | derived from `loanAmountCents`, `ltvValueBasisCents` | Loan-to-value. |
-| `cltv` | pct | derived from `loanAmountCents`, `firstLienBalanceCents`, `ltvValueBasisCents` | Combined loan-to-value. |
+| `cltv` | pct | derived from `loanAmountCents`, `firstLienBalanceCents`, `ltvValueBasisCents`, `purpose` | Combined loan-to-value: the loan plus the first lien it sits behind (home equity and piggyback seconds); for a new first lien, the same as LTV. |
 | `hcltv` | pct | provided by caller (quote) | High-credit combined loan-to-value (full HELOC limit). |
 | `firstLienType` | string | `scenario.firstLien.type` | Existing first lien type. |
 | `firstLienBalanceCents` | cents | `scenario.firstLien.balanceCents` | Existing first lien balance. |

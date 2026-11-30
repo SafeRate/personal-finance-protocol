@@ -17,6 +17,7 @@ import { evaluateRules, getField, type Evaluation, type FieldUse } from "./evalu
 import type { Context } from "./resolve";
 import { resolveQuestionnaire, type QuestionSetT } from "../extensions/questionSets";
 import { REGISTRY } from "../extensions/attributeRegistry";
+import { checkGeography } from "./geo";
 
 type Product = z.infer<typeof InsuranceProduct>;
 type AttributeT = z.infer<typeof Attribute>;
@@ -71,11 +72,9 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
 
   const state = get("state");
   if (state.value === undefined) need("state");
-  else {
-    const inc = p.geo.include, exc = p.geo.exclude ?? [];
-    const match = (g: { kind: string; code?: string }) => (g.kind === "state" && g.code === state.value) || (g.kind === "subdivision" && g.code === `US-${state.value}`) || (g.kind === "country" && g.code === "US");
-    if ((inc?.some((g) => ["state", "subdivision", "country"].includes(g.kind)) && !inc.some(match)) || exc.some(match)) block("eligibility.state_not_offered", state, `Not offered in ${state.value}.`);
-  }
+  const geo = checkGeography(p.geo, get, ctx);
+  if (geo.blocked) block("eligibility.state_not_offered", geo.blocked.use, geo.blocked.content);
+  for (const u of geo.needs) need(u.field);
 
   // ---- risk appetite
   const risk = p.risk;

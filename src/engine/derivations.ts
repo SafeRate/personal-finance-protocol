@@ -37,10 +37,20 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const loan = get("loanAmountCents").value as number | undefined, basis = get("ltvValueBasisCents").value as number | undefined;
     return loan != null && basis ? { value: Math.round((loan / basis) * 100 * 1000) / 1000 } : undefined;
   },
-  cltv(get) {
+  /**
+   * The new loan plus the liens it sits behind. A second lien (home equity, or a piggyback closed with the purchase
+   * first) sits behind the first lien, so its balance is needed: unknown is unknown, never zero. A new first lien sits
+   * behind nothing: a purchase has no first lien before it, and a refinance pays the existing one off. (Other
+   * subordinate liens that stay in place aren't modelled.) The lien position is the screened product's when there is
+   * one, and otherwise follows from the purpose.
+   */
+  cltv(get, ctx) {
     const loan = get("loanAmountCents").value as number | undefined, basis = get("ltvValueBasisCents").value as number | undefined;
-    const first = (get("firstLienBalanceCents").value as number | undefined) ?? 0;
-    return loan != null && basis ? { value: Math.round(((loan + first) / basis) * 100 * 1000) / 1000 } : undefined;
+    const purpose = get("purpose").value as string | undefined;
+    const position = ctx.lienPosition ?? (purpose == null ? undefined : purpose === "home_equity" || purpose === "purchase_piggyback" ? "second" : "first");
+    if (loan == null || !basis || position == null) return undefined;
+    const behind = position === "second" ? get("firstLienBalanceCents").value as number | undefined : 0;
+    return behind == null ? undefined : { value: Math.round(((loan + behind) / basis) * 100 * 1000) / 1000 };
   },
   /** conforming, high_balance, or jumbo: the loan amount against the county's published baseline and limit on the as-of date. */
   loanLimitClass(get, ctx) {

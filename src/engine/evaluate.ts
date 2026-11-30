@@ -9,12 +9,24 @@ import type { FinancingProduct } from "../core/financingProduct";
 import { msg, type MessageT } from "../core/messages";
 import { resolvePath, type Context } from "./resolve";
 import { DERIVATIONS } from "./derivations";
-import { loanCreditScore, minimumFor } from "./credit";
+import { loanCreditScore, minimumRange } from "./credit";
 import { lookupLimit, TABLE_LIMITS } from "./limits";
 import { productChecks } from "./productChecks";
+import { checkGeography } from "./geo";
 
 export type FieldUse = { field: string; value: unknown; from: string; estimate?: boolean };
 type Cache = Map<string, FieldUse>;
+
+/**
+ * A household's only property is taken as the subject when the scenario doesn't name one (subjectAssetId). But a scenario
+ * that states its subject's own price, appraisal or estimate is describing a property itself (a purchase of a new home):
+ * then none of the household property's facts are mixed into it.
+ */
+const HOUSEHOLD_ONLY_PROPERTY = "household.assets[kind=property][only].";
+const scenarioStatesSubjectValue = (ctx: Context) => {
+  const subject = resolvePath(ctx, "scenario.collateral[kind=property][role=subject|_][only]") as Record<string, unknown> | undefined;
+  return !!subject && ["purchasePriceCents", "appraisedValueCents", "estimatedValueCents"].some((k) => subject[k] != null);
+};
 
 /** Looks up a field's value and records where it came from. null counts as missing, never as zero. */
 export function getField(ctx: Context, id: string, cache: Cache = new Map()): FieldUse {
@@ -25,7 +37,10 @@ export function getField(ctx: Context, id: string, cache: Cache = new Map()): Fi
   } else {
     const def = (FIELDS as Record<string, FieldDef>)[id];
     if (!def) throw new Error(`unknown field ${id}`);
-    for (const p of def.resolve ?? []) { const v = resolvePath(ctx, p); if (v !== undefined && v !== null) { use = { field: id, value: v, from: p }; break; } }
+    for (const p of def.resolve ?? []) {
+      if (p.startsWith(HOUSEHOLD_ONLY_PROPERTY) && scenarioStatesSubjectValue(ctx)) continue;
+      const v = resolvePath(ctx, p); if (v !== undefined && v !== null) { use = { field: id, value: v, from: p }; break; }
+    }
     if (use.from === "missing" && def.derive) {
       const d = DERIVATIONS[def.derive]((f) => getField(ctx, f, cache), ctx, def.inputs ?? []);
       if (d) {
@@ -114,7 +129,8 @@ export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx
     const these = used.slice(before);
     const detail = these.map((u) => `${u.field} = ${fmt(u.field, u.value)}`).join(", ");
     if (res === "unknown") {
-      for (const u of these.filter((x) => x.value === undefined)) for (const f of toAsk(ctx, u.field, cache))
+      // a missing value, or a self-reported band that spans the check: either way the rule needs the value itself
+      for (const u of these.filter((x) => x.value === undefined || isBand(x.value))) for (const f of toAsk(ctx, u.field, cache))
         messages.push(msg("eligibility.needs_field", { content: `Need ${f} to apply rule ${r.key}.`, field: f, path: `rules[key=${r.key}]`, severity: "advisory", type: "warning" }));
     } else if (res && r.effect === "ineligible") {
       messages.push(msg("eligibility.rule_ineligible", { content: `${r.note ?? `Rule ${r.key}`}: ${detail}.`, path: `rules[key=${r.key}]` }));
@@ -171,7 +187,9 @@ function applyConcessions(p: z.infer<typeof FinancingProduct>, rp: Extract<z.inf
 }
 
 /** Screens a financing product: base eligibility (geography, occupancy, property, purpose, residency, score, DTI, LTV, amount) plus its rules. */
-export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx: Context): Evaluation {
+export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, context: Context): Evaluation {
+  // A mortgage product says which lien it would be, which decides what its CLTV adds up.
+  const ctx: Context = p.extension.vertical === "mortgage" ? { ...context, lienPosition: p.extension.lienPosition } : context;
   const cache: Cache = new Map(), messages: MessageT[] = [], used: FieldUse[] = [];
   const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
   const need = (u: FieldUse) => { for (const f of toAsk(ctx, u.field, cache)) messages.push(msg("eligibility.needs_field", { content: `Need ${f}.`, field: f, severity: "advisory", type: "warning" })); };
@@ -183,13 +201,9 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
 
   const state = get("state");
   if (state.value === undefined) need(state);
-  else {
-    const inc = p.geo.include, exc = p.geo.exclude ?? [];
-    const match = (g: { kind: string; code?: string }) => (g.kind === "state" && g.code === state.value) || (g.kind === "subdivision" && g.code === `US-${state.value}`) || (g.kind === "country" && g.code === "US");
-    const coversState = (gs: { kind: string; code?: string }[]) => gs.some(match);
-    const stateLevel = inc?.some((g) => ["state", "subdivision", "country"].includes(g.kind));
-    if ((inc && stateLevel && !coversState(inc)) || exc.some(match)) block("eligibility.state_not_offered", state, `Not offered in ${state.value}.`);
-  }
+  const geo = checkGeography(p.geo, get, ctx);
+  if (geo.blocked) block("eligibility.state_not_offered", geo.blocked.use, geo.blocked.content);
+  for (const u of geo.needs) need(u);
   // Purpose for every vertical, qualifiers, revolving limits, and each kind of collateral: see productChecks.ts.
   const asOfDate = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined) ?? new Date().toISOString().slice(0, 10);
   productChecks(p, { get, need, block, limits: ctx.limits ?? [], asOf: asOfDate, ctx,
@@ -218,29 +232,38 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
   const credit = p.borrower.credit;
   const noCreditCheck = p.extension.vertical === "student" && p.extension.source === "federal";   // federal student loans don't check credit
   const ls = noCreditCheck ? { kind: "missing" as const, content: "" } : loanCreditScore(credit, ctx);
+  // The minimum a score (or a band, low to high) must meet: the model's own when the model is known; otherwise it fails
+  // only below every accepted model's minimum, passes only at or above all of them, and in between the model decides.
+  const checkFloor = (u: FieldUse, low: number, high: number, model: string | undefined, what: string) => {
+    const { lowest, highest } = minimumRange(credit, model);
+    const forModel = model && credit.modelMinimums?.some((m) => m.model === model) ? ` for ${model}` : "";
+    if (lowest != null && high < lowest) block("eligibility.score_below_min", u, `${what} is below the ${lowest} minimum${forModel}${!model && lowest !== highest ? " for every accepted model" : ""}.`);
+    else if (highest != null && low < highest) messages.push(msg("eligibility.needs_field", { field: "creditScore", severity: "advisory", type: "warning",
+      content: low !== high ? `The score band ${low}–${high} spans the ${lowest === highest ? highest : `${lowest ?? "no"} to ${highest}`} minimum: need the score${lowest === highest ? "" : " and its model"}.`
+        : `Score ${low} meets some accepted models' minimums (${lowest ?? "none"} to ${highest}) but not others: need the score's model.` }));
+  };
   if (noCreditCheck) { /* nothing to check */ }
   else if (ls.kind === "band") {
-    // a band decides only when it's all on one side of the minimum; otherwise screening asks for the score
     const band: FieldUse = { field: "creditScore", value: { range: [ls.low, ls.high] }, from: ls.from };
     cache.set("creditScore", band); used.push(band);
-    const min = minimumFor(credit, undefined);
-    if (min != null && ls.high < min) block("eligibility.score_below_min", band, `A score of ${ls.low}–${ls.high} is below the ${min} minimum.`);
-    else if (min != null && ls.low < min) messages.push(msg("eligibility.needs_field", { content: `The score band ${ls.low}–${ls.high} spans the ${min} minimum: need the score.`, field: "creditScore", severity: "advisory", type: "warning" }));
+    checkFloor(band, ls.low, ls.high, ls.model, `A score of ${ls.low}–${ls.high}`);
   } else if (ls.kind === "score") {
     const score: FieldUse = { field: "creditScore", value: ls.value, from: ls.from };
     cache.set("creditScore", score); used.push(score);
-    const min = minimumFor(credit, ls.model);
-    const forModel = credit.modelMinimums?.some((m) => m.model === ls.model) ? ` for ${ls.model}` : "";
-    if (min != null && ls.value < min) block("eligibility.score_below_min", score, `Score ${ls.value} is below the ${min} minimum${forModel}.`);
+    checkFloor(score, ls.value, ls.value, ls.model, `Score ${ls.value}`);
     for (const r of ls.roleChecks) if (r.minScore != null && r.score < r.minScore)
       block("eligibility.score_below_min", { field: "creditScore", value: r.score, from: `household.people[id=${r.personId}].creditScores` },
         `The ${r.role.replace(/_/g, " ")}'s score ${r.score} is below the ${r.minScore} minimum for that role.`);
-  } else if (credit.minScore != null || credit.modelMinimums?.length) {
+  } else {
+    // No score this policy accepts: rules and caps see it as missing too, never a score the policy rejects.
     const missing: FieldUse = { field: "creditScore", value: undefined, from: "missing" };
-    cache.set("creditScore", missing); used.push(missing);
+    cache.set("creditScore", missing);
     if (ls.kind === "model_not_accepted")
       messages.push(msg("eligibility.score_model_not_accepted", { content: ls.content, field: "creditScore", type: "warning", severity: "advisory" }));
-    messages.push(msg("eligibility.needs_field", { content: ls.content, field: "creditScore", severity: "advisory", type: "warning" }));
+    if (credit.minScore != null || credit.modelMinimums?.length) {
+      used.push(missing);
+      messages.push(msg("eligibility.needs_field", { content: ls.content, field: "creditScore", severity: "advisory", type: "warning" }));
+    }
   }
   if (p.borrower.dti?.max != null) {
     const dti = get("dti");
@@ -301,8 +324,18 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, ctx:
     const field = ({ maxLtv: ltvField, maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore",
       minReservesMonths: "reservesMonths", maxCashOutCents: "cashOutCents" } as Record<string, FieldId>)[cap];
     const u = field && getField(ctx, field, cache);
-    const strict = rules.exclusiveCaps?.includes(cap), v = u?.value as number;
-    if (u && u.value !== undefined && (cap.startsWith("min") ? (strict ? v <= limit : v < limit) : (strict ? v >= limit : v > limit)))
+    if (!u) continue;
+    const strict = rules.exclusiveCaps?.includes(cap);
+    const fails = (v: number) => cap.startsWith("min") ? (strict ? v <= limit : v < limit) : (strict ? v >= limit : v > limit);
+    // A cap on a value that's missing is unknown, never a pass; a band decides only when both ends agree.
+    if (u.value === undefined) { need(u); continue; }
+    if (isBand(u.value)) {
+      const [lo, hi] = u.value.range;
+      if (fails(lo) && fails(hi)) block("eligibility.cap_exceeded", u, `${field} ${fmt(field, u.value)} is outside a rule's cap of ${fmt(field, limit)}.`);
+      else if (fails(lo) || fails(hi)) messages.push(msg("eligibility.needs_field", { content: `${field} ${fmt(field, u.value)} spans a rule's cap of ${fmt(field, limit)}: need the value.`, field, severity: "advisory", type: "warning" }));
+      continue;
+    }
+    if (fails(u.value as number))
       block("eligibility.cap_exceeded", u, `${field} ${fmt(field, u.value)} ${strict ? `isn't ${cap.startsWith("min") ? "above" : "below"}` : "exceeds"} a rule's cap of ${fmt(field, limit)}.`);
   }
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];

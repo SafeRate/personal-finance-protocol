@@ -14,6 +14,7 @@ import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
 import { msg, type MessageT } from "../core/messages";
 import { evaluateRules, getField, type Evaluation, type FieldUse } from "./evaluate";
 import type { Context } from "./resolve";
+import { checkGeography } from "./geo";
 
 type Deposit = z.infer<typeof DepositProduct>;
 
@@ -72,11 +73,9 @@ export function screenDepositProduct(p: Deposit, ctx: Context): Evaluation & { d
   }
   const state = get("state");
   if (state.value === undefined) need(state);
-  else {
-    const inc = p.geo.include, exc = p.geo.exclude ?? [];
-    const match = (g: { kind: string; code?: string }) => (g.kind === "state" && g.code === state.value) || (g.kind === "subdivision" && g.code === `US-${state.value}`) || (g.kind === "country" && g.code === "US");
-    if ((inc?.some((g) => ["state", "subdivision", "country"].includes(g.kind)) && !inc.some(match)) || exc.some(match)) block("eligibility.state_not_offered", state, `Not offered in ${state.value}.`);
-  }
+  const geo = checkGeography(p.geo, get, ctx);
+  if (geo.blocked) block("eligibility.state_not_offered", geo.blocked.use, geo.blocked.content);
+  for (const u of geo.needs) need(u);
   const res = get("residency"), all = (FIELDS as Record<string, FieldDef>).residency.values ?? [];
   if (res.value === undefined) { if (all.some((v) => !p.opening.residencies.includes(v as never))) need(res); }
   else if (!p.opening.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} customers can't open it.`);
