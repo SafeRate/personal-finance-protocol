@@ -11,7 +11,7 @@ import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
-import { checkSigned, Cosignatures, Jws, signClaims, type SignKey, type Signer } from "./signatures";
+import { checkSigned, Cosignatures, Jws, signClaims, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey } from "./registry";
 
 const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -234,6 +234,8 @@ export function verifyWireInstructions(input: unknown, keys: Record<string, Sign
   const parsed = WireInstructions.safeParse(input);
   if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   const w = parsed.data;
+  const extra = unsignedFields(input, w);
+  if (extra.length) return [`the instructions carry fields no signature covers (${extra.join(", ")}): don't send money`];
   if (!keys) return [`no keys on file for ${w.issuedBy.institutionId}: don't send money`];
   if (!routingNumberValid(w.beneficiary.routingNumber)) return ["the routing number isn't valid"];
   if (Date.parse(w.issuedAt) > Date.parse(at) + 5 * 60_000) return [`the instructions are dated ${w.issuedAt}, in the future: don't send money`];

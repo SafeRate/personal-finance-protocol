@@ -61,8 +61,16 @@ export function signJws(header: Record<string, unknown>, payload: string, key: K
 // ---- keys as JWKs, keyrings, and checking signatures
 
 
-/** An ES256 public key as a JWK. */
-export const EcJwk = z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string() });
+/** An ES256 public key as a JWK: a point on P-256, so loading it can't throw (one bad key would stop every check after it). */
+export const EcJwk = z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string() })
+  .refine((k) => onP256(k.x, k.y), { message: "the key isn't a point on P-256" });
+const P256 = { p: 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n, b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn };
+function onP256(xs: string, ys: string): boolean {
+  const coord = (s: string) => { const b = /^[A-Za-z0-9_-]{43}$/.test(s) ? Buffer.from(s, "base64url") : undefined; return b?.length === 32 ? BigInt(`0x${b.toString("hex")}`) : undefined; };
+  const x = coord(xs), y = coord(ys), { p, b } = P256;
+  if (x === undefined || y === undefined || x >= p || y >= p) return false;
+  return (y * y - (x * x * x - 3n * x + b)) % p === 0n;
+}
 /** An ML-DSA public key as a JWK ("AKP", the IETF draft for ML-DSA in JOSE): its algorithm and raw public key, base64url. */
 export const AkpJwk = z.object({ kty: z.literal("AKP"), alg: z.enum(ML_DSA), pub: z.string() })
   .refine((k) => Buffer.from(k.pub, "base64url").length === PUBLIC_KEY_BYTES[k.alg], { path: ["pub"], message: "the public key isn't the length its algorithm's is" });
@@ -128,6 +136,18 @@ export function windowIssue(entry: SigningKey, kid: string, at: string): string 
   if (validFrom && t < Date.parse(validFrom)) return `key ${kid} wasn't valid yet at ${at}`;
   if (validUntil && t >= Date.parse(validUntil)) return `key ${kid} stopped being valid at ${validUntil}`;
   return undefined;
+}
+
+/**
+ * Paths in a record as received that its schema doesn't know, so its signature can't cover them (a schema drops unknown
+ * fields before hashing). A verifier refuses a record carrying any: otherwise an added field, such as "for further
+ * credit to" on wire instructions, would arrive looking verified.
+ */
+export function unsignedFields(received: unknown, parsed: unknown, path = ""): string[] {
+  if (Array.isArray(received) && Array.isArray(parsed)) return received.flatMap((x, i) => unsignedFields(x, parsed[i], `${path}[${i}]`));
+  if (!received || typeof received !== "object" || !parsed || typeof parsed !== "object" || Array.isArray(received)) return [];
+  return Object.keys(received).flatMap((k) => !Object.hasOwn(parsed, k) ? [path ? `${path}.${k}` : k]
+    : unsignedFields((received as Record<string, unknown>)[k], (parsed as Record<string, unknown>)[k], path ? `${path}.${k}` : k));
 }
 
 /** The algorithms a keyring requires at a time: those of its required keys valid then. */

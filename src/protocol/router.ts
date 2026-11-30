@@ -27,7 +27,7 @@ import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
 import { verifyPublished, keysFromManifest, hostFromManifest, type PublishedRecordT } from "./registry";
 import type { Manifest } from "./protocol";
-import { canonicalHash, verifyMandate, mandateBasics, type PersonKey, type HostKey, type MandateClaimsT, type HostAttestationT } from "./mandates";
+import { canonicalHash, verifyMandate, mandateBasics, STEP_UP_WINDOW_MINUTES, type PersonKey, type HostKey, type MandateClaimsT, type HostAttestationT } from "./mandates";
 import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress, verifyForwardingAddress, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START,
   type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
 import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
@@ -45,6 +45,7 @@ import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions, veri
 import { KeyObject } from "node:crypto";
 import { msg } from "../core/messages";
 import { fulfil } from "../core/infoRequests";
+import { deidentificationIssues } from "./deidentified";
 import { verifyAttribution } from "./attribution";
 import { baseOption, breakEvenMonths } from "../engine/options";
 import { buydownSteps } from "../core/quote";
@@ -76,7 +77,7 @@ export type RouterOptions = {
   depositProducts?: z.input<typeof DepositProduct>[];             // checking, savings, money market, and CDs, for deposit requests
   relationships?: z.input<typeof Relationship>[];                  // approvals, appointments, franchises, employment
   personKeys?: Record<string, KeyObject | PersonKey>;              // verify shoppers' mandates; bound keys name their person and household
-  publisherKeys?: Record<string, KeyObject>;                       // verify attribution signed by originating publishers
+  publisherKeys?: Record<string, Record<string, KeyObject>>;       // each originating publisher's keys (publisher id → kid → key), to verify its attribution
   webhookSecrets: Record<string, string>;                          // per provider, exchanged privately
   transport: (url: string, headers: Record<string, string>, body: string) => number;   // returns HTTP status
   notify: (channel: "email" | "sms", to: string, subject: string, body: string) => void;
@@ -120,6 +121,8 @@ export class ReferenceRouter {
   textReplies: { requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string }[] = [];
   private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentIds: string[]; revokedAt?: string }>();   // application|provider
   /** Each request submitted: a hash of what was sent and the result, so a retry is answered without delivering twice. */
+  /** One-time mandates already acted on (a paid lock change): presented again, they're refused. */
+  private spentMandates = new Set<string>();
   private submitted = new Map<string, { hash: string; result: { matched: string[]; excluded: { providerId: string; reasons: string[] }[] } }>();
   /** The router's date: licences and relationships must be active today, whatever date a scenario prices for. */
   private today() { return this.o.now().slice(0, 10); }
@@ -305,8 +308,9 @@ export class ReferenceRouter {
     const now = this.o.now(), r = { ...parsed, status: "open" as const, createdAt: now };
     if (r.respondBy && Date.parse(r.respondBy) - Date.parse(now) < MIN_RESPONSE_WINDOW_MINUTES * 60000)
       throw new Error(`respondBy must give providers at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes from now (${now})`);
+    if (r.application) { const risky = deidentificationIssues(r.application); if (risky.length) throw new Error(`application: ${risky.join("; ")}`); }
     if (r.attribution && this.o.publisherKeys) {
-      const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys);
+      const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys[r.attribution.originator.publisherId] ?? {});
       if (bad.length) throw new Error(`attribution: ${bad.join("; ")}`);
     }
     this.requests.set(r.id, r);
@@ -651,6 +655,7 @@ export class ReferenceRouter {
     if (typeof signed === "string") return [signed];
     const problems: string[] = [];
     for (const c of signed) if (c.type === "data_sharing_consent" && (c.providerId !== providerId || c.applicationId !== app.id)) problems.push(`${c.personId}'s consent names a different provider or application`);
+    for (const c of signed) if (c.type === "data_sharing_consent" && (c.ssn || c.transactions) && !c.humanPresent) problems.push(`sharing ${c.personId}'s ${c.ssn ? "SSN" : "raw transactions"} needs them present`);
     const applicants = app.applicants ?? [];
     for (const a of applicants) {
       const c = signed.find((x) => x.personId === a.personId);
@@ -1188,13 +1193,15 @@ export class ReferenceRouter {
     if (["extended", "relocked"].includes(change.kind) && !change.expiresAt) return [`a ${change.kind} lock has a new expiry`];
     if (needsConsent) {
       if (!mandate || !householdRef || !this.liveKeyring()) return ["this change costs the borrower or changes the rate: it needs their lock_change mandate"];
-      const v = this.check(mandate);
+      const v = this.check(mandate, providerId);
       if (!v.ok) return [v.message.content];
       const c = v.claims, basics = mandateBasics(c, ["lock_change"], householdRef, this.o.now()).map((m) => m.content);
       if (basics.length || c.type !== "lock_change") return basics;
+      if (this.spentMandates.has(c.id)) return ["that lock change mandate was already used"];
       if (c.lockId !== lockId || c.change !== change.kind || c.newExpiresAt !== change.expiresAt || c.noteRate !== change.noteRate || (c.costCents ?? 0) !== (change.costCents ?? 0) || (c.pointsChange ?? 0) !== (change.pointsChange ?? 0))
         return ["the borrower agreed to different terms"];
       change = { ...change, mandateId: c.id };
+      this.spentMandates.add(c.id);
     }
     l.changes.push({ ...change, at: change.at ?? this.o.now() });
     if (change.expiresAt) l.expiresAt = change.expiresAt;
@@ -1236,10 +1243,11 @@ export class ReferenceRouter {
    * the provider's minimum assurance for that kind of consent; it's logged for the person to see, and the person is told
    * on every channel, so consents recorded by a breached host can't go unnoticed.
    */
-  private check(m: z.infer<typeof SignedMandate>): ReturnType<typeof verifyMandate> {
+  /** Verifies a mandate; `forProvider` names the provider it's for when its claims don't (a lock change, a signature). */
+  private check(m: z.infer<typeof SignedMandate>, forProvider?: string): ReturnType<typeof verifyMandate> {
     const v = verifyMandate(m, this.liveKeyring() ?? {});
     if (!v.ok || v.assurance !== "host_attested") return v;
-    const providerId = (v.claims as { providerId?: string }).providerId;
+    const providerId = (v.claims as { providerId?: string }).providerId ?? forProvider;
     const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };
     const keys = [c.type, ...(c.ssn ? ["ssn"] : []), ...(c.transactions ? ["transactions"] : []), ...(c.type === "credit_authorization" && c.pull === "hard" ? ["hard_pull"] : [])];
     const levels = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"];
@@ -1249,7 +1257,9 @@ export class ReferenceRouter {
       const what = k.replace(/_/g, " ");
       if (min === "person_key") return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person's own key (a passkey or wallet) for ${what}.` }) };
       if (min.verifiedAtLeast && levels.indexOf(v.attestation!.verifiedBy) < levels.indexOf(min.verifiedAtLeast)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person verified at least by ${min.verifiedAtLeast.replace(/_/g, " ")} for ${what}.` }) };
-      if (min.stepUp && !v.attestation!.stepUp) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a fresh authentication (step-up) for ${what}.` }) };
+      // a step-up is fresh: within STEP_UP_WINDOW_MINUTES before the attested action, not any step-up at all
+      const gap = v.attestation!.stepUp ? (Date.parse(v.attestation!.at) - Date.parse(v.attestation!.stepUp.at)) / 60000 : Infinity;
+      if (min.stepUp && !(gap >= 0 && gap <= STEP_UP_WINDOW_MINUTES)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a fresh authentication (step-up) for ${what}.` }) };
     }
     if (!this.consentLog.some((x) => x.consentId === v.claims.id)) {
       this.consentLog.push({ householdRef: v.claims.subject, personId: v.claims.personId, consentId: v.claims.id, type: v.claims.type, ...(providerId ? { providerId } : {}), attestation: v.attestation!, acceptedAt: this.o.now() });

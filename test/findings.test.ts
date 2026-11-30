@@ -50,18 +50,18 @@ report(router.submit(req("example:qr-low", { range: [600, 619], pull: "self_repo
 report(router.submit(req("example:qr-span", { range: [610, 630], pull: "self_reported" }) as never).matched.length === 1, "routing: a band that could meet it is sent, and the lender can ask");
 
 // ---- 3. rating tiers
-const methodology = { id: "example:mortgage-tiers", schemaVersion: "0.49.11", publisher: "example", version: "1", vertical: "mortgage",
+const methodology = { id: "example:mortgage-tiers", schemaVersion: "0.49.12", publisher: "example", version: "1", vertical: "mortgage",
   dimensions: [{ id: "service", label: "Service", definition: "How lenders respond", inputs: ["response times"], tiers: [{ key: "top", label: "Top", definition: "Best band" }, { key: "strong", label: "Strong", definition: "Next band" }] }] };
 report(RatingMethodology.safeParse(methodology).success, "ratings: a methodology can rate in named tiers");
 report(!RatingMethodology.safeParse({ ...methodology, dimensions: [{ ...methodology.dimensions[0], scale: { min: 0, max: 100 } }] }).success, "ratings: a dimension has a scale or tiers, not both");
-const rating = { id: "example:rating-1", schemaVersion: "0.49.11", institutionId: "example:inst_first_bank", methodologyId: methodology.id, methodologyVersion: "1", vertical: "mortgage", market: "national",
+const rating = { id: "example:rating-1", schemaVersion: "0.49.12", institutionId: "example:inst_first_bank", methodologyId: methodology.id, methodologyVersion: "1", vertical: "mortgage", market: "national",
   dimension: "service", tier: "top", asOf: "2026-11-17", sampleSize: 40, inputsRef: "x", publishable: true, computedAt: "2026-11-17T15:00:00Z" };
 report(Rating.safeParse(rating).success && ratingIssues(Rating.parse(rating), [RatingMethodology.parse(methodology)]).length === 0, "ratings: a lender rated Top, with no number published");
 report(ratingIssues(Rating.parse({ ...rating, tier: "elite" }), [RatingMethodology.parse(methodology)]).some((x) => x.includes("tiers")), "ratings: only tiers the methodology defines");
 report(!Rating.safeParse({ ...rating, score: 90 }).success, "ratings: a score or a tier, not both");
 
 // ---- 4. the de-identified application
-const app = { schemaVersion: "0.49.11", scenarioId: "example:sc-deid",
+const app = { schemaVersion: "0.49.12", scenarioId: "example:sc-deid",
   borrowers: [{ role: "primary", employment: [{ kind: "salaried", monthsInLine: 60, monthlyIncomeCents: 950000, current: true }], otherIncome: [{ kind: "rental", monthlyIncomeCents: 120000 }], creditScore: { range: [740, 759] }, firstTimeBuyer: false },
     { role: "coborrower", employment: [{ kind: "self_employed", monthsInLine: 30, monthlyIncomeCents: 600000, current: true }] }],
   assets: [{ kind: "checking", balanceCents: 4500000 }, { kind: "retirement", balanceCents: 21000000 }],
@@ -74,6 +74,12 @@ report(deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], name:
 report(deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], employment: [{ ...app.borrowers[0].employment[0], employer: "Example Corp" }] }] }).some((x) => x.includes("employer")), "de-identified: nor an employer");
 report(deidentificationIssues({ ...app, subject: { ...app.subject, address: "123 Example St" } }).length > 0 && deidentificationIssues({ ...app, subject: { ...app.subject, county: "1703101" } }).length > 0,
   "de-identified: no address, and location no finer than a county");
+report(deidentificationIssues({ ...app, subject: { ...app.subject, state: "IL", county: "60614" } }).some((x) => x.includes("isn't in the state")) && deidentificationIssues({ ...app, subject: { ...app.subject, state: "IL", county: "06037" } }).some((x) => x.includes("isn't in the state")),
+  "de-identified: a county must lie in the state given, so a ZIP code or another state's county can't ride in as one");
+report(deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], creditScore: { score: 123456789 } }] }).length > 0 && deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], creditScore: { range: [312, 5550111] } }] }).length > 0,
+  "de-identified: a credit score is on the 300 to 850 scale, not a free number an identifier could ride in");
+report(deidentificationIssues({ ...app, ratios: { dti: 12.3456789 } }).length > 0 && deidentificationIssues({ ...app, ratios: { dti: 36.25, ltv: 80 } }).length === 0, "de-identified: ratios to two decimal places");
+report(deidentificationIssues({ ...app, scenarioId: "example:jordan-1985-03-14" }).length > 0 && deidentificationIssues({ ...app, scenarioId: "example:sc-3125550111" }).length > 0, "de-identified: a scenario id carrying a date or a phone number is refused");
 report(deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], employment: [{ ...app.borrowers[0].employment[0], monthlyIncomeCents: 951234 }] }] }).some((x) => x.includes("rounded to $100")),
   "de-identified: exact figures are refused: income rounds to $100 a month, balances to $1,000, values to $5,000");
 const withApp = req("example:qr-deid", { score: 742, pull: "soft" }, { application: { ...app, scenarioId: "example:sc-qr-deid" } });

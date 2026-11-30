@@ -76,6 +76,8 @@ export function chainIssues(entries: AuditEntryT[], startsAfter?: string): strin
     if (prev && e.providerId !== prev.providerId) out.push(`entry ${e.seq} is from another lender's trail`);
   });
   if (startsAfter && entries[0] && entries[0].prevHash !== startsAfter) out.push("the first entry doesn't follow the entry given");
+  const first = entries[0];
+  if (first && (first.seq === 0) !== (first.prevHash === GENESIS)) out.push(`entry ${first.seq} ${first.seq === 0 ? "is the trail's first but follows another entry" : "claims to start the trail but isn't its first"}`);
   return out;
 }
 
@@ -144,6 +146,9 @@ export function complianceTimeline(entries: AuditEntryT[], applicationId: string
 
 // ---------------------------------------------------------------- exam packages
 
+/** An entry outside a package's period, by reference: enough to link it to the entries inside. */
+const EdgeEntry = z.object({ seq: z.number().int().nonnegative(), at: IsoDateTime, prevHash: Sha256, hash: Sha256 }).strict();
+
 export const ExamPackage = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
@@ -157,6 +162,12 @@ export const ExamPackage = z.object({
   entries: z.array(AuditEntry),
   /** The trail's last entry when the package was made, so later packages can be checked against this one. */
   head: z.object({ seq: z.number().int().nonnegative(), hash: Sha256 }).strict(),
+  /**
+   * The entries either side of the period, so one left out at its start or end shows: the last before it (null when
+   * the trail starts inside the period) and the first after it (null when none was recorded by the time the package
+   * was made). A package without them can't rule out omissions at its edges.
+   */
+  edges: z.object({ before: EdgeEntry.nullable(), after: EdgeEntry.nullable() }).strict().optional(),
   generatedAt: IsoDateTime,
   signature: Jws,
   cosignatures: Cosignatures.optional(),
@@ -175,10 +186,30 @@ const packageClaims = (p: Omit<ExamPackageT, "signature" | "cosignatures">) => {
 export function buildExamPackage(trail: AuditEntryT[], meta: { id: string; schemaVersion: string; providerId: string; request: ExamPackageT["request"]; period: ExamPackageT["period"]; applicationIds?: string[]; generatedAt: string },
   key: SignKey, kid: string, also: Signer[] = []): ExamPackageT {
   const entries = trail.filter((e) => e.providerId === meta.providerId && e.at >= meta.period.from && e.at < meta.period.to);
-  const last = trail.filter((e) => e.providerId === meta.providerId).at(-1);
-  const body = ExamPackage.parse({ ...meta, applicationIds: meta.applicationIds ?? [], entries, head: { seq: last?.seq ?? 0, hash: last?.hash ?? GENESIS }, signature: { format: "jws-es256", token: "pending" } });
+  const own = trail.filter((e) => e.providerId === meta.providerId), last = own.at(-1);
+  const ref = (e: AuditEntryT | undefined) => (e ? { seq: e.seq, at: e.at, prevHash: e.prevHash, hash: e.hash } : null);
+  const edges = { before: ref(own.filter((e) => e.at < meta.period.from).at(-1)), after: ref(own.find((e) => e.at >= meta.period.to)) };
+  const body = ExamPackage.parse({ ...meta, applicationIds: meta.applicationIds ?? [], entries, head: { seq: last?.seq ?? 0, hash: last?.hash ?? GENESIS }, edges, signature: { format: "jws-es256", token: "pending" } });
   const { signature: _s, cosignatures: _c, ...rest } = body;
   return { ...rest, ...signClaims("pf-exam+jwt", packageClaims(rest), { key, kid }, also) };
+}
+
+/** Problems at a package's edges: entries left out at the start or end of its period, which the chain inside can't show. */
+function edgeIssues(p: ExamPackageT): string[] {
+  if (!p.edges) return ["the package doesn't show the entries either side of its period, so entries left out at its edges can't be ruled out"];
+  const { before, after } = p.edges, first = p.entries[0], last = p.entries.at(-1), out: string[] = [];
+  const follows = (b: { seq: number; prevHash: string }, a: { seq: number; hash: string }) => b.seq === a.seq + 1 && b.prevHash === a.hash;
+  if (before && !(before.at < p.period.from)) out.push(`entry ${before.seq}, given as before the period, isn't`);
+  if (after && !(after.at >= p.period.to)) out.push(`entry ${after.seq}, given as after the period, isn't`);
+  const start = first ?? after;
+  if (before && start && !follows(start, before)) out.push(`entries between ${before.seq} and ${start.seq} are missing at the start of the period`);
+  if (!before && start && !(start.seq === 0 && start.prevHash === GENESIS)) out.push(`the package shows nothing before entry ${start.seq}, so the entries before it at the start of the period are missing`);
+  const end = last ?? before;
+  if (after && end && first && !follows(after, end)) out.push(`entries between ${end.seq} and ${after.seq} are missing at the end of the period`);
+  if (after && p.head.seq < after.seq) out.push("the head doesn't match the trail");
+  if (!after && (end ? p.head.seq !== end.seq || p.head.hash !== end.hash : p.head.seq !== 0 || p.head.hash !== GENESIS))
+    out.push("the trail goes on past the last entry shown, but nothing is shown after the period: entries at its end are missing");
+  return out;
 }
 
 /**
@@ -202,12 +233,16 @@ export function verifyExamPackage(input: unknown, keys: Record<string, SigningKe
   out.push(...chainIssues(p.entries));
   const last = p.entries.at(-1);
   if (last && (p.head.seq < last.seq || (p.head.seq === last.seq && p.head.hash !== last.hash))) out.push("the head doesn't match the trail");
+  out.push(...edgeIssues(p));
   if (previous) {
     if (previous.providerId !== p.providerId) out.push("the earlier package is another lender's");
     else if (previous.head.seq > p.head.seq) out.push("the trail is shorter than in the earlier package: entries were removed");
     else {
-      const same = p.entries.find((e) => e.seq === previous.head.seq);
+      const shown = [p.edges?.before, ...p.entries, p.edges?.after].filter((e) => !!e);
+      const same = shown.find((e) => e.seq === previous.head.seq);
       if (same && same.hash !== previous.head.hash) out.push(`entry ${same.seq} isn't what the earlier package said it was: the trail was rewritten`);
+      if (!same && previous.head.seq < p.head.seq && (!shown[0] || previous.head.seq < shown[0].seq))
+        out.push(`the package starts after entry ${previous.head.seq}, the earlier package's head, so it can't show the trail before its period wasn't rewritten`);
       if (previous.head.seq === p.head.seq && previous.head.hash !== p.head.hash) out.push("the head isn't what the earlier package said it was: the trail was rewritten");
     }
   }

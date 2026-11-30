@@ -38,12 +38,19 @@ const attr = Attribution.parse({
   placements: [rec, { providerId: B, basis: "shopper_selected", paid: true, compensationAffectedPlacement: false, affiliated: false, at: NOW }],
 });
 const signed = signAttribution(attr, "example:qr-attr", pubKey, "pub-1");
-const keys = { "pub-1": pubPublic };
+const keys = { "pub-1": pubPublic };   // the originating publisher's keys, kid → key
 report(verifyAttribution(signed, "example:qr-attr", keys).length === 0, "signature: verifies against the publisher's published key");
 report(verifyAttribution({ ...signed, placements: signed.placements.map((p) => (p.providerId === B ? { ...p, basis: "recommended", rank: 2, methodology: rec.methodology } : p)) }, "example:qr-attr", keys).some((x) => x.includes("placementsHash")),
   "signature: editing a placement afterwards is detected");
 report(verifyAttribution(signed, "example:other-request", keys).some((x) => x.includes("subject")), "signature: can't be moved to another request");
 report(verifyAttribution(signAttribution(attr, "example:qr-attr", otherKey, "pub-1"), "example:qr-attr", keys).length > 0, "signature: another party can't sign as the publisher");
+report(verifyAttribution({ ...signed, campaign: "paid-partner-x" }, "example:qr-attr", keys).some((x) => x.includes("campaign")), "signature: the campaign can't be changed after signing");
+report(verifyAttribution({ ...signed, firstTouchAt: "2026-01-01T00:00:00Z", originator: { ...signed.originator, kind: "agent_platform" } }, "example:qr-attr", keys).length > 0, "signature: nor the first touch or the originator's kind");
+// another publisher's key, even one the router knows, can't sign as this publisher
+const { privateKey: pub2Key, publicKey: pub2Public } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+report(verifyAttribution(signAttribution(attr, "example:qr-attr", pub2Key, "pub2-1"), "example:qr-attr", { "pub-1": pubPublic }).some((x) => x.includes("isn't signed with a key of")),
+  "signature: a key of another publisher isn't one of the originator's");
+void pub2Public;
 report(!Attribution.safeParse({ ...attr, placements: [rec, rec] }).success, "attribution: one placement per provider");
 
 // ---- 3. the router carries referral and placement to each provider
@@ -57,7 +64,7 @@ const { privateKey: personKey, publicKey: personPub } = generateKeyPairSync("ec"
 const router = new ReferenceRouter({
   profiles: [profile(A, "https://bank.example/h"), profile(B, "https://broker.example/h")] as never, institutions: L.institutions, licenses: L.licenses, products: [],
   webhookSecrets: { [A]: "s1", [B]: "s2" }, transport: (url, _h, body) => { sent.push({ url, body }); return 200; }, notify: () => {},
-  now: () => NOW, replySecret: "r", replyDomain: "reply.example", portalUrl: "https://publisher.example", publisherKeys: keys, personKeys: { "p-1": personPub },
+  now: () => NOW, replySecret: "r", replyDomain: "reply.example", portalUrl: "https://publisher.example", publisherKeys: { [PUB]: keys }, personKeys: { "p-1": personPub },
 });
 const scenario = load("quote-request.json").valid[0].record.scenario;
 const req = { id: "example:qr-attr", scenario, routing: { mode: "chosen", providerIds: [A, B] }, createdAt: NOW, attribution: signed };

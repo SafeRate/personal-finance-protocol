@@ -257,11 +257,14 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
   const bad = (content?: string) => ({ ok: false as const, message: msg("mandate.invalid_signature", content ? { content } : undefined) });
   const bound = (entry: KeyObject | PersonKey, claims: MandateClaimsT) => ("personId" in entry && (claims.personId !== entry.personId || claims.subject !== entry.householdRef))
     ? { ok: false as const, message: msg("mandate.scope_mismatch", { content: "The mandate names a different person or household from the key that signed it." }) } : { ok: true as const, claims, assurance: "person_key" as Assurance };
+  // a compact JWS is exactly three segments; a key id is looked up only among the ring's own keys
+  const segments = (token: string) => { const t = token.split("."); if (t.length !== 3) throw new Error("not a compact JWS"); return t as [string, string, string]; };
+  const keyFor = (kid: unknown) => (typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : undefined);
   try {
     if (m.format === "host-attested-es256") {
-      const [h, p, s] = m.token.split(".");
-      const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keys[header.kid];
-      if (!entry || !("kind" in entry) || entry.kind !== "host" || header.alg !== "ES256") return bad("Not signed with an attesting host's key.");
+      const [h, p, s] = segments(m.token);
+      const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keyFor(header.kid);
+      if (!entry || !("kind" in entry) || entry.kind !== "host" || header.alg !== "ES256" || header.typ !== "pf-attested+jwt") return bad("Not signed with an attesting host's key.");
       if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), entry.key)) return bad();
       const body = JSON.parse(Buffer.from(p, "base64url").toString());
       const claims = MandateClaims.safeParse(body.claims), att = HostAttestation.safeParse(body.attestation);
@@ -272,13 +275,14 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       return { ok: true, claims: claims.data, assurance: "host_attested", attestation: att.data };
     }
     if (m.format === "webauthn-es256") {
-      const entry = keys[m.credentialId];
+      const entry = keyFor(m.credentialId);
       if (!entry || !("personId" in entry) || entry.format !== "webauthn-es256" || !entry.rpId) return bad("The passkey isn't bound to a person.");
-      const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(m.claims, "base64url").toString()));
+      const rawClaims = JSON.parse(Buffer.from(m.claims, "base64url").toString()), claims = MandateClaims.safeParse(rawClaims);
       if (!claims.success) return bad("Mandate claims are malformed.");
       const clientRaw = Buffer.from(m.clientDataJSON, "base64url"), client = JSON.parse(clientRaw.toString());
       if (client.type !== "webauthn.get") return bad("Not a WebAuthn assertion.");
-      if (client.challenge !== mandateChallenge(claims.data)) return bad("The passkey signed a different mandate.");
+      // the challenge is over the claims as signed, not as parsed with defaults filled in
+      if (client.challenge !== mandateChallenge(rawClaims)) return bad("The passkey signed a different mandate.");
       if (!(entry.origins ?? [`https://${entry.rpId}`]).includes(client.origin)) return bad(`Signatures for this passkey are collected only at ${(entry.origins ?? [`https://${entry.rpId}`]).join(", ")}.`);
       const auth = Buffer.from(m.authenticatorData, "base64url");
       if (auth.length < 37 || !auth.subarray(0, 32).equals(createHash("sha256").update(entry.rpId).digest())) return bad("The passkey belongs to another site.");
@@ -289,10 +293,10 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       if (!createVerify("SHA256").update(signed).verify(entry.key, Buffer.from(m.signature, "base64url"))) return bad();
       return bound(entry, claims.data);
     }
-    const [h, p, s] = m.token.split(".");
+    const [h, p, s] = segments(m.token);
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    const entry = keys[header.kid];
-    if (!entry || header.alg !== "ES256") return bad();
+    const entry = keyFor(header.kid);
+    if (!entry || header.alg !== "ES256" || header.typ !== "pf-mandate+jwt") return bad();
     if ("personId" in entry && entry.format === "webauthn-es256") return bad("A passkey signs WebAuthn mandates, not JWS.");
     if ("kind" in entry) return bad("A host's key attests; it doesn't sign as a person.");
     const key = "personId" in entry ? entry.key : entry;
@@ -303,11 +307,14 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
   } catch { return bad(); }
 }
 
-/** Common checks: not expired, the expected type, the right household. */
+/** Common checks: in force now (issued, with up to five minutes of clock skew, and not expired), the expected type, the right household. */
 export function mandateBasics(c: MandateClaimsT, types: MandateClaimsT["type"][], subject: string, now: string): MessageT[] {
   const out: MessageT[] = [];
+  const t = Date.parse(now), issued = Date.parse(c.issuedAt), expires = Date.parse(c.expiresAt);
   if (!types.includes(c.type)) out.push(msg("mandate.wrong_type", { content: `Expected ${types.join(" or ")}, got ${c.type}.` }));
-  if (c.expiresAt <= now) out.push(msg("mandate.expired"));
+  if (!(expires > issued)) out.push(msg("mandate.expired", { content: `The mandate expires (${c.expiresAt}) no later than it was issued (${c.issuedAt}).` }));
+  else if (!(expires > t)) out.push(msg("mandate.expired"));
+  if (!(issued <= t + 5 * 60_000)) out.push(msg("mandate.invalid_signature", { content: `The mandate is dated ${c.issuedAt}, in the future.` }));
   if (c.subject !== subject) out.push(msg("mandate.scope_mismatch", { content: "The mandate is for a different household." }));
   return out;
 }

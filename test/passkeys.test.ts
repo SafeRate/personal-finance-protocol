@@ -10,7 +10,8 @@
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
-import { verifyMandate, signMandate, mandateChallenge, type MandateClaimsT } from "../src/protocol/mandates";
+import { verifyMandate, signMandate, mandateChallenge, mandateBasics, type MandateClaimsT } from "../src/protocol/mandates";
+import { signEs256 } from "../src/protocol/es256";
 import { signVouch, verifyVouch } from "../src/protocol/vouch";
 import { signKeyBinding, verifyKeyBinding, signMandateWithPasskey, PersonKeyBinding, personKeyFromBinding } from "../src/protocol/keyBindings";
 import { keysFromManifest, RecordKey } from "../src/protocol/registry";
@@ -30,7 +31,7 @@ const enrollerKeys = keysFromManifest([RecordKey.parse({ kid: "enroll-1", jwk: j
 const RP = "publisher.example", ORIGIN = "https://publisher.example";
 
 // ---- 1. the binding
-const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.11", enroller: { domain: "publisher.example", name: "Example Publisher" },
+const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.12", enroller: { domain: "publisher.example", name: "Example Publisher" },
   personId: PAT, householdRef: HH, key: { format: "webauthn-es256", kid, jwk: jwk(key), rpId: RP }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock, ...over } as never, enroller.privateKey, "enroll-1");
 const b1 = binding();
 report(PersonKeyBinding.safeParse(b1).success && verifyKeyBinding(b1, enrollerKeys, clock).length === 0, "binding: the enroller vouches, with its signature, that this passkey is Pat's, and on what identity check");
@@ -43,6 +44,10 @@ report(verifyVouch(vouch, { "enroll-1": enroller.publicKey }, clock).length === 
   "vouch: verifies with the host's key, and not once that key is retired");
 report(verifyKeyBinding(signKeyBinding({ ...b1, signature: undefined } as never, rogue.privateKey, "enroll-1"), enrollerKeys).some((x) => x.includes("doesn't verify")), "binding: one not signed by the enroller's key is refused");
 report(!PersonKeyBinding.safeParse({ ...b1, key: { ...b1.key, rpId: undefined } }).success, "binding: a passkey names its relying party");
+const offCurve = { kty: "EC" as const, crv: "P-256" as const, x: "AAAA", y: "AAAA" };
+report(!PersonKeyBinding.safeParse({ ...b1, key: { ...b1.key, jwk: offCurve } }).success && !RecordKey.safeParse({ kid: "k", jwk: offCurve }).success,
+  "keys: a JWK that isn't a point on P-256 is refused when parsed, so it can't stop later checks by throwing on load");
+report(!RecordKey.safeParse({ kid: "k", jwk: { ...b1.key.jwk, y: b1.key.jwk.x } }).success, "keys: a full-length x and y that aren't on the curve are refused too");
 
 // ---- 2. passkey mandates
 const [kid, personKey] = personKeyFromBinding(b1);
@@ -50,6 +55,25 @@ const keys = { [kid]: personKey };
 const claims = (over: object = {}) => ({ id: "example:m-pk-1", type: "data_sharing_consent", subject: HH, personId: PAT, issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
   providerId: "example:inst_chicago_broker", applicationId: "example:app-1", fields: ["income"], ssn: false, ...over }) as MandateClaimsT;
 const signed = signMandateWithPasskey(claims(), passkey.privateKey, { credentialId: kid, rpId: RP, origin: ORIGIN });
+
+// JWS mandates: the wire format's typ, exactly three segments, and an issue/expiry window that makes sense
+const jwsKey = generateKeyPairSync("ec", { namedCurve: "P-256" }), jwsRing = { "jws-1": jwsKey.publicKey };
+const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const withHeader = (header: object) => { const h = enc(header), p = enc(claims()); return { format: "jws-es256" as const, token: `${h}.${p}.${Buffer.from(signEs256(`${h}.${p}`, jwsKey.privateKey)).toString("base64url")}` }; };
+const good = signMandate(claims(), jwsKey.privateKey, "jws-1");
+report(verifyMandate(good, jwsRing).ok, "jws: a mandate signed as pf-mandate+jwt verifies");
+report(!verifyMandate(withHeader({ alg: "ES256", typ: "pf-attested+jwt", kid: "jws-1" }), jwsRing).ok && !verifyMandate(withHeader({ alg: "ES256", kid: "jws-1" }), jwsRing).ok,
+  "jws: a token signed by the right key but with another typ, or none, isn't taken as a mandate");
+report(!verifyMandate({ ...good, token: `${good.token}.extra` }, jwsRing).ok, "jws: a token with a trailing fourth segment is refused");
+report(!verifyMandate(withHeader({ alg: "ES256", typ: "pf-mandate+jwt", kid: "constructor" }), jwsRing).ok, "jws: a kid naming an inherited property finds no key");
+report(mandateBasics(claims({ issuedAt: "2031-01-01T00:00:00Z", expiresAt: "2030-01-01T00:00:00Z" }), ["data_sharing_consent"], HH, clock).some((m) => m.code === "mandate.expired"),
+  "basics: a mandate that expires before it was issued is refused");
+report(mandateBasics(claims({ issuedAt: "2026-11-20T00:00:00Z" }), ["data_sharing_consent"], HH, clock).some((m) => m.content?.includes("in the future")),
+  "basics: a mandate dated after now is refused");
+report(mandateBasics(claims(), ["data_sharing_consent"], HH, clock).length === 0, "basics: a mandate in force now passes");
+const noDefault = claims({ documents: { kinds: ["paystub"] } });   // "updates" left out: the schema fills in "none"
+report(verifyMandate(signMandateWithPasskey(noDefault, passkey.privateKey, { credentialId: kid, rpId: RP, origin: ORIGIN }), keys).ok,
+  "passkey: the challenge is checked over the claims as signed, so leaving out a field with a default still verifies");
 const v = verifyMandate(signed, keys);
 report(v.ok && v.claims.personId === PAT, "passkey: Pat's consent, signed with Face ID, verifies", v.ok ? "" : v.message.content);
 report(JSON.parse(Buffer.from(signed.clientDataJSON, "base64url").toString()).challenge === mandateChallenge(claims()), "passkey: the WebAuthn challenge is the mandate's hash");
@@ -118,7 +142,7 @@ const create = tools.find((t) => t.name === "create_quote_request")!.inputSchema
 report(!!create.required?.includes("idempotencyKey") && !search.required?.includes("idempotencyKey"), "MCP: state-changing tools take an idempotency key argument; read-only ones don't");
 
 // ---- 5. minimal manifests
-const minimal = { protocol: "personal-finance", schemaVersion: "0.49.11", publisher: { name: "Example Publisher", url: "https://publisher.example" },
+const minimal = { protocol: "personal-finance", schemaVersion: "0.49.12", publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: [{ name: "org.personalfinanceprotocol.products", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/products" },
     { name: "org.personalfinanceprotocol.estimates", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/estimates" }],
   bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp" }, { transport: "rest", endpoint: "https://publisher.example/pfp" }] };

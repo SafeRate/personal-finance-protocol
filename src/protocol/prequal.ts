@@ -14,7 +14,7 @@ import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
-import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer } from "./signatures";
+import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
 
 export const Prequalification = z.object({
@@ -106,6 +106,8 @@ export function verifyLetter(input: unknown, keys: Record<string, SigningKey>, h
   const parsed = PrequalLetter.safeParse(input);
   if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   const l = parsed.data;
+  const extra = unsignedFields(input, l);
+  if (extra.length) return [`the letter carries fields no signature covers (${extra.join(", ")})`];
   let ring = keys;
   if (l.host) {
     if (!host || host.domain !== l.host) return [`${l.host} isn't ${l.providerId}'s managed host`];

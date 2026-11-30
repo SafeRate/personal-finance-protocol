@@ -19,7 +19,7 @@ const audit = {
 };
 const pkg = { id: "example:exam-1", schemaVersion: SCHEMA_VERSION, providerId: B,
   request: { authority: "Example State Department of Financial Regulation", reference: "EX-2027-014", requestedAt: "2027-01-10T15:00:00Z" },
-  period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP], entries: trail, head: { seq: e2.seq, hash: e2.hash },
+  period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP], entries: trail, head: { seq: e2.seq, hash: e2.hash }, edges: { before: null, after: null },
   generatedAt: "2027-01-12T15:00:00Z", signature: { format: "jws-es256", token: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" } };
 const exam = {
   valid: [{ name: "examPackage", record: pkg }],
@@ -27,6 +27,7 @@ const exam = {
     { name: "periodBackwards", record: { ...pkg, period: { from: pkg.period.to, to: pkg.period.from } } },
     { name: "madeBeforeAsked", record: { ...pkg, generatedAt: "2027-01-09T15:00:00Z" } },
     { name: "unsigned", record: { ...pkg, signature: undefined } },
+    { name: "edgeWithoutHash", record: { ...pkg, edges: { before: { seq: 0, at: "2026-11-30T15:00:00Z", prevHash: e0.prevHash }, after: null } } },
   ],
 };
 const w = (f: string, v: unknown) => writeFileSync(`conformance/${f}`, JSON.stringify(v, null, 2) + "\n");

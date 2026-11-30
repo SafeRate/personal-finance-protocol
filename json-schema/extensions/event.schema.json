@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.11/event.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.12/event.schema.json",
   "title": "Event",
   "description": "Experimental. A signed event delivered to providers or publishers (Standard Webhooks conventions): quote requests, responses, deadlines, contact release. Delivered at least once; deduplicate by id.",
   "x-stability": "experimental",
@@ -11,7 +11,7 @@
       "minLength": 8
     },
     "schemaVersion": {
-      "default": "0.49.11",
+      "default": "0.49.12",
       "type": "string",
       "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
     },

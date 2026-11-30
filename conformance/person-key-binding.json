@@ -4,7 +4,7 @@
       "name": "passkeyBinding",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.49.11",
+        "schemaVersion": "0.49.12",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -17,8 +17,8 @@
           "jwk": {
             "kty": "EC",
             "crv": "P-256",
-            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
-            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
           },
           "rpId": "publisher.example",
           "origins": [
@@ -40,7 +40,7 @@
       "name": "revokedRawKey",
       "record": {
         "id": "example:bind-2",
-        "schemaVersion": "0.49.11",
+        "schemaVersion": "0.49.12",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -53,8 +53,8 @@
           "jwk": {
             "kty": "EC",
             "crv": "P-256",
-            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
-            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
           }
         },
         "identityCheck": {
@@ -74,7 +74,7 @@
       "name": "passkeyWithoutRp",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.49.11",
+        "schemaVersion": "0.49.12",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -87,8 +87,8 @@
           "jwk": {
             "kty": "EC",
             "crv": "P-256",
-            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
-            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
           }
         },
         "identityCheck": {
@@ -106,7 +106,7 @@
       "name": "rawKeyWithOrigins",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.49.11",
+        "schemaVersion": "0.49.12",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -119,8 +119,8 @@
           "jwk": {
             "kty": "EC",
             "crv": "P-256",
-            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
-            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
           },
           "rpId": "publisher.example",
           "origins": [
@@ -142,7 +142,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.49.11",
+        "schemaVersion": "0.49.12",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -155,8 +155,8 @@
           "jwk": {
             "kty": "EC",
             "crv": "P-256",
-            "x": "WbbXwH8-1Dx8wF6jqTmPGRpN8ph0rG7zBQ0G2k4xQ6s",
-            "y": "Z0H9pE3m0bVq4sR8lC1kU2yN7tX6wQ5vJ3gF4hD2aS0"
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
           },
           "rpId": "publisher.example",
           "origins": [

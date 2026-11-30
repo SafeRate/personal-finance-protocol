@@ -99,7 +99,7 @@ report(t3b.deletionConfirmedAt === clock && !t3b.warnings.some((w) => w.includes
 const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }), pq = generateMlDsa("ML-DSA-65"), other = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const ring = { "bank-ec": ec.publicKey }, hybridRing = { "bank-ec": ec.publicKey, "bank-pq": { key: pq.publicKey, required: true } };
 clock = "2027-01-12T15:00:00Z";
-const meta = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.11", providerId: A, by: "example:person-compliance",
+const meta = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.12", providerId: A, by: "example:person-compliance",
   request: { authority: "Example State Department of Financial Regulation", reference: "EX-2027-014", requestedAt: "2027-01-10T15:00:00Z" },
   period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP, APP2], ...over });
 const pkg = router.exportExamPackage(meta("example:exam-1"), ec.privateKey, "bank-ec");
@@ -124,6 +124,20 @@ report(verifyExamPackage(later, ring, pkg).length === 0 && later.entries.some((e
 const forged = buildExamPackage(later.entries.map((e) => (e.seq === pkg.head.seq ? { ...e, refs: { ...e.refs, x: 1 } } : e)), { ...later, generatedAt: clock }, ec.privateKey, "bank-ec");
 report(verifyExamPackage(forged, ring, pkg).some((x) => x.includes("rewritten") || x.includes("altered")), "exam: a trail rewritten since the earlier package is caught");
 report(verifyExamPackage({ ...pkg, entries: [{ ...pkg.entries[0], providerId: "example:inst_other" }] }, ring).length > 0, "exam: entries from another lender's trail fail");
+// omissions at the edges: a lender re-signs a package with its first or last entries left out, or all of them
+const resign = (entries: typeof later.entries) => buildExamPackage(entries, { ...unsigned, id: later.id, period: later.period, request: later.request, generatedAt: clock }, ec.privateKey, "bank-ec");
+report(later.edges !== undefined && later.edges.before === null && verifyExamPackage(later, ring).length === 0, "exam: a package names the entries either side of its period (none before, when the trail starts inside it)");
+report(verifyExamPackage(resign(later.entries.slice(2)), ring).some((x) => x.includes("start of the period")), "exam: the first entries left out and re-signed show at the start");
+const noEdges = (() => { const { edges: _e, ...r } = later; return r; })();
+report(verifyExamPackage(noEdges, ring).some((x) => x.includes("changed after") || x.includes("edges")), "exam: a package without its edges can't rule out omissions there");
+const q1 = router.exportExamPackage(meta("example:exam-4", { period: { from: "2027-01-01T00:00:00Z", to: "2027-04-01T00:00:00Z" }, request: { ...meta("x").request, requestedAt: "2027-04-10T15:00:00Z" } }), ec.privateKey, "bank-ec");
+report(q1.edges?.before !== null && verifyExamPackage(q1, ring).length === 0, "exam: a package for a later quarter links to the last entry before it", verifyExamPackage(q1, ring).join(" | "));
+report(verifyExamPackage(q1, ring, pkg).length === 0, "exam: and checks against the December package");
+const fullTrail = router.auditTrail(A, "example:person-compliance").entries, inQ1 = q1.entries.slice(-2).map((e) => e.seq);
+const tailCut = buildExamPackage(fullTrail.filter((e) => !inQ1.includes(e.seq)), { ...unsigned, id: q1.id, period: q1.period, request: q1.request, generatedAt: clock }, ec.privateKey, "bank-ec");
+report(q1.edges?.after !== null && verifyExamPackage(tailCut, ring).some((x) => x.includes("end of the period")), "exam: the last entries of the period left out and re-signed show at the end", verifyExamPackage(tailCut, ring).join(" | "));
+const g0 = later.entries[0];
+report(chainIssues([{ ...g0, prevHash: later.entries[1].hash }]).some((x) => x.includes("first")), "chain: an entry at seq 0 that follows another is caught");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

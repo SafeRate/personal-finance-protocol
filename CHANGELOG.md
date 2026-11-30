@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.49.12 — the rest of the trust checks
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.12. Adds `ExamPackage.edges` (optional, in the exam package under review); an EC public key must now be a point on P-256 (in the experimental records that carry keys); otherwise the reference code's checks tighten. No stable schema changes.
+
+- **Referral credit is bound to its publisher.** An attribution verifies only against the keys of the publisher it names (the router's `publisherKeys` is now keyed by publisher), its header must be `ES256` and `pf-attribution+jwt`, and the signature covers everything that earns the credit: originator kind, campaign and first touch as well as placements and touches.
+- **Sensitive sharing needs the person.** An SSN or raw transactions shared through the router need a consent given with the person present. A lock-change mandate is spent once, so one paid extension can't be charged twice, and a fresh step-up is measured per provider and, for a lock change, for the lock's provider.
+- **Nothing unsigned rides along.** Wire instructions and prequal letters carrying fields no signature covers (the schema drops them before hashing) are refused: "don't send money".
+- **One bad key can't stop the checks.** An EC JWK that isn't a point on P-256 is refused when parsed; before, it passed the schemas and made every later consent check throw.
+- **Mandates.** A JWS mandate must be `pf-mandate+jwt` (an attested one `pf-attested+jwt`) and exactly three segments; a key id is looked up only among the ring's own keys. `mandateBasics` refuses a mandate that expires no later than it was issued, or is dated more than five minutes in the future. A passkey's challenge is checked over the claims as signed, so leaving out a field with a default no longer fails a valid mandate.
+- **Exam packages show their edges.** A package names the entries either side of its period (`edges.before`, `edges.after`), so entries left out at its start or end show, and a later package can be checked against an earlier one whose head falls just before its period. A chain's entry at seq 0 must start from genesis, and only seq 0 may.
+- **De-identification.** `deidentificationIssues`, and the router on `submit`, refuse a county outside the state given (a ZIP code fits five digits), a credit score off the 300 to 850 scale, a ratio past two decimal places, and a scenario id carrying a date, a long digit run or an email address. The stable schema is unchanged; a validator still can't tell a name from a random id.
+- Not changed yet: request signing by default, a person's alert channels, first-come namespaces, the version pin, schema `$id` URLs, and the smaller items.
+
 ## 0.49.11 — the provider's side
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.11. Adds `Closing.timeZone` (optional, in the closing records under review); otherwise the reference provider's and the condition rules' behaviour changes.

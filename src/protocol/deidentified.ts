@@ -20,6 +20,19 @@ const Balance = roundedTo(100000, "a balance");
 const PropertyValue = roundedTo(500000, "a property value");
 const State = z.string().regex(/^[A-Z]{2}$/);
 const County = z.string().regex(/^\d{5}$/);   // FIPS: no finer than a county
+/**
+ * State FIPS codes, the first two digits of a county's (Census Bureau, ANSI/FIPS state codes; checked 2026-11-30), so
+ * a county must lie in the state given: otherwise a ZIP code or another five-digit number could ride in as a "county".
+ */
+const STATE_FIPS: Record<string, string> = { AL: "01", AK: "02", AZ: "04", AR: "05", CA: "06", CO: "08", CT: "09", DE: "10", DC: "11", FL: "12", GA: "13",
+  HI: "15", ID: "16", IL: "17", IN: "18", IA: "19", KS: "20", KY: "21", LA: "22", ME: "23", MD: "24", MA: "25", MI: "26", MN: "27", MS: "28", MO: "29",
+  MT: "30", NE: "31", NV: "32", NH: "33", NJ: "34", NM: "35", NY: "36", NC: "37", ND: "38", OH: "39", OK: "40", OR: "41", PA: "42", RI: "44", SC: "45",
+  SD: "46", TN: "47", TX: "48", UT: "49", VT: "50", VA: "51", WA: "53", WV: "54", WI: "55", WY: "56", AS: "60", GU: "66", MP: "69", PR: "72", VI: "78" };
+/**
+ * The scenario's id, which should be random. A validator can't tell a name from a random string, but it refuses what
+ * plainly carries data: a date, a run of seven or more digits (a phone, an SSN, an account), or an email address.
+ */
+const dataInId = (id: string) => /\d{4}[-_./]?\d{2}[-_./]?\d{2}|\d{7,}|(?:\d[-_. ]?){9,}|@/.test(id.slice(id.indexOf(":") + 1));
 const Months = z.number().int().min(0).max(600);
 
 export const DeidentifiedApplication = z.object({
@@ -86,8 +99,23 @@ export const DeidentifiedApplication = z.object({
 }).strict();
 export type DeidentifiedApplicationT = z.infer<typeof DeidentifiedApplication>;
 
-/** Why a record isn't a valid de-identified application ([] when it is): any field outside the allowlist, any figure not coarsened. */
+/**
+ * Why a record isn't a valid de-identified application ([] when it is): any field outside the allowlist, any figure not
+ * coarsened, and values that fit the schema but could carry an identifier. The schema is stable, so these last checks
+ * live here, not in it: a county outside the state given (a ZIP code fits five digits), a credit score off the 300 to
+ * 850 scale, a ratio past two decimal places, and a scenario id carrying a date, a long digit run or an email address.
+ */
 export function deidentificationIssues(input: unknown): string[] {
   const r = DeidentifiedApplication.safeParse(input);
-  return r.success ? [] : r.error.issues.map((i) => `${i.path.join(".") || "(record)"}: ${i.code === "unrecognized_keys" ? `not allowed in a de-identified application: ${(i as { keys?: string[] }).keys?.join(", ")}` : i.message}`);
+  if (!r.success) return r.error.issues.map((i) => `${i.path.join(".") || "(record)"}: ${i.code === "unrecognized_keys" ? `not allowed in a de-identified application: ${(i as { keys?: string[] }).keys?.join(", ")}` : i.message}`);
+  const a = r.data, out: string[] = [];
+  if (a.subject.county && a.subject.county.slice(0, 2) !== STATE_FIPS[a.subject.state]) out.push("subject.county: the county isn't in the state given");
+  const score = (n: number) => Number.isInteger(n) && n >= 300 && n <= 850;
+  a.borrowers.forEach((b, i) => {
+    const c = b.creditScore;
+    if (c && ("score" in c ? !score(c.score) : !(score(c.range[0]) && score(c.range[1]) && c.range[0] <= c.range[1]))) out.push(`borrowers.${i}.creditScore: a credit score is on the 300 to 850 scale`);
+  });
+  for (const [k, v] of Object.entries(a.ratios ?? {})) if (v !== undefined && Math.abs(Math.round(v * 100) - v * 100) > 1e-6) out.push(`ratios.${k}: a ratio is given to two decimal places`);
+  if (dataInId(a.scenarioId)) out.push("scenarioId: a scenario id is opaque: no dates, long digit runs or email addresses");
+  return out;
 }
