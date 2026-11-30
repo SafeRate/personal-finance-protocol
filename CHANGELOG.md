@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.47.1 — the registry index goes hybrid
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.47.1. No schema changes.
+
+- The project's registry index is now cosigned with ML-DSA-65 (`index-pq-2026-11` in keys.json) as well as ES256 (`index-2026-11`). The ML-DSA key is marked `required` from 2026-11-30T03:09:10Z: an index published after that without its ML-DSA signature fails verification, and earlier indexes still verify.
+- The ML-DSA seed is held in Doppler as `PFP_INDEX_PQ_SIGNING_KEY`, beside the ES256 key.
+
 ## 0.47.0 — offers to beat
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.47.0.
