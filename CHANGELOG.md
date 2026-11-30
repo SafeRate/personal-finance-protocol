@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.49.11 — the provider's side
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.11. Adds `Closing.timeZone` (optional, in the closing records under review); otherwise the reference provider's and the condition rules' behaviour changes.
+
+- **Closing dates are counted where the property is.** `receivedOn`, `earliestConsummation` and `rescissionEnds` take the property's IANA time zone (`Closing.timeZone`; UTC if it's missing), so a Friday 4:30 p.m. closing in California counts as Friday, not Saturday. The rescission end is an instant (`…T23:59:59Z` in UTC, or the end of the local day), and `closingView` reports it only once a rescission notice is recorded, with a warning until then. The business-day helpers accept a timestamp as well as a date instead of throwing.
+- **Conditions.** A verification is answered by a third party to the lender, who can now clear it (or review, reject or waive it) straight from `open`; the borrower's side can no longer submit one. A submitted condition can be waived. A fulfilment must carry something, a document request with a `count` needs that many documents, and a signature request needs the signed document. A condition opens `open` and empty, whatever is sent: no pre-filled fulfilments, messages, or skipped statuses; two conditions with one key in a call are refused; and conditions follow delivery.
+- **Messages and documents.** A thread message is from whoever posts it: a shopper's agent only for its own household, a provider's people or system and never the borrower or the borrower's agent, and a message id once per thread. Documents go in a message only under a consent covering documents. On a request without a document kind, a documents consent must name the documents by id.
+- **After a withdrawal.** Once an application's consent is withdrawn, no new conditions, lock, intent to proceed, or documents in messages; and a documents consent given in `fulfil_request` can itself be withdrawn.
+- **Ownership and idempotency.** A scenario that names a household (`householdRef`) is screened only for that household's own shopper, even on an open search, so no one else reads its facts. An idempotency key is the caller's own (role and subject as well as Agent-Id), so replaying another caller's key neither returns that caller's result nor poisons it, and the key's hash covers what the operation reads. An operation name like `constructor` is a 404, not a crash.
+- **Intent to proceed** is indicated once, after the Loan Estimate is delivered and before the quote expires.
+- Not changed yet: competing-offer comparisons, watches, wire instructions with unsigned extra fields, quiet hours across clock changes, MCP tools' `requestId`, forwarding-address length, signature-evidence checks, and the smaller items.
+
 ## 0.49.10 — the rest of the router's state
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.10. No schema changes: the reference router's behaviour changes.

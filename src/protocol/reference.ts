@@ -52,6 +52,10 @@ export class ReferenceProvider {
   idempotency = new Map<string, { hash: string; result: Result }>();
   verifiedIdentity = new Set<string>();
   revokedMandates = new Set<string>();
+  /** Documents consents given in fulfil_request, by mandate id → the application they were given on, so they can be withdrawn. */
+  private documentConsents = new Map<string, string>();
+  /** The people who have signed a verified mandate for each household: its borrowers, whatever the household record lists. */
+  private signers = new Map<string, Set<string>>();
   /** The agent making the current call (its Agent-Id): a mandate delegated to one agent works only for that agent. */
   private callerAgent: string | undefined;
   private seq = 0;
@@ -78,7 +82,7 @@ export class ReferenceProvider {
     const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
     const requestId = h["request-id"];
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
-    const def = OPERATIONS[op as OperationName];
+    const def = Object.hasOwn(OPERATIONS, op) ? OPERATIONS[op as OperationName] : undefined;   // own names only: not "constructor"
     if (!def) return err(404, "protocol.unknown_operation", op);
     for (const k of ["agent-id", "signature-input", "signature", "request-id", "protocol-version"] as (keyof typeof HEADERS)[])
       if (!h[k]) return err(400, "protocol.missing_header", k);
@@ -102,7 +106,9 @@ export class ReferenceProvider {
     if (!parsed.success) return err(400, "protocol.invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
 
     if (def.mutating) {
-      const key = `${h["agent-id"]}|${h["idempotency-key"]}`, hash = canonicalHash({ op, body });
+      // A key is the caller's own (its role and subject as well as its Agent-Id, which a caller sets), so another caller's
+      // replay neither returns that caller's result nor poisons it. The hash covers what the operation reads.
+      const key = `${principal?.role ?? "anonymous"}|${principal?.subjectId ?? ""}|${h["agent-id"]}|${h["idempotency-key"]}`, hash = canonicalHash({ op, body: parsed.data });
       const prior = this.idempotency.get(key);
       if (prior) return prior.hash === hash ? prior.result : err(409, "protocol.idempotency_conflict", "key reused with a different request");
       const result = this.dispatch(op as OperationName, parsed.data as Json, requestId);
@@ -134,6 +140,7 @@ export class ReferenceProvider {
   private verify(m: unknown, types: MandateClaimsT["type"][], subject: string): { claims?: MandateClaimsT; messages: MessageT[] } {
     const v = verifyMandate(m as never, this.o.personKeys);
     if (!v.ok) return { messages: [v.message] };
+    if (v.claims.subject === subject) this.signers.set(subject, (this.signers.get(subject) ?? new Set()).add(v.claims.personId));
     // withdrawn mandates are the household's own: another household's mandate with the same id isn't touched
     if (this.revokedMandates.has(`${subject}|${v.claims.id}`)) return { claims: v.claims, messages: [msg("mandate.revoked")] };
     return { claims: v.claims, messages: mandateBasics(v.claims, types, subject, this.o.now()) };
@@ -152,6 +159,9 @@ export class ReferenceProvider {
     const appIdIn = (b.applicationId as string | undefined) ?? (b.quoteId ? this.quotes.get(b.quoteId as string)?.applicationId : undefined);
     if (appIdIn && !this.ownsApp(this.applications.get(appIdIn))) return forbidden("application");
     if (op === "create_application" && this.principal?.role === "shopper" && b.householdRef !== this.principal.subjectId) return forbidden("household");
+    // A scenario that names a household reads that household's facts, so only its own shopper may name it, even on an open operation.
+    const named = (b.scenario as { householdRef?: string } | undefined)?.householdRef;
+    if (named && !(this.principal?.role === "shopper" && this.principal.subjectId === named)) return forbidden("household");
     switch (op) {
       case "search_products": {
         const scenario = b.scenario as z.infer<typeof Scenario>;
@@ -221,6 +231,7 @@ export class ReferenceProvider {
         if (!quote) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "quote" }, requestId } };
         const app = quote.applicationId ? this.applications.get(quote.applicationId) : undefined;
         if (quote.kind !== "provider_quote" || !app) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Only a provider's quote on an application can be locked." })]);
+        if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
         if (quote.expiresAt <= this.o.now()) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
         // Only a live financing quote locks, and only once: changing a lock goes through change_lock, not a second lock.
         if (quote.status !== "active" || quote.detail.family !== "financing") return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `A ${quote.detail.family} quote that's ${quote.status} can't be locked.` })]);
@@ -261,8 +272,13 @@ export class ReferenceProvider {
       case "open_conditions": {
         const app = this.applications.get(b.applicationId as string);
         if (!app) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "application" }, requestId } };
-        const incoming = (b.conditions as unknown[]).map((c) => InfoRequest.parse(c));
+        if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
+        if (!app.deliveredAt) return this.env(op, requestId, "rejected", undefined, [msg("request.invalid_transition", { content: "Conditions follow delivery: this application hasn't been delivered." })]);
+        // A condition starts open and empty, by the provider: nothing pre-filled in the borrower's name, no status skipped ahead.
+        const incoming = (b.conditions as unknown[]).map((c) => InfoRequest.parse({ ...(c as object), status: "open", fulfilments: [], thread: [], history: [{ status: "open", at: this.o.now(), by: "provider" }] }));
         const issues: MessageT[] = [];
+        const keys = incoming.map((c) => c.key);
+        for (const k of new Set(keys.filter((k, i) => keys.indexOf(k) !== i))) issues.push(msg("request.invalid_transition", { content: `${k}: two conditions with this key` }));
         for (const c of incoming) {
           if (c.stage === "pre_quote") issues.push(msg("request.invalid_transition", { content: `${c.key}: application conditions are prior_to_approval, prior_to_docs, or prior_to_funding` }));
           if (app.conditions.some((x) => x.key === c.key)) issues.push(msg("request.invalid_transition", { content: `${c.key}: a condition with this key already exists` }));
@@ -285,7 +301,10 @@ export class ReferenceProvider {
           issues.push(...v.messages);
           if (c) {
             if (c.providerId !== app.providerId || c.applicationId !== app.id) issues.push(msg("mandate.scope_mismatch", { content: "Consent names a different provider or application." }));
-            if (f.documentIds?.length && (!c.documents || (cond.document && !c.documents.kinds?.includes(cond.document.kind) && !f.documentIds.every((id) => c.documents!.ids?.includes(id))))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these documents." }));
+            // documents are covered by kind (on a document request, whose kind is known) or by id; a field or other request has no kind to go by
+            const byKind = !!cond.document && !!c.documents?.kinds?.includes(cond.document.kind), byId = !!f.documentIds?.every((id) => c.documents?.ids?.includes(id));
+            if (f.documentIds?.length && (!c.documents || (!byKind && !byId))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these documents." }));
+            if (f.documentIds?.length && !issues.length) this.documentConsents.set(c.id, app.id);
             if (f.documentIds?.length && !c.humanPresent) issues.push(msg("mandate.human_required", { content: "Sharing documents needs the person present." }));
             if (f.values && Object.keys(f.values).some((k) => !c.fields.includes(k))) issues.push(msg("mandate.scope_mismatch", { content: "Consent doesn't cover these fields." }));
             consentOk = !issues.length;
@@ -316,6 +335,19 @@ export class ReferenceProvider {
         const app = this.applications.get(b.applicationId as string);
         const cond = app?.conditions.find((x) => x.key === b.key);
         if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        const m = b.message as { id: string; from: { kind: string; id: string; onBehalfOf?: string }; documentIds?: string[] };
+        // who sent it is the caller: a shopper's agent for its household, the provider's people or system for the provider
+        const p = this.principal;
+        if (p?.role === "shopper" && (m.from.kind === "system" || (m.from.kind === "agent" && m.from.onBehalfOf !== app.householdRef)))
+          return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "A shopper's message is from the person, or an agent acting for their household." })]);
+        const borrowers = new Set([...(this.households.get(app.householdRef)?.people ?? []).map((x) => x.id), ...(this.signers.get(app.householdRef) ?? [])]);
+        if (p?.role === "provider" && (m.from.kind === "agent" || (m.from.kind === "person" && borrowers.has(m.from.id))))
+          return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "A provider's message is from its people or its system, not the borrower or the borrower's agent." })]);
+        if (cond.thread.some((x) => x.id === m.id)) return this.env(op, requestId, "rejected", undefined, [msg("request.invalid_transition", { content: `A message ${m.id} is already on this thread.` })]);
+        if (m.documentIds?.length && p?.role !== "provider") {
+          if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked")]);
+          if (!app.consent?.fields.includes("documents")) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Documents go to the lender under a consent that covers documents (fulfil_request)." })]);
+        }
         cond.thread.push(b.message as never);
         return this.env(op, requestId, "ok", { condition: cond });
       }
@@ -323,6 +355,10 @@ export class ReferenceProvider {
         const quote = this.quotes.get(b.quoteId as string);
         const app = quote?.applicationId ? this.applications.get(quote.applicationId) : undefined;
         if (!quote || !app || !quote.loanEstimate) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Intent to proceed needs a provider quote with a Loan Estimate." })]);
+        if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
+        if (!quote.loanEstimate.deliveredAt) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Intent to proceed follows delivery of the Loan Estimate." })]);
+        if (quote.expiresAt <= this.o.now()) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
+        if (quote.loanEstimate.intentToProceedAt) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `Intent to proceed was already indicated at ${quote.loanEstimate.intentToProceedAt}.` })]);
         const v = this.verify(b.mandate, ["intent_to_proceed"], app.householdRef);
         const c = v.claims as Extract<MandateClaimsT, { type: "intent_to_proceed" }> | undefined;
         const issues = [...v.messages];
@@ -340,6 +376,11 @@ export class ReferenceProvider {
         const v = this.verify(b.revocation, ["revocation"], app.householdRef);
         const c = v.claims as Extract<MandateClaimsT, { type: "revocation" }> | undefined;
         const issues = [...v.messages];
+        // a documents consent given on this application (in fulfil_request): withdrawn, so it shares nothing more
+        if (c && !issues.length && c.revokesMandateId !== app.consent.mandateId && this.documentConsents.get(c.revokesMandateId) === app.id) {
+          this.revokedMandates.add(`${app.householdRef}|${c.revokesMandateId}`);
+          return this.env(op, requestId, "ok", { revokedAt: this.o.now(), consentId: c.revokesMandateId });
+        }
         if (c && (c.revokesMandateId !== app.consent.mandateId || (c.applicationId && c.applicationId !== app.id)))
           issues.push(msg("mandate.scope_mismatch", { content: "The revocation names a different consent or application." }));
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);

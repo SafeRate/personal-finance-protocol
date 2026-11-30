@@ -17,7 +17,7 @@
     },
     "instrument": {
       "id": "example:ust-tips-91282cxx0",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -81,7 +81,7 @@
     },
     "instrument": {
       "id": "example:ust-tips-91282cxx0",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -142,7 +142,7 @@
     },
     "instrument": {
       "id": "example:eq-acme",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -203,7 +203,7 @@
     },
     "instrument": {
       "id": "example:eq-acme",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -262,7 +262,7 @@
     },
     "instrument": {
       "id": "example:etf-total",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -320,7 +320,7 @@
     },
     "instrument": {
       "id": "example:bond-acme-2031",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -379,7 +379,7 @@
     },
     "instrument": {
       "id": "example:muni-chicago-2036",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -438,7 +438,7 @@
     },
     "instrument": {
       "id": "example:bcd-firstbank-12m",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -495,7 +495,7 @@
     },
     "instrument": {
       "id": "example:fund-treasury-mmf",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -556,7 +556,7 @@
     },
     "instrument": {
       "id": "example:btc",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -607,7 +607,7 @@
     },
     "instrument": {
       "id": "example:ust-tips-91282cxx0",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -668,7 +668,7 @@
     },
     "instrument": {
       "id": "example:bond-acme-2031",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -727,7 +727,7 @@
     },
     "instrument": {
       "id": "example:muni-chicago-2036",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -790,7 +790,7 @@
     },
     "instrument": {
       "id": "example:bond-acme-2031",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -852,7 +852,7 @@
     },
     "instrument": {
       "id": "example:fund-treasury-mmf",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -913,7 +913,7 @@
     },
     "instrument": {
       "id": "example:bond-acme-2031",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -973,7 +973,7 @@
     },
     "instrument": {
       "id": "example:eq-acme",
-      "schemaVersion": "0.49.10",
+      "schemaVersion": "0.49.11",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",

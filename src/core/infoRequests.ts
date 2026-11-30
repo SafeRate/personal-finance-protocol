@@ -65,9 +65,11 @@ export const InfoRequest = z.object({
 export type InfoRequestT = z.infer<typeof InfoRequest>;
 
 const LEGAL: Record<string, string[]> = {
-  open: ["submitted", "waived"], submitted: ["under_review", "cleared", "rejected"], under_review: ["cleared", "rejected"],
+  open: ["submitted", "waived"], submitted: ["under_review", "cleared", "rejected", "waived"], under_review: ["cleared", "rejected", "waived"],
   rejected: ["submitted", "waived"], cleared: [], waived: [],
 };
+/** A verification is answered by a third party (an employer, a bank) to the provider, so the provider records the outcome from open. */
+const legalFrom = (r: InfoRequestT) => (r.requestedOf === "third_party" && r.status === "open" ? ["under_review", "cleared", "rejected", "waived"] : LEGAL[r.status]);
 
 /**
  * Applies a fulfilment. `verified` says what the caller has already checked: a data-sharing consent covering the
@@ -78,7 +80,11 @@ const textHash = (text: string) => "sha256:" + createHash("sha256").update(JSON.
 
 export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified: { consent?: boolean; attestationHash?: string }, at: string, by: string): string[] {
   const ful = Fulfilment.parse(f);
+  if (r.requestedOf === "third_party") return ["a third party answers this to the provider, who records the result; the borrower's side can't submit it"];
   if (!LEGAL[r.status].includes("submitted")) return [`can't fulfil a request that is ${r.status}`];
+  if (!ful.values && !ful.documentIds?.length && !ful.explanation) return ["send something: values, documents, or an explanation"];
+  if (r.kind === "document" && r.document?.count && (ful.documentIds?.length ?? 0) < r.document.count) return [`send ${r.document.count} documents, not ${ful.documentIds?.length ?? 0}`];
+  if (r.kind === "signature" && !ful.documentIds?.length) return ["attach the signed document"];
   if (r.kind === "field" && (ful.values?.[r.field!] === undefined)) return [`send a value for ${r.field}`];
   if (r.kind === "document" && !ful.documentIds?.length) return ["attach the requested documents"];
   if ((ful.documentIds?.length || ful.values) && !verified.consent) return ["documents and values need a data-sharing consent covering them"];
@@ -97,7 +103,7 @@ export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified:
 
 /** The provider reviews: under_review, cleared, rejected (with a note saying what's still needed), or waived. */
 export function review(r: InfoRequestT, to: "under_review" | "cleared" | "rejected" | "waived", at: string, by: string, note?: string): string[] {
-  if (!LEGAL[r.status].includes(to)) return [`can't go from ${r.status} to ${to}`];
+  if (!legalFrom(r).includes(to)) return [`can't go from ${r.status} to ${to}`];
   if (to === "rejected" && !note) return ["say what's still needed"];
   r.status = to;
   r.history.push({ status: to, at, by, note });

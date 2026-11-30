@@ -105,7 +105,7 @@ export type AppraisalT = z.infer<typeof Appraisal>;
 
 /** Weekdays before a date: an indicative count only, since the provider's business days (and holidays) are its own. */
 export function weekdaysBefore(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
+  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);   // a date, or the date part of a timestamp such as Closing.scheduledAt
   let left = days;
   while (left > 0) { d.setUTCDate(d.getUTCDate() - 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) left--; }
   return d.toISOString().slice(0, 10);

@@ -55,6 +55,15 @@ report(p.handle("get_application", H(null), { applicationId: appId }).httpStatus
 report(p.handle("get_application", H("other-shopper"), { applicationId: appId }).httpStatus === 403, "ownership: another household's agent can't read it");
 report(p.handle("get_application", H("other-lender"), { applicationId: appId }).httpStatus === 403, "ownership: another lender can't read it");
 report(p.handle("get_application", H("lender"), { applicationId: appId }).httpStatus === 200, "ownership: the lender it was sent to can");
+// a scenario naming a household reads its facts, so only that household's shopper may name it, even on an open search
+const named = { id: "example:sc-named", asOf: "2026-11-17", family: "financing", geo: { state: "IL" }, householdRef: HH };
+report(p.handle("search_products", H("other-shopper"), { scenario: named }).httpStatus === 403 && p.handle("search_products", H("shopper"), { scenario: named }).httpStatus === 200,
+  "ownership: another household's agent can't screen with this household's facts; its own can");
+// idempotency keys are the caller's own: replaying another caller's key returns neither its result nor a poisoned one
+const mine = p.handle("create_application", H("shopper", { "idempotency-key": "k-shared" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH });
+const theirs = p.handle("create_application", H("other-shopper", { "idempotency-key": "k-shared" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH });
+report(mine.httpStatus === 200 && theirs.httpStatus === 403, "idempotency: another household reusing a key gets its own answer (403), not the first caller's application");
+report(p.handle("constructor", H("shopper"), {}).httpStatus === 404, "operations: a name like 'constructor' isn't an operation");
 const consent = sign({ id: "example:m-consent", type: "data_sharing_consent", providerId: LENDER, applicationId: appId, fields: ["documents"], ssn: false, documents: { kinds: ["pay_stub"] } });
 p.handle("submit_application", H("shopper", { "idempotency-key": "s1" }), { applicationId: appId, consent });
 const cond = { key: "pay-stubs", stage: "prior_to_approval", kind: "document", document: { kind: "pay_stub", count: 2 }, reason: "Income", requestedOf: "borrower", status: "open", history: [{ status: "open", at: NOW, by: "underwriter" }] };
@@ -74,8 +83,9 @@ const due = (rv.body.data as { deletionDueBy: string }).deletionDueBy;
 report(rv.body.status === "ok" && due === "2027-01-01T15:00:00Z", "revocation: withdrawn without the person present (an agent can deliver it); deletion due in 45 days", due);
 const again = p.handle("revoke_consent", H("shopper", { "idempotency-key": "x1b" }), { applicationId: appId, revocation: sign({ id: "example:m-rev-again", type: "revocation", revokesMandateId: "example:m-consent", humanPresent: false }) });
 report(codes(again).includes("mandate.revoked") && p.applications.get(appId)!.consent!.deletion!.dueBy === due, "revocation: a second one is refused and leaves the deletion deadline where it was");
-p.handle("open_conditions", H("lender", { "idempotency-key": "o2" }), { applicationId: appId, conditions: [{ ...cond, key: "bank-statements", document: { kind: "bank_statement" } }] });
-report(codes(p.handle("fulfil_request", H("shopper", { "idempotency-key": "f2" }), { applicationId: appId, key: "bank-statements", fulfilment: stubs, consent })).includes("consent.revoked"),
+report(codes(p.handle("open_conditions", H("lender", { "idempotency-key": "o2" }), { applicationId: appId, conditions: [{ ...cond, key: "bank-statements", document: { kind: "bank_statement" } }] })).includes("consent.revoked"),
+  "revocation: the lender can't open new conditions on that application");
+report(codes(p.handle("fulfil_request", H("shopper", { "idempotency-key": "f2" }), { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent })).includes("consent.revoked"),
   "revocation: nothing more can be shared on that application");
 const app2 = (p.handle("create_application", H("shopper", { "idempotency-key": "c3" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH }).body.data as { application: { id: string } }).application.id;
 report(codes(p.handle("submit_application", H("shopper", { "idempotency-key": "s2" }), { applicationId: app2, consent })).includes("mandate.revoked"), "revocation: the withdrawn consent can't be reused anywhere");

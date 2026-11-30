@@ -1499,7 +1499,7 @@ export class ReferenceRouter {
     const ccs = [...this.changedCircumstances.values()].filter((c) => c.applicationId === applicationId);
     const closing = [...this.closings.values()].find((c) => c.applicationId === applicationId && c.status !== "cancelled");
     const revised = ccs.flatMap((c) => (c.revisedLoanEstimate ? [c.revisedLoanEstimate.delivery] : []));
-    const earliest = earliestConsummation({ loanEstimateDeliveredAt: o.loanEstimateDeliveredAt, revisedLoanEstimates: revised, closingDisclosures: cds });
+    const earliest = earliestConsummation({ loanEstimateDeliveredAt: o.loanEstimateDeliveredAt, revisedLoanEstimates: revised, closingDisclosures: cds, timeZone: closing?.timeZone });
     const warnings: string[] = [];
     if (closing && earliest.date && closing.scheduledAt.slice(0, 10) < earliest.date) warnings.push(`the closing is scheduled for ${closing.scheduledAt.slice(0, 10)}, before the waiting periods allow (${earliest.date})`);
     const firstCd = cds[0];
@@ -1507,8 +1507,11 @@ export class ReferenceRouter {
     const latest = cds.at(-1);
     const cure = latest && o.loanEstimateFees ? toleranceCure(o.loanEstimateFees, latest.fees) : undefined;
     if (cure && cure.totalCents > 0) warnings.push(`fees exceed the tolerances by ${cure.totalCents} cents: a refund may be owed within 60 days after consummation (1026.19(f)(2)(v))`);
-    const rescission = closing?.consummatedAt && closing.primaryResidence && closing.purpose !== "purchase"
-      ? rescissionEnds({ consummatedAt: closing.consummatedAt, rescissionNoticeAt: closing.rescissionNoticeAt }) : undefined;
+    // the right to rescind runs from the notice: with none recorded, no end is reported, and the gap is a warning
+    const rescindable = closing?.consummatedAt && closing.primaryResidence && closing.purpose !== "purchase";
+    if (rescindable && !closing!.rescissionNoticeAt) warnings.push("no rescission notice is recorded, so the right to rescind hasn't started running");
+    const rescission = rescindable && closing!.rescissionNoticeAt
+      ? rescissionEnds({ consummatedAt: closing!.consummatedAt!, rescissionNoticeAt: closing!.rescissionNoticeAt }, closing!.timeZone) : undefined;
     const t = closing?.transactionId ? this.transactions.get(closing.transactionId) : undefined;
     return { underReview: true, applicationId, closingDisclosures: cds.map((c) => ({ id: c.id, version: c.version, apr: c.apr, cashToCloseCents: c.cashToCloseCents, revision: c.revision ?? null })),
       changedCircumstances: ccs.map((c) => ({ id: c.id, reason: c.reason, learnedAt: c.learnedAt, revisedLoanEstimate: !!c.revisedLoanEstimate })),

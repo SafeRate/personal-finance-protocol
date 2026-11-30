@@ -74,6 +74,8 @@ export const Closing = z.object({
   purpose: z.enum(["purchase", "refinance", "home_equity"]),
   primaryResidence: z.boolean(),
   scheduledAt: IsoDateTime,
+  /** Where the property is, as an IANA time zone (e.g. America/Los_Angeles): business days and midnight are counted there. UTC if omitted. */
+  timeZone: z.string().refine((tz) => { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; } }, { message: "an IANA time zone, e.g. America/Chicago" }).optional(),
   format: z.enum(["in_person", "remote_online_notarization", "hybrid"]),
   settlementAgentPartyId: z.string().optional(),        // the party in the transaction
   status: z.enum(["scheduled", "rescheduled", "completed", "cancelled"]),
@@ -106,8 +108,29 @@ export function legalPublicHolidays(year: number): Set<string> {
 
 /** A business day under the specific definition (1026.2(a)(6)): every calendar day except Sundays and those holidays. */
 export function isSpecificBusinessDay(date: string): boolean {
-  const d = new Date(`${date}T00:00:00Z`);
-  return d.getUTCDay() !== 0 && !legalPublicHolidays(d.getUTCFullYear()).has(date);
+  const day = date.slice(0, 10), d = new Date(`${day}T00:00:00Z`);   // a date, or the date part of a timestamp
+  return d.getUTCDay() !== 0 && !legalPublicHolidays(d.getUTCFullYear()).has(day);
+}
+
+/**
+ * The calendar date of an instant where the property is (an IANA time zone; UTC if none is given). Business days are
+ * counted in local days: a closing at 4:30 p.m. Friday in California is 00:30 Saturday in UTC.
+ */
+export function localDate(at: string, timeZone = "UTC"): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(at)) return at;
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at));
+}
+
+/** The last second of a local calendar day, as an instant (UTC), so "midnight" names one moment wherever it's read. */
+export function endOfLocalDay(date: string, timeZone = "UTC"): string {
+  const wall = Date.parse(`${date}T23:59:59Z`);
+  const offset = (t: number) => {   // local time minus UTC at an instant, in ms
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
+  };
+  const t = wall - offset(wall - offset(wall));   // twice, so a daylight-saving change that day is accounted for
+  return new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
 /** The date `n` specific business days after `date` (the day itself not counted). */
@@ -118,10 +141,10 @@ export function addSpecificBusinessDays(date: string, n: number): string {
   return ymd(d);
 }
 
-/** When a disclosure counts as received: actual receipt if known; in person, that day; otherwise three specific business days after delivery or mailing (1026.19(f)(1)(iii), (e)(4)(ii)). */
-export function receivedOn(d: z.infer<typeof Delivery>): string {
-  if (d.receivedAt) return d.receivedAt.slice(0, 10);
-  return d.method === "in_person" ? d.at.slice(0, 10) : addSpecificBusinessDays(d.at, 3);
+/** When a disclosure counts as received: actual receipt if known; in person, that day; otherwise three specific business days after delivery or mailing (1026.19(f)(1)(iii), (e)(4)(ii)). Days are local to `timeZone`. */
+export function receivedOn(d: z.infer<typeof Delivery>, timeZone = "UTC"): string {
+  if (d.receivedAt) return localDate(d.receivedAt, timeZone);
+  return d.method === "in_person" ? localDate(d.at, timeZone) : addSpecificBusinessDays(localDate(d.at, timeZone), 3);
 }
 
 /**
@@ -130,14 +153,14 @@ export function receivedOn(d: z.infer<typeof Delivery>): string {
  * received ((e)(4)(ii)); three after the Closing Disclosure that started the current wait is received ((f)(1)(ii)(A)),
  * where a revision for APR inaccuracy, a product change, or an added prepayment penalty starts a new wait ((f)(2)(ii)).
  */
-export function earliestConsummation(input: { loanEstimateDeliveredAt?: string; revisedLoanEstimates?: z.infer<typeof Delivery>[]; closingDisclosures: ClosingDisclosureT[] }): { date?: string; because: string[] } {
-  const dates: { date: string; why: string }[] = [];
-  if (input.loanEstimateDeliveredAt) dates.push({ date: addSpecificBusinessDays(input.loanEstimateDeliveredAt, 7), why: "seven business days after the Loan Estimate was delivered or mailed (1026.19(e)(1)(iii)(B))" });
-  const lastRevised = (input.revisedLoanEstimates ?? []).map(receivedOn).sort().at(-1);
+export function earliestConsummation(input: { loanEstimateDeliveredAt?: string; revisedLoanEstimates?: z.infer<typeof Delivery>[]; closingDisclosures: ClosingDisclosureT[]; timeZone?: string }): { date?: string; because: string[] } {
+  const dates: { date: string; why: string }[] = [], tz = input.timeZone ?? "UTC";
+  if (input.loanEstimateDeliveredAt) dates.push({ date: addSpecificBusinessDays(localDate(input.loanEstimateDeliveredAt, tz), 7), why: "seven business days after the Loan Estimate was delivered or mailed (1026.19(e)(1)(iii)(B))" });
+  const lastRevised = (input.revisedLoanEstimates ?? []).map((d) => receivedOn(d, tz)).sort().at(-1);
   if (lastRevised) dates.push({ date: addSpecificBusinessDays(lastRevised, 4), why: "four business days after the last revised Loan Estimate was received (1026.19(e)(4)(ii))" });
   const cds = [...input.closingDisclosures].sort((a, b) => a.version - b.version);
   const resetting = cds.filter((c, i) => i === 0 || c.revision?.reasons.some((r) => r !== "other")).at(-1);
-  if (resetting) dates.push({ date: addSpecificBusinessDays(receivedOn(resetting.delivery), 3), why: `three business days after Closing Disclosure version ${resetting.version} was received (1026.19(f)(1)(ii)(A)${resetting.version > 1 ? ", a new wait under (f)(2)(ii)" : ""})` });
+  if (resetting) dates.push({ date: addSpecificBusinessDays(receivedOn(resetting.delivery, tz), 3), why: `three business days after Closing Disclosure version ${resetting.version} was received (1026.19(f)(1)(ii)(A)${resetting.version > 1 ? ", a new wait under (f)(2)(ii)" : ""})` });
   if (!dates.length) return { because: ["no disclosures yet"] };
   const latest = dates.sort((a, b) => a.date.localeCompare(b.date)).at(-1)!;
   return { date: latest.date, because: dates.map((d) => `${d.date}: ${d.why}`) };
@@ -161,11 +184,12 @@ export function toleranceCure(loanEstimate: { key: string; tolerance: z.infer<ty
 /**
  * When the right to rescind ends (a refinance or home equity loan on the principal dwelling, 1026.23(a)(3)(i)):
  * midnight of the third specific business day after the last of consummation, the rescission notice, and the
- * material disclosures.
+ * material disclosures, counted in the property's local days and returned as an instant. Pass the dates that are
+ * known; a caller with no notice recorded shouldn't report an end at all (the router doesn't).
  */
-export function rescissionEnds(c: { consummatedAt: string; rescissionNoticeAt?: string; materialDisclosuresAt?: string }): string {
-  const last = [c.consummatedAt, c.rescissionNoticeAt, c.materialDisclosuresAt].filter(Boolean).map((x) => x!.slice(0, 10)).sort().at(-1)!;
-  return `${addSpecificBusinessDays(last, 3)}T23:59:59`;
+export function rescissionEnds(c: { consummatedAt: string; rescissionNoticeAt?: string; materialDisclosuresAt?: string }, timeZone = "UTC"): string {
+  const last = [c.consummatedAt, c.rescissionNoticeAt, c.materialDisclosuresAt].filter(Boolean).map((x) => localDate(x!, timeZone)).sort().at(-1)!;
+  return endOfLocalDay(addSpecificBusinessDays(last, 3), timeZone);
 }
 
 // ---------------------------------------------------------------- wire instructions anyone can check
