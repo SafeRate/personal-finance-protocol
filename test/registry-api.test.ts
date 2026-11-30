@@ -56,7 +56,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.49.1", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.49.2", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -165,7 +165,7 @@ const lk = key(), LL = "letters:inst_lender";
 manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.49.1", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.49.2", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -219,7 +219,7 @@ report((janeReg.body.trust as { level: string; host: string }).level === "host_v
 const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
 report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
   "vouched: discovery shows each provider's trust level beside it");
-const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.49.1", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.49.2", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
@@ -255,6 +255,45 @@ report(getMcp.status === 405, "MCP: no event stream on GET");
 const postMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "ping" }) }), env, {} as never);
 report([getMcp, postMcp].every((r) => r.headers.get("strict-transport-security") === "max-age=63072000; includeSubDomains; preload" && r.headers.get("x-content-type-options") === "nosniff"),
   "MCP: every response sends HSTS and nosniff, like the rest of the API");
+
+// ---- 10b. MCP: malformed messages and batches
+const nullMsg = await rpc(null);
+report(nullMsg.status === 200 && (nullMsg.body as { error?: { code: number } }).error?.code === -32600, "MCP: a null message is an invalid request, not a server error");
+const nullInBatch = await rpc([null]);
+report(nullInBatch.status === 200 && Array.isArray(nullInBatch.body) && (nullInBatch.body as { error?: { code: number } }[])[0].error?.code === -32600, "MCP: a null inside a batch is an invalid request too");
+const ping = (id: number) => ({ jsonrpc: "2.0", id, method: "ping" });
+report((await rpc(Array.from({ length: 11 }, (_, i) => ping(i)))).status === 400, "MCP: a batch of more than ten messages is refused");
+let mcpHits = 0;
+const mcpEnv = { DATA, APP_ENV: "test", MCP_LIMITER: { limit: async () => ({ success: ++mcpHits <= 4 }) } } as never;
+const mcpPost = (body: unknown) => worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), mcpEnv, {} as never);
+const three = await mcpPost([ping(1), ping(2), ping(3)]);
+report(three.status === 200 && mcpHits === 3, "MCP: every message in a batch counts against the address's rate limit", `hits ${mcpHits}`);
+report((await mcpPost([ping(4), ping(5)])).status === 429, "MCP: so a batch can't carry calls past the limit");
+
+// ---- 10c. the data host: a malformed path is a 404, not a server error
+const badPath = await worker.fetch(new Request("https://data.personalfinanceprotocol.org/%E0%A4%A"), env, {} as never);
+report(badPath.status === 404, "data: a path with malformed percent-encoding is not found");
+
+// ---- 10d. moving a registered publisher's manifest takes the domain itself, not just a subdomain
+const TK = "takeover:inst_a", tk = key(), tk2 = key(), evil = key();
+manifests.set("takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }] }));
+report((await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", acceptLicense: "CC-BY-4.0" })).status === 201, "move: a publisher registers at its own domain");
+// a forgotten CNAME serves a manifest listing the publisher's real public key (anyone can copy it) and the attacker's
+manifests.set("forgotten.takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }, { kid: "t-evil", jwk: evil.jwk }] }));
+const take = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "forgotten.takeover.example", acceptLicense: "CC-BY-4.0" });
+const tkNow = await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}`);
+report(take.status === 409 && (tkNow.body.recordKeys as { kid: string }[]).map((k) => k.kid).join() === "t-1" && tkNow.body.manifestHost === null,
+  "move: a subdomain can't replace a registered publisher's keys, even listing its current public key", JSON.stringify(take.body));
+const evilRec = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "takeover:p1", institutionId: TK }, publisherId: TK, publishedAt: now() } as never, evil.privateKey, "t-evil"));
+report(evilRec.status === 422, "move: so the subdomain's key publishes nothing as the publisher");
+// the real move: the publisher points pfp.takeover.example at a host and says so from the domain itself
+const movedManifest = manifest(TK, { recordKeys: [{ kid: "t-2", jwk: tk2.jwk }] });
+manifests.set("pfp.takeover.example", movedManifest);
+const noApex = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
+report(noApex.status === 409, "move: refused while the domain's own manifest lists different keys");
+manifests.set("takeover.example", movedManifest);
+const mv = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
+report(mv.status === 200 && (mv.body.keys as string[]).join() === "t-2" && mv.body.manifestHost === "pfp.takeover.example", "move: accepted once the domain itself lists the same keys", JSON.stringify(mv.body));
 
 // ---- 11. rate limits
 limitAt = publishes;

@@ -4,7 +4,7 @@
       "name": "preapproved",
       "record": {
         "id": "example:pq-1",
-        "schemaVersion": "0.49.1",
+        "schemaVersion": "0.49.2",
         "providerId": "example:inst_chicago_broker",
         "householdRef": "example:hh_pat_sam",
         "people": [
@@ -47,7 +47,7 @@
       "name": "prequalifiedSelfReported",
       "record": {
         "id": "example:pq-2",
-        "schemaVersion": "0.49.1",
+        "schemaVersion": "0.49.2",
         "providerId": "example:inst_chicago_broker",
         "householdRef": "example:hh_pat_sam",
         "people": [
@@ -87,7 +87,7 @@
       "name": "preapprovalOnSelfReportedCredit",
       "record": {
         "id": "example:pq-1",
-        "schemaVersion": "0.49.1",
+        "schemaVersion": "0.49.2",
         "providerId": "example:inst_chicago_broker",
         "householdRef": "example:hh_pat_sam",
         "people": [
@@ -130,7 +130,7 @@
       "name": "preapprovalWithoutVerifiedIncome",
       "record": {
         "id": "example:pq-1",
-        "schemaVersion": "0.49.1",
+        "schemaVersion": "0.49.2",
         "providerId": "example:inst_chicago_broker",
         "householdRef": "example:hh_pat_sam",
         "people": [
@@ -173,7 +173,7 @@
       "name": "priceBelowLoan",
       "record": {
         "id": "example:pq-1",
-        "schemaVersion": "0.49.1",
+        "schemaVersion": "0.49.2",
         "providerId": "example:inst_chicago_broker",
         "householdRef": "example:hh_pat_sam",
         "people": [

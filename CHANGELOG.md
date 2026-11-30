@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.49.2 — registry hardening
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.2. No schema changes: the registry's publishing rules and the public Worker change.
+
+- **Replays refused.** `nextRevision` refuses a record published before the latest revision, so re-posting an older signed record can't roll a record back: a revoked licence to approved, or an institution's old domain. Kinds with no version number (institutions, licences) had no ordering at all before.
+- **Licences are their holder's.** A licence names the publisher as its holder (or a person in its namespace), and a record kind with no id of its own (licence, provider profile) is filed under its derived id, never one added to it. An extra `id` let one namespace publish another institution's licence.
+- **Moving a manifest takes the domain.** On the project's registry, a registered publisher's manifest can move to another subdomain only when the domain itself is the new host or serves a manifest with the same record keys and managed host. Before, any subdomain (a forgotten CNAME) could re-register the publisher with its own keys.
+- **The public connector:** a JSON-RPC batch carries at most ten messages, each counted against the rate limit (one POST carried 851 tool calls before); a null message is an invalid request, not a 500.
+- **The data host:** a path with malformed percent-encoding is a 404, not a 500. The API's 500s no longer echo the error message; it goes to the Worker's logs.
+- **Lender search** no longer labels a provider `domain_verified` when its registration can't be read; it leaves the provider out.
+- Still open from the same review: a namespace is still bound to the first domain that proves it (by design, PROTOCOL.md section 11a), and two first publishes of one id at the same moment can still lose one (needs a conditional create, to be checked against R2 on staging).
+
 ## 0.49.1 — a Slack relay example
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.1. No schema changes.

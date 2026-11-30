@@ -10,8 +10,10 @@ import { Hono } from "hono";
 type Env = { DATA: R2Bucket; APP_ENV: string; MCP_LIMITER?: RateLimit };
 type Call = (path: string, init?: RequestInit) => Promise<unknown>;
 
-const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.49.1" };
+const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.49.2" };
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+/** The most messages one POST may carry, for clients on protocol versions that still batch. */
+const MAX_BATCH = 10;
 const INSTRUCTIONS = [
   "The open Personal Finance Protocol registry: lenders' own signed records. Every valid signed record is listed; a listing is not an endorsement, and results come in no ranked or paid order.",
   "Identify lenders by name and NMLS id where their records give one. Product screening says whether a scenario fits a product's published terms; it isn't approval, a quote, or a rate.",
@@ -70,6 +72,7 @@ const fail = (id: Rpc["id"], code: number, message: string) => ({ jsonrpc: "2.0"
 
 /** Handles one JSON-RPC message; undefined for a notification (no reply). */
 async function handle(m: Rpc, call: Call): Promise<unknown> {
+  if (!m || typeof m !== "object" || Array.isArray(m)) return fail(null, -32600, "invalid request");
   if (m.jsonrpc !== "2.0" || typeof m.method !== "string") return fail(m.id, -32600, "invalid request");
   const isNotification = m.id === undefined;
   switch (m.method) {
@@ -98,15 +101,19 @@ export function mcpApp(call: (env: Env, ctx: ExecutionContext) => Call) {
   return new Hono<{ Bindings: Env }>()
     .get("/", (c) => c.json({ error: "this MCP server answers POSTed JSON-RPC (streamable HTTP, JSON responses); it has no event stream" }, 405, { allow: "POST" }))
     .post("/", async (c) => {
-      if (c.env.MCP_LIMITER && !(await c.env.MCP_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" })).success) {
-        c.header("retry-after", "60"); return c.json(fail(null, -32000, "too many requests from this address; try again in a minute"), 429);
-      }
+      const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+      const tooMany = () => { c.header("retry-after", "60"); return c.json(fail(null, -32000, "too many requests from this address; try again in a minute"), 429); };
+      if (c.env.MCP_LIMITER && !(await c.env.MCP_LIMITER.limit({ key: ip })).success) return tooMany();
       const text = await c.req.text();
       if (text.length > 128 * 1024) return c.json(fail(null, -32600, "message too large"), 413);
       let body: Rpc | Rpc[];
       try { body = JSON.parse(text); } catch { return c.json(fail(null, -32700, "parse error"), 400); }
       const invoke = call(c.env, c.executionCtx as ExecutionContext);
       const messages = Array.isArray(body) ? body : [body];
+      // Batches (dropped from MCP in 2025-06-18, still sent by older clients) are capped, and every message after the
+      // first counts against the address's rate limit, so one POST can't carry hundreds of tool calls.
+      if (messages.length > MAX_BATCH) return c.json(fail(null, -32600, `a batch carries at most ${MAX_BATCH} messages`), 400);
+      if (c.env.MCP_LIMITER) for (let i = 1; i < messages.length; i++) if (!(await c.env.MCP_LIMITER.limit({ key: ip })).success) return tooMany();
       const replies = (await Promise.all(messages.map((m) => handle(m, invoke)))).filter((r) => r !== undefined);
       if (!replies.length) return c.body(null, 202);
       return c.json(Array.isArray(body) ? replies : replies[0]);

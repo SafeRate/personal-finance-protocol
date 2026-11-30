@@ -23,7 +23,7 @@ const { privateKey: otherKey, publicKey: otherPub } = generateKeyPairSync("ec", 
 const jwk = lenderPub.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string };
 const recordKeys = [RecordKey.parse({ kid: "records-2026", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } })];
 const lenderManifest = Manifest.safeParse({
-  protocol: "personal-finance", schemaVersion: "0.49.1", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
+  protocol: "personal-finance", schemaVersion: "0.49.2", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/personal-finance" }], auth: { scopes: ["finance:publish"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -169,6 +169,39 @@ report(!afterEnd.ok && afterEnd.issues.some((i) => i.includes("grant") && i.incl
 report(ReferenceRegistry.verifySnapshot(hostRot.snapshot(), keysFromManifest(recordKeys), ended).length === 0, "host grant: what the host signed during the grant still verifies for mirrors");
 const future = hostRot.publish(signAt(ver(2), "2027-02-23T15:00:00Z"));
 report(!future.ok && future.issues.includes("publishedAt is in the future"), "intake: a record dated in the future is refused");
+
+// ---- 8. replays and licences: an older signed record can't roll a record back, and a licence is its holder's
+const L = load("licenses.json");
+const BROKER = "example:inst_chicago_broker", EVIL = "attacker:inst_evil";
+const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const { privateKey: evilKey, publicKey: evilPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const ecJwk = (k: typeof brokerPub) => { const j = k.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
+let lclock = "2026-11-20T12:00:00Z";
+const lreg = new ReferenceRegistry({ now: () => lclock });
+lreg.registerPublisher({ publisherId: BROKER, domain: "broker.example", keys: keysFromManifest([RecordKey.parse({ kid: "b1", jwk: ecJwk(brokerPub) })]), domainVerified: true });
+lreg.registerPublisher({ publisherId: EVIL, domain: "evil.example", keys: keysFromManifest([RecordKey.parse({ kid: "e1", jwk: ecJwk(evilPub) })]), domainVerified: true });
+const licRec = (status: string) => ({ ...L.licenses[0], status });
+const licAt = (record: Record<string, unknown>, at: string, publisherId = BROKER, key = brokerKey, kid = "b1") => signRecord({ kind: "license", record, publisherId, publishedAt: at }, key, kid);
+const approved = licAt(licRec("approved"), "2026-11-20T12:00:00Z");
+const l1 = lreg.publish(approved);
+lclock = "2026-11-25T12:00:00Z";
+const l2 = lreg.publish(licAt(licRec("revoked"), "2026-11-25T12:00:00Z"));
+lclock = "2026-11-26T12:00:00Z";
+const replay = lreg.publish(structuredClone(approved));
+report(l1.ok && l2.ok && !replay.ok && replay.issues.some((i) => i.includes("before the latest revision")) && lreg.list({ kind: "license" })[0].published.record.status === "revoked",
+  "replay: re-posting the old 'approved' licence after it was revoked is refused, so the licence stays revoked", replay.ok ? "accepted" : replay.issues.join("; "));
+const inst = { ...L.institutions.find((i: { id: string }) => i.id === BROKER) };
+const instAt = (domain: string, at: string) => signRecord({ kind: "institution", record: { ...inst, domain }, publisherId: BROKER, publishedAt: at }, brokerKey, "b1");
+const oldInst = instAt("old-broker.example", "2026-11-20T12:00:00Z");
+lreg.publish(oldInst); lreg.publish(instAt("broker.example", "2026-11-25T12:00:00Z"));
+const instReplay = lreg.publish(structuredClone(oldInst));
+report(!instReplay.ok && lreg.get(BROKER)?.published.record.domain === "broker.example", "replay: an institution's old record (its old domain) can't replace the current one");
+report(lreg.publish(licAt(licRec("approved"), "2026-11-26T12:00:00Z")).ok, "replay: a newer record, signed later, still replaces it");
+const forgedLic = lreg.publish(licAt({ ...licRec("approved"), id: "attacker:lic-1", holder: { institutionId: "example:inst_first_bank" }, state: "CA", number: "CA-FAKE-1" }, lclock, EVIL, evilKey, "e1"));
+report(!forgedLic.ok && forgedLic.issues.some((i) => i.includes("isn't its own") || i.includes("belongs to example:inst_first_bank")),
+  "licence: an added id doesn't let another namespace publish a licence held by someone else", forgedLic.ok ? "accepted" : forgedLic.issues.join("; "));
+const ownNsOtherHolder = lreg.publish(licAt({ ...licRec("approved"), holder: { institutionId: "attacker:inst_other" }, state: "CA", number: "CA-2" }, lclock, EVIL, evilKey, "e1"));
+report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("belongs to attacker:inst_other")), "licence: even in its own namespace, a publisher can't publish another institution's licence");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

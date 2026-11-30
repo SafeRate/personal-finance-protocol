@@ -84,7 +84,8 @@ const data = new Hono<{ Bindings: Env }>();
 data.use("*", secure);
 data.get("/robots.txt", (c) => c.text("User-agent: *\nAllow: /\n"));
 data.on(["GET", "HEAD"], "/*", async (c) => {
-  const key = decodeURIComponent(new URL(c.req.url).pathname.slice(1)) || "index.json";
+  let key: string;
+  try { key = decodeURIComponent(new URL(c.req.url).pathname.slice(1)) || "index.json"; } catch { return c.json({ error: "not found" }, 404); }
   if (!/^(index\.json|keys\.json|registry\/[a-z0-9./-]+)$/.test(key)) return c.json({ error: "not found" }, 404);
   const head = await c.env.DATA.head(key);
   if (!head) return c.json({ error: "not found" }, 404);
@@ -271,7 +272,8 @@ const api = new Hono<{ Bindings: Env }>()
   })
   .route("/v1/registry", registry)
   .notFound((c) => c.json({ error: "not found" }, 404))
-  .onError((err, c) => c.json({ error: "internal error", detail: err.message }, 500));
+  // The cause goes to the Worker's logs, not to the caller.
+  .onError((err, c) => { console.error(err); return c.json({ error: "internal error" }, 500); });
 
 /** The public connector at /mcp on the api host: its tools call the API's own routes in-process (its own rate limit stands in for theirs). */
 const mcp = new Hono<{ Bindings: Env }>().use("*", secure).route("/mcp", mcpApp((env, ctx) => async (path: string, init?: RequestInit): Promise<unknown> => {

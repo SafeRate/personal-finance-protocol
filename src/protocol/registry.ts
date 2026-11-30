@@ -107,15 +107,25 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
   if (!id) issues.push("the record has no id");
   else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
   if (typeof inst === "string" && inst !== p.publisherId) issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
+  if (p.kind === "license") {
+    // A licence is the holder's: an institution's own, or a person's in the institution's namespace.
+    const h = p.record.holder as { institutionId?: unknown; personId?: unknown } | undefined;
+    if (typeof h?.institutionId === "string" && h.institutionId !== p.publisherId) issues.push(`the licence belongs to ${h.institutionId}, not ${p.publisherId}`);
+    if (typeof h?.personId === "string" && namespace(h.personId) !== namespace(p.publisherId)) issues.push(`the licence holder ${h.personId} isn't in ${p.publisherId}'s namespace`);
+  }
   return issues.length ? { ok: false, issues } : { ok: true, published: p };
 }
 
 /**
  * Where a checked record goes in its history: nowhere new if it's the same record as the latest revision; refused if
- * it changed without a higher meta.version; otherwise the next revision.
+ * it was published before the latest revision (a replay of an older signed record, which would roll the record back:
+ * a revoked licence back to approved, an institution's old domain), or changed without a higher meta.version;
+ * otherwise the next revision. Kinds with no numeric version (institution, license) rely on publishedAt alone.
  */
 export function nextRevision(last: RegistryEntryT | undefined, revisions: number, p: PublishedRecordT, receivedAt: string): { ok: true; entry: RegistryEntryT; added: boolean } | { ok: false; issues: string[] } {
   if (last && canonicalHash(last.published.record) === canonicalHash(p.record)) return { ok: true, entry: last, added: false };
+  if (last && Date.parse(p.publishedAt) < Date.parse(last.published.publishedAt))
+    return { ok: false, issues: [`published ${p.publishedAt}, before the latest revision (${last.published.publishedAt}): an older record can't replace a newer one`] };
   const version = (r: Record<string, unknown>) => (r.meta as { version?: number } | undefined)?.version ?? (typeof r.version === "number" ? r.version : undefined);
   const before = last && version(last.published.record), now = version(p.record);
   if (before != null && (now == null || now <= before)) return { ok: false, issues: [`version ${now} doesn't follow version ${before}`] };
@@ -127,7 +137,8 @@ export function nextRevision(last: RegistryEntryT | undefined, revisions: number
  * them: a provider profile by its institution (`<institutionId>/profile`), a license by holder, state, type and number.
  */
 export function recordIdOf(kind: string, r: Record<string, unknown>): string {
-  if (typeof r.id === "string" && r.id) return r.id;
+  // Kinds whose records carry no id of their own ignore one added to them: it isn't part of the record's schema.
+  if (kind !== "provider-profile" && kind !== "license" && typeof r.id === "string" && r.id) return r.id;
   if (kind === "provider-profile" && typeof r.institutionId === "string") return `${r.institutionId}/profile`;
   if (kind === "license") {
     const h = r.holder as { institutionId?: string; personId?: string } | undefined, holder = h?.institutionId ?? h?.personId;

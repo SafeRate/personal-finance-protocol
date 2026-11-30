@@ -104,6 +104,11 @@ function manifestIssues(m: StoredManifest, publisherId: string, host: string): s
   return [];
 }
 
+/** A public key's identity, whatever its kid: an EC key's coordinates or an ML-DSA key's bytes. */
+const keyId = (k: { jwk: unknown }) => { const j = k.jwk as { x?: string; y?: string; pub?: string }; return j.pub ?? `${j.x}.${j.y}`; };
+/** What a manifest lets sign records: its record keys and its managed host, compared as one value. */
+const signingSetOf = (m: StoredManifest) => canonicalHash({ recordKeys: (m.recordKeys ?? []).map(keyId).sort(), host: m.host ? { domain: m.host.domain, keys: m.host.keys.map(keyId).sort(), kinds: [...m.host.kinds].sort() } : null });
+
 const toRegistration = (r: Registration): PublisherRegistration => {
   const t = trustOf(r);
   if (t.level === "host_vouched")   // no keys of its own: the host signs its records, naming itself as host
@@ -176,8 +181,18 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if ("error" in got) return c.json({ error: got.error }, 422);
     const issues = manifestIssues(got.manifest, publisherId, host);
     if (issues.length) return c.json({ error: issues[0] }, 422);
-    if (!bound) await put(c.env, K.namespace(ns), { namespace: ns, domain, boundAt: nowIso() });
     const prior = (await readJson<Registration>(c.env, K.publisher(publisherId)))?.value;
+    // Moving a registered publisher's manifest to another subdomain replaces its keys, and a subdomain (a forgotten
+    // CNAME, a host's customer subdomain) proves less than the registration it would replace. So the move needs the
+    // domain itself: as the new host, or serving a manifest with the same record keys and managed host as the new one.
+    // (Listing the current public keys proves nothing: anyone can copy a public key.)
+    const priorHost = prior && trustOf(prior).level === "domain_verified" ? prior.manifestHost ?? prior.domain : undefined;
+    if (priorHost && priorHost !== host && host !== domain) {
+      const apex = await fetchManifest(domain);
+      if ("error" in apex || manifestIssues(apex.manifest, publisherId, domain).length || signingSetOf(apex.manifest) !== signingSetOf(got.manifest))
+        return c.json({ error: `${publisherId} is registered with its manifest at ${priorHost}. To move it to ${host}, serve a manifest with the same record keys and managed host at ${domain} itself` }, 409);
+    }
+    if (!bound) await put(c.env, K.namespace(ns), { namespace: ns, domain, boundAt: nowIso() });
     const reg: Registration = { publisherId, domain, ...(manifestHost ? { manifestHost } : {}), manifest: got.manifest, fetchedAt: nowIso(), registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE };
     await put(c.env, K.publisher(publisherId), reg);
     return c.json({ publisherId, domain, manifestHost: manifestHost ?? null, keys: (got.manifest.recordKeys ?? []).map((k) => k.kid),
@@ -307,7 +322,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       const feat = p.data.features;
       const hasFeature = !f.feature || (f.feature === "letters" ? feat.letters : f.feature === "native_signatures" ? feat.signatures.native : f.feature === "shared_documents" ? feat.sharedDocuments : feat.participants);
       const reg = accepts.length && hasFeature ? (await readJson<Registration>(c.env, K.publisher(e.published.publisherId)))?.value : undefined;
-      if (accepts.length && hasFeature) out.push({ institutionId: p.data.institutionId, trust: reg ? trustOf(reg) : { level: "domain_verified" }, accepts, responseChannels: p.data.responseChannels, commitments: p.data.commitments, features: feat, languages: p.data.languages });
+      // with no registration on file, there's nothing to say how the publisher is trusted, so it isn't listed
+      if (reg) out.push({ institutionId: p.data.institutionId, trust: trustOf(reg), accepts, responseChannels: p.data.responseChannels, commitments: p.data.commitments, features: feat, languages: p.data.languages });
     }
     return c.json({ providers: out });
   })

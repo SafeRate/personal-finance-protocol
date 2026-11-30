@@ -4,7 +4,7 @@
       "name": "lowAppraisal",
       "record": {
         "id": "example:cc-1",
-        "schemaVersion": "0.49.1",
+        "schemaVersion": "0.49.2",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "reason": "settlement_charges",
@@ -25,7 +25,7 @@
       "name": "unknownReason",
       "record": {
         "id": "example:cc-1",
-        "schemaVersion": "0.49.1",
+        "schemaVersion": "0.49.2",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "reason": "feeling_lucky",
