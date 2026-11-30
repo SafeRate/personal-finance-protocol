@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.4 — the rest of screening
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.4. No schema changes: screening decisions and derived facts change. 22 new cases in `conformance/evaluator.json` (17 financing, 5 insurance) and converter and transaction checks in `test/conformance.test.ts`.
+
+- **Stated terms are screened.** A product's term range, cash-out LTV maximum, acreage maximum, minimum DTI and LTV, accepted income documentation, property statuses, condo warrantability, an investor program's exclusion of first-time investors, a HELOC or HELOAN's accepted first liens, and an equity investment's dollar and share-of-value limits were all stated and never checked. Facts about the borrower or property (acreage, condo status, the first lien) are asked for when missing; the shopper's choices (term, documentation) and facts rarely known at screening (property status) are checked when stated.
+- **Sets resolve whole.** A dictionary path ending in a list returned only its first entry, so a rule on a condo's non-warrantable reasons saw one reason and an empty list read as missing.
+- **Insurance screening.** A question's condition evaluates every operator (`gte`, `lte`, `in`, `not_in` and `between` counted as always true). With a household, a rule's missing value is still asked for, and a rule about drivers or vehicles asks for the answer a particular one lacks instead of passing. A policy insures the named property (or the household's only one), so another property's roof no longer declines it.
+- **Converters.** FDX: a debit of interest is a finance charge (`other`), a reversed deposit, dividend, fee or withdrawal is an `adjustment`, so every type and direction pair converts to a valid record; a fee's kind comes from its description, so overdraft and NSF fees count. Plaid: cash and check deposits (`TRANSFER_IN_DEPOSIT`) are deposits, not transfers.
+- **Derived facts.** A window the history doesn't reach back to gives no value (unknown) instead of an average diluted by months with no data; a zero-month window gives no value instead of NaN. Payments to the same lender in two or more of the months count as recurring when the source doesn't flag recurrence. `scripts/gen-transaction-fixtures.ts` applies the same rules and reproduces the fixtures unchanged.
+- Not changed yet: deposit bonuses' qualifying window, earnings below an APY's minimum balance, the business-hours clock, and `compareRules` on free-text fields and its time bound.
+
 ## 0.49.3 — screening answers
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.3. No schema changes: screening decisions change, so the same product and scenario can screen differently. `conformance/evaluator.json` has 17 new cases, one or more for each fix.

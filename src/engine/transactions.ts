@@ -1,6 +1,8 @@
 /**
  * Facts derived from transactions. Windows are whole calendar months before the as-of date, so a
- * mid-month as-of date never counts a partial month. Every function returns the months it used.
+ * mid-month as-of date never counts a partial month. Every function returns the months it used. A window the
+ * transactions don't reach back to (history starting after its first month) gives no value: unknown, not an
+ * average diluted by months with no data.
  */
 import type { z } from "zod";
 import type { Transaction } from "../core/shopper";
@@ -22,6 +24,9 @@ export function monthsBefore(asOf: string, n: number): string[] {
 }
 const inMonths = (t: Tx, months: string[]) => t.status === "posted" && months.includes(t.date.slice(0, 7));
 const avg = (total: number, n: number) => Math.round(total / n);
+/** Whether the history reaches back to the window's first month (a transaction then or earlier). */
+const covers = (txs: Tx[], ms: string[], accountIds?: string[]) =>
+  ms.length > 0 && txs.some((t) => t.status === "posted" && (!accountIds || accountIds.includes(t.accountId)) && t.date.slice(0, 7) <= ms[0]);
 
 /** Income-like deposits: credits that aren't transfers between the person's own accounts, refunds, or interest. */
 const isIncomeDeposit = (t: Tx) => t.direction === "credit" && t.type === "deposit" && t.counterparty?.kind !== "own_account";
@@ -32,14 +37,14 @@ const isDirectDeposit = (t: Tx) => isIncomeDeposit(t) &&
 export function avgMonthlyDeposits(txs: Tx[], asOf: string, months = 12, accountIds?: string[]) {
   const ms = monthsBefore(asOf, months);
   const total = txs.filter((t) => inMonths(t, ms) && isIncomeDeposit(t) && (!accountIds || accountIds.includes(t.accountId))).reduce((s, t) => s + t.amountCents, 0);
-  return { valueCents: avg(total, months), months: ms };
+  return { valueCents: covers(txs, ms, accountIds) ? avg(total, months) : undefined, months: ms };
 }
 
 /** Average monthly direct deposits (payroll, benefits) over the last 3 whole months. */
 export function avgMonthlyDirectDeposit(txs: Tx[], asOf: string, months = 3) {
   const ms = monthsBefore(asOf, months);
   const total = txs.filter((t) => inMonths(t, ms) && isDirectDeposit(t)).reduce((s, t) => s + t.amountCents, 0);
-  return { valueCents: avg(total, months), months: ms };
+  return { valueCents: covers(txs, ms) ? avg(total, months) : undefined, months: ms };
 }
 
 /** Plaid personal finance categories (detailed, then primary) to spend categories. Verify against Plaid's current taxonomy. */
@@ -75,21 +80,28 @@ export function annualSpendByCategory(txs: Tx[], asOf: string, months = 12, acco
     by[c] = (by[c] ?? 0) + sign * t.amountCents;
   }
   for (const k of Object.keys(by) as Cat[]) by[k] = Math.max(0, Math.round((by[k]! * 12) / months));
-  return { valueCents: by, months: ms };
+  return { valueCents: covers(txs, ms, accountIds) ? by : undefined, months: ms };
 }
 
 /** Overdraft and NSF fees in the last 12 whole months. */
 export function nsfCount(txs: Tx[], asOf: string, months = 12) {
   const ms = monthsBefore(asOf, months);
-  return { value: txs.filter((t) => inMonths(t, ms) && t.type === "fee" && (t.feeKind === "nsf" || t.feeKind === "overdraft")).length, months: ms };
+  const n = txs.filter((t) => inMonths(t, ms) && t.type === "fee" && (t.feeKind === "nsf" || t.feeKind === "overdraft")).length;
+  return { value: covers(txs, ms) ? n : undefined, months: ms };
 }
 
-/** Average monthly recurring payments to lenders (loans, cards) over the last 3 whole months. */
+/**
+ * Average monthly recurring payments to lenders (loans, cards) over the last 3 whole months. Recurring: flagged so by the
+ * source, or paid to the same lender in at least two of the months (aggregators report recurrence separately, if at all).
+ */
 export function avgMonthlyRecurringDebt(txs: Tx[], asOf: string, months = 3) {
   const ms = monthsBefore(asOf, months);
-  const total = txs.filter((t) => inMonths(t, ms) && t.direction === "debit" && t.type === "payment" && t.recurring
-    && t.counterparty?.kind === "financial_institution").reduce((s, t) => s + t.amountCents, 0);
-  return { valueCents: avg(total, months), months: ms };
+  const payments = txs.filter((t) => inMonths(t, ms) && t.direction === "debit" && t.type === "payment" && t.counterparty?.kind === "financial_institution");
+  const lender = (t: Tx) => (t.counterparty?.name ?? t.description).trim().toLowerCase();
+  const monthsPaid = new Map<string, Set<string>>();
+  for (const t of payments) monthsPaid.set(lender(t), (monthsPaid.get(lender(t)) ?? new Set()).add(t.date.slice(0, 7)));
+  const total = payments.filter((t) => t.recurring || monthsPaid.get(lender(t))!.size >= 2).reduce((s, t) => s + t.amountCents, 0);
+  return { valueCents: covers(txs, ms) ? avg(total, months) : undefined, months: ms };
 }
 
 /** Lowest running balance in the last 3 whole months, when the source reports running balances. */

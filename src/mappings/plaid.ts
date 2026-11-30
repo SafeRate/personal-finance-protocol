@@ -24,6 +24,7 @@ export function fromPlaidTransaction(p: PlaidTransaction, accountId = p.account_
   if (detailed === "INCOME_INTEREST_EARNED") type = "interest";
   else if (detailed === "INCOME_DIVIDENDS") type = "dividend";
   else if (primary === "INCOME") type = "deposit";
+  else if (detailed === "TRANSFER_IN_DEPOSIT") type = "deposit";   // cash, checks and ATM deposits: not a transfer between the person's accounts
   else if (primary === "TRANSFER_IN" || primary === "TRANSFER_OUT") type = "transfer";
   else if (primary === "LOAN_PAYMENTS") type = "payment";
   else if (primary === "BANK_FEES") type = "fee";

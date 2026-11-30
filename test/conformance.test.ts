@@ -31,7 +31,7 @@ import { financingToSchemaOrg, depositToSchemaOrg, instrumentToSchemaOrg } from 
 import { buildJsonSchemas } from "../scripts/build-json-schema";
 import { getField, evaluateRules } from "../src/engine/evaluate";
 import { SCHEMA_VERSION } from "../src/core/primitives";
-import { estimateCardRewards, annualSpendByCategory } from "../src/engine/transactions";
+import { estimateCardRewards, annualSpendByCategory, avgMonthlyDeposits, nsfCount, avgMonthlyRecurringDebt } from "../src/engine/transactions";
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
 import { LimitTable, type LimitTableT } from "../src/core/limits";
@@ -376,6 +376,26 @@ const fdx = fromFdxTransaction({ transactionId: "f-1", postedTimestamp: "2026-10
 const fdxT = fdx && Transaction.safeParse(fdx);
 report(!!fdxT?.success && fdxT.data.type === "deposit" && fdxT.data.amountCents === 310000 && fdxT.data.runningBalanceCents === 842317, "fdx: direct deposit maps to a deposit in cents");
 report(fromFdxTransaction({ transactionId: "f-2", debitCreditMemo: "MEMO", amount: 0 }, "a") === null, "fdx: memo entries are skipped");
+// Every FDX type and direction pair converts to a valid record: a charge or a reversal isn't mislabelled as income or a fee.
+for (const [type, dc, want] of [["INTEREST", "DEBIT", "other"], ["FEE", "CREDIT", "adjustment"], ["DEPOSIT", "DEBIT", "adjustment"], ["WITHDRAWAL", "CREDIT", "adjustment"], ["DIVIDEND", "DEBIT", "adjustment"]] as const) {
+  const t = Transaction.safeParse(fromFdxTransaction({ transactionId: `f-${type}-${dc}`, postedTimestamp: "2026-10-15T12:00:00Z", description: type, debitCreditMemo: dc, amount: 12.5, transactionType: type }, "example:acct"));
+  report(t.success && t.data.type === want, `fdx: ${type} as a ${dc.toLowerCase()} converts to a valid ${want}`, t.success ? t.data.type : t.error.message);
+}
+const fdxFee = (description: string) => fromFdxTransaction({ transactionId: `f-fee-${description}`, postedTimestamp: "2026-10-15T12:00:00Z", description, debitCreditMemo: "DEBIT", amount: 35, transactionType: "FEE" }, "example:acct")!;
+report(fdxFee("OVERDRAFT FEE").feeKind === "overdraft" && fdxFee("NSF RETURNED ITEM").feeKind === "nsf" && fdxFee("WIRE FEE").feeKind === "other", "fdx: a fee's kind comes from its description, so overdraft and NSF fees count");
+const checkDeposit = Transaction.parse(fromPlaidTransaction({ transaction_id: "p-chk", account_id: "example:acct", amount: -9000, date: "2026-10-12", name: "CHECK DEPOSIT", pending: false, personal_finance_category: { primary: "TRANSFER_IN", detailed: "TRANSFER_IN_DEPOSIT" } }));
+report(checkDeposit.type === "deposit", "plaid: a cash or check deposit is a deposit, not a transfer between the person's accounts");
+// Windows the history doesn't cover are unknown; payments to the same lender each month are recurring even when unflagged.
+{
+  const posted = (id: string, date: string, amountCents: number, type: string, direction: string, extra: object = {}) => Transaction.parse({ id: `example:${id}`, accountId: "example:acct", amountCents, direction, date, type, description: id, source: { kind: "manual" }, ...extra });
+  const oneMonth = [posted("pay-1", "2026-10-15", 600000, "deposit", "credit", { counterparty: { kind: "employer", name: "Acme" } })];
+  report(avgMonthlyDeposits(oneMonth, "2026-11-17", 12).valueCents === undefined && nsfCount(oneMonth, "2026-11-17").value === undefined,
+    "transactions: one month of history gives no 12-month average or count: unknown, not diluted");
+  report(avgMonthlyDeposits(oneMonth, "2026-11-17", 0).valueCents === undefined, "transactions: a zero-month window gives no value, not NaN");
+  const mortgage = ["2026-08-01", "2026-09-01", "2026-10-01"].map((d, i) => posted(`mtg-${i}`, d, 180000, "payment", "debit", { counterparty: { kind: "financial_institution", name: "Example Servicer" } }));
+  const oneOff = posted("payoff", "2026-09-20", 50000, "payment", "debit", { counterparty: { kind: "financial_institution", name: "Example Store Card" } });
+  report(avgMonthlyRecurringDebt([...mortgage, oneOff], "2026-11-17").valueCents === 180000, "transactions: the same lender paid each month is recurring; a one-off payment isn't");
+}
 const plaidCases: [Parameters<typeof fromPlaidTransaction>[0], string, string?][] = [
   [{ transaction_id: "p-1", account_id: "example:acct", amount: 42.5, date: "2026-10-03", name: "Taqueria", pending: false, personal_finance_category: { primary: "FOOD_AND_DRINK", detailed: "FOOD_AND_DRINK_RESTAURANT" } }, "purchase"],
   [{ transaction_id: "p-2", account_id: "example:acct", amount: -3100, date: "2026-10-15", name: "ACME PAYROLL", pending: false, personal_finance_category: { primary: "INCOME", detailed: "INCOME_WAGES" } }, "deposit", "employer"],

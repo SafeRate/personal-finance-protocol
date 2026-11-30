@@ -10,7 +10,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The [registry](registry/README.md)** is reference data the protocol maintains, as versioned JSON: FHFA's and HUD's county loan limits, the attribute registry of risk questions, and shared insurance question sets, each citing its source and when it was checked.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes. Requests can go to chosen providers, the best matches, or every qualifying provider until a deadline. Providers say how each kind of event reaches them (webhook, email, text, portal, or a queue they pull) in a signed profile hosted on their own domain, and publish signed products to any registry that implements the protocol's registrar rules, themselves or through a managed host, and become findable by any AI assistant through the project's public MCP connector over the registry. Each borrower on a request hears about it by email, text, or their own agent, and can forward quotes from lenders who reached them directly; consents, contact releases, and joint applications need each person's own signature.
 
-**Status: draft v0.49.3.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.49.4.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 ## Why
 
@@ -79,7 +79,7 @@ Rules name fields from the dictionary (`appraisedValueCents`, `ltv`, `purchasePr
 
 ## Transactions
 
-Bank, card, and investment transactions are `Transaction` records in the household, aligned to FDX (the CFPB-recognized standard for consumer-permissioned data), with converters from FDX and Plaid (`fromFdxTransaction`, `fromPlaidTransaction`). They're mainly inputs to derived facts, each computed over whole calendar months before the as-of date:
+Bank, card, and investment transactions are `Transaction` records in the household, aligned to FDX (the CFPB-recognized standard for consumer-permissioned data), with converters from FDX and Plaid (`fromFdxTransaction`, `fromPlaidTransaction`). They're mainly inputs to derived facts, each computed over whole calendar months before the as-of date, and unknown when the history doesn't reach back to the window's first month:
 
 | Field | Meaning |
 | --- | --- |
@@ -87,7 +87,7 @@ Bank, card, and investment transactions are `Transaction` records in the househo
 | `directDepositCents` | Payroll and benefits over the last 3 months (deposit bonuses) |
 | `spendByCategoryCents` | Annualized purchases net of refunds by category, from MCC or the aggregator's category (card recommendations, via `estimateCardRewards`) |
 | `nsfCount12mo` | Overdraft and NSF fees in the last 12 months |
-| `recurringDebtPaymentsCents` | Recurring payments to lenders over the last 3 months |
+| `recurringDebtPaymentsCents` | Recurring payments to lenders over the last 3 months: flagged recurring by the source, or paid to the same lender in at least two of the months |
 | `balanceLowCents` | Lowest running balance over the last 3 months |
 
 Providers receive derived facts by default. Raw transactions are shared only under a consent's `transactions` scope (months and accounts), with the person present.

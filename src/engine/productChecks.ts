@@ -246,6 +246,60 @@ export function productChecks(p: Product, k: CheckKit) {
     }
   }
   if (e.vertical === "home_equity_investment") oneOf("firstLienType", e.acceptedFirstLiens, "eligibility.collateral_not_eligible", "first lien");
+  // A second-lien mortgage (HELOC, HELOAN) names the first liens it will sit behind.
+  if (e.vertical === "mortgage" && e.lienPosition === "second" && e.homeEquity?.acceptedFirstLiens) oneOf("firstLienType", e.homeEquity.acceptedFirstLiens, "eligibility.collateral_not_eligible", "first lien");
+
+  // ---- other terms the product states as limits
+  // The term and the income documentation are the shopper's choices, like the rate type: checked when the scenario states them.
+  const tr = "termMonths" in p.terms ? (p.terms as { termMonths?: { min?: number | null; max?: number | null } }).termMonths : undefined;
+  if (tr && (tr.min != null || tr.max != null)) {
+    const t = get("termMonths"), v = t.value as number | undefined;
+    if (v !== undefined && ((tr.min != null && v < tr.min) || (tr.max != null && v > tr.max)))
+      block("eligibility.term_not_offered", t, `A ${v}-month term is outside the product's ${tr.min ?? 1} to ${tr.max ?? "any"} months.`);
+  }
+  const doc = get("incomeDocType");
+  if (doc.value !== undefined && !b.incomeDocs.some((d) => d.type === doc.value))
+    block("eligibility.qualifier_not_met", doc, `${label(doc.value)} income documentation isn't accepted (${b.incomeDocs.map((d) => label(d.type)).join(", ")}).`);
+  atLeast("dti", b.dti?.min, "eligibility.qualifier_not_met", "DTI of", "%");
+  // An investor program that excludes first-time investors: a fact about the borrower, asked for on an investment purchase.
+  if (q?.firstTimeInvestor === "excluded" && get("occupancy").value === "investment") {
+    const u = get("firstTimeInvestor");
+    if (u.value === undefined) need(u); else if (u.value === true) block("eligibility.qualifier_not_met", u, "The program excludes first-time investors.");
+  }
+  if (rp?.kind === "real_property") {
+    atLeast("ltv", rp.ltv.min, "eligibility.amount_out_of_range", "LTV of", "%");
+    if (get("purpose").value === "cash_out_refi") atMost("ltv", rp.maxCashOutLtv, "eligibility.ltv_above_max", "Cash-out LTV of", "%");
+    atMost("acres", rp.maxAcres, "eligibility.collateral_not_eligible", "A lot of", " acres");
+    // The property's status (existing, new, under construction) is rarely known at screening: checked when it is.
+    const ps = get("propertyStatus");
+    if (ps.value !== undefined && !(rp.propertyStatuses as string[]).includes(String(ps.value)))
+      block("eligibility.collateral_not_eligible", ps, `${label(ps.value)} properties aren't eligible (${rp.propertyStatuses.map(label).join(", ")}).`);
+    // A condo's warrantability: its non-warrantable reasons (none means warrantable) must be ones the product accepts.
+    if (rp.condo && get("propertyType").value === "condo") {
+      const u = get("condoReasons"), reasons = Array.isArray(u.value) ? (u.value as string[]) : undefined;
+      const accepted = rp.condo.nonWarrantable === false ? [] : (rp.condo.nonWarrantable as string[]);
+      if (reasons === undefined) need(u);
+      else if (reasons.some((r) => !accepted.includes(r)))
+        block("eligibility.collateral_not_eligible", u, `A non-warrantable condo (${reasons.map(label).join(", ")}) isn't eligible${accepted.length ? `: the product accepts ${accepted.map(label).join(", ")}` : ""}.`);
+      else if (!reasons.length && !rp.condo.warrantable) block("eligibility.collateral_not_eligible", u, "The product is for non-warrantable condos.");
+    }
+  }
+  // An equity investment: the amount asked for, against the investment's limits in dollars and as a share of the home's value.
+  if (p.terms.structure === "equity_share") {
+    const t = p.terms, amt = get("loanAmountCents"), basis = get("ltvValueBasisCents");
+    if (amt.value === undefined) need(amt);
+    else {
+      const a = amt.value as number;
+      if ((t.investmentCents.min != null && a < t.investmentCents.min) || (t.investmentCents.max != null && a > t.investmentCents.max))
+        block("eligibility.amount_out_of_range", amt, `An investment of ${dollars(a)} is outside ${dollars(t.investmentCents.min ?? 0)}–${t.investmentCents.max != null ? dollars(t.investmentCents.max) : "no maximum"}.`);
+      else if (basis.value === undefined) need(basis);
+      else {
+        const pct = Math.round((a / (basis.value as number)) * 100 * 1000) / 1000, r = t.investmentPctOfValue;
+        if ((r.min != null && pct < r.min) || (r.max != null && pct > r.max))
+          block("eligibility.amount_out_of_range", amt, `An investment of ${dollars(a)} is ${pct}% of the home's value, outside ${r.min ?? 0}% to ${r.max ?? 100}%.`);
+      }
+    }
+  }
 
   // ---- student loans: degree, enrollment, who borrows
   if (e.vertical === "student") {

@@ -116,12 +116,13 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
   avgMonthlyDeposits(get, ctx) {
     const t = txContext(ctx); if (!t) return undefined;
     const months = (get("incomeDocMonths").value as number | undefined) ?? 12;
-    return { value: avgMonthlyDeposits(t.txs, t.asOf, months).valueCents };
+    const v = avgMonthlyDeposits(t.txs, t.asOf, months).valueCents;
+    return v == null ? undefined : { value: v };
   },
-  directDeposit(_get, ctx) { const t = txContext(ctx); return t && { value: avgMonthlyDirectDeposit(t.txs, t.asOf).valueCents }; },
-  spendByCategory(_get, ctx) { const t = txContext(ctx); return t && { value: annualSpendByCategory(t.txs, t.asOf).valueCents }; },
-  nsfCount(_get, ctx) { const t = txContext(ctx); return t && { value: nsfCount(t.txs, t.asOf).value }; },
-  recurringDebt(_get, ctx) { const t = txContext(ctx); return t && { value: avgMonthlyRecurringDebt(t.txs, t.asOf).valueCents }; },
+  directDeposit(_get, ctx) { const v = txContext(ctx) && avgMonthlyDirectDeposit(txContext(ctx)!.txs, txContext(ctx)!.asOf).valueCents; return v == null ? undefined : { value: v }; },
+  spendByCategory(_get, ctx) { const t = txContext(ctx), v = t && annualSpendByCategory(t.txs, t.asOf).valueCents; return v == null ? undefined : { value: v }; },
+  nsfCount(_get, ctx) { const t = txContext(ctx), v = t && nsfCount(t.txs, t.asOf).value; return v == null ? undefined : { value: v }; },
+  recurringDebt(_get, ctx) { const t = txContext(ctx), v = t && avgMonthlyRecurringDebt(t.txs, t.asOf).valueCents; return v == null ? undefined : { value: v }; },
   lowBalance(_get, ctx) { const t = txContext(ctx); const v = t && lowBalance(t.txs, t.asOf).valueCents; return v == null ? undefined : { value: v }; },
   ageYears(_get, ctx, inputs) {
     const year = resolvePath(ctx, inputs[0]) as number | undefined;

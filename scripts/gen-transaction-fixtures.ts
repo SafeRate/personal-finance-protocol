@@ -88,21 +88,31 @@ const hhC = { id: "example:hh_card", people: [person("example:pc")], income: [],
 const inMonths = (t: Json, ms: string[]) => (t.status ?? "posted") === "posted" && ms.includes(t.date.slice(0, 7));
 const avg = (total: number, n: number) => Math.floor(total / n + 0.5);
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+/** A window is covered when some posted transaction falls in or before its first month; otherwise the fact is unknown (null). */
+const covered = (txs: Json[], ms: string[]) => ms.length > 0 && txs.some((t) => (t.status ?? "posted") === "posted" && t.date.slice(0, 7) <= ms[0]);
 function deposits(txs: Json[], n: number) {
   const ms = monthsBefore(ASOF, n);
+  if (!covered(txs, ms)) return null;
   return avg(sum(txs.filter((t) => inMonths(t, ms) && t.direction === "credit" && t.type === "deposit" && t.counterparty?.kind !== "own_account").map((t) => t.amountCents)), n);
 }
 function direct(txs: Json[]) {
   const ms = monthsBefore(ASOF, 3);
+  if (!covered(txs, ms)) return null;
   return avg(sum(txs.filter((t) => inMonths(t, ms) && t.type === "deposit" && t.direction === "credit" && ["employer", "government"].includes(t.counterparty?.kind)).map((t) => t.amountCents)), 3);
 }
 function nsf(txs: Json[]) {
   const ms = monthsBefore(ASOF, 12);
+  if (!covered(txs, ms)) return null;
   return txs.filter((t) => inMonths(t, ms) && t.type === "fee" && ["nsf", "overdraft"].includes(t.feeKind)).length;
 }
 function debt(txs: Json[]) {
   const ms = monthsBefore(ASOF, 3);
-  return avg(sum(txs.filter((t) => inMonths(t, ms) && t.direction === "debit" && t.type === "payment" && t.recurring && t.counterparty?.kind === "financial_institution").map((t) => t.amountCents)), 3);
+  if (!covered(txs, ms)) return null;
+  // recurring: flagged, or paid to the same lender (by name) in two or more of the three months
+  const pays = txs.filter((t) => inMonths(t, ms) && t.direction === "debit" && t.type === "payment" && t.counterparty?.kind === "financial_institution");
+  const name = (t: Json) => String(t.counterparty?.name ?? t.description).trim().toLowerCase();
+  const months = (n: string) => new Set(pays.filter((t) => name(t) === n).map((t) => t.date.slice(0, 7))).size;
+  return avg(sum(pays.filter((t) => t.recurring || months(name(t)) >= 2).map((t) => t.amountCents)), 3);
 }
 function low(txs: Json[]) {
   const ms = monthsBefore(ASOF, 3);
@@ -110,8 +120,9 @@ function low(txs: Json[]) {
   return v.length ? Math.min(...v) : null;
 }
 const CAT: Record<string, string> = { "5411": "groceries", "5812": "dining", "5541": "gas", "4511": "airfare" };
-function spend(txs: Json[]): Record<string, number> {
+function spend(txs: Json[]): Record<string, number> | null {
   const ms = monthsBefore(ASOF, 12); const by: Record<string, number> = {};
+  if (!covered(txs, ms)) return null;
   for (const t of txs) {
     if (!inMonths(t, ms)) continue;
     const s = t.type === "purchase" ? 1 : t.type === "refund" ? -1 : 0;

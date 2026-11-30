@@ -30,17 +30,36 @@ function holds(when: unknown, answers: Record<string, unknown>): boolean {
   if (w.conditions) return w.join === "or" ? w.conditions.some((c) => holds(c, answers)) : w.conditions.every((c) => holds(c, answers));
   const v = answers[w.field!];
   if (v === undefined || v === null) return false;
-  return (w.checks ?? []).every((c) => (c.op === "eq" ? v === c.value : c.op === "ne" ? v !== c.value : c.op === "gt" ? (v as number) > (c.value as number) : c.op === "lt" ? (v as number) < (c.value as number) : true));
+  return (w.checks ?? []).every((c) => {
+    const n = v as number, x = c.value as number, list = Array.isArray(c.value) ? c.value : [c.value];
+    switch (c.op) {
+      case "eq": return v === c.value;
+      case "ne": return v !== c.value;
+      case "gt": return n > x; case "gte": return n >= x; case "lt": return n < x; case "lte": return n <= x;
+      case "in": return list.includes(v);
+      case "not_in": return !list.includes(v);
+      case "between": { const [lo, hi] = c.value as number[]; return n >= lo && n <= hi; }
+      default: return false;   // an operator this doesn't know never makes a question apply
+    }
+  });
 }
 
-/** The household's people and assets as subjects, each with its answers keyed attr:<id>. */
+/**
+ * The household's people and assets as subjects, each with its answers keyed attr:<id>. A policy insures one property:
+ * the one the scenario names (subjectAssetId), or the household's only property. With several and none named, no
+ * property is a subject, so its questions are asked rather than answered from the wrong home.
+ */
 function subjectsOf(ctx: Context): Subject[] {
   type Attr = { value: { attributeId: string; value: unknown } };
   const h = ctx.household as { people?: { id: string; roles: string[]; attributes?: Attr[] }[]; assets?: { id: string; kind: string; attributes?: Attr[] }[] } | undefined;
   const answers = (as?: Attr[]) => Object.fromEntries((as ?? []).map((a) => [`attr:${a.value.attributeId}`, a.value.value]));
+  const named = (ctx.scenario as { subjectAssetId?: string } | undefined)?.subjectAssetId;
+  const properties = (h?.assets ?? []).filter((a) => a.kind === "property");
+  const insured = named ? properties.filter((a) => a.id === named) : properties.length === 1 ? properties : [];
   return [
     ...(h?.people ?? []).map((p) => ({ ref: p.id, kind: "person" as const, roles: p.roles, answers: answers(p.attributes) })),
-    ...(h?.assets ?? []).filter((a) => ["property", "vehicle", "vessel"].includes(a.kind)).map((a) => ({ ref: a.id, kind: a.kind as Subject["kind"], roles: [], answers: answers(a.attributes) })),
+    ...[...insured, ...(h?.assets ?? []).filter((a) => a.kind === "vehicle" || a.kind === "vessel")]
+      .map((a) => ({ ref: a.id, kind: a.kind as Subject["kind"], roles: [], answers: answers(a.attributes) })),
   ];
 }
 
@@ -144,22 +163,36 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
   }
 
   // ---- rules: once, and once per subject for rules about one kind of subject (each driver, each vehicle)
-  const policyRules = evaluateRules(p.rules, ctx, cache);
-  messages.push(...policyRules.messages.filter((m) => m.code !== "eligibility.needs_field" || !subjects.length)); used.push(...policyRules.fieldsUsed);
   const ruleAttrs = (when: unknown, out: string[] = []): string[] => {
     const w = when as { field?: string; conditions?: unknown[] };
     if (w.field?.startsWith("attr:")) out.push(w.field.slice(5));
     w.conditions?.forEach((c) => ruleAttrs(c, out));
     return out;
   };
+  /** The rules decided per subject, by path, with the subjects each runs for. */
+  const perSubject = new Map<string, Subject[]>();
   for (const rule of p.rules ?? []) {
     const kinds = new Set(ruleAttrs(rule.when).map((id) => reg.get(id)?.subject));
     if (kinds.size !== 1) continue;
     const ss = subjects.filter((s) => s.kind === [...kinds][0] && (s.kind !== "person" || s.roles.includes("driver")));
-    for (const s of ss) {
+    if (ss.length) perSubject.set(`rules[key=${rule.key}]`, ss);
+  }
+  // Run once for the policy: its caps, its ineligible matches, and what it needs. A rule decided per subject needs its
+  // answers from each subject (below), so its policy-wide request for them is left out; nothing else is.
+  const policyRules = evaluateRules(p.rules, ctx, cache);
+  messages.push(...policyRules.messages.filter((m) => m.code !== "eligibility.needs_field" || !perSubject.has(String(m.path)))); used.push(...policyRules.fieldsUsed);
+  for (const rule of p.rules ?? []) {
+    for (const s of perSubject.get(`rules[key=${rule.key}]`) ?? []) {
       const res = evaluateRules([rule], { ...ctx, inputs: { ...ctx.inputs, ...s.answers } });
-      for (const m of res.messages) if (m.code === "eligibility.rule_ineligible" && !messages.some((x) => x.code === m.code && x.content === `${m.content} (${s.ref})`))
-        messages.push({ ...m, content: `${m.content} (${s.ref})` });
+      for (const m of res.messages) {
+        if (m.code === "eligibility.rule_ineligible" && !messages.some((x) => x.code === m.code && x.content === `${m.content} (${s.ref})`))
+          messages.push({ ...m, content: `${m.content} (${s.ref})` });
+        // one subject's missing answer leaves the rule undecided for that subject: ask for it, naming them
+        if (m.code === "eligibility.needs_field" && m.field) {
+          const f = String(m.field);
+          if (f.startsWith("attr:")) need(`${f}@${s.ref}`, `Need ${f.slice(5)} for ${s.ref} to apply rule ${rule.key}.`); else need(f);
+        }
+      }
     }
   }
 

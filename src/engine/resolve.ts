@@ -39,12 +39,17 @@ function applySelector(arr: unknown[], sel: string, ctx: Context): unknown[] {
   throw new Error(`bad selector ${sel}`);
 }
 
-/** Returns the value at `path`, or undefined. */
+/**
+ * Returns the value at `path`, or undefined. An array along the way is narrowed by its selectors to one element; an array
+ * at the end of the path with no selector is the value itself (a set, such as a condo's non-warrantable reasons).
+ */
 export function resolvePath(ctx: Context, path: string): unknown {
   let cur: unknown = ctx;
-  for (const { key, selectors } of parse(path)) {
+  const segs = parse(path);
+  for (const [i, { key, selectors }] of segs.entries()) {
     if (cur == null || typeof cur !== "object") return undefined;
     cur = (cur as Record<string, unknown>)[key];
+    if (Array.isArray(cur) && i === segs.length - 1 && !selectors.length) return cur;
     if (Array.isArray(cur)) {
       let arr: unknown[] = cur;
       for (const s of selectors) arr = applySelector(arr, s, ctx);
