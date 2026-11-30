@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.8 — the router keeps its own state
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.8. No schema changes: the reference router's checks tighten.
+
+- **Requests.** `submit` sets a request's status (open) and creation time itself, and measures `respondBy`'s one-hour minimum from its own clock, so a request can't arrive withdrawn or already past its deadline. The same request sent again is a retry, answered with the first result and delivered once (it spent providers' daily capacity twice); a different request under a used id is refused instead of replacing it.
+- **Responses.** A response id is its provider's: another provider can no longer delete or replace a lender's quote by reusing its id. Every product a broker quotes for a wholesale lender is checked against the approval, not just the first.
+- **Confirming drafts.** A draft confirmed after the request expired, closed at its cap, or was withdrawn is refused, as a late response is; and a draft that fails validation on confirming stays a draft instead of being shown.
+- **Pre-quote answers.** Before contact details are released, an answer carries only the field asked for, of that field's type and as a short code, for a field a scenario can hold; it can't carry a name, address, email or SSN alongside, and a withdrawn or expired request takes no answers.
+- **Licences and relationships** are checked on the router's date, not the scenario's `asOf`, which the caller sets: a lapsed licence or an expired wholesale approval can't be revived by dating the scenario back.
+- Not changed yet, from the same review: withdrawing a consent nothing was shared under, hosted profiles' webhook hosts, notifications by person id across requests, routing order for providers with no history, delivery wording for providers without webhooks, closed-request handling, `extend` validation, and the smaller items.
+
 ## 0.49.7 — signatures judged at the verifier's time
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.7. No schema changes: verification and the reference provider's and router's checks tighten.

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.49.7`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.49.8`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -218,7 +218,7 @@ Some steps belong to the person, not the agent: identity verification, e-signatu
 A **quote request** is anonymous: providers receive the scenario, never who the shopper is. Routing is `chosen` (providers the shopper picked), `matched` (the best matches, up to `maxProviders`), `exclusive` (one provider), or `open`. The shopper reveals contact details to a specific provider only by consent, after seeing responses (`contact.released`).
 
 - **Open requests** reach every provider licensed in the property's state whose profile and products fit, with no cap on deliveries; providers that qualify later can find them (`list_open_requests`). Nobody else sees them. `providerIds` on an open request invites providers by name (their placement is `shopper_selected`; the rest are `open`), and others may still respond. An open request must have a deadline.
-- **Deadlines.** `respondBy` gives providers at least an hour. At the deadline the request expires (`quote_request.expired`) and later responses are refused; a provider's own response commitment never falls after it. The shopper can extend the deadline or withdraw the request (`update_quote_request`).
+- **Deadlines.** `respondBy` gives providers at least an hour, counted from when the router receives the request. The router sets a request's status and creation time itself, a request sent again unchanged is a retry (delivered once), and a different request under a used id is refused. Licences and relationships must be active on the router's date, not the scenario's `asOf`. At the deadline the request expires (`quote_request.expired`) and later responses are refused; a provider's own response commitment never falls after it. The shopper can extend the deadline or withdraw the request (`update_quote_request`).
 - **People, not just companies.** A request goes to a company; which of its people handles it is the company's decision, made in its own systems. Two things cross the protocol. A request can name `preferredOriginators`, such as the loan officer whose link the shopper followed; that provider receives the preference along with whether the person works for it and is licensed in the state. And a provider can report who has its copy (`assign_quote_request`, event `quote_request.assigned`), checked the same way, so the shopper and publisher know who's handling it. The person then answers under their own name. A wholesale lender, carrier, or franchise brand reaches separate companies (brokers, agencies, franchisees) through network routing (section 10); a lender reaches its own loan officers through assignment.
 - **Enough quotes.** Once `maxResponses` providers have quoted (10 unless the shopper says otherwise), the request closes to new providers (`quote_request.closed`); those that already quoted can still revise.
 
@@ -244,7 +244,7 @@ A **quote response** is the same object whatever the channel: API, portal, email
 
 Indicative quotes are non-binding; honoring means deviations are visible and measured, not forbidden.
 
-- A revised response names the one it `supersedes`; the shopper sees only the latest from each provider.
+- A revised response names the one it `supersedes`; the shopper sees only the latest from each provider. A response id is its provider's: another provider can't replace it by reusing the id. A draft confirmed after the request expired, closed or was withdrawn is refused, as a late response would be.
 - A later quote, whether a revision or the Loan Estimate, names the quote it's `basedOnQuoteId`, and gives `varianceReasons` when it differs: `scenario_changed`, `market_moved`, `appraisal_value`, `credit_different`, `lock_expired`, `program_changed`, `fees_corrected`.
 - `quoteVariance` compares the two: rate, APR, points, and fees by Loan Estimate section. Each difference is within tolerance, explained, or unexplained. `quoteFidelity` summarizes a provider's record, an input to ratings.
 
@@ -258,7 +258,7 @@ The shopper picks a response and calls `release_contact` with a data-sharing con
 
 | Kind | Asks for | Fulfilled by |
 | --- | --- | --- |
-| `field` | A field-dictionary value | A value; before an application, only anonymous field values |
+| `field` | A field-dictionary value | A value; before an application, only the value asked for, of the field's type (a short code, never free text), for a field a scenario can hold |
 | `document` | A document kind (pay stubs, bank statements, the homeowners policy…) | Documents, under a consent that names those kinds, with the person present |
 | `explanation` | A letter of explanation on a topic | Text the person attests to; an agent may draft it, but the `attestation` mandate binds to its exact hash, which the receiver computes from the text itself. A statement in the person's name needs that attestation on any kind of request |
 | `verification` | Something a third party confirms (employer, bank, insurer, title, appraiser) | The third party |

@@ -18,6 +18,19 @@ function valueIssues(def: FieldDef, op: string, v: unknown): string | null {
   return null;
 }
 
+/**
+ * Problems with one value given for a field, or null: it has the field's type, and a plain string is a short code
+ * (a state, a county, a property type), never free text, so nothing else can ride along in it.
+ */
+export function fieldValueIssue(def: FieldDef, v: unknown): string | null {
+  if (v === undefined || v === null) return "a value is needed";
+  if (Array.isArray(v) && def.type !== "enum_set") return "one value, not a list";
+  const issue = valueIssues(def, "eq", v);
+  if (issue) return issue;
+  if (def.type === "string" && !/^[A-Za-z0-9_.:-]{1,40}$/.test(String(v))) return "a short code, not free text";
+  return null;
+}
+
 /** Returns "where: problem" strings for every rule condition that can't be right. */
 export function ruleIssues(rules: unknown[] | undefined, at = "rules"): string[] {
   const out: string[] = [];

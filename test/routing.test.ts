@@ -95,6 +95,12 @@ const scenario = { id: "example:sc-route", asOf: "2026-11-17", family: "financin
   collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
 const req = { id: "example:qr-1", scenario, routing: { mode: "matched", maxProviders: 3 }, createdAt: clock, respondBy: "2026-11-18T15:00:00Z" };
 const { matched, excluded } = router.submit(req as never);
+const createdCount = () => router.events.filter((e) => e.type === "quote_request.created" && e.subject.requestId === req.id).length, createdBefore = createdCount();
+report(JSON.stringify(router.submit(req as never)) === JSON.stringify({ matched, excluded }) && createdCount() === createdBefore, "submit: the same request sent again is a retry, delivered once");
+const throws = (f: () => unknown, re: RegExp) => { try { f(); return false; } catch (e) { return re.test((e as Error).message); } };
+report(throws(() => router.submit({ ...req, scenario: { ...scenario, amountCents: 1000000 } } as never), /already exists/), "submit: a different request under a used id is refused");
+report(throws(() => router.submit({ ...req, id: "example:qr-stale", createdAt: "2026-11-01T00:00:00Z", respondBy: "2026-11-01T01:00:00Z" } as never), /at least 60 minutes from now/),
+  "submit: a deadline already past by the router's clock is refused, whatever createdAt says");
 report(matched.length === 3 && [A, B, C].every((x) => matched.includes(x)), "routing: the three licensed, matching lenders receive it", matched.join(", "));
 const dWhy = excluded.find((e) => e.providerId === D)?.reasons.join("; ") ?? "";
 report(!matched.includes(D) && /license/i.test(dWhy), "routing: a profile that claims Illinois without an Illinois license is excluded", dWhy);
@@ -229,10 +235,15 @@ report(vis.filter((r) => r.providerId === B).length === 1 && vis.some((r) => r.i
 report(router.receive({ ...rB2, id: "example:resp-x", providerId: C, supersedes: "example:resp-b", respondedBy: { kind: "person", personId: "example:lo_carl", role: "loan_officer" },
   quotes: [{ ...rB2.quotes[0], id: "example:q-x", provider: broker(C, "0000003") }] } as never).some((x) => x.includes("same provider")),
   "revision: a lender can't supersede another lender's response");
+report(router.receive({ ...rB2, id: "example:resp-b-rev", providerId: C, supersedes: undefined, respondedBy: { kind: "person", personId: "example:lo_carl", role: "loan_officer" },
+  quotes: [{ ...rB2.quotes[0], id: "example:q-y", provider: broker(C, "0000003") }] } as never).some((x) => x.includes("belongs to another provider"))
+  && router.visibleResponses(req.id).some((r) => r.id === "example:resp-b-rev" && r.providerId === B), "revision: a lender can't replace another lender's response by reusing its id");
 
 const rAsk = { id: "example:resp-ask", requestId: req.id, providerId: A, respondedBy: { kind: "system", systemId: "bank-ppe" }, status: "needs_info", channel: "api", entry: "manual", respondedAt: clock,
   requests: [{ key: "units", stage: "pre_quote", kind: "field", field: "units", reason: "Need the number of units to price", requestedOf: "borrower", status: "open", history: [{ status: "open", at: clock, by: "provider" }] }] };
 report(router.receive(rAsk as never).length === 0, "pre-quote: Example Bank asks for a field by its dictionary id");
+report(router.answerRequest(req.id, "example:resp-ask", "units", { units: 1, email: "pat@home.example" }, "agent:muse").some((x) => x.includes("only units")), "pre-quote: nothing but the value asked for goes before contact is released");
+report(router.answerRequest(req.id, "example:resp-ask", "units", { units: "1 unit; Pat Shopper, 1 Example Street" }, "agent:muse").some((x) => x.includes("expects a number")), "pre-quote: the value has the field's type, so no free text rides along");
 report(router.answerRequest(req.id, "example:resp-ask", "units", { units: 1 }, "agent:muse").length === 0, "pre-quote: the agent answers with the field value");
 report(router.responses.get(req.id)!.find((r) => r.id === "example:resp-ask")!.requests[0].status === "submitted", "pre-quote: the request is now submitted");
 
@@ -352,8 +363,28 @@ const tooLate = openRouter.receive({ ...engineQuote("example:late-a", A, bankPro
 report(tooLate.some((x) => x.includes("expired")), "deadline: a response after it is refused", tooLate.join("; "));
 const toWithdraw = { ...chosen, id: "example:qr-withdraw", createdAt: clock, respondBy: later(120) };
 openRouter.submit(toWithdraw as never);
+report(openRouter.receive({ ...engineQuote("example:wd-draft", A, bankProvider), requestId: toWithdraw.id, status: "draft" } as never).length === 0, "withdraw: a draft arrives before the withdrawal");
 report(openRouter.withdraw(toWithdraw.id).length === 0 && openRouter.receive({ ...engineQuote("example:wd-a", A, bankProvider), requestId: toWithdraw.id } as never).some((x) => x.includes("withdrawn")),
   "withdraw: the shopper withdraws, and responses stop");
+report(openRouter.confirm(toWithdraw.id, "example:wd-draft", "someone@bank.example").some((x) => x.includes("withdrawn")) && !openRouter.visibleResponses(toWithdraw.id).length,
+  "withdraw: a draft can't be confirmed into a quote afterwards");
+// licences are checked on the router's date: a scenario dated back to when a lapsed licence was current doesn't revive it
+const lapsedRouter = new ReferenceRouter({ profiles: [profile(C, {})] as never, institutions, relationships, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {},
+  licenses: [{ ...lic(C, "IL", "mortgage_broker"), expiresAt: "2026-06-30" }] } as never);
+const backdated = lapsedRouter.submit({ id: "example:qr-backdated", scenario: { ...scenario, id: "example:sc-backdated", asOf: "2026-01-01" }, routing: { mode: "chosen", providerIds: [C] }, createdAt: clock, respondBy: later(180) } as never);
+report(backdated.matched.length === 0 && backdated.excluded.some((x) => x.providerId === C), "licences: one that lapsed before today excludes the provider, whatever date the scenario states", JSON.stringify(backdated));
+// a broker approved for one of a wholesale lender's products can't slip another in behind it
+const scopedRouter = new ReferenceRouter({ profiles: [profile(C, {})] as never, institutions, licenses, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {},
+  relationships: [rel("w-c-one", W, C, "wholesale_approval", { verticals: ["mortgage"], states: ["IL"], productIds: ["example:prod_ok"] })] } as never);
+const scopedReq = { id: "example:qr-scoped", scenario: { ...scenario, id: "example:sc-scoped" }, routing: { mode: "chosen", providerIds: [C] }, createdAt: clock, respondBy: later(180) };
+scopedRouter.submit(scopedReq as never);
+const twoProducts = { id: "example:resp-scoped", requestId: scopedReq.id, providerId: C, respondedBy: { kind: "system", systemId: "c-ppe" }, onBehalfOf: W, status: "quoted", channel: "portal", entry: "manual",
+  respondedAt: clock,
+  quotes: [indicative("example:q-ok", broker(C, "0000003"), 5.9, 6.0, { scenarioId: "example:sc-scoped", productId: "example:prod_ok", lenderOfRecordId: W }),
+    indicative("example:q-not", broker(C, "0000003"), 5.8, 5.9, { scenarioId: "example:sc-scoped", productId: "example:prod_not_approved", lenderOfRecordId: W })] };
+const scopedIssues = scopedRouter.receive(twoProducts as never);
+report(scopedIssues.some((x) => x.includes("no active relationship")) && !scopedRouter.visibleResponses(scopedReq.id).length,
+  "relationships: every product quoted must be covered, not just the first", scopedIssues.join("; "));
 
 // ---- deposits: a 1-year CD for $10,000, routed by charter rather than a mortgage license
 at(3000);
@@ -431,7 +462,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.7", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.8", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },

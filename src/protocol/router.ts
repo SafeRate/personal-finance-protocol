@@ -13,6 +13,8 @@
  */
 import type { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
+import { FIELDS, type FieldDef } from "../core/fields";
+import { fieldValueIssue } from "../engine/ruleCheck";
 import { ProviderProfile } from "./providers";
 import { Event, signWebhook } from "./events";
 import { replyAddress, replyCode, signedLink, parseEmailReply } from "./email";
@@ -117,6 +119,10 @@ export class ReferenceRouter {
   /** Text replies captured and tied to a request; shown to the shopper only once the provider confirms them in the portal. */
   textReplies: { requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string }[] = [];
   private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentIds: string[]; revokedAt?: string }>();   // application|provider
+  /** Each request submitted: a hash of what was sent and the result, so a retry is answered without delivering twice. */
+  private submitted = new Map<string, { hash: string; result: { matched: string[]; excluded: { providerId: string; reasons: string[] }[] } }>();
+  /** The router's date: licences and relationships must be active today, whatever date a scenario prices for. */
+  private today() { return this.o.now().slice(0, 10); }
   private consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
   /**
    * Records who signed a consent. A mandate id is the signer's own: one already recorded for someone else is refused, so
@@ -245,7 +251,7 @@ export class ReferenceRouter {
       const activities: Parameters<typeof licenseIssues>[1][] = s.family === "insurance"
         ? (inst.kind === "insurance_broker" ? ["insurance_broker", "insurance_producer"] : inst.kind === "managing_general_agent" ? ["managing_general_agent", "insurance_producer"] : ["insurance_producer"])
         : [inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender"];
-      const tries = activities.map((a) => licenseIssues(inst, a, s.geo.state, s.asOf, this.licenses));
+      const tries = activities.map((a) => licenseIssues(inst, a, s.geo.state, this.today(), this.licenses));   // licensed today, whatever date the scenario prices for
       if (!tries.some((t) => !t.length)) out.push(...tries[0]);
     }
     if (fit?.productIds?.length) {
@@ -278,7 +284,14 @@ export class ReferenceRouter {
   outcomes = new Map<string, z.infer<typeof Event>[]>();
 
   submit(input: z.input<typeof QuoteRequest>) {
-    const r = QuoteRequest.parse(input);
+    const parsed = QuoteRequest.parse(input);
+    // The same request sent again is a retry: the first result, delivered once. A different request under a used id is refused.
+    const prior = this.submitted.get(parsed.id), hash = canonicalHash(input);
+    if (prior) { if (prior.hash === hash) return prior.result; throw new Error(`a quote request with the id ${parsed.id} already exists`); }
+    // The router owns the request's state and clock: it starts open, created now, and providers get their full window from now.
+    const now = this.o.now(), r = { ...parsed, status: "open" as const, createdAt: now };
+    if (r.respondBy && Date.parse(r.respondBy) - Date.parse(now) < MIN_RESPONSE_WINDOW_MINUTES * 60000)
+      throw new Error(`respondBy must give providers at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes from now (${now})`);
     if (r.attribution && this.o.publisherKeys) {
       const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys);
       if (bad.length) throw new Error(`attribution: ${bad.join("; ")}`);
@@ -301,7 +314,7 @@ export class ReferenceRouter {
       const net = p.network;
       if (!net || net.deliverTo !== "network") add(p);
       if (net && net.deliverTo !== "self") {   // a principal routes to its approved brokers, appointed agents, or franchisees
-        const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, onDate: r.scenario.asOf };
+        const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, onDate: this.today() };
         const agents = this.rels.filter((x) => x.principalId === p.institutionId && findRelationship([x], p.institutionId, x.agentId, net.relationshipKinds, at))
           .map((x) => this.profiles.get(x.agentId)).filter(Boolean) as Profile[];
         agents.sort((a, b) => (this.promptness(a.institutionId).avgAckMinutes ?? 1e9) - (this.promptness(b.institutionId).avgAckMinutes ?? 1e9));
@@ -337,7 +350,9 @@ export class ReferenceRouter {
       this.timers.push({ at: r.respondBy && r.respondBy < committed ? r.respondBy : committed, kind: "respond_deadline", requestId: r.id, providerId: p.institutionId });
     }
     if (r.respondBy) this.timers.push({ at: r.respondBy, kind: "request_deadline", requestId: r.id, providerId: "" });
-    return { matched: this.matched.get(r.id)!, excluded };
+    const result = { matched: this.matched.get(r.id)!, excluded };
+    this.submitted.set(r.id, { hash, result });
+    return result;
   }
 
   /** How a provider came to receive a request, when the attribution doesn't say. */
@@ -2022,15 +2037,23 @@ export class ReferenceRouter {
         if (stated !== canonicalHash(all.get(id)) && !declared) return [`priced ${id} differently from the request: declare the differences as assumptions`];
       }
     }
-    const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId: resp.quotes[0]?.productId, onDate: r.scenario.asOf };
+    const taken = (this.responses.get(r.id) ?? []).find((x) => x.id === resp.id);
+    if (taken && taken.providerId !== resp.providerId) return [`the response id ${resp.id} belongs to another provider`];
+    // every product quoted, not just the first, must be covered by the relationship and the originator's authority
+    const products = [...new Set(resp.quotes.map((q) => q.productId))], each = products.length ? products : [undefined];
     if (resp.onBehalfOf) {
       // the whole distribution chain, principal to provider, every hop active and covering this request
-      const issues = chainIssues(this.rels, [resp.onBehalfOf, ...resp.chain, resp.providerId], at);
-      if (issues.length) return issues.map((x) => x.startsWith("no active relationship") ? `${x} (quoting for ${resp.onBehalfOf})` : x);
+      for (const productId of each) {
+        const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId, onDate: this.today() };
+        const issues = chainIssues(this.rels, [resp.onBehalfOf, ...resp.chain, resp.providerId], at);
+        if (issues.length) return issues.map((x) => x.startsWith("no active relationship") ? `${x} (quoting for ${resp.onBehalfOf})` : x);
+      }
     }
     if (resp.respondedBy.kind === "person") {
-      const issues = this.originatorIssues(r, resp.providerId, resp.respondedBy.personId, resp.quotes[0]?.productId);
-      if (issues.length) return issues;
+      for (const productId of each) {
+        const issues = this.originatorIssues(r, resp.providerId, resp.respondedBy.personId, productId);
+        if (issues.length) return issues;
+      }
     }
     if (resp.supersedes) {
       const prior = (this.responses.get(r.id) ?? []).find((x) => x.id === resp.supersedes);
@@ -2051,13 +2074,13 @@ export class ReferenceRouter {
    * deposits; federally chartered depositories' originators are registered rather than licensed).
    */
   originatorIssues(r: Req, providerId: string, personId: string, productId?: string): string[] {
-    const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId, onDate: r.scenario.asOf };
+    const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, productId, onDate: this.today() };
     if (!findRelationship(this.rels, providerId, personId, ["employment"], at)) return [`${personId} doesn't work for ${providerId}`];
     if (r.scenario.family === "deposit") return [];
     const inst = this.institutions.get(providerId), insurance = r.scenario.family === "insurance";
     if (!inst) return ["provider not in registry"];
     return licenseIssues(inst, insurance ? "insurance_producer" : inst.kind === "mortgage_broker" ? "mortgage_broker" : "mortgage_lender",
-      r.scenario.geo.state, r.scenario.asOf, this.licenses, { id: personId, activity: insurance ? "insurance_producer" : "mortgage_loan_originator" });
+      r.scenario.geo.state, this.today(), this.licenses, { id: personId, activity: insurance ? "insurance_producer" : "mortgage_loan_originator" });
   }
 
   /** Who is handling each provider's copy of a request, as the providers reported it. */
@@ -2083,12 +2106,18 @@ export class ReferenceRouter {
 
   /** The provider confirms a draft parsed from email or a document; only then is it shown. */
   confirm(requestId: string, responseId: string, by: string): string[] {
-    const resp = (this.responses.get(requestId) ?? []).find((x) => x.id === responseId);
-    if (!resp || resp.status !== "draft") return ["no draft to confirm"];
-    resp.status = resp.quotes.length ? "quoted" : resp.requests.length ? "needs_info" : "acknowledged";
-    resp.confirmedBy = by; resp.confirmedAt = this.o.now();
-    const re = QuoteResponse.safeParse(resp);
+    const resp = (this.responses.get(requestId) ?? []).find((x) => x.id === responseId), r = this.requests.get(requestId);
+    if (!resp || !r || resp.status !== "draft") return ["no draft to confirm"];
+    // confirming shows the response: the same as receiving it now, so the request must still take it
+    this.expireIfDue(r);
+    if (r.status === "expired" || r.status === "withdrawn") return [`the request is ${r.status}`];
+    const answeredBefore = (this.responses.get(r.id) ?? []).some((x) => x.providerId === resp.providerId && x.status !== "draft");
+    if (r.status === "closed" && !answeredBefore) return [`the request closed after ${r.routing.maxResponses} providers quoted`];
+    // checked as confirmed before anything changes, so a draft that doesn't hold up stays a draft
+    const confirmed = { ...resp, status: resp.quotes.length ? "quoted" as const : resp.requests.length ? "needs_info" as const : "acknowledged" as const, confirmedBy: by, confirmedAt: this.o.now() };
+    const re = QuoteResponse.safeParse(confirmed);
     if (!re.success) return re.error.issues.map((i) => i.message);
+    Object.assign(resp, confirmed);
     this.recordStatus(resp);
     this.tellShopperOf(resp);
     return [];
@@ -2185,6 +2214,17 @@ export class ReferenceRouter {
     const req = resp?.requests.find((x) => x.key === key);
     if (!resp || !req) return ["no such request"];
     if (req.kind !== "field") return ["before an application, only field values can be sent; documents wait for an application"];
+    const r = this.requests.get(requestId);
+    if (!r) return ["no such request"];
+    this.expireIfDue(r);
+    if (r.status === "expired" || r.status === "withdrawn") return [`the request is ${r.status}`];
+    // Before contact details are released, only the value asked for, and only the kind of anonymous fact a scenario holds.
+    const extra = Object.keys(values).filter((k) => k !== req.field);
+    if (extra.length) return [`only ${req.field} was asked for, not ${extra.join(", ")}`];
+    const def = (FIELDS as Record<string, FieldDef>)[req.field!];
+    if (!def || !(def.resolve ?? []).some((p) => p.startsWith("scenario."))) return [`${req.field} isn't an anonymous scenario fact, so it waits for an application`];
+    const bad = fieldValueIssue(def, values[req.field!]);
+    if (bad) return [`${req.field}: ${bad}`];
     const problems = fulfil(req, { at: this.o.now(), by: { kind: "agent", id: by }, values }, { consent: true }, this.o.now(), by);
     if (problems.length) return problems;
     this.event("response.needs_info", { requestId, providerId: resp.providerId, responseId }, { answered: key });
