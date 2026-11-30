@@ -1,6 +1,6 @@
 {
   "protocol": "personal-finance",
-  "schemaVersion": "0.49.5",
+  "schemaVersion": "0.49.6",
   "publisher": {
     "name": "Example Publisher",
     "url": "https://publisher.example"

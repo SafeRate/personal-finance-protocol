@@ -220,13 +220,13 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   mandate: { title: "Mandate claims", description: "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.", fields: {} },
   "signed-mandate": { title: "Signed mandate", description: "A mandate as transmitted: a compact JWS signed with ES256.", fields: {} },
   "protocol-error": { title: "Protocol error", description: "Experimental. A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.", fields: {} },
-  "quote-request": { title: "Quote request", description: "An anonymous request for quotes: a scenario, how to route it (chosen, matched, exclusive, open), and when responses are due. Providers never see who the shopper is.", fields: {
+  "quote-request": { title: "Quote request", description: "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.", fields: {
     id: common.id, schemaVersion: common.schemaVersion,
-    scenario: "The shopper's situation, anonymous: the base case providers price.",
-    application: "Optional. The full application's shape with nothing identifying (a de-identified application), for this request's scenario, so providers can price for real.",
-    variants: "Up to three more versions of the same situation (another down payment, amount, term, product type or price), in the same state, family and vertical. Each has its own scenario id.",
+    scenario: "The shopper's situation, without their name: the base case providers price.",
+    application: "Optional. The full application's shape with nothing identifying, a de-identified application, for this request's scenario, so providers can price for real.",
+    variants: "Up to three more versions of the same situation, such as another down payment, amount, term, product type or price, in the same state, family and vertical. Each has its own scenario id.",
     requestType: "quote_request (the default) or application.",
-    routing: "Who gets it: chosen (the providers the shopper picked), matched (the best matches, up to maxProviders), exclusive (one provider), or open (every licensed provider that fits, until respondBy or maxResponses quotes). Also any loan officers the shopper asked for.",
+    routing: "Who gets it. chosen: the providers the shopper picked. matched: the best matches, up to maxProviders. exclusive: one provider. open: every licensed provider that fits, until respondBy or maxResponses quotes. Also any loan officers the shopper asked for.",
     attribution: "Which source originated the request, and each provider's placement.",
     createdAt: "When the request was made.",
     respondBy: "When responses are due: at least 60 minutes after createdAt. Required for open requests.",

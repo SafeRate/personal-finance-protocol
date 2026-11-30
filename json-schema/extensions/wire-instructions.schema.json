@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.5/wire-instructions.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.6/wire-instructions.schema.json",
   "title": "Wire instructions",
   "description": "Under review: records facts and indicative dates from Regulation Z, not a compliance determination. Wire instructions from the settlement agent, signed with a key its own domain lists so the buyers can check them before sending money; every version kept, and a change flagged.",
   "x-stability": "under_review",
@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.49.5",
+      "default": "0.49.6",
       "type": "string",
       "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
     },

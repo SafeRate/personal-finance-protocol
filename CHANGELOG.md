@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.49.6 — the website, reviewed
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.6. Descriptions only; no field changes.
+
+- **A quote request's description no longer says providers never see who the shopper is.** They learn it once the shopper chooses them and consents. It now reads "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents." `scenario` reads "without their name" for "anonymous", and `routing`, `variants` and `application` lose their parentheses.
+- **PROTOCOL.md:** section 11c comes after 11a and 11b, so the numbers run in order. The layer table's empty cell is empty rather than a dash.
+- **Website, from saferate-design's review:** on phones, a schema's fields read as blocks with the name, type and Required on one line and the meaning below; Required has its own column on wide screens; the table of contents is a closed list on phones; the spec page drops its "Home:" link.
+
 ## 0.49.5 — the website
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.5. No schema changes.

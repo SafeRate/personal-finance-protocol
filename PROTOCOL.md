@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.49.5`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.49.6`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -14,7 +14,7 @@ It follows the conventions of the agentic commerce protocols rather than inventi
 | Request integrity | Mandatory agent id, RFC 9421 signature, idempotency key, request id | UCP request headers |
 | Outcomes | HTTP 200 with `messages[]`; HTTP errors only for protocol problems | UCP convention |
 | Authorization | Signed mandates: intent (person not present) and specific (person present) | AP2 intent and cart mandates |
-| Payloads | This schema | — |
+| Payloads | This schema | |
 
 What finance adds: required disclosures that must reach the person intact, consent scoped to one provider and specific fields, explanations for every eligibility decision, and a hard line between a publisher's estimate and a provider's quote.
 
@@ -417,12 +417,6 @@ A provider's **public** settings: what it accepts (request types, verticals, pur
 - **Shared documents.** A shopper keeps documents with a holder (the publisher they shop with): the 1003 they built (`loan_application`, as a PDF or MISMO file), pay stubs, statements, and so on. Each `document` record gives its hash, its media type, whose personal data it holds (`people`), and its `version`; the bytes stay with the holder at `storageRef`. A shopper grants a provider access with data-sharing consents that name it and the documents by id (`documents.ids`), and a document holding several people's data, like a joint 1003, needs each of their consents, given in person. The provider gets `documents.shared` with a link to each document, never the bytes; it fetches each through the holder, checks the hash, and every fetch is logged where the shopper can see it. A new version names the document it supersedes; where the grant asked for updates (`documents.updates: share`), the provider gets `document.updated` and access to the new version, and keeps the old one for its records. Access ends when a consent expires or is withdrawn, and the provider is told when it must delete what it fetched.
 - **Replying by text.** A provider that lists `sms` among its response channels gets a six-character reply code with each quote request it's texted. A reply carrying the code, from a number the text went to, is tied to that request and kept with what it seems to state, like an email reply: it reaches the shopper only once the provider confirms it in the portal.
 - **Signed both ways.** A webhook route can use `rfc9421` signing: the router signs each delivery with a key listed in its own manifest (`deliveryKeys`), so the provider verifies it from the router's domain with no shared secret. `standard-webhooks` with a privately exchanged secret remains available.
-## 11c. Transactions and participants
-
-A shopper records a purchase or refinance (schema: `purchase-transaction`): the buyers in the household and whether each is borrowing (a cash buyer isn't; a non-occupant coborrower may not be a buyer), the sellers by name, the property, the contract's price and dates, the prequalification and application it uses, and its parties: the buyer's and listing agents with their brokerages and licenses, the settlement agent, escrow officer, closing attorney, title insurer, appraiser, lender, and others. Real estate brokerages, title and escrow companies, law firms, and appraisal management companies are institutions; real estate, title, escrow, appraiser, and attorney licenses are licenses. Milestones (offer accepted, preapproved, application submitted, appraisal ordered and received, conditionally approved, clear to close, closing scheduled, closed, funded, cancelled) are added by the shopper, providers, or participants.
-
-Parties other than the shopper and providers are **participants**. A buyer grants one access with a `participant_access` mandate naming the transaction, the party, and the scopes: `milestones`, `letters`, `contract`, and `documents` (by id). One buyer's grant is enough for milestones, letters, and the contract; each document needs a grant from every person whose data it holds. The participant is emailed a link to its view, sees only its scopes while the grant lasts, and fetches granted documents through the holder, logged like any fetch. Withdrawing a grant ends access at once.
-
 ## 11a. Registries
 
 A **registry** hosts records that providers publish: financing and deposit products, provider profiles, institutions, licenses, and the protocol's own guidelines and limit tables. The protocol defines the role, and any party can run one. A provider can publish to several, and its own manifest and records take precedence over any registry's copy.
@@ -457,6 +451,12 @@ A provider that doesn't want to run its own endpoints can use a **managed host**
 - **Acting only for the provider.** A host that also lends, brokers, ranks, or routes keeps the hosted provider's requests, applications and responses apart from that business, uses them only to deliver and answer for the provider, and says so in its hosting terms. It's a processor for the provider, not a party to the request.
 
 The checks are in `src/protocol/registry.ts` (`verifyPublished`) and `src/protocol/router.ts` (`refreshProvider`, `loadHostedProfile`); `test/registry.test.ts` and `test/routing.test.ts` exercise them.
+
+## 11c. Transactions and participants
+
+A shopper records a purchase or refinance (schema: `purchase-transaction`): the buyers in the household and whether each is borrowing (a cash buyer isn't; a non-occupant coborrower may not be a buyer), the sellers by name, the property, the contract's price and dates, the prequalification and application it uses, and its parties: the buyer's and listing agents with their brokerages and licenses, the settlement agent, escrow officer, closing attorney, title insurer, appraiser, lender, and others. Real estate brokerages, title and escrow companies, law firms, and appraisal management companies are institutions; real estate, title, escrow, appraiser, and attorney licenses are licenses. Milestones (offer accepted, preapproved, application submitted, appraisal ordered and received, conditionally approved, clear to close, closing scheduled, closed, funded, cancelled) are added by the shopper, providers, or participants.
+
+Parties other than the shopper and providers are **participants**. A buyer grants one access with a `participant_access` mandate naming the transaction, the party, and the scopes: `milestones`, `letters`, `contract`, and `documents` (by id). One buyer's grant is enough for milestones, letters, and the contract; each document needs a grant from every person whose data it holds. The participant is emailed a link to its view, sees only its scopes while the grant lasts, and fetches granted documents through the holder, logged like any fetch. Withdrawing a grant ends access at once.
 
 ## 12. Events and webhooks
 

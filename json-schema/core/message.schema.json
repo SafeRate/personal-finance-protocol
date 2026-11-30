@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.5/message.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.6/message.schema.json",
   "title": "Message",
   "description": "A business outcome reported with HTTP 200: stable dotted code, type, severity, human content, and the field and path it concerns.",
   "x-stability": "stable",

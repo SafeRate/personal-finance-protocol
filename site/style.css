@@ -115,7 +115,10 @@ article .lede { font-size: 1.1875rem; line-height: 1.5; }
 .anchor { color: var(--ink-2); text-decoration: none; margin-left: .4rem; opacity: 0; font-weight: 400; }
 :is(h2, h3, h4):hover .anchor, .anchor:focus { opacity: 1; }
 .toc { font-size: .875rem; }
-.toc summary { cursor: pointer; font-weight: 600; padding: .25rem 0; }
+.toc summary, .toc-title { cursor: pointer; font-weight: 600; padding: .25rem 0; margin: 0; }
+.toc-narrow { border: 1px solid var(--line); border-radius: 10px; padding: .5rem .875rem; }
+.toc-wide { display: none; }
+@media (min-width: 1100px) { .toc-wide { display: block; } .toc-narrow { display: none; } }
 .toc ol { list-style: none; padding: 0; margin: .5rem 0; }
 .toc li { margin: .3rem 0; }
 .toc a { color: var(--ink-2); text-decoration: none; }
@@ -133,6 +136,19 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .label.experimental { color: var(--experimental); background: var(--experimental-bg); }
 .label.under_review { color: var(--review); background: var(--review-bg); }
 .meta { color: var(--ink-2); font-size: .9375rem; }
+.fields .f-req { white-space: nowrap; }
+/* Phones: each field is a block, name, type and Required on one line, then the meaning at full width. */
+@media (max-width: 760px) {
+  .fields { border: 0; border-radius: 0; overflow: visible; }
+  .fields table, .fields tbody, .fields tr, .fields td { display: block; }
+  .fields thead { display: none; }
+  .fields tr { border-top: 1px solid var(--line); padding: .75rem 0; }
+  .fields td { border: 0; padding: 0; }
+  .fields .f-name, .fields .f-type, .fields .f-req { display: inline; margin-right: .5rem; }
+  .fields .f-type { color: var(--ink-2); font-size: .875rem; }
+  .fields .f-req { font-weight: 600; font-size: .875rem; }
+  .fields .f-meaning { margin-top: .35rem; }
+}
 
 footer.site { border-top: 1px solid var(--line); padding: 2rem 0 3rem; font-size: .9375rem; }
 footer.site p { margin: .25rem 0; }

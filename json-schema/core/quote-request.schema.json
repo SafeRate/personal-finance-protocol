@@ -1,7 +1,7 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.5/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.6/quote-request.schema.json",
   "title": "Quote request",
-  "description": "An anonymous request for quotes: a scenario, how to route it (chosen, matched, exclusive, open), and when responses are due. Providers never see who the shopper is.",
+  "description": "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.",
   "x-stability": "stable",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
@@ -12,7 +12,7 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.49.5",
+      "default": "0.49.6",
       "type": "string",
       "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
@@ -25,7 +25,7 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "schemaVersion": {
-          "default": "0.49.5",
+          "default": "0.49.6",
           "type": "string",
           "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
         },
@@ -990,13 +990,13 @@
         "geo"
       ],
       "additionalProperties": false,
-      "description": "The shopper's situation, anonymous: the base case providers price."
+      "description": "The shopper's situation, without their name: the base case providers price."
     },
     "application": {
       "type": "object",
       "properties": {
         "schemaVersion": {
-          "default": "0.49.5",
+          "default": "0.49.6",
           "type": "string",
           "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
         },
@@ -1417,7 +1417,7 @@
         "subject"
       ],
       "additionalProperties": false,
-      "description": "Optional. The full application's shape with nothing identifying (a de-identified application), for this request's scenario, so providers can price for real."
+      "description": "Optional. The full application's shape with nothing identifying, a de-identified application, for this request's scenario, so providers can price for real."
     },
     "variants": {
       "default": [],
@@ -1431,7 +1431,7 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.49.5",
+            "default": "0.49.6",
             "type": "string",
             "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
           },
@@ -2397,7 +2397,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Up to three more versions of the same situation (another down payment, amount, term, product type or price), in the same state, family and vertical. Each has its own scenario id."
+      "description": "Up to three more versions of the same situation, such as another down payment, amount, term, product type or price, in the same state, family and vertical. Each has its own scenario id."
     },
     "requestType": {
       "default": "quote_request",
@@ -2466,7 +2466,7 @@
       "required": [
         "mode"
       ],
-      "description": "Who gets it: chosen (the providers the shopper picked), matched (the best matches, up to maxProviders), exclusive (one provider), or open (every licensed provider that fits, until respondBy or maxResponses quotes). Also any loan officers the shopper asked for."
+      "description": "Who gets it. chosen: the providers the shopper picked. matched: the best matches, up to maxProviders. exclusive: one provider. open: every licensed provider that fits, until respondBy or maxResponses quotes. Also any loan officers the shopper asked for."
     },
     "attribution": {
       "type": "object",

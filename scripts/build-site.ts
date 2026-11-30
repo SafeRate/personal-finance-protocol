@@ -127,7 +127,9 @@ function layout(p: Page): string {
   const nav = NAV.map(([label, href, always]) => `<a${always ? "" : ' class="d"'} href="${href}"${p.path.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
   const tocItems = (p.headings ?? []).filter((h) => h.depth === 2);
   const toc = p.toc && tocItems.length > 2
-    ? `<aside class="toc"><details open><summary>On this page</summary><ol>${tocItems.map((h) => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join("")}</ol></details></aside>` : "";
+    ? (() => { const ol = `<ol>${tocItems.map((h) => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join("")}</ol>`;
+      // a sidebar on wide screens; on phones a closed <details>, so the page starts with its heading
+      return `<aside class="toc"><nav class="toc-wide" aria-label="On this page"><p class="toc-title">On this page</p>${ol}</nav><details class="toc-narrow"><summary>On this page</summary>${ol}</details></aside>`; })() : "";
   const main = p.home ? `<main id="main" class="home">\n${p.body}\n</main>` : `<main id="main" class="wrap page${toc ? " with-toc" : ""}">${toc}\n<article>\n${p.body}\n</article>\n</main>`;
   return `<!doctype html>
 <html lang="en">
@@ -195,7 +197,8 @@ mkdirSync(OUT, { recursive: true });
 
 for (const d of DOCS) {
   const md = read(d.src);
-  const r = render(md, d.src, { changelog: d.src === "CHANGELOG.md" });
+  // The spec's status line names its home; on the home itself that's noise.
+  const r = render(d.src === "PROTOCOL.md" ? md.replace(/ Home: \[personalfinanceprotocol\.org\]\([^)]*\)\./, "") : md, d.src, { changelog: d.src === "CHANGELOG.md" });
   pages.push({ path: d.path, title: d.title, description: d.description, body: colourJsonBlocks(r.html), headings: r.headings, toc: d.toc, markdown: twin(md, d.src) });
 }
 
@@ -301,7 +304,7 @@ for (const stab of order) {
     const req = new Set(js.required ?? []);
     const sens = js["x-sensitivity"] ?? {};
     const rows = Object.entries(js.properties ?? {}).map(([k, v]) =>
-      `<tr><td><code>${esc(k)}</code>${req.has(k) ? " <span class=\"meta\">required</span>" : ""}</td><td>${esc(typeOf(v))}</td><td>${esc(v.description ?? "")}${sens[k] ? ` <span class="meta">${esc(sens[k])}</span>` : ""}</td></tr>`);
+      `<tr><td class="f-name"><code>${esc(k)}</code></td><td class="f-type">${esc(typeOf(v))}</td><td class="f-req">${req.has(k) ? "Required" : ""}</td><td class="f-meaning">${esc(v.description ?? "")}${sens[k] ? ` <span class="meta">Sensitivity: ${esc(sens[k])}.</span>` : ""}</td></tr>`);
     const $id = `/schema/v${SCHEMA_VERSION}/${name}.schema.json`;
     const body = `<h1>${esc(js.title ?? name)}</h1>
 <p>${label(stab)}</p>
@@ -309,7 +312,7 @@ for (const stab of order) {
 <p class="meta">${esc(MEANING[stab])} JSON Schema: <a href="${$id}"><code>${esc($id)}</code></a></p>
 ${example ? `<h2 id="example">Example</h2><p class="meta">From the conformance suite, <a href="${REPO}/blob/main/conformance/${name}.json" rel="noopener"><code>conformance/${name}.json</code></a>.</p><pre><code>${highlightJson(JSON.stringify(example, null, 2))}</code></pre>` : ""}
 <h2 id="fields">Fields</h2>
-<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+<div class="table-wrap fields"><table><thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Meaning</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
     const md = `# ${js.title ?? name}\n\n${LABEL[stab]}. ${js.description ?? ""}\n\nJSON Schema: ${ORIGIN}${$id}\n\n${example ? "## Example\n\n```json\n" + JSON.stringify(example, null, 2) + "\n```\n\n" : ""}## Fields\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n${Object.entries(js.properties ?? {}).map(([k, v]) => `| \`${k}\`${req.has(k) ? " (required)" : ""} | ${typeOf(v).replace(/\|/g, "\\|")} | ${(v.description ?? "").replace(/\|/g, "\\|")} |`).join("\n")}\n`;
     pages.push({ path: `/schemas/${name}/`, title: js.title ?? name, description: first || `${js.title} record`, body, markdown: md });
   }
