@@ -1,0 +1,467 @@
+/**
+ * Builds the website for personalfinanceprotocol.org into out/site, from the repository's own documents, so the site
+ * can't drift from the spec:
+ *
+ *   /                       site/pages/home.md
+ *   /spec/ /fields/ ...     PROTOCOL.md, FIELDS.md, VERSIONING.md, CONFORMANCE.md, CONTRIBUTING.md, CHANGELOG.md, README.md, registry/README.md
+ *   /schemas/<name>/        one page per record type, from json-schema/ and its conformance fixture
+ *   /schema/v<ver>/<name>.schema.json   the JSON Schemas at their $id, for this version and every tag from v0.49.0
+ *   /spec/<capability version>/<capability>/   the spec URL each capability names in a manifest
+ *
+ * Every page also gets a markdown twin (/spec.md for /spec/), and the site an llms.txt, sitemap.xml and robots.txt.
+ * The build fails on any internal link or anchor that doesn't resolve, and on any request to another origin.
+ *
+ *   bun run scripts/build-site.ts            build
+ *   bun run scripts/build-site.ts --serve    build, then serve on http://localhost:4322 (PORT to change)
+ */
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, normalize, posix } from "node:path";
+import { execFileSync } from "node:child_process";
+import { Marked, type Tokens } from "marked";
+import { SCHEMA_VERSION } from "../src/core/primitives";
+import { ROOTS, type Stability } from "../src/roots";
+import { CAPABILITIES, CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
+
+const ORIGIN = "https://personalfinanceprotocol.org";
+const REPO = "https://github.com/SafeRate/personal-finance-protocol";
+const OUT = "out/site";
+const NAME = "Personal Finance Protocol";
+const read = (p: string) => readFileSync(p, "utf8");
+
+// ---------------------------------------------------------------- pages from repository documents
+type Doc = { src: string; path: string; title: string; description: string; nav?: string; toc?: boolean };
+const DOCS: Doc[] = [
+  { src: "PROTOCOL.md", path: "/spec/", title: "Specification", nav: "Spec", toc: true,
+    description: "The Personal Finance Protocol: discovery, operations, mandates, quote requests, applications, routing, registries and security." },
+  { src: "FIELDS.md", path: "/fields/", title: "Field dictionary", nav: "Fields",
+    description: "Every field a product rule, screener, watch or mandate can test, with its type, source and meaning." },
+  { src: "registry/README.md", path: "/registry/", title: "Registry", nav: "Registry", toc: true,
+    description: "Reference data the protocol publishes, such as county loan limits, each with its source and check date." },
+  { src: "CHANGELOG.md", path: "/changelog/", title: "Changelog", nav: "Changelog", toc: true,
+    description: "Every release of the Personal Finance Protocol, newest first." },
+  { src: "README.md", path: "/overview/", title: "Overview", toc: true,
+    description: "What the Personal Finance Protocol covers: the schema, field dictionary, evaluator, registry and protocol." },
+  { src: "VERSIONING.md", path: "/versioning/", title: "Versioning",
+    description: "How versions work, what stable means, and what may change." },
+  { src: "CONFORMANCE.md", path: "/conformance/", title: "Conformance",
+    description: "The language-neutral conformance suite and how to run it." },
+  { src: "CONTRIBUTING.md", path: "/contributing/", title: "Contributing",
+    description: "How to propose a change to the Personal Finance Protocol." },
+  { src: "examples/slack-relay/README.md", path: "/examples/slack-relay/", title: "Slack relay example",
+    description: "An example for lenders: protocol events posted to a Slack channel." },
+];
+const HAND: { src: string; path: string }[] = [
+  { src: "site/pages/home.md", path: "/" },
+  { src: "site/pages/licence.md", path: "/licence/" },
+  { src: "site/pages/quickstart.md", path: "/quickstart/" },
+];
+// [label, href, shown at phone width]
+const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false]];
+const BY_SRC = new Map(DOCS.map((d) => [d.src, d.path]));
+
+// ---------------------------------------------------------------- markdown
+/** GitHub's heading ids, so links written for the repository work here too. */
+function slugger() {
+  const seen = new Map<string, number>();
+  return (text: string) => {
+    const base = text.toLowerCase().trim().replace(/<[^>]+>/g, "").replace(/&[a-z]+;|&#\d+;/g, "").replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+    const n = seen.get(base);
+    seen.set(base, (n ?? -1) + 1);
+    return n === undefined ? base : `${base}-${n + 1}`;
+  };
+}
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Rewrites a link written in a repository file (relative to `from`) to where it lives on the site. */
+function rewrite(href: string, from: string): string {
+  if (href.startsWith(ORIGIN + "/")) return href.slice(ORIGIN.length);
+  if (/^[a-z]+:/i.test(href) && !href.startsWith("repo:")) return href;
+  if (href.startsWith("#") || (href.startsWith("/") && !href.startsWith("//"))) return href;
+  const [p, frag] = href.replace(/^repo:/, "").split("#");
+  const repoPath = href.startsWith("repo:") ? p : normalize(join(dirname(from), p)).replace(/\\/g, "/");
+  const site = BY_SRC.get(repoPath);
+  if (site) return site + (frag ? `#${frag}` : "");
+  if (existsSync(repoPath)) return `${REPO}/${statSync(repoPath).isDirectory() ? "tree" : "blob"}/main/${repoPath}${frag ? `#${frag}` : ""}`;
+  throw new Error(`${from}: link to ${href}, which isn't in the repository`);
+}
+
+type Rendered = { html: string; headings: { depth: number; id: string; text: string }[] };
+function render(md: string, from: string, opts: { changelog?: boolean } = {}): Rendered {
+  const slug = slugger(), headings: Rendered["headings"] = [];
+  const m = new Marked({ gfm: true });
+  m.use({ renderer: {
+    heading(this: { parser: { parseInline: (t: Tokens.Generic[]) => string } }, t: Tokens.Heading) {
+      const inner = this.parser.parseInline(t.tokens), id = slug(inner);
+      const text = unesc(inner.replace(/<[^>]+>/g, ""));
+      headings.push({ depth: t.depth, id, text });
+      const version = opts.changelog && t.depth === 2 ? /^(\d+\.\d+\.\d+)/.exec(text)?.[1] : undefined;
+      const extra = version ? `<a id="v${version}"></a>` : "";
+      return `${extra}<h${t.depth} id="${id}">${inner}${t.depth > 1 ? `<a class="anchor" href="#${id}" aria-label="Link to this section">#</a>` : ""}</h${t.depth}>\n`;
+    },
+    link(this: { parser: { parseInline: (t: Tokens.Generic[]) => string } }, t: Tokens.Link) {
+      const href = rewrite(t.href, from), ext = /^https?:/.test(href);
+      return `<a href="${esc(href)}"${t.title ? ` title="${esc(t.title)}"` : ""}${ext ? ' rel="noopener"' : ""}>${this.parser.parseInline(t.tokens)}</a>`;
+    },
+    image(t: Tokens.Image) { throw new Error(`${from}: image ${t.href}; the site serves no images yet`); },
+  } });
+  const html = m.parse(md) as string;
+  return { html: html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, "</table></div>"), headings };
+}
+
+/** The markdown twin: the same source, with its links made absolute so it reads anywhere. */
+function twin(md: string, from: string): string {
+  return md.replace(/\]\(([^)\s]+)\)/g, (_, href: string) => {
+    let h: string;
+    try { h = rewrite(href, from); } catch { h = href; }
+    return `](${h.startsWith("/") ? ORIGIN + h : h})`;
+  });
+}
+
+// ---------------------------------------------------------------- template
+type Page = { path: string; title: string; description: string; body: string; headings?: Rendered["headings"]; toc?: boolean; home?: boolean; markdown: string };
+const pages: Page[] = [];
+const twinPath = (p: string) => (p === "/" ? "/index.md" : p.replace(/\/$/, "") + ".md");
+
+function layout(p: Page): string {
+  const fullTitle = p.path === "/" ? NAME : `${p.title} · ${NAME}`;
+  const nav = NAV.map(([label, href, always]) => `<a${always ? "" : ' class="d"'} href="${href}"${p.path.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+  const tocItems = (p.headings ?? []).filter((h) => h.depth === 2);
+  const toc = p.toc && tocItems.length > 2
+    ? `<aside class="toc"><details open><summary>On this page</summary><ol>${tocItems.map((h) => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join("")}</ol></details></aside>` : "";
+  const main = p.home ? `<main id="main" class="home">\n${p.body}\n</main>` : `<main id="main" class="wrap page${toc ? " with-toc" : ""}">${toc}\n<article>\n${p.body}\n</article>\n</main>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(fullTitle)}</title>
+<meta name="description" content="${esc(p.description)}">
+<link rel="canonical" href="${ORIGIN}${p.path}">
+${p.markdown ? `<link rel="alternate" type="text/markdown" href="${twinPath(p.path)}">\n` : ""}<meta property="og:type" content="website">
+<meta property="og:site_name" content="${NAME}">
+<meta property="og:title" content="${esc(p.path === "/" ? NAME : p.title)}">
+<meta property="og:description" content="${esc(p.description)}">
+<meta property="og:url" content="${ORIGIN}${p.path}">
+<link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="mark" href="/"><span class="full">${NAME}</span><span class="short">PFP</span></a>
+<nav aria-label="Main">${nav}<a href="${REPO}" rel="noopener">GitHub</a></nav>
+<button class="theme" id="theme" type="button" aria-label="Switch colour theme">Dark</button>
+</div></header>
+${main}
+<footer class="site"><div class="wrap">
+<p>Code under Apache-2.0. Text under CC BY 4.0. <a href="${REPO}" rel="noopener">Source on GitHub</a>.</p>
+<p>This site sets no cookies and runs no analytics.</p>
+<p class="links"><span>Schema ${SCHEMA_VERSION}</span><a href="/licence/">Licence</a><a href="/versioning/">Versioning</a><a href="/contributing/">Contributing</a><a href="/overview/">Overview</a>${p.markdown ? `<a href="${twinPath(p.path)}">This page as markdown</a>` : ""}<a href="/llms.txt">llms.txt</a></p>
+</div></footer>
+</body>
+</html>
+`;
+}
+
+/** JSON printed the way the home mock shows it: small objects on one line. */
+function pretty(v: unknown, ind = "", depth = 0): string {
+  const inline = (x: unknown): string => x && typeof x === "object"
+    ? Array.isArray(x) ? `[${x.map(inline).join(", ")}]` : `{ ${Object.entries(x).map(([k, y]) => `${JSON.stringify(k)}: ${inline(y)}`).join(", ")} }`
+    : JSON.stringify(x);
+  if (!v || typeof v !== "object") return JSON.stringify(v);
+  const one = inline(v);
+  if (depth >= 1 && one.length <= 60) return one;
+  const next = ind + "  ";
+  return Array.isArray(v) ? `[\n${v.map((x) => next + pretty(x, next, depth + 1)).join(",\n")}\n${ind}]`
+    : `{\n${Object.entries(v).map(([k, x]) => `${next}${JSON.stringify(k)}: ${pretty(x, next, depth + 1)}`).join(",\n")}\n${ind}}`;
+}
+/** Colours JSON (keys, strings, numbers) and highlights the line holding `mark`. Takes raw JSON, returns HTML. */
+function highlightJson(json: string, mark?: string): string {
+  return json.split("\n").map((line) => {
+    const h = esc(line).replace(/(&quot;(?:(?!&quot;).)*&quot;)(\s*:)?|(-?\b\d+(?:\.\d+)?\b)|\b(true|false|null)\b/g, (_m, str, colon, num, lit) =>
+      str ? (colon ? `<span class="k">${str}</span>${colon}` : `<span class="s">${str}</span>`) : `<span class="n">${num ?? lit}</span>`);
+    if (!mark || !line.includes(`"${mark}"`)) return h;
+    const m = /^(\s*)(.*?)(,?)$/.exec(h)!;
+    return `${m[1]}<span class="hl">${m[2]}</span>${m[3]}`;
+  }).join("\n");
+}
+const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const colourJsonBlocks = (html: string) => html.replace(/<pre><code class="language-json">([\s\S]*?)<\/code><\/pre>/g, (_m, body: string) => `<pre><code class="language-json">${highlightJson(unesc(body).replace(/\n$/, ""))}</code></pre>`);
+
+// ---------------------------------------------------------------- build
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+
+for (const d of DOCS) {
+  const md = read(d.src);
+  const r = render(md, d.src, { changelog: d.src === "CHANGELOG.md" });
+  pages.push({ path: d.path, title: d.title, description: d.description, body: colourJsonBlocks(r.html), headings: r.headings, toc: d.toc, markdown: twin(md, d.src) });
+}
+
+// The home page's example: the conformance fixture trimmed to what the story shows, so it can't drift from the spec.
+const qr = JSON.parse(read("conformance/quote-request.json")).valid[0].record;
+const pick = (o: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+const example = { scenario: pick(qr.scenario, ["vertical", "purpose", "geo", "amountCents", "creditScore", "occupancy"]), ...pick(qr, ["routing", "respondBy"]) };
+const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US")}`;
+const STATES: Record<string, string> = { IL: "Illinois" };
+const status = /\*\*Status: (\w+)/.exec(read("PROTOCOL.md"))?.[1];
+if (!status) throw new Error("PROTOCOL.md has no **Status: line");
+const Status = status[0].toUpperCase() + status.slice(1);
+
+for (const h of HAND) {
+  const raw = read(h.src);
+  const fm = /^---\n([\s\S]*?)\n---\n/.exec(raw);
+  const meta = Object.fromEntries((fm?.[1] ?? "").split("\n").map((l) => [l.slice(0, l.indexOf(":")).trim(), l.slice(l.indexOf(":") + 1).trim()]));
+  let md = raw.slice(fm?.[0].length ?? 0);
+  if (/[—–]/.test(md)) throw new Error(`${h.src}: no em or en dashes in site copy`);
+  md = md.replaceAll("{{version}}", SCHEMA_VERSION).replaceAll("{{capability-version}}", CAPABILITY_VERSION).replaceAll("{{repo}}", `${REPO}.git`)
+    .replaceAll("{{example-amount}}", dollars(qr.scenario.amountCents)).replaceAll("{{example-cents}}", String(qr.scenario.amountCents))
+    .replaceAll("{{example-state}}", STATES[qr.scenario.geo.state] ?? qr.scenario.geo.state);
+  const twinMd = md.replace("{{status}}", `${Status} · schema ${SCHEMA_VERSION}`).replace("{{example}}", "```json\n" + pretty(example) + "\n```");
+  if (h.path === "/") { pages.push({ path: "/", title: meta.title, description: meta.description, body: home(md), home: true, markdown: twin(twinMd, h.src) }); continue; }
+  const r = render(twinMd, h.src);
+  pages.push({ path: h.path, title: meta.title, description: meta.description, body: colourJsonBlocks(r.html), headings: r.headings, markdown: twin(twinMd, h.src) });
+}
+
+/** The home page, laid out as saferate-design's mock: hero, story beside its JSON, audiences, building blocks, start cards. */
+function home(md: string): string {
+  const inline = (s: string) => (new Marked().parseInline(s) as string);
+  const [intro, ...sections] = md.split(/^## /m);
+  const lines = intro.split("\n").map((l) => l.trim()).filter(Boolean);
+  const h1 = lines.find((l) => l.startsWith("# "))!.slice(2);
+  const after = lines.slice(lines.findIndex((l) => l.startsWith("# ")) + 1);
+  const acts = [...after[1].matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)].map((m, i) => `<a class="btn${i === 0 ? " primary" : ""}" href="${m[2]}">${esc(m[1])}</a>`).join("");
+  let html = `<div class="wrap hero">
+<p class="status"><b>${Status}</b> · schema ${SCHEMA_VERSION}</p>
+<h1>${inline(h1)}</h1>
+<p class="lede">${inline(after[0])}</p>
+<div class="acts">${acts}</div>
+</div>`;
+  const slug = slugger();
+  for (const sec of sections) {
+    const [title, ...rest] = sec.split("\n");
+    const body = rest.join("\n").trim(), id = slug(title);
+    let inner: string;
+    if (/^1\. /m.test(body)) {
+      const steps = body.split("\n").filter((l) => /^\d+\. /.test(l)).map((l) => l.replace(/^\d+\. /, ""));
+      const tail = body.split("\n").filter((l) => l.trim() && !/^\d+\. /.test(l));
+      const cap = tail.find((l) => !l.startsWith("{{") && !l.startsWith("["))!, more = tail.find((l) => l.startsWith("["));
+      const on = Number(/step (\d+)/.exec(cap)?.[1] ?? 0);
+      inner = `<div class="story"><ol class="steps">${steps.map((s, i) => `<li${i + 1 === on ? ' class="on"' : ""}><span>${inline(s)}</span></li>`).join("")}</ol>
+<div class="codecard"><p class="cap">${inline(cap)}</p><pre aria-label="Example quote request JSON"><code>${highlightJson(pretty(example), "amountCents")}</code></pre>${more ? `<p class="more">${inline(more)}</p>` : ""}</div></div>`;
+    } else if (/^### /m.test(body)) {
+      inner = `<div class="who">${body.split(/^### /m).filter((b) => b.trim()).map((b) => { const [t, ...items] = b.trim().split("\n");
+        return `<div><h3>${inline(t)}</h3><ul>${items.filter((l) => l.startsWith("- ")).map((l) => `<li>${inline(l.slice(2))}</li>`).join("")}</ul></div>`; }).join("")}</div>`;
+    } else if (/^- \*\*/m.test(body)) {
+      inner = `<dl class="built">${body.split("\n").filter((l) => l.startsWith("- ")).map((l) => { const m = /^- \*\*(.+?):\*\* (.+)$/.exec(l)!;
+        return `<div><dt>${inline(m[1])}</dt><dd>${inline(m[2][0].toUpperCase() + m[2].slice(1))}</dd></div>`; }).join("")}</dl>`;
+    } else {
+      inner = `<ul class="start">${body.split("\n").filter((l) => l.startsWith("- ")).map((l) => { const m = /^- \[(.+?)\]\((.+?)\): (.+)$/.exec(l)!;
+        return `<li><a href="${m[2]}"><b>${esc(m[1])}</b><span>${inline(m[3][0].toUpperCase() + m[3].slice(1))}</span></a></li>`; }).join("")}</ul>`;
+    }
+    html += `\n<section id="${id}"><div class="wrap"><h2>${inline(title.trim())}</h2>\n${inner}\n</div></section>`;
+  }
+  return html;
+}
+
+// ---------------------------------------------------------------- schemas
+const LABEL: Record<Stability, string> = { stable: "Stable", experimental: "Experimental", under_review: "Under review" };
+const MEANING: Record<Stability, string> = {
+  stable: "Stable: within a minor version this record only gains fields.",
+  experimental: "Experimental: this record may change in any version.",
+  under_review: "Under review: pending legal review, and may change in any version. Not a compliance determination.",
+};
+const label = (s: Stability) => `<span class="label ${s}">${LABEL[s]}</span>`;
+const schemaFile = (name: string, s: Stability) => `json-schema/${s === "stable" ? "core" : "extensions"}/${name}.schema.json`;
+type JS = { title?: string; description?: string; type?: string | string[]; enum?: unknown[]; const?: unknown; format?: string; $ref?: string;
+  anyOf?: JS[]; oneOf?: JS[]; items?: JS; properties?: Record<string, JS>; required?: string[]; "x-sensitivity"?: Record<string, string> };
+function typeOf(s: JS | undefined): string {
+  if (!s) return "any";
+  if (s.enum) return s.enum.length <= 6 ? `enum: ${s.enum.join(", ")}` : `enum, ${s.enum.length} values`;
+  if (s.const !== undefined) return `"${s.const}"`;
+  if (s.anyOf || s.oneOf) return [...new Set((s.anyOf ?? s.oneOf)!.map(typeOf))].join(" or ");
+  if (s.type === "array") return `array of ${typeOf(s.items)}`;
+  if (s.format) return `${s.type} (${s.format})`;
+  return Array.isArray(s.type) ? s.type.join(" or ") : (s.type ?? (s.$ref ? "object" : "any"));
+}
+const schemaRows: string[] = [];
+const schemaList: string[] = [];
+const order: Stability[] = ["stable", "experimental", "under_review"];
+for (const stab of order) {
+  const names = Object.keys(ROOTS).filter((n) => ROOTS[n].stability === stab).sort();
+  schemaRows.push(`<h2 id="${stab.replace("_", "-")}">${LABEL[stab]}</h2><p>${esc(MEANING[stab])}</p><div class="table-wrap"><table><thead><tr><th>Record</th><th>What it is</th></tr></thead><tbody>`);
+  for (const name of names) {
+    const js = JSON.parse(read(schemaFile(name, stab))) as JS;
+    const first = (js.description ?? "").split(/(?<=\.)\s/)[0];
+    schemaRows.push(`<tr><td><a href="/schemas/${name}/">${esc(js.title ?? name)}</a></td><td>${esc(first)}</td></tr>`);
+    schemaList.push(`- [${js.title ?? name}](${ORIGIN}/schemas/${name}.md): ${first}`);
+    const fixture = existsSync(`conformance/${name}.json`) ? JSON.parse(read(`conformance/${name}.json`)) : undefined;
+    const example = Array.isArray(fixture?.valid) && fixture.valid[0]?.record ? fixture.valid[0].record : undefined;
+    const req = new Set(js.required ?? []);
+    const sens = js["x-sensitivity"] ?? {};
+    const rows = Object.entries(js.properties ?? {}).map(([k, v]) =>
+      `<tr><td><code>${esc(k)}</code>${req.has(k) ? " <span class=\"meta\">required</span>" : ""}</td><td>${esc(typeOf(v))}</td><td>${esc(v.description ?? "")}${sens[k] ? ` <span class="meta">${esc(sens[k])}</span>` : ""}</td></tr>`);
+    const $id = `/schema/v${SCHEMA_VERSION}/${name}.schema.json`;
+    const body = `<h1>${esc(js.title ?? name)}</h1>
+<p>${label(stab)}</p>
+<p class="lede">${esc(js.description ?? "")}</p>
+<p class="meta">${esc(MEANING[stab])} JSON Schema: <a href="${$id}"><code>${esc($id)}</code></a></p>
+${example ? `<h2 id="example">Example</h2><p class="meta">From the conformance suite, <a href="${REPO}/blob/main/conformance/${name}.json" rel="noopener"><code>conformance/${name}.json</code></a>.</p><pre><code>${highlightJson(JSON.stringify(example, null, 2))}</code></pre>` : ""}
+<h2 id="fields">Fields</h2>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+    const md = `# ${js.title ?? name}\n\n${LABEL[stab]}. ${js.description ?? ""}\n\nJSON Schema: ${ORIGIN}${$id}\n\n${example ? "## Example\n\n```json\n" + JSON.stringify(example, null, 2) + "\n```\n\n" : ""}## Fields\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n${Object.entries(js.properties ?? {}).map(([k, v]) => `| \`${k}\`${req.has(k) ? " (required)" : ""} | ${typeOf(v).replace(/\|/g, "\\|")} | ${(v.description ?? "").replace(/\|/g, "\\|")} |`).join("\n")}\n`;
+    pages.push({ path: `/schemas/${name}/`, title: js.title ?? name, description: first || `${js.title} record`, body, markdown: md });
+  }
+  schemaRows.push(`</tbody></table></div>`);
+}
+pages.push({ path: "/schemas/", title: "Schemas", description: "Every record type in the Personal Finance Protocol, as JSON Schema, with its stability.",
+  body: `<h1>Schemas</h1><p class="lede">Every record the protocol defines, published as JSON Schema 2020-12. Each one says how stable it is.</p><p class="meta">This is v${SCHEMA_VERSION}. Each schema's <code>$id</code> is its address on this site.</p>${schemaRows.join("\n")}`,
+  markdown: `# Schemas\n\nEvery record the protocol defines, as JSON Schema 2020-12, v${SCHEMA_VERSION}.\n\n${schemaList.join("\n")}\n` });
+
+// The JSON Schemas at their $id: this version from the working tree, earlier ones from their tags.
+function writeSchemas(version: string, files: Record<string, string>) {
+  const dir = `${OUT}/schema/v${version}`;
+  mkdirSync(dir, { recursive: true });
+  for (const [name, text] of Object.entries(files)) writeFileSync(`${dir}/${name}`, text);
+}
+const current: Record<string, string> = {};
+for (const sub of ["core", "extensions"]) for (const f of readdirSync(`json-schema/${sub}`)) current[f] = read(`json-schema/${sub}/${f}`);
+writeSchemas(SCHEMA_VERSION, current);
+const tags = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" }).split("\n").filter(Boolean)
+  .filter((t) => { const [a, b] = t.slice(1).split(".").map(Number); return a > 0 || b >= 49; }).filter((t) => t.slice(1) !== SCHEMA_VERSION);
+for (const t of tags) {
+  const files: Record<string, string> = {};
+  for (const f of execFileSync("git", ["ls-tree", "-r", "--name-only", t, "json-schema"], { encoding: "utf8" }).split("\n").filter((f) => f.endsWith(".schema.json")))
+    files[posix.basename(f)] = execFileSync("git", ["show", `${t}:${f}`], { encoding: "utf8" });
+  writeSchemas(t.slice(1), files);
+}
+
+// ---------------------------------------------------------------- capability spec URLs
+const SECTIONS: Record<string, string[]> = {
+  products: ["5-screening-and-explanations", "finding-providers-and-products"],
+  estimates: ["5-screening-and-explanations", "8-finance-specific-rules"],
+  applications: ["choosing-a-provider", "account-openings", "17-withdrawing-consent-and-deletion"],
+  quotes: ["9-quote-requests-and-responses", "loan-estimates", "offers-to-beat"],
+  locks: ["6-mandates", "underwriting"],
+  watches: ["watches"],
+  requests: ["9-quote-requests-and-responses", "14-routing"],
+  responses: ["9-quote-requests-and-responses", "honoring-a-response", "13-email-responses"],
+  providers: ["11-provider-profiles", "12-events-and-webhooks"],
+  registry: ["11a-registries", "11b-managed-hosting"],
+  discovery: ["1-discovery", "finding-providers-and-products"],
+  notifications: ["13a-the-shoppers-side"],
+  prequalification: ["prequalification-and-preapproval"],
+  signatures: ["13b-signatures"],
+  documents: ["what-a-shopper-can-share-and-how-exactly", "custody"],
+  transactions: ["11c-transactions-and-participants"],
+  closing: ["closing-under-review"],
+  audit: ["audit-and-examination-under-review"],
+  underwriting: ["underwriting", "requests-and-conditions"],
+};
+const specHeadings = new Map(pages.find((p) => p.path === "/spec/")!.headings!.map((h) => [h.id, h.text]));
+const capRows: string[] = [], capList: string[] = [];
+for (const [cap, what] of Object.entries(CAPABILITIES)) {
+  const short = cap.split(".").at(-1)!;
+  const secs = SECTIONS[short];
+  if (!secs) throw new Error(`capability ${cap} has no spec sections in build-site.ts`);
+  const ops = Object.entries(OPERATIONS).filter(([, o]) => o.capability === cap);
+  const path = `/spec/${CAPABILITY_VERSION}/${short}/`;
+  const body = `<h1><code>${cap}</code></h1><p class="meta">Capability version ${CAPABILITY_VERSION}</p><p class="lede">${esc(what)}</p>
+<h2 id="read">In the spec</h2><ul>${secs.map((s) => `<li><a href="/spec/#${s}">${esc(specHeadings.get(s) ?? s)}</a></li>`).join("")}</ul>
+${ops.length ? `<h2 id="operations">Operations</h2><div class="table-wrap"><table><thead><tr><th>Operation</th><th>REST</th></tr></thead><tbody>${ops.map(([n, o]) => `<tr><td><code>${n}</code></td><td><code>${esc(o.rest)}</code></td></tr>`).join("")}</tbody></table></div><p class="meta">Every operation is also an MCP tool of the same name.</p>` : ""}`;
+  pages.push({ path, title: cap, description: what, body,
+    markdown: `# ${cap}\n\nCapability version ${CAPABILITY_VERSION}. ${what}\n\n## In the spec\n\n${secs.map((s) => `- [${specHeadings.get(s) ?? s}](${ORIGIN}/spec/#${s})`).join("\n")}\n\n${ops.length ? `## Operations\n\n${ops.map(([n, o]) => `- \`${n}\`: \`${o.rest}\``).join("\n")}\n` : ""}` });
+  capRows.push(`<tr><td><a href="${path}"><code>${short}</code></a></td><td>${esc(what)}</td></tr>`);
+  capList.push(`- [${cap}](${ORIGIN}${twinPath(path)}): ${what}`);
+}
+pages.push({ path: `/spec/${CAPABILITY_VERSION}/`, title: `Capabilities, ${CAPABILITY_VERSION}`, description: `The protocol's capabilities as of capability version ${CAPABILITY_VERSION}.`,
+  body: `<h1>Capabilities</h1><p class="meta">Capability version ${CAPABILITY_VERSION}. Capabilities are versioned by date, apart from the schema.</p><div class="table-wrap"><table><thead><tr><th>Capability</th><th>What it does</th></tr></thead><tbody>${capRows.join("")}</tbody></table></div>`,
+  markdown: `# Capabilities, ${CAPABILITY_VERSION}\n\n${capList.join("\n")}\n` });
+
+// ---------------------------------------------------------------- write
+const sansDir = "node_modules/@fontsource/ibm-plex-sans/files", monoDir = "node_modules/@fontsource/ibm-plex-mono/files";
+mkdirSync(`${OUT}/fonts`, { recursive: true });
+for (const [from, to] of [[`${sansDir}/ibm-plex-sans-latin-400-normal.woff2`, "plex-sans-400.woff2"], [`${sansDir}/ibm-plex-sans-latin-400-italic.woff2`, "plex-sans-400-italic.woff2"],
+  [`${sansDir}/ibm-plex-sans-latin-500-normal.woff2`, "plex-sans-500.woff2"], [`${sansDir}/ibm-plex-sans-latin-600-normal.woff2`, "plex-sans-600.woff2"],
+  [`${monoDir}/ibm-plex-mono-latin-400-normal.woff2`, "plex-mono-400.woff2"], [`${monoDir}/ibm-plex-mono-latin-500-normal.woff2`, "plex-mono-500.woff2"], [`${monoDir}/ibm-plex-mono-latin-600-normal.woff2`, "plex-mono-600.woff2"]]) cpSync(from, `${OUT}/fonts/${to}`);
+cpSync("node_modules/@fontsource/ibm-plex-sans/LICENSE", `${OUT}/fonts/LICENSE.txt`);
+cpSync("site/style.css", `${OUT}/style.css`);
+cpSync("site/theme.js", `${OUT}/theme.js`);
+
+for (const p of pages) {
+  const file = p.path === "/" ? `${OUT}/index.html` : `${OUT}${p.path}index.html`;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, layout(p));
+  writeFileSync(`${OUT}${twinPath(p.path)}`, p.markdown);
+}
+writeFileSync(`${OUT}/404.html`, layout({ path: "/404", title: "Not found", description: "This page doesn't exist.", markdown: "",
+  body: `<h1>Not found</h1><p>This page doesn't exist. Try <a href="/spec/">the spec</a> or <a href="/schemas/">the schemas</a>.</p>` }).replace(/<link rel="canonical"[^>]*>\n/, ""));
+
+const doc = (path: string) => pages.find((p) => p.path === path)!;
+writeFileSync(`${OUT}/llms.txt`, `# ${NAME}
+
+> An open schema and agentic protocol for shopping loans, savings, insurance and investments with AI agents. Draft v${SCHEMA_VERSION}. Every page here has a markdown twin.
+
+## Docs
+
+${["/", "/quickstart/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/licence/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
+
+## Capabilities
+
+- [All capabilities](${ORIGIN}${twinPath(`/spec/${CAPABILITY_VERSION}/`)})
+${capList.join("\n")}
+
+## Schemas
+
+${schemaList.join("\n")}
+
+## Machine-readable
+
+- [Manifest](${ORIGIN}/.well-known/personal-finance.json): the project's own PFP manifest
+- [UCP profile](${ORIGIN}/.well-known/ucp)
+- [MCP connector](https://api.personalfinanceprotocol.org/mcp): the public connector over the registry
+- [Registry API](https://api.personalfinanceprotocol.org/v1/registry)
+`);
+writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${ORIGIN}${p.path}</loc></url>`).join("\n")}\n</urlset>\n`);
+writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+
+// ---------------------------------------------------------------- checks
+const problems: string[] = [];
+const ids = new Map<string, Set<string>>();
+const htmlFiles: string[] = [];
+(function walk(d: string) { for (const f of readdirSync(d)) { const p = `${d}/${f}`; statSync(p).isDirectory() ? walk(p) : p.endsWith(".html") && htmlFiles.push(p); } })(OUT);
+const urlOf = (file: string) => file.slice(OUT.length).replace(/index\.html$/, "");
+for (const f of htmlFiles) ids.set(urlOf(f), new Set([...read(f).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
+const PASSTHROUGH = /^\/(\.well-known\/|ucp\/)/;   // served by the Worker, not by this build
+for (const f of htmlFiles) {
+  const html = read(f), here = urlOf(f);
+  for (const m of html.matchAll(/<(?:script|link|img|iframe|source)\b[^>]*\b(?:src|href)="([^"]+)"/g))
+    if (/^(https?:)?\/\//.test(m[1]) && !m[0].includes('rel="canonical"') && !m[0].includes("og:")) problems.push(`${here}: loads ${m[1]} from another origin`);
+  for (const m of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+    const href = m[1].replace(/&amp;/g, "&");
+    if (/^[a-z]+:/i.test(href)) continue;
+    const [path, frag] = href.split("#");
+    const target = path === "" ? here : path;
+    if (PASSTHROUGH.test(target)) continue;
+    if (!target.startsWith("/")) { problems.push(`${here}: relative link ${href}`); continue; }
+    const file = target.endsWith("/") ? `${OUT}${target}index.html` : `${OUT}${target}`;
+    if (!existsSync(file)) { problems.push(`${here}: broken link ${href}`); continue; }
+    if (frag && target.endsWith("/") && !ids.get(target)?.has(decodeURIComponent(frag))) problems.push(`${here}: no #${frag} on ${target}`);
+  }
+}
+if (problems.length) { console.error(`${problems.length} problems:\n` + [...new Set(problems)].join("\n")); process.exit(1); }
+console.log(`site: ${pages.length} pages, ${tags.length + 1} schema versions, links and anchors check, out/site`);
+
+if (process.argv.includes("--serve")) {
+  Bun.serve({ port: Number(process.env.PORT ?? 4322), async fetch(req) {
+    let p = decodeURIComponent(new URL(req.url).pathname);
+    if (p.includes("..")) return new Response("no", { status: 400 });
+    if (p.endsWith("/")) p += "index.html";
+    const f = Bun.file(`${OUT}${p}`);
+    if (await f.exists()) return new Response(f);
+    const dir = Bun.file(`${OUT}${p}/index.html`);
+    return (await dir.exists()) ? Response.redirect(new URL(p + "/", req.url).href, 301) : new Response(Bun.file(`${OUT}/404.html`), { status: 404, headers: { "content-type": "text/html" } });
+  } });
+  console.log(`serving http://localhost:${process.env.PORT ?? 4322}`);
+}

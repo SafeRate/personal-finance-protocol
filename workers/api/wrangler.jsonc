@@ -1,7 +1,7 @@
 // The Personal Finance Protocol's public data and lookup API: one Worker, two hostnames.
 //   data.personalfinanceprotocol.org  the published registry files and the signed index, from a private R2 bucket
 //   api.personalfinanceprotocol.org   lookups (loan limits, loan limit class, area median income, question sets, guidelines), the registry, and the public MCP connector
-//   personalfinanceprotocol.org       the project's PFP manifest, its UCP profile, and the UCP schemas (staging.personalfinanceprotocol.org on staging)
+//   personalfinanceprotocol.org       the project's PFP manifest, its UCP profile, the UCP schemas, and the website (staging.personalfinanceprotocol.org on staging)
 // Deploys go through scripts/deploy-data.ts with the personal-finance-protocol-api Doppler token, never a personal login.
 {
 	"$schema": "../../node_modules/wrangler/config-schema.json",
@@ -22,7 +22,10 @@
 		{ "name": "PUBLISH_LIMITER", "namespace_id": "8103", "simple": { "limit": 60, "period": 60 } },
 		// POST /mcp, the public connector, per client IP: 8105 production, 8106 staging.
 		{ "name": "MCP_LIMITER", "namespace_id": "8105", "simple": { "limit": 120, "period": 60 } }],
-	"vars": { "APP_ENV": "production" },
+	// The website, built into out/site by scripts/build-site.ts (deploy-data.ts builds it first). The Worker runs first on
+	// every request, so only the bare domain serves it, behind SITE_PASSWORD (a secret) until SITE_PUBLIC is "true".
+	"assets": { "directory": "../../out/site", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" },
+	"vars": { "APP_ENV": "production", "SITE_PUBLIC": "false" },
 	"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-prod" }],
 	"routes": [
 		{ "pattern": "api.personalfinanceprotocol.org", "custom_domain": true },
@@ -39,7 +42,7 @@
 			"ratelimits": [{ "name": "COMPARE_LIMITER", "namespace_id": "8102", "simple": { "limit": 30, "period": 60 } },
 				{ "name": "PUBLISH_LIMITER", "namespace_id": "8104", "simple": { "limit": 60, "period": 60 } },
 				{ "name": "MCP_LIMITER", "namespace_id": "8106", "simple": { "limit": 120, "period": 60 } }],
-			"vars": { "APP_ENV": "staging" },
+			"vars": { "APP_ENV": "staging", "SITE_PUBLIC": "false" },
 			"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-staging" }],
 			"routes": [
 				{ "pattern": "api-staging.personalfinanceprotocol.org", "custom_domain": true },

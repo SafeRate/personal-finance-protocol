@@ -65,7 +65,9 @@ await put("keys.json");
 await put("index.json");
 console.log(`uploaded ${fresh.length} new files (${all.length - 2 - fresh.length} already published), keys.json, and index.json to ${TARGET.bucket}`);
 
-// 3. Deploy the Worker.
+// 3. Build the website (the Worker's static files), then deploy the Worker.
+const site = Bun.spawnSync(["bun", "run", "scripts/build-site.ts"], { stdout: "inherit", stderr: "inherit" });
+if (site.exitCode !== 0) { console.error("the website build failed"); process.exit(1); }
 run(["deploy", "--config", "workers/api/wrangler.jsonc", TARGET.envFlag]);
 console.log(`deployed the Worker (${env})`);
 

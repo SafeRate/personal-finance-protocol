@@ -159,5 +159,29 @@ const sig = signV4("GET", "https://examplebucket.s3.amazonaws.com/test.txt", { r
   { accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", region: "us-east-1" }, "20130524T000000Z"); // pragma: allowlist secret (AWS's published example key)
 report(sig.authorization.endsWith("Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41"), "uploads: the S3 signer matches AWS's documented example");
 
+// ---- the website on the bare domain: behind a password until launch, and the protocol's own paths never are
+const ASSETS = { fetch: async (req: Request) => new Response(`<!doctype html>${new URL(req.url).pathname}`, { headers: { "content-type": "text/html" } }) };
+const PW = "preview-pass-0001"; // pragma: allowlist secret (a test value)
+const siteCall = (path: string, e: Record<string, unknown>, headers: Record<string, string> = {}) =>
+  worker.fetch(new Request(`https://personalfinanceprotocol.org${path}`, { headers }), { DATA, APP_ENV: "test", ASSETS, ...e } as never, {} as never);
+const basic = (pw: string) => ({ authorization: `Basic ${btoa(`preview:${pw}`)}` });
+const html = { accept: "text/html,application/xhtml+xml" };
+let r = await siteCall("/spec/", {});
+report(r.status === 404 && (await siteCall("/", {}, html)).headers.get("content-type")!.includes("json"), "site: with no password and not public, there's no website, and / is the JSON it was");
+r = await siteCall("/spec/", { SITE_PASSWORD: PW });
+report(r.status === 401 && r.headers.get("www-authenticate")!.startsWith("Basic"), "site: before launch, a page asks for the password");
+report((await siteCall("/spec/", { SITE_PASSWORD: PW }, basic("wrong"))).status === 401, "site: a wrong password is refused");
+r = await siteCall("/spec/", { SITE_PASSWORD: PW }, basic(PW));
+report(r.status === 200 && (await r.text()).endsWith("/spec/") && r.headers.get("x-robots-tag")!.includes("noindex") && r.headers.get("cache-control") === "private, no-store",
+  "site: the right password opens it, not indexed and not cached");
+report(r.headers.get("content-security-policy")!.includes("default-src 'self'"), "site: nothing loads from another origin (CSP)");
+report((await siteCall("/.well-known/personal-finance.json", { SITE_PASSWORD: PW })).status === 200 && (await siteCall("/", { SITE_PASSWORD: PW }, { accept: "application/json" })).status === 200,
+  "site: the manifest and / for agents stay open while the website is closed");
+report((await siteCall("/schema/v0.49.5/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
+r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
+report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
+report((await worker.fetch(new Request("https://api.personalfinanceprotocol.org/spec/"), { DATA, APP_ENV: "test", ASSETS, SITE_PUBLIC: "true" } as never, {} as never)).status === 404,
+  "site: only the bare domain serves it, not api.");
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

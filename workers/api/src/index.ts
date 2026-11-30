@@ -27,7 +27,10 @@ import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
-type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit };
+type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit;
+  // The website (out/site, built by scripts/build-site.ts). Until launch it's behind SITE_PASSWORD (any user name);
+  // SITE_PUBLIC "true" opens it. With neither, the bare domain serves only its JSON, as before the site existed.
+  ASSETS?: Fetcher; SITE_PASSWORD?: string; SITE_PUBLIC?: string };
 type FileRef = { path: string; sha256: string; bytes: number };
 type Entry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string;
   checkedAt?: string; version?: string; nationalCents?: number; source?: unknown; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> } };
@@ -288,6 +291,32 @@ const PROJECT_MANIFEST = {
   bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp", auth: "none" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1/registry", auth: "none" }],
   ucp: "https://personalfinanceprotocol.org/.well-known/ucp",
 } as const;
+// ---- the website on the bare domain: static files, nothing loaded from another origin
+const SITE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const siteOn = (env: Env) => !!env.ASSETS && (env.SITE_PUBLIC === "true" || !!env.SITE_PASSWORD);
+/** Basic auth against SITE_PASSWORD, any user name, compared as SHA-256 digests in constant time. */
+async function passwordOk(header: string | undefined, password: string): Promise<boolean> {
+  const m = /^Basic\s+([A-Za-z0-9+/=]+)$/.exec(header ?? "");
+  if (!m) return false;
+  let given: string;
+  try { given = atob(m[1]); } catch { return false; }
+  const digest = async (s: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  const [a, b] = await Promise.all([digest(given.slice(given.indexOf(":") + 1)), digest(password)]);
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+async function website(c: { env: Env; req: { raw: Request; header: (n: string) => string | undefined } }): Promise<Response> {
+  const open = c.env.SITE_PUBLIC === "true";
+  if (!open && !(await passwordOk(c.req.header("authorization"), c.env.SITE_PASSWORD!)))
+    return new Response("A password is needed until launch.", { status: 401, headers: { ...SECURITY, "www-authenticate": 'Basic realm="Personal Finance Protocol preview", charset="UTF-8"', "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" } });
+  const r = await c.env.ASSETS!.fetch(c.req.raw);
+  const res = new Response(r.body, r);
+  res.headers.set("content-security-policy", SITE_CSP);
+  res.headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  if (!open) { res.headers.set("cache-control", "private, no-store"); res.headers.set("x-robots-tag", "noindex, nofollow"); }
+  return res;
+}
 const UCP_DOCS = ucpDocuments();
 const site = new Hono<{ Bindings: Env }>()
   .use("*", secure)
@@ -297,7 +326,9 @@ const site = new Hono<{ Bindings: Env }>()
     const doc = UCP_DOCS[new URL(c.req.url).pathname.slice(`/ucp/${UCP_VERSION}/`.length)];
     return doc ? c.json(doc, 200, { "cache-control": "public, max-age=3600" }) : c.json({ error: "not found" }, 404);
   })
-  .get("/", (c) => c.json({ name: "Personal Finance Protocol", manifest: "/.well-known/personal-finance.json", ucp: "/.well-known/ucp", registry: "https://api.personalfinanceprotocol.org/v1/registry", connector: "https://api.personalfinanceprotocol.org/mcp" }))
+  .get("/", (c) => siteOn(c.env) && /text\/html/.test(c.req.header("accept") ?? "") ? website(c)
+    : c.json({ name: "Personal Finance Protocol", manifest: "/.well-known/personal-finance.json", ucp: "/.well-known/ucp", registry: "https://api.personalfinanceprotocol.org/v1/registry", connector: "https://api.personalfinanceprotocol.org/mcp" }))
+  .on(["GET", "HEAD"], "*", (c) => (siteOn(c.env) ? website(c) : c.json({ error: "not found" }, 404)))
   .notFound((c) => c.json({ error: "not found" }, 404));
 
 export default {

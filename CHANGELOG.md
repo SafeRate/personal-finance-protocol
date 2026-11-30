@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.49.5 — the website
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.5. No schema changes.
+
+- **personalfinanceprotocol.org** is built from this repository by `scripts/build-site.ts` into `out/site`: the spec, field dictionary, registry, changelog, versioning, conformance and contributing pages from their markdown files; one page per record type from `json-schema/` and its conformance fixture; a quickstart; and the home page, from saferate-design's design (`site/`). Every page has a markdown twin (`/spec.md` for `/spec/`), and the site has `llms.txt`, `sitemap.xml` and `robots.txt`.
+- **URLs the protocol already named now resolve.** Each schema's `$id` (`/schema/v0.49.5/<name>.schema.json`, and every version from 0.49.0 on, built from its tag), and each capability's spec URL (`/spec/2026-11-18/<capability>/`) linking its spec sections and operations. Both were 404s.
+- **The build fails** on any internal link or heading anchor that doesn't resolve, and on any page loading something from another origin. `bun run test` runs it.
+- **Served by the `pfp-api` Worker** on the bare domain, as static files. `/.well-known/*` and `/ucp/*` are unchanged, and `/` still answers JSON to anything that doesn't ask for HTML. Until launch the website is behind a password (`SITE_PASSWORD`, a Worker secret): without it nothing new is served, and pages sent with it aren't cached or indexed. `SITE_PUBLIC` set to `"true"` opens it at launch. Pages carry a content security policy allowing only the site's own origin.
+- Fonts are IBM Plex Sans and Mono, self-hosted (OFL-1.1, from `@fontsource`). `marked` (MIT) renders the markdown. Both are dev dependencies. The site sets no cookies and runs no analytics; the theme toggle keeps its choice in localStorage.
+- README: the protocol records marked stable in 0.49.0 are listed as stable, and the schema `$id` line names the current version.
 ## 0.49.4 — the rest of screening
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.4. No schema changes: screening decisions and derived facts change. 22 new cases in `conformance/evaluator.json` (17 financing, 5 insurance) and converter and transaction checks in `test/conformance.test.ts`.
