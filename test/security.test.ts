@@ -72,6 +72,8 @@ report(codes(p.handle("revoke_consent", H("shopper", { "idempotency-key": "x0" }
 const rv = p.handle("revoke_consent", H("shopper", { "idempotency-key": "x1" }), { applicationId: appId, revocation: sign({ id: "example:m-rev", type: "revocation", revokesMandateId: "example:m-consent", reason: "Chose another lender", humanPresent: false }) });
 const due = (rv.body.data as { deletionDueBy: string }).deletionDueBy;
 report(rv.body.status === "ok" && due === "2027-01-01T15:00:00Z", "revocation: withdrawn without the person present (an agent can deliver it); deletion due in 45 days", due);
+const again = p.handle("revoke_consent", H("shopper", { "idempotency-key": "x1b" }), { applicationId: appId, revocation: sign({ id: "example:m-rev-again", type: "revocation", revokesMandateId: "example:m-consent", humanPresent: false }) });
+report(codes(again).includes("mandate.revoked") && p.applications.get(appId)!.consent!.deletion!.dueBy === due, "revocation: a second one is refused and leaves the deletion deadline where it was");
 p.handle("open_conditions", H("lender", { "idempotency-key": "o2" }), { applicationId: appId, conditions: [{ ...cond, key: "bank-statements", document: { kind: "bank_statement" } }] });
 report(codes(p.handle("fulfil_request", H("shopper", { "idempotency-key": "f2" }), { applicationId: appId, key: "bank-statements", fulfilment: stubs, consent })).includes("consent.revoked"),
   "revocation: nothing more can be shared on that application");

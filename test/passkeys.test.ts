@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
 import { verifyMandate, signMandate, mandateChallenge, type MandateClaimsT } from "../src/protocol/mandates";
+import { signVouch, verifyVouch } from "../src/protocol/vouch";
 import { signKeyBinding, verifyKeyBinding, signMandateWithPasskey, PersonKeyBinding, personKeyFromBinding } from "../src/protocol/keyBindings";
 import { keysFromManifest, RecordKey } from "../src/protocol/registry";
 import { Manifest, mcpTools } from "../src/protocol/protocol";
@@ -29,11 +30,17 @@ const enrollerKeys = keysFromManifest([RecordKey.parse({ kid: "enroll-1", jwk: j
 const RP = "publisher.example", ORIGIN = "https://publisher.example";
 
 // ---- 1. the binding
-const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.6", enroller: { domain: "publisher.example", name: "Example Publisher" },
+const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.7", enroller: { domain: "publisher.example", name: "Example Publisher" },
   personId: PAT, householdRef: HH, key: { format: "webauthn-es256", kid, jwk: jwk(key), rpId: RP }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock, ...over } as never, enroller.privateKey, "enroll-1");
 const b1 = binding();
 report(PersonKeyBinding.safeParse(b1).success && verifyKeyBinding(b1, enrollerKeys, clock).length === 0, "binding: the enroller vouches, with its signature, that this passkey is Pat's, and on what identity check");
 report(verifyKeyBinding({ ...b1, personId: SAM }, enrollerKeys).some((x) => x.includes("changed after")), "binding: rebinding the key to Sam after signing is caught");
+// a key the enroller (or a vouching host) has retired, or reported compromised, signs nothing from then on
+const retiredRing = { "enroll-1": { key: enroller.publicKey, validUntil: "2026-11-01T00:00:00Z" } };
+report(verifyKeyBinding(b1, retiredRing, undefined, clock).some((x) => x.includes("stopped being valid")), "binding: one signed with an enroller key retired before now is refused");
+const vouch = signVouch({ publisherId: "example:lo_pat", hostPublisherId: "example:inst_host", method: "nmls_verified", nmlsId: "1000001", checkedAt: clock, acceptLicense: "CC-BY-4.0" } as never, enroller.privateKey, "enroll-1");
+report(verifyVouch(vouch, { "enroll-1": enroller.publicKey }, clock).length === 0 && verifyVouch(vouch, retiredRing, clock).some((x) => x.includes("stopped being valid")),
+  "vouch: verifies with the host's key, and not once that key is retired");
 report(verifyKeyBinding(signKeyBinding({ ...b1, signature: undefined } as never, rogue.privateKey, "enroll-1"), enrollerKeys).some((x) => x.includes("doesn't verify")), "binding: one not signed by the enroller's key is refused");
 report(!PersonKeyBinding.safeParse({ ...b1, key: { ...b1.key, rpId: undefined } }).success, "binding: a passkey names its relying party");
 
@@ -87,6 +94,12 @@ report(router.registerKeyBinding(binding({ id: "example:bind-steal", personId: S
 const app = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id: "example:app-1", householdRef: HH, providerId: "example:inst_chicago_broker" };
 report(router.shareApplication(app, "example:inst_chicago_broker", signed).length === 0, "router: Pat shares the application with a passkey-signed consent");
 const n1 = notes.length;
+// a "revocation" that swaps in another key, or names a future revokedAt, isn't a revocation
+const swapKey = generateKeyPairSync("ec", { namedCurve: "P-256" }).publicKey.export({ format: "jwk" }) as { x: string; y: string };
+const swap = signKeyBinding({ ...b1, signature: undefined, key: { ...b1.key, jwk: { ...b1.key.jwk, x: swapKey.x, y: swapKey.y } }, revokedAt: "2026-11-17T15:30:00Z" } as never, enroller.privateKey, "enroll-1");
+report(router.registerKeyBinding(swap).some((x) => x.includes("no such binding")), "router: a revocation carrying another key is refused, so it can't swap Pat's key");
+const notYet = signKeyBinding({ ...b1, signature: undefined, revokedAt: "2027-01-01T00:00:00Z" } as never, enroller.privateKey, "enroll-1");
+report(router.registerKeyBinding(notYet).some((x) => x.includes("future")), "router: a revocation dated in the future is refused, not reported as done");
 const revoked = signKeyBinding({ ...b1, signature: undefined, revokedAt: "2026-11-17T16:00:00Z" } as never, enroller.privateKey, "enroll-1");
 clock = "2026-11-17T16:30:00Z";
 report(router.registerKeyBinding(revoked).length === 0 && notes.slice(n1).some((x) => x.body.includes("removed a signing key")), "router: the key is revoked, and Pat is told");
@@ -105,7 +118,7 @@ const create = tools.find((t) => t.name === "create_quote_request")!.inputSchema
 report(!!create.required?.includes("idempotencyKey") && !search.required?.includes("idempotencyKey"), "MCP: state-changing tools take an idempotency key argument; read-only ones don't");
 
 // ---- 5. minimal manifests
-const minimal = { protocol: "personal-finance", schemaVersion: "0.49.6", publisher: { name: "Example Publisher", url: "https://publisher.example" },
+const minimal = { protocol: "personal-finance", schemaVersion: "0.49.7", publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: [{ name: "org.personalfinanceprotocol.products", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/products" },
     { name: "org.personalfinanceprotocol.estimates", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/estimates" }],
   bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp" }, { transport: "rest", endpoint: "https://publisher.example/pfp" }] };

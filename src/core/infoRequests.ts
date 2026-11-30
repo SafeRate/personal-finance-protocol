@@ -4,6 +4,7 @@
  * are requests at the later stages. Agents can fulfil most of them; explanations need the person's attestation.
  */
 import { z } from "zod";
+import { createHash } from "node:crypto";
 import { IsoDate, IsoDateTime, RecordId, TermKey } from "./primitives";
 import { FIELDS } from "./fields";
 
@@ -72,14 +73,20 @@ const LEGAL: Record<string, string[]> = {
  * Applies a fulfilment. `verified` says what the caller has already checked: a data-sharing consent covering the
  * documents or values, and, for explanations, an attestation mandate signed by the person over exactly this text.
  */
+/** The hash an attestation binds: the same as canonicalHash(text) in protocol/mandates.ts for a string. */
+const textHash = (text: string) => "sha256:" + createHash("sha256").update(JSON.stringify(text)).digest("hex");
+
 export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified: { consent?: boolean; attestationHash?: string }, at: string, by: string): string[] {
   const ful = Fulfilment.parse(f);
   if (!LEGAL[r.status].includes("submitted")) return [`can't fulfil a request that is ${r.status}`];
   if (r.kind === "field" && (ful.values?.[r.field!] === undefined)) return [`send a value for ${r.field}`];
   if (r.kind === "document" && !ful.documentIds?.length) return ["attach the requested documents"];
   if ((ful.documentIds?.length || ful.values) && !verified.consent) return ["documents and values need a data-sharing consent covering them"];
-  if (r.kind === "explanation") {
-    if (!ful.explanation) return ["send the explanation"];
+  if (r.kind === "explanation" && !ful.explanation) return ["send the explanation"];
+  // An explanation, on any kind of request, is the person's statement: its hash is computed from the text sent (never
+  // taken from the sender), and the person's attestation must be over that hash.
+  if (ful.explanation) {
+    if (textHash(ful.explanation.text) !== ful.explanation.textHash) return ["the explanation's text doesn't match its hash"];
     if (!verified.attestationHash || verified.attestationHash !== ful.explanation.textHash) return ["the person must attest to this exact explanation"];
   }
   r.fulfilments.push(ful);

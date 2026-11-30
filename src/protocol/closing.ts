@@ -212,7 +212,9 @@ export function verifyWireInstructions(input: unknown, keys: Record<string, Sign
   const w = parsed.data;
   if (!keys) return [`no keys on file for ${w.issuedBy.institutionId}: don't send money`];
   if (!routingNumberValid(w.beneficiary.routingNumber)) return ["the routing number isn't valid"];
-  const r = checkSigned(w.signature, w.cosignatures, keys, w.issuedAt, `${w.issuedBy.institutionId}'s`);
+  if (Date.parse(w.issuedAt) > Date.parse(at) + 5 * 60_000) return [`the instructions are dated ${w.issuedAt}, in the future: don't send money`];
+  // judged now: a key the institution has retired or reported compromised signs nothing, whatever date it puts on it
+  const r = checkSigned(w.signature, w.cosignatures, keys, at, `${w.issuedBy.institutionId}'s`);
   if (!r.ok) return [r.issue.startsWith("signed with a key") ? `not signed with a key of ${w.issuedBy.institutionId}: don't send money` : r.issue === "a signature doesn't verify" ? "the signature doesn't verify: don't send money" : r.issue === "a signature is malformed" ? "the signature is malformed: don't send money" : `${r.issue}: don't send money`];
   if (r.primary.claims.hash !== wireClaims(w).hash) return ["the instructions changed after they were signed: don't send money"];
   if (Date.parse(w.validUntil) <= Date.parse(at)) return ["these instructions have expired"];

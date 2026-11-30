@@ -55,7 +55,7 @@ import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { Relationship, findRelationship, chainIssues, type RelationshipT } from "./relationships";
 import { chainEntry, complianceTimeline, buildExamPackage, LENDER_ACTIONS, type AuditEntryT, type ExamPackageT } from "./audit";
-import type { SignKey, Signer } from "./signatures";
+import { windowIssue, type SignKey, type Signer } from "./signatures";
 import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferRequestT, type CompetingOfferResponseT } from "./competing";
 
 type Req = z.infer<typeof QuoteRequest>;
@@ -118,6 +118,16 @@ export class ReferenceRouter {
   textReplies: { requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string }[] = [];
   private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentIds: string[]; revokedAt?: string }>();   // application|provider
   private consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
+  /**
+   * Records who signed a consent. A mandate id is the signer's own: one already recorded for someone else is refused, so
+   * another household can't reuse an id to take over (and then withdraw) a consent that isn't theirs.
+   */
+  private claimConsent(c: { id: string; personId: string }): string | undefined {
+    const by = this.consentBy.get(c.id);
+    if (by && by !== c.personId) return `the mandate id ${c.id} is already in use by someone else`;
+    this.consentBy.set(c.id, c.personId);
+    return undefined;
+  }
   /** How each request's borrowers are kept informed; held here, never sent to providers. */
   notifications = new Map<string, ShopperNotificationsT>();
   /** What was sent to borrowers, by request: channel, address, and event. */
@@ -626,7 +636,7 @@ export class ReferenceRouter {
       if (c.type !== "data_sharing_consent") return "not a data-sharing consent";
       if (this.revokedMandates.has(c.id)) return "that consent was withdrawn";
       if (out.some((x) => x.personId === c.personId)) return `two consents from ${c.personId}`;
-      this.consentBy.set(c.id, c.personId);
+      const taken = this.claimConsent(c); if (taken) return taken;
       out.push(c);
     }
     return out;
@@ -886,12 +896,12 @@ export class ReferenceRouter {
       if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
       if (c.type === "data_sharing_consent") {
         if (c.providerId !== ask.providerId || c.prequalificationId !== ask.id) return [`${c.personId}'s consent names a different provider or prequalification`];
-        shares.push(c); this.consentBy.set(c.id, c.personId);
+        { const taken = this.claimConsent(c); if (taken) return [taken]; } shares.push(c);
       } else if (c.type === "credit_authorization") {
         if (c.providerId !== ask.providerId || (c.prequalificationId && c.prequalificationId !== ask.id)) return [`${c.personId}'s credit authorization names a different provider or prequalification`];
         if (c.pull === "hard" && !c.humanPresent) return [`a hard pull needs ${c.personId} present`];
         pulls[c.personId] = c.pull === "hard" || pulls[c.personId] === "hard" ? "hard" : "soft";
-        this.creditAuths.set(c.id, c); this.consentBy.set(c.id, c.personId);
+        { const taken = this.claimConsent(c); if (taken) return [taken]; } this.creditAuths.set(c.id, c);
       }
     }
     const missing = ask.people.filter((x) => !shares.some((c) => c.personId === x));
@@ -985,7 +995,7 @@ export class ReferenceRouter {
     const c = v.claims, problems = mandateBasics(c, ["credit_authorization"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "credit_authorization") return problems;
     if (c.pull === "hard" && !c.humanPresent) return ["a hard pull needs the person present"];
-    this.creditAuths.set(c.id, c); this.consentBy.set(c.id, c.personId);
+    { const taken = this.claimConsent(c); if (taken) return [taken]; } this.creditAuths.set(c.id, c);
     return [];
   }
 
@@ -1150,8 +1160,10 @@ export class ReferenceRouter {
 
   /** The keys mandates are checked against: those configured, plus every binding valid now. Undefined if there are none. */
   private liveKeyring(): Record<string, KeyObject | PersonKey | HostKey> | undefined {
-    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return key instanceof KeyObject ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // consents are ES256
-    const now = this.o.now(), live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now)
+    const now = this.o.now();
+    // a host key outside its validity window (retired, or reported compromised) attests nothing
+    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return key instanceof KeyObject && !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // consents are ES256
+    const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now)
       && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id && !(x.revokedAt && x.revokedAt <= now)));
     if (!this.o.personKeys && !live.length && !hosts.length) return undefined;
     return { ...(this.o.personKeys ?? {}), ...Object.fromEntries(live.map(personKeyFromBinding)), ...Object.fromEntries(hosts) };
@@ -1221,11 +1233,14 @@ export class ReferenceRouter {
     const parsed = PersonKeyBinding.safeParse(input);
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const b = parsed.data, keys = this.o.enrollerKeys?.[b.enroller.domain];
-    const issues = verifyKeyBinding(b, keys);
+    const issues = verifyKeyBinding(b, keys, undefined, this.o.now());
     if (issues.length) return issues;
     const prev = this.keyBindings.get(b.id);
     if (b.revokedAt) {
-      if (!prev || prev.personId !== b.personId || prev.key.kid !== b.key.kid) return ["no such binding to revoke"];
+      // A revocation is the same binding with revokedAt added, from the same enroller: it can't carry another key or household.
+      const same = (x: PersonKeyBindingT) => canonicalHash({ ...x, revokedAt: undefined, signature: undefined });
+      if (!prev || same(prev) !== same(b) || prev.enroller.domain !== b.enroller.domain) return ["no such binding to revoke"];
+      if (Date.parse(b.revokedAt) > Date.parse(this.o.now()) + 5 * 60_000) return ["a revocation takes effect when it's sent: revokedAt can't be in the future"];
       this.keyBindings.set(b.id, b);
       this.alertPerson(b.personId, "A signing key was removed from your account", `${b.enroller.name} removed a signing key (${b.key.format === "webauthn-es256" ? "a passkey" : "a key"}) from your account. It can't sign anything for you now.`);
       return [];
@@ -1481,7 +1496,7 @@ export class ReferenceRouter {
       if (c.transactionId !== t.id) return ["the grant is for another transaction"];
       if (!t.buyers.some((b) => b.personId === c.personId)) return [`${c.personId} isn't a buyer in this transaction`];
       if (this.revokedMandates.has(c.id)) return ["that grant was withdrawn"];
-      grants.push(c); this.consentBy.set(c.id, c.personId);
+      { const taken = this.claimConsent(c); if (taken) return [taken]; } grants.push(c);
     }
     const pids = new Set(grants.map((g) => g.participantId));
     if (pids.size !== 1) return ["grant one participant at a time"];
@@ -1645,7 +1660,7 @@ export class ReferenceRouter {
     if (problems.length || c.type !== "esign_consent") return problems;
     if (!c.humanPresent) return ["E-SIGN consent is given by the person, present"];
     if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
-    this.esignConsents.set(c.id, c); this.consentBy.set(c.id, c.personId);
+    { const taken = this.claimConsent(c); if (taken) return [taken]; } this.esignConsents.set(c.id, c);
     return [];
   }
 

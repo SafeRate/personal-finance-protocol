@@ -42,13 +42,18 @@ export class ReferenceProvider {
   products = new Map<string, FinancingProductT>();
   depositProducts = new Map<string, DepositProductT>();
   households = new Map<string, z.infer<typeof Household>>();
+  /** Scenarios seen, keyed by the household of the shopper who sent them (or "anonymous") and the scenario id. */
   scenarios = new Map<string, z.infer<typeof Scenario>>();
+  /** Where a scenario is kept: under the calling shopper's household, so no other caller can replace the copy a lock reads. */
+  private scenarioKey(id: string, household = this.principal?.role === "shopper" ? this.principal.subjectId : "anonymous") { return `${household}|${id}`; }
   applications = new Map<string, AppT>();
   quotes = new Map<string, QuoteT>();
   quotesByApplication = new Map<string, string[]>();
   idempotency = new Map<string, { hash: string; result: Result }>();
   verifiedIdentity = new Set<string>();
   revokedMandates = new Set<string>();
+  /** The agent making the current call (its Agent-Id): a mandate delegated to one agent works only for that agent. */
+  private callerAgent: string | undefined;
   private seq = 0;
 
   constructor(private o: ProviderOptions) {
@@ -92,6 +97,7 @@ export class ReferenceProvider {
       principal = p!;
     }
     this.principal = principal;
+    this.callerAgent = h["agent-id"];
     const parsed = def.request.safeParse(body);
     if (!parsed.success) return err(400, "protocol.invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
 
@@ -128,7 +134,8 @@ export class ReferenceProvider {
   private verify(m: unknown, types: MandateClaimsT["type"][], subject: string): { claims?: MandateClaimsT; messages: MessageT[] } {
     const v = verifyMandate(m as never, this.o.personKeys);
     if (!v.ok) return { messages: [v.message] };
-    if (this.revokedMandates.has(v.claims.id)) return { claims: v.claims, messages: [msg("mandate.revoked")] };
+    // withdrawn mandates are the household's own: another household's mandate with the same id isn't touched
+    if (this.revokedMandates.has(`${subject}|${v.claims.id}`)) return { claims: v.claims, messages: [msg("mandate.revoked")] };
     return { claims: v.claims, messages: mandateBasics(v.claims, types, subject, this.o.now()) };
   }
 
@@ -148,7 +155,7 @@ export class ReferenceProvider {
     switch (op) {
       case "search_products": {
         const scenario = b.scenario as z.infer<typeof Scenario>;
-        this.scenarios.set(scenario.id, scenario);
+        this.scenarios.set(this.scenarioKey(scenario.id), scenario);
         if (scenario.family === "deposit") {   // deposit scenarios search deposit products, with what each pays and its minimums
           const ids = (b.productIds as string[] | undefined) ?? [...this.depositProducts.keys()];
           const results = ids.flatMap((id) => { const p = this.depositProducts.get(id); if (!p) return [];
@@ -165,7 +172,7 @@ export class ReferenceProvider {
       case "estimate": {
         const scenario = b.scenario as z.infer<typeof Scenario>, p = this.products.get(b.productId as string);
         if (!p) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "product" }, requestId } };
-        this.scenarios.set(scenario.id, scenario);
+        this.scenarios.set(this.scenarioKey(scenario.id), scenario);
         const e = screenFinancingProduct(p, this.ctxFor(scenario));
         const screening = { productId: p.id, institutionId: p.institutionId, decision: e.decision, messages: e.messages, fieldsUsed: e.fieldsUsed };
         const est = e.decision === "eligible" && this.o.estimate?.(scenario, p);
@@ -215,6 +222,12 @@ export class ReferenceProvider {
         const app = quote.applicationId ? this.applications.get(quote.applicationId) : undefined;
         if (quote.kind !== "provider_quote" || !app) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Only a provider's quote on an application can be locked." })]);
         if (quote.expiresAt <= this.o.now()) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
+        // Only a live financing quote locks, and only once: changing a lock goes through change_lock, not a second lock.
+        if (quote.status !== "active" || quote.detail.family !== "financing") return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `A ${quote.detail.family} quote that's ${quote.status} can't be locked.` })]);
+        if (quote.commitment?.kind === "lock" && quote.commitment.status === "locked" && (!quote.commitment.expiresAt || quote.commitment.expiresAt > this.o.now()))
+          return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `This quote is already locked until ${quote.commitment.expiresAt}.` })]);
+        const lockEnds = new Date(Date.parse(this.o.now()) + (b.lockDays as number) * 86400_000);
+        if (Number.isNaN(lockEnds.getTime())) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "That lock period can't be represented as a date." })]);
         // 1. Required disclosures reached the person, exactly as hashed.
         const required = quote.disclosures.filter((d) => d.mustPresent);
         if (required.length) {
@@ -231,14 +244,17 @@ export class ReferenceProvider {
         if (c?.type === "lock_acceptance") {
           if (!c.humanPresent) issues.push(msg("mandate.human_required"));
           if (c.quoteId !== quote.id || c.quoteHash !== canonicalHash(quote)) issues.push(msg("mandate.scope_mismatch", { content: "Accepted a different version of this quote." }));
+          if (c.lockDays !== b.lockDays) issues.push(msg("mandate.scope_mismatch", { content: `The person accepted a ${c.lockDays}-day lock, not ${b.lockDays} days.` }));
         } else if (c?.type === "intent") {
           const parties = [quote.provider.institutionId, quote.lenderOfRecordId].filter(Boolean) as string[];
           if (c.scope.providerIds && !parties.some((p) => c.scope.providerIds!.includes(p))) issues.push(msg("mandate.scope_mismatch", { content: "Neither the quoting provider nor the lender of record is covered by the intent mandate." }));
-          const scenario = this.scenarios.get(quote.scenarioId);
+          if (c.scope.productIds && (!quote.productId || !c.scope.productIds.includes(quote.productId))) issues.push(msg("mandate.scope_mismatch", { content: "The intent mandate doesn't cover this product." }));
+          if (c.agentId !== this.callerAgent) issues.push(msg("mandate.scope_mismatch", { content: `The intent mandate was given to ${c.agentId}, not ${this.callerAgent}.` }));
+          const scenario = this.scenarios.get(this.scenarioKey(quote.scenarioId, app.householdRef));   // the household's own copy
           issues.push(...intentConstraintIssues(c, "request_lock", { quote, scenario }));
         }
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
-        const lockedAt = this.o.now(), expiresAt = new Date(Date.parse(lockedAt) + (b.lockDays as number) * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+        const lockedAt = this.o.now(), expiresAt = lockEnds.toISOString().replace(/\.\d{3}Z$/, "Z");
         quote.commitment = { kind: "lock", status: "locked", lockedAt, lockDays: b.lockDays as number, expiresAt, extensions: [] };
         return this.env(op, requestId, "ok", { quoteId: quote.id, lock: { status: "locked", lockedAt, expiresAt } });
       }
@@ -319,6 +335,8 @@ export class ReferenceProvider {
       case "revoke_consent": {
         const app = this.applications.get(b.applicationId as string);
         if (!app?.consent) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "There's no consent on this application to revoke." })]);
+        // once withdrawn, it stays withdrawn: a second revocation can't move the deletion deadline or undo the provider's confirmation
+        if (app.consent.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("mandate.revoked", { content: `The consent was already withdrawn at ${app.consent.revokedAt}.` })]);
         const v = this.verify(b.revocation, ["revocation"], app.householdRef);
         const c = v.claims as Extract<MandateClaimsT, { type: "revocation" }> | undefined;
         const issues = [...v.messages];
@@ -329,7 +347,7 @@ export class ReferenceProvider {
         const dueBy = new Date(Date.parse(now) + (this.o.deletionDays ?? 45) * 86400000).toISOString().replace(/\.\d{3}Z$/, "Z");
         app.consent.revokedAt = now;
         app.consent.deletion = { requestedAt: now, dueBy, retained: [] };
-        this.revokedMandates.add(app.consent.mandateId!);
+        this.revokedMandates.add(`${app.householdRef}|${app.consent.mandateId!}`);
         return this.env(op, requestId, "ok", { revokedAt: now, deletionDueBy: dueBy });
       }
       case "confirm_deletion": {

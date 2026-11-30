@@ -18,7 +18,7 @@ import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitiv
 import { JwsMandate, canonicalHash, canonicalJson, mandateChallenge, type MandateClaimsT, type PersonKey } from "./mandates";
 import { RecordKey } from "./registryRecords";
 import { signEs256 } from "./es256";
-import { EcJwk, verifyWith } from "./signatures";
+import { EcJwk, verifyWith, windowIssue } from "./signatures";
 import type { SigningKey } from "./registry";
 
 export const IDENTITY_CHECKS = ["none", "email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;
@@ -58,8 +58,12 @@ export function signKeyBinding(b: Omit<z.input<typeof PersonKeyBinding>, "signat
   return { ...normal, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(signEs256(`${h}.${c}`, key))}` } };
 }
 
-/** Problems with a binding: signed by a key of the enroller's domain, unaltered, and (if `at` is given) neither revoked nor expired then. */
-export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, SigningKey> | undefined, at?: string): string[] {
+/**
+ * Problems with a binding: signed by a key of the enroller's domain that was valid at `keysValidAt` (default `at`),
+ * unaltered, and (if `at` is given) neither revoked nor expired then. A registry taking in a revocation checks the
+ * enroller's key now, without `at`: the revocation is what it's recording.
+ */
+export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, SigningKey> | undefined, at?: string, keysValidAt: string | undefined = at): string[] {
   const parsed = PersonKeyBinding.safeParse(input);
   if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   const b = parsed.data;
@@ -68,6 +72,8 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
   try {
     const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = enrollerKeys[header.kid];
     if (!entry || header.alg !== "ES256") return [`the binding isn't signed with a key of ${b.enroller.domain}`];
+    const w = keysValidAt ? windowIssue(entry, header.kid, keysValidAt) : undefined;
+    if (w) return [`the enroller's ${w}`];
     if (!verifyWith("ES256", `${h}.${c}`, Buffer.from(s, "base64url"), entry instanceof KeyObject ? entry : entry.key)) return ["the binding's signature doesn't verify"];
     if (JSON.parse(Buffer.from(c, "base64url").toString()).hash !== bindingClaims(b).hash) return ["the binding changed after the enroller signed it"];
   } catch { return ["the binding's signature is malformed"]; }

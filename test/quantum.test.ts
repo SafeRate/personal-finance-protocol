@@ -64,7 +64,7 @@ report(verifyRecord({ ...pqOnly, signature: { format: "jws-es256", token: pqOnly
 
 // ---- 3. letters and wire instructions
 const L = "example:letter-pq", B = "example:inst_chicago_broker";
-const letter = { id: L, schemaVersion: "0.49.6", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+const letter = { id: L, schemaVersion: "0.49.7", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
   loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }],
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: [], issuedAt: NOW, expiresAt: "2026-12-29T00:00:00Z" };
@@ -73,7 +73,7 @@ const hl = signLetter(letter as never, ec.privateKey, "ec-1", [{ key: pq.secretK
 report(verifyLetter(hl, bk, undefined, NOW).length === 0 && verifyLetter(hl, bkReq, undefined, NOW).length === 0, "letters: a hybrid letter verifies");
 report(verifyLetter({ ...hl, purchasePriceCents: 60000000 }, bk, undefined, NOW).some((x) => x.includes("changed")), "letters: an edited price is still caught");
 report(verifyLetter({ ...hl, cosignatures: undefined }, bkReq, undefined, NOW).some((x) => x.includes("ML-DSA")), "letters: without its ML-DSA signature, a letter from a lender that requires one fails");
-const wire = { id: "example:wire-pq", schemaVersion: "0.49.6", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
+const wire = { id: "example:wire-pq", schemaVersion: "0.49.7", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
   beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
   amountCents: 11000000, issuedAt: NOW, validUntil: "2026-12-31T00:00:00Z" };
 const hw = signWireInstructions(wire, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
@@ -85,17 +85,22 @@ report(verifyWireInstructions({ ...hw, cosignatures: undefined }, bkReq, NOW).so
 const out = mkdtempSync(join(tmpdir(), "pfp-pq-"));
 const idx = buildDistribution(out, { key: ec.privateKey, kid: "index-ec", also: [{ key: pq.secretKey, kid: "index-pq" }], publishedAt: NOW });
 const keysJson = (required = false) => ({ keys: [{ kid: "index-ec", jwk: ecJwk(ec) }, { kid: "index-pq", jwk: pq.jwk, ...(required ? { required } : {}) }] });
-report(verifyRegistryIndex(idx as never, keysJson(true)).length === 0 && idx.cosignatures?.[0].kid === "index-pq", "index: cosigned with ML-DSA, the index verifies against keys.json");
-report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, keysJson(true)).some((x) => x.includes("ML-DSA")), "index: an ES256-only index fails once keys.json marks the ML-DSA key required");
-report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, keysJson()).length === 0, "index: and passes before that, so today's index is unaffected");
-report(verifyRegistryIndex({ ...idx, publishedAt: "2026-11-30T00:00:00Z" } as never, keysJson(true)).some((x) => x.includes("changed")), "index: a changed index fails");
+report(verifyRegistryIndex(idx as never, keysJson(true), NOW).length === 0 && idx.cosignatures?.[0].kid === "index-pq", "index: cosigned with ML-DSA, the index verifies against keys.json");
+report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, keysJson(true), NOW).some((x) => x.includes("ML-DSA")), "index: an ES256-only index fails once keys.json marks the ML-DSA key required");
+report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, keysJson(), NOW).length === 0, "index: and passes before that, so today's index is unaffected");
+report(verifyRegistryIndex({ ...idx, publishedAt: "2026-11-29T11:00:00Z" } as never, keysJson(true), NOW).some((x) => x.includes("changed")), "index: a changed index fails");
 const later = { keys: [keysJson().keys[0], { ...keysJson(true).keys[1], validFrom: "2026-12-01T00:00:00Z" }] };
-report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, later).length === 0, "index: an ES256-only index published before the ML-DSA key's validFrom still verifies, so old copies stay good");
+report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, later, "2026-11-30T00:00:00Z").length === 0, "index: judged before the ML-DSA key's validFrom, an ES256-only index verifies");
+report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, later, "2026-12-02T00:00:00Z").some((x) => x.includes("ML-DSA")),
+  "index: judged after it, an ES256-only index fails even though it says it was published before: a forger can't backdate past a required key");
+const retired = { keys: [{ ...keysJson().keys[0], validUntil: "2026-11-29T00:00:00Z" }, keysJson().keys[1]] };
+report(verifyRegistryIndex(idx as never, retired, NOW).some((x) => x.includes("stopped being valid")), "index: one signed by a key retired before the verifier's time fails");
+report(verifyRegistryIndex({ ...idx, publishedAt: "2026-12-29T12:00:00Z" } as never, keysJson(), NOW).some((x) => x.includes("in the future")), "index: one dated in the future fails");
 const kf = join(out, "keys.json");
 writeFileSync(kf, JSON.stringify(keysJson()));
 const pem = ec.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
 const signers = indexSigners(pem, Buffer.from(pq.seed).toString("base64url"), kf);
-report(signers.kid === "index-ec" && signers.also[0]?.kid === "index-pq" && verifyRegistryIndex(signIndex({ protocol: "personal-finance", kind: "registry-index", publishedAt: NOW, entries: [] }, signers.key, signers.kid, signers.also) as never, keysJson(true)).length === 0,
+report(signers.kid === "index-ec" && signers.also[0]?.kid === "index-pq" && verifyRegistryIndex(signIndex({ protocol: "personal-finance", kind: "registry-index", publishedAt: NOW, entries: [] }, signers.key, signers.kid, signers.also) as never, keysJson(true), NOW).length === 0,
   "index: the deploy signs with the newest EC key and cosigns with the ML-DSA seed from its secret");
 let wrong = false; try { indexSigners(pem, Buffer.from(pq2.seed).toString("base64url"), kf); } catch { wrong = true; }
 report(wrong, "index: a seed that isn't keys.json's ML-DSA key is refused before anything is signed");

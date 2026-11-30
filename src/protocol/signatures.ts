@@ -117,6 +117,19 @@ export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck 
   } catch { return { ok: false, why: "malformed" }; }
 }
 
+/**
+ * Whether a key could sign at a time: on or after its validFrom and before its validUntil (a retired key's last moment,
+ * or when a compromised one stopped being trusted). Returns the problem, or undefined.
+ */
+export function windowIssue(entry: SigningKey, kid: string, at: string): string | undefined {
+  const t = Date.parse(at);
+  if (Number.isNaN(t)) return `${at} isn't a time a signature can be judged at`;
+  const { validFrom, validUntil } = windowOf(entry);
+  if (validFrom && t < Date.parse(validFrom)) return `key ${kid} wasn't valid yet at ${at}`;
+  if (validUntil && t >= Date.parse(validUntil)) return `key ${kid} stopped being valid at ${validUntil}`;
+  return undefined;
+}
+
 /** The algorithms a keyring requires at a time: those of its required keys valid then. */
 export function requiredAlgs(ring: Record<string, SigningKey>, at: string): SignatureAlg[] {
   const t = Date.parse(at);
@@ -140,8 +153,10 @@ export function signClaims(typ: string, claims: unknown, primary: Signer, also: 
 }
 
 /**
- * Checks a signature and its cosignatures together: each by a key in the ring, verifying, over one payload, and between
- * them covering every algorithm the ring requires at `at`. Returns the primary's check and any problem.
+ * Checks a signature and its cosignatures together: each by a key in the ring that was valid at `at`, verifying, over one
+ * payload, and between them covering every algorithm the ring requires at `at`. Returns the primary's check and any
+ * problem. `at` is the verifier's trusted time (now, or when a registry received the record), never a time the signed
+ * document states about itself: a key stolen after it was retired could backdate that.
  */
 export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, ring: Record<string, SigningKey>, at: string, whose: string):
   { ok: true; primary: Extract<JwsCheck, { ok: true }>; all: Extract<JwsCheck, { ok: true }>[] } | { ok: false; issue: string } {
@@ -151,6 +166,8 @@ export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, r
     if (!c.ok) return { ok: false, issue: c.why === "unknown_key" ? `signed with a key that isn't ${whose}` : c.why === "bad_signature" ? "a signature doesn't verify" : "a signature is malformed" };
     all.push(c);
   }
+  if (Number.isNaN(Date.parse(at))) return { ok: false, issue: `${at} isn't a time a signature can be judged at` };
+  for (const c of all) { const w = windowIssue(c.entry, c.kid, at); if (w) return { ok: false, issue: w }; }
   if (new Set(all.map((c) => c.payload)).size !== 1) return { ok: false, issue: "the signatures aren't over the same claims" };
   if (new Set(all.map((c) => c.kid)).size !== all.length) return { ok: false, issue: "each signature is by a different key" };
   const missing = requiredAlgs(ring, at).filter((a) => !all.some((c) => c.alg === a));

@@ -62,7 +62,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.49.6",
+  protocol: "personal-finance", schemaVersion: "0.49.7",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -174,6 +174,17 @@ const l7 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: inte
 report(codes(l7).includes("mandate.expired"), "intent: an expired mandate is rejected");
 const l8 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: intent({ allowedOperations: ["estimate"] }), disclosureAcknowledgment: ack(qc.id) }, { "idempotency-key": "lock-8" });
 report(codes(l8).includes("mandate.scope_mismatch"), "intent: a mandate that doesn't allow locking can't lock");
+// a lock is bound to what the person signed: its length, the product, the agent, and a live quote not already locked
+provider.receiveProviderQuote(providerQuote("example:q-d", 5.9));
+const qd = provider.quotes.get("example:q-d")!;
+const l9 = call("request_lock", { quoteId: qd.id, lockDays: 365, acceptance: accept(qd), disclosureAcknowledgment: ack(qd.id) }, { "idempotency-key": "lock-9" });
+report(codes(l9).includes("mandate.scope_mismatch"), "lock: a 45-day acceptance can't be used to lock for 365 days");
+const l10 = call("request_lock", { quoteId: qd.id, lockDays: 45, acceptance: intent({ scope: { providerIds: [conforming.institutionId], productIds: ["example:another-product"] } }), disclosureAcknowledgment: ack(qd.id) }, { "idempotency-key": "lock-10" });
+report(codes(l10).includes("mandate.scope_mismatch"), "intent: a mandate for another product can't lock this one");
+const l11 = call("request_lock", { quoteId: qd.id, lockDays: 45, acceptance: intent(), disclosureAcknowledgment: ack(qd.id) }, { "idempotency-key": "lock-11", "agent-id": "agent:someone-else" });
+report(codes(l11).includes("mandate.scope_mismatch"), "intent: a mandate given to one agent doesn't work for another");
+const l12 = call("request_lock", { quoteId: qb.id, lockDays: 45, acceptance: intent(), disclosureAcknowledgment: ack(qb.id) }, { "idempotency-key": "lock-12" });
+report(codes(l12).includes("mandate.scope_mismatch") && provider.quotes.get(qb.id)!.commitment?.lockDays === 45, "lock: a locked quote can't be locked again to restart the lock");
 
 // ---- 7a. Loan Estimate: intent to proceed, bound to the Loan Estimate's hash
 const itp = (quoteId: string, hash: string, over: Partial<MandateClaimsT> = {}) => sign({ ...base("example:m-itp"), type: "intent_to_proceed", quoteId, loanEstimateHash: hash, ...over } as MandateClaimsT);
@@ -213,6 +224,14 @@ const c5 = call("fulfil_request", { applicationId: appId, key: "large-deposit", 
 report(codes(c5).includes("request.attestation_required"), "conditions: attesting to different text doesn't count");
 const c6 = call("fulfil_request", { applicationId: appId, key: "large-deposit", fulfilment: loeFul(loe), attestation: attest(loe) }, { "idempotency-key": "ful-6" });
 report(data<{ condition: { status: string } }>(c6).condition.status === "submitted", "conditions: submitted once the person attests to the exact text");
+// the hash is computed from the text sent: carrying the attested hash beside different text doesn't count
+call("open_conditions", { applicationId: appId, conditions: [cond("deposit-2", "explanation", { explanation: { topic: "The $2,500 deposit on 10/2" } })] }, { "idempotency-key": "cond-open-3" });
+const swapped = { ...loeFul(loe), explanation: { text: "A different statement the person never saw.", textHash: canonicalHash(loe), attestationMandateId: "example:m-attest" } };
+const c7 = call("fulfil_request", { applicationId: appId, key: "deposit-2", fulfilment: swapped, attestation: attest(loe, "deposit-2") }, { "idempotency-key": "ful-7" });
+report(c7.body.status === "rejected" && codes(c7).includes("request.not_fulfilled"), "conditions: different text filed under the attested hash is refused");
+// a statement in the person's name needs their attestation on any kind of request, not just an explanation request
+const c8 = call("fulfil_request", { applicationId: appId, key: "voe", fulfilment: { at: NOW, by: { kind: "person", id: "example:person-1" }, explanation: { text: loe, textHash: canonicalHash(loe), attestationMandateId: "example:never-signed" } } }, { "idempotency-key": "ful-8" });
+report(codes(c8).includes("request.attestation_required"), "conditions: an unattested statement can't be filed on a verification request");
 const m1 = call("post_message", { applicationId: appId, key: "large-deposit", message: { id: "msg-1", at: NOW, from: { kind: "agent", id: "agent:muse" }, text: "Gift letter attached." } }, { "idempotency-key": "msg-1" });
 report(m1.httpStatus === 400, "thread: an agent's message must say whom it acts for");
 const m2 = call("post_message", { applicationId: appId, key: "large-deposit", message: { id: "msg-2", at: NOW, from: { kind: "agent", id: "agent:muse", onBehalfOf: HH }, text: "Gift letter attached.", documentIds: ["example:doc-gift"] } }, { "idempotency-key": "msg-2" });

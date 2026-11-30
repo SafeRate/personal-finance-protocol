@@ -14,7 +14,7 @@
  *    own keys, and every record it signs carries the host's domain, so it's visible who signed for whom.
  */
 import { z } from "zod";
-import { checkSigned, keyFromJwk, signClaims, windowOf, type SignKey, type Signer, type SigningKey } from "./signatures";
+import { checkSigned, keyFromJwk, signClaims, type SignKey, type Signer, type SigningKey } from "./signatures";
 import { ROOTS } from "../roots";
 import { canonicalHash } from "./mandates";
 
@@ -42,11 +42,7 @@ const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
 export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string = p.publishedAt): string[] {
   const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's");
   if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the signature doesn't verify" : r.issue];
-  for (const c of r.all) {
-    const { validFrom, validUntil } = windowOf(c.entry);
-    if (validFrom && before(at, validFrom)) return [`key ${c.kid} wasn't valid yet at ${at}`];
-    if (validUntil && !before(at, validUntil)) return [`key ${c.kid} stopped being valid at ${validUntil}`];
-  }
+   // (each key's validity window at `at` is checked by checkSigned)
   const got = r.primary.claims, want = claims(p);
   return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
 }

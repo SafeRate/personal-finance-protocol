@@ -34,13 +34,14 @@ const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
 const { privateKey: patKey, publicKey: patPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const { privateKey: samKey, publicKey: samPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const { privateKey: routerKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const lee = generateKeyPairSync("ec", { namedCurve: "P-256" });   // someone in another household
 const sent: { url: string; headers: Record<string, string>; body: string }[] = [];
 const notes: { channel: string; to: string; subject: string; body: string }[] = [];
 let agentUp = false;
 const router = new ReferenceRouter({
   profiles: [profile(A, "bank.example"), profile(B, "broker.example")] as never, institutions, licenses: L.licenses, products: [],
   webhookSecrets: { [A]: "secret-a-0123456789", [B]: "secret-b-0123456789" },
-  personKeys: { "pat-key": { key: patPub, personId: PAT, householdRef: HH }, "sam-key": { key: samPub, personId: SAM, householdRef: HH } },
+  personKeys: { "pat-key": { key: patPub, personId: PAT, householdRef: HH }, "sam-key": { key: samPub, personId: SAM, householdRef: HH }, "lee-key": { key: lee.publicKey, personId: "example:lee", householdRef: "example:hh_other" } },
   now: () => clock, transport: (url, headers, body) => { sent.push({ url, headers, body }); return url.includes("agent.example") && !agentUp ? 503 : 200; },
   notify: (channel, to, subject, body) => notes.push({ channel, to, subject, body }),
   replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example",
@@ -68,7 +69,7 @@ report(!ShopperNotifications.safeParse({ ...prefs, recipients: [prefs.recipients
 report(!ShopperNotifications.safeParse({ ...prefs, quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus" } }).success, "notifications: quiet hours need a real time zone");
 report(!ShopperNotifications.safeParse({ ...prefs, recipients: [{ personId: PAT, channels: [{ kind: "sms", to: "312-555-0111", textConsentAt: clock }] }] }).success, "notifications: phone numbers are E.164");
 
-const household = { id: HH, schemaVersion: "0.49.6", people: [
+const household = { id: HH, schemaVersion: "0.49.7", people: [
   { id: PAT, roles: ["borrower"], name: { given: "Pat", family: "Shopper" }, contacts: [
     { id: "e1", kind: "email", value: "pat@home.example", preferred: true, verifiedAt: clock }, { id: "e2", kind: "email", value: "pat@work.example", label: "work" },
     { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: "sha256:abc" } }] },
@@ -191,6 +192,14 @@ const revoke = (key: typeof patKey, kid: string, personId: string, revokes: stri
 report(router.revokeConsent(revoke(samKey, "sam-key", SAM, "example:m-app-pat"), HH).some((x) => x.includes("only the person")), "withdrawal: Sam can't withdraw Pat's consent");
 report(router.revokeConsent(revoke(samKey, "sam-key", SAM, "example:m-app-sam"), HH).length === 0 && router.getApplication(B, appRec.id) === undefined,
   "withdrawal: when Sam withdraws Sam's own consent, the joint application can't be fetched");
+// someone else reusing a consent's id can't take it over, and so can't withdraw it
+const leeApp = { ...appRec, id: "example:app-lee", householdRef: "example:hh_other", applicants: undefined };
+const reused = signMandate({ id: "example:m-app-pat", subject: "example:hh_other", personId: "example:lee", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
+  type: "data_sharing_consent", providerId: B, applicationId: leeApp.id, fields: ["income"], ssn: false } as never, lee.privateKey, "lee-key");
+report(router.shareApplication(leeApp, B, [reused]).some((x) => x.includes("already in use")), "withdrawal: another household can't reuse Pat's consent id as its own");
+const leeRevokes = signMandate({ id: "example:m-rev-lee", subject: "example:hh_other", personId: "example:lee", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: false,
+  type: "revocation", revokesMandateId: "example:m-app-pat" } as never, lee.privateKey, "lee-key");
+report(router.revokeConsent(leeRevokes, "example:hh_other").length > 0, "withdrawal: so it can't withdraw Pat's consent either");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

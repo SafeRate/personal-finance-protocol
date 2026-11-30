@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.7 — signatures judged at the verifier's time
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.7. No schema changes: verification and the reference provider's and router's checks tighten.
+
+- **Keys are judged at the verifier's time.** `checkSigned` checks each signing key's `validFrom` and `validUntil` at the time it's given, and the registry index, wire instructions and letters are now judged at the verifier's time instead of the date they state about themselves. A retired or compromised key signs nothing new whatever date it writes, an ES256-only index can't be backdated past the ML-DSA key's `validFrom`, and each refuses a document dated in the future. Key bindings, vouches and host attestations check their signer's validity window too. `verifyRegistryIndex` and `verifyVouch` take the time as an optional last argument (default now).
+- **Key-binding revocations.** A revocation must be the same binding from the same enroller with only `revokedAt` added; one carrying another key, or dated in the future, is refused. A re-sent "revocation" could swap in a different key.
+- **Mandate ids are their signer's.** The router refuses a consent whose id another person already used, so another household can't take over, and then withdraw, someone's consent by reusing its id. The reference provider keeps withdrawn mandates per household, and refuses a second withdrawal, which reset the deletion deadline and erased the provider's confirmation.
+- **Attestations bind the text.** `fulfil` computes an explanation's hash from its text rather than taking the hash it's sent, and a statement in the person's name needs their attestation on any kind of request, not only an explanation request.
+- **Locks bind what the person signed.** The reference provider's `request_lock` requires the lock period the person accepted; an intent mandate works only for the agent it names and within its product scope; only an active financing quote locks, and a locked quote can't be locked again to restart it. Intent limits are checked against the household's own copy of the scenario, which another caller can no longer replace.
+- Not changed yet, from the same review: request signing (RFC 9421) is still checked only when a provider configures agent keys; attribution signatures aren't tied to the originating publisher; one-time mandates (a paid lock change) aren't tracked; exam packages; de-identification checks; and the documents-consent and post-withdrawal gaps in the reference provider.
+
 ## 0.49.6 — the website, reviewed
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.6. Descriptions only; no field changes.

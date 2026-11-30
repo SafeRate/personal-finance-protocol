@@ -11,6 +11,7 @@ import { IsoDateTime, RecordId } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import { signEs256, verifyEs256 } from "./es256";
 import type { SigningKey } from "./registry";
+import { windowIssue } from "./signatures";
 
 export const VOUCH_METHODS = ["nmls_verified", "nmls_and_manual_review", "state_license_verified", "in_person"] as const;
 
@@ -34,7 +35,7 @@ export function signVouch(v: z.input<typeof Vouch>, key: KeyObject, kid: string)
 }
 
 /** Problems with a signed vouch: well formed, signed by one of the host's keys, and over exactly this vouch. */
-export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>): string[] {
+export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>, at: string = new Date().toISOString()): string[] {
   const { signature, ...rest } = (input ?? {}) as { signature?: string };
   const v = Vouch.safeParse(rest);
   if (!v.success) return v.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
@@ -43,6 +44,8 @@ export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>
   try {
     const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = hostKeys[header.kid];
     if (!entry || header.alg !== "ES256") return ["the vouch isn't signed with a key of the host"];
+    const w = windowIssue(entry, header.kid, at);
+    if (w) return [`the host's ${w}`];
     const key = "type" in entry && "asymmetricKeyType" in entry ? entry as KeyObject : (entry as { key: KeyObject }).key;
     if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return ["the vouch's signature doesn't verify"];
     if (Buffer.from(p, "base64url").toString() !== canonicalJson(v.data)) return ["the vouch changed after the host signed it"];
