@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.49.1 — a Slack relay example
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.1. No schema changes.
+
+- **`examples/slack-relay`**: for lenders who want protocol events in a Slack channel. It's a small Worker that checks the Standard Webhooks signature and timestamp, then posts one line per event to a Slack incoming webhook, with the anonymous loan shape and a link, never the event body. If Slack fails it answers 502, so the router retries and falls to the route's next channel. The protocol itself stays chat-app neutral: Slack is a webhook destination, not a channel kind. Tested against events the reference router signs (`test/slack-relay.test.ts`).
+
 ## 0.49.0 — the request path is stable
 
 Published 2026-11-30. Stability only; records name `schemaVersion` 0.49.0. No field changes.
