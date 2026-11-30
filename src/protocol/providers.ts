@@ -33,8 +33,11 @@ export const ProviderProfile = z.object({
   updatedAt: IsoDateTime,
   hostedBy: z.enum(["provider", "registry"]),           // the provider's own manifest wins when both exist
   accepts: z.array(z.object({
-    /** quote_request: anonymous quote requests; application: applications; prequalification and preapproval: asked for under consent. */
-    requestType: z.enum(["quote_request", "application", "prequalification", "preapproval"]),
+    /**
+     * quote_request: anonymous quote requests; application: applications; prequalification and preapproval: asked for
+     * under consent; competing_offer: requests to beat another lender's Loan Estimate, with the shopper's application.
+     */
+    requestType: z.enum(["quote_request", "application", "prequalification", "preapproval", "competing_offer"]),
     verticals: z.array(z.string()).min(1),
     purposes: z.array(z.string()).optional(),
     productIds: z.array(RecordId).optional(),

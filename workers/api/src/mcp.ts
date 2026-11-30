@@ -10,7 +10,7 @@ import { Hono } from "hono";
 type Env = { DATA: R2Bucket; APP_ENV: string; MCP_LIMITER?: RateLimit };
 type Call = (path: string, init?: RequestInit) => Promise<unknown>;
 
-const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.46.0" };
+const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.47.0" };
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS = [
   "The open Personal Finance Protocol registry: lenders' own signed records. Every valid signed record is listed; a listing is not an endorsement, and results come in no ranked or paid order.",
@@ -26,7 +26,7 @@ const TOOLS = [
   { name: "find_lenders", title: "Find lenders",
     description: "Lenders and other providers that accept a kind of request (anonymous quote requests, applications, prequalification, preapproval) for a vertical in a state, optionally for an amount, a credit score, a purpose, or with a feature (letters, native signatures, shared documents, participants). From their own published profiles.",
     inputSchema: { type: "object", properties: {
-      requestType: { type: "string", enum: ["quote_request", "application", "prequalification", "preapproval"] }, vertical: { type: "string", description: "e.g. mortgage, heloc, auto, cd, savings" },
+      requestType: { type: "string", enum: ["quote_request", "application", "prequalification", "preapproval", "competing_offer"] }, vertical: { type: "string", description: "e.g. mortgage, heloc, auto, cd, savings" },
       state: { type: "string", description: "Two-letter state" }, amountCents: { type: "integer" }, creditScore: { type: "integer" }, purpose: { type: "string" },
       feature: { type: "string", enum: ["letters", "native_signatures", "shared_documents", "participants"] } }, required: ["requestType", "vertical", "state"] },
     annotations: { readOnlyHint: true, openWorldHint: false } },

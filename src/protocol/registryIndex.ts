@@ -9,7 +9,7 @@ import { checkSigned, keyFromJwk, PublicJwk, type JwsT, type SigningKey } from "
 
 type IndexSignature = { format: string; kid: string; token: string };
 type SignedIndex = { signature?: IndexSignature; cosignatures?: IndexSignature[]; [k: string]: unknown };
-type IndexKey = { kid: string; jwk: unknown; required?: boolean };
+type IndexKey = { kid: string; jwk: unknown; required?: boolean; validFrom?: string; validUntil?: string };
 
 /**
  * Problems with an index's signature, or [] when it verifies against keys.json and matches the index. A key marked
@@ -19,7 +19,7 @@ type IndexKey = { kid: string; jwk: unknown; required?: boolean };
 export function verifyRegistryIndex(index: SignedIndex, keys: { keys: IndexKey[] }): string[] {
   if (!index.signature) return ["the index isn't signed"];
   try {
-    const ring: Record<string, SigningKey> = Object.fromEntries(keys.keys.flatMap((k) => { const j = PublicJwk.safeParse(k.jwk); return j.success ? [[k.kid, { key: keyFromJwk(j.data), required: k.required }]] : []; }));
+    const ring: Record<string, SigningKey> = Object.fromEntries(keys.keys.flatMap((k) => { const j = PublicJwk.safeParse(k.jwk); return j.success ? [[k.kid, { key: keyFromJwk(j.data), required: k.required, validFrom: k.validFrom, validUntil: k.validUntil }]] : []; }));
     const jws = (s: IndexSignature): JwsT => ({ format: s.format === "jws" ? "jws" : "jws-es256", token: s.token });
     const at = typeof index.publishedAt === "string" ? index.publishedAt : new Date().toISOString();
     const r = checkSigned(jws(index.signature), index.cosignatures?.map(jws), ring, at, "keys.json's");

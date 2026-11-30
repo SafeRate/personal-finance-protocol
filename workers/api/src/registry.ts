@@ -292,7 +292,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    * preapproval) for a vertical in a state, and optionally an amount, a credit score, a purpose, and a feature.
    */
   .get("/providers", async (c) => {
-    const q = z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval"]), vertical: z.string().min(1), state: z.string().length(2),
+    const q = z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval", "competing_offer"]), vertical: z.string().min(1), state: z.string().length(2),
       amountCents: z.coerce.number().int().optional(), creditScore: z.coerce.number().int().optional(), purpose: z.string().optional(),
       feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }).safeParse(c.req.query());
     if (!q.success) return c.json({ error: "invalid query", details: q.error.issues }, 400);

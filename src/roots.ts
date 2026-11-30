@@ -28,6 +28,7 @@ import { RateWatch, RateObservation } from "./protocol/watches";
 import { PersonKeyBinding } from "./protocol/keyBindings";
 import { PublicRecord } from "./protocol/publicRecord";
 import { DeidentifiedApplication } from "./protocol/deidentified";
+import { CompetingOfferRequest, CompetingOfferResponse } from "./protocol/competing";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
@@ -97,6 +98,8 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "person-key-binding": { schema: PersonKeyBinding, stability: "experimental" },
   "public-record": { schema: PublicRecord, stability: "experimental" },
   "deidentified-application": { schema: DeidentifiedApplication, stability: "experimental" },
+  "competing-offer-request": { schema: CompetingOfferRequest, stability: "experimental" },
+  "competing-offer-response": { schema: CompetingOfferResponse, stability: "experimental" },
   "watch": { schema: RateWatch, stability: "experimental" },
   "price-observation": { schema: RateObservation, stability: "experimental" },
   "closing-disclosure": { schema: ClosingDisclosure, stability: "under_review" },

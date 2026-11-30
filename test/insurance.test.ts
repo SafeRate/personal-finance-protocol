@@ -24,13 +24,13 @@ const institutions = [...L.institutions, inst(CARRIER, "Example Carrier Insuranc
 
 // ---- 1. the parties
 report(["managing_general_agent", "wholesale_broker", "agency_network", "insurance_broker"].every((k) => Institution.safeParse(inst(`example:inst_${k}`, k, k)).success), "parties: MGAs, wholesale brokers, agency networks, and insurance brokers are institutions");
-const lic = { schemaVersion: "0.46.0", holder: { institutionId: BROKER }, state: "IL", regulator: "IL Department of Insurance", type: "insurance_broker", number: "IL-B-1", status: "approved", source: "state_doi", verifiedAt: clock };
+const lic = { schemaVersion: "0.47.0", holder: { institutionId: BROKER }, state: "IL", regulator: "IL Department of Insurance", type: "insurance_broker", number: "IL-B-1", status: "approved", source: "state_doi", verifiedAt: clock };
 report(License.safeParse(lic).success && License.safeParse({ ...lic, type: "surplus_lines_broker" }).success && License.safeParse({ ...lic, holder: { institutionId: MGA }, type: "managing_general_agent" }).success,
   "parties: insurance broker, surplus lines broker, and MGA licenses");
 
 // ---- 2. relationships and chains
 const rel = (id: string, principalId: string, agentId: string, kind: string, scope: object = {}, status = "active") =>
-  ({ id: `example:rel-${id}`, schemaVersion: "0.46.0", principalId, agentId, kind, scope, status, effectiveFrom: "2026-01-01", source: "agreement_on_file", verifiedAt: clock });
+  ({ id: `example:rel-${id}`, schemaVersion: "0.47.0", principalId, agentId, kind, scope, status, effectiveFrom: "2026-01-01", source: "agreement_on_file", verifiedAt: clock });
 const relationships = [
   rel("carrier-mga", CARRIER, MGA, "delegated_authority", { verticals: ["homeowners"], states: ["IL"], lines: ["property", "casualty"], authority: { quote: true, underwrite: true, bind: true } }),
   rel("mga-agency", MGA, AGENCY, "producer_agreement", { verticals: ["homeowners"], states: ["IL"], authority: { quote: true, bind: false } }),

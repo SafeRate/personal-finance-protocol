@@ -1,0 +1,314 @@
+{
+  "valid": [
+    {
+      "name": "wholeLoanEstimate",
+      "record": {
+        "id": "example:co-1",
+        "schemaVersion": "0.47.0",
+        "householdRef": "example:hh_1",
+        "applicationId": "example:app_1",
+        "providerId": "example:inst_chicago_broker",
+        "ask": "beat",
+        "offer": {
+          "redacted": false,
+          "documentId": "example:doc-le-1",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "issuer": {
+            "institutionId": "example:inst_first_bank",
+            "name": "Example First Bank",
+            "nmlsId": "0000002"
+          },
+          "figures": {
+            "loanAmountCents": 42000000,
+            "termMonths": 360,
+            "product": "30 Year Fixed Rate",
+            "loanType": "conventional",
+            "purpose": "purchase",
+            "noteRate": 6.5,
+            "apr": 6.57,
+            "monthlyPrincipalInterestCents": 265469,
+            "rateLockedUntil": "2026-12-30T00:00:00Z",
+            "sections": {
+              "A": 210000,
+              "B": 95000,
+              "C": 180000,
+              "E": 45000,
+              "F": 380000,
+              "G": 290000,
+              "H": 150000
+            },
+            "lenderCreditsCents": 0,
+            "cashToCloseCents": 11850000
+          }
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-19T15:00:00Z"
+      }
+    },
+    {
+      "name": "figuresOnly",
+      "record": {
+        "id": "example:co-2",
+        "schemaVersion": "0.47.0",
+        "householdRef": "example:hh_1",
+        "applicationId": "example:app_1",
+        "providerId": "example:inst_chicago_broker",
+        "ask": "beat",
+        "offer": {
+          "redacted": true,
+          "figures": {
+            "loanAmountCents": 42000000,
+            "termMonths": 360,
+            "product": "30 Year Fixed Rate",
+            "loanType": "conventional",
+            "purpose": "purchase",
+            "noteRate": 6.5,
+            "apr": 6.57,
+            "monthlyPrincipalInterestCents": 265469,
+            "rateLockedUntil": "2026-12-30T00:00:00Z",
+            "sections": {
+              "A": 210000,
+              "B": 95000,
+              "C": 180000,
+              "E": 45000,
+              "F": 380000,
+              "G": 290000,
+              "H": 150000
+            },
+            "lenderCreditsCents": 0,
+            "cashToCloseCents": 11850000
+          }
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-19T15:00:00Z"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "figures only, but naming the issuer",
+      "record": {
+        "id": "example:co-2",
+        "schemaVersion": "0.47.0",
+        "householdRef": "example:hh_1",
+        "applicationId": "example:app_1",
+        "providerId": "example:inst_chicago_broker",
+        "ask": "beat",
+        "offer": {
+          "redacted": true,
+          "figures": {
+            "loanAmountCents": 42000000,
+            "termMonths": 360,
+            "product": "30 Year Fixed Rate",
+            "loanType": "conventional",
+            "purpose": "purchase",
+            "noteRate": 6.5,
+            "apr": 6.57,
+            "monthlyPrincipalInterestCents": 265469,
+            "rateLockedUntil": "2026-12-30T00:00:00Z",
+            "sections": {
+              "A": 210000,
+              "B": 95000,
+              "C": 180000,
+              "E": 45000,
+              "F": 380000,
+              "G": 290000,
+              "H": 150000
+            },
+            "lenderCreditsCents": 0,
+            "cashToCloseCents": 11850000
+          },
+          "issuer": {
+            "institutionId": "example:inst_first_bank",
+            "name": "Example First Bank",
+            "nmlsId": "0000002"
+          }
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-19T15:00:00Z"
+      }
+    },
+    {
+      "name": "a whole Loan Estimate with no hash",
+      "record": {
+        "id": "example:co-1",
+        "schemaVersion": "0.47.0",
+        "householdRef": "example:hh_1",
+        "applicationId": "example:app_1",
+        "providerId": "example:inst_chicago_broker",
+        "ask": "beat",
+        "offer": {
+          "redacted": false,
+          "documentId": "example:doc-le-1",
+          "issuer": {
+            "institutionId": "example:inst_first_bank",
+            "name": "Example First Bank",
+            "nmlsId": "0000002"
+          },
+          "figures": {
+            "loanAmountCents": 42000000,
+            "termMonths": 360,
+            "product": "30 Year Fixed Rate",
+            "loanType": "conventional",
+            "purpose": "purchase",
+            "noteRate": 6.5,
+            "apr": 6.57,
+            "monthlyPrincipalInterestCents": 265469,
+            "rateLockedUntil": "2026-12-30T00:00:00Z",
+            "sections": {
+              "A": 210000,
+              "B": 95000,
+              "C": 180000,
+              "E": 45000,
+              "F": 380000,
+              "G": 290000,
+              "H": 150000
+            },
+            "lenderCreditsCents": 0,
+            "cashToCloseCents": 11850000
+          }
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-19T15:00:00Z"
+      }
+    },
+    {
+      "name": "asking the issuer to beat its own",
+      "record": {
+        "id": "example:co-1",
+        "schemaVersion": "0.47.0",
+        "householdRef": "example:hh_1",
+        "applicationId": "example:app_1",
+        "providerId": "example:inst_first_bank",
+        "ask": "beat",
+        "offer": {
+          "redacted": false,
+          "documentId": "example:doc-le-1",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "issuer": {
+            "institutionId": "example:inst_first_bank",
+            "name": "Example First Bank",
+            "nmlsId": "0000002"
+          },
+          "figures": {
+            "loanAmountCents": 42000000,
+            "termMonths": 360,
+            "product": "30 Year Fixed Rate",
+            "loanType": "conventional",
+            "purpose": "purchase",
+            "noteRate": 6.5,
+            "apr": 6.57,
+            "monthlyPrincipalInterestCents": 265469,
+            "rateLockedUntil": "2026-12-30T00:00:00Z",
+            "sections": {
+              "A": 210000,
+              "B": 95000,
+              "C": 180000,
+              "E": 45000,
+              "F": 380000,
+              "G": 290000,
+              "H": 150000
+            },
+            "lenderCreditsCents": 0,
+            "cashToCloseCents": 11850000
+          }
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-19T15:00:00Z"
+      }
+    },
+    {
+      "name": "a deadline more than seven days away",
+      "record": {
+        "id": "example:co-1",
+        "schemaVersion": "0.47.0",
+        "householdRef": "example:hh_1",
+        "applicationId": "example:app_1",
+        "providerId": "example:inst_chicago_broker",
+        "ask": "beat",
+        "offer": {
+          "redacted": false,
+          "documentId": "example:doc-le-1",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "issuer": {
+            "institutionId": "example:inst_first_bank",
+            "name": "Example First Bank",
+            "nmlsId": "0000002"
+          },
+          "figures": {
+            "loanAmountCents": 42000000,
+            "termMonths": 360,
+            "product": "30 Year Fixed Rate",
+            "loanType": "conventional",
+            "purpose": "purchase",
+            "noteRate": 6.5,
+            "apr": 6.57,
+            "monthlyPrincipalInterestCents": 265469,
+            "rateLockedUntil": "2026-12-30T00:00:00Z",
+            "sections": {
+              "A": 210000,
+              "B": 95000,
+              "C": 180000,
+              "E": 45000,
+              "F": 380000,
+              "G": 290000,
+              "H": 150000
+            },
+            "lenderCreditsCents": 0,
+            "cashToCloseCents": 11850000
+          }
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-30T15:00:00Z"
+      }
+    },
+    {
+      "name": "section totals that don't add up",
+      "record": {
+        "id": "example:co-1",
+        "schemaVersion": "0.47.0",
+        "householdRef": "example:hh_1",
+        "applicationId": "example:app_1",
+        "providerId": "example:inst_chicago_broker",
+        "ask": "beat",
+        "offer": {
+          "redacted": false,
+          "documentId": "example:doc-le-1",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "issuer": {
+            "institutionId": "example:inst_first_bank",
+            "name": "Example First Bank",
+            "nmlsId": "0000002"
+          },
+          "figures": {
+            "loanAmountCents": 42000000,
+            "termMonths": 360,
+            "product": "30 Year Fixed Rate",
+            "loanType": "conventional",
+            "purpose": "purchase",
+            "noteRate": 6.5,
+            "apr": 6.57,
+            "monthlyPrincipalInterestCents": 265469,
+            "rateLockedUntil": "2026-12-30T00:00:00Z",
+            "sections": {
+              "A": 210000,
+              "B": 95000,
+              "C": 180000,
+              "E": 45000,
+              "F": 380000,
+              "G": 290000,
+              "H": 150000
+            },
+            "lenderCreditsCents": 0,
+            "cashToCloseCents": 11850000,
+            "stated": {
+              "J": 1
+            }
+          }
+        },
+        "createdAt": "2026-11-17T15:00:00Z",
+        "respondBy": "2026-11-19T15:00:00Z"
+      }
+    }
+  ]
+}

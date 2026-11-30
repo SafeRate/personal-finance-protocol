@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.47.0 — offers to beat
+
+Published 2026-11-29. Additions; records name `schemaVersion` 0.47.0.
+
+- **Offers to beat** (PROTOCOL.md section 9; schemas `competing-offer-request`, `competing-offer-response`; operations `request_competing_offer`, `respond_competing_offer`, `get_competing_offer`): after one lender's Loan Estimate, the shopper asks a lender they chose to beat it. Not anonymous: the lender holds the shopper's application or receives it with the request, under the same consents, which name the Loan Estimate. Sent whole with its hash and issuer by default, or as figures only with the issuer withheld. Answered by the lender's own Loan Estimate, a revised quote, or a decline, by a deadline.
+- **Loan Estimate figures and comparison** (`LoanEstimateFigures`, `compareLoanEstimates`): sections A to H with D, I and J computed, compared line by line, marking what the lender controls and flagging loans that don't compare.
+- **Provider profiles** take `requestType: competing_offer`; events `competing_offer.requested` and `competing_offer.expired`.
+- **Fix:** the registry index verifier now honours a key's `validFrom` and `validUntil` in keys.json, so marking an ML-DSA key required doesn't reject indexes published before it.
+
 ## 0.46.0 — post-quantum signatures
 
 Published 2026-11-29. Additions; records name `schemaVersion` 0.46.0. Nothing changes for an ES256 signer.

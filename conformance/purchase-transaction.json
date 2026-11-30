@@ -4,7 +4,7 @@
       "name": "purchaseWithParties",
       "record": {
         "id": "example:tx-1",
-        "schemaVersion": "0.46.0",
+        "schemaVersion": "0.47.0",
         "kind": "purchase",
         "householdRef": "example:hh_pat_sam",
         "property": {
@@ -71,7 +71,7 @@
       "name": "cashBuyer",
       "record": {
         "id": "example:tx-cash",
-        "schemaVersion": "0.46.0",
+        "schemaVersion": "0.47.0",
         "kind": "purchase",
         "householdRef": "example:hh_pat_sam",
         "property": {
@@ -135,7 +135,7 @@
       "name": "refinanceWithSeller",
       "record": {
         "id": "example:tx-1",
-        "schemaVersion": "0.46.0",
+        "schemaVersion": "0.47.0",
         "kind": "refinance",
         "householdRef": "example:hh_pat_sam",
         "property": {
@@ -202,7 +202,7 @@
       "name": "duplicatePartyIds",
       "record": {
         "id": "example:tx-1",
-        "schemaVersion": "0.46.0",
+        "schemaVersion": "0.47.0",
         "kind": "purchase",
         "householdRef": "example:hh_pat_sam",
         "property": {
@@ -275,7 +275,7 @@
       "name": "partyWithNoWayToIdentify",
       "record": {
         "id": "example:tx-1",
-        "schemaVersion": "0.46.0",
+        "schemaVersion": "0.47.0",
         "kind": "purchase",
         "householdRef": "example:hh_pat_sam",
         "property": {
@@ -327,7 +327,7 @@
       "name": "noBuyers",
       "record": {
         "id": "example:tx-1",
-        "schemaVersion": "0.46.0",
+        "schemaVersion": "0.47.0",
         "kind": "purchase",
         "householdRef": "example:hh_pat_sam",
         "property": {

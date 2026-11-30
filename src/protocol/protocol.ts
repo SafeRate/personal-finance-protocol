@@ -25,6 +25,7 @@ import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } fro
 import { RateWatch, RateObservation } from "./watches";
 import { OPERATION_ACCESS } from "./security";
 import { PersonKeyBinding } from "./keyBindings";
+import { CompetingOfferRequest, CompetingOfferResponse } from "./competing";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -225,7 +226,7 @@ export const OPERATIONS = {
     request: z.object({ profile: ProviderProfile }), response: z.object({ institutionId: RecordId, version: z.number() }) },
   // discovery
   find_providers: { capability: "org.personalfinanceprotocol.discovery", rest: "GET /registry/providers", mutating: false,
-    request: z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval"]), vertical: z.string(), state: z.string().length(2),
+    request: z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval", "competing_offer"]), vertical: z.string(), state: z.string().length(2),
       amountCents: Cents.optional(), creditScore: z.number().int().optional(), purpose: z.string().optional(), feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }),
     response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(z.unknown()), responseChannels: z.array(z.string()), commitments: z.unknown(), features: z.unknown() })) }) },
   discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/products/search", mutating: false,
@@ -246,6 +247,12 @@ export const OPERATIONS = {
     request: z.object({ letterId: RecordId, prequalificationId: RecordId, purchasePriceCents: Cents.positive(), loanAmountCents: Cents.positive(), property: z.unknown() }), response: z.object({ letterId: RecordId }) },
   issue_letter: { capability: "org.personalfinanceprotocol.prequalification", rest: "PUT /letters/{id}", mutating: true,
     request: z.object({ letter: PrequalLetter }), response: z.object({ letterId: RecordId }) },
+  request_competing_offer: { capability: "org.personalfinanceprotocol.requests", rest: "POST /applications/{id}/competing-offers", mutating: true, mandate: "data_sharing_consent",
+    request: z.object({ request: CompetingOfferRequest, consents: z.array(SignedMandate).min(1), application: Application.optional() }), response: z.object({ competingOfferId: RecordId, status: z.literal("open") }) },
+  respond_competing_offer: { capability: "org.personalfinanceprotocol.responses", rest: "POST /competing-offers/{id}/response", mutating: true,
+    request: z.object({ response: CompetingOfferResponse }), response: z.object({ competingOfferId: RecordId, status: z.literal("answered") }) },
+  get_competing_offer: { capability: "org.personalfinanceprotocol.requests", rest: "GET /competing-offers/{id}", mutating: false,
+    request: z.object({ competingOfferId: RecordId }), response: z.object({ status: z.enum(["open", "answered", "expired"]), provenance: z.enum(["matches_issuer", "shopper_document", "figures_only"]), comparison: z.unknown().optional() }) },
   verify_letter: { capability: "org.personalfinanceprotocol.prequalification", rest: "POST /letters/verify", mutating: false,
     request: z.object({ letter: PrequalLetter }), response: z.object({ valid: z.boolean(), issues: z.array(z.string()) }) },
   // signatures

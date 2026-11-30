@@ -1,0 +1,261 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.47.0/competing-offer-request.schema.json",
+  "title": "Competing offer request",
+  "description": "Experimental. A shopper asks a lender they chose to beat another lender's Loan Estimate: the shopper's application (which the lender holds or receives with it, under the same consents), the Loan Estimate whole with its hash and issuer or as figures only with the issuer withheld, its comparable figures, and a deadline.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "schemaVersion": {
+      "default": "0.47.0",
+      "type": "string",
+      "pattern": "^0\\.47\\.(0|[1-9][0-9]*)$"
+    },
+    "householdRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "applicationId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "providerId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+    },
+    "ask": {
+      "default": "beat",
+      "type": "string",
+      "enum": [
+        "beat",
+        "match_or_beat"
+      ]
+    },
+    "offer": {
+      "type": "object",
+      "properties": {
+        "redacted": {
+          "default": false,
+          "type": "boolean"
+        },
+        "documentId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "institutionId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nmlsId": {
+              "type": "string",
+              "pattern": "^\\d{1,12}$"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "quoteId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        },
+        "figures": {
+          "type": "object",
+          "properties": {
+            "loanAmountCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "termMonths": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "product": {
+              "type": "string",
+              "minLength": 1
+            },
+            "loanType": {
+              "type": "string",
+              "enum": [
+                "conventional",
+                "fha",
+                "va",
+                "usda",
+                "other"
+              ]
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "purchase",
+                "refinance",
+                "construction",
+                "home_equity"
+              ]
+            },
+            "noteRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30
+            },
+            "apr": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 40
+            },
+            "monthlyPrincipalInterestCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "rateLockedUntil": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "sections": {
+              "type": "object",
+              "properties": {
+                "A": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "B": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "C": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "E": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "F": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "G": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "H": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "A",
+                "B",
+                "C",
+                "E",
+                "F",
+                "G",
+                "H"
+              ],
+              "additionalProperties": false
+            },
+            "lenderCreditsCents": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "pointsCents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "cashToCloseCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "stated": {
+              "type": "object",
+              "properties": {
+                "D": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "I": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "J": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "loanAmountCents",
+            "termMonths",
+            "product",
+            "loanType",
+            "purpose",
+            "noteRate",
+            "apr",
+            "monthlyPrincipalInterestCents",
+            "sections",
+            "cashToCloseCents"
+          ]
+        }
+      },
+      "required": [
+        "figures"
+      ],
+      "additionalProperties": false
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "respondBy": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    }
+  },
+  "required": [
+    "id",
+    "householdRef",
+    "applicationId",
+    "providerId",
+    "offer",
+    "createdAt",
+    "respondBy"
+  ]
+}

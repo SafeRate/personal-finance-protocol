@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.46.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.47.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -88,6 +88,9 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `issue_prequalification` | `PUT /prequalifications/{id}` | yes | the provider asked |
 | `request_letter` | `POST /prequalifications/{id}/letters` | yes | an active prequalification covering the amounts |
 | `issue_letter` | `PUT /letters/{id}` | yes | signed with the provider's key (or its host's, if allowed) |
+| `request_competing_offer` | `POST /applications/{id}/competing-offers` | yes | each applicant's data-sharing consent naming the lender, the application and the Loan Estimate; the person present |
+| `respond_competing_offer` | `POST /competing-offers/{id}/response` | yes | — |
+| `get_competing_offer` | `GET /competing-offers/{id}` | no | — |
 | `verify_letter` | `POST /letters/verify` | no | — (open) |
 | `request_signatures` | `POST /signature-requests` | yes | the application was shared with the provider |
 | `give_esign_consent` | `POST /esign-consents` | yes | E-SIGN consent mandate, person present |
@@ -267,6 +270,18 @@ A provider quote on an application can carry a `loanEstimate` block: the Loan Es
 A Loan Estimate says how it was delivered (`delivery`: `electronic`, `mail`, or `in_person`); an electronic one names the E-SIGN consents it went under (`esignConsentIds`, section 13b). A Loan Estimate a borrower forwards (section 13a) is recorded as a `loan_estimate` document when the router's document reader recognizes it, with its figures read from the document rather than the email; from a verified lender holding the household's shared application, it's tied to that application.
 
 After receiving it, the person can sign an `intent_to_proceed` mandate bound to the Loan Estimate's hash, with the person present. Under TRID, a lender generally can't charge fees beyond a credit report until then; counsel should confirm the rules an implementation enforces.
+
+### Offers to beat
+
+After one lender's Loan Estimate, the shopper can ask another lender to beat it (schemas: `competing-offer-request`, `competing-offer-response`; operations `request_competing_offer`, `respond_competing_offer`, `get_competing_offer`).
+
+- **Not anonymous.** A Loan Estimate follows an application, and a lender can answer with a Loan Estimate of its own only once it has an application too (Regulation Z 1026.2(a)(3)(ii): name, income, SSN, property address, estimated value, loan amount). So the request goes to a lender that holds the shopper's application, or receives it with the request, under the same consents: each applicant's data-sharing consent names the lender, the application, and the Loan Estimate, with the person present. Before an application, shopping stays anonymous (scenarios, de-identified applications, estimates).
+- **Only lenders the shopper chooses.** A request names one lender, which must say in its profile that it takes them (`accepts` with `requestType: competing_offer`). Routing it to matched lenders would share an identified application with lenders the shopper didn't pick, so it isn't offered.
+- **Whole and checkable by default.** The Loan Estimate the holder keeps for the household goes whole, with its hash and its issuer, shared through the holder like any document; when the holder received it from the issuer, the lender is told it matches (`provenance: matches_issuer`). The shopper may instead send the figures only, with the issuer and the document withheld (`redacted`), and the lender is told they can't be checked (`figures_only`).
+- **Comparable figures** (`LoanEstimateFigures`): loan amount, term, product, loan type, purpose, rate, APR, monthly principal and interest, the lock, page 2's sections A to H, lender credits, and cash to close; D, I and J are computed and must match if stated.
+- **A structured answer by a deadline** (an hour to seven days): the lender's own Loan Estimate, a revised quote, or a decline with a reason (`cannot_beat`, `not_eligible`, `needs_more_information`, `capacity`, `other`). The answer is a provider quote of the answering lender's, on the shopper's application, whose rate and APR are the figures'; a lender answers with its own Loan Estimate, never the one it was shown (its hash can't be the shared one's). An unanswered request expires and the shopper is told.
+- **Side by side** (`compareLoanEstimates`): line by line, lower is better except lender credits. Lines the lender controls (rate, A to D, credits, J) are marked apart from taxes, prepaids and escrow (E to G), which mostly depend on the closing date and the property. Loans that differ (amount, term, type, purpose, locked against floating) are flagged as not comparable, and a lower rate bought with points is called mixed, not better.
+- **Who knows.** The issuing lender isn't told. The applicants are told at once who now has their Loan Estimate, and the holder keeps a record of every lender each Loan Estimate went to.
 
 ### Underwriting
 

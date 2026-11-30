@@ -14,6 +14,7 @@ export const EVENT_TYPES = [
   "response.acknowledged", "response.quoted", "response.needs_info", "response.declined", "response.overdue",
   "contact.released", "lock.requested",
   "documents.signed", "signature.declined", "documents.shared", "document.updated", "prequalification.requested", "letter.requested",
+  "competing_offer.requested", "competing_offer.expired",
   // outcomes, flowing back to the originating publisher with the referral id
   "application.decided", "account.opened", "account.funded", "bonus.earned", "loan.funded", "loan.withdrawn",
   // privacy

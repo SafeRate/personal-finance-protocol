@@ -54,11 +54,12 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { Relationship, findRelationship, chainIssues, type RelationshipT } from "./relationships";
+import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferRequestT, type CompetingOfferResponseT } from "./competing";
 
 type Req = z.infer<typeof QuoteRequest>;
 type Resp = z.infer<typeof QuoteResponse>;
 type Profile = z.infer<typeof ProviderProfile>;
-type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline" | "shopper_deadline_near" | "shopper_text" | "shopper_webhook" | "consent_alert";
+type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline" | "shopper_deadline_near" | "shopper_text" | "shopper_webhook" | "consent_alert" | "competing_deadline";
   requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event>; route?: string; channel?: number;
   text?: { to: string; subject: string; body: string; type: ShopperEvent }; webhook?: { url: string; body: string; id: string } };
 type Route = NonNullable<Profile["routes"]>[number];
@@ -132,6 +133,10 @@ export class ReferenceRouter {
   prequalifications = new Map<string, PrequalificationT>();
   private letterAsks = new Map<string, { prequalificationId: string; purchasePriceCents: number; loanAmountCents: number; property: unknown; askedAt: string }>();
   letters = new Map<string, PrequalLetterT>();
+  /** Offers to beat: the request, how the Loan Estimate can be checked, and the answer. */
+  competing = new Map<string, { request: CompetingOfferRequestT; provenance: "matches_issuer" | "shopper_document" | "figures_only"; status: "open" | "answered" | "expired"; people: string[]; response?: CompetingOfferResponseT }>();
+  /** Who has seen which of a household's Loan Estimates, for the shopper. */
+  private offerShares: { householdRef: string; requestId: string; providerId: string; documentId?: string; redacted: boolean; at: string }[] = [];
   transactions = new Map<string, PurchaseTransactionT>();
   private creditAuths = new Map<string, Extract<MandateClaimsT, { type: "credit_authorization" }>>();
   creditReports = new Map<string, CreditReportT>();
@@ -404,7 +409,7 @@ export class ReferenceRouter {
   private fallback(p: Profile, ev: z.infer<typeof Event>, why: string) {
     const id = this.subjectOf(ev), expires = this.expiryOf(ev, p.institutionId);
     const link = signedLink(this.o.replySecret, this.o.portalUrl, id, p.institutionId, expires);
-    const subject = ev.type === "application.delivered" ? "An application was shared with you" : ev.type === "consent.revoked" ? "A shopper withdrew consent" : "New quote request";
+    const subject = ev.type === "application.delivered" ? "An application was shared with you" : ev.type === "consent.revoked" ? "A shopper withdrew consent" : ev.type === "competing_offer.requested" ? "A shopper asked you to beat a Loan Estimate" : ev.type === "competing_offer.expired" ? "A request to beat a Loan Estimate expired" : "New quote request";
     const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? replyAddress(this.o.replySecret, this.o.replyDomain, id, p.institutionId, expires) : undefined;
     const body = `${why}\nView and respond: ${link}${reply ? `\nOr reply to this email with your rate, APR, points, and lock period.` : ""}`;   // no request data in the message
     for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, body);
@@ -448,7 +453,7 @@ export class ReferenceRouter {
     if (route) return this.sendRoute(p, ev, route, 0, 0);
     if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked"
       || ev.type === "documents.signed" || ev.type === "signature.declined" || ev.type === "documents.shared" || ev.type === "document.updated"
-      || ev.type === "prequalification.requested" || ev.type === "letter.requested") this.deliver(p, ev, 0);
+      || ev.type === "prequalification.requested" || ev.type === "letter.requested" || ev.type === "competing_offer.requested" || ev.type === "competing_offer.expired") this.deliver(p, ev, 0);
   }
 
   private sendRoute(p: Profile, ev: z.infer<typeof Event>, route: Route, channel: number, attempt: number): void {
@@ -459,7 +464,7 @@ export class ReferenceRouter {
     const expires = this.expiryOf(ev, p.institutionId);
     const link = signedLink(this.o.replySecret, this.o.portalUrl, requestId, p.institutionId, expires);
     const subject = ev.type === "contact.released" ? "A shopper chose you and shared their contact details" : ev.type === "quote_request.created" ? "New quote request"
-      : ev.type === "application.delivered" ? "An application was shared with you" : `Quote request ${ev.type.split(".")[1]}`;
+      : ev.type === "application.delivered" ? "An application was shared with you" : ev.type === "competing_offer.requested" ? "A shopper asked you to beat a Loan Estimate" : `Quote request ${ev.type.split(".")[1]}`;
     if (c.kind === "webhook") {
       const body = JSON.stringify(ev), created = Math.floor(Date.parse(this.o.now()) / 1000);
       const headers = c.signing === "rfc9421" && this.o.deliveryKey
@@ -1768,6 +1773,94 @@ export class ReferenceRouter {
   }
 
   /** Processes everything due by now: retries and deadlines. */
+  /**
+   * The shopper asks a lender they chose to beat a Loan Estimate. The lender must take offers to beat, and must hold the
+   * shopper's application or receive it now, under the same consents (pass the application to share it). A whole Loan
+   * Estimate must be one the holder keeps for the household, with the hash given, shared under those consents too.
+   * The issuing lender isn't told; the applicants are told who now has their Loan Estimate.
+   */
+  requestToBeat(input: unknown, consents: z.infer<typeof SignedMandate>[], application?: z.input<typeof Application>): string[] {
+    const parsed = CompetingOfferRequest.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const r = parsed.data, p = this.profiles.get(r.providerId);
+    if (!p) return [`${r.providerId} has no profile`];
+    if (!p.accepts.some((a) => (a.requestType as string) === "competing_offer")) return [`${this.nameOf(r.providerId)} doesn't take offers to beat`];
+    if (this.competing.has(r.id)) return [`${r.id} was already sent`];
+    if (Date.parse(r.respondBy) <= Date.parse(this.o.now())) return ["the deadline has passed"];
+    const signed = this.verifyConsents(consents, r.householdRef);
+    if (typeof signed === "string") return [signed];
+    const problems: string[] = [];
+    for (const c of signed) {
+      if (c.providerId !== r.providerId || c.applicationId !== r.applicationId) problems.push(`${c.personId}'s consent names a different lender or application`);
+      if (!c.humanPresent) problems.push(`asking a lender to beat an offer needs ${c.personId} present`);
+      if (!r.offer.redacted && !c.documents?.ids?.includes(r.offer.documentId!)) problems.push(`${c.personId}'s consent doesn't name the Loan Estimate`);
+    }
+    if (problems.length) return problems;
+    // check everything before sharing anything
+    const held = r.offer.redacted ? undefined : this.documents.get(r.offer.documentId!);
+    if (!r.offer.redacted) {
+      if (!held || held.householdRef !== r.householdRef) return [`${r.offer.documentId} isn't one of this household's documents`];
+      if (held.doc.kind !== "loan_estimate") return [`${r.offer.documentId} isn't a Loan Estimate`];
+      if (held.doc.sha256 !== r.offer.sha256) return ["the hash isn't the Loan Estimate's"];
+    }
+    if (!this.getApplication(r.providerId, r.applicationId)) {
+      if (!application) return [`${this.nameOf(r.providerId)} doesn't hold the application: share it with this request, under the same consents`];
+      const shareIssues = this.shareApplication(application, r.providerId, consents);
+      if (shareIssues.length) return shareIssues;
+    }
+    let provenance: "matches_issuer" | "shopper_document" | "figures_only" = "figures_only";
+    if (held) {
+      const docIssues = this.shareDocuments(r.providerId, consents, r.householdRef);
+      if (docIssues.length) return docIssues;
+      provenance = held.doc.issuedBy && held.doc.issuedBy === r.offer.issuer?.institutionId ? "matches_issuer" : "shopper_document";
+    }
+    const people = (this.getApplication(r.providerId, r.applicationId)?.applicants ?? []).map((a) => a.personId);
+    this.competing.set(r.id, { request: r, provenance, status: "open", people: people.length ? people : signed.map((c) => c.personId) });
+    this.offerShares.push({ householdRef: r.householdRef, requestId: r.id, providerId: r.providerId, ...(r.offer.documentId ? { documentId: r.offer.documentId } : {}), redacted: r.offer.redacted, at: this.o.now() });
+    this.timers.push({ at: r.respondBy, kind: "competing_deadline", requestId: r.id, providerId: r.providerId });
+    this.dispatch(p, this.event("competing_offer.requested", { applicationId: r.applicationId, providerId: r.providerId }, {
+      competingOfferId: r.id, ask: r.ask, respondBy: r.respondBy, figures: r.offer.figures, provenance,
+      ...(r.offer.redacted ? { redacted: true, note: "Figures only: the shopper withheld the issuing lender and the document, so these can't be checked." }
+        : { issuer: r.offer.issuer, documentId: r.offer.documentId, sha256: r.offer.sha256, fetch: this.documentLink(r.offer.documentId!) }),
+      fetchApplication: `${this.o.portalUrl}/applications/${encodeURIComponent(r.applicationId)}`,
+    }));
+    const from = r.offer.redacted ? "the figures from a Loan Estimate" : `your Loan Estimate from ${r.offer.issuer!.name}`;
+    for (const person of this.competing.get(r.id)!.people) this.alertPerson(person, `${this.nameOf(r.providerId)} now has ${from}`,
+      `You asked ${this.nameOf(r.providerId)} to ${r.ask === "beat" ? "beat" : "match or beat"} ${from}, and shared it with them. They have until ${r.respondBy} to answer.${r.offer.redacted ? "" : ` ${r.offer.issuer!.name} isn't told.`}`);
+    return [];
+  }
+
+  /** The lender asked answers: its own Loan Estimate, a revised quote, or a decline, before the deadline. The applicants are told. */
+  respondToBeat(input: unknown): string[] {
+    const parsed = CompetingOfferResponse.safeParse(input);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    const res = parsed.data, c = this.competing.get(res.requestId);
+    if (!c) return [`no request ${res.requestId}`];
+    if (c.status === "expired" || Date.parse(this.o.now()) >= Date.parse(c.request.respondBy)) return ["the deadline has passed"];
+    if (c.status === "answered") return ["already answered"];
+    const leHash = (q: NonNullable<CompetingOfferResponseT["quote"]>) => q.disclosures.find((d) => d.documentId === q.loanEstimate?.documentId)?.contentHash?.replace(/^sha256:/, "");
+    const issues = competingResponseIssues(c.request, res, { shared: c.request.offer.sha256, answer: res.quote ? leHash(res.quote) : undefined });
+    if (issues.length) return issues;
+    c.status = "answered"; c.response = res;
+    const who = this.nameOf(res.providerId);
+    const what = res.outcome === "decline" ? `declined (${res.declineReason!.replace(/_/g, " ")})` : `answered with ${res.outcome === "loan_estimate" ? "a Loan Estimate" : "a revised quote"} at ${res.figures!.noteRate}% (APR ${res.figures!.apr}%)`;
+    for (const person of c.people) this.alertPerson(person, `${who} ${res.outcome === "decline" ? "declined to beat" : "answered"} your offer`, `${who} ${what}. Compare the two section by section: ${this.o.portalUrl}/competing-offers/${encodeURIComponent(c.request.id)}`);
+    return [];
+  }
+
+  /** The offer shared and the answer, side by side, for the shopper. */
+  competingComparison(requestId: string) {
+    const c = this.competing.get(requestId);
+    if (!c) return undefined;
+    return { status: c.status, provenance: c.provenance, ask: c.request.ask, providerId: c.request.providerId, issuer: c.request.offer.issuer?.name ?? "withheld",
+      outcome: c.response?.outcome, ...(c.response?.figures ? { comparison: compareLoanEstimates(c.request.offer.figures, c.response.figures) } : {}) };
+  }
+
+  private nameOf(institutionId: string) { return this.institutions.get(institutionId)?.legalName ?? institutionId; }
+
+  /** Every lender a household's Loan Estimates were shared with, and when. */
+  loanEstimateShares(householdRef: string) { return this.offerShares.filter((s) => s.householdRef === householdRef); }
+
   tick() {
     const now = this.o.now();
     this.sendDigests();
@@ -1794,6 +1887,16 @@ export class ReferenceRouter {
         const email = `${g.host} recorded your consent (${what})${list.length ? ` to share with: ${list.join(", ")}` : ""}. If this wasn't you, contact ${g.host} at once, at a number you already have.`;
         const text = `${g.host} recorded ${g.count} consent${g.count === 1 ? "" : "s"} for you just now. If this wasn't you, contact them at a number you already have. Details: ${this.o.portalUrl}/consents`;
         this.alertPerson(g.personId, g.count === 1 ? "A consent was recorded for you" : `${g.count} consents were recorded for you`, email, text);
+        continue;
+      }
+      if (t.kind === "competing_deadline") {
+        const c = this.competing.get(t.requestId);
+        if (!c || c.status !== "open") continue;
+        c.status = "expired";
+        const p = this.profiles.get(c.request.providerId);
+        if (p) this.dispatch(p, this.event("competing_offer.expired", { applicationId: c.request.applicationId, providerId: p.institutionId }, { competingOfferId: c.request.id }));
+        for (const person of c.people) this.alertPerson(person, `${this.nameOf(c.request.providerId)} didn't answer in time`,
+          `${this.nameOf(c.request.providerId)} didn't answer your request to beat a Loan Estimate by the deadline. Your other offers aren't affected.`);
         continue;
       }
       if (t.kind === "shopper_webhook" && t.webhook) { this.sendShopperWebhook(t.webhook.url, t.webhook.body, t.webhook.id, t.attempt!, t.requestId); continue; }
