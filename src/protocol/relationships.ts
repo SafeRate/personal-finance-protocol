@@ -5,7 +5,7 @@
  * product, and state on the date.
  */
 import { z } from "zod";
-import { IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { UsState, IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 
 /**
  * wholesale_approval, correspondent: a lender and a broker or correspondent. carrier_appointment: a carrier appoints an
@@ -25,7 +25,7 @@ export const Relationship = z.object({
   scope: z.object({
     verticals: z.array(z.string()).optional(),
     productIds: z.array(RecordId).optional(),
-    states: z.array(z.string().length(2)).optional(),
+    states: z.array(UsState).optional(),
     /** Insurance lines of authority covered. */
     lines: z.array(z.enum(["property", "casualty", "personal_lines", "life", "health", "variable_life_annuity"])).optional(),
     /** What the agent may do for the principal: quote, underwrite, bind. Absent: quote only. */

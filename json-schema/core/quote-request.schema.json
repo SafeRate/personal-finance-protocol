@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.8/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.9/quote-request.schema.json",
   "title": "Quote request",
   "description": "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.",
   "x-stability": "stable",
@@ -12,7 +12,7 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.49.8",
+      "default": "0.49.9",
       "type": "string",
       "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
@@ -25,7 +25,7 @@
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "schemaVersion": {
-          "default": "0.49.8",
+          "default": "0.49.9",
           "type": "string",
           "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
         },
@@ -69,18 +69,15 @@
           "properties": {
             "state": {
               "type": "string",
-              "minLength": 2,
-              "maxLength": 2
+              "pattern": "^[A-Z]{2}$"
             },
             "county": {
               "type": "string",
-              "minLength": 5,
-              "maxLength": 5
+              "pattern": "^\\d{5}$"
             },
             "zip": {
               "type": "string",
-              "minLength": 5,
-              "maxLength": 5
+              "pattern": "^\\d{5}$"
             },
             "tract": {
               "type": "string",
@@ -93,7 +90,8 @@
           },
           "required": [
             "state"
-          ]
+          ],
+          "additionalProperties": false
         },
         "amountCents": {
           "type": "integer",
@@ -452,7 +450,8 @@
           "required": [
             "type",
             "balanceCents"
-          ]
+          ],
+          "additionalProperties": false
         },
         "collateral": {
           "type": "array",
@@ -546,7 +545,8 @@
                 "required": [
                   "kind",
                   "propertyType"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -636,7 +636,8 @@
                   "vehicleType",
                   "titleStatus",
                   "valueCents"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -711,7 +712,8 @@
                   "lengthFt",
                   "registration",
                   "valueCents"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -777,7 +779,8 @@
                   "landArrangement",
                   "year",
                   "valueCents"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -807,7 +810,8 @@
                   "kind",
                   "wrapper",
                   "balanceCents"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -840,7 +844,8 @@
                   "kind",
                   "types",
                   "valueCents"
-                ]
+                ],
+                "additionalProperties": false
               }
             ]
           }
@@ -939,7 +944,8 @@
               "minimum": 0,
               "maximum": 100
             }
-          }
+          },
+          "additionalProperties": false
         },
         "student": {
           "type": "object",
@@ -996,7 +1002,7 @@
       "type": "object",
       "properties": {
         "schemaVersion": {
-          "default": "0.49.8",
+          "default": "0.49.9",
           "type": "string",
           "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
         },
@@ -1431,7 +1437,7 @@
             "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
           },
           "schemaVersion": {
-            "default": "0.49.8",
+            "default": "0.49.9",
             "type": "string",
             "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
           },
@@ -1475,18 +1481,15 @@
             "properties": {
               "state": {
                 "type": "string",
-                "minLength": 2,
-                "maxLength": 2
+                "pattern": "^[A-Z]{2}$"
               },
               "county": {
                 "type": "string",
-                "minLength": 5,
-                "maxLength": 5
+                "pattern": "^\\d{5}$"
               },
               "zip": {
                 "type": "string",
-                "minLength": 5,
-                "maxLength": 5
+                "pattern": "^\\d{5}$"
               },
               "tract": {
                 "type": "string",
@@ -1499,7 +1502,8 @@
             },
             "required": [
               "state"
-            ]
+            ],
+            "additionalProperties": false
           },
           "amountCents": {
             "type": "integer",
@@ -1858,7 +1862,8 @@
             "required": [
               "type",
               "balanceCents"
-            ]
+            ],
+            "additionalProperties": false
           },
           "collateral": {
             "type": "array",
@@ -1952,7 +1957,8 @@
                   "required": [
                     "kind",
                     "propertyType"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -2042,7 +2048,8 @@
                     "vehicleType",
                     "titleStatus",
                     "valueCents"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -2117,7 +2124,8 @@
                     "lengthFt",
                     "registration",
                     "valueCents"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -2183,7 +2191,8 @@
                     "landArrangement",
                     "year",
                     "valueCents"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -2213,7 +2222,8 @@
                     "kind",
                     "wrapper",
                     "balanceCents"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 {
                   "type": "object",
@@ -2246,7 +2256,8 @@
                     "kind",
                     "types",
                     "valueCents"
-                  ]
+                  ],
+                  "additionalProperties": false
                 }
               ]
             }
@@ -2345,7 +2356,8 @@
                 "minimum": 0,
                 "maximum": 100
               }
-            }
+            },
+            "additionalProperties": false
           },
           "student": {
             "type": "object",

@@ -53,9 +53,17 @@ export const Months = z.number().int().min(0);
 /** A lowercase DNS hostname, e.g. bank.example. */
 export const Hostname = z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "a lowercase hostname, e.g. bank.example");
 export const IsoDate = z.iso.date();
+/** A US state, territory or DC as its two-letter USPS code in capitals, e.g. IL. Matching is exact, so case matters. */
+export const UsState = z.string().regex(/^[A-Z]{2}$/, "a two-letter state code in capitals, e.g. IL");
+/** A five-digit county FIPS code, e.g. 17031. */
+export const CountyFips = z.string().regex(/^\d{5}$/, "a five-digit county FIPS code, e.g. 17031");
+/** A five-digit ZIP code. */
+export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
+/** An eleven-digit census tract GEOID: state, county, and tract. */
+export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.49.8" as const;
+export const SCHEMA_VERSION = "0.49.9" as const;
 const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
 /**
  * Every root record says which schema version it was written against. Any patch release of this minor
@@ -92,11 +100,11 @@ export const LocaleFields = {
 export const GeoRef = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("country"), code: Country }),
   z.object({ kind: z.literal("subdivision"), code: Subdivision }),           // any country's states or provinces
-  z.object({ kind: z.literal("state"), code: z.string().length(2) }),          // US shorthand: IL = US-IL
-  z.object({ kind: z.literal("county"), fips: z.string().length(5) }),
-  z.object({ kind: z.literal("cbsa"), code: z.string().length(5) }),
-  z.object({ kind: z.literal("census_tract"), geoid: z.string().length(11), vintage: z.number().int() }),
-  z.object({ kind: z.literal("zip"), code: z.string().length(5) }),
+  z.object({ kind: z.literal("state"), code: UsState }),                      // US shorthand: IL = US-IL
+  z.object({ kind: z.literal("county"), fips: CountyFips }),
+  z.object({ kind: z.literal("cbsa"), code: z.string().regex(/^\d{5}$/, "a five-digit CBSA code") }),
+  z.object({ kind: z.literal("census_tract"), geoid: TractGeoid, vintage: z.number().int() }),
+  z.object({ kind: z.literal("zip"), code: Zip5 }),
   z.object({
     kind: z.literal("designation"),
     set: z.enum([
@@ -108,7 +116,8 @@ export const GeoRef = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export const GeoEligibility = z.object({
+/** Strict, like Range: a misspelt key (`excludes`) would otherwise drop the restriction and read as nationwide. */
+export const GeoEligibility = z.strictObject({
   include: z.array(GeoRef).optional(),   // omitted = nationwide
   exclude: z.array(GeoRef).optional(),
 });

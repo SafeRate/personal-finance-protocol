@@ -286,6 +286,9 @@
           }
         ]
       }
-    }
+    },
+    {"name": "identity nested in geo (a street address)", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "IL", "zip": "60614", "streetAddress": "1 Example Street"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}]}},
+    {"name": "identity nested in borrower (an SSN)", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "IL", "zip": "60614"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}], "borrower": {"ssn": "000-00-0000"}}},
+    {"name": "state code in lower case", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "il", "zip": "60614"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}]}}
   ]
 }

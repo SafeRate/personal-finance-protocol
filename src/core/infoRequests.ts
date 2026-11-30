@@ -58,7 +58,7 @@ export const InfoRequest = z.object({
   const needs: Record<string, unknown> = { field: r.field, document: r.document, explanation: r.explanation, verification: r.verification, signature: r.signature };
   if (needs[r.kind] === undefined) issue([r.kind], `a ${r.kind} request says which ${r.kind}`);
   if (r.kind === "verification" && r.requestedOf !== "third_party") issue(["requestedOf"], "verifications are asked of a third party");
-  if (r.history[r.history.length - 1].status !== r.status) issue(["status"], "status equals the latest history entry");
+  if (r.history.length && r.history[r.history.length - 1].status !== r.status) issue(["status"], "status equals the latest history entry");   // an empty list is already refused by its .min(1)
   if (["submitted", "under_review", "cleared"].includes(r.status) && r.kind !== "verification" && !r.fulfilments.length && r.status !== "cleared")
     issue(["fulfilments"], "a submitted request carries what was sent");
 });

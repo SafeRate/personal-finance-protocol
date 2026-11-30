@@ -75,7 +75,7 @@ export const Action = z.object({
   events: z.array(z.object({ status: ActionStatus, at: IsoDateTime, detail: z.string().optional() })).min(1),
 }).superRefine((a, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
-  if (a.events[a.events.length - 1].status !== a.status) issue(["status"], "status equals the latest event");
+  if (a.events.length && a.events[a.events.length - 1].status !== a.status) issue(["status"], "status equals the latest event");   // an empty list is already refused by its .min(1)
   if (a.actor.type !== "shopper" && !a.actor.agentId) issue(["actor", "agentId"], "agents identify themselves");
   const standing = a.payload.kind === "standing_instruction";
   if (a.authorization.confirmedBy === "standing_consent" && !standing && a.payload.kind !== "order")

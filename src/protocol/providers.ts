@@ -4,7 +4,7 @@
  * they belong to the app the provider uses. See PROTOCOL.md, "What belongs where".
  */
 import { z } from "zod";
-import { IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys } from "../core/primitives";
+import { UsState, IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys } from "../core/primitives";
 
 /** Events a provider can route. Only quote_request.* carry nothing about who the shopper is. */
 export const ROUTABLE_EVENTS = [
@@ -41,7 +41,7 @@ export const ProviderProfile = z.object({
     verticals: z.array(z.string()).min(1),
     purposes: z.array(z.string()).optional(),
     productIds: z.array(RecordId).optional(),
-    states: z.array(z.string().length(2)).min(1),        // routers also require an active license in the state
+    states: z.array(UsState).min(1),        // routers also require an active license in the state
     loanAmountCents: z.object({ min: Cents.optional(), max: Cents.optional() }).optional(),
     depositAmountCents: z.object({ min: Cents.optional(), max: Cents.optional() }).optional(),   // for deposit requests: the amounts it takes
     minCreditScore: z.number().int().optional(),

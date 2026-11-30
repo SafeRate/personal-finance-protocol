@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.9 — stricter where it was failing open
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.9. **This patch tightens validation of stable records** to close bugs, a deliberate one-time exception to VERSIONING.md's rule (from 0.49.0) that stable records only loosen before a major version. Nothing published in the registry is affected; it held no records. Each change has an invalid fixture.
+
+- **`safeParse` no longer throws.** An `Application` or `Action` with no events, or an `InfoRequest` with no history (including one inside an application's conditions or a quote response's requests), threw a TypeError from a refinement instead of being rejected.
+- **Scenario is strict all the way down.** `geo`, `borrower`, `firstLien` and each collateral description refuse unknown keys, as the scenario itself did: a street address, a name or an SSN nested in them was silently stripped by Zod and kept by the published JSON Schema.
+- **Codes have their formats.** State codes are two capital letters (`UsState`), counties five digits (`CountyFips`), ZIP codes five digits (`Zip5`), census tracts eleven (`TractGeoid`), wherever products, scenarios, licences, provider profiles, relationships and question sets name them. Matching is exact, so a lower-case `il` in a product's exclusions left it offered in Illinois.
+- **Geographic eligibility is strict.** A misspelt key (`excludes`, `includes`) parsed to no restriction at all, so the product read as offered nationwide; it's now refused, as a misspelt `Range` key already was.
+- **Every status past delivery records the delivery.** `processing`, `submitted_to_underwriting`, `suspended`, `resubmitted`, `clear_to_close`, `closing_scheduled` and `funded` now need `deliveredAt`, like `delivered` and `closed` did.
+- Not changed yet: a decided loan moving on to the later milestones (a loosening, so it waits for a minor version), free text in a scenario's string fields, an exact credit score's range, and the published JSON Schemas' missing cross-field rules.
+
 ## 0.49.8 — the router keeps its own state
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.8. No schema changes: the reference router's checks tighten.

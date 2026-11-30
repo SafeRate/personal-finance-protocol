@@ -11,7 +11,7 @@
  * when the product adds it itself, and reported, so no one asks it there.
  */
 import { z } from "zod";
-import { IsoDate, QuestionnaireItem, RecordId, SchemaVersion, type Questionnaire } from "../core/primitives";
+import { UsState, IsoDate, QuestionnaireItem, RecordId, SchemaVersion, type Questionnaire } from "../core/primitives";
 
 const Citation = {
   source: z.object({ document: z.string().min(1), section: z.string().min(1), url: z.url().optional() }),
@@ -27,7 +27,7 @@ export const QuestionSet = z.object({
   line: z.enum(["homeowners", "condo", "renters", "landlord", "flood", "earthquake", "umbrella", "auto", "boat"]),
   maintainer: z.string(),
   scope: z.enum(["national", "state"]),
-  state: z.string().length(2).optional(),
+  state: UsState.optional(),
   basedOn: z.object({ setId: RecordId, version: z.string().min(1) }).optional(),
   /** A national set's questions. */
   items: z.array(QuestionnaireItem).default([]),

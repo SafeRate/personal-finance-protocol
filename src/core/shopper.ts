@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
-import { AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId, CREDIT_EVENTS } from "./primitives";
+import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId, CREDIT_EVENTS } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
 
 // ---------------------------------------------------------------- valuations and assets
@@ -62,7 +62,7 @@ export const Account = z.object({
 const PropertyAsset = z.object({
   kind: z.literal("property"),
   propertyId: z.string(),
-  address: z.string(), apn: z.string().optional(), fips: z.string().length(5),
+  address: z.string(), apn: z.string().optional(), fips: CountyFips,
   propertyType: z.string(), units: z.number().int().optional(),
   condoProjectId: z.string().optional(),
   purchasePriceCents: Cents.optional(),       // when being purchased
@@ -118,28 +118,28 @@ export const Asset = z.union([
  */
 const role = { role: z.enum(["subject", "additional", "existing"]).optional() };
 export const AssetDescription = z.discriminatedUnion("kind", [
-  z.object({ ...role, kind: z.literal("property"), propertyType: z.string(), units: z.number().int().optional(),
+  z.strictObject({ ...role, kind: z.literal("property"), propertyType: z.string(), units: z.number().int().optional(),
              squareFeet: z.number().int().positive().optional(), acres: z.number().positive().optional(),   // gross living area; lot size
              decliningMarket: z.boolean().optional(),   // the appraisal reports a declining market
              estimatedValueCents: Cents.optional(),   // the shopper's estimate
              purchasePriceCents: Cents.optional(),
              appraisedValueCents: Cents.optional(),   // if already appraised
              condo: z.object({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
-  z.object({ ...role, kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
+  z.strictObject({ ...role, kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
              vehicleType: z.enum(["car", "truck", "suv", "motorcycle", "rv", "ev"]), titleStatus: z.enum(["clean", "salvage", "rebuilt"]), valueCents: Cents,
              condition: z.enum(["new", "used", "certified_pre_owned"]).optional(),
              sellerType: z.enum(["dealer", "private_party"]).optional(),                       // for a purchase
              ownership: z.enum(["owned_free_and_clear", "owned_with_lien", "leased"]).optional() }),
-  z.object({ ...role, kind: z.literal("vessel"), year: z.number().int(), lengthFt: z.number(), make: z.string().optional(), model: z.string().optional(),
+  z.strictObject({ ...role, kind: z.literal("vessel"), year: z.number().int(), lengthFt: z.number(), make: z.string().optional(), model: z.string().optional(),
              vesselType: z.enum(["powerboat", "sailboat", "pontoon", "personal_watercraft", "yacht"]).optional(),
              condition: z.enum(["new", "used"]).optional(), sellerType: z.enum(["dealer", "private_party", "broker"]).optional(),
              registration: z.enum(["state_titled", "uscg_documented"]), valueCents: Cents }),
-  z.object({ ...role, kind: z.literal("manufactured_home"), titling: z.enum(["personal_property", "real_property"]),
+  z.strictObject({ ...role, kind: z.literal("manufactured_home"), titling: z.enum(["personal_property", "real_property"]),
              landArrangement: z.enum(["owned_land", "family_land", "leased_lot", "land_lease_community"]), year: z.number().int(), valueCents: Cents,
              sections: z.enum(["single", "multi"]).optional(),
              saleType: z.enum(["new_from_retailer", "used_retailer", "used_private", "in_place_refinance"]).optional() }),
-  z.object({ ...role, kind: z.literal("account"), wrapper: z.string(), balanceCents: Cents }),
-  z.object({ ...role, kind: z.literal("business_assets"), types: z.array(z.string()), valueCents: Cents }),
+  z.strictObject({ ...role, kind: z.literal("account"), wrapper: z.string(), balanceCents: Cents }),
+  z.strictObject({ ...role, kind: z.literal("business_assets"), types: z.array(z.string()), valueCents: Cents }),
 ]);
 
 // ---------------------------------------------------------------- income and businesses
@@ -317,8 +317,9 @@ export const Scenario = z.object({
   family: z.enum(["financing", "insurance", "deposit", "annuity", "equity_share"]),
   vertical: z.string().optional(),
   purpose: z.string().optional(),
-  geo: z.object({ state: z.string().length(2), county: z.string().length(5).optional(), zip: z.string().length(5).optional(),
-    tract: z.string().regex(/^\d{11}$/).optional(),                          // census tract, for tract-level area median income
+  // strict, like the scenario itself: identity (a street address, a name) can't ride along in a nested object
+  geo: z.strictObject({ state: UsState, county: CountyFips.optional(), zip: Zip5.optional(),
+    tract: TractGeoid.optional(),                          // census tract, for tract-level area median income
     countySubdivision: z.string().regex(/^\d{5}$/).optional() }),            // a New England town, for HUD income limits there
   amountCents: Cents.optional(),
   termMonths: z.number().int().optional(),
@@ -370,11 +371,11 @@ export const Scenario = z.object({
     events: z.array(z.object({ type: z.enum(CREDIT_EVENTS), monthsAgo: z.number().int().min(0) })).optional(),
   }).optional(),
   occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
-  firstLien: z.object({ type: z.string(), balanceCents: Cents }).optional(),
+  firstLien: z.strictObject({ type: z.string(), balanceCents: Cents }).optional(),
   collateral: z.array(AssetDescription).optional(),
   business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional() }).optional(),
   /** What qualifies the shopper for some products, without saying who they are. */
-  borrower: z.object({
+  borrower: z.strictObject({
     firstTimeBuyer: z.boolean().optional(), veteran: z.boolean().optional(),
     profession: Profession.optional(), careerStage: CareerStage.optional(),
     youngestAge: z.number().int().optional(),           // the youngest borrower's age (reverse mortgages)
@@ -486,10 +487,11 @@ export const Application = z.object({
     if (a.applicants.filter((x) => x.role === "primary").length !== 1) issue(["applicants"], "exactly one primary applicant");
     if (new Set(a.applicants.map((x) => x.personId)).size !== a.applicants.length) issue(["applicants"], "each person applies once");
   }
-  if (a.events[a.events.length - 1].status !== a.status) issue(["status"], "status equals the latest event");
+  if (a.events.length && a.events[a.events.length - 1].status !== a.status) issue(["status"], "status equals the latest event");   // an empty list is already refused by its .min(1)
   if (a.status !== "draft" && a.status !== "withdrawn" && !a.consent) issue(["consent"], "applications past draft carry consent");
   if (a.deliveredAt && !a.export) issue(["export"], "delivered applications record their export");
-  if (["delivered", "acknowledged", "in_review", "quoted", "approved", "conditionally_approved", "counteroffered", "denied", "closed"].includes(a.status) && !a.deliveredAt)
+  if (["delivered", "acknowledged", "in_review", "processing", "submitted_to_underwriting", "suspended", "resubmitted", "quoted", "approved", "conditionally_approved",
+    "counteroffered", "denied", "clear_to_close", "closing_scheduled", "closed", "funded"].includes(a.status) && !a.deliveredAt)
     issue(["deliveredAt"], "applications past delivery record when they were delivered");
   if (a.kind === "account_opening" && !a.accountOpening) issue(["accountOpening"], "account openings say which product, who, and how it's funded");
   if (a.kind === "loan" && a.accountOpening) issue(["accountOpening"], "only account openings carry accountOpening");

@@ -3,7 +3,7 @@
  * and where it and its people may do business (licenses). License checks run on every quote.
  */
 import { z } from "zod";
-import { Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId } from "./primitives";
+import { UsState, Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId } from "./primitives";
 
 export const Charter = z.object({
   type: z.enum([
@@ -34,7 +34,7 @@ export const License = z.object({
   schemaVersion: SchemaVersion,
   holder: z.object({ institutionId: z.string().optional(), personId: z.string().optional() })
     .refine((h) => (h.institutionId == null) !== (h.personId == null), { message: "a license belongs to one institution or one person" }),
-  state: z.string().length(2),
+  state: UsState,
   regulator: z.string(),
   type: LicenseActivity,
   linesOfAuthority: z.array(z.enum(["property", "casualty", "personal_lines", "life", "health", "variable_life_annuity"])).optional(),
@@ -49,7 +49,7 @@ export const License = z.object({
 /** Federally chartered depositories are generally exempt from state mortgage licensing; their loan officers are NMLS-registered. */
 export const Exemption = z.object({
   activity: LicenseActivity,
-  states: z.union([z.literal("all"), z.array(z.string().length(2))]),
+  states: z.union([z.literal("all"), z.array(UsState)]),
   reason: z.enum(["federally_chartered_depository", "state_exemption"]),
   registration: z.object({ system: z.literal("nmls"), number: z.string() }).optional(),
 });
