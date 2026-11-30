@@ -21,7 +21,7 @@ import { replyAddress, replyCode, signedLink, parseEmailReply } from "./email";
 import { PublishedRecord } from "./registryRecords";
 import { Manifest as ManifestSchema } from "./protocol";
 import { Application } from "../core/shopper";
-import { Document, type DocumentT } from "../core/primitives";
+import { IsoDateTime, Document, type DocumentT } from "../core/primitives";
 import { SignedMandate } from "./mandates";
 import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
@@ -124,6 +124,8 @@ export class ReferenceRouter {
   /** The router's date: licences and relationships must be active today, whatever date a scenario prices for. */
   private today() { return this.o.now().slice(0, 10); }
   private consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
+  /** Where contact details went under each consent: so withdrawing it reaches the providers that have them. */
+  private contactReleases = new Map<string, { requestId: string; providerId: string }[]>();
   /**
    * Records who signed a consent. A mandate id is the signer's own: one already recorded for someone else is refused, so
    * another household can't reuse an id to take over (and then withdraw) a consent that isn't theirs.
@@ -263,7 +265,18 @@ export class ReferenceRouter {
     return out;
   }
 
-  /** Average minutes to acknowledge, for ordering matched requests (unknown providers last but not excluded). */
+/**
+   * Orders providers for a matched request, most prompt first. A provider with no acknowledgments yet is tried first while
+   * it has had fewer than three requests, so a newcomer gets a chance to show how prompt it is, and last after that; ties
+   * go to whoever has had fewer requests, so equals share the work instead of falling to registration order.
+   */
+  private byPromptness(ps: Profile[]) {
+    const p = new Map(ps.map((x) => [x.institutionId, this.promptness(x.institutionId)]));   // once per provider, not per comparison
+    const rank = (id: string) => { const x = p.get(id)!; return x.avgAckMinutes ?? (x.delivered < 3 ? -1 : Infinity); };
+    return ps.sort((a, b) => (rank(a.institutionId) - rank(b.institutionId)) || (p.get(a.institutionId)!.delivered - p.get(b.institutionId)!.delivered));
+  }
+
+  /** Average minutes to acknowledge, and the rest of a provider's record, for ordering matched requests. */
   promptness(providerId: string) {
     const keys = [...this.deliveredAt.keys()].filter((k) => k.endsWith(`|${providerId}`));
     const p = this.profiles.get(providerId)!;
@@ -317,14 +330,14 @@ export class ReferenceRouter {
         const at = { vertical: r.scenario.vertical, state: r.scenario.geo.state, onDate: this.today() };
         const agents = this.rels.filter((x) => x.principalId === p.institutionId && findRelationship([x], p.institutionId, x.agentId, net.relationshipKinds, at))
           .map((x) => this.profiles.get(x.agentId)).filter(Boolean) as Profile[];
-        agents.sort((a, b) => (this.promptness(a.institutionId).avgAckMinutes ?? 1e9) - (this.promptness(b.institutionId).avgAckMinutes ?? 1e9));
+        this.byPromptness(agents);
         let n = 0;
         for (const a of agents) { if (n >= net.maxAgents) break; if (add(a, p.institutionId)) n++; }
         if (!n) excluded.push({ providerId: p.institutionId, reasons: ["no active network agents for this request"] });
       }
     }
     if (r.routing.mode === "matched") {
-      candidates.sort((a, b) => (this.promptness(a.institutionId).avgAckMinutes ?? 1e9) - (this.promptness(b.institutionId).avgAckMinutes ?? 1e9));
+      this.byPromptness(candidates);
       candidates = candidates.slice(0, r.routing.maxProviders);
     }
     this.matched.set(r.id, candidates.map((c) => c.institutionId));
@@ -384,10 +397,17 @@ export class ReferenceRouter {
     if (!r) return ["unknown request"];
     this.expireIfDue(r);
     if (r.status !== "open") return [`the request is ${r.status}`];
-    if (r.respondBy && respondBy <= r.respondBy) return ["a new deadline is later than the current one"];
+    if (!IsoDateTime.safeParse(respondBy).success) return ["a new deadline is a date and time, e.g. 2026-12-01T17:00:00Z"];
+    if (r.respondBy && Date.parse(respondBy) <= Date.parse(r.respondBy)) return ["a new deadline is later than the current one"];
     if (Date.parse(respondBy) - Date.parse(this.o.now()) < MIN_RESPONSE_WINDOW_MINUTES * 60000) return [`providers get at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes to respond`];
     r.respondBy = respondBy;
     this.timers.push({ at: respondBy, kind: "request_deadline", requestId, providerId: "" });
+    // the shopper's "an hour left" notice follows the deadline
+    this.timers = this.timers.filter((t) => !(t.kind === "shopper_deadline_near" && t.requestId === requestId));
+    if (this.notifications.get(requestId)?.on.includes("quote_request.deadline_near")) {
+      const near = addSeconds(respondBy, -3600);
+      if (near > this.o.now()) this.timers.push({ at: near, kind: "shopper_deadline_near", requestId, providerId: "" });
+    }
     this.event("quote_request.extended", { requestId }, { respondBy });
     this.announce("quote_request.extended", requestId, { respondBy });
     return [];
@@ -451,6 +471,8 @@ export class ReferenceRouter {
     const why = ev.type === "application.delivered" ? "A shopper shared an application with you."
       : ev.type === "consent.revoked" ? `A shopper withdrew consent for an application. Stop using its data and delete it by ${String(ev.data.deletionDueBy).slice(0, 10)}.` : "A shopper requested a quote.";
     if (!p.delivery.webhook) return this.fallback(p, ev, why);
+    // no shared secret to sign with: the webhook can't be used, so the provider is reached by its fallback
+    if (!this.o.webhookSecrets[p.institutionId]) { this.deliveries.push({ providerId: p.institutionId, requestId, via: "webhook", status: "no shared secret", at: this.o.now() }); return this.fallback(p, ev, why); }
     const body = JSON.stringify(ev);
     const headers = { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, Math.floor(Date.parse(this.o.now()) / 1000), body) };
     const status = this.o.transport(p.delivery.webhook.url, headers, body);
@@ -495,6 +517,7 @@ export class ReferenceRouter {
     const subject = ev.type === "contact.released" ? "A shopper chose you and shared their contact details" : ev.type === "quote_request.created" ? "New quote request"
       : ev.type === "application.delivered" ? "An application was shared with you" : ev.type === "competing_offer.requested" ? "A shopper asked you to beat a Loan Estimate" : `Quote request ${ev.type.split(".")[1]}`;
     if (c.kind === "webhook") {
+      if (!(c.signing === "rfc9421" && this.o.deliveryKey) && !this.o.webhookSecrets[p.institutionId]) { log("webhook", "no shared secret"); return this.sendRoute(p, ev, route, channel + 1, 0); }
       const body = JSON.stringify(ev), created = Math.floor(Date.parse(this.o.now()) / 1000);
       const headers = c.signing === "rfc9421" && this.o.deliveryKey
         ? signRequest({ method: "POST", path: new URL(c.url).pathname, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": ev.id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
@@ -564,6 +587,16 @@ export class ReferenceRouter {
     if (bad.length) return bad;
     const parsed = ProviderProfile.safeParse(published.record);
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    // A self-hosted profile names where events go: only HTTPS on the provider's own domain or its managed host's, never an
+    // arbitrary or internal address the router would then POST to and take a 2xx from as an acknowledgment.
+    const domains = [this.institutions.get(inst)?.domain, manifest.host?.domain].filter(Boolean) as string[];
+    const hooks = [parsed.data.delivery.webhook?.url, ...(parsed.data.routes ?? []).flatMap((r) => r.channels.flatMap((c) => (c.kind === "webhook" ? [c.url] : [])))].filter(Boolean) as string[];
+    for (const u of hooks) {
+      let url: URL;
+      try { url = new URL(u); } catch { return [`${u} isn't a URL`]; }
+      if (url.protocol !== "https:" || !domains.some((d) => url.hostname === d || url.hostname.endsWith(`.${d}`)))
+        return [`the profile sends events to ${url.host}, which isn't ${inst}'s domain${domains.length ? ` (${domains.join(" or ")})` : " (none on file)"} over HTTPS`];
+    }
     const known = this.profiles.get(inst);
     if (known && parsed.data.version < known.version) return [`version ${parsed.data.version} is older than the ${known.version} already held`];
     this.profiles.set(inst, parsed.data);
@@ -700,7 +733,21 @@ export class ReferenceRouter {
       && (!c.applicationId || k.startsWith(`${c.applicationId}|`)) && (!c.providerId || k.endsWith(`|${c.providerId}`)));
     const partHits = [...this.participantGrants.values()].filter((g) => g.mandateIds.includes(c.revokesMandateId) && !g.revokedAt);
     const docHits = [...this.documentGrants.values()].filter((g) => g.consentIds.includes(c.revokesMandateId) && !g.revokedAt && (!c.providerId || g.providerId === c.providerId));
-    if (!hits.length && !docHits.length && !partHits.length) return ["no shared application, documents, or participant access under that consent"];
+    const released = this.revokedMandates.has(c.revokesMandateId) ? [] : this.contactReleases.get(c.revokesMandateId) ?? [];
+    if (!hits.length && !docHits.length && !partHits.length && !released.length) {
+      // Nothing shared under it yet: withdrawn all the same, so it's refused wherever it's presented from now on. A consent
+      // the router has never seen can't be told apart from someone else's, so that one is still an error.
+      if (!this.consentBy.has(c.revokesMandateId)) return ["no consent with that id has been given here"];
+      this.revokedMandates.add(c.revokesMandateId);
+      return [];
+    }
+    // contact details already released under it: the provider is told to stop using them and delete them
+    for (const { requestId, providerId } of released) {
+      const p = this.profiles.get(providerId), dueBy = addSeconds(this.o.now(), deletionDays * 86400);
+      const ev = this.event("consent.revoked", { requestId, providerId }, { consentId: c.revokesMandateId, kind: "contact", revokedAt: this.o.now(), deletionDueBy: dueBy });
+      if (p) this.dispatch(p, ev);
+      this.audit(providerId, "consent_revoked", { actor: { role: "shopper" }, refs: { consentId: c.revokesMandateId, kind: "contact", deletionDueBy: dueBy } });
+    }
     for (const g of partHits) g.revokedAt = this.o.now();
     this.revokedMandates.add(c.revokesMandateId);
     const now = this.o.now(), dueBy = addSeconds(now, deletionDays * 86400);
@@ -1996,6 +2043,10 @@ export class ReferenceRouter {
       if (t.kind === "shopper_webhook" && t.webhook) { this.sendShopperWebhook(t.webhook.url, t.webhook.body, t.webhook.id, t.attempt!, t.requestId); continue; }
       const p = this.profiles.get(t.providerId)!, key = `${t.requestId}|${t.providerId}`;
       if (t.kind === "request_deadline") { const r = this.requests.get(t.requestId); if (r) this.expireIfDue(r); continue; }
+      // Once a request is withdrawn, expired or closed, providers aren't chased about it: no more retries of the request
+      // itself, acknowledgment reminders, or overdue marks. (Other events, such as a withdrawn consent, still go out.)
+      const req = this.requests.get(t.requestId), settled = !!req && req.status !== "open";
+      if (settled && (t.kind === "ack_deadline" || t.kind === "respond_deadline" || (t.kind === "retry" && t.event?.type === "quote_request.created"))) continue;
       if (t.kind === "retry" && t.route) { const route = p.routes?.find((r) => r.key === t.route); if (route) this.sendRoute(p, t.event!, route, t.channel ?? 0, t.attempt!); continue; }
       if (t.kind === "retry") this.deliver(p, t.event!, t.attempt!);
       if (t.kind === "ack_deadline" && !this.firstAck.has(key)) {
@@ -2171,7 +2222,8 @@ export class ReferenceRouter {
    * points take to pay off against that provider's no-points option. Declined variants are listed with their reasons.
    */
   compare(requestId: string) {
-    const r = this.requests.get(requestId)!;
+    const r = this.requests.get(requestId);
+    if (!r) return [];   // an unknown request has nothing to compare
     const scen = new Map([r.scenario, ...r.variants].map((s) => [s.id, s]));
     const rows: { scenarioId: string; providerId?: string; forwarded?: { id: string; lenderVerified: boolean; lender?: string }; quoteId?: string; label?: string; strategy?: string; noteRate?: number; apr?: number;
       points?: number; lenderCredit?: number; buydown?: string; rateSteps?: string; breakEvenMonths?: number | null; declined?: string[] }[] = [];
@@ -2256,6 +2308,7 @@ export class ReferenceRouter {
     const ev = this.event("contact.released", { requestId, providerId }, { contact, scenario: req.scenario,
       ...(req.attribution ? { referralId: req.attribution.referralId, engagement: { basis: "shopper_selected", placement: req.attribution.placements.find((x) => x.providerId === providerId) } } : {}) });
     this.dispatch(p, ev);
+    for (const c of signed) this.contactReleases.set(c.id, [...(this.contactReleases.get(c.id) ?? []), { requestId, providerId }]);
     return [];
   }
 }

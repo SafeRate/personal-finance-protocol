@@ -3,7 +3,7 @@
     {
       "name": "sealedTwoSigners",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -83,7 +83,7 @@
     {
       "name": "declinedWantingPaper",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -158,7 +158,7 @@
     {
       "name": "standingConsentTest",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -236,7 +236,7 @@
     {
       "name": "signedBeforeConsent",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -295,7 +295,7 @@
     {
       "name": "noAuditTrail",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -369,7 +369,7 @@
     {
       "name": "noAuthentication",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -426,7 +426,7 @@
     {
       "name": "unsigned",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -502,7 +502,7 @@
     {
       "name": "declinedWithSealedFile",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -578,7 +578,7 @@
     {
       "name": "declineWithoutReason",
       "record": {
-        "schemaVersion": "0.49.9",
+        "schemaVersion": "0.49.10",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",

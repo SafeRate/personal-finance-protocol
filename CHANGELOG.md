@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.49.10 — the rest of the router's state
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.10. No schema changes: the reference router's behaviour changes.
+
+- **Withdrawing a consent nothing was shared under yet.** It's recorded, so the consent is refused wherever it's presented afterwards; withdrawing it once contact details were released under it tells that provider to delete them (`consent.revoked`, kind `contact`). Before, a contact consent could never be withdrawn and kept releasing contact details.
+- **Hosted profiles can't point webhooks anywhere.** Every webhook in a self-hosted profile must be HTTPS on the provider's own domain or its managed host's; a profile naming an internal address or another domain is refused. A webhook with no shared secret on file is skipped for the provider's fallback instead of making `submit` throw part-way through delivery.
+- **Deadlines.** `extend` takes only a real date and time, and moves the shopper's deadline-near notice to the new deadline. Once a request is withdrawn, expired or closed, providers stop being chased about it: no more retries of the request, acknowledgment reminders, or overdue marks.
+- **Routing order.** Matched requests no longer starve a provider with no history (it's tried first for its first three requests), and equals take turns instead of the first registered winning every time. Promptness is computed once per provider, not inside every comparison. `compare` of an unknown request returns nothing instead of throwing.
+- Not changed yet: security alerts reach every channel listed for a person id on any request (fixing it needs a decision about where a person's alert channels live), delivery wording for providers without webhooks, and the smaller items.
+
 ## 0.49.9 — stricter where it was failing open
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.9. **This patch tightens validation of stable records** to close bugs, a deliberate one-time exception to VERSIONING.md's rule (from 0.49.0) that stable records only loosen before a major version. Nothing published in the registry is affected; it held no records. Each change has an invalid fixture.

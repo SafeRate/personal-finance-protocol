@@ -10,7 +10,7 @@ import { Hono } from "hono";
 type Env = { DATA: R2Bucket; APP_ENV: string; MCP_LIMITER?: RateLimit };
 type Call = (path: string, init?: RequestInit) => Promise<unknown>;
 
-const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.49.9" };
+const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.49.10" };
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** The most messages one POST may carry, for clients on protocol versions that still batch. */
 const MAX_BATCH = 10;

@@ -355,6 +355,7 @@ at(2100);
 const chosen = { id: "example:qr-deadline", scenario, routing: { mode: "chosen", providerIds: [A] }, createdAt: clock, respondBy: later(90) };
 openRouter.submit(chosen as never);
 report(openRouter.extend(chosen.id, later(60)).length > 0, "extend: a new deadline must be later than the current one");
+report(openRouter.extend(chosen.id, "next tuesday").some((x) => x.includes("date and time")), "extend: a new deadline is a real date and time");
 report(openRouter.extend(chosen.id, later(240)).length === 0 && openRouter.requests.get(chosen.id)!.respondBy === later(240), "extend: the shopper gives providers longer");
 at(2100 + 241); openRouter.tick();
 report(openRouter.requests.get(chosen.id)!.status === "expired" && openRouter.events.some((e) => e.type === "quote_request.expired" && e.subject.requestId === chosen.id),
@@ -366,6 +367,9 @@ openRouter.submit(toWithdraw as never);
 report(openRouter.receive({ ...engineQuote("example:wd-draft", A, bankProvider), requestId: toWithdraw.id, status: "draft" } as never).length === 0, "withdraw: a draft arrives before the withdrawal");
 report(openRouter.withdraw(toWithdraw.id).length === 0 && openRouter.receive({ ...engineQuote("example:wd-a", A, bankProvider), requestId: toWithdraw.id } as never).some((x) => x.includes("withdrawn")),
   "withdraw: the shopper withdraws, and responses stop");
+const chased = () => openRouter.events.filter((e) => e.type === "response.overdue" && e.subject.requestId === toWithdraw.id).length;
+at(3000 - 1); openRouter.tick();
+report(chased() === 0, "withdraw: providers aren't marked overdue or reminded about a withdrawn request");
 report(openRouter.confirm(toWithdraw.id, "example:wd-draft", "someone@bank.example").some((x) => x.includes("withdrawn")) && !openRouter.visibleResponses(toWithdraw.id).length,
   "withdraw: a draft can't be confirmed into a quote afterwards");
 // licences are checked on the router's date: a scenario dated back to when a lapsed licence was current doesn't revive it
@@ -385,6 +389,14 @@ const twoProducts = { id: "example:resp-scoped", requestId: scopedReq.id, provid
 const scopedIssues = scopedRouter.receive(twoProducts as never);
 report(scopedIssues.some((x) => x.includes("no active relationship")) && !scopedRouter.visibleResponses(scopedReq.id).length,
   "relationships: every product quoted must be covered, not just the first", scopedIssues.join("; "));
+
+// matched routing shares the work: a provider with no record yet gets its chance, and equals take turns
+const hook = (id: string) => { const host = `${id.split(":")[1].replace(/_/g, "-")}.example`; return profile(id, { delivery: { webhook: { url: `https://${host}/hooks`, signing: "standard-webhooks" }, fallback: { email: [`q@${host}`] } } }); };
+const fairRouter = new ReferenceRouter({ profiles: [hook(A), hook(B), hook(C)] as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {} } as never);
+const fairCount = new Map<string, number>();
+for (let i = 0; i < 6; i++) for (const id of fairRouter.submit({ id: `example:qr-fair-${i}`, scenario: { ...scenario, id: `example:sc-fair-${i}` }, routing: { mode: "matched", maxProviders: 2 }, createdAt: clock, respondBy: later(180) } as never).matched)
+  fairCount.set(id, (fairCount.get(id) ?? 0) + 1);
+report([A, B, C].every((id) => fairCount.get(id) === 4), "matched: three equally prompt providers share six requests for two each, four apiece", JSON.stringify([...fairCount]));
 
 // ---- deposits: a 1-year CD for $10,000, routed by charter rather than a mortgage license
 at(3000);
@@ -429,7 +441,7 @@ const routedProfiles = [
 ];
 report(routedProfiles.every((x) => ProviderProfile.safeParse(x).success), "routes: both routed profiles validate");
 const rsent: { url: string; headers: Record<string, string>; body: string }[] = [], rnotes: { channel: string; to: string; body: string }[] = [];
-const routed = new ReferenceRouter({ profiles: routedProfiles as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock,
+const routed = new ReferenceRouter({ profiles: routedProfiles as never, institutions: institutions.map((i: { id: string }) => (i.id === B ? { ...i, domain: "broker.example" } : i)), licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock,
   transport: (url, headers, body) => { rsent.push({ url, headers, body }); return url.includes("broker.example") ? 503 : 200; },
   notify: (channel, to, _s, body) => rnotes.push({ channel, to, body }), replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders",
   retryBackoffSeconds: [60], deliveryKey: { key: pubDeliveryKey, kid: "deliveries-1", agentId: "example:publisher" } });
@@ -462,7 +474,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.9", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.10", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -476,6 +488,12 @@ report(routed.loadHostedProfile(brokerManifest, signRecord({ kind: "provider-pro
   "hosted profile: another institution's profile, refused");
 report(routed.loadHostedProfile(brokerManifest, signRecord({ kind: "provider-profile", record: { ...hosted, version: 1 }, publisherId: B, publishedAt: clock }, brokerKey, "broker-2026")).some((x) => x.includes("older")),
   "hosted profile: never replaced with an older version");
+// a self-hosted profile sends events only to the provider's own domain, over HTTPS
+const hookTo = (url: string) => signRecord({ kind: "provider-profile", record: { ...hosted, version: 9, delivery: { ...hosted.delivery, webhook: { url, signing: "standard-webhooks" } } }, publisherId: B, publishedAt: clock }, brokerKey, "broker-2026");
+report(routed.loadHostedProfile(brokerManifest, hookTo("http://169.254.169.254/latest/meta-data/")).some((x) => x.includes("isn't")) && routed.profiles.get(B)!.version === 2,
+  "hosted profile: a webhook to an internal address is refused, and the profile in use stays");
+report(routed.loadHostedProfile(brokerManifest, hookTo("https://collector.elsewhere.example/hooks")).some((x) => x.includes("isn't")), "hosted profile: a webhook on another domain is refused");
+report(routed.loadHostedProfile(brokerManifest, hookTo("https://hooks.broker.example/pfp")).length === 0 && routed.profiles.get(B)!.version === 9, "hosted profile: a webhook on the broker's own domain is used");
 const portalReq = { id: "example:qr-route-portal", scenario: { ...scenario, id: "example:sc-route-portal" }, routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: later(24 * 60) };
 routed.submit(portalReq as never);
 report(routed.deliveries.some((d) => d.requestId === portalReq.id && d.via === "portal" && d.route === "all-by-portal"), "hosted profile: its routes take effect");
@@ -561,7 +579,7 @@ report(shareIssues.length === 0 && !!appMail && verifySignedLink("reply-secret",
 report(fetching.getApplication(B, appRec.id)?.id === appRec.id && fetching.getApplication(A, appRec.id) === undefined, "applications: only the provider it was shared with can fetch it");
 const revoke = (over: object = {}) => signMandate({ id: "example:m-revoke", subject: appRec.householdRef, personId: "example:pat", issuedAt: clock, expiresAt: later(60), humanPresent: false,
   type: "revocation", revokesMandateId: "example:m-app", applicationId: appRec.id, ...over } as never, personKey, "person-key-1");
-report(fetching.revokeConsent(revoke({ revokesMandateId: "example:m-other" }), appRec.householdRef).some((x) => x.includes("no shared application")), "withdrawal: a revocation must name the consent the application was shared under");
+report(fetching.revokeConsent(revoke({ revokesMandateId: "example:m-other" }), appRec.householdRef).some((x) => x.includes("no consent with that id")), "withdrawal: a revocation must name the consent the application was shared under");
 const beforeRevoke = fnotes.length;
 report(fetching.revokeConsent(revoke(), appRec.householdRef).length === 0 && fetching.getApplication(B, appRec.id) === undefined,
   "withdrawal: the shopper withdraws consent, and the provider can't fetch the application from that moment");
