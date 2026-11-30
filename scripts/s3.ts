@@ -35,6 +35,6 @@ const now = () => new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}
 export async function putObject(endpoint: string, bucket: string, key: string, body: Uint8Array, headers: Record<string, string>, creds: Credentials): Promise<void> {
   const url = `${endpoint}/${bucket}/${key.split("/").map(enc).join("/")}`;
   const signed = signV4("PUT", url, headers, sha256(body), creds, now());
-  const r = await fetch(url, { method: "PUT", headers: signed, body });
+  const r = await fetch(url, { method: "PUT", headers: signed, body: body as BodyInit });
   if (!r.ok) throw new Error(`PUT ${bucket}/${key}: HTTP ${r.status} ${await r.text()}`);
 }

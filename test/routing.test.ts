@@ -83,7 +83,7 @@ const notes: { channel: string; to: string; subject: string; body: string }[] = 
 const { privateKey: personKey, publicKey: personPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const router = new ReferenceRouter({
   personKeys: { "person-key-1": personPub },
-  profiles: profiles as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock,
+  profiles: profiles as never, institutions, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets, now: () => clock,
   transport: (url, headers, body) => { sent.push({ url, headers, body }); return url.includes("broker.example") && !brokerUp ? 503 : 200; },
   notify: (channel, to, subject, body) => notes.push({ channel, to, subject, body }),
   replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders",
@@ -330,7 +330,7 @@ report(!QuoteRequestSchemaOk({ ...openBase, respondBy: undefined }), "open: an o
 report(!QuoteRequestSchemaOk({ ...openBase, respondBy: later(30) }), "deadline: providers get at least an hour to respond");
 report(QuoteRequestSchemaOk({ ...openBase, routing: { mode: "open" } }) && QuoteRequest.parse({ ...openBase, routing: { mode: "open" } }).routing.maxResponses === 10,
   "open: invitations are optional, and the cap defaults to 10 quotes");
-const openRouter = new ReferenceRouter({ profiles: profiles.filter((p) => [A, B, C, D].includes(p.institutionId)) as never, institutions, licenses, relationships, products: [],
+const openRouter = new ReferenceRouter({ profiles: profiles.filter((p) => [A, B, C, D].includes(p.institutionId)) as never, institutions, licenses, relationships: relationships as never, products: [],
   webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {}, replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders" });
 const opened = openRouter.submit({ ...openBase, routing: { mode: "open", providerIds: [B], maxResponses: 2 } } as never);
 report([A, B, C].every((x) => opened.matched.includes(x)) && !opened.matched.includes(D), "open: every licensed, matching provider receives it, with no cap on deliveries", opened.matched.join(", "));
@@ -403,7 +403,7 @@ report([A, B, C].every((id) => fairCount.get(id) === 4), "matched: three equally
 at(3000);
 const cdAccepts = [{ requestType: "quote_request", verticals: ["cd", "savings"], states: ["IL"], depositAmountCents: { min: 100000 } }];
 const depositRouter = new ReferenceRouter({ profiles: [profile(A, { accepts: cdAccepts, responseChannels: ["api"] }), profile(B, { accepts: cdAccepts })] as never,
-  institutions, licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {},
+  institutions, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {},
   replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders" });
 const cdScenario = { id: "example:sc-cd", asOf: "2026-11-17", family: "deposit", vertical: "cd", geo: { state: "IL" }, amountCents: 1000000, termMonths: 12 };
 const cdReq = { id: "example:qr-cd", scenario: cdScenario, routing: { mode: "open" }, createdAt: clock, respondBy: later(24 * 60) };
@@ -442,7 +442,7 @@ const routedProfiles = [
 ];
 report(routedProfiles.every((x) => ProviderProfile.safeParse(x).success), "routes: both routed profiles validate");
 const rsent: { url: string; headers: Record<string, string>; body: string }[] = [], rnotes: { channel: string; to: string; body: string }[] = [];
-const routed = new ReferenceRouter({ profiles: routedProfiles as never, institutions: institutions.map((i: { id: string }) => (i.id === B ? { ...i, domain: "broker.example" } : i)), licenses, relationships, products: [], webhookSecrets: secrets, now: () => clock,
+const routed = new ReferenceRouter({ profiles: routedProfiles as never, institutions: institutions.map((i: { id: string }) => (i.id === B ? { ...i, domain: "broker.example" } : i)) as never, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets, now: () => clock,
   transport: (url, headers, body) => { rsent.push({ url, headers, body }); return url.includes("broker.example") ? 503 : 200; },
   notify: (channel, to, _s, body) => rnotes.push({ channel, to, body }), replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders",
   retryBackoffSeconds: [60], deliveryKey: { key: pubDeliveryKey, kid: "deliveries-1", agentId: "example:publisher" } });
@@ -475,7 +475,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.13", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.14", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -511,7 +511,7 @@ const hostedFiles: Record<string, { status: number; body: string; maxAgeSeconds?
 };
 let fetches = 0;
 const fnotes: { channel: string; to: string; body: string }[] = [];
-const fetching = new ReferenceRouter({ profiles: [profile(A, {}), profile(B, {})] as never, institutions: hostedInstitutions, licenses, relationships, products: [], webhookSecrets: secrets,
+const fetching = new ReferenceRouter({ profiles: [profile(A, {}), profile(B, {})] as never, institutions: hostedInstitutions as never, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,
   now: () => clock, transport: () => 200, notify: (channel, to, _s, body) => fnotes.push({ channel, to, body }), personKeys: { "person-key-1": personPub },
   replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders",
   fetch: (url) => { fetches++; return hostedFiles[url] ?? { status: 404, body: "" }; } });
@@ -519,7 +519,7 @@ const textReq = { id: "example:qr-text", scenario: { ...scenario, id: "example:s
 fetching.submit(textReq as never);
 report(fetching.profiles.get(B)!.version === 3 && fetches === 2, "fetching: the router fetches the broker's manifest and hosted profile from its domain, and uses it");
 const textMsg = fnotes.find((n) => n.channel === "sms");
-const code = textMsg?.body.match(/reply ([A-Z0-9]{6})/)?.[1];
+const code = textMsg?.body.match(/reply ([A-Z0-9]{6})/)?.[1] ?? "";
 report(!!code && !textMsg!.body.includes("400,000"), "fetching: the hosted routes take effect: the quote request goes by text, with a reply code and no details", textMsg?.body);
 fetching.submit({ ...textReq, id: "example:qr-text-2", scenario: { ...scenario, id: "example:sc-text-2" } } as never);
 report(fetches === 2, "fetching: within the profile's max-age, the cached copy is used");
@@ -527,7 +527,7 @@ at(5011);
 fetching.submit({ ...textReq, id: "example:qr-text-3", scenario: { ...scenario, id: "example:sc-text-3" } } as never);
 report(fetches === 4, "fetching: after the max-age (600 seconds here), it's fetched again");
 const wrongDomain = { ...hostedFiles, "https://broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify({ ...brokerManifest, profile: "https://cdn.example/broker/profile.json" }) } };
-const probe = (files: typeof hostedFiles) => new ReferenceRouter({ profiles: [profile(B, {})] as never, institutions: hostedInstitutions, licenses, relationships, products: [], webhookSecrets: secrets,
+const probe = (files: typeof hostedFiles) => new ReferenceRouter({ profiles: [profile(B, {})] as never, institutions: hostedInstitutions as never, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,
   now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "d", portalUrl: "https://p.example", fetch: (url) => files[url] ?? { status: 404, body: "" } });
 const wd = probe(wrongDomain), wdIssues = wd.refreshProvider(B);
 report(wdIssues.some((x) => x.includes("cdn.example")) && wd.profiles.get(B)!.version === 1, "fetching: a profile hosted on another domain is refused; the registry's copy stays", wdIssues.join("; "));
@@ -544,7 +544,7 @@ const managedFiles = {
   "https://pfp.broker.example/profile.json": { status: 200, body: JSON.stringify(signRecord({ kind: "provider-profile", record: { ...hostedProfile, version: 4 }, publisherId: B, publishedAt: clock, host: "host.example" }, mhKey, "host-2026")) },
 };
 const managedInstitutions = institutions.map((i: { id: string }) => (i.id === B ? { ...i, domain: "broker.example", manifestHost: "pfp.broker.example" } : i));
-const managedProbe = (files: typeof hostedFiles, insts = managedInstitutions) => new ReferenceRouter({ profiles: [profile(B, {})] as never, institutions: insts, licenses, relationships, products: [], webhookSecrets: secrets,
+const managedProbe = (files: typeof hostedFiles, insts = managedInstitutions) => new ReferenceRouter({ profiles: [profile(B, {})] as never, institutions: insts as never, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,
   now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "d", portalUrl: "https://p.example", fetch: (url) => files[url] ?? { status: 404, body: "" } });
 const mp = managedProbe(managedFiles), mpIssues = mp.refreshProvider(B);
 report(mpIssues.length === 0 && mp.profiles.get(B)!.version === 4, "managed host: the manifest is fetched from the subdomain the broker's record names, and the host-signed profile is used", mpIssues.join("; "));
@@ -593,7 +593,7 @@ report(fetching.getApplication(B, appRec.id) === undefined, "applications: not a
 
 // ---- loan officers: the shopper's preferred originator, and the provider assigning its copy of a request
 at(6000);
-const loRouter = new ReferenceRouter({ profiles: [profile(A, {}), profile(B, {}), profile(C, { responseChannels: ["portal"] })] as never, institutions, licenses, relationships, products: [],
+const loRouter = new ReferenceRouter({ profiles: [profile(A, {}), profile(B, {}), profile(C, { responseChannels: ["portal"] })] as never, institutions, licenses, relationships: relationships as never, products: [],
   webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "d", portalUrl: "https://publisher.example/lenders" });
 const loReq = { id: "example:qr-lo", scenario: { ...scenario, id: "example:sc-lo" }, createdAt: clock, respondBy: later(24 * 60),
   routing: { mode: "chosen", providerIds: [A, B, C], preferredOriginators: [{ providerId: B, personId: "example:lo_jane", nmlsId: "1000001" }, { providerId: C, personId: "example:lo_newbie" }] } };
@@ -617,10 +617,10 @@ report(janeIssues.length === 0, "assignment: the assigned loan officer answers d
 loRouter.withdraw(loReq.id);
 report(loRouter.assign(loReq.id, A, "example:lo_jane").some((x) => x.includes("withdrawn")), "assignment: not once the request is withdrawn");
 
-// ---- delivery, closing, and the smaller router checks (v0.49.13), each on a fresh router
+// ---- delivery, closing, and the smaller router checks (v0.49.14), each on a fresh router
 const fresh = (over: { profiles?: object[]; status?: (url: string) => number } = {}) => {
   const out = { sent: [] as string[], notes: [] as { to: string; subject: string; body: string }[] };
-  const r = new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: (over.profiles ?? profiles) as never, institutions, licenses, relationships, products: [], webhookSecrets: secrets,
+  const r = new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: (over.profiles ?? profiles) as never, institutions, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,
     now: () => clock, transport: (url) => { out.sent.push(url); return over.status ? over.status(url) : 200; }, notify: (_c, to, subject, body) => out.notes.push({ to, subject, body }),
     replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders" });
   return { r, ...out };

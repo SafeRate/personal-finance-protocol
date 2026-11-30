@@ -21,7 +21,7 @@ import type { LimitTableT } from "../src/core/limits";
 
 export type FileRef = { path: string; sha256: string; bytes: number };
 export type IndexEntry = {
-  kind: "limit-table" | "question-set" | "attributes"; id: string; recordHash: string; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> };
+  kind: "limit-table" | "question-set" | "guideline" | "attributes"; id: string; recordHash: string; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> };
   publisher?: string; limit?: string; keyedBy?: string; effectiveFrom?: string; effectiveTo?: string; checkedAt?: string; version?: string;
   nationalCents?: number; source?: unknown;
 };

@@ -4,7 +4,7 @@
  * carry both: a hybrid signature, verifying only if both verify. A key marked required makes its algorithm mandatory,
  * so a record can't be stripped back to ES256 alone. Nothing changes for anyone signing with ES256 today.
  */
-import { generateKeyPairSync, sign as nodeSign, verify as nodeVerify, createPublicKey } from "node:crypto";
+import { generateKeyPairSync, sign as nodeSign, verify as nodeVerify, createPublicKey, type KeyObject } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,7 +18,7 @@ import { verifyRegistryIndex } from "../src/protocol/registryIndex";
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
 const NOW = "2026-11-29T12:00:00Z";
-const ecJwk = (k: ReturnType<typeof generateKeyPairSync<"ec">>) => { const j = k.publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
+const ecJwk = (k: { publicKey: KeyObject }) => { const j = k.publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
 const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }), pq = generateMlDsa("ML-DSA-65"), pq2 = generateMlDsa("ML-DSA-65");
 
 // ---- 1. the algorithm itself
@@ -30,7 +30,7 @@ report(!verifyWith("ES256", msg, s.sig, pq.publicKey) && !verifyWith("ML-DSA-87"
 report(Buffer.from(mlDsaFromSeed("ML-DSA-65", pq.seed).publicKey.pub).equals(Buffer.from(pq.publicKey.pub)), "ml-dsa: a 32-byte seed determines the key, so a signer stores only the seed");
 // Bun's own ML-DSA and the portable implementation agree, in both directions
 try {
-  const native = (generateKeyPairSync as (t: string) => { publicKey: ReturnType<typeof createPublicKey>; privateKey: never })("ml-dsa-65");
+  const native = (generateKeyPairSync as unknown as (t: string) => { publicKey: ReturnType<typeof createPublicKey>; privateKey: never })("ml-dsa-65");
   const jwk = native.publicKey.export({ format: "jwk" }) as { kty: string; alg: string; pub: string };
   const nsig = nodeSign(null, Buffer.from(msg), native.privateKey);
   report(jwk.kty === "AKP" && verifyWith("ML-DSA-65", msg, nsig, keyFromJwk(AkpJwk.parse(jwk))), "interop: a signature from Bun's native ML-DSA verifies here, from its AKP JWK");
@@ -64,7 +64,7 @@ report(verifyRecord({ ...pqOnly, signature: { format: "jws-es256", token: pqOnly
 
 // ---- 3. letters and wire instructions
 const L = "example:letter-pq", B = "example:inst_chicago_broker";
-const letter = { id: L, schemaVersion: "0.49.13", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+const letter = { id: L, schemaVersion: "0.49.14", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
   loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }],
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: [], issuedAt: NOW, expiresAt: "2026-12-29T00:00:00Z" };
@@ -73,7 +73,7 @@ const hl = signLetter(letter as never, ec.privateKey, "ec-1", [{ key: pq.secretK
 report(verifyLetter(hl, bk, undefined, NOW).length === 0 && verifyLetter(hl, bkReq, undefined, NOW).length === 0, "letters: a hybrid letter verifies");
 report(verifyLetter({ ...hl, purchasePriceCents: 60000000 }, bk, undefined, NOW).some((x) => x.includes("changed")), "letters: an edited price is still caught");
 report(verifyLetter({ ...hl, cosignatures: undefined }, bkReq, undefined, NOW).some((x) => x.includes("ML-DSA")), "letters: without its ML-DSA signature, a letter from a lender that requires one fails");
-const wire = { id: "example:wire-pq", schemaVersion: "0.49.13", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
+const wire = { id: "example:wire-pq", schemaVersion: "0.49.14", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
   beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
   amountCents: 11000000, issuedAt: NOW, validUntil: "2026-12-31T00:00:00Z" };
 const hw = signWireInstructions(wire, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);

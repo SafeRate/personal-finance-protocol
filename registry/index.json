@@ -12,56 +12,56 @@
       "id": "pfp:auto",
       "file": "question-sets/auto.json",
       "version": "2026-11",
-      "hash": "sha256:64fba72fc4cd320b139a4a98ef457b6df95bfdac5b0f3ab06f6ca3875675cf82"
+      "hash": "sha256:e9793958abc11740253d25e88fd4ae9f1aeb136a081c5dfb73c7202137f955e9"
     },
     {
       "kind": "question-set",
       "id": "pfp:homeowners",
       "file": "question-sets/homeowners.json",
       "version": "2026-11",
-      "hash": "sha256:10314ccfc8e797ecb2e72c4673d73b488aba9e3954ecd7f523f712f7054af3c7"
+      "hash": "sha256:7b872e31206277cff0bfd64dc755f9a16c5259cd7bbacddf31fd960355b370b1"
     },
     {
       "kind": "guideline",
       "id": "pfp:fannie-mae-conventional-du",
       "file": "guidelines/fannie-mae-du.json",
       "version": "2026-11-04",
-      "hash": "sha256:675dc715b7856feaf0d6355b24345100e915f4aa630f7bb5e1bcac8ad08e5fa4"
+      "hash": "sha256:9699d83d079a4fe866000e26700703170f5df2eb28d65c7dc9031ae7450602b2"
     },
     {
       "kind": "guideline",
       "id": "pfp:fha-203b",
       "file": "guidelines/fha-203b.json",
       "version": "4000.1-update-18",
-      "hash": "sha256:110e1e538e8a138b2679763188739fc85faad1f23fdf19e17fcbea7f4f5e6ab2"
+      "hash": "sha256:8f2efdd5dce9acc2f355ba1c07724b50618db6552aa3d8c51db7b50806fc7210"
     },
     {
       "kind": "guideline",
       "id": "pfp:fha-streamline",
       "file": "guidelines/fha-streamline.json",
       "version": "4000.1-update-18",
-      "hash": "sha256:7b8d5f4ca47797def34ce4a3822e8b560640084fae18813b01aba8bfb00155c7"
+      "hash": "sha256:a339e607057757b02326c6b4bfe45d1ef8e4dd28400a022ef6f3f651e2c52c76"
     },
     {
       "kind": "guideline",
       "id": "pfp:usda-guaranteed",
       "file": "guidelines/usda-guaranteed.json",
       "version": "3555-2025-11",
-      "hash": "sha256:dbe294eedd269d84a004d7b95aff95dd2e077d0f7156c41542075f7a7930d2bd"
+      "hash": "sha256:ce46a473854c9ea09bac9362fb1f2e8631efec5b06883d69a2a769d262bbfc58"
     },
     {
       "kind": "guideline",
       "id": "pfp:va-irrrl",
       "file": "guidelines/va-irrrl.json",
       "version": "26-7-2026-07",
-      "hash": "sha256:0b03e0a6e4701eb8eda0d549f80d3f3d60ad14c19d9264cd15ba4f99e0218098"
+      "hash": "sha256:7ec033462cab7c52b08ec714829f89be3418dae56e63551d1d9646123858521b"
     },
     {
       "kind": "guideline",
       "id": "pfp:va",
       "file": "guidelines/va.json",
       "version": "26-7-2026-08",
-      "hash": "sha256:373ef1f5d7b77ce325cc9663520fcfa222b44ee10062992473c42b7ae320ea59"
+      "hash": "sha256:1e521517018b2698673f05d6c6a2c6bfd95fdb9f98aa049ad81f80187b949041"
     }
   ]
 }

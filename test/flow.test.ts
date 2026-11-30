@@ -62,7 +62,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.49.13",
+  protocol: "personal-finance", schemaVersion: "0.49.14",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -71,10 +71,18 @@ const manifest = Manifest.parse({
   mandates: { formats: ["jws-es256"], keyDiscovery: "Person keys are registered at sign-in and listed per household." },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256", "ed25519"] },
 });
-mkdirSync("examples/well-known", { recursive: true });
-writeFileSync("examples/well-known/personal-finance.json", JSON.stringify(manifest, null, 2) + "\n");
+// the tracked example is compared, not rewritten: UPDATE_EXAMPLES=1 rewrites it
+const exampleText = JSON.stringify(manifest, null, 2) + "\n", examplePath = "examples/well-known/personal-finance.json";
+if (process.env.UPDATE_EXAMPLES) { mkdirSync("examples/well-known", { recursive: true }); writeFileSync(examplePath, exampleText); }
+report(readFileSync(examplePath, "utf8") === exampleText, `examples: ${examplePath} is current (UPDATE_EXAMPLES=1 rewrites it)`);
 report(true, "manifest validates");
 report(mcpTools().length === Object.keys(OPERATIONS).length, "every operation is also an MCP tool");
+{
+  const pkg = await import("../src/index");
+  const reachable = ["verifyLetter", "earliestConsummation", "signKeyBinding", "ucpProfile", "buildExamPackage", "verifyWireInstructions", "deidentificationIssues", "evidenceIssues", "quietUntil", "RateWatch", "auditChainIssues"]
+    .filter((n) => typeof (pkg.protocol as Record<string, unknown>)[n] === "undefined");
+  report(reachable.length === 0 && typeof pkg.addBusinessMinutes === "function", "package: every protocol module is reachable from the entry", reachable.join(", "));
+}
 
 // ---- 1. protocol errors are HTTP errors; business outcomes are 200 + messages
 const noKey = provider.handle("create_application", headers({ authorization: "Bearer shopper-token" }), { scenarioId: "example:sc", productId: conforming.id, providerId: conforming.institutionId, householdRef: HH });
@@ -184,7 +192,7 @@ report(codes(l10).includes("mandate.scope_mismatch"), "intent: a mandate for ano
 const l11 = call("request_lock", { quoteId: qd.id, lockDays: 45, acceptance: intent(), disclosureAcknowledgment: ack(qd.id) }, { "idempotency-key": "lock-11", "agent-id": "agent:someone-else" });
 report(codes(l11).includes("mandate.scope_mismatch"), "intent: a mandate given to one agent doesn't work for another");
 const l12 = call("request_lock", { quoteId: qb.id, lockDays: 45, acceptance: intent(), disclosureAcknowledgment: ack(qb.id) }, { "idempotency-key": "lock-12" });
-report(codes(l12).includes("mandate.scope_mismatch") && provider.quotes.get(qb.id)!.commitment?.lockDays === 45, "lock: a locked quote can't be locked again to restart the lock");
+report(codes(l12).includes("mandate.scope_mismatch") && (provider.quotes.get(qb.id)!.commitment as { lockDays?: number } | undefined)?.lockDays === 45, "lock: a locked quote can't be locked again to restart the lock");
 
 // ---- 7a. Loan Estimate: intent to proceed, bound to the Loan Estimate's hash
 const itp = (quoteId: string, hash: string, over: Partial<MandateClaimsT> = {}) => sign({ ...base("example:m-itp"), type: "intent_to_proceed", quoteId, loanEstimateHash: hash, ...over } as MandateClaimsT);

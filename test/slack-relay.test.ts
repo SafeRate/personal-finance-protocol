@@ -45,7 +45,7 @@ report(!(await verify(SECRET, new Headers(stale), delivery.body)), "verify: an h
 slackStatus = 500;
 const again = { ...delivery.headers, "webhook-id": "msg_other_0001" };
 const { signWebhook } = await import("../src/protocol/events");
-const resigned = signWebhook(SECRET, again["webhook-id"], Number(again["webhook-timestamp"]), delivery.body);
+const resigned = signWebhook(SECRET, again["webhook-id"], Number((again as Record<string, string>)["webhook-timestamp"]), delivery.body);
 report((await call({ ...delivery.headers, ...resigned }, delivery.body)).status === 502, "slack down: 502, so the router retries and falls to the next channel");
 report(message({ id: "x", type: "application.delivered", occurredAt: clock, subject: { applicationId: "example:app-1" }, data: { fetch: "https://p.example/applications/example%3Aapp-1" } })
   === "An application was shared with you (example:app-1) <https://p.example/applications/example%3Aapp-1|Open>", "slack: an application is a link to fetch, nothing from it");

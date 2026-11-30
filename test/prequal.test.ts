@@ -62,20 +62,20 @@ const evAsk = sent.slice(s0).map((x) => JSON.parse(x.body)).find((e) => e.type =
 report(!!evAsk && evAsk.data.fetch.endsWith(encodeURIComponent(PQ)) && !sent.slice(s0).some((x) => x.body.includes("income")), "ask: the broker gets a link, not the borrowers' data");
 
 // ---- 2. the broker preapproves them
-const pq = { id: PQ, schemaVersion: "0.49.13", providerId: B, householdRef: HH, people: [PAT, SAM], requestId: qr.id, level: "preapproved",
+const pq = { id: PQ, schemaVersion: "0.49.14", providerId: B, householdRef: HH, people: [PAT, SAM], requestId: qr.id, level: "preapproved",
   basis: { credit: "soft_pull", incomeVerified: true, assetsVerified: true, employmentVerified: true, automatedUnderwriting: { system: "desktop_underwriter", recommendation: "Approve/Eligible" } },
   maxLoanAmountCents: 48000000, maxPurchasePriceCents: 60000000, programs: ["Conventional 30-year fixed"], occupancy: "primary", assumptions: ["rate 6.25%", "taxes 2.1% of value"],
   conditions: ["satisfactory appraisal", "no material change in income"], issuedBy: { nmlsId: "0000001" }, issuedAt: clock, expiresAt: "2027-02-15T00:00:00Z" };
 report(Prequalification.safeParse(pq).success, "preapproval: credit, verified income and assets, automated underwriting, a ceiling, assumptions and conditions", Prequalification.safeParse(pq).error?.message ?? "");
 report(!Prequalification.safeParse({ ...pq, basis: { ...pq.basis, credit: "self_reported" } }).success, "preapproval: rests on a credit report, not self-reported credit");
 report(!Prequalification.safeParse({ ...pq, basis: { ...pq.basis, incomeVerified: false } }).success, "preapproval: verifies income");
-report(router.issuePrequalification({ ...pq, basis: { ...pq.basis, credit: "hard_pull" } }).some((x) => x.includes("hard pull wasn't authorized")), "preapproval: can't claim a hard pull Sam didn't authorize");
-report(router.issuePrequalification({ ...pq, id: "example:pq-unasked" }).some((x) => x.includes("no prequalification was asked")), "preapproval: only one that was asked for");
+report(router.issuePrequalification({ ...pq, basis: { ...pq.basis, credit: "hard_pull" } as never } as never).some((x) => x.includes("hard pull wasn't authorized")), "preapproval: can't claim a hard pull Sam didn't authorize");
+report(router.issuePrequalification({ ...pq, id: "example:pq-unasked" } as never).some((x) => x.includes("no prequalification was asked")), "preapproval: only one that was asked for");
 const n0 = notes.length;
-report(router.issuePrequalification(pq).length === 0 && notes.slice(n0).some((x) => x.to === "pat@home.example") && notes.slice(n0).some((x) => x.to === "sam@home.example"), "preapproval: issued, and both borrowers are told");
+report(router.issuePrequalification(pq as never).length === 0 && notes.slice(n0).some((x) => x.to === "pat@home.example") && notes.slice(n0).some((x) => x.to === "sam@home.example"), "preapproval: issued, and both borrowers are told");
 const PQ2 = "example:pq-2";
 router.requestPrequalification({ ...ask, id: PQ2, level: "prequalified" }, [share(patK, "pat-key", PAT, PQ2), share(samK, "sam-key", SAM, PQ2)]);
-report(router.issuePrequalification({ ...pq, id: PQ2 }).some((x) => x.includes("not a preapproval")), "preapproval: not issued where only a prequalification was asked for");
+report(router.issuePrequalification({ ...pq, id: PQ2 } as never).some((x) => x.includes("not a preapproval")), "preapproval: not issued where only a prequalification was asked for");
 
 // ---- 3. a letter for one offer
 at(60);
@@ -84,15 +84,15 @@ report(router.requestLetter(L1, PQ, { purchasePriceCents: 62000000, loanAmountCe
 const s1 = sent.length;
 report(router.requestLetter(L1, PQ, { purchasePriceCents: 52500000, loanAmountCents: 42000000, property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" } }).length === 0
   && sent.slice(s1).some((x) => JSON.parse(x.body).type === "letter.requested"), "letter: Pat and Sam ask for a letter at their offer price, not their ceiling");
-const letter = (over: object = {}) => ({ id: L1, schemaVersion: "0.49.13", prequalificationId: PQ, providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+const letter = (over: object = {}) => ({ id: L1, schemaVersion: "0.49.14", prequalificationId: PQ, providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
   loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }, { given: "Sam", family: "Shopper" }],
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: ["satisfactory appraisal"], issuedAt: clock, expiresAt: "2026-12-17T00:00:00Z", ...over });
 report(!PrequalLetter.safeParse({ ...letter(), loanAmountCents: 60000000, signature: { format: "jws-es256", token: "x.y.z" } }).success, "letter: the loan can't exceed the price");
-report(router.issueLetter(signLetter(letter(), otherK.privateKey, "broker-1")).some((x) => x.includes("doesn't verify")), "letter: refused when not signed with the broker's key");
-report(router.issueLetter(signLetter(letter({ purchasePriceCents: 55000000 }), brokerK.privateKey, "broker-1")).some((x) => x.includes("amounts aren't the ones asked")), "letter: must say the price that was asked for");
-report(router.issueLetter(signLetter(letter({ occupancy: "investment" }), brokerK.privateKey, "broker-1")).some((x) => x.includes("occupancy")), "letter: must fit the preapproval");
-const signed = signLetter(letter(), brokerK.privateKey, "broker-1");
+report(router.issueLetter(signLetter(letter() as never, otherK.privateKey, "broker-1")).some((x) => x.includes("doesn't verify")), "letter: refused when not signed with the broker's key");
+report(router.issueLetter(signLetter(letter({ purchasePriceCents: 55000000 }) as never, brokerK.privateKey, "broker-1")).some((x) => x.includes("amounts aren't the ones asked")), "letter: must say the price that was asked for");
+report(router.issueLetter(signLetter(letter({ occupancy: "investment" }) as never, brokerK.privateKey, "broker-1")).some((x) => x.includes("occupancy")), "letter: must fit the preapproval");
+const signed = signLetter(letter() as never, brokerK.privateKey, "broker-1");
 const n1 = notes.length;
 report(router.issueLetter(signed).length === 0 && notes.slice(n1).some((x) => x.body.includes("letter for an offer")), "letter: issued, signed by the broker, and the borrowers are told");
 
@@ -103,7 +103,7 @@ report(verifyLetter({ ...signed, contingencyWaived: true }, brokerKeys, undefine
 report(verifyLetter(signed, brokerKeys, undefined, "2026-12-18T00:00:00Z").some((x) => x.includes("expired")), "verify: an expired letter fails");
 report(verifyLetter(signed, brokerKeys, undefined, "2026-11-01T00:00:00Z").some((x) => x.includes("in the future")), "verify: checked before the date it states, a letter is dated in the future and fails");
 const host = { name: "Example Host", domain: "host.example", keys: [RecordKey.parse({ kid: "host-1", jwk: jwk(hostK) })], kinds: ["provider-profile" as const], letters: false };
-const hostSigned = signLetter({ ...letter(), host: "host.example" }, hostK.privateKey, "host-1");
+const hostSigned = signLetter({ ...letter(), host: "host.example" } as never, hostK.privateKey, "host-1");
 report(verifyLetter(hostSigned, brokerKeys, hostFromManifest(host), clock).some((x) => x.includes("can't sign letters")), "verify: a managed host signs letters only if the lender lets it");
 report(verifyLetter(hostSigned, brokerKeys, hostFromManifest({ ...host, letters: true }), clock).length === 0, "verify: and then its letters verify");
 

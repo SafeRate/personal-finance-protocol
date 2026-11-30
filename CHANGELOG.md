@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.49.14 — packaging and deploys
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.14. No schema changes: the package, its tests, and the deploy change.
+
+- **The package.** Importing it no longer throws on a clone without `registry/limits/` (the tables are empty until `scripts/fetch-registry.ts` runs). Every protocol module is reachable from the entry: closing, competing offers, de-identification, key bindings, prequalification, signatures, signing, transactions, UCP, underwriting, vouches, watches, audit and security, as well as business time, derivations, product checks and descriptions. Two names that exist in two modules keep their earlier meaning, and the others are exported as `auditChainIssues` and `COMPETING_DECLINE_REASONS`. `engines` says Node 22.12 or later, where `require` of the ESM-only post-quantum dependency works by default (checked on 22.23 and 24.22).
+- **Deploys.** `scripts/deploy-data.ts` deploys the Worker before it publishes `keys.json` and `index.json`, so a failed Worker deploy leaves the old Worker reading the old index, and it retries while Cloudflare's API answers 5xx. A record that's live but missing from the build (its sources aren't on this machine) stops the deploy unless `--allow-drop` is passed.
+- **Tests.** `bun run test` runs every suite and reports all failures (`scripts/run-tests.ts`; `bun run test routing` runs matching suites). Tests no longer rewrite tracked files: they compare the examples and `json-schema/` with what they'd generate (`UPDATE_EXAMPLES=1` rewrites the examples), and the JSON Schema build generates everything before replacing the folder. `bun run typecheck` covers the tests and scripts too (`tsconfig.check.json`, with `@types/bun` 1.4.4, MIT), which found the registry index's entry type missing `guideline`.
+- **Housekeeping.** The README's stability table lists `Transaction`, `Message` and the mandates as stable, and says the schema `$id` URLs resolve once the site is public. The finished 0.8 key migration script is gone.
+- Not changed yet: schema `$id` URLs before launch (waiting for the site), the weekly data refresh's schedule (GitHub hasn't run it), and the version pin.
+
 ## 0.49.13 — the router's and provider's loose ends
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.13. A refinance's transaction may record a closing date without a price (`contract.purchasePriceCents` is optional, still required for a purchase, in the experimental purchase transaction); a closing can't be funded before it's consummated (under review); otherwise the reference router's and provider's behaviour changes. No stable schema changes.

@@ -3,14 +3,15 @@
  * or browser reads the same data from the published distribution instead (see workers/api). The lookup code it feeds
  * (engine/limits.ts, extensions/questionSets.ts) touches no files, so it runs anywhere.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LimitTable, type LimitTableT } from "./core/limits";
 import { QuestionSet, type QuestionSetT } from "./extensions/questionSets";
 import { Guideline, type GuidelineT } from "./core/guideline";
 
 const dir = (...p: string[]) => join(__dirname, "..", "registry", ...p);
-const jsonFiles = (sub: string) => readdirSync(dir(sub)).filter((f) => f.endsWith(".json")).sort();
+/** A folder's JSON files; none when the folder isn't there (a fresh clone has no limit tables until scripts/fetch-registry.ts runs), so importing the package never throws. */
+const jsonFiles = (sub: string) => (existsSync(dir(sub)) ? readdirSync(dir(sub)).filter((f) => f.endsWith(".json")).sort() : []);
 
 /** FHFA's and HUD's loan limits, HUD's HECM limit, and area median income, built by scripts/build-limit-tables.ts. Pass as a context's `limits`. */
 export const REGISTRY_LIMITS: LimitTableT[] = jsonFiles("limits").map((f) => LimitTable.parse(JSON.parse(readFileSync(dir("limits", f), "utf8"))));

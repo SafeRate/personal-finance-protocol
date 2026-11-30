@@ -48,7 +48,7 @@ const app = { ...load("application.json").valid.find((c: { name: string }) => c.
   applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
 const share = (k: K, kid: string, personId: string, other: string) => m(k, kid, personId, { type: "data_sharing_consent", providerId: B, applicationId: app.id, fields: ["income", "assets"], ssn: true, jointWith: [other] });
 report(router.shareApplication(app, B, [share(patK, "pat-key", PAT, SAM), share(samK, "sam-key", SAM, PAT)]).length === 0, "setup: the joint application is shared with the broker");
-router.putTransaction({ id: "example:tx-uw", schemaVersion: "0.49.13", kind: "purchase", householdRef: HH, buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
+router.putTransaction({ id: "example:tx-uw", schemaVersion: "0.49.14", kind: "purchase", householdRef: HH, buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
   parties: [{ id: "buyer-agent", role: "buyer_agent", name: "Alex Agent", email: "alex@realty.example" }], contract: { purchasePriceCents: 52500000, closingDate: "2026-12-30" },
   applicationId: app.id, requestId: qr.id });
 router.grantParticipant("example:tx-uw", [m(patK, "pat-key", PAT, { type: "participant_access", transactionId: "example:tx-uw", participantId: "buyer-agent", scopes: ["milestones"] })]);
@@ -58,32 +58,32 @@ const patHard = m(patK, "pat-key", PAT, { type: "credit_authorization", provider
 const samSoft = m(samK, "sam-key", SAM, { type: "credit_authorization", providerId: B, pull: "soft", purpose: "application", applicationId: app.id });
 report(router.authorizeCredit(m(patK, "pat-key", PAT, { type: "credit_authorization", providerId: B, pull: "hard", purpose: "application", humanPresent: false }), HH).some((x) => x.includes("present")), "credit: a hard pull needs the person present");
 report(router.authorizeCredit(patHard, HH).length === 0 && router.authorizeCredit(samSoft, HH).length === 0, "credit: Pat authorizes a hard pull, Sam a soft one");
-const creditReport = (over: object = {}) => ({ id: "example:cr-1", schemaVersion: "0.49.13", providerId: B, applicationId: app.id, people: [PAT, SAM], pull: "hard", reportType: "tri_merge",
+const creditReport = (over: object = {}) => ({ id: "example:cr-1", schemaVersion: "0.49.14", providerId: B, applicationId: app.id, people: [PAT, SAM], pull: "hard", reportType: "tri_merge",
   bureaus: ["equifax", "experian", "transunion"], referenceNumber: "CR-000001", pulledAt: clock, authorizationIds: [idOf(patHard), idOf(samSoft)],
   scores: [{ personId: PAT, bureau: "equifax", model: "classic_fico", score: 742 }], ...over });
 report(!CreditReport.safeParse(creditReport({ bureaus: ["equifax", "experian"] })).success, "credit: a tri-merge names three bureaus");
 report(!CreditReport.safeParse(creditReport({ scores: [{ personId: "example:stranger", bureau: "equifax", model: "classic_fico", score: 700 }] })).success, "credit: scores are for the report's people");
-report(router.recordCreditReport(creditReport()).some((x) => x.includes(`${SAM} didn't authorize a hard pull`)), "credit: a hard pull of Sam, who authorized only a soft one, is refused");
-report(router.recordCreditReport(creditReport({ providerId: A })).some((x) => x.includes("wasn't shared")), "credit: only by a provider the application was shared with");
-report(router.recordCreditReport(creditReport({ pull: "soft", reportType: "single_bureau", bureaus: ["equifax"] })).length === 0, "credit: a soft pull of both is recorded");
+report(router.recordCreditReport(creditReport() as never).some((x) => x.includes(`${SAM} didn't authorize a hard pull`)), "credit: a hard pull of Sam, who authorized only a soft one, is refused");
+report(router.recordCreditReport(creditReport({ providerId: A }) as never).some((x) => x.includes("wasn't shared")), "credit: only by a provider the application was shared with");
+report(router.recordCreditReport(creditReport({ pull: "soft", reportType: "single_bureau", bureaus: ["equifax"] }) as never).length === 0, "credit: a soft pull of both is recorded");
 report(router.creditInquiries(HH).length === 1 && router.creditInquiries(HH)[0].pull === "soft", "credit: the household sees every pull");
 const revokeSam = m(samK, "sam-key", SAM, { type: "revocation", revokesMandateId: idOf(samSoft), humanPresent: false });
 const s0 = sent.length;
 report(router.revokeConsent(revokeSam, HH).length === 0 && sent.slice(s0).some((x) => JSON.parse(x.body).data?.kind === "credit"), "credit: Sam withdraws the authorization, and the broker is told");
-report(router.recordCreditReport(creditReport({ id: "example:cr-2", pull: "soft", reportType: "single_bureau", bureaus: ["equifax"], pulledAt: clock })).some((x) => x.includes(SAM)), "credit: no pull of Sam after that");
+report(router.recordCreditReport(creditReport({ id: "example:cr-2", pull: "soft", reportType: "single_bureau", bureaus: ["equifax"], pulledAt: clock }) as never).some((x) => x.includes(SAM)), "credit: no pull of Sam after that");
 
 // ---- 2. verifications
-const verification = (over: object = {}) => ({ id: "example:ver-1", schemaVersion: "0.49.13", providerId: B, applicationId: app.id, personId: PAT, kind: "income", method: "payroll_connection",
+const verification = (over: object = {}) => ({ id: "example:ver-1", schemaVersion: "0.49.14", providerId: B, applicationId: app.id, personId: PAT, kind: "income", method: "payroll_connection",
   result: "verified", verifiedAt: clock, ...over });
-report(router.recordVerification(verification()).length === 0, "verifications: Pat's income, verified through a payroll connection");
-report(router.recordVerification(verification({ id: "example:ver-2", personId: "example:stranger" })).some((x) => x.includes("isn't an applicant")), "verifications: only of applicants");
-report(router.recordVerification(verification({ id: "example:ver-3", kind: "assets", method: "bank_connection", result: "discrepancy", note: "large deposit on 9/14" })).length === 0, "verifications: a discrepancy is recorded as one");
+report(router.recordVerification(verification() as never).length === 0, "verifications: Pat's income, verified through a payroll connection");
+report(router.recordVerification(verification({ id: "example:ver-2", personId: "example:stranger" }) as never).some((x) => x.includes("isn't an applicant")), "verifications: only of applicants");
+report(router.recordVerification(verification({ id: "example:ver-3", kind: "assets", method: "bank_connection", result: "discrepancy", note: "large deposit on 9/14" }) as never).length === 0, "verifications: a discrepancy is recorded as one");
 
 // ---- 3. automated underwriting
-const findings = (submission: number, over: object = {}) => ({ id: `example:aus-${submission}`, schemaVersion: "0.49.13", providerId: B, applicationId: app.id, system: "desktop_underwriter",
+const findings = (submission: number, over: object = {}) => ({ id: `example:aus-${submission}`, schemaVersion: "0.49.14", providerId: B, applicationId: app.id, system: "desktop_underwriter",
   submission, recommendation: "Approve/Eligible", eligible: true, runAt: clock, conditions: [{ key: "paystub-30-days", text: "Most recent 30 days of pay stubs", category: "income" }], ...over });
-report(router.recordFindings(findings(2)).some((x) => x.includes("next desktop_underwriter submission is 1")), "findings: runs are numbered in order");
-report(router.recordFindings(findings(1)).length === 0 && router.recordFindings(findings(2, { recommendation: "Approve/Eligible", conditions: [] })).length === 0, "findings: the first run and a resubmission");
+report(router.recordFindings(findings(2) as never).some((x) => x.includes("next desktop_underwriter submission is 1")), "findings: runs are numbered in order");
+report(router.recordFindings(findings(1) as never).length === 0 && router.recordFindings(findings(2, { recommendation: "Approve/Eligible", conditions: [] }) as never).length === 0, "findings: the first run and a resubmission");
 report(!InfoRequest.safeParse({ key: "paystubs", stage: "prior_to_approval", kind: "document", reason: "income", requestedOf: "borrower", status: "open", source: { kind: "automated_underwriting" } }).success,
   "conditions: one from automated underwriting names the findings and the condition");
 report(router.conditionSourceIssues(app.id, [{ key: "paystubs", source: { kind: "automated_underwriting", findingsId: "example:aus-1", conditionKey: "paystub-30-days" } }]).length === 0
@@ -91,20 +91,20 @@ report(router.conditionSourceIssues(app.id, [{ key: "paystubs", source: { kind: 
   "conditions: one pointing back to its finding checks out; one pointing nowhere doesn't");
 
 // ---- 4. the appraisal, and the borrowers' copy
-const appraisal = (over: object = {}) => ({ id: "example:appr-1", schemaVersion: "0.49.13", providerId: B, applicationId: app.id, kind: "full_interior", status: "ordered", orderedAt: clock, noticeOfRightAt: clock, ...over });
-report(router.updateAppraisal(appraisal()).length === 0, "appraisal: ordered, with the right-to-a-copy notice");
+const appraisal = (over: object = {}) => ({ id: "example:appr-1", schemaVersion: "0.49.14", providerId: B, applicationId: app.id, kind: "full_interior", status: "ordered", orderedAt: clock, noticeOfRightAt: clock, ...over });
+report(router.updateAppraisal(appraisal() as never).length === 0, "appraisal: ordered, with the right-to-a-copy notice");
 report(router.participantView("example:tx-uw", "buyer-agent")!.milestones!.some((x) => x.kind === "appraisal_ordered"), "appraisal: ordering it is a milestone the buyer's agent sees");
 report(!Appraisal.safeParse(appraisal({ status: "received" })).success, "appraisal: a received appraisal says when, and the value");
 at(60 * 24 * 14);
-report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, effectiveDate: "2026-11-28", document: { documentId: "example:doc-appraisal", sha256: sha("a") } })).length === 0,
+report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, effectiveDate: "2026-11-28", document: { documentId: "example:doc-appraisal", sha256: sha("a") } }) as never).length === 0,
   "appraisal: received at $530,000");
 report(router.transactions.get("example:tx-uw")!.milestones.some((x) => x.kind === "appraisal_received"), "appraisal: receiving it is a milestone too");
 report(!Appraisal.safeParse(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic" } })).success, "copy: electronic only under E-SIGN consent");
-report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic", esignConsentIds: ["example:m-nope"] } })).some((x) => x.includes("E-SIGN")),
+report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic", esignConsentIds: ["example:m-nope"] } }) as never).some((x) => x.includes("E-SIGN")),
   "copy: the consents must be ones the borrowers gave this provider");
 const esign = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "provider" } });
 router.consentToEsign(esign, HH);
-report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic", esignConsentIds: [idOf(esign)] } })).length === 0, "copy: delivered electronically under Pat's E-SIGN consent");
+report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic", esignConsentIds: [idOf(esign)] } }) as never).length === 0, "copy: delivered electronically under Pat's E-SIGN consent");
 report(weekdaysBefore("2026-12-30", 3) === "2026-12-25", "copy: three weekdays before Wednesday 30 December is Friday 25 December (indicatively; the provider's business days govern)");
 const due = (receivedAt: string, over: object = {}) => appraisalCopyDue(Appraisal.parse(appraisal({ status: "received", receivedAt, appraisedValueCents: 53000000, ...over })), "2026-12-30");
 report(due("2026-12-01T12:00:00Z").dueBy === "2026-12-01" && due("2026-12-29T12:00:00Z").dueBy === "2026-12-25" && due("2026-12-29T12:00:00Z", { timingWaiver: { at: "2026-12-20T00:00:00Z", personIds: [PAT, SAM] } }).dueBy === "2026-12-30",
@@ -120,7 +120,7 @@ report(router.transactions.get("example:tx-uw")!.milestones.some((x) => x.kind =
 report(router.updateApplicationStatus(app.id, A, "clear_to_close").some((x) => x.includes("wasn't shared")) && router.updateApplicationStatus(app.id, B, "teleported" as never).length > 0, "status: only from the provider, only real statuses");
 
 // ---- 6. the rate lock
-report(router.recordLock({ id: "example:lock-1", schemaVersion: "0.49.13", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.25, lockedAt: clock, expiresAt: "2026-12-16T00:00:00Z", status: "active" }).length === 0, "lock: recorded at 6.25%");
+report(router.recordLock({ id: "example:lock-1", schemaVersion: "0.49.14", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.25, lockedAt: clock, expiresAt: "2026-12-16T00:00:00Z", status: "active" }).length === 0, "lock: recorded at 6.25%");
 report(router.changeLock("example:lock-1", B, { kind: "extended", at: clock, expiresAt: "2026-12-23T00:00:00Z" }).length === 0, "lock: a free extension needs no new consent");
 report(router.changeLock("example:lock-1", B, { kind: "extended", at: clock, expiresAt: "2027-01-06T00:00:00Z", costCents: 52500 }).some((x) => x.includes("lock_change")), "lock: a paid extension needs the borrower's agreement");
 const ext = (over: object = {}) => m(patK, "pat-key", PAT, { type: "lock_change", lockId: "example:lock-1", change: "extended", newExpiresAt: "2027-01-06T00:00:00Z", costCents: 52500, ...over });

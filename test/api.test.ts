@@ -38,7 +38,7 @@ report(Object.keys(shard.amountsCents).every((k) => k.startsWith("17")), "files:
 const files = new Map<string, Uint8Array>();
 const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.set(relative(out, p), readFileSync(p)); } };
 walk(out);
-const obj = (key: string, b: Uint8Array) => ({ key, size: b.length, httpEtag: `"${key.length}"`, body: new Response(b).body!,
+const obj = (key: string, b: Uint8Array) => ({ key, size: b.length, httpEtag: `"${key.length}"`, body: new Response(b as never).body!,
   json: async () => JSON.parse(new TextDecoder().decode(b)), text: async () => new TextDecoder().decode(b), arrayBuffer: async () => b.buffer });
 const DATA = {
   head: async (key: string) => (files.has(key) ? { size: files.get(key)!.length, httpEtag: `"${key.length}"` } : null),
@@ -177,7 +177,7 @@ report(r.status === 200 && (await r.text()).endsWith("/spec/") && r.headers.get(
 report(r.headers.get("content-security-policy")!.includes("default-src 'self'"), "site: nothing loads from another origin (CSP)");
 report((await siteCall("/.well-known/personal-finance.json", { SITE_PASSWORD: PW })).status === 200 && (await siteCall("/", { SITE_PASSWORD: PW }, { accept: "application/json" })).status === 200,
   "site: the manifest and / for agents stay open while the website is closed");
-report((await siteCall("/schema/v0.49.13/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
+report((await siteCall("/schema/v0.49.14/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
 r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
 report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
 report((await worker.fetch(new Request("https://api.personalfinanceprotocol.org/spec/"), { DATA, APP_ENV: "test", ASSETS, SITE_PUBLIC: "true" } as never, {} as never)).status === 404,

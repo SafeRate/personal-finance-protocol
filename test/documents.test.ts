@@ -41,14 +41,14 @@ const consent = (k: K, ids: string[], over: object = {}) => signMandate({ id: `e
 const idOf = (m: { token: string }) => JSON.parse(Buffer.from(m.token.split(".")[1], "base64url").toString()).id as string;
 
 // ---- 1. the documents the borrowers keep with the holder
-const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.13", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
+const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.14", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
   storageRef: `vault://${id}`, sensitivity: "sensitive", contentType: "application/pdf", ...over });
 const urla = doc("example:doc-urla", { kind: "loan_application", people: [PAT, SAM], sha256: sha("1"), contentType: "application/xml" });
 const stub = doc("example:doc-stub-pat", { subject: { personId: PAT }, sha256: sha("2") });
 report(Document.safeParse(urla).success && Document.parse(urla).version === 1, "documents: the joint 1003 (as a MISMO file) names both borrowers whose data it holds", Document.safeParse(urla).error?.message ?? "");
-report(router.holdDocument(urla, HH).length === 0 && router.holdDocument(stub, HH).length === 0, "documents: the holder keeps the 1003 and Pat's pay stub");
-router.holdDocument(doc("example:doc-other", { subject: { personId: "example:someone" } }), OTHER_HH);
-report(router.holdDocument(urla, HH).some((x) => x.includes("new version has its own id")), "documents: a document isn't overwritten; a new version gets its own id");
+report(router.holdDocument(urla as never, HH).length === 0 && router.holdDocument(stub as never, HH).length === 0, "documents: the holder keeps the 1003 and Pat's pay stub");
+router.holdDocument(doc("example:doc-other", { subject: { personId: "example:someone" } }) as never, OTHER_HH);
+report(router.holdDocument(urla as never, HH).some((x) => x.includes("new version has its own id")), "documents: a document isn't overwritten; a new version gets its own id");
 
 // ---- 2. granting access
 report(router.shareDocuments(B, [consent(pat, [urla.id])], HH).some((x) => x.includes(`holds ${SAM}'s data`)), "share: the joint 1003 needs Sam's consent too");
@@ -72,10 +72,10 @@ report(log.length === 1 && log[0].providerId === B && log[0].documentId === urla
 
 // ---- 4. new versions
 at(20);
-report(router.holdDocument({ ...urla, id: "example:doc-urla-v2", supersedes: urla.id, version: 3, sha256: sha("3") }, HH).some((x) => x.includes("next version")), "versions: numbered in order");
-report(router.holdDocument({ ...urla, id: "example:doc-urla-x", supersedes: "example:doc-other", version: 2 }, HH).some((x) => x.includes("doesn't hold")), "versions: only of the household's own documents");
+report(router.holdDocument({ ...urla, id: "example:doc-urla-v2", supersedes: urla.id, version: 3, sha256: sha("3") } as never, HH).some((x) => x.includes("next version")), "versions: numbered in order");
+report(router.holdDocument({ ...urla, id: "example:doc-urla-x", supersedes: "example:doc-other", version: 2 } as never, HH).some((x) => x.includes("doesn't hold")), "versions: only of the household's own documents");
 const s1 = sent.length;
-router.holdDocument({ ...urla, id: "example:doc-urla-v2", supersedes: urla.id, version: 2, sha256: sha("3") }, HH);
+router.holdDocument({ ...urla, id: "example:doc-urla-v2", supersedes: urla.id, version: 2, sha256: sha("3") } as never, HH);
 const upd = sent.slice(s1).map((x) => JSON.parse(x.body)).find((e) => e.type === "document.updated");
 report(!!upd && upd.data.supersedes === urla.id && upd.data.version === 2 && router.fetchDocument(B, "example:doc-urla-v2")?.document.version === 2,
   "versions: the borrowers update the 1003; the grant asked for updates, so the broker is told and can fetch version 2");
@@ -84,7 +84,7 @@ const stubA = signMandate({ id: "example:m-stub-a", subject: HH, personId: PAT, 
   fields: ["documents"], ssn: false, documents: { ids: [stub.id], updates: "none" } } as never, patKey, "pat-key");
 report(router.shareDocuments(A, [stubA], HH).length === 0, "versions: Pat shares the pay stub with the bank too, without updates, for an hour");
 const s2 = sent.length;
-router.holdDocument({ ...stub, id: "example:doc-stub-pat-v2", supersedes: stub.id, version: 2, sha256: sha("4") }, HH);
+router.holdDocument({ ...stub, id: "example:doc-stub-pat-v2", supersedes: stub.id, version: 2, sha256: sha("4") } as never, HH);
 report(!sent.slice(s2).some((x) => x.url.includes("bank.example")) && router.fetchDocument(A, "example:doc-stub-pat-v2") === undefined && router.fetchDocument(B, "example:doc-stub-pat-v2") !== undefined,
   "versions: the bank, without updates, doesn't get the new pay stub; the broker, with them, does");
 

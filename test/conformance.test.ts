@@ -4,7 +4,11 @@
  * Exit code 1 on any unexpected result.
  */
 import { z } from "zod";
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+const upToDate = (path: string, text: string) => {
+  if (process.env.UPDATE_EXAMPLES) { mkdirSync(path.slice(0, path.lastIndexOf("/")), { recursive: true }); writeFileSync(path, text); return true; }
+  return existsSync(path) && readFileSync(path, "utf8") === text;
+};
 import { ROOTS } from "../src/roots";
 import { AttributeValue, Attribute, EligibilityRule, CREDIT_EVENTS } from "../src/core/primitives";
 import { creditEventField } from "../src/engine/productChecks";
@@ -21,15 +25,15 @@ import { Household, Scenario } from "../src/core/shopper";
 import { Order, orderIssues } from "../src/extensions/action";
 import { Rating, RatingMethodology, ratingIssues } from "../src/extensions/rating";
 import { InsuranceProduct } from "../src/extensions/insurance";
-import { QuestionSet, resolveQuestionnaire } from "../src/extensions/questionSets";
+import { QuestionSet, resolveQuestionnaire, type QuestionSetT } from "../src/extensions/questionSets";
 import { GUIDELINES, QUESTION_SETS, REGISTRY_LIMITS } from "../src/registryData";
 import { screenInsuranceProduct } from "../src/engine/insurance";
 import { REGISTRY, checkAttributeValue, checkReferences, checkStateUse, planQuestions, NOT_COLLECTED, LENDING_PROHIBITED, type Subject } from "../src/extensions/attributeRegistry";
 import { regulatoryIssues } from "../src/rules/usRegulatory";
 import { referenceIssues } from "../src/checks/references";
 import { financingToSchemaOrg, depositToSchemaOrg, instrumentToSchemaOrg } from "../src/mappings/schemaOrg";
-import { buildJsonSchemas } from "../scripts/build-json-schema";
-import { getField, evaluateRules } from "../src/engine/evaluate";
+import { jsonSchemas } from "../scripts/build-json-schema";
+import { getField } from "../src/engine/evaluate";
 import { SCHEMA_VERSION } from "../src/core/primitives";
 import { estimateCardRewards, annualSpendByCategory, avgMonthlyDeposits, nsfCount, avgMonthlyRecurringDebt } from "../src/engine/transactions";
 import { ruleIssues } from "../src/engine/ruleCheck";
@@ -127,7 +131,7 @@ const subjects: Subject[] = [
   ...hh.assets.map((a) => ({ ref: a.id, kind: (a.kind === "property" ? "property" : "vehicle") as Subject["kind"], known: new Map(a.attributes.map((v) => [v.value.attributeId, v.value.value] as [string, unknown])) })),
 ];
 // State rules come from state question sets with their sources. "ZZ" is an illustrative state, not a real one's law.
-const SETS = [...QUESTION_SETS, ...load("question-set.json").valid.map((c: { record: unknown }) => QuestionSet.parse(c.record))];
+const SETS: QuestionSetT[] = [...QUESTION_SETS, ...load("question-set.json").valid.map((c: { record: unknown }) => QuestionSet.parse(c.record))];
 const plan = (st: string) => planQuestions(REGISTRY, [home.questionnaire!, auto.questionnaire!], subjects, st, SETS);
 const act = (st: string, ref: string, id: string) => plan(st).find((p) => p.subjectRef === ref && p.attributeId === id)?.action;
 report(act("IL", "example:d1", "years_licensed") === "known" && ["prefill", "ask"].includes(act("IL", "example:d2", "years_licensed") ?? ""), "plan: per subject (driver 1 known, driver 2 needed)");
@@ -217,18 +221,20 @@ report(referenceIssues([heloc]).length > 0, "references: missing institution det
 report(referenceIssues([heloc], ["example"]).length === 0, "references: declared external namespace allowed");
 
 // 11. schema.org mapping.
-mkdirSync("examples/schema-org", { recursive: true });
 const conf = FinancingProduct.parse(fin.find((c: { name: string }) => c.name === "wholesaleConforming").record);
 const cd = DepositProduct.parse(load("deposit-product.json").valid.find((c: { name: string }) => c.name === "bankCd").record);
 const mmf = Instrument.parse(load("instrument.json").valid.find((c: { name: string }) => c.name === "treasuryMmf").record);
 const btc = Instrument.parse(load("instrument.json").valid.find((c: { name: string }) => c.name === "bitcoin").record);
 const ld = { mortgage: financingToSchemaOrg(conf), cd: depositToSchemaOrg(cd), fund: instrumentToSchemaOrg(mmf) };
-for (const [k, v] of Object.entries(ld)) writeFileSync(`examples/schema-org/${k}.jsonld`, JSON.stringify(v, null, 2) + "\n");
+// the tracked examples are compared, not rewritten: UPDATE_EXAMPLES=1 rewrites them
+for (const [k, v] of Object.entries(ld)) report(upToDate(`examples/schema-org/${k}.jsonld`, JSON.stringify(v, null, 2) + "\n"), `examples: examples/schema-org/${k}.jsonld is current (UPDATE_EXAMPLES=1 rewrites it)`);
 report(ld.mortgage["@type"] === "MortgageLoan" && ld.cd["@type"] === "DepositAccount" && ld.fund?.["@type"] === "InvestmentFund", "schema.org: types");
 report(instrumentToSchemaOrg(btc) === null, "schema.org: unlisted instruments get no markup");
 
 // 12. JSON Schema quality: every core top-level field described; every root has $id, title, stability; money fields are integers.
-const js = buildJsonSchemas();
+const generated = jsonSchemas(), js = Object.fromEntries(Object.entries(generated).map(([k, v]) => [k, v.schema]));
+const staleSchemas = Object.values(generated).filter((g) => !existsSync(`json-schema/${g.path}`) || readFileSync(`json-schema/${g.path}`, "utf8") !== g.text).map((g) => g.path);
+report(staleSchemas.length === 0, "json schema: json-schema/ matches the Zod schemas (run bun run build)", staleSchemas.join(", "));
 for (const [name, s] of Object.entries(js)) {
   const props = (s.properties ?? {}) as Record<string, Record<string, unknown>>;
   const undocumented = ROOTS[name].stability === "stable" ? Object.keys(props).filter((k) => !props[k].description) : [];
@@ -357,7 +363,7 @@ const fin12 = load("financing-product.json").valid;
 for (const c of load("card-rewards.json")) {
   const card = FinancingProduct.parse(fin12.find((x: { name: string }) => x.name === c.card).record);
   const spend = annualSpendByCategory(hhById(c.household).transactions, c.asOf).valueCents;
-  const r = card.extension.vertical === "card" ? estimateCardRewards(card.extension, spend) : null;
+  const r = card.extension.vertical === "card" ? estimateCardRewards(card.extension, spend as never) : null;
   report(r?.units === c.expect.units && r?.valueCents === c.expect.valueCents, `card rewards: ${c.name}`, JSON.stringify(r));
 }
 const bonusChecking = DepositProduct.parse(load("deposit-product.json").valid.find((x: { name: string }) => x.name === "bonusChecking").record);

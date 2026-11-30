@@ -169,7 +169,7 @@ const fin = read("conformance/financing-product.json");
 const card = fin.valid.find((c: Json) => c.name === "rewardsCard").record.extension.rewards;
 const per: Record<string, number> = { month: 12, quarter: 4, year: 1 };
 let units = 0;
-for (const [cat, cents] of Object.entries(spend(C))) {
+for (const [cat, cents] of Object.entries(spend(C) ?? {})) {
   const rule = card.earn.find((e: Json) => e.category === cat && !e.rotating);
   const dollars = cents / 100;
   if (!rule) units += dollars * card.baseMultiplier;

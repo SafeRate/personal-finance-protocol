@@ -89,10 +89,10 @@ report(engaged.type === "contact.released" && engaged.data.engagement.basis === 
   "engagement: recorded as a shopper's choice of a provider the publisher recommended");
 const outcome = (type: string, providerId: string, referralId: string | undefined, data: object = {}) =>
   ({ id: `evt_out_${type}_${providerId.slice(-4)}`, type, occurredAt: NOW, subject: { requestId: req.id, providerId }, data: { ...(referralId ? { referralId } : {}), ...data } });
-report(router.recordOutcome(outcome("application.decided", A, attr.referralId, { decision: "approved" })).length === 0, "outcome: Example Bank reports the decision with the referral id");
-report(router.recordOutcome(outcome("loan.funded", A, attr.referralId, { amountCents: 40000000 })).length === 0, "outcome: and the funding");
-report(router.recordOutcome(outcome("loan.funded", D, attr.referralId)).some((x) => x.includes("no referral")), "outcome: a lender that wasn't sent the referral can't claim it");
-report(router.recordOutcome(outcome("loan.funded", A, undefined)).some((x) => x.includes("referral id")), "outcome: outcomes must carry the referral id");
+report(router.recordOutcome(outcome("application.decided", A, attr.referralId, { decision: "approved" }) as never).length === 0, "outcome: Example Bank reports the decision with the referral id");
+report(router.recordOutcome(outcome("loan.funded", A, attr.referralId, { amountCents: 40000000 }) as never).length === 0, "outcome: and the funding");
+report(router.recordOutcome(outcome("loan.funded", D, attr.referralId) as never).some((x) => x.includes("no referral")), "outcome: a lender that wasn't sent the referral can't claim it");
+report(router.recordOutcome(outcome("loan.funded", A, undefined) as never).some((x) => x.includes("referral id")), "outcome: outcomes must carry the referral id");
 const trail = router.attributionReport(attr.referralId).map((x) => `${x.type}${x.placement ? `(${x.placement})` : ""}`);
 report(trail.includes("quote_request.created(recommended)") && trail.includes("contact.released(shopper_selected)") && trail.includes("loan.funded"),
   "report: one referral, from recommendation to funded loan", trail.join(" → "));

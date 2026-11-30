@@ -69,7 +69,7 @@ report(!ShopperNotifications.safeParse({ ...prefs, recipients: [prefs.recipients
 report(!ShopperNotifications.safeParse({ ...prefs, quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus" } }).success, "notifications: quiet hours need a real time zone");
 report(!ShopperNotifications.safeParse({ ...prefs, recipients: [{ personId: PAT, channels: [{ kind: "sms", to: "312-555-0111", textConsentAt: clock }] }] }).success, "notifications: phone numbers are E.164");
 
-const household = { id: HH, schemaVersion: "0.49.13", people: [
+const household = { id: HH, schemaVersion: "0.49.14", people: [
   { id: PAT, roles: ["borrower"], name: { given: "Pat", family: "Shopper" }, contacts: [
     { id: "e1", kind: "email", value: "pat@home.example", preferred: true, verifiedAt: clock }, { id: "e2", kind: "email", value: "pat@work.example", label: "work" },
     { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: "sha256:abc" } }] },
@@ -79,7 +79,7 @@ report(Household.safeParse(household).success, "household: people have names and
 const twoPreferred = { ...household, people: [{ ...household.people[0], contacts: household.people[0].contacts.map((c) => (c.kind === "email" ? { ...c, preferred: true } : c)) }, household.people[1]] };
 report(!Household.safeParse(twoPreferred).success, "household: at most one preferred email per person");
 
-report(router.setShopperNotifications(prefs).length === 0, "notifications: set for the request");
+report(router.setShopperNotifications(prefs as never).length === 0, "notifications: set for the request");
 report(!sent.some((s) => s.url.includes("bank.example") && s.body.includes("@home.example")), "notifications: providers never see them");
 
 // ---- 2. a quote arrives: both borrowers hear, each at their own addresses
@@ -174,11 +174,11 @@ const release = { people: [
 report(ContactRelease.safeParse(release).success, "release: both borrowers, several contacts each, and how Pat prefers to be reached");
 report(!ContactRelease.safeParse({ people: [release.people[1]] }).success, "release: one person is the borrower");
 report(!ContactRelease.safeParse({ people: [{ ...release.people[0], contacts: [release.people[0].contacts[0]] }] }).success, "release: preferring texts needs a number cleared for texts");
-report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT)], HH, release).some((x) => x.includes(`${SAM} hasn't consented`)), "release: Pat can't release Sam's contact details");
-report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT), consent(patKey, "pat-key", SAM)], HH, release).some((x) => x.includes("different person")),
+report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT)], HH, release as never).some((x) => x.includes(`${SAM} hasn't consented`)), "release: Pat can't release Sam's contact details");
+report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT), consent(patKey, "pat-key", SAM)], HH, release as never).some((x) => x.includes("different person")),
   "release: a consent naming Sam but signed with Pat's key is refused");
 const s0 = sent.length;
-report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT), consent(samKey, "sam-key", SAM)], HH, release).length === 0, "release: with each person's own consent, both are released");
+report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT), consent(samKey, "sam-key", SAM)], HH, release as never).length === 0, "release: with each person's own consent, both are released");
 const rel = sent.slice(s0).find((s) => s.url.includes("bank.example"));
 report(!!rel && JSON.parse(rel.body).data.contact.people.length === 2 && !sent.slice(s0).some((s) => s.url.includes("broker.example")), "release: only the chosen lender receives both borrowers' details");
 // withdrawing a contact consent after the release tells that lender to delete the details, and the consent is spent
@@ -187,7 +187,7 @@ const withdrawContact = signMandate({ id: "example:m-rev-contact", subject: HH, 
   type: "revocation", revokesMandateId: "example:m-pat-pat-key" } as never, patKey, "pat-key");
 report(router.revokeConsent(withdrawContact, HH).length === 0 && sent.slice(s1).some((s) => s.url.includes("bank.example") && JSON.parse(s.body).type === "consent.revoked" && JSON.parse(s.body).data.kind === "contact"),
   "release: withdrawing the consent tells the lender with the contact details to delete them");
-report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT), consent(samKey, "sam-key", SAM)], HH, release).some((x) => x.includes("withdrawn")), "release: the withdrawn consent can't release them again");
+report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT), consent(samKey, "sam-key", SAM)], HH, release as never).some((x) => x.includes("withdrawn")), "release: the withdrawn consent can't release them again");
 
 // ---- 9. a joint application: each applicant's consent and intent to apply jointly
 const appRec = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id: "example:app-joint", householdRef: HH, providerId: B,

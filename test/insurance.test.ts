@@ -24,13 +24,13 @@ const institutions = [...L.institutions, inst(CARRIER, "Example Carrier Insuranc
 
 // ---- 1. the parties
 report(["managing_general_agent", "wholesale_broker", "agency_network", "insurance_broker"].every((k) => Institution.safeParse(inst(`example:inst_${k}`, k, k)).success), "parties: MGAs, wholesale brokers, agency networks, and insurance brokers are institutions");
-const lic = { schemaVersion: "0.49.13", holder: { institutionId: BROKER }, state: "IL", regulator: "IL Department of Insurance", type: "insurance_broker", number: "IL-B-1", status: "approved", source: "state_doi", verifiedAt: clock };
+const lic = { schemaVersion: "0.49.14", holder: { institutionId: BROKER }, state: "IL", regulator: "IL Department of Insurance", type: "insurance_broker", number: "IL-B-1", status: "approved", source: "state_doi", verifiedAt: clock };
 report(License.safeParse(lic).success && License.safeParse({ ...lic, type: "surplus_lines_broker" }).success && License.safeParse({ ...lic, holder: { institutionId: MGA }, type: "managing_general_agent" }).success,
   "parties: insurance broker, surplus lines broker, and MGA licenses");
 
 // ---- 2. relationships and chains
 const rel = (id: string, principalId: string, agentId: string, kind: string, scope: object = {}, status = "active") =>
-  ({ id: `example:rel-${id}`, schemaVersion: "0.49.13", principalId, agentId, kind, scope, status, effectiveFrom: "2026-01-01", source: "agreement_on_file", verifiedAt: clock });
+  ({ id: `example:rel-${id}`, schemaVersion: "0.49.14", principalId, agentId, kind, scope, status, effectiveFrom: "2026-01-01", source: "agreement_on_file", verifiedAt: clock });
 const relationships = [
   rel("carrier-mga", CARRIER, MGA, "delegated_authority", { verticals: ["homeowners"], states: ["IL"], lines: ["property", "casualty"], authority: { quote: true, underwrite: true, bind: true } }),
   rel("mga-agency", MGA, AGENCY, "producer_agreement", { verticals: ["homeowners"], states: ["IL"], authority: { quote: true, bind: false } }),
@@ -57,7 +57,7 @@ const profile = (id: string, over: object = {}) => ({ institutionId: id, version
   delivery: { fallback: { email: [`quotes@${id.split(":")[1].replace(/_/g, "-")}.example`] } }, responseChannels: ["api"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4 }, ...over });
 const router = new ReferenceRouter({
   profiles: [profile(AGENCY), profile(BROKER)] as never, institutions, licenses: [...L.licenses, { ...lic, holder: { institutionId: AGENCY }, type: "insurance_producer", linesOfAuthority: ["property", "casualty"], number: "IL-A-1" },
-    { ...lic, number: "IL-B-1" }], relationships, products: [], webhookSecrets: {},
+    { ...lic, number: "IL-B-1" }], relationships: relationships as never, products: [], webhookSecrets: {},
   now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "reply.example", portalUrl: "https://publisher.example",
 });
 const home = { id: "example:sc-home-ins", asOf: "2026-11-17", family: "insurance", vertical: "homeowners", geo: { state: "IL" }, collateral: [{ kind: "property", propertyType: "sfr" }] };

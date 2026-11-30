@@ -38,22 +38,22 @@ report(ucpProfileIssues({ ...profile, ucp: { ...profile.ucp, payment_handlers: u
 
 // ---- 3. sign-in: binding auth markers and UCP identity linking
 const caps = (names: string[]) => names.map((n) => ({ name: `org.personalfinanceprotocol.${n}`, version: "2026-11-18", spec: `https://personalfinanceprotocol.org/spec/2026-11-18/${n}` }));
-const base = { protocol: "personal-finance", schemaVersion: "0.49.13", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
+const base = { protocol: "personal-finance", schemaVersion: "0.49.14", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
   auth: { issuer: "https://publisher.example", scopes: ["finance:apply", "finance:read"] }, mandates: { formats: ["webauthn-es256"], keyDiscovery: "person-key-binding" } };
 report(!Manifest.safeParse({ ...base, auth: undefined, capabilities: caps(["estimates"]), bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] }).success, "bindings: one that takes sign-in needs auth");
-const two = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] });
+const two = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] } as never);
 const mcpEntries = two.ucp.services[UCP_SERVICE].filter((s) => s.transport === "mcp");
 report(mcpEntries.length === 1 && mcpEntries[0].endpoint === "https://publisher.example/mcp", "two endpoints: one MCP entry, the open one, since UCP can't say an endpoint needs sign-in");
 const il = (two.ucp.capabilities["dev.ucp.common.identity_linking"]?.[0] as { config: { scopes: Record<string, unknown> } } | undefined)?.config.scopes ?? {};
 report(Object.keys(il).includes("org.personalfinanceprotocol.finance.applications:apply") && !Object.keys(il).some((s) => s.includes(".estimates:")),
   "identity linking: applications are gated by a scope; estimates stay open (guest access)", Object.keys(il).join(", "));
 report(ucpProfileIssues(two).length === 0, "identity linking: the profile is valid, with UCP's own capability (schema on ucp.dev)", ucpProfileIssues(two).join("; "));
-const one = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] });
+const one = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] } as never);
 report(one.ucp.services[UCP_SERVICE].length === 1 && one.ucp.services[UCP_SERVICE][0].endpoint === "https://publisher.example/mcp" && !!one.ucp.capabilities["dev.ucp.common.identity_linking"],
   "one endpoint, sign-in optional: it's the entry, and identity linking says how to sign in for the gated scopes");
-const open = ucpProfile({ ...base, capabilities: caps(["estimates"]), auth: undefined, mandates: undefined, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] });
+const open = ucpProfile({ ...base, capabilities: caps(["estimates"]) as never, auth: undefined, mandates: undefined, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] } as never);
 report(!open.ucp.capabilities["dev.ucp.common.identity_linking"], "open only: no identity linking");
-report(ucpProfileIssues({ ...two, ucp: { ...two.ucp, capabilities: { ...two.ucp.capabilities, "dev.ucp.common.identity_linking": [{ ...two.ucp.capabilities["dev.ucp.common.identity_linking"][0], config: { scopes: { "org.personalfinanceprotocol.finance.watches:read": {} } } }] } } }).some((x) => x.includes("doesn't list")),
+report(ucpProfileIssues({ ...two, ucp: { ...two.ucp, capabilities: { ...two.ucp.capabilities, "dev.ucp.common.identity_linking": [{ ...two.ucp.capabilities["dev.ucp.common.identity_linking"][0], config: { scopes: { "org.personalfinanceprotocol.finance.watches:read": {} } } }] } } } as never).some((x) => x.includes("doesn't list")),
   "checker: a scope for a capability the profile doesn't list is flagged (platforms would ignore it)");
 
 // ---- 4. the documents
