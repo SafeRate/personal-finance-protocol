@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.47.1/license.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.48.0/license.schema.json",
   "title": "License",
   "description": "A state license held by an institution or a person.",
   "x-stability": "stable",
@@ -7,9 +7,9 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.47.1",
+      "default": "0.48.0",
       "type": "string",
-      "pattern": "^0\\.47\\.(0|[1-9][0-9]*)$",
+      "pattern": "^0\\.48\\.(0|[1-9][0-9]*)$",
       "description": "Schema version this record follows."
     },
     "holder": {

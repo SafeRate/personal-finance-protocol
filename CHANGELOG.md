@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.0 — audit and examination
+
+Published 2026-11-30. Additions; records name `schemaVersion` 0.48.0. Under review, like closing: indicative facts and dates, not a compliance determination.
+
+- **Audit trail** (PROTOCOL.md section 9; schema `audit-entry`; `src/protocol/audit.ts`): a hash chain per lender of what happens on its applications, recorded by the router as it happens (shared, consents withdrawn, documents shared and fetched, credit pulled, status, locks, Closing Disclosures, changed circumstances, the closing, offers to beat) and by the lender for what it did outside the protocol (`record_compliance_event`: a Loan Estimate delivered, a notice of action taken sent, intent to proceed, deletion confirmed). Ids and hashes only, no personal data.
+- **Compliance staff, not a new role:** the `finance:audit` scope lets a provider credential read the trail (`get_audit_trail`) and export for examiners, and nothing else. Every read is recorded.
+- **Timelines** (`complianceTimeline`): indicative dates recomputed from the trail, each with its source, checked 2026-11-30: the Loan Estimate by the third business day (12 CFR 1026.19(e)(1)(iii)(A)), the notice of action taken within 30 days (12 CFR 1002.9(a)(1)(i)), records kept 25 months (12 CFR 1002.12(b)(1)), and deletion after a consent is withdrawn. Late or missing items come back as warnings.
+- **Exam packages** (schema `exam-package`; `export_exam_package`, `buildExamPackage`, `verifyExamPackage`): for an examiner who asks, every entry in a period, signed with the lender's registry key (hybrid where it requires ML-DSA). The examiner checks the signature, the chain, and that the trail extends the lender's previous package. No regulator role: a regulator never connects (15 U.S.C. 6802(e)(8) lets the lender disclose to it).
+- Not verified: what any particular state's examiners ask for, or in what format.
+
 ## 0.47.1 — the registry index goes hybrid
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.47.1. No schema changes.

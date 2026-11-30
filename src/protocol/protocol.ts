@@ -26,6 +26,7 @@ import { RateWatch, RateObservation } from "./watches";
 import { OPERATION_ACCESS } from "./security";
 import { PersonKeyBinding } from "./keyBindings";
 import { CompetingOfferRequest, CompetingOfferResponse } from "./competing";
+import { AuditEntry, ExamPackage, LENDER_ACTIONS } from "./audit";
 
 export const PROTOCOL_NAME = "personal-finance";
 export const CAPABILITY_VERSION = "2026-11-18";   // capabilities are versioned by date, independently of the schema
@@ -48,6 +49,7 @@ export const CAPABILITIES = {
   "org.personalfinanceprotocol.documents": "Share a shopper's documents with providers by grant, fetched through the holder and logged.",
   "org.personalfinanceprotocol.transactions": "Record a purchase and its parties, and give participants scoped access.",
   "org.personalfinanceprotocol.closing": "Under review: Closing Disclosures, changed circumstances, the closing and funding, waiting periods and tolerances as indicative facts, and wire instructions anyone can check.",
+  "org.personalfinanceprotocol.audit": "Under review: a lender's audit trail, a hash chain its compliance staff read under finance:audit, and signed exam packages it gives an examiner who asks.",
   "org.personalfinanceprotocol.underwriting": "Record credit reports, verifications, automated underwriting findings, the appraisal, application status, and rate-lock changes.",
 } as const;
 export type Capability = keyof typeof CAPABILITIES;
@@ -324,6 +326,14 @@ export const OPERATIONS = {
     request: z.object({ lockId: RecordId, change: z.unknown(), mandate: SignedMandate.optional(), householdRef: z.string().optional() }), response: z.object({ lock: RateLock }) },
   get_underwriting: { capability: "org.personalfinanceprotocol.underwriting", rest: "GET /applications/{id}/underwriting", mutating: false,
     request: z.object({ applicationId: RecordId }), response: z.object({ view: z.unknown() }) },
+  // audit and examination (under review)
+  record_compliance_event: { capability: "org.personalfinanceprotocol.audit", rest: "POST /applications/{id}/compliance-events", mutating: true,
+    request: z.object({ applicationId: RecordId, action: z.enum(LENDER_ACTIONS), occurredAt: IsoDateTime, refs: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional() }), response: z.object({ seq: z.number().int() }) },
+  get_audit_trail: { capability: "org.personalfinanceprotocol.audit", rest: "GET /audit/entries", mutating: false,
+    request: z.object({ applicationId: RecordId.optional() }), response: z.object({ entries: z.array(AuditEntry), timeline: z.unknown().optional() }) },
+  export_exam_package: { capability: "org.personalfinanceprotocol.audit", rest: "POST /audit/exam-packages", mutating: true,
+    request: z.object({ id: RecordId, request: z.object({ authority: z.string().min(1), reference: z.string().min(1), requestedAt: IsoDateTime }), period: z.object({ from: IsoDateTime, to: IsoDateTime }), applicationIds: z.array(RecordId).optional() }),
+    response: z.object({ package: ExamPackage }) },
   publish_record: { capability: "org.personalfinanceprotocol.registry", rest: "POST /records", mutating: true,
     request: z.object({ published: PublishedRecord }), response: z.object({ recordId: z.string(), revision: z.number().int(), receivedAt: IsoDateTime }) },
   get_record: { capability: "org.personalfinanceprotocol.registry", rest: "GET /records/{id}", mutating: false,

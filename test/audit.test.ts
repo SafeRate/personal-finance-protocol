@@ -1,0 +1,129 @@
+/**
+ * Audit and examination: First Bank's compliance officer reads its trail under finance:audit, which reads and does
+ * nothing else; an examiner from a state regulator gets a signed package of the trail for a period, checks it against
+ * First Bank's registry keys, and recomputes the timelines. The trail is a hash chain, so an altered, dropped or
+ * rewritten entry shows. There's no regulator role: the regulator never connects.
+ */
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import { ReferenceRouter } from "../src/protocol/router";
+import { signMandate } from "../src/protocol/mandates";
+import { accessIssue, OPERATION_ACCESS } from "../src/protocol/security";
+import { generateMlDsa } from "../src/protocol/signatures";
+import { AuditEntry, buildExamPackage, chainIssues, complianceTimeline, verifyExamPackage, weekdaysAfter } from "../src/protocol/audit";
+
+let failures = 0, passes = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+let clock = "2026-12-01T15:00:00Z";   // a Tuesday
+
+// ---- the setting
+const L = load("licenses.json");
+const A = "example:inst_first_bank", HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam", APP = "example:app-audit", APP2 = "example:app-audit-2";
+const profile = { institutionId: A, version: 1, updatedAt: "2026-11-01T00:00:00Z", hostedBy: "registry", accepts: [{ requestType: "application", verticals: ["mortgage"], states: ["IL"] }],
+  delivery: { webhook: { url: "https://bank.example/hooks", signing: "standard-webhooks" }, fallback: { email: ["q@bank.example"] } }, responseChannels: ["api"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4 } };
+const pk = generateKeyPairSync("ec", { namedCurve: "P-256" }), sk = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const router = new ReferenceRouter({
+  profiles: [profile] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [A]: "secret-a-0123456789" },
+  personKeys: { "pat-key": { key: pk.publicKey, personId: PAT, householdRef: HH }, "sam-key": { key: sk.publicKey, personId: SAM, householdRef: HH } },
+  now: () => clock, transport: () => 200, notify: () => {}, replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example",
+});
+let n = 0;
+const sign = (who: "pat" | "sam", claims: object) => signMandate({ id: `example:m-aud-${++n}`, subject: HH, personId: who === "pat" ? PAT : SAM, issuedAt: clock, expiresAt: "2027-03-31T00:00:00Z", humanPresent: true, ...claims } as never,
+  who === "pat" ? pk.privateKey : sk.privateKey, `${who}-key`);
+const consents = (appId: string) => [sign("pat", { type: "data_sharing_consent", providerId: A, applicationId: appId, fields: ["application"], ssn: false, jointWith: [SAM] }),
+  sign("sam", { type: "data_sharing_consent", providerId: A, applicationId: appId, fields: ["application"], ssn: false, jointWith: [PAT] })];
+const app = (id: string) => ({ ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id, householdRef: HH, providerId: A,
+  applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] });
+const idOf = (x: { token: string }) => JSON.parse(Buffer.from(x.token.split(".")[1], "base64url").toString()).id as string;
+
+// ---- 1. who may do what
+const auditor = { role: "provider" as const, subjectId: A, scopes: ["finance:audit"] };
+report(accessIssue("get_audit_trail", auditor) === null && accessIssue("export_exam_package", auditor) === null, "access: a compliance officer's credential, finance:audit, reads the trail and exports for examiners");
+report(["submit_quote_response", "update_application_status", "post_message", "record_lock", "get_application"].every((op) => accessIssue(op as never, auditor) !== null),
+  "access: and nothing else: it can't quote, underwrite, message, lock, or read the application itself");
+report(accessIssue("get_audit_trail", { role: "shopper", subjectId: HH, scopes: ["finance:audit"] }) !== null && accessIssue("get_audit_trail", { role: "provider", subjectId: A, scopes: ["finance:read", "finance:underwrite"] }) !== null,
+  "access: shoppers can't read a lender's trail, and a loan officer's credential can't either, without finance:audit");
+report(Object.values(OPERATION_ACCESS).every((a) => !(a.roles as string[]).includes("regulator")), "access: there's no regulator role: a regulator gets a package, not a connection");
+
+// ---- 2. the trail, as things happen
+report(router.shareApplication(app(APP), A, consents(APP)).length === 0, "trail: Pat and Sam share their application with First Bank on Tuesday 1 December");
+router.shareApplication(app(APP2), A, consents(APP2));
+report(router.recordComplianceEvent(A, APP, "loan_estimate_delivered", "2026-12-10T12:00:00Z").some((x) => x.includes("hasn't happened")), "lender: can't record what hasn't happened yet");
+report(router.recordComplianceEvent(A, "example:app-nope", "loan_estimate_delivered", clock).some((x) => x.includes("wasn't shared")), "lender: only on applications shared with it");
+clock = "2026-12-04T18:00:00Z";
+report(router.recordComplianceEvent(A, APP, "loan_estimate_delivered", "2026-12-04T14:00:00Z", { quoteId: "example:le-1", method: "electronic" }).length === 0,
+  "lender: records the Loan Estimate it sent on Friday the 4th, the third weekday, with when it went out");
+clock = "2026-12-10T15:00:00Z";
+router.updateApplicationStatus(APP, A, "in_review");
+router.updateApplicationStatus(APP, A, "denied");
+clock = "2026-12-14T15:00:00Z";
+router.recordComplianceEvent(A, APP, "action_notice_sent", "2026-12-14T15:00:00Z", { kind: "adverse_action" });
+const tl = router.auditTrail(A, "example:person-compliance", APP);
+const t = tl.timeline!;
+report(t.receivedAt === "2026-12-01T15:00:00Z" && t.loanEstimate.dueBy === "2026-12-04" && t.loanEstimate.deliveredAt === "2026-12-04T14:00:00Z", "timeline: received the 1st, Loan Estimate due and sent the 4th");
+report(t.decision?.status === "denied" && t.actionNotice.dueBy === "2026-12-31" && t.actionNotice.sentAt === "2026-12-14T15:00:00Z" && t.warnings.length === 0, "timeline: denied, notice due within 30 days and sent on the 14th: nothing flagged", t.warnings.join(" | "));
+report(t.retainUntil === "2029-01-14", "timeline: records kept 25 months after the notice (Regulation B), until January 2029");
+report(t.indicative && t.underReview && t.basis.loanEstimate.includes("1026.19(e)(1)(iii)(A)"), "timeline: indicative, under review, and says where each date comes from");
+report(tl.entries.every((e) => e.applicationId === APP) && tl.entries.map((e) => e.action).join(",") === "application_shared,loan_estimate_delivered,status_changed,status_changed,action_notice_sent,audit_read",
+  "trail: one application's entries, in order, ending with this read", tl.entries.map((e) => e.action).join(","));
+const whole = router.auditTrail(A, "example:person-compliance").entries;
+report(whole.filter((e) => e.action === "audit_read").length === 2 && whole.find((e) => e.action === "audit_read")!.actor.id === "example:person-compliance", "trail: every read is itself recorded, with who read");
+report(chainIssues(whole).length === 0 && whole.every((e) => AuditEntry.safeParse(e).success), "trail: a hash chain that checks", chainIssues(whole).join(" | "));
+report(!JSON.stringify(whole).includes("Pat") && !JSON.stringify(whole).includes("@"), "trail: ids and hashes, no names or contact details");
+
+// tampering
+const altered = whole.map((e, i) => (i === 2 ? { ...e, refs: { status: "approved" } } : e));
+report(chainIssues(altered).some((x) => x.includes("altered")), "tamper: changing an entry shows");
+report(chainIssues(whole.filter((_, i) => i !== 2)).some((x) => x.includes("removed") || x.includes("missing")), "tamper: dropping an entry shows");
+
+// the other application: late and missing
+const t2 = complianceTimeline(whole, APP2, "2026-12-14T15:00:00Z");
+report(t2.loanEstimate.dueBy === "2026-12-04" && t2.warnings.some((w) => w.includes("no Loan Estimate recorded")), "timeline: no Loan Estimate by the 4th is flagged for a look");
+report(complianceTimeline(whole, APP2, "2026-12-03T15:00:00Z").warnings.length === 0, "timeline: before it's due, nothing is flagged");
+report(weekdaysAfter("2026-12-24", 3) === "2026-12-29", "weekdays: three weekdays after Thursday 24 December is Tuesday the 29th (indicative: the creditor's own business days decide)");
+
+// consent withdrawn: deletion due
+clock = "2026-12-15T15:00:00Z";
+const c2 = consents("example:app-audit-3");
+router.shareApplication(app("example:app-audit-3"), A, c2);
+router.revokeConsent(sign("pat", { type: "revocation", revokesMandateId: idOf(c2[0]), humanPresent: false }), HH);
+const t3 = complianceTimeline(router.auditTrail(A, "example:person-compliance").entries, "example:app-audit-3", "2027-02-15T00:00:00Z");
+report(t3.consentsWithdrawn.length === 1 && t3.warnings.some((w) => w.includes("deletion was due")), "timeline: consent withdrawn, and deletion not confirmed by its due date, is flagged");
+clock = "2026-12-20T15:00:00Z";
+router.recordComplianceEvent(A, "example:app-audit-3", "deletion_confirmed", clock);
+const t3b = complianceTimeline(router.auditTrail(A, "example:person-compliance").entries, "example:app-audit-3", "2027-02-15T00:00:00Z");
+report(t3b.deletionConfirmedAt === clock && !t3b.warnings.some((w) => w.includes("deletion")), "timeline: deletion confirmed, no longer flagged", t3b.warnings.join(" | "));
+
+// ---- 3. the exam package
+const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }), pq = generateMlDsa("ML-DSA-65"), other = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const ring = { "bank-ec": ec.publicKey }, hybridRing = { "bank-ec": ec.publicKey, "bank-pq": { key: pq.publicKey, required: true } };
+clock = "2027-01-12T15:00:00Z";
+const meta = (id: string, over: object = {}) => ({ id, schemaVersion: "0.48.0", providerId: A, by: "example:person-compliance",
+  request: { authority: "Example State Department of Financial Regulation", reference: "EX-2027-014", requestedAt: "2027-01-10T15:00:00Z" },
+  period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP, APP2], ...over });
+const pkg = router.exportExamPackage(meta("example:exam-1"), ec.privateKey, "bank-ec");
+report(verifyExamPackage(pkg, ring).length === 0, "exam: the package checks against First Bank's registry key", verifyExamPackage(pkg, ring).join(" | "));
+const december = router.auditTrail(A, "example:person-compliance").entries.filter((e) => e.at >= "2026-12-01" && e.at < "2027-01-01");
+report(pkg.entries.length === december.length && pkg.entries.every((e, i) => e.hash === december[i].hash), "exam: every entry in December, not a selection");
+const after = router.auditTrail(A, "example:person-compliance").entries;
+report(after.some((e) => e.action === "exam_exported" && e.refs.packageId === "example:exam-1" && e.refs.authority === pkg.request.authority), "exam: the export is itself recorded");
+report(complianceTimeline(pkg.entries, APP, pkg.generatedAt).loanEstimate.deliveredAt === "2026-12-04T14:00:00Z", "exam: the examiner recomputes the timelines from the entries");
+report(verifyExamPackage({ ...pkg, entries: pkg.entries.slice(1) }, ring).some((x) => x.includes("changed after")), "exam: an entry dropped after signing shows");
+report(verifyExamPackage(pkg, { "bank-ec": other.publicKey }).some((x) => x.includes("doesn't verify") || x.includes("isn't")), "exam: signed by someone else's key fails");
+report(verifyExamPackage(pkg, hybridRing).some((x) => x.includes("ML-DSA-65")), "exam: a lender that requires ML-DSA must cosign");
+const hybrid = router.exportExamPackage(meta("example:exam-2"), ec.privateKey, "bank-ec", [{ key: pq.secretKey, kid: "bank-pq" }]);
+report(verifyExamPackage(hybrid, hybridRing).length === 0, "exam: hybrid-signed, ES256 and ML-DSA-65, it checks", verifyExamPackage(hybrid, hybridRing).join(" | "));
+// a lender that dropped an entry and re-signed: the chain shows it, and an earlier package catches a rewrite
+const { cosignatures: _c, signature: _s, ...unsigned } = pkg;
+const dropped = buildExamPackage(pkg.entries.filter((_, i) => i !== 3), { ...unsigned, generatedAt: clock }, ec.privateKey, "bank-ec");
+report(verifyExamPackage(dropped, ring).some((x) => x.includes("removed") || x.includes("missing")), "exam: an entry dropped and re-signed still shows, in the chain");
+clock = "2027-04-12T15:00:00Z";
+const later = router.exportExamPackage(meta("example:exam-3", { period: { from: "2026-12-01T00:00:00Z", to: "2027-04-01T00:00:00Z" }, request: { ...meta("x").request, requestedAt: "2027-04-10T15:00:00Z" } }), ec.privateKey, "bank-ec");
+report(verifyExamPackage(later, ring, pkg).length === 0 && later.entries.some((e) => e.action === "exam_exported"), "exam: a later package extends the earlier one, and shows the earlier export");
+const forged = buildExamPackage(later.entries.map((e) => (e.seq === pkg.head.seq ? { ...e, refs: { ...e.refs, x: 1 } } : e)), { ...later, generatedAt: clock }, ec.privateKey, "bank-ec");
+report(verifyExamPackage(forged, ring, pkg).some((x) => x.includes("rewritten") || x.includes("altered")), "exam: a trail rewritten since the earlier package is caught");
+report(verifyExamPackage({ ...pkg, entries: [{ ...pkg.entries[0], providerId: "example:inst_other" }] }, ring).length > 0, "exam: entries from another lender's trail fail");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

@@ -54,6 +54,8 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { Relationship, findRelationship, chainIssues, type RelationshipT } from "./relationships";
+import { chainEntry, complianceTimeline, buildExamPackage, LENDER_ACTIONS, type AuditEntryT, type ExamPackageT } from "./audit";
+import type { SignKey, Signer } from "./signatures";
 import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferRequestT, type CompetingOfferResponseT } from "./competing";
 
 type Req = z.infer<typeof QuoteRequest>;
@@ -136,6 +138,8 @@ export class ReferenceRouter {
   /** Offers to beat: the request, how the Loan Estimate can be checked, and the answer. */
   competing = new Map<string, { request: CompetingOfferRequestT; provenance: "matches_issuer" | "shopper_document" | "figures_only"; status: "open" | "answered" | "expired"; people: string[]; response?: CompetingOfferResponseT }>();
   /** Who has seen which of a household's Loan Estimates, for the shopper. */
+  /** Each lender's audit trail: a hash chain of what happened on its applications, read under finance:audit. */
+  private trails = new Map<string, AuditEntryT[]>();
   private offerShares: { householdRef: string; requestId: string; providerId: string; documentId?: string; redacted: boolean; at: string }[] = [];
   transactions = new Map<string, PurchaseTransactionT>();
   private creditAuths = new Map<string, Extract<MandateClaimsT, { type: "credit_authorization" }>>();
@@ -602,6 +606,7 @@ export class ReferenceRouter {
     if (problems.length) return problems;
     this.shared.set(`${app.id}|${providerId}`, { application: app, expiresAt: signed.map((c) => c.expiresAt).sort()[0], consentIds: signed.map((c) => c.id) });
     this.dispatch(p, this.event("application.delivered", { applicationId: app.id, providerId }, { fetch: `${this.o.portalUrl}/applications/${encodeURIComponent(app.id)}` }));
+    this.audit(providerId, "application_shared", { applicationId: app.id, actor: { role: "shopper" }, refs: { consents: signed.length, expiresAt: this.shared.get(`${app.id}|${providerId}`)!.expiresAt } });
     return [];
   }
 
@@ -653,6 +658,7 @@ export class ReferenceRouter {
       const p = this.profiles.get(credit.providerId);
       const ev = this.event("consent.revoked", { providerId: credit.providerId }, { consentId: credit.id, kind: "credit", personId: c.personId, revokedAt: this.o.now() });
       if (p) this.dispatch(p, ev);
+      this.audit(credit.providerId, "consent_revoked", { ...(credit.applicationId ? { applicationId: credit.applicationId } : {}), actor: { role: "shopper" }, refs: { consentId: credit.id, kind: "credit" } });
       return [];
     }
     const esign = this.esignConsents.get(c.revokesMandateId);
@@ -662,6 +668,7 @@ export class ReferenceRouter {
       const p = this.profiles.get(esign.providerId);
       const ev = this.event("consent.revoked", { providerId: esign.providerId }, { consentId: c.revokesMandateId, kind: "esign", personId: c.personId, revokedAt: this.o.now() });
       if (p) this.dispatch(p, ev);
+      this.audit(esign.providerId, "consent_revoked", { actor: { role: "shopper" }, refs: { consentId: c.revokesMandateId, kind: "esign" } });
       return [];
     }
     const hits = [...this.shared.entries()].filter(([k, s]) => s.consentIds.includes(c.revokesMandateId) && !s.revokedAt
@@ -678,12 +685,14 @@ export class ReferenceRouter {
       const p = this.profiles.get(providerId);
       const ev = this.event("consent.revoked", { providerId }, { consentId: c.revokesMandateId, kind: "documents", documentIds: docHits.filter((g) => g.providerId === providerId).map((g) => g.documentId), revokedAt: now, deletionDueBy: dueBy });
       if (p) this.dispatch(p, ev);
+      this.audit(providerId, "consent_revoked", { actor: { role: "shopper" }, refs: { consentId: c.revokesMandateId, kind: "documents", deletionDueBy: dueBy } });
     }
     for (const [k, s] of hits) {
       s.revokedAt = now;
       const providerId = k.split("|")[1], p = this.profiles.get(providerId);
       const ev = this.event("consent.revoked", { applicationId: s.application.id, providerId }, { consentId: c.revokesMandateId, revokedAt: now, deletionDueBy: dueBy });
       if (p) this.dispatch(p, ev);
+      this.audit(providerId, "consent_revoked", { applicationId: s.application.id, actor: { role: "shopper" }, refs: { consentId: c.revokesMandateId, kind: "application", deletionDueBy: dueBy } });
     }
     return [];
   }
@@ -999,6 +1008,7 @@ export class ReferenceRouter {
     }
     if (problems.length) return problems;
     this.creditReports.set(r.id, r);
+    this.audit(r.providerId, "credit_pulled", { ...(r.applicationId ? { applicationId: r.applicationId } : {}), actor: { role: "provider", id: r.providerId }, refs: { reportId: r.id, pull: r.pull, pulledAt: r.pulledAt, authorizations: r.authorizationIds.join(" ") } });
     return [];
   }
 
@@ -1075,6 +1085,7 @@ export class ReferenceRouter {
     if (!ApplicationStatus.safeParse(status).success) return [`${status} isn't an application status`];
     if (!this.sharedWith(applicationId, providerId)) return [`${applicationId} wasn't shared with ${providerId}`];
     this.applicationStatus.set(applicationId, [...(this.applicationStatus.get(applicationId) ?? []), { status, at: this.o.now(), providerId }]);
+    this.audit(providerId, "status_changed", { applicationId, actor: { role: "provider", id: providerId }, refs: { status } });
     const asMilestone = ({ submitted_to_underwriting: "application_submitted", conditionally_approved: "conditionally_approved", clear_to_close: "clear_to_close",
       closing_scheduled: "closing_scheduled", closed: "closed", funded: "funded" } as Record<string, (typeof MILESTONES)[number]>)[status];
     if (asMilestone) this.milestoneFor(applicationId, asMilestone, "provider");
@@ -1088,6 +1099,7 @@ export class ReferenceRouter {
     const l = parsed.data;
     if (l.applicationId && !this.sharedWith(l.applicationId, l.providerId)) return [`${l.applicationId} wasn't shared with ${l.providerId}`];
     this.locks.set(l.id, l);
+    this.audit(l.providerId, "lock_recorded", { ...(l.applicationId ? { applicationId: l.applicationId } : {}), actor: { role: "provider", id: l.providerId }, refs: { lockId: l.id, noteRate: l.noteRate, expiresAt: l.expiresAt } });
     return [];
   }
 
@@ -1117,6 +1129,7 @@ export class ReferenceRouter {
     if (change.noteRate != null) l.noteRate = change.noteRate;
     if (change.kind === "expired") l.status = "expired";
     if (change.kind === "cancelled") l.status = "cancelled";
+    this.audit(providerId, "lock_changed", { ...(l.applicationId ? { applicationId: l.applicationId } : {}), actor: { role: "provider", id: providerId }, refs: { lockId, change: change.kind, ...(change.mandateId ? { mandateId: change.mandateId } : {}) } });
     return [];
   }
 
@@ -1347,6 +1360,7 @@ export class ReferenceRouter {
     if (c.version !== last + 1) return [`the next Closing Disclosure is version ${last + 1}`];
     if (c.delivery.method === "electronic" && c.delivery.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== c.providerId)) return ["electronic delivery goes only under E-SIGN consents the borrowers gave this provider, still in force"];
     this.closingDisclosures.set(c.id, c);
+    this.audit(c.providerId, "closing_disclosure_issued", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingDisclosureId: c.id, version: c.version, delivery: c.delivery.method } });
     return [];
   }
 
@@ -1357,6 +1371,7 @@ export class ReferenceRouter {
     const c = parsed.data;
     if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
     this.changedCircumstances.set(c.id, c);
+    this.audit(c.providerId, "changed_circumstance_recorded", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { changedCircumstanceId: c.id, reason: c.reason, learnedAt: c.learnedAt } });
     return [];
   }
 
@@ -1367,6 +1382,7 @@ export class ReferenceRouter {
     const c = parsed.data, prev = this.closings.get(c.id);
     if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
     this.closings.set(c.id, c);
+    this.audit(c.providerId, "closing_updated", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingId: c.id, status: c.status, scheduledAt: c.scheduledAt } });
     if (!prev || prev.scheduledAt !== c.scheduledAt) this.milestoneFor(c.applicationId, "closing_scheduled", "provider");
     if (c.status === "completed" && prev?.status !== "completed") this.milestoneFor(c.applicationId, "closed", "provider");
     if (c.fundedAt && !prev?.fundedAt) this.milestoneFor(c.applicationId, "funded", "provider");
@@ -1573,6 +1589,7 @@ export class ReferenceRouter {
       shared.push({ documentId: id, kind: doc.kind, version: doc.version, sha256: doc.sha256, ...(doc.contentType ? { contentType: doc.contentType } : {}), fetch: this.documentLink(id) });
     }
     this.dispatch(p, this.event("documents.shared", { providerId }, { documents: shared }));
+    this.audit(providerId, "documents_shared", { actor: { role: "shopper" }, refs: { documents: shared.length, documentIds: shared.map((d) => d.documentId).join(" ") } });
     return [];
   }
 
@@ -1581,6 +1598,7 @@ export class ReferenceRouter {
     const g = this.documentGrants.get(`${providerId}|${documentId}`), held = this.documents.get(documentId);
     if (!g || !held || g.revokedAt || g.expiresAt <= this.o.now()) return undefined;
     this.documentAccess.push({ providerId, documentId, householdRef: held.householdRef, at: this.o.now() });
+    this.audit(providerId, "document_fetched", { actor: { role: "provider", id: providerId }, refs: { documentId, sha256: held.doc.sha256 } });
     return { document: held.doc, url: this.documentLink(documentId) };
   }
 
@@ -1818,6 +1836,7 @@ export class ReferenceRouter {
     this.competing.set(r.id, { request: r, provenance, status: "open", people: people.length ? people : signed.map((c) => c.personId) });
     this.offerShares.push({ householdRef: r.householdRef, requestId: r.id, providerId: r.providerId, ...(r.offer.documentId ? { documentId: r.offer.documentId } : {}), redacted: r.offer.redacted, at: this.o.now() });
     this.timers.push({ at: r.respondBy, kind: "competing_deadline", requestId: r.id, providerId: r.providerId });
+    this.audit(r.providerId, "competing_offer_received", { applicationId: r.applicationId, actor: { role: "shopper" }, refs: { competingOfferId: r.id, provenance, redacted: r.offer.redacted, ...(r.offer.sha256 ? { sha256: r.offer.sha256 } : {}) } });
     this.dispatch(p, this.event("competing_offer.requested", { applicationId: r.applicationId, providerId: r.providerId }, {
       competingOfferId: r.id, ask: r.ask, respondBy: r.respondBy, figures: r.offer.figures, provenance,
       ...(r.offer.redacted ? { redacted: true, note: "Figures only: the shopper withheld the issuing lender and the document, so these can't be checked." }
@@ -1842,6 +1861,7 @@ export class ReferenceRouter {
     const issues = competingResponseIssues(c.request, res, { shared: c.request.offer.sha256, answer: res.quote ? leHash(res.quote) : undefined });
     if (issues.length) return issues;
     c.status = "answered"; c.response = res;
+    this.audit(res.providerId, "competing_offer_answered", { applicationId: c.request.applicationId, actor: { role: "provider", id: res.providerId }, refs: { competingOfferId: c.request.id, outcome: res.outcome } });
     const who = this.nameOf(res.providerId);
     const what = res.outcome === "decline" ? `declined (${res.declineReason!.replace(/_/g, " ")})` : `answered with ${res.outcome === "loan_estimate" ? "a Loan Estimate" : "a revised quote"} at ${res.figures!.noteRate}% (APR ${res.figures!.apr}%)`;
     for (const person of c.people) this.alertPerson(person, `${who} ${res.outcome === "decline" ? "declined to beat" : "answered"} your offer`, `${who} ${what}. Compare the two section by section: ${this.o.portalUrl}/competing-offers/${encodeURIComponent(c.request.id)}`);
@@ -1860,6 +1880,50 @@ export class ReferenceRouter {
 
   /** Every lender a household's Loan Estimates were shared with, and when. */
   loanEstimateShares(householdRef: string) { return this.offerShares.filter((s) => s.householdRef === householdRef); }
+
+  // ---------------------------------------------------------------- audit and examination (under review)
+
+  private audit(providerId: string, action: AuditEntryT["action"], f: { applicationId?: string; actor: AuditEntryT["actor"]; refs?: AuditEntryT["refs"]; occurredAt?: string }) {
+    const trail = this.trails.get(providerId) ?? [];
+    trail.push(chainEntry(trail.at(-1), { at: this.o.now(), providerId, action, ...f }));
+    this.trails.set(providerId, trail);
+    return trail.at(-1)!;
+  }
+
+  /**
+   * The lender records what it did outside the protocol, for its own trail: a Loan Estimate delivered, a notice of
+   * action taken sent, intent to proceed received, data deleted. When it happened is the lender's statement; when it
+   * was recorded is the router's.
+   */
+  recordComplianceEvent(providerId: string, applicationId: string, action: (typeof LENDER_ACTIONS)[number], occurredAt: string, refs: AuditEntryT["refs"] = {}): string[] {
+    if (!(LENDER_ACTIONS as readonly string[]).includes(action)) return [`${action} isn't something a lender records`];
+    if (!this.trails.get(providerId)?.some((e) => e.applicationId === applicationId && e.action === "application_shared")) return [`${applicationId} wasn't shared with ${providerId}`];
+    if (Date.parse(occurredAt) > Date.parse(this.o.now())) return ["that hasn't happened yet"];
+    this.audit(providerId, action, { applicationId, actor: { role: "provider", id: providerId }, occurredAt, refs });
+    return [];
+  }
+
+  /**
+   * A lender's trail, for its compliance staff (finance:audit), whole or for one application with its indicative
+   * timeline. The read is recorded too, with who read it.
+   */
+  auditTrail(providerId: string, by: string, applicationId?: string) {
+    this.audit(providerId, "audit_read", { ...(applicationId ? { applicationId } : {}), actor: { role: "provider", id: by } });
+    const trail = this.trails.get(providerId) ?? [];
+    const entries = applicationId ? trail.filter((e) => e.applicationId === applicationId) : [...trail];
+    return { entries, ...(applicationId ? { timeline: complianceTimeline(trail, applicationId, this.o.now()) } : {}) };
+  }
+
+  /**
+   * An exam package, for an examiner who asked: every entry in the period, signed with the lender's registry key. The
+   * export is then recorded, so the next package shows it. The examiner checks it with verifyExamPackage.
+   */
+  exportExamPackage(meta: { id: string; schemaVersion: string; providerId: string; by: string; request: ExamPackageT["request"]; period: ExamPackageT["period"]; applicationIds?: string[] }, key: SignKey, kid: string, also: Signer[] = []): ExamPackageT {
+    const { by, ...m } = meta;
+    const pkg = buildExamPackage(this.trails.get(meta.providerId) ?? [], { ...m, generatedAt: this.o.now() }, key, kid, also);
+    this.audit(meta.providerId, "exam_exported", { actor: { role: "provider", id: by }, refs: { packageId: pkg.id, authority: pkg.request.authority, reference: pkg.request.reference, entries: pkg.entries.length, headSeq: pkg.head.seq } });
+    return pkg;
+  }
 
   tick() {
     const now = this.o.now();

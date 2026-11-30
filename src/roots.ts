@@ -29,6 +29,7 @@ import { PersonKeyBinding } from "./protocol/keyBindings";
 import { PublicRecord } from "./protocol/publicRecord";
 import { DeidentifiedApplication } from "./protocol/deidentified";
 import { CompetingOfferRequest, CompetingOfferResponse } from "./protocol/competing";
+import { AuditEntry, ExamPackage } from "./protocol/audit";
 import { Event } from "./protocol/events";
 import { Relationship } from "./protocol/relationships";
 import { InfoRequest } from "./core/infoRequests";
@@ -106,4 +107,6 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "changed-circumstance": { schema: ChangedCircumstance, stability: "under_review" },
   "closing": { schema: Closing, stability: "under_review" },
   "wire-instructions": { schema: WireInstructions, stability: "under_review" },
+  "audit-entry": { schema: AuditEntry, stability: "under_review" },
+  "exam-package": { schema: ExamPackage, stability: "under_review" },
 };

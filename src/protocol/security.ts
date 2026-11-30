@@ -12,6 +12,9 @@ import type { OperationName } from "./protocol";
 /**
  * "shopper" covers the person and the agent acting for them. "publisher" is a shopping service for personal finance products, or a registry. "participant" is a party to a shopper's transaction (a
  * real estate agent, a settlement agent, a closing attorney): it sees only what the buyers grant it.
+ *
+ * There's no regulator role. A lender's compliance staff are the provider, under the finance:audit scope; a
+ * regulator gets a signed exam package from the lender when it asks (audit.ts), and never a connection of its own.
  */
 export type Role = "shopper" | "provider" | "publisher" | "participant";
 export type Principal = { role: Role; subjectId: string; scopes: string[] };
@@ -54,6 +57,11 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   request_competing_offer: { roles: ["shopper"], scope: "finance:apply" },
   respond_competing_offer: { roles: ["provider"], scope: "finance:respond" },
   get_competing_offer: { roles: ["shopper", "provider"], scope: "finance:read" },
+  // a lender's compliance staff: a provider credential with finance:audit reads the trail and exports for examiners,
+  // and can't quote, respond, underwrite or message unless it's also given those scopes
+  record_compliance_event: { roles: ["provider"], scope: "finance:underwrite" },
+  get_audit_trail: { roles: ["provider"], scope: "finance:audit" },
+  export_exam_package: { roles: ["provider"], scope: "finance:audit" },
   request_signatures: { roles: ["provider"], scope: "finance:sign" },
   give_esign_consent: { roles: ["shopper"], scope: "finance:sign" },
   sign_document: { roles: ["shopper"], scope: "finance:sign" },

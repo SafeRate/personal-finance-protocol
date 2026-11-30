@@ -1,0 +1,215 @@
+/**
+ * Audit and examination (under review). Two readers, kept apart:
+ *  - A lender's own compliance staff read its audit trail through the `finance:audit` scope: a provider credential
+ *    that reads, and can't quote, respond, underwrite or message. Each read is itself an entry in the trail.
+ *  - A regulator never connects. When an examiner asks, the lender exports an exam package: the trail for a period,
+ *    signed with the lender's registry key, which the examiner checks against the registry (verifyExamPackage) and
+ *    whose timelines the examiner can recompute from the entries rather than take on trust. The lender may disclose
+ *    to a regulator with jurisdiction without the shopper's consent (15 U.S.C. 6802(e)(8), checked 2026-11-30).
+ *
+ * The trail is a hash chain per lender: each entry names the hash of the one before, so an entry altered, removed or
+ * reordered breaks every hash after it. An exam package carries every entry in its period, not a selection, so a gap
+ * shows; and each export is itself an entry, so the next package shows the last one.
+ *
+ * Entries carry ids and hashes, never personal data: the loan files go to the examiner by the examination's own
+ * process. Timelines are indicative, counted in weekdays, and not a compliance determination: whether an application
+ * was complete, which days are the creditor's business days and whether a notice was adequate are the lender's
+ * judgement and the examiner's.
+ */
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { canonicalJson } from "./mandates";
+import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, type SigningKey } from "./signatures";
+
+/** What the router records on its own, as it happens. */
+export const OBSERVED_ACTIONS = [
+  "application_shared", "consent_revoked", "documents_shared", "document_fetched", "credit_pulled", "status_changed",
+  "lock_recorded", "lock_changed", "closing_disclosure_issued", "changed_circumstance_recorded", "closing_updated",
+  "competing_offer_received", "competing_offer_answered", "audit_read", "exam_exported",
+] as const;
+/** What the lender records about what it did outside the protocol (record_compliance_event): when, in its own words. */
+export const LENDER_ACTIONS = ["loan_estimate_delivered", "action_notice_sent", "intent_to_proceed_received", "deletion_confirmed"] as const;
+export const AUDIT_ACTIONS = [...OBSERVED_ACTIONS, ...LENDER_ACTIONS] as const;
+
+const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+export const GENESIS = "0".repeat(64);
+
+export const AuditEntry = z.object({
+  seq: z.number().int().nonnegative(),                  // 0, 1, 2, … in the lender's trail
+  at: IsoDateTime,                                      // when it was recorded
+  occurredAt: IsoDateTime.optional(),                   // when the lender says it happened, for its own actions
+  providerId: RecordId,                                 // whose trail
+  applicationId: RecordId.optional(),
+  action: z.enum(AUDIT_ACTIONS),
+  actor: z.object({ role: z.enum(["shopper", "provider", "participant", "router"]), id: z.string().min(1).optional() }).strict(),
+  /** Ids, hashes, statuses and dates: never names, contact details, or figures from the application. */
+  refs: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+  prevHash: Sha256,
+  hash: Sha256,
+}).strict().superRefine((e, ctx) => {
+  if ((LENDER_ACTIONS as readonly string[]).includes(e.action) && (e.actor.role !== "provider" || !e.occurredAt)) ctx.addIssue({ code: "custom", path: ["occurredAt"], message: "a lender's own action is recorded by the lender, with when it happened" });
+});
+export type AuditEntryT = z.infer<typeof AuditEntry>;
+
+/** An entry's hash: sha256 over canonical JSON of everything but the hash, the previous hash included. */
+export function entryHash(e: Omit<AuditEntryT, "hash">): string {
+  const { hash: _, ...rest } = e as AuditEntryT;
+  return createHash("sha256").update(canonicalJson(rest)).digest("hex");
+}
+
+/** The next entry in a trail. */
+export function chainEntry(prev: AuditEntryT | undefined, e: Omit<AuditEntryT, "seq" | "prevHash" | "hash" | "refs"> & { refs?: AuditEntryT["refs"] }): AuditEntryT {
+  const body = { ...e, refs: e.refs ?? {}, seq: prev ? prev.seq + 1 : 0, prevHash: prev ? prev.hash : GENESIS };
+  return { ...body, hash: entryHash(body) };
+}
+
+/** Problems with a run of entries: each links to the one before and hashes to what it says, one lender, in order. */
+export function chainIssues(entries: AuditEntryT[], startsAfter?: string): string[] {
+  const out: string[] = [];
+  entries.forEach((e, i) => {
+    const prev = entries[i - 1];
+    if (entryHash(e) !== e.hash) out.push(`entry ${e.seq} doesn't hash to what it says: it was altered`);
+    if (prev && e.prevHash !== prev.hash) out.push(`entry ${e.seq} doesn't follow entry ${prev.seq}: one was removed, altered or reordered`);
+    if (prev && e.seq !== prev.seq + 1) out.push(`entry ${e.seq} follows ${prev.seq}: entries are missing`);
+    if (prev && e.at < prev.at) out.push(`entry ${e.seq} is recorded before the entry it follows`);
+    if (prev && e.providerId !== prev.providerId) out.push(`entry ${e.seq} is from another lender's trail`);
+  });
+  if (startsAfter && entries[0] && entries[0].prevHash !== startsAfter) out.push("the first entry doesn't follow the entry given");
+  return out;
+}
+
+// ---------------------------------------------------------------- timelines
+
+/** A date some weekdays after another: an indicative count, since a creditor's business days are its own. */
+export function weekdaysAfter(date: string, days: number): string {
+  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  let left = days;
+  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) left--; }
+  return d.toISOString().slice(0, 10);
+}
+const addDays = (date: string, n: number) => { const d = new Date(`${date.slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const addMonths = (date: string, n: number) => { const d = new Date(`${date.slice(0, 10)}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
+
+/** Where each indicative date comes from, as checked on 2026-11-30 (Cornell LII copies of the eCFR). */
+export const TIMELINE_BASIS = {
+  loanEstimate: "12 CFR 1026.19(e)(1)(iii)(A): delivered or mailed by the third business day after the creditor receives the application (1026.2(a)(3)); business day in the general sense of 1026.2(a)(6), the creditor's own",
+  actionNotice: "12 CFR 1002.9(a)(1)(i): notice of approval, counteroffer or adverse action within 30 days after receiving a completed application",
+  retention: "12 CFR 1002.12(b)(1): records kept 25 months after the applicant is notified of action taken",
+} as const;
+
+const DECISIONS = ["approved", "conditionally_approved", "counteroffered", "denied"];
+
+/**
+ * One application's indicative timeline, recomputed from the trail: when the lender received it, when its Loan
+ * Estimate was due and went out, when it decided and when the notice was due and went out, consents withdrawn and
+ * deletions due and confirmed. `warnings` flags what looks late or missing as of `asOf`; they're prompts to look, not
+ * findings.
+ */
+export function complianceTimeline(entries: AuditEntryT[], applicationId: string, asOf: string) {
+  const mine = entries.filter((e) => e.applicationId === applicationId), when = (e: AuditEntryT) => e.occurredAt ?? e.at;
+  const first = (a: string, f: (e: AuditEntryT) => boolean = () => true) => mine.find((e) => e.action === a && f(e));
+  const warnings: string[] = [], day = asOf.slice(0, 10);
+  const received = first("application_shared");
+  const receivedAt = received ? when(received) : undefined;
+  const le = first("loan_estimate_delivered"), leDueBy = receivedAt ? weekdaysAfter(receivedAt, 3) : undefined;
+  const decision = first("status_changed", (e) => DECISIONS.includes(String(e.refs.status)));
+  const withdrawn = first("status_changed", (e) => e.refs.status === "withdrawn");
+  if (leDueBy && !withdrawn) {
+    if (le && when(le).slice(0, 10) > leDueBy) warnings.push(`the Loan Estimate went out ${when(le).slice(0, 10)}, after ${leDueBy}, three weekdays after the application`);
+    if (!le && day > leDueBy) warnings.push(`no Loan Estimate recorded, and it was due by ${leDueBy}`);
+  }
+  const notice = first("action_notice_sent"), noticeDueBy = receivedAt ? addDays(receivedAt, 30) : undefined;
+  if (decision && noticeDueBy) {
+    if (notice && when(notice).slice(0, 10) > noticeDueBy) warnings.push(`the notice of action taken went out ${when(notice).slice(0, 10)}, after ${noticeDueBy}`);
+    if (!notice && day > noticeDueBy) warnings.push(`${decision.refs.status}, and no notice of action taken recorded by ${noticeDueBy}`);
+  }
+  const revocations = mine.filter((e) => e.action === "consent_revoked").map((e) => ({ at: e.at, consentId: String(e.refs.consentId), deletionDueBy: String(e.refs.deletionDueBy) }));
+  const deletion = [...mine].reverse().find((e) => e.action === "deletion_confirmed");
+  for (const r of revocations) if (!(deletion && when(deletion) >= r.at) && day > r.deletionDueBy.slice(0, 10)) warnings.push(`consent withdrawn ${r.at.slice(0, 10)}; deletion was due by ${r.deletionDueBy.slice(0, 10)} and isn't confirmed`);
+  return {
+    applicationId, indicative: true as const, underReview: true as const,
+    receivedAt,
+    loanEstimate: { dueBy: leDueBy, deliveredAt: le && when(le) },
+    decision: decision && { status: String(decision.refs.status), at: decision.at },
+    actionNotice: { dueBy: decision ? noticeDueBy : undefined, sentAt: notice && when(notice) },
+    retainUntil: notice ? addMonths(when(notice), 25) : undefined,
+    consentsWithdrawn: revocations, deletionConfirmedAt: deletion && when(deletion),
+    creditPulls: mine.filter((e) => e.action === "credit_pulled").length,
+    documentFetches: mine.filter((e) => e.action === "document_fetched").length,
+    competingOffers: mine.filter((e) => e.action === "competing_offer_received").length,
+    warnings, basis: TIMELINE_BASIS,
+  };
+}
+
+// ---------------------------------------------------------------- exam packages
+
+export const ExamPackage = z.object({
+  id: RecordId,
+  schemaVersion: SchemaVersion,
+  providerId: RecordId,
+  /** Who asked: the authority, its reference for the examination, and when. Recorded as the lender received it. */
+  request: z.object({ authority: z.string().min(1), reference: z.string().min(1), requestedAt: IsoDateTime }).strict(),
+  period: z.object({ from: IsoDateTime, to: IsoDateTime }).strict(),
+  /** The loans the examiner sampled; their files go by the examination's process, not in the package. */
+  applicationIds: z.array(RecordId).default([]),
+  /** Every entry recorded in the period, in order: the trail between two points, with nothing left out. */
+  entries: z.array(AuditEntry),
+  /** The trail's last entry when the package was made, so later packages can be checked against this one. */
+  head: z.object({ seq: z.number().int().nonnegative(), hash: Sha256 }).strict(),
+  generatedAt: IsoDateTime,
+  signature: Jws,
+  cosignatures: Cosignatures.optional(),
+}).strict().superRefine((p, ctx) => {
+  if (!(p.period.from < p.period.to)) ctx.addIssue({ code: "custom", path: ["period"], message: "the period ends after it starts" });
+  if (p.generatedAt < p.request.requestedAt) ctx.addIssue({ code: "custom", path: ["generatedAt"], message: "a package is made after it's asked for" });
+});
+export type ExamPackageT = z.infer<typeof ExamPackage>;
+
+const packageClaims = (p: Omit<ExamPackageT, "signature" | "cosignatures">) => {
+  const { signature: _s, cosignatures: _c, ...rest } = p as ExamPackageT;
+  return { packageId: p.id, providerId: p.providerId, packageHash: createHash("sha256").update(canonicalJson(rest)).digest("hex") };
+};
+
+/** Makes and signs a package from a lender's trail: every entry recorded in [from, to). */
+export function buildExamPackage(trail: AuditEntryT[], meta: { id: string; schemaVersion: string; providerId: string; request: ExamPackageT["request"]; period: ExamPackageT["period"]; applicationIds?: string[]; generatedAt: string },
+  key: SignKey, kid: string, also: Signer[] = []): ExamPackageT {
+  const entries = trail.filter((e) => e.providerId === meta.providerId && e.at >= meta.period.from && e.at < meta.period.to);
+  const last = trail.filter((e) => e.providerId === meta.providerId).at(-1);
+  const body = ExamPackage.parse({ ...meta, applicationIds: meta.applicationIds ?? [], entries, head: { seq: last?.seq ?? 0, hash: last?.hash ?? GENESIS }, signature: { format: "jws-es256", token: "pending" } });
+  const { signature: _s, cosignatures: _c, ...rest } = body;
+  return { ...rest, ...signClaims("pf-exam+jwt", packageClaims(rest), { key, kid }, also) };
+}
+
+/**
+ * Problems with a package, or []: signed with the lender's registry keys (every algorithm they require), unaltered,
+ * every entry the lender's and inside the period, and the entries an unbroken chain. `previous` is an earlier
+ * package from the same lender: this one's trail must extend it.
+ */
+export function verifyExamPackage(input: unknown, keys: Record<string, SigningKey>, previous?: ExamPackageT): string[] {
+  const parsed = ExamPackage.safeParse(input);
+  if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  const p = parsed.data, out: string[] = [];
+  const r = checkSigned(p.signature, p.cosignatures, keys, p.generatedAt, `${p.providerId}'s`);
+  if (!r.ok) return [`the package: ${r.issue}`];
+  if (r.all.some((c) => { const w = windowOf(c.entry); return (w.validUntil && p.generatedAt >= w.validUntil) || (w.validFrom && p.generatedAt < w.validFrom); })) return ["a key wasn't valid when the package was made"];
+  const { signature: _s, cosignatures: _c, ...rest } = p;
+  if (r.primary.claims.packageHash !== packageClaims(rest).packageHash || r.primary.claims.packageId !== p.id) return ["the package changed after it was signed"];
+  for (const e of p.entries) {
+    if (e.providerId !== p.providerId) { out.push(`entry ${e.seq} is from another lender's trail`); break; }
+    if (e.at < p.period.from || e.at >= p.period.to) { out.push(`entry ${e.seq} is outside the period`); break; }
+  }
+  out.push(...chainIssues(p.entries));
+  const last = p.entries.at(-1);
+  if (last && (p.head.seq < last.seq || (p.head.seq === last.seq && p.head.hash !== last.hash))) out.push("the head doesn't match the trail");
+  if (previous) {
+    if (previous.providerId !== p.providerId) out.push("the earlier package is another lender's");
+    else if (previous.head.seq > p.head.seq) out.push("the trail is shorter than in the earlier package: entries were removed");
+    else {
+      const same = p.entries.find((e) => e.seq === previous.head.seq);
+      if (same && same.hash !== previous.head.hash) out.push(`entry ${same.seq} isn't what the earlier package said it was: the trail was rewritten`);
+      if (previous.head.seq === p.head.seq && previous.head.hash !== p.head.hash) out.push("the head isn't what the earlier package said it was: the trail was rewritten");
+    }
+  }
+  return out;
+}

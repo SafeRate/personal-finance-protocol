@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.47.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.48.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -123,6 +123,9 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `record_lock` | `POST /locks` | yes | the provider |
 | `change_lock` | `POST /locks/{id}/changes` | yes | lock-change mandate when it costs the borrower or changes the rate |
 | `get_underwriting` | `GET /applications/{id}/underwriting` | no | the household or the provider |
+| `record_compliance_event` | `POST /applications/{id}/compliance-events` | yes | the provider the application was shared with (under review) |
+| `get_audit_trail` | `GET /audit/entries` | no | the provider's own trail, under `finance:audit`; the read is recorded (under review) |
+| `export_exam_package` | `POST /audit/exam-packages` | yes | the provider's own trail, under `finance:audit`; signed with its registry key (under review) |
 
 ## 3. Headers
 
@@ -303,6 +306,30 @@ Between submission and closing a provider records what happens, so the borrowers
 - **The closing** (schema: `closing`): when, in person, by remote online notarization, or hybrid; the settlement agent; scheduled, rescheduled, completed, or cancelled; consummation, the rescission notice, funding, and disbursement. Scheduling, closing, and funding are milestones.
 - **Indicative dates and amounts** (`closingView`), counted in the specific business days of 1026.2(a)(6) (every day but Sundays and the legal public holidays of 5 U.S.C. 6103(a), on their statutory dates; an observed Friday is a business day, comment 2(a)(6)-2): the earliest consummation the waits allow (seven business days after the Loan Estimate was delivered or mailed, (e)(1)(iii)(B); four after a revised Loan Estimate is received, (e)(4)(ii); three after the Closing Disclosure that started the current wait is received, (f)(1)(ii)(A)), with mailed or electronic disclosures counted as received three business days after delivery unless receipt is known ((f)(1)(iii)); warnings when the closing is scheduled earlier, or a revised Loan Estimate came on or after the Closing Disclosure ((e)(4)(ii)); the tolerance cure (increases in zero-tolerance fees, and the 10% bucket above 110% of the Loan Estimate, refundable within 60 days after consummation, (f)(2)(v)); and for a refinance or home equity loan on the principal dwelling, when the right to rescind ends (midnight of the third business day after the last of consummation, the notice, and the material disclosures, 1026.23(a)(3)). The lender's own three-business-day clocks for the first Loan Estimate and a revised one ((e)(1)(iii)(A), (e)(4)(i)) use its own business days and aren't computed.
 - **Wire instructions anyone can check** (schema: `wire-instructions`): only from the transaction's settlement agent, escrow officer, or closing attorney, signed with a key its institution's domain lists, with a checksummed routing number and an expiry. The buyers are told, with a reminder to confirm by phone at a number they already have; a new version that changes where the money goes is sent at once on every channel as a warning. A buyer's agent checks instructions with `verifyWireInstructions` against the settlement agent's registered keys (`GET /v1/registry/publishers/{id}`), without sending the account details anywhere.
+
+### Audit and examination (under review)
+
+**Under review**, like closing: it records facts and computes indicative dates, and isn't a compliance determination. Whether an application was complete, which days are the creditor's business days, and whether a notice was adequate are the lender's judgement and the examiner's. Schemas: `audit-entry`, `exam-package`; capability `org.personalfinanceprotocol.audit`.
+
+Two readers, kept apart, and neither is a new role:
+
+- **A lender's compliance staff** use a provider credential with the `finance:audit` scope. It reads the lender's audit trail and exports exam packages, and can't quote, respond, underwrite, message, or read the application itself unless it's given those scopes too. Every read is recorded in the trail, with who read it.
+- **A regulator never connects.** When an examiner asks, the lender exports an exam package and hands it over by the examination's own process. A lender may disclose to a regulator with jurisdiction for examination without the shopper's consent (15 U.S.C. 6802(e)(8), checked 2026-11-30). A standing government connection into shoppers' data isn't something the protocol offers.
+
+**The audit trail** is a hash chain per lender (`AuditEntry`): each entry names the hash of the one before, so an entry altered, dropped or reordered breaks every hash after it. The router records what happens as it happens: an application shared, a consent withdrawn (with when deletion is due), documents shared and fetched, credit pulled, status changes, locks, Closing Disclosures, changed circumstances, the closing, offers to beat received and answered, audit reads and exports. The lender records what it did outside the protocol (`record_compliance_event`): a Loan Estimate delivered, a notice of action taken sent, intent to proceed received, data deleted, each with when it happened by the lender's account and when it was recorded by the router's. Entries carry ids, hashes, statuses and dates, never names, contact details, or figures from the application.
+
+**Timelines** (`complianceTimeline`), recomputed from the entries, indicative and counted in weekdays, with their sources (Cornell LII copies of the eCFR, checked 2026-11-30):
+
+- the Loan Estimate, due by the third business day after the creditor receives the application (12 CFR 1026.19(e)(1)(iii)(A)); this clock uses the general business day of 1026.2(a)(6), the creditor's own, so weekdays are only a prompt;
+- notice of approval, counteroffer or adverse action, within 30 days after receiving a completed application (12 CFR 1002.9(a)(1)(i)); the 30 days run from the application as received, since completeness is the lender's call;
+- records kept 25 months after the notice (12 CFR 1002.12(b)(1));
+- a consent withdrawn, and whether deletion was confirmed by its due date.
+
+What looks late or missing comes back as `warnings`: prompts to look, not findings.
+
+**Exam packages** (`ExamPackage`): who asked (the authority, its reference, when), the period, the loans the examiner sampled, every audit entry recorded in the period (all of them, not a selection, so a gap shows), the trail's head, signed with the lender's registry key and cosigned where the lender requires ML-DSA. Loan files go separately by the examination's process. The examiner checks a package with `verifyExamPackage` against the lender's keys from the registry: the signatures, every entry in the period and the lender's own, an unbroken chain, and, given the lender's previous package, that the trail still extends it rather than having been rewritten. Each export is itself an entry, so the next package shows it. The examiner recomputes the timelines from the entries rather than taking the lender's.
+
+Not verified: what any particular state's examiners ask for, or in what format. This gives them a record they can check; it doesn't replace the exam request or the loan files.
 
 ### Account openings
 
@@ -503,7 +530,9 @@ Each operation names the roles that may call it and the scope it needs (`OPERATI
 | `publisher` | A shopping service for personal finance products, or a registry | search, send quote requests, maintain provider profiles, publish records |
 | `participant` | A party to a shopper's transaction: a real estate agent, a settlement agent, a closing attorney | see the milestones, letters, contract, and documents the buyers granted it |
 
-Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`. Registry reads need no credentials. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
+Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`, `finance:audit`.
+
+There's no regulator or auditor role. A lender's compliance staff act as the `provider`, under `finance:audit` alone, which reads the lender's audit trail and exports exam packages and does nothing else. A regulator gets a signed exam package from the lender when it asks, and never a connection of its own (section 9, "Audit and examination"). Registry reads need no credentials. Servers also check **ownership**: a shopper's agent acts only for its household, and a provider only on applications sent to it. Missing credentials are `401 protocol.unauthorized`; the wrong role, scope, or owner is `403 protocol.forbidden`.
 
 ## 17. Withdrawing consent and deletion
 
