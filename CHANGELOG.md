@@ -1,14 +1,22 @@
 # Changelog
 
+## 0.56.3 — licences, stated plainly
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.56.3. No schema changes.
+
+- **LICENSE is the unmodified Apache License 2.0.** The previous copy had been reflowed, and section 4 had lost its subclause labels, (a) to (d).
+- **NOTICE says which licence covers what.** Apache-2.0 covers the code, the JSON Schemas and the conformance fixtures, so implementations can embed them. CC BY 4.0 covers the spec, the other documentation, the website's text and the registry's reference data. The copyright line moved from LICENSE to NOTICE. The README and the website's licence page say the same.
+- Comments and changelog entries no longer name internal sessions or a private design file.
+
 ## 0.56.2 — check limits by registrable domain
 
-Published 2026-12-01. Patch; records name `schemaVersion` 0.56.2. No schema changes. From saferate-ops' review of 0.56.1.
+Published 2026-12-01. Patch; records name `schemaVersion` 0.56.2. No schema changes. From an operations review of the previous release.
 
 - **The checker's per-domain limit uses the registrable domain**, from the Public Suffix List with private suffixes included. Taking the last two labels grouped every `.co.uk` or `github.io` site into one budget, which anyone could use up to block checks for all of them. New dependency: `tldts` 7.0.19, MIT licence.
 
 ## 0.56.1 — the checker stays on the domain it checks
 
-Published 2026-12-01. Patch; records name `schemaVersion` 0.56.1. No schema changes. From saferate-ops' review of 0.55.1.
+Published 2026-12-01. Patch; records name `schemaVersion` 0.56.1. No schema changes. From an operations review of the previous release.
 
 - **The integration checker contacts only the checked domain and its subdomains.** A manifest could name REST, MCP or UCP endpoints on someone else's server, and the checker would have sent requests there, including its one unsigned POST. Now an endpoint off the domain isn't contacted, and its check warns, saying why.
 - **Checks are limited per base domain too.** On the project's API, `a.example.com`, `b.example.com` and so on share one budget of 10 checks a minute, whoever asks, besides the per-address limit.
@@ -53,7 +61,7 @@ Published 2026-12-01. Patch; records name `schemaVersion` 0.53.3. No schema chan
 
 ## 0.53.2 — erasure, tightened
 
-Published 2026-12-01. Patch; records name `schemaVersion` 0.53.2. No schema changes. From saferate-ops' review of 0.53.1.
+Published 2026-12-01. Patch; records name `schemaVersion` 0.53.2. No schema changes. From an operations review of the previous release.
 
 - **An erasure the person asked for keeps the id closed.** The employer can't sign the profile again with a new date; rejoining takes a new id. After an erasure the employer asked for, or the law required, a later record is still accepted as new.
 - **No copy left in the pull cache.** Erasing a profile drops the registry's stored copy of that publisher's last pulled list. A list fetched later is stored with every record an erasure still refuses blanked out, so the old copy isn't kept even when the lender's site still serves it.
@@ -341,13 +349,13 @@ Published 2026-11-30. Patch; records name `schemaVersion` 0.49.6. Descriptions o
 
 - **A quote request's description no longer says providers never see who the shopper is.** They learn it once the shopper chooses them and consents. It now reads "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents." `scenario` reads "without their name" for "anonymous", and `routing`, `variants` and `application` lose their parentheses.
 - **PROTOCOL.md:** section 11c comes after 11a and 11b, so the numbers run in order. The layer table's empty cell is empty rather than a dash.
-- **Website, from saferate-design's review:** on phones, a schema's fields read as blocks with the name, type and Required on one line and the meaning below; Required has its own column on wide screens; the table of contents is a closed list on phones; the spec page drops its "Home:" link.
+- **Website, from a design review:** on phones, a schema's fields read as blocks with the name, type and Required on one line and the meaning below; Required has its own column on wide screens; the table of contents is a closed list on phones; the spec page drops its "Home:" link.
 
 ## 0.49.5 — the website
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.5. No schema changes.
 
-- **personalfinanceprotocol.org** is built from this repository by `scripts/build-site.ts` into `out/site`: the spec, field dictionary, registry, changelog, versioning, conformance and contributing pages from their markdown files; one page per record type from `json-schema/` and its conformance fixture; a quickstart; and the home page, from saferate-design's design (`site/`). Every page has a markdown twin (`/spec.md` for `/spec/`), and the site has `llms.txt`, `sitemap.xml` and `robots.txt`.
+- **personalfinanceprotocol.org** is built from this repository by `scripts/build-site.ts` into `out/site`: the spec, field dictionary, registry, changelog, versioning, conformance and contributing pages from their markdown files; one page per record type from `json-schema/` and its conformance fixture; a quickstart; and the home page (`site/`). Every page has a markdown twin (`/spec.md` for `/spec/`), and the site has `llms.txt`, `sitemap.xml` and `robots.txt`.
 - **URLs the protocol already named now resolve.** Each schema's `$id` (`/schema/v0.49.5/<name>.schema.json`, and every version from 0.49.0 on, built from its tag), and each capability's spec URL (`/spec/2026-11-18/<capability>/`) linking its spec sections and operations. Both were 404s.
 - **The build fails** on any internal link or heading anchor that doesn't resolve, and on any page loading something from another origin. `bun run test` runs it.
 - **Served by the `pfp-api` Worker** on the bare domain, as static files. `/.well-known/*` and `/ucp/*` are unchanged, and `/` still answers JSON to anything that doesn't ask for HTML. Until launch the website is behind a password (`SITE_PASSWORD`, a Worker secret): without it nothing new is served, and pages sent with it aren't cached or indexed. `SITE_PUBLIC` set to `"true"` opens it at launch. Pages carry a content security policy allowing only the site's own origin.

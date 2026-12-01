@@ -1,0 +1,22 @@
+Personal Finance Protocol
+Copyright 2026 Safe Rate Inc.
+
+This repository is under two licences.
+
+Apache License 2.0 (LICENSE): the code and what implementations embed or run.
+  src/, scripts/, workers/, test/, examples/, site/*.js and site/*.css
+  json-schema/  the published JSON Schemas
+  conformance/  the conformance fixtures
+
+Creative Commons Attribution 4.0 International (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/): the text and the data.
+  PROTOCOL.md, FIELDS.md, README.md, VERSIONING.md, CONFORMANCE.md,
+  CONTRIBUTING.md, GOVERNANCE.md, SECURITY.md, CHANGELOG.md, docs/,
+  site/pages/, and the website's text
+  registry/  reference data, each fact with its source and date checked
+
+Records that providers publish to a registry are under the licence that
+registry names; the project's registry uses CC BY 4.0.
+
+The website's fonts, IBM Plex Sans and IBM Plex Mono, are under the SIL Open
+Font License 1.1.

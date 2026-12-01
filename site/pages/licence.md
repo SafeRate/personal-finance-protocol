@@ -5,8 +5,9 @@ description: The Personal Finance Protocol's code is Apache-2.0 and its text is 
 
 # Licence
 
-- **Code** is licensed under the [Apache License 2.0](repo:LICENSE).
-- **Text**, including the spec and these pages, is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Code**, the JSON Schemas and the conformance fixtures are under the [Apache License 2.0](repo:LICENSE). Implementations can embed and run them.
+- **Text and data**, including the spec, these pages and the registry's reference data, are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The repository's [NOTICE](repo:NOTICE) file lists which folders are under which licence.
 - **Fonts** on this site are IBM Plex Sans and IBM Plex Mono, under the SIL Open Font License 1.1.
 
 Contributions are accepted under the same terms. Read [how to contribute](/contributing/).

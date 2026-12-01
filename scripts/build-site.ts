@@ -246,7 +246,7 @@ for (const h of HAND) {
   pages.push({ path: h.path, title: meta.title, description: meta.description, body: colourJsonBlocks(r.html), headings: r.headings, markdown: twin(twinMd, h.src) });
 }
 
-/** The home page, laid out as saferate-design's mock: hero, story beside its JSON, audiences, building blocks, start cards. */
+/** The home page: hero, story beside its JSON, audiences, building blocks, start cards. */
 function home(md: string): string {
   const inline = (s: string) => (new Marked().parseInline(s) as string);
   const [intro, ...sections] = md.split(/^## /m);
