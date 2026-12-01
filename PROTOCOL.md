@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.56.3`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.57.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -198,7 +198,7 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | Header | Rule |
 | --- | --- |
 | `Agent-Id` | Required. The calling agent; for a personal agent that speaks Poppy, its Poppy `client_id`, the https URL of its client metadata. |
-| `Signature-Input`, `Signature` | Required. RFC 9421 HTTP Message Signatures (`ecdsa-p256-sha256`) covering `@method`, `@path`, `content-digest`, `agent-id`, and `idempotency-key` when present, with `created` and `keyid`. Rejected when stale (over 5 minutes), unsigned for a covered component, signed by an unknown key, or signed by a key registered to a different agent. |
+| `Signature-Input`, `Signature` | Required. RFC 9421 HTTP Message Signatures (`ecdsa-p256-sha256`) covering `@method`, `@path`, `@query` ("?" when there's none), `content-digest`, `agent-id`, `@authority` when the receiver knows its host, and `idempotency-key` when present, with `created` and `keyid`. Rejected when stale (over 5 minutes), unsigned for a covered component, signed with another `alg`, signed by an unknown key, or signed by a key registered to a different agent. |
 | `Content-Digest` | Required with a body. RFC 9530 SHA-256 of the body; a changed body fails the signature. |
 | `Authorization` | OAuth bearer token: the caller's role, subject, and scopes. |
 | `Idempotency-Key` | Required on every state-changing operation. A replay with the same key and body returns the original result; the same key with a different body is `409 protocol.idempotency_conflict`. Keys are scoped per agent. |
@@ -1040,6 +1040,8 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Algorithms, and hybrid signatures.** A record key is ES256, an EC P-256 JWK, or ML-DSA. ML-DSA is the post-quantum signature standard, FIPS 204.
   - An ML-DSA key is an `AKP` JWK naming `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`, with its raw public key in `pub`. This follows the IETF draft for ML-DSA in JOSE.
   - Each signature's header names its algorithm. It must name the algorithm of the key it cites.
+  - Each signature's header also names what kind of token it is, its `typ`, such as `pf-record+jwt`, `pf-letter+jwt` or `pf-wire+jwt`. A verifier checks it, so a signature made for one kind of record can't pass as another, even under the same key.
+  - Keys are judged at the verifier's own time, never at a date the signed document states.
   - Signature formats don't name an algorithm: `jws`, `webauthn` and `host-attested`. The algorithm is in the signature, so a new one needs no new format name.
   - The names from before 0.54, ending in `-es256`, stay valid in signed mandates and attributions, which are stable. They mean ES256 only, as they always did.
   - Hashes are over canonical JSON: keys sorted by UTF-16 code units as in RFC 8785, no whitespace, and numbers as ECMAScript prints them. Integer-like keys such as county FIPS codes sort as strings, like any other key.

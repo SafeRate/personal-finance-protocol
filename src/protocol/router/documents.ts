@@ -24,7 +24,10 @@ export const documentMethods = {
     if (doc.supersedes && (!prev || prev.householdRef !== householdRef)) return ["it supersedes a document this household doesn't hold"];
     if (prev && doc.version !== prev.doc.version + 1) return [`the next version of ${prev.doc.id} is ${prev.doc.version + 1}`];
     this.documents.set(doc.id, { doc, householdRef });
-    if (prev) {
+    // a new version is shared under the old grant only if it's the same kind of document about no one new: one that adds a
+    // person (a coborrower on a new 1003) or changes kind (a pay stub replaced by a tax return) needs consent of its own
+    const sameScope = prev && doc.kind === prev.doc.kind && (doc.people ?? []).every((p) => (prev.doc.people ?? []).includes(p));
+    if (prev && sameScope) {
       const now = this.o.now();
       for (const g of [...this.documentGrants.values()].filter((x) => x.documentId === prev.doc.id && x.updates === "share" && !x.revokedAt && x.expiresAt > now)) {
         this.documentGrants.set(`${g.providerId}|${doc.id}`, { ...g, documentId: doc.id });

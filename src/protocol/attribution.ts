@@ -4,7 +4,7 @@
  * verifies before acting on credit; anyone can check that the placements weren't edited after the fact.
  */
 import { type KeyObject } from "node:crypto";
-import { checkJws, signJws } from "./signatures";
+import { checkJws, signJws, windowIssue, type SigningKey } from "./signatures";
 import type { AttributionT } from "../core/attribution";
 import { canonicalHash } from "./mandates";
 
@@ -22,12 +22,15 @@ export function signAttribution(a: AttributionT, subject: string, key: KeyObject
  * names as its originator. Pass that publisher's keys only (kid → key), never a pool of every publisher's: a key from
  * one publisher mustn't be able to claim credit for another.
  */
-export function verifyAttribution(a: AttributionT, subject: string, originatorKeys: Record<string, KeyObject>): string[] {
+export function verifyAttribution(a: AttributionT, subject: string, originatorKeys: Record<string, SigningKey>, at?: string): string[] {
   if (!a.signature) return ["attribution isn't signed"];
   const c = checkJws({ format: "jws", token: a.signature.token }, originatorKeys);
   if (!c.ok) return [c.why === "unknown_key" ? `the attribution isn't signed with a key of ${a.originator.publisherId}` : c.why === "bad_signature" ? "attribution signature doesn't verify" : "attribution signature is malformed"];
   if (a.signature.format === "jws-es256" && c.alg !== "ES256") return ["attribution signature says jws-es256 but isn't ES256"];
-  if (c.header.typ !== "pf-attribution+jwt") return ["attribution signature isn't an ES256 attribution token"];
+  if (c.header.typ !== "pf-attribution+jwt") return ["attribution signature isn't an attribution token"];
+  // judged at the verifier's time, when given: a key the publisher retired or reported compromised signs nothing more
+  const w = at ? windowIssue(c.entry, c.kid, at) : undefined;
+  if (w) return [`the originator's ${w}`];
   const got = c.claims, want = claims(a, subject);
   return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `attribution ${k} doesn't match what was signed`);
 }

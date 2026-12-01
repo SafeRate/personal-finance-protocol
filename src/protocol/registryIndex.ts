@@ -25,7 +25,7 @@ export function verifyRegistryIndex(index: SignedIndex, keys: { keys: IndexKey[]
   try {
     const ring: Record<string, SigningKey> = Object.fromEntries(keys.keys.flatMap((k) => { const j = PublicJwk.safeParse(k.jwk); return j.success ? [[k.kid, { key: keyFromJwk(j.data), required: k.required, validFrom: k.validFrom, validUntil: k.validUntil }]] : []; }));
     const jws = (s: IndexSignature): JwsT => ({ format: "jws", token: s.token });
-    const r = checkSigned(jws(index.signature), index.cosignatures?.map(jws), ring, at, "keys.json's");
+    const r = checkSigned(jws(index.signature), index.cosignatures?.map(jws), ring, at, "keys.json's", "pf-registry-index+jwt");
     if (!r.ok) return [r.issue.startsWith("signed with a key") ? "the index is signed with a key keys.json doesn't list" : r.issue === "a signature doesn't verify" ? "the index signature doesn't verify" : `the index: ${r.issue}`];
     return r.primary.claims.indexHash === canonicalHash({ ...index, signature: undefined, cosignatures: undefined }) ? [] : ["the index was changed after it was signed"];
   } catch { return ["the index signature is malformed"]; }

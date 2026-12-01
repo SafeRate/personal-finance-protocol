@@ -127,23 +127,31 @@ export function accessIssue(op: OperationName, p: Principal | null): string | nu
 
 // ---------------------------------------------------------------- RFC 9421 HTTP Message Signatures
 
-export const COVERED = ["@method", "@path", "content-digest", "agent-id", "idempotency-key"] as const;
+/**
+ * What a request signature covers. `@query` is always covered (RFC 9421 gives "?" for no query), so a signed GET's query
+ * can't be changed in transit; `@authority` is covered whenever the host is known, so a request can't be replayed to another.
+ */
+export const COVERED = ["@method", "@authority", "@path", "@query", "content-digest", "agent-id", "idempotency-key"] as const;
+const SIG_ALG = "ecdsa-p256-sha256";
 
 /** RFC 9530 Content-Digest for a JSON body. */
 export const contentDigest = (body: string) => `sha-256=:${createHash("sha256").update(body).digest("base64")}:`;
 
-type Req = { method: string; path: string; headers: Record<string, string>; body: string };
+/** A request: its path may carry a query (?a=1), and `authority` is the host it was sent to, when known. */
+type Req = { method: string; path: string; headers: Record<string, string>; body: string; authority?: string };
 
+const authorityOf = (r: Req) => (r.authority ?? r.headers.host ?? "").toLowerCase();
 function signatureBase(r: Req, components: string[], params: string): string {
-  const value = (c: string) => (c === "@method" ? r.method.toUpperCase() : c === "@path" ? r.path : r.headers[c] ?? "");
+  const q = r.path.indexOf("?"), path = q < 0 ? r.path : r.path.slice(0, q), query = q < 0 ? "?" : r.path.slice(q);
+  const value = (c: string) => (c === "@method" ? r.method.toUpperCase() : c === "@path" ? path : c === "@query" ? query : c === "@authority" ? authorityOf(r) : r.headers[c] ?? "");
   return [...components.map((c) => `"${c}": ${value(c)}`), `"@signature-params": ${params}`].join("\n");
 }
 
 /** Adds content-digest, signature-input, and signature headers. Components absent from the request are left out. */
 export function signRequest(r: Req, key: KeyObject, keyid: string, createdSeconds: number): Record<string, string> {
   const headers: Record<string, string> = { ...r.headers, "content-digest": contentDigest(r.body) };
-  const components = COVERED.filter((c) => c.startsWith("@") || headers[c] !== undefined);
-  const params = `(${components.map((c) => `"${c}"`).join(" ")});created=${createdSeconds};keyid="${keyid}";alg="ecdsa-p256-sha256"`;
+  const components = COVERED.filter((c) => (c === "@authority" ? !!authorityOf(r) : c.startsWith("@")) || headers[c] !== undefined);
+  const params = `(${components.map((c) => `"${c}"`).join(" ")});created=${createdSeconds};keyid="${keyid}";alg="${SIG_ALG}"`;
   const sig = signEs256(signatureBase({ ...r, headers }, components, params), key);
   return { ...headers, "signature-input": `sig1=${params}`, signature: `sig1=:${sig.toString("base64")}:` };
 }
@@ -154,9 +162,11 @@ export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; age
   if (!input || !sigHdr) return ["missing or malformed signature"];
   const params = input[1], components = input[2].split(" ").filter(Boolean).map((c) => c.replace(/"/g, ""));
   const created = Number(params.match(/;created=(\d+)/)?.[1]), keyid = params.match(/;keyid="([^"]+)"/)?.[1];
-  const required = ["@method", "@path", "content-digest", "agent-id", ...(r.headers["idempotency-key"] ? ["idempotency-key"] : [])];
+  const required = ["@method", "@path", "@query", "content-digest", "agent-id", ...(authorityOf(r) ? ["@authority"] : []), ...(r.headers["idempotency-key"] ? ["idempotency-key"] : [])];
   const missing = required.filter((c) => !components.includes(c));
   if (missing.length) return [`signature must cover ${missing.join(", ")}`];
+  const alg = params.match(/;alg="([^"]+)"/)?.[1];
+  if (alg !== undefined && alg !== SIG_ALG) return [`signature algorithm ${alg} isn't accepted; it's ${SIG_ALG}`];
   if (!Number.isFinite(created) || Math.abs(nowSeconds - created) > toleranceSeconds) return ["signature is stale or undated"];
   const k = keyid ? keys[keyid] : undefined;
   if (!k) return ["unknown signing key"];

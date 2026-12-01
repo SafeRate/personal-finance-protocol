@@ -65,7 +65,7 @@ export const shopperMethods = {
   /** @internal */ sendShopperWebhook(this: ReferenceRouter, url: string, body: string, id: string, attempt: number, requestId: string) {
     const created = Math.floor(Date.parse(this.o.now()) / 1000);
     const headers = this.o.deliveryKey
-      ? signRequest({ method: "POST", path: new URL(url).pathname, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
+      ? signRequest({ method: "POST", path: new URL(url).pathname + new URL(url).search, authority: new URL(url).host, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
       : { "content-type": "application/json", "idempotency-key": id };
     const status = this.o.transport(url, headers, body);
     if (status >= 200 && status < 300) return;

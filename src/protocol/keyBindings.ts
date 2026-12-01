@@ -67,6 +67,7 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
   if (!enrollerKeys) return [`no keys on file for the enroller ${b.enroller.domain}`];
   const sig = checkJws({ format: "jws", token: b.signature.token }, enrollerKeys);
   if (!sig.ok) return [sig.why === "unknown_key" ? `the binding isn't signed with a key of ${b.enroller.domain}` : sig.why === "bad_signature" ? "the binding's signature doesn't verify" : "the binding's signature is malformed"];
+  if (sig.header.typ !== "pf-binding+jwt") return [`the binding's signature is a ${String(sig.header.typ)} token, not a key binding`];
   const w = keysValidAt ? windowIssue(sig.entry, sig.kid, keysValidAt) : undefined;
   if (w) return [`the enroller's ${w}`];
   if (sig.claims.hash !== bindingClaims(b).hash) return ["the binding changed after the enroller signed it"];

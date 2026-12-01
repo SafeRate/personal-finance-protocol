@@ -62,7 +62,7 @@ const evAsk = sent.slice(s0).map((x) => JSON.parse(x.body)).find((e) => e.type =
 report(!!evAsk && evAsk.data.fetch.endsWith(encodeURIComponent(PQ)) && !sent.slice(s0).some((x) => x.body.includes("income")), "ask: the broker gets a link, not the borrowers' data");
 
 // ---- 2. the broker preapproves them
-const pq = { id: PQ, schemaVersion: "0.56.3", providerId: B, householdRef: HH, people: [PAT, SAM], requestId: qr.id, level: "preapproved",
+const pq = { id: PQ, schemaVersion: "0.57.0", providerId: B, householdRef: HH, people: [PAT, SAM], requestId: qr.id, level: "preapproved",
   basis: { credit: "soft_pull", incomeVerified: true, assetsVerified: true, employmentVerified: true, automatedUnderwriting: { system: "desktop_underwriter", recommendation: "Approve/Eligible" } },
   maxLoanAmountCents: 48000000, maxPurchasePriceCents: 60000000, programs: ["Conventional 30-year fixed"], occupancy: "primary", assumptions: ["rate 6.25%", "taxes 2.1% of value"],
   conditions: ["satisfactory appraisal", "no material change in income"], issuedBy: { nmlsId: "0000001" }, issuedAt: clock, expiresAt: "2027-02-15T00:00:00Z" };
@@ -84,7 +84,7 @@ report(router.requestLetter(L1, PQ, { purchasePriceCents: 62000000, loanAmountCe
 const s1 = sent.length;
 report(router.requestLetter(L1, PQ, { purchasePriceCents: 52500000, loanAmountCents: 42000000, property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" } }).length === 0
   && sent.slice(s1).some((x) => JSON.parse(x.body).type === "letter.requested"), "letter: Pat and Sam ask for a letter at their offer price, not their ceiling");
-const letter = (over: object = {}) => ({ id: L1, schemaVersion: "0.56.3", prequalificationId: PQ, providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+const letter = (over: object = {}) => ({ id: L1, schemaVersion: "0.57.0", prequalificationId: PQ, providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
   loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }, { given: "Sam", family: "Shopper" }],
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: ["satisfactory appraisal"], issuedAt: clock, expiresAt: "2026-12-17T00:00:00Z", ...over });
@@ -93,6 +93,7 @@ report(router.issueLetter(signLetter(letter() as never, otherK.privateKey, "brok
 report(router.issueLetter(signLetter(letter({ purchasePriceCents: 55000000 }) as never, brokerK.privateKey, "broker-1")).some((x) => x.includes("amounts aren't the ones asked")), "letter: must say the price that was asked for");
 report(router.issueLetter(signLetter(letter({ occupancy: "investment" }) as never, brokerK.privateKey, "broker-1")).some((x) => x.includes("occupancy")), "letter: must fit the preapproval");
 const signed = signLetter(letter() as never, brokerK.privateKey, "broker-1");
+report(router.issueLetter({ ...signed, guaranteed: true } as never).some((x) => x.includes("guaranteed")), "letter: a field added after signing is refused by the router");
 const n1 = notes.length;
 report(router.issueLetter(signed).length === 0 && notes.slice(n1).some((x) => x.body.includes("letter for an offer")), "letter: issued, signed by the broker, and the borrowers are told");
 

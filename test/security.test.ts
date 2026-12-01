@@ -6,7 +6,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { ReferenceProvider } from "../src/protocol/reference";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate, type MandateClaimsT } from "../src/protocol/mandates";
-import { signRequest, OPERATION_ACCESS, type Principal } from "../src/protocol/security";
+import { signRequest, verifyRequest, OPERATION_ACCESS, type Principal } from "../src/protocol/security";
 import { CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
 import { addBusinessMinutes, businessMinutesBetween, hoursIssues, isOpen } from "../src/engine/businessTime";
 
@@ -162,6 +162,16 @@ const overTemplate = signRequest({ method: "GET", path: "/applications/{id}", he
 report(sp.handle("get_application", overTemplate, "").httpStatus === 400 && err(sp.handle("get_application", overPath, "", { method: "GET", path: "/applications/{id}" })).includes("doesn't verify")
   && sp.handle("get_application", overPath, "", { method: "GET", path: appPath }).httpStatus !== 401,
   "signature: checked against the real path; a path with an id in it must be given, and a signature over the template doesn't stand in for it");
+{
+  // the query and the host are covered: changing either after signing breaks the signature, and only one algorithm is taken
+  const v = (path: string, headers: Record<string, string>, authority?: string) => verifyRequest({ method: "GET", path, headers, body: "", ...(authority ? { authority } : {}) }, { "agent-key-1": { key: agentPub, agentId: base["agent-id"] } }, created_s);
+  const q = signRequest({ method: "GET", path: `${appPath}?revision=1`, authority: "lender.example", headers: getBase, body: "" }, agentKey, "agent-key-1", created_s);
+  report(v(`${appPath}?revision=1`, q, "lender.example").length === 0 && v(`${appPath}?revision=2`, q, "lender.example").some((x) => x.includes("doesn't verify")),
+    "signature: covers the query, so ?revision= can't be changed in transit");
+  report(v(`${appPath}?revision=1`, q, "other.example").some((x) => x.includes("doesn't verify")), "signature: covers the host, so it can't be replayed to another");
+  const otherAlg = { ...q, "signature-input": q["signature-input"].replace('alg="ecdsa-p256-sha256"', 'alg="hmac-sha256"') };
+  report(v(`${appPath}?revision=1`, otherAlg, "lender.example").some((x) => x.includes("isn't accepted")), "signature: an alg other than ecdsa-p256-sha256 is refused");
+}
 
 // ---- 5. business hours
 const hours = { timezone: "America/Chicago", weekdays: "08:00-20:00" };

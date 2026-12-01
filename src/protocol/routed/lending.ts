@@ -104,7 +104,9 @@ export const LENDING: Adapters = {
     const caller = me(ctx);
     if (caller !== `participant:${w.transactionId}:${w.issuedBy.partyId}` && caller !== w.issuedBy.institutionId)
       return { forbidden: `the wire instructions are issued by ${w.issuedBy.partyId} (${w.issuedBy.institutionId}), and you are ${caller}` };
-    return done(ctx.router.issueWireInstructions(w as never), () => ({ version: w.version }));
+    // the record as received, so a field the signature doesn't cover is refused rather than silently dropped
+    const raw = (ctx.raw as { wireInstructions?: unknown } | undefined)?.wireInstructions ?? w;
+    return done(ctx.router.issueWireInstructions(raw as never), () => ({ version: w.version }));
   },
 
   // the Loan Estimate's delivery and fees, when given, count the waiting period and the tolerance cure

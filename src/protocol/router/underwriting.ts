@@ -19,6 +19,7 @@ export const underwritingMethods = {
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["credit_authorization"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "credit_authorization") return problems;
+    if (this.revokedMandates.has(c.id)) return ["that authorization was withdrawn"];
     if (c.pull === "hard" && !c.humanPresent) return ["a hard pull needs the person present"];
     { const taken = this.claimConsent(c); if (taken) return [taken]; } this.creditAuths.set(c.id, c);
     return [];
@@ -156,6 +157,7 @@ export const underwritingMethods = {
       const c = v.claims, basics = mandateBasics(c, ["lock_change"], householdRef, this.o.now()).map((m) => m.content);
       if (basics.length || c.type !== "lock_change") return basics;
       if (this.spentMandates.has(c.id)) return ["that lock change mandate was already used"];
+      if (this.revokedMandates.has(c.id)) return ["that lock change mandate was withdrawn"];
       if (c.lockId !== lockId || c.change !== change.kind || c.newExpiresAt !== change.expiresAt || c.noteRate !== change.noteRate || (c.costCents ?? 0) !== (change.costCents ?? 0) || (c.pointsChange ?? 0) !== (change.pointsChange ?? 0))
         return ["the borrower agreed to different terms"];
       change = { ...change, mandateId: c.id };

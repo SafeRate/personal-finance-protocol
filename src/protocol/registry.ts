@@ -42,7 +42,7 @@ const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
  * holding a leaked key would backdate (section 11a).
  */
 export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string): string[] {
-  const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's");
+  const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's", "pf-record+jwt");
   if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the signature doesn't verify" : r.issue];
    // (each key's validity window at `at` is checked by checkSigned)
   const got = r.primary.claims, want = claims(p);

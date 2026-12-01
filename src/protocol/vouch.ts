@@ -48,6 +48,7 @@ export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>
   if (typeof signature !== "string") return ["the vouch isn't signed"];
   const c = checkJws({ format: "jws", token: signature }, hostKeys);
   if (!c.ok) return [c.why === "unknown_key" ? "the vouch isn't signed with a key of the host" : c.why === "bad_signature" ? "the vouch's signature doesn't verify" : "the vouch's signature is malformed"];
+  if (c.header.typ !== "pf-vouch+jwt") return [`the vouch's signature is a ${String(c.header.typ)} token, not a vouch`];
   const w = windowIssue(c.entry, c.kid, at);
   if (w) return [`the host's ${w}`];
   if (Buffer.from(c.payload, "base64url").toString() !== canonicalJson(v.data)) return ["the vouch changed after the host signed it"];

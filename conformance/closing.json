@@ -4,7 +4,7 @@
       "name": "completedAndFunded",
       "record": {
         "id": "example:closing-1",
-        "schemaVersion": "0.56.3",
+        "schemaVersion": "0.57.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "transactionId": "example:tx-1",
@@ -24,7 +24,7 @@
       "name": "completedWithoutConsummation",
       "record": {
         "id": "example:closing-1",
-        "schemaVersion": "0.56.3",
+        "schemaVersion": "0.57.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "transactionId": "example:tx-1",
@@ -40,7 +40,7 @@
       "name": "fundedBeforeConsummation",
       "record": {
         "id": "example:closing-1",
-        "schemaVersion": "0.56.3",
+        "schemaVersion": "0.57.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "transactionId": "example:tx-1",

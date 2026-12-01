@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.56.3/poppy-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.57.0/poppy-mandate.schema.json",
   "title": "Poppy mandate extension content",
   "description": "Experimental. The content of the Poppy extension personalfinanceprotocol.org/mandate, version 1: in a Poppy operation's terms, the PFP mandate claims to sign; with the approval, the signed mandate. One or the other.",
   "x-stability": "experimental",

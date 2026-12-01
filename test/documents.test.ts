@@ -41,7 +41,7 @@ const consent = (k: K, ids: string[], over: object = {}) => signMandate({ id: `e
 const idOf = (m: { token: string }) => JSON.parse(Buffer.from(m.token.split(".")[1], "base64url").toString()).id as string;
 
 // ---- 1. the documents the borrowers keep with the holder
-const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.56.3", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
+const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.57.0", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
   storageRef: `vault://${id}`, sensitivity: "sensitive", contentType: "application/pdf", ...over });
 const urla = doc("example:doc-urla", { kind: "loan_application", people: [PAT, SAM], sha256: sha("1"), contentType: "application/xml" });
 const stub = doc("example:doc-stub-pat", { subject: { personId: PAT }, sha256: sha("2") });
@@ -80,6 +80,16 @@ const upd = sent.slice(s1).map((x) => JSON.parse(x.body)).find((e) => e.type ===
 report(!!upd && upd.data.supersedes === urla.id && upd.data.version === 2 && router.fetchDocument(B, "example:doc-urla-v2")?.document.version === 2,
   "versions: the borrowers update the 1003; the grant asked for updates, so the broker is told and can fetch version 2");
 report(router.fetchDocument(B, urla.id)?.document.version === 1, "versions: and keeps version 1 for its records");
+{
+  // a new version that adds someone, or is a different kind of document, isn't shared under the old grant
+  const s2 = sent.length;
+  router.holdDocument({ ...urla, id: "example:doc-urla-v3", supersedes: "example:doc-urla-v2", version: 3, sha256: sha("4"), people: [PAT, SAM, "example:coborrower"] } as never, HH);
+  report(!sent.slice(s2).some((x) => JSON.parse(x.body).type === "document.updated") && !router.fetchDocument(B, "example:doc-urla-v3"),
+    "versions: one that adds a coborrower isn't shared under the old grant; it needs the new person's consent");
+  const s3 = sent.length;
+  router.holdDocument({ ...urla, id: "example:doc-urla-v3b", supersedes: "example:doc-urla-v2", version: 3, sha256: sha("5"), kind: "tax_return" } as never, HH);
+  report(!sent.slice(s3).some((x) => JSON.parse(x.body).type === "document.updated") && !router.fetchDocument(B, "example:doc-urla-v3b"), "versions: nor one that's a different kind of document");
+}
 const stubA = signMandate({ id: "example:m-stub-a", subject: HH, personId: PAT, issuedAt: clock, expiresAt: "2026-11-17T16:00:00Z", humanPresent: true, type: "data_sharing_consent", providerId: A,
   fields: ["documents"], ssn: false, documents: { ids: [stub.id], updates: "none" } } as never, patKey, "pat-key");
 report(router.shareDocuments(A, [stubA], HH).length === 0, "versions: Pat shares the pay stub with the bank too, without updates, for an hour");

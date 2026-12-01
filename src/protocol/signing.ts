@@ -15,7 +15,7 @@ import { z } from "zod";
 import { KeyObject } from "node:crypto";
 import { Hostname, IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256 } from "../core/primitives";
 import { canonicalHash } from "./mandates";
-import { checkJws, signJws } from "./signatures";
+import { checkJws, signJws, windowIssue } from "./signatures";
 import type { SigningKey } from "./registry";
 import { SignedMandate, JwsMandate } from "./mandates";
 
@@ -181,10 +181,14 @@ export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input
 }
 
 /** Problems with the service's signature on evidence, against the keys that service lists at its domain. */
-export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Record<string, SigningKey> | undefined): string[] {
+export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Record<string, SigningKey> | undefined, at: string): string[] {
   if (!serviceKeys) return [`${e.service.domain} isn't a signing service this router knows the keys of`];
   const sig = checkJws({ format: "jws", token: e.signature.token }, serviceKeys);
   if (!sig.ok) return [sig.why === "unknown_key" ? `the evidence isn't signed with a key of ${e.service.domain}` : sig.why === "bad_signature" ? "the evidence signature doesn't verify" : "the evidence signature is malformed"];
+  if (sig.header.typ !== "pf-evidence+jwt") return [`the evidence signature is a ${String(sig.header.typ)} token, not signing evidence`];
+  // judged at the verifier's time: a service key retired or reported compromised signs nothing more
+  const w = windowIssue(sig.entry, sig.kid, at);
+  if (w) return [`the signing service's ${w}`];
   const got = sig.claims, want = evidenceClaims(e);
   return got.evidenceHash === want.evidenceHash && got.signatureRequestId === want.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
 }

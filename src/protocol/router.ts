@@ -347,7 +347,7 @@ export class ReferenceRouter {
       throw new Error(`respondBy must give providers at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes from now (${now})`);
     if (r.application) { const risky = deidentificationIssues(r.application); if (risky.length) throw new Error(`application: ${risky.join("; ")}`); }
     if (r.attribution && this.o.publisherKeys) {
-      const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys[r.attribution.originator.publisherId] ?? {});
+      const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys[r.attribution.originator.publisherId] ?? {}, this.o.now());
       if (bad.length) throw new Error(`attribution: ${bad.join("; ")}`);
     }
     this.requests.set(r.id, r);
@@ -559,7 +559,7 @@ export class ReferenceRouter {
     if (!rfc && !secret) return undefined;
     const body = JSON.stringify(this.forProvider(ev, p.institutionId)), created = Math.floor(Date.parse(this.o.now()) / 1000);
     const headers = rfc
-      ? signRequest({ method: "POST", path: new URL(url).pathname, headers: { "content-type": "application/json", "agent-id": rfc.agentId, "idempotency-key": ev.id }, body }, rfc.key, rfc.kid, created)
+      ? signRequest({ method: "POST", path: new URL(url).pathname + new URL(url).search, authority: new URL(url).host, headers: { "content-type": "application/json", "agent-id": rfc.agentId, "idempotency-key": ev.id }, body }, rfc.key, rfc.kid, created)
       : { "content-type": "application/json", ...signWebhook(secret!, ev.id, created, body) };
     const status = this.o.transport(url, headers, body);
     return { ok: status >= 200 && status < 300, status };
@@ -1029,10 +1029,15 @@ export class ReferenceRouter {
     const now = this.o.now();
     // a host key outside its validity window (retired, or reported compromised) attests nothing
     const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return key instanceof KeyObject && !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // consents are ES256
+    // a superseded binding stays superseded: revoking the binding that replaced it doesn't bring the old key back
     const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now)
-      && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id && !(x.revokedAt && x.revokedAt <= now)));
+      && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id));
     if (!this.o.personKeys && !live.length && !hosts.length) return undefined;
-    return { ...(this.o.personKeys ?? {}), ...Object.fromEntries(live.map(personKeyFromBinding)), ...Object.fromEntries(hosts) };
+    // one key per id: a kid that two sources claim names neither, rather than whichever was merged last
+    const entries: [string, KeyObject | PersonKey | HostKey][] = [...Object.entries(this.o.personKeys ?? {}), ...live.map(personKeyFromBinding), ...hosts] as never;
+    const seen = new Map<string, number>();
+    for (const [kid] of entries) seen.set(kid, (seen.get(kid) ?? 0) + 1);
+    return Object.fromEntries(entries.filter(([kid]) => seen.get(kid) === 1));
   }
 
   /**
@@ -1057,6 +1062,10 @@ export class ReferenceRouter {
       // a step-up is fresh: within STEP_UP_WINDOW_MINUTES before the attested action, not any step-up at all
       const gap = v.attestation!.stepUp ? (Date.parse(v.attestation!.at) - Date.parse(v.attestation!.stepUp.at)) / 60000 : Infinity;
       if (min.stepUp && !(gap >= 0 && gap <= STEP_UP_WINDOW_MINUTES)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a fresh authentication (step-up) for ${what}.` }) };
+      // and fresh when the router first receives it, by the router's clock: a step-up from months ago, however close to its attestation, isn't fresh
+      const age = v.attestation!.stepUp ? (Date.parse(this.o.now()) - Date.parse(v.attestation!.stepUp.at)) / 60000 : Infinity;
+      if (min.stepUp && !this.consentLog.some((x) => x.consentId === v.claims.id) && !(age >= -5 && age <= STEP_UP_WINDOW_MINUTES + 5))
+        return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a fresh authentication (step-up) for ${what}; this one is from ${v.attestation!.stepUp!.at}.` }) };
     }
     if (!this.consentLog.some((x) => x.consentId === v.claims.id)) {
       this.consentLog.push({ householdRef: v.claims.subject, personId: v.claims.personId, consentId: v.claims.id, type: v.claims.type, ...(providerId ? { providerId } : {}), attestation: v.attestation!, acceptedAt: this.o.now() });

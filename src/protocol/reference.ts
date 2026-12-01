@@ -113,10 +113,10 @@ export class ReferenceProvider {
   /**
    * Handles one call. `body` is the request body: its raw text as received (a string), which is what a signature's
    * content digest covers, or an already-parsed value from an in-process caller. `target` is the method and path the
-   * request was sent to; with agent keys, an operation whose path has an id in it needs it, since the signature covers
-   * the real path, not the template.
+   * request was sent to, its path with any query (?a=1), and the host it was sent to when known; with agent keys, an
+   * operation whose path has an id in it needs it, since the signature covers the real path and query, not the template.
    */
-  handle(op: string, headers: Record<string, string>, rawBody: unknown, target?: { method: string; path: string }): Result {
+  handle(op: string, headers: Record<string, string>, rawBody: unknown, target?: { method: string; path: string; authority?: string }): Result {
     const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
     const requestId = h["request-id"];
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
@@ -136,7 +136,7 @@ export class ReferenceProvider {
     if (this.o.agentKeys && (!open || signed)) {
       if (!target && def.rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${def.rest} has an id in it)`);
       const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");
-      const bad = verifyRequest({ method, path, headers: h, body: typeof rawBody === "string" ? rawBody : JSON.stringify(rawBody) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
+      const bad = verifyRequest({ method, path, ...(target?.authority ? { authority: target.authority } : {}), headers: h, body: typeof rawBody === "string" ? rawBody : JSON.stringify(rawBody) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
       if (bad.length) return err(401, "protocol.invalid_signature", bad.join("; "));
     } else if (this.o.verifyRequestSignature && (!open || signed) && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
     let principal: Principal | undefined;
@@ -456,6 +456,7 @@ export class ReferenceProvider {
         // a documents consent given on this application (in fulfil_request): withdrawn, so it shares nothing more
         if (c && !issues.length && c.revokesMandateId !== app.consent.mandateId && this.documentConsents.get(c.revokesMandateId) === app.id) {
           this.revokedMandates.add(`${app.householdRef}|${c.revokesMandateId}`);
+          this.o.routing?.router.revokedMandates.add(c.revokesMandateId);   // the router serving routed operations honours it too
           return this.env(op, requestId, "ok", { revokedAt: this.o.now(), consentId: c.revokesMandateId });
         }
         if (c && (c.revokesMandateId !== app.consent.mandateId || (c.applicationId && c.applicationId !== app.id)))
@@ -466,6 +467,7 @@ export class ReferenceProvider {
         app.consent.revokedAt = now;
         app.consent.deletion = { requestedAt: now, dueBy, retained: [] };
         this.revokedMandates.add(`${app.householdRef}|${app.consent.mandateId!}`);
+        this.o.routing?.router.revokedMandates.add(app.consent.mandateId!);   // the router serving routed operations honours it too
         return this.env(op, requestId, "ok", { revokedAt: now, deletionDueBy: dueBy });
       }
       case "confirm_deletion": {

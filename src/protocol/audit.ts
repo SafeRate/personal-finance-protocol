@@ -229,16 +229,19 @@ function edgeIssues(p: ExamPackageT): string[] {
 
 /**
  * Problems with a package, or []: signed with the lender's registry keys (every algorithm they require), unaltered,
- * every entry the lender's and inside the period, and the entries an unbroken chain. `previous` is an earlier
- * package from the same lender: this one's trail must extend it.
+ * every entry the lender's and inside the period, and the entries an unbroken chain. `at` is when the verifier
+ * received it, by its own clock: keys are judged then, never at the package's own `generatedAt`, which whoever signed
+ * it chose (a retired or leaked key could otherwise backdate one). `previous` is an earlier package from the same
+ * lender: this one's trail must extend it.
  */
-export function verifyExamPackage(input: unknown, keys: Record<string, SigningKey>, previous?: ExamPackageT): string[] {
+export function verifyExamPackage(input: unknown, keys: Record<string, SigningKey>, at: string, previous?: ExamPackageT): string[] {
   const parsed = ExamPackage.safeParse(input);
   if (!parsed.success) return zodIssues(parsed.error);
   const p = parsed.data, out: string[] = [];
-  const r = checkSigned(p.signature, p.cosignatures, keys, p.generatedAt, `${p.providerId}'s`);
+  if (Date.parse(p.generatedAt) > Date.parse(at) + 5 * 60_000) return [`the package says it was made at ${p.generatedAt}, after it was received (${at})`];
+  const r = checkSigned(p.signature, p.cosignatures, keys, at, `${p.providerId}'s`, "pf-exam+jwt");
   if (!r.ok) return [`the package: ${r.issue}`];
-  if (r.all.some((c) => { const w = windowOf(c.entry); return (w.validUntil && p.generatedAt >= w.validUntil) || (w.validFrom && p.generatedAt < w.validFrom); })) return ["a key wasn't valid when the package was made"];
+  if (r.all.some((c) => { const w = windowOf(c.entry); return (w.validUntil && at >= w.validUntil) || (w.validFrom && at < w.validFrom); })) return ["a key wasn't valid when the package was received"];
   const { signature: _s, cosignatures: _c, ...rest } = p;
   if (r.primary.claims.packageHash !== packageClaims(rest).packageHash || r.primary.claims.packageId !== p.id) return ["the package changed after it was signed"];
   for (const e of p.entries) {

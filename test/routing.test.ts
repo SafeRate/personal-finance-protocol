@@ -471,8 +471,10 @@ const routed = new ReferenceRouter({ profiles: routedProfiles as never, institut
 const routedReq = { id: "example:qr-routes", scenario, routing: { mode: "chosen", providerIds: [A, B] }, createdAt: clock, respondBy: later(24 * 60) };
 routed.submit(routedReq as never);
 const toBankRouted = rsent.find((x) => x.url === "https://bank.example/pfp/requests")!;
-report(!!toBankRouted && verifyRequest({ method: "POST", path: "/pfp/requests", headers: toBankRouted.headers, body: toBankRouted.body }, { "deliveries-1": { key: pubDeliveryPub, agentId: "example:publisher" } }, nowSec()).length === 0,
+report(!!toBankRouted && verifyRequest({ method: "POST", path: "/pfp/requests", authority: "bank.example", headers: toBankRouted.headers, body: toBankRouted.body }, { "deliveries-1": { key: pubDeliveryPub, agentId: "example:publisher" } }, nowSec()).length === 0,
   "routes: the bank's webhook delivery is signed (RFC 9421) and verifies against the publisher's delivery key, no shared secret");
+report(!!toBankRouted && verifyRequest({ method: "POST", path: "/pfp/requests", authority: "other-bank.example", headers: toBankRouted.headers, body: toBankRouted.body }, { "deliveries-1": { key: pubDeliveryPub, agentId: "example:publisher" } }, nowSec()).length > 0,
+  "routes: a signed delivery replayed to another host doesn't verify (@authority)");
 report(routed.events.some((e) => e.type === "response.acknowledged" && e.subject.providerId === A), "routes: the bank's 2xx acknowledges it");
 report(rsent.filter((x) => x.url === "https://broker.example/pfp").length === 1 && !rnotes.some((n) => n.to.startsWith("team@broker.example")), "routes: the broker's webhook fails and is retried before falling back");
 at(4002); routed.tick();
@@ -497,7 +499,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.56.3", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.57.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },

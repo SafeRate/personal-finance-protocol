@@ -112,7 +112,7 @@ export const prequalMethods = {
     if (!q) return ["no such prequalification"];
     const k = this.o.providerKeys?.[l.providerId];
     if (!k) return [`no keys on file for ${l.providerId}`];
-    const issues = [...verifyLetter(l, k.keys, k.host, this.o.now()), ...letterFitsIssues(l, q, this.o.now())];
+    const issues = [...verifyLetter(input, k.keys, k.host, this.o.now()), ...letterFitsIssues(l, q, this.o.now())];   // as received: unknown fields refused, not dropped
     if (l.purchasePriceCents !== ask.purchasePriceCents || l.loanAmountCents !== ask.loanAmountCents) issues.push("the letter's amounts aren't the ones asked for");
     if (issues.length) return issues;
     this.letters.set(l.id, l);

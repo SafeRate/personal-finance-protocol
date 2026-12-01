@@ -276,7 +276,7 @@ export const REQUESTS: Adapters = {
     const q = ctx.router.prequalifications.get(letter.prequalificationId);
     if (!q) return { notFound: `no prequalification ${letter.prequalificationId}` };
     if (q.providerId !== me(ctx)) return { forbidden: `prequalification ${letter.prequalificationId}` };
-    return done(ctx.router.issueLetter(letter), () => ({ letterId: letter.id }));
+    return done(ctx.router.issueLetter(((ctx.raw as { letter?: unknown } | undefined)?.letter ?? letter) as never), () => ({ letterId: letter.id }));   // as received
   },
 
   /**

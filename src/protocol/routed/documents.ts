@@ -117,7 +117,7 @@ const submit_signature_evidence: Adapter = (ctx) => {
   const r = ctx.router.signatureRequests.get(evidence.signatureRequestId);
   if (!r) return { notFound: `no signature request ${evidence.signatureRequestId}` };
   if (me(ctx).role === "provider" && r.providerId !== me(ctx).subjectId) return { forbidden: `${evidence.signatureRequestId} isn't your signature request` };
-  return done(ctx.router.receiveSignatureEvidence(evidence), () => ({ status: ctx.router.signatureRequests.get(evidence.signatureRequestId)!.status }));
+  return done(ctx.router.receiveSignatureEvidence(((ctx.raw as { evidence?: unknown } | undefined)?.evidence ?? evidence) as never), () => ({ status: ctx.router.signatureRequests.get(evidence.signatureRequestId)!.status }));
 };
 
 // ---------------------------------------------------------------- shared documents

@@ -177,12 +177,17 @@ export function signClaims(typ: string, claims: unknown, primary: Signer, also: 
  * problem. `at` is the verifier's trusted time (now, or when a registry received the record), never a time the signed
  * document states about itself: a key stolen after it was retired could backdate that.
  */
-export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, ring: Record<string, SigningKey>, at: string, whose: string):
+/**
+ * `typ` is the kind of token expected, such as pf-letter+jwt. One publisher's keys sign records, letters, wire
+ * instructions and more, so a signature made for one kind must not pass as another.
+ */
+export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, ring: Record<string, SigningKey>, at: string, whose: string, typ: string):
   { ok: true; primary: Extract<JwsCheck, { ok: true }>; all: Extract<JwsCheck, { ok: true }>[] } | { ok: false; issue: string } {
   const all: Extract<JwsCheck, { ok: true }>[] = [];
   for (const s of [signature, ...(cosignatures ?? [])]) {
     const c = checkJws(s, ring);
     if (!c.ok) return { ok: false, issue: c.why === "unknown_key" ? `signed with a key that isn't ${whose}` : c.why === "bad_signature" ? "a signature doesn't verify" : "a signature is malformed" };
+    if (c.header.typ !== typ) return { ok: false, issue: `a signature is a ${String(c.header.typ)} token, not ${typ}` };
     all.push(c);
   }
   if (Number.isNaN(Date.parse(at))) return { ok: false, issue: `${at} isn't a time a signature can be judged at` };

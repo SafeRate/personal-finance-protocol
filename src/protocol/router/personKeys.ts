@@ -43,9 +43,14 @@ export const personKeyMethods = {
       return [];
     }
     if (prev) return ["a binding with that id exists; a new one supersedes it"];
-    const clash = [...this.keyBindings.values()].find((x) => x.key.kid === b.key.kid && x.personId !== b.personId && !x.revokedAt);
-    if (clash) return ["that key is already bound to someone else"];
-    if (b.supersedes && this.keyBindings.get(b.supersedes)?.personId !== b.personId) return ["it supersedes a binding of someone else's"];
+    // a key id names one key: not one already bound (except the binding this one supersedes), a configured person key, or a host's
+    const clash = [...this.keyBindings.values()].find((x) => x.key.kid === b.key.kid && x.id !== b.supersedes && !x.revokedAt);
+    if (clash) return [clash.personId === b.personId ? "that key id is already bound; supersede that binding instead" : "that key is already bound to someone else"];
+    if (this.o.personKeys?.[b.key.kid] || Object.values(this.o.attestingHosts ?? {}).some((k) => Object.hasOwn(k, b.key.kid))) return ["that key id is already in use"];
+    const superseded = b.supersedes ? this.keyBindings.get(b.supersedes) : undefined;
+    if (b.supersedes && superseded?.personId !== b.personId) return ["it supersedes a binding of someone else's"];
+    // only the enroller that made a binding can replace it; another enroller adds its own binding instead
+    if (superseded && superseded.enroller.domain !== b.enroller.domain) return [`only ${superseded.enroller.domain}, which made that binding, can supersede it`];
     this.keyBindings.set(b.id, b);
     this.alertPerson(b.personId, b.householdRef, "A new signing key was added to your account",
       `${b.enroller.name} added a ${b.key.format === "webauthn" ? "passkey" : "signing key"} that can sign consents for you (identity check: ${b.identityCheck.level.replace(/_/g, " ")}). If this wasn't you, contact ${b.enroller.name} at once, at a number you already have.`);

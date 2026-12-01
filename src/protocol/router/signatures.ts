@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { Application } from "../../core/shopper";
 import { SignedMandate } from "../mandates";
-import { mandateBasics } from "../mandates";
+import { mandateBasics, verifyMandate } from "../mandates";
 import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureIssues, type SignatureRequestT, type SignatureEvidenceT } from "../signing";
 import { unsignedFields } from "../signatures";
 import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferResponseT } from "../competing";
@@ -73,11 +73,15 @@ export const signatureMethods = {
    */
   signDocument(this: ReferenceRouter, mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
     if (!this.liveKeyring()) return ["no person keys to verify the signature"];
-    const v = this.check(mandate);
+    // the request names the provider, so its minimum assurance applies: read the request the claims name, then check
+    const peek = verifyMandate(mandate, this.liveKeyring() ?? {});
+    const named = peek.ok && peek.claims.type === "document_signature" ? this.signatureRequests.get(peek.claims.signatureRequestId) : undefined;
+    const v = this.check(mandate, named?.providerId);
     if (!v.ok) return [v.message.content];
     const c = v.claims, problems = mandateBasics(c, ["document_signature"], householdRef, this.o.now()).map((m) => m.content);
     if (problems.length || c.type !== "document_signature") return problems;
     if (!c.humanPresent) return ["a document is signed by the person, present"];
+    if (this.revokedMandates.has(c.id)) return ["that signature was withdrawn"];
     const r = this.openSignatureRequest(c.signatureRequestId);
     if (typeof r === "string") return [r];
     const signer = r.signers.find((x) => x.personId === c.personId);
@@ -129,7 +133,7 @@ export const signatureMethods = {
     const e: SignatureEvidenceT = parsed.data;
     const extra = unsignedFields(input, e);   // the schema drops unknown members before hashing: none can ride along unsigned
     if (extra.length) return [`the evidence carries fields the service's signature doesn't cover (${extra.join(", ")})`];
-    const sigIssues = evidenceSignatureIssues(e, this.o.signingServices?.[e.service.domain]);
+    const sigIssues = evidenceSignatureIssues(e, this.o.signingServices?.[e.service.domain], this.o.now());
     if (sigIssues.length) return sigIssues;
     const r = this.openSignatureRequest(e.signatureRequestId);
     if (typeof r === "string") return [r];
@@ -140,10 +144,17 @@ export const signatureMethods = {
     for (const s of e.signers) {
       if (s.consentMandateId && !this.esignConsentsFor(s.personId, r).some((c) => c.id === s.consentMandateId)) issues.push(`${s.personId}'s standing E-SIGN consent ${s.consentMandateId} doesn't cover this request, or was withdrawn`);
       for (const m of s.mandates) {
-        const v = this.liveKeyring() ? this.check(m) : undefined;
+        const v = this.liveKeyring() ? this.check(m, r.providerId) : undefined;
         const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
-        if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256)
-          issues.push(`${s.personId}'s native signature doesn't verify for this request`);
+        if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256) {
+          issues.push(`${s.personId}'s native signature doesn't verify for this request`); continue;
+        }
+        // a native signature is the person's own key, present, in force now, over only their own fields: as signDocument requires
+        if (v!.ok && v!.assurance !== "person_key") issues.push(`${s.personId}'s native signature isn't made with their own key`);
+        issues.push(...mandateBasics(c, ["document_signature"], c.subject, this.o.now()).map((x) => `${s.personId}'s native signature: ${x.content}`));
+        if (!c.humanPresent) issues.push(`${s.personId}'s native signature wasn't made with the person present`);
+        const mine = r.fields.filter((f) => f.signer === c.personId && f.documentId === c.documentId);
+        if (c.fieldKeys.some((k) => !mine.some((f) => f.key === k))) issues.push(`${s.personId}'s native signature covers fields that aren't theirs on this document`);
       }
     }
     if (issues.length) return issues;

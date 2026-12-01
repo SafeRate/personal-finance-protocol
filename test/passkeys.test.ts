@@ -31,7 +31,7 @@ const enrollerKeys = keysFromManifest([RecordKey.parse({ kid: "enroll-1", jwk: j
 const RP = "publisher.example", ORIGIN = "https://publisher.example";
 
 // ---- 1. the binding
-const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.56.3", enroller: { domain: "publisher.example", name: "Example Publisher" },
+const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.57.0", enroller: { domain: "publisher.example", name: "Example Publisher" },
   personId: PAT, householdRef: HH, key: { format: "webauthn", kid, jwk: jwk(key), rpId: RP }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock, ...over } as never, enroller.privateKey, "enroll-1");
 const b1 = binding();
 report(PersonKeyBinding.safeParse(b1).success && verifyKeyBinding(b1, enrollerKeys, clock).length === 0, "binding: the enroller vouches, with its signature, that this passkey is Pat's, and on what identity check");
@@ -157,7 +157,7 @@ const create = tools.find((t) => t.name === "create_quote_request")!.inputSchema
 report(!!create.required?.includes("idempotencyKey") && !search.required?.includes("idempotencyKey"), "MCP: state-changing tools take an idempotency key argument; read-only ones don't");
 
 // ---- 5. minimal manifests
-const minimal = { protocol: "personal-finance", schemaVersion: "0.56.3", publisher: { name: "Example Publisher", url: "https://publisher.example" },
+const minimal = { protocol: "personal-finance", schemaVersion: "0.57.0", publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: [{ name: "org.personalfinanceprotocol.products", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/products" },
     { name: "org.personalfinanceprotocol.estimates", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/estimates" }],
   bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp" }, { transport: "rest", endpoint: "https://publisher.example/pfp" }] };
@@ -167,6 +167,28 @@ const r = Manifest.safeParse(withApps);
 report(!r.success && ["auth", "mandates", "requestSigning"].every((f) => r.error.issues.some((i) => i.path[0] === f)), "manifest: listing applications needs auth, mandates, and (with REST) request signing");
 const mcpOnly = { ...withApps, bindings: [minimal.bindings[0]], auth: { scopes: ["finance:apply"] }, mandates: { formats: ["webauthn"], keyDiscovery: "person-key-binding" } };
 report(Manifest.safeParse(mcpOnly).success, "manifest: over MCP alone, no request signing block; passkey mandates can be the only format");
+
+{
+  // a superseded key stays superseded; only its own enroller can replace a binding; one key id names one key
+  const other = generateKeyPairSync("ec", { namedCurve: "P-256" }), third = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const enroller2 = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const r2 = new ReferenceRouter({ profiles: [], institutions: L.institutions, licenses: L.licenses, products: [],
+    enrollerKeys: { "publisher.example": enrollerKeys, "enroller2.example": keysFromManifest([RecordKey.parse({ kid: "e2-1", jwk: jwk(enroller2) })]) },
+    now: () => clock, transport: () => 200, notify: () => {}, replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example" } as never);
+  const k1 = binding({ id: "example:bind-r1" }, passkey, "cred-r1");
+  const k2 = binding({ id: "example:bind-r2", supersedes: "example:bind-r1" }, other, "cred-r2");
+  report(r2.registerKeyBinding(k1).length === 0 && r2.registerKeyBinding(k2).length === 0, "rotation: Pat rotates from one passkey to another");
+  const k2revoked = signKeyBinding({ ...k2, signature: undefined, revokedAt: clock } as never, enroller.privateKey, "enroll-1");
+  r2.registerKeyBinding(k2revoked);
+  report(!Object.hasOwn(r2.liveKeyring() ?? {}, "cred-r1") && !Object.hasOwn(r2.liveKeyring() ?? {}, "cred-r2"), "rotation: revoking the new key doesn't bring the old, rotated-out key back");
+  const k3 = binding({ id: "example:bind-r3" }, third, "cred-r3");
+  r2.registerKeyBinding(k3);
+  const hijack = signKeyBinding({ id: "example:bind-r4", schemaVersion: k3.schemaVersion, enroller: { domain: "enroller2.example", name: "Another Enroller" }, personId: PAT, householdRef: HH,
+    key: { format: "webauthn", kid: "cred-r4", jwk: jwk(generateKeyPairSync("ec", { namedCurve: "P-256" })), rpId: RP }, identityCheck: { level: "none", at: clock }, issuedAt: clock, supersedes: "example:bind-r3" } as never, enroller2.privateKey, "e2-1");
+  report(r2.registerKeyBinding(hijack).some((x) => x.includes("can supersede it")), "rotation: another enroller can't supersede a binding it didn't make");
+  const dupKid = binding({ id: "example:bind-r5" }, generateKeyPairSync("ec", { namedCurve: "P-256" }), "cred-r3");
+  report(r2.registerKeyBinding(dupKid).some((x) => x.includes("already bound")), "keys: a second key under a key id already bound is refused");
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

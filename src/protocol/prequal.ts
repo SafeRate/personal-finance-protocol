@@ -114,7 +114,7 @@ export function verifyLetter(input: unknown, keys: Record<string, SigningKey>, h
     ring = host.keys;
   }
   if (Date.parse(l.issuedAt) > Date.parse(at) + 5 * 60_000) return [`the letter is dated ${l.issuedAt}, in the future`];
-  const r = checkSigned(l.signature, l.cosignatures, ring, at, `${l.providerId}'s`);   // judged now, not at the date the letter states
+  const r = checkSigned(l.signature, l.cosignatures, ring, at, `${l.providerId}'s`, "pf-letter+jwt");   // judged now, not at the date the letter states
   if (!r.ok) return [r.issue.startsWith("signed with a key") ? `the letter isn't signed with a key of ${l.providerId}` : r.issue === "a signature doesn't verify" ? "the letter's signature doesn't verify" : r.issue.startsWith("a signature is malformed") ? "the letter's signature is malformed" : `the letter: ${r.issue}`];
   if (r.all.some((c) => { const w = windowOf(c.entry); return w.validUntil && Date.parse(l.issuedAt) >= Date.parse(w.validUntil); })) return [`the key had stopped being valid when the letter was issued`];
   if (r.primary.claims.letterHash !== letterClaims(l).letterHash) return ["the letter changed after it was signed"];

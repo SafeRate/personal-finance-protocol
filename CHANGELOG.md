@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.57.0 — checks that hold in practice
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.57.0. Every 0.56 record stays valid. Migration: agents sign `@query`, and `@authority` when they know the host (`signRequest` does both); callers of `verifyExamPackage` pass the time they received the package. From an outside audit of how the checks are wired.
+
+- **Fields added after signing are refused everywhere.** The router and the routed operations verified wire instructions, prequalification letters and signing evidence after parsing, which drops unknown fields, so an added "for further credit to" passed as verified. They now verify the record as received.
+- **Exam packages are judged when they're received.** `verifyExamPackage` took the package's own `generatedAt`, so a retired or leaked key could backdate one. It now takes the verifier's time, and refuses a package dated after it was received.
+- **Document signatures meet the lender's minimum assurance.** `signDocument` didn't pass the lender to the check. Native signatures inside signing evidence must now be the person's own key, in force, with the person present, over only their own fields.
+- **A host's step-up must be fresh.** An attestation must date from when the consent was issued, and a required step-up must be recent by the router's clock when the router first receives the consent. An old attested moment can't be paired with a new consent.
+- **Person keys:** a superseded binding stays superseded, so revoking a replacement no longer revives the old key. Only the enroller that made a binding can supersede it. A key id names one key: one already in use is refused, and an id that two sources claim names neither.
+- **Signatures name their kind.** Every verifier checks the token's `typ`, so one kind of signed record can't pass as another under the same key. Signing evidence and attributions are judged against key validity windows.
+- **Request signatures cover the query and the host.** `@query` is always covered and `@authority` whenever the receiver knows its host, so a signed GET's query can't be changed and a request can't be replayed elsewhere. An `alg` other than `ecdsa-p256-sha256` is refused.
+- **Withdrawn consents stay withdrawn.** Credit authorizations, lock changes and document signatures check for withdrawal. The reference provider tells the router it serves when a consent is withdrawn.
+- **Document updates stay in scope.** A new version is shared under the old grant only if it's the same kind of document about no one new. One that adds a coborrower or changes kind needs consent of its own.
+
 ## 0.56.3 — licences, stated plainly
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.56.3. No schema changes.

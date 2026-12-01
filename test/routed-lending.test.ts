@@ -236,7 +236,7 @@ const exam = { id: "example:exam-1", request: { authority: "Example State Depart
   period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP] };
 const ex = call("export_exam_package", "broker-audit", exam);
 const pkg = data(ex)?.package as ExamPackageT;
-report(ok(ex) && pkg.providerId === B && pkg.entries.length > 0 && pkg.entries.every((e) => e.providerId === B) && verifyExamPackage(pkg, { "broker-audit-1": examK.publicKey }).length === 0,
+report(ok(ex) && pkg.providerId === B && pkg.entries.length > 0 && pkg.entries.every((e) => e.providerId === B) && verifyExamPackage(pkg, { "broker-audit-1": examK.publicKey }, clock).length === 0,
   "export_exam_package: signed with the broker's audit key, its own entries, and it checks", show(ex));
 const bankEx = call("export_exam_package", "bank-audit", { ...exam, id: "example:exam-bank" });
 report(ok(bankEx) && (data(bankEx).package as ExamPackageT).entries.every((e) => e.providerId === A), "export_exam_package: the bank's package holds only the bank's trail");

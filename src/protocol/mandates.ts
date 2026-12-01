@@ -264,6 +264,8 @@ export type PersonKey = { key: KeyObject; personId: string; householdRef: string
 export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string | undefined {
   if (c.type === "intent") return "A delegated action needs the person's own key, not a host's attestation.";
   if (c.humanPresent && !a.personPresent) return "The consent says the person was present; the host's attestation doesn't.";
+  // the attestation is of this consent: made when it was issued, so an old attested moment (and its old step-up) can't be paired with a new consent
+  if (Math.abs(Date.parse(a.at) - Date.parse(c.issuedAt)) > 5 * 60_000) return `The host's attestation is from ${a.at}, not when the consent was issued (${c.issuedAt}).`;
   const sensitive = (c.type === "data_sharing_consent" && (c.ssn || !!c.transactions)) || (c.type === "credit_authorization" && c.pull === "hard");
   if (sensitive && !a.personPresent) return "Sharing an SSN or raw transactions, or a hard credit pull, needs the person present.";
   if (sensitive) {

@@ -64,7 +64,7 @@ export const closingMethods = {
     const party = t.parties.find((x) => x.id === w.issuedBy.partyId);
     if (!party || !["settlement_agent", "escrow_officer", "closing_attorney"].includes(party.role) || party.institutionId !== w.issuedBy.institutionId)
       return ["wire instructions come only from the transaction's settlement agent, escrow officer, or closing attorney"];
-    const issues = verifyWireInstructions(w, this.o.providerKeys?.[w.issuedBy.institutionId]?.keys, this.o.now());
+    const issues = verifyWireInstructions(input, this.o.providerKeys?.[w.issuedBy.institutionId]?.keys, this.o.now());   // as received: unknown fields refused, not dropped
     if (issues.length) return issues;
     const history = this.wires.get(t.id) ?? [], prev = history.at(-1);
     if (prev && w.version !== prev.version + 1) return [`the next version is ${prev.version + 1}`];
