@@ -4,7 +4,7 @@
       "name": "mortgageRate",
       "record": {
         "id": "example:w-1",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "scenario": {
           "id": "example:sc-watch",
           "asOf": "2026-11-17",
@@ -59,7 +59,7 @@
       "name": "cdApyDaily",
       "record": {
         "id": "example:w-cd",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "scenario": {
           "id": "example:sc-cd-watch",
           "asOf": "2026-11-17",
@@ -96,7 +96,7 @@
       "name": "eligibility",
       "record": {
         "id": "example:w-elig",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "scenario": {
           "id": "example:sc-watch",
           "asOf": "2026-11-17",
@@ -149,7 +149,7 @@
       "name": "apyOnMortgage",
       "record": {
         "id": "example:w-1",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "scenario": {
           "id": "example:sc-watch",
           "asOf": "2026-11-17",
@@ -203,7 +203,7 @@
       "name": "rateAbove",
       "record": {
         "id": "example:w-1",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "scenario": {
           "id": "example:sc-watch",
           "asOf": "2026-11-17",
@@ -258,7 +258,7 @@
       "name": "longerThanAYear",
       "record": {
         "id": "example:w-1",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "scenario": {
           "id": "example:sc-watch",
           "asOf": "2026-11-17",
@@ -313,7 +313,7 @@
       "name": "textWithoutConsent",
       "record": {
         "id": "example:w-1",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "scenario": {
           "id": "example:sc-watch",
           "asOf": "2026-11-17",

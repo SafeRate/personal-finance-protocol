@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.52.1 — the spec, in plain words
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.52.1. No schema or behaviour changes.
+
+- **PROTOCOL.md is rewritten to the project's writing rules:** short sentences and paragraphs, no em dashes, and no parentheses in prose. Every requirement is unchanged. Every heading, field name, link, number and citation is the same, and a script checked each one against the previous text.
+- Bare subparagraph citations in the closing section now name their section, such as 1026.19(e)(1)(iii)(B).
+- The operations table says "none" where it had a dash.
+
 ## 0.52.0 — lenders host their own records
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.52.0. Adds optional fields only, so every 0.51 record stays valid. Migration: none.

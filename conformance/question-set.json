@@ -4,7 +4,7 @@
       "name": "autoNational",
       "record": {
         "id": "example:auto-national",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: common risk questions",
         "line": "auto",
@@ -53,7 +53,7 @@
       "name": "stateDifferences",
       "record": {
         "id": "example:auto-zz",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: state ZZ differences (illustrative)",
         "line": "auto",
@@ -98,7 +98,7 @@
       "name": "a national set with differences",
       "record": {
         "id": "example:auto-national",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: common risk questions",
         "line": "auto",
@@ -159,7 +159,7 @@
       "name": "a national set with a state",
       "record": {
         "id": "example:auto-national",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: common risk questions",
         "line": "auto",
@@ -209,7 +209,7 @@
       "name": "a state set without the set it's based on",
       "record": {
         "id": "example:auto-zz",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: state ZZ differences (illustrative)",
         "line": "auto",
@@ -248,7 +248,7 @@
       "name": "a state set listing questions instead of differences",
       "record": {
         "id": "example:auto-zz",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: state ZZ differences (illustrative)",
         "line": "auto",
@@ -297,7 +297,7 @@
       "name": "a removal without its source",
       "record": {
         "id": "example:auto-zz",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: state ZZ differences (illustrative)",
         "line": "auto",
@@ -336,7 +336,7 @@
       "name": "a removal without a review status",
       "record": {
         "id": "example:auto-zz",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: state ZZ differences (illustrative)",
         "line": "auto",
@@ -378,7 +378,7 @@
       "name": "a state set with no differences",
       "record": {
         "id": "example:auto-zz",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: state ZZ differences (illustrative)",
         "line": "auto",
@@ -397,7 +397,7 @@
       "name": "a question listed twice",
       "record": {
         "id": "example:auto-national",
-        "schemaVersion": "0.52.0",
+        "schemaVersion": "0.52.1",
         "version": "2026-11",
         "title": "Auto: common risk questions",
         "line": "auto",
