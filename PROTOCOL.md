@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.50.2`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.51.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -58,83 +58,83 @@ A publisher can speak the Universal Commerce Protocol (UCP) and PFP from one pla
 
 ## 2. Operations
 
-Each operation has one request and response schema, bound to REST and to an MCP tool of the same name.
+Each operation has one request and response schema, bound to REST and to an MCP tool of the same name. A `{placeholder}` in a REST path names the request field it carries, dotted when the id is inside a record (`{closing.id}`); a request whose field differs from its path is refused (`400 protocol.invalid_request`).
 
 | Operation | REST | Changes state | Requires |
 | --- | --- | --- | --- |
 | `search_products` | `POST /products/search` | no | — (open) |
 | `estimate` | `POST /estimates` | no | — (open) |
 | `create_application` | `POST /applications` | yes | idempotency key |
-| `submit_application` | `POST /applications/{id}/submit` | yes | data-sharing consent mandate |
-| `get_application` | `GET /applications/{id}` | no | — |
-| `list_quotes` | `GET /applications/{id}/quotes` | no | — |
-| `request_lock` | `POST /quotes/{id}/lock` | yes | lock acceptance or intent mandate; disclosure acknowledgment when the quote has required disclosures |
+| `submit_application` | `POST /applications/{applicationId}/submit` | yes | data-sharing consent mandate |
+| `get_application` | `GET /applications/{applicationId}` | no | — |
+| `list_quotes` | `GET /applications/{applicationId}/quotes` | no | — |
+| `request_lock` | `POST /quotes/{quoteId}/lock` | yes | lock acceptance or intent mandate; disclosure acknowledgment when the quote has required disclosures |
 | `create_quote_request` | `POST /quote-requests` | yes | idempotency key |
-| `list_quote_responses` | `GET /quote-requests/{id}/responses` | no | — |
-| `submit_quote_response` | `POST /quote-requests/{id}/responses` | yes | the provider was sent the request |
-| `confirm_quote_response` | `POST /quote-requests/{id}/responses/{responseId}/confirm` | yes | a draft parsed from email or a document |
-| `release_contact` | `POST /quote-requests/{id}/responses/{responseId}/release-contact` | yes | data-sharing consent naming the provider and request, including contact |
-| `get_released_contact` | `GET /quote-requests/{id}/contact` | no | — (the provider chosen, while the consent stands) |
-| `assign_quote_request` | `PUT /quote-requests/{id}/assignment` | yes | the provider the request was sent to |
-| `update_quote_request` | `PATCH /quote-requests/{id}` | yes | the shopper or publisher that sent it (extend or withdraw) |
+| `list_quote_responses` | `GET /quote-requests/{requestId}/responses` | no | — |
+| `submit_quote_response` | `POST /quote-requests/{response.requestId}/responses` | yes | the provider was sent the request |
+| `confirm_quote_response` | `POST /quote-requests/{requestId}/responses/{responseId}/confirm` | yes | a draft parsed from email or a document |
+| `release_contact` | `POST /quote-requests/{requestId}/contact` | yes | data-sharing consent naming the provider and request, including contact |
+| `get_released_contact` | `GET /quote-requests/{requestId}/contact` | no | — (the provider chosen, while the consent stands) |
+| `assign_quote_request` | `PUT /quote-requests/{requestId}/assignment` | yes | the provider the request was sent to |
+| `update_quote_request` | `PATCH /quote-requests/{requestId}` | yes | the shopper or publisher that sent it (extend or withdraw) |
 | `list_deliveries` | `GET /deliveries` | no | the provider (events its routes queue for pulling) |
 | `list_open_requests` | `GET /quote-requests/open` | no | the provider (requests still open to it) |
-| `open_conditions` | `POST /applications/{id}/conditions` | yes | the provider |
-| `fulfil_request` | `POST /applications/{id}/conditions/{key}/fulfil` | yes | data-sharing consent for documents or values; attestation for explanations |
-| `review_request` | `POST /applications/{id}/conditions/{key}/review` | yes | the provider |
-| `post_message` | `POST /applications/{id}/conditions/{key}/messages` | yes | — |
-| `indicate_intent_to_proceed` | `POST /quotes/{id}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
-| `revoke_consent` | `POST /applications/{id}/consent/revoke` | yes | revocation mandate naming the consent (section 17) |
-| `confirm_deletion` | `POST /applications/{id}/consent/deletion` | yes | the provider, under `finance:privacy`; anything kept with its legal basis |
-| `put_provider_profile` | `PUT /providers/{id}/profile` | yes | the provider, or a registry hosting for it |
+| `open_conditions` | `POST /applications/{applicationId}/conditions` | yes | the provider |
+| `fulfil_request` | `POST /applications/{applicationId}/conditions/{key}/fulfil` | yes | data-sharing consent for documents or values; attestation for explanations |
+| `review_request` | `POST /applications/{applicationId}/conditions/{key}/review` | yes | the provider |
+| `post_message` | `POST /applications/{applicationId}/conditions/{key}/messages` | yes | — |
+| `indicate_intent_to_proceed` | `POST /quotes/{quoteId}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
+| `revoke_consent` | `POST /applications/{applicationId}/consent/revoke` | yes | revocation mandate naming the consent (section 17) |
+| `confirm_deletion` | `POST /applications/{applicationId}/consent/deletion` | yes | the provider, under `finance:privacy`; anything kept with its legal basis |
+| `put_provider_profile` | `PUT /providers/{profile.institutionId}/profile` | yes | the provider, or a registry hosting for it |
 | `find_providers` | `GET /registry/providers` | no | — (open) |
 | `discover_products` | `POST /registry/products/search` | no | — (open); an anonymous scenario |
 | `publish_record` | `POST /records` | yes | the record signed with a key the publisher's registered domain lists (section 11a) |
-| `get_record` | `GET /records/{id}` | no | — (open) |
+| `get_record` | `GET /records/{recordId}` | no | — (open) |
 | `list_records` | `GET /records` | no | — (open) |
-| `record_history` | `GET /records/{id}/history` | no | — (open) |
-| `set_notifications` | `PUT /quote-requests/{id}/notifications` | yes | each text channel's consent time |
-| `confirm_forwarded_quote` | `POST /quote-requests/{id}/forwarded/{forwardedId}/confirm` | yes | a borrower on the request |
+| `record_history` | `GET /records/{recordId}/history` | no | — (open) |
+| `set_notifications` | `PUT /quote-requests/{notifications.requestId}/notifications` | yes | each text channel's consent time |
+| `confirm_forwarded_quote` | `POST /quote-requests/{requestId}/forwarded/{forwardedId}/confirm` | yes | a borrower on the request |
 | `request_prequalification` | `POST /prequalifications` | yes | each borrower's data-sharing consent; credit authorization for a pull |
-| `issue_prequalification` | `PUT /prequalifications/{id}` | yes | the provider asked |
-| `request_letter` | `POST /prequalifications/{id}/letters` | yes | an active prequalification covering the amounts |
-| `issue_letter` | `PUT /letters/{id}` | yes | signed with the provider's key (or its host's, if allowed) |
-| `request_competing_offer` | `POST /applications/{id}/competing-offers` | yes | each applicant's data-sharing consent naming the lender, the application and the Loan Estimate; the person present |
-| `respond_competing_offer` | `POST /competing-offers/{id}/response` | yes | — |
-| `get_competing_offer` | `GET /competing-offers/{id}` | no | — |
+| `issue_prequalification` | `PUT /prequalifications/{prequalification.id}` | yes | the provider asked |
+| `request_letter` | `POST /prequalifications/{prequalificationId}/letters` | yes | an active prequalification covering the amounts |
+| `issue_letter` | `PUT /letters/{letter.id}` | yes | signed with the provider's key (or its host's, if allowed) |
+| `request_competing_offer` | `POST /applications/{request.applicationId}/competing-offers` | yes | each applicant's data-sharing consent naming the lender, the application and the Loan Estimate; the person present |
+| `respond_competing_offer` | `POST /competing-offers/{response.requestId}/response` | yes | — |
+| `get_competing_offer` | `GET /competing-offers/{competingOfferId}` | no | — |
 | `verify_letter` | `POST /letters/verify` | no | — (open) |
 | `request_signatures` | `POST /signature-requests` | yes | the application was shared with the provider |
 | `give_esign_consent` | `POST /esign-consents` | yes | E-SIGN consent mandate, person present |
-| `sign_document` | `POST /signature-requests/{id}/signatures` | yes | document-signature mandate over the pre-signing hash; E-SIGN consent |
-| `decline_signature` | `POST /signature-requests/{id}/decline` | yes | a signer, with a reason |
-| `void_signature_request` | `POST /signature-requests/{id}/void` | yes | the provider that sent it |
-| `submit_signature_evidence` | `POST /signature-requests/{id}/evidence` | yes | evidence signed by the signing service |
+| `sign_document` | `POST /signature-requests/{signatureRequestId}/signatures` | yes | document-signature mandate over the pre-signing hash, naming the request in the path; E-SIGN consent |
+| `decline_signature` | `POST /signature-requests/{signatureRequestId}/decline` | yes | a signer, with a reason; withdrawing E-SIGN consent with it takes the person's signed `revocation` (`withdrawal`) |
+| `void_signature_request` | `POST /signature-requests/{signatureRequestId}/void` | yes | the provider that sent it |
+| `submit_signature_evidence` | `POST /signature-requests/{evidence.signatureRequestId}/evidence` | yes | evidence signed by the signing service |
 | `share_documents` | `POST /documents/shares` | yes | data-sharing consents naming the documents, from each person whose data they hold |
-| `fetch_document` | `GET /documents/{id}` | no | an active grant; logged |
+| `fetch_document` | `GET /documents/{documentId}` | no | an active grant; logged |
 | `list_document_access` | `GET /documents/access` | no | the household |
-| `put_transaction` | `PUT /transactions/{id}` | yes | the household |
-| `add_milestone` | `POST /transactions/{id}/milestones` | yes | — |
-| `grant_participant` | `POST /transactions/{id}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
-| `get_transaction` | `GET /transactions/{id}` | no | the household, or a granted participant (its scopes only) |
+| `put_transaction` | `PUT /transactions/{transaction.id}` | yes | the household |
+| `add_milestone` | `POST /transactions/{transactionId}/milestones` | yes | — |
+| `grant_participant` | `POST /transactions/{transactionId}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
+| `get_transaction` | `GET /transactions/{transactionId}` | no | the household, or a granted participant (its scopes only) |
 | `register_key_binding` | `POST /person-key-bindings` | yes | signed by the enroller's published key; alerts the person |
-| `create_watch` | `POST /watches` | yes | text channels' consent times; an anonymous scenario |
-| `update_watch` | `PATCH /watches/{id}` | yes | — |
+| `create_watch` | `POST /watches` | yes | text channels' consent times; an anonymous scenario; `finance:apply` |
+| `update_watch` | `PATCH /watches/{watchId}` | yes | the shopper or publisher that created the watch; `finance:apply` |
 | `observe_prices` | `POST /watches/observations` | yes | the publisher or provider pricing the watches' scenarios |
-| `issue_closing_disclosure` | `POST /applications/{id}/closing-disclosures` | yes | versions in order; E-SIGN consents for electronic delivery (under review) |
-| `record_changed_circumstance` | `POST /applications/{id}/changed-circumstances` | yes | the provider (under review) |
-| `schedule_closing` | `PUT /closings/{id}` | yes | the provider (under review) |
-| `issue_wire_instructions` | `POST /transactions/{id}/wire-instructions` | yes | the settlement agent, escrow officer, or closing attorney; signed with its institution's key (under review) |
-| `get_closing` | `GET /applications/{id}/closing` | no | the household or the provider (under review) |
+| `issue_closing_disclosure` | `POST /applications/{closingDisclosure.applicationId}/closing-disclosures` | yes | versions in order; E-SIGN consents for electronic delivery (under review) |
+| `record_changed_circumstance` | `POST /applications/{changedCircumstance.applicationId}/changed-circumstances` | yes | the provider (under review) |
+| `schedule_closing` | `PUT /closings/{closing.id}` | yes | the provider (under review) |
+| `issue_wire_instructions` | `POST /transactions/{wireInstructions.transactionId}/wire-instructions` | yes | the settlement agent, escrow officer, or closing attorney; signed with its institution's key (under review) |
+| `get_closing` | `GET /applications/{applicationId}/closing` | no | the household or the provider; the Loan Estimate's delivery and fees, when given, for the waiting period and tolerance cure (under review) |
 | `authorize_credit` | `POST /credit-authorizations` | yes | credit-authorization mandate; hard pulls with the person present |
 | `record_credit_report` | `POST /credit-reports` | yes | each person's authorization covering the pull |
-| `record_verification` | `POST /applications/{id}/verifications` | yes | the application shared with the provider; the person's consent |
-| `record_findings` | `POST /applications/{id}/findings` | yes | the next submission number for that system |
-| `update_appraisal` | `PUT /appraisals/{id}` | yes | E-SIGN consents for an electronic copy |
-| `update_application_status` | `POST /applications/{id}/status` | yes | the provider the application was shared with |
+| `record_verification` | `POST /applications/{verification.applicationId}/verifications` | yes | the application shared with the provider; the person's consent |
+| `record_findings` | `POST /applications/{findings.applicationId}/findings` | yes | the next submission number for that system |
+| `update_appraisal` | `PUT /appraisals/{appraisal.id}` | yes | E-SIGN consents for an electronic copy |
+| `update_application_status` | `POST /applications/{applicationId}/status` | yes | the provider the application was shared with |
 | `record_lock` | `POST /locks` | yes | the provider |
-| `change_lock` | `POST /locks/{id}/changes` | yes | lock-change mandate when it costs the borrower or changes the rate |
-| `get_underwriting` | `GET /applications/{id}/underwriting` | no | the household or the provider |
-| `record_compliance_event` | `POST /applications/{id}/compliance-events` | yes | the provider the application was shared with (under review) |
+| `change_lock` | `POST /locks/{lockId}/changes` | yes | lock-change mandate when it costs the borrower or changes the rate |
+| `get_underwriting` | `GET /applications/{applicationId}/underwriting` | no | the household or the provider |
+| `record_compliance_event` | `POST /applications/{applicationId}/compliance-events` | yes | the provider the application was shared with (under review) |
 | `get_audit_trail` | `GET /audit/entries` | no | the provider's own trail, under `finance:audit`; the read is recorded (under review) |
 | `export_exam_package` | `POST /audit/exam-packages` | yes | the provider's own trail, under `finance:audit`; signed with its registry key (under review) |
 
@@ -221,6 +221,8 @@ Some steps belong to the person, not the agent: identity verification, e-signatu
 ## 8. Finance-specific rules
 
 - **Estimates are not quotes.** A publisher's estimate has `kind: estimate`, carries the `estimate_not_quote` disclosure, and can never hold a lock. Only a provider's quote, issued after an application, can be locked.
+- **One live lock per application.** A loan closes on one rate, so an application holds one live lock at a time (locked, extended, or floated down, and not past its expiry). Locking another quote on it is refused, naming the live lock: cancel it or let it expire first. Shopping several lenders is several applications, each with its own lock.
+- **An averaged credit score is rounded as the product says.** A product that judges a joint loan on the borrowers' average score says how the average is rounded (`loanScore.averageRounding`: none, nearest, up, or down, with its guide among the product's sources). When it doesn't say, the exact average is used, and an average that rounding would carry over the minimum (639.5 against 640) is flagged rather than decided silently.
 - **Required disclosures reach the person intact.** Disclosures marked `mustPresent` (Loan Estimate, APR, deposit disclosures, not-FDIC-insured notices) must be shown as published; the acknowledgment mandate binds to their content hash. Agents must not summarize them away.
 - **Consent is per provider and per field,** and sharing an SSN needs the person present. Transactions are shared as derived facts (average deposits, direct deposit, NSF count) unless the consent names the `transactions` field with a scope of months and accounts.
 - **Decisions belong to providers.** Denials carry reasons and an adverse action notice for the person.
@@ -470,7 +472,7 @@ The checks are in `src/protocol/registry.ts` (`verifyPublished`) and `src/protoc
 
 A shopper records a purchase or refinance (schema: `purchase-transaction`): the buyers in the household and whether each is borrowing (a cash buyer isn't; a non-occupant coborrower may not be a buyer), the sellers by name, the property, the contract's price and dates, the prequalification and application it uses, and its parties: the buyer's and listing agents with their brokerages and licenses, the settlement agent, escrow officer, closing attorney, title insurer, appraiser, lender, and others. Real estate brokerages, title and escrow companies, law firms, and appraisal management companies are institutions; real estate, title, escrow, appraiser, and attorney licenses are licenses. Milestones (offer accepted, preapproved, application submitted, appraisal ordered and received, conditionally approved, clear to close, closing scheduled, closed, funded, cancelled) are added by the shopper, providers, or participants.
 
-Parties other than the shopper and providers are **participants**. A buyer grants one access with a `participant_access` mandate naming the transaction, the party, and the scopes: `milestones`, `letters`, `contract`, and `documents` (by id). One buyer's grant is enough for milestones, letters, and the contract; each document needs a grant from every person whose data it holds. The participant is emailed a link to its view, sees only its scopes while the grant lasts, and fetches granted documents through the holder, logged like any fetch. Withdrawing a grant ends access at once.
+Parties other than the shopper and providers are **participants**. A participant calling an operation is identified as `participant:<transaction id>:<party id>`, or by the party's own `personId` or `institutionId`; a bare party id (`title`) isn't enough, since it's unique only within one transaction. A buyer grants one access with a `participant_access` mandate naming the transaction, the party, and the scopes: `milestones`, `letters`, `contract`, and `documents` (by id). One buyer's grant is enough for milestones, letters, and the contract; each document needs a grant from every person whose data it holds. The participant is emailed a link to its view, sees only its scopes while the grant lasts, and fetches granted documents through the holder, logged like any fetch. Withdrawing a grant ends access at once.
 
 ## 12. Events and webhooks
 
@@ -501,7 +503,7 @@ A provider asks borrowers to sign documents with a **signature request** (schema
 - **E-SIGN consent comes first.** Before signing or receiving required records electronically, each person signs an `esign_consent` mandate for that disclosure, scoped to one signature request, one application, or everything from the provider, optionally limited to kinds of record (`records`), and lasting until it expires or is withdrawn. A signing service may honour a standing consent instead of collecting its own, naming it in its evidence (`consentMandateId`); the router accepts that only while the consent is valid and covers the request, which is how a withdrawal reaches the service. Each consent is given in a way that shows they can open the records (15 U.S.C. 7001(c)(1)(C)(ii), after the statement 7001(c)(1)(B) requires, including the right to withdraw; checked 2026-11-29). Withdrawal is explicit: a signed revocation, after which nothing more is signed or delivered electronically under that consent, and the provider is told (`consent.revoked`, kind `esign`).
 - **Native signatures.** A person with a mandate key signs a `document_signature` mandate over the document's pre-signing hash, naming the fields they filled and any values they entered. Anyone can verify it from the person's key without trusting a service. A signer can only sign the pre-signing hash: the sealed file's hash exists only after everyone has signed. An electronic signature is any electronic sound, symbol or process attached to or logically associated with a record and adopted with intent to sign (15 U.S.C. 7006(5)); whether a given signature binds is for counsel, and the protocol records the facts.
 - **Evidence from a signing service** (schema: `signature-evidence`), signed by the service with a key it lists at its own domain (a JWS over the evidence's canonical hash), so whoever passes it on can't forge or alter it. It reports the `outcome` (`completed`, `declined`, `voided`, or `expired`) and whether it's a `test`; test evidence completes only a test request. For each document, the uploaded, pre-signing, and sealed files' hashes and how it was prepared; for each signer, how they were authenticated, when they consented (to which disclosure, or under which standing consent), signed or declined (with a reason and any E-SIGN withdrawal), any native signatures, and attachment hashes. A signer's `personId` is what the requester told the service; the service identified the signer its own way, and only a native signature ties a signature to the person's own key. It also gives the seal over the completed file (for example PAdES with an RFC 3161 timestamp) and when it was applied; and the audit trail as the head of a hash chain. The router accepts it only if the service's signature verifies, every signer who hasn't declined (where a decline ends only their part) signed, every pre-signing hash is the request's, every signer consented to the request's disclosure, sequential signers signed in order, and any native signature verifies.
-- **Ending.** The request completes when every signer has signed every document they have fields on; the provider gets `documents.signed` with the signatures or the evidence. A signer declining (with a reason) ends it for everyone or only for that signer, as `onDecline` says; the provider is told which (`signature.declined`, `endsFor`), and under `ends_for_signer` the request completes when everyone else has signed, listing who declined. A signer who wants paper withdraws E-SIGN consent as they decline, recorded by the signing service with its time (`esignWithdrawnAt`): the person's E-SIGN consents with that provider end, the provider is also told `consent.revoked` (kind `esign`, source `signing_service`), and nothing more is signed or delivered to them electronically until they consent again. The provider can void it, and nothing is signed after it expires.
+- **Ending.** The request completes when every signer has signed every document they have fields on; the provider gets `documents.signed` with the signatures or the evidence. A signer declining (with a reason) ends it for everyone or only for that signer, as `onDecline` says; the provider is told which (`signature.declined`, `endsFor`), and under `ends_for_signer` the request completes when everyone else has signed, listing who declined. A signer who wants paper withdraws E-SIGN consent as they decline: through `decline_signature`, with their signed `revocation` of it (`withdrawal`); or as recorded by the signing service in its signed evidence, with its time (`esignWithdrawnAt`). Either way the person's E-SIGN consents with that provider end, the provider is also told `consent.revoked` (kind `esign`, source `signing_service`), and nothing more is signed or delivered to them electronically until they consent again. The provider can void it, and nothing is signed after it expires.
 
 A provider's profile says whether it takes native signatures and which signing services' evidence it accepts (`features.signatures`); registries filter discovery by them (`find_providers` with `feature`), and the router refuses evidence from a service a profile doesn't list when it lists any.
 
@@ -574,4 +576,5 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures; tokens come from the OAuth 2.1 issuer the manifest names, and how agent and person keys are registered belongs to the sign-in layer (Poppy, OAuth).
 - The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope; the closing records (section 9) are under review.
 - **A2A binding** details.
+- **Participants' milestones:** a participant with any live grant can add a milestone, including `closed` or `cancelled`, which change the transaction's status. Whether that should need the `milestones` scope is open.
 - **UCP:** UCP 2026-08-25 needs no central registration for a vendor namespace, so PFP is declared in UCP profiles as `org.personalfinanceprotocol.finance` (section 1). Recognition by UCP's maintainers, or a UCP extension for finance, remains to be discussed with them.

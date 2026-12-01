@@ -38,7 +38,7 @@ report(ucpProfileIssues({ ...profile, ucp: { ...profile.ucp, payment_handlers: u
 
 // ---- 3. sign-in: binding auth markers and UCP identity linking
 const caps = (names: string[]) => names.map((n) => ({ name: `org.personalfinanceprotocol.${n}`, version: "2026-11-18", spec: `https://personalfinanceprotocol.org/spec/2026-11-18/${n}` }));
-const base = { protocol: "personal-finance", schemaVersion: "0.50.2", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
+const base = { protocol: "personal-finance", schemaVersion: "0.51.0", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
   auth: { issuer: "https://publisher.example", scopes: ["finance:apply", "finance:read"] }, mandates: { formats: ["webauthn-es256"], keyDiscovery: "person-key-binding" } };
 report(!Manifest.safeParse({ ...base, auth: undefined, capabilities: caps(["estimates"]), bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] }).success, "bindings: one that takes sign-in needs auth");
 const two = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] } as never);
@@ -65,11 +65,12 @@ report(Object.keys(OPERATIONS).every((op) => Object.values(openapi.paths).some((
 { // every path placeholder is declared, headers are listed, and only open operations go without a token
   type Op = { operationId: string; parameters: { name: string; in: string; required: boolean }[]; security: object[] };
   const ops = Object.entries(openapi.paths).flatMap(([path, methods]) => Object.values(methods as unknown as Record<string, Op>).map((m) => ({ path, ...m })));
-  const undeclared = ops.filter((o) => [...o.path.matchAll(/\{([A-Za-z]+)\}/g)].some((m) => !o.parameters.some((p) => p.in === "path" && p.name === m[1] && p.required)));
+  const undeclared = ops.filter((o) => [...o.path.matchAll(/\{([A-Za-z.]+)\}/g)].some((m) => !o.parameters.some((p) => p.in === "path" && p.name === m[1] && p.required)));
   const search = ops.find((o) => o.operationId === "search_products")!, getApp = ops.find((o) => o.operationId === "get_application")!, lock = ops.find((o) => o.operationId === "request_lock")!;
   const req = (o: Op, n: string) => o.parameters.find((p) => p.in === "header" && p.name === n)?.required;
   report(!undeclared.length && req(search, "Signature") === false && req(getApp, "Signature") === true && req(lock, "Idempotency-Key") === true && req(getApp, "Idempotency-Key") === undefined
-    && search.security.some((x) => !Object.keys(x).length) && !getApp.security.some((x) => !Object.keys(x).length) && getApp.parameters.some((p) => p.in === "query"),
+    && search.security.some((x) => !Object.keys(x).length) && !getApp.security.some((x) => !Object.keys(x).length) && ops.find((o) => o.operationId === "get_record")!.parameters.some((p) => p.in === "query" && p.name === "revision")
+    && !getApp.parameters.some((p) => p.in === "query" && p.name === "applicationId"),
     "documents: OpenAPI declares path, query and header parameters, and a token except on open operations", JSON.stringify(undeclared.map((o) => o.operationId)));
 }
 

@@ -63,7 +63,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.50.2",
+  protocol: "personal-finance", schemaVersion: "0.51.0",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -177,6 +177,10 @@ const intent = (over: Partial<MandateClaimsT> = {}) => sign({ ...base("example:m
 const qb = provider.quotes.get("example:q-b")!, qc = provider.quotes.get("example:q-c")!;
 const l5 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: intent(), disclosureAcknowledgment: ack(qc.id) }, { "idempotency-key": "lock-5" });
 report(codes(l5).includes("mandate.constraint_violation"), "intent: 6.25% is outside the person's 6% limit, so no lock");
+// one live lock per application: quote B can't be locked while A's lock stands; once the lender cancels A's, it can
+const blocked = call("request_lock", { quoteId: qb.id, lockDays: 45, acceptance: intent(), disclosureAcknowledgment: ack(qb.id) }, { "idempotency-key": "lock-6a" });
+report(blocked.body.status === "rejected" && JSON.stringify(blocked.body).includes(`live lock, on quote ${qa.id}`), "lock: one live lock per application, so B waits while A's lock stands", JSON.stringify(blocked.body).slice(0, 200));
+(provider.quotes.get(qa.id as string)!.commitment as { status: string }).status = "cancelled";   // the lender cancels A's lock
 const l6 = call("request_lock", { quoteId: qb.id, lockDays: 45, acceptance: intent(), disclosureAcknowledgment: ack(qb.id) }, { "idempotency-key": "lock-6" });
 report(l6.body.status === "ok", "intent: 5.95% is within the limit, so the agent locks it");
 const l7 = call("request_lock", { quoteId: qc.id, lockDays: 45, acceptance: intent({ expiresAt: "2026-11-01T00:00:00Z" }), disclosureAcknowledgment: ack(qc.id) }, { "idempotency-key": "lock-7" });

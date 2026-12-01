@@ -62,6 +62,7 @@ export const MESSAGE_CODES = {
   "request.not_fulfilled": "The fulfilment doesn't satisfy the request.",
   "request.invalid_transition": "That request can't move to that status.",
   "request.attestation_required": "The person must attest to this exact explanation.",
+  "operation.refused": "The operation was refused; the content says why.",
 } as const;
 
 export type MessageCode = keyof typeof MESSAGE_CODES;

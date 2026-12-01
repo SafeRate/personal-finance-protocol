@@ -77,8 +77,8 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   grant_participant: { roles: ["shopper"], scope: "finance:apply" },
   get_transaction: { roles: ["shopper", "participant"], scope: "finance:participate" },
   register_key_binding: { roles: ["publisher"], scope: "finance:apply" },
-  create_watch: { roles: ["shopper", "publisher"], scope: "finance:read" },
-  update_watch: { roles: ["shopper", "publisher"], scope: "finance:read" },
+  create_watch: { roles: ["shopper", "publisher"], scope: "finance:apply" },   // they change state: not under a read scope
+  update_watch: { roles: ["shopper", "publisher"], scope: "finance:apply" },
   observe_prices: { roles: ["publisher", "provider"], scope: "finance:publish" },
   issue_closing_disclosure: { roles: ["provider"], scope: "finance:underwrite" },
   record_changed_circumstance: { roles: ["provider"], scope: "finance:underwrite" },

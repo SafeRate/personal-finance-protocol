@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.50.2/message.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.51.0/message.schema.json",
   "title": "Message",
   "description": "A business outcome reported with HTTP 200: stable dotted code, type, severity, human content, and the field and path it concerns.",
   "x-stability": "stable",
@@ -75,7 +75,8 @@
         "application.invalid_transition",
         "request.not_fulfilled",
         "request.invalid_transition",
-        "request.attestation_required"
+        "request.attestation_required",
+        "operation.refused"
       ],
       "description": "Stable code, e.g. eligibility.ltv_above_max."
     },

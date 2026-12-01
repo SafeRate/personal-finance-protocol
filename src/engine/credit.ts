@@ -12,7 +12,7 @@ type Person = { id: string; roles: string[]; creditScores?: ScoreFact[] };
 
 export type RoleCheck = { personId: string; role: string; score: number; minScore: number | null };
 export type LoanScore =
-  | { kind: "score"; value: number; model?: string; from: string; roleChecks: RoleCheck[] }
+  | { kind: "score"; value: number; model?: string; from: string; roleChecks: RoleCheck[]; unstatedRounding?: true }   // an average the product doesn't say how to round
   | { kind: "band"; low: number; high: number; model?: string; from: string }   // a self-reported band: never turned into one number
   | { kind: "missing"; content: string }
   | { kind: "model_not_accepted"; model: string; content: string };
@@ -73,7 +73,9 @@ export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
     else if (method === "average") value = ss.reduce((a, b) => a + b, 0) / ss.length;
     if (value === undefined)
       return { kind: "missing", content: `Need creditScore: the ${method} method needs each borrower's income to choose a score.` };
-    return { kind: "score", value, model, roleChecks, from: `household.people[roles~borrower].creditScores (${model}${policy.merge ? `, ${policy.merge}-merge` : ""}, ${policy.borrowerScore} per borrower, ${policy.loanScore.eligibility} across borrowers)` };
+    const rounding = policy.loanScore.averageRounding, fractional = method === "average" && ss.length > 1 && !Number.isInteger(value);
+    if (fractional && rounding && rounding !== "none") value = rounding === "up" ? Math.ceil(value) : rounding === "down" ? Math.floor(value) : Math.round(value);
+    return { kind: "score", value, model, roleChecks, ...(fractional && !rounding ? { unstatedRounding: true as const } : {}), from: `household.people[roles~borrower].creditScores (${model}${policy.merge ? `, ${policy.merge}-merge` : ""}, ${policy.borrowerScore} per borrower, ${policy.loanScore.eligibility} across borrowers)` };
   }
   return { kind: "missing", content: `Need creditScore from an accepted model (${policy.models.join(", ")})${policy.bureaus ? ` and bureau (${policy.bureaus.join(", ")})` : ""} for every borrower.` };
 }

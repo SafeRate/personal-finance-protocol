@@ -69,7 +69,7 @@ report(!ShopperNotifications.safeParse({ ...prefs, recipients: [prefs.recipients
 report(!ShopperNotifications.safeParse({ ...prefs, quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus" } }).success, "notifications: quiet hours need a real time zone");
 report(!ShopperNotifications.safeParse({ ...prefs, recipients: [{ personId: PAT, channels: [{ kind: "sms", to: "312-555-0111", textConsentAt: clock }] }] }).success, "notifications: phone numbers are E.164");
 
-const household = { id: HH, schemaVersion: "0.50.2", people: [
+const household = { id: HH, schemaVersion: "0.51.0", people: [
   { id: PAT, roles: ["borrower"], name: { given: "Pat", family: "Shopper" }, contacts: [
     { id: "e1", kind: "email", value: "pat@home.example", preferred: true, verifiedAt: clock }, { id: "e2", kind: "email", value: "pat@work.example", label: "work" },
     { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: "sha256:abc" } }] },
@@ -155,6 +155,8 @@ report(router.receiveSms("+15555550100", "rate 5.5%").some((x) => x.includes("re
 const n0 = notes.length;
 report(router.receiveSms("+13125550111", "STOP").length === 0 && notes.at(-1)!.body.includes("won't get more texts"), "STOP: one confirmation, then no more texts");
 at(60);
+report(router.confirmForwarded(req.id, f2.id, PAT, { noteRate: 5.9, lender: "anything" } as never).some((x) => x.includes("corrected")) && router.forwarded.get(req.id)!.find((x) => x.id === f2.id)!.status === "received",
+  "forwarding: a correction is the four figures, nothing else");
 router.confirmForwarded(req.id, f2.id, PAT);
 respond("example:resp-a2", A, 5.95, 6.0);
 report(!notes.slice(n0 + 1).some((n) => n.to === "+13125550111") && notes.slice(n0 + 1).some((n) => n.to === "pat@home.example"), "STOP: later updates still go by email, not text");

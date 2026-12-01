@@ -147,7 +147,7 @@ export function ucpOpenApi() {
     const [method, path] = o.rest.split(" ");
     const cap = o.capability.split(".").at(-1);
     const open = !!OPERATION_ACCESS[name as OperationName]?.open;
-    const inPath = [...path.matchAll(/\{([A-Za-z]+)\}/g)].map((m) => m[1]);
+    const inPath = [...path.matchAll(/\{([A-Za-z.]+)\}/g)].map((m) => m[1]);
     const fields = method === "GET" ? Object.entries((z.toJSONSchema(o.request, { io: "input", unrepresentable: "any" }) as { properties?: Record<string, unknown>; required?: string[] }).properties ?? {}) : [];
     const required = method === "GET" ? new Set((z.toJSONSchema(o.request, { io: "input", unrepresentable: "any" }) as { required?: string[] }).required ?? []) : new Set<string>();
     const parameters = [

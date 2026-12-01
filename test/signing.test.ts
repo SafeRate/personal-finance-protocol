@@ -59,7 +59,7 @@ report(router.shareApplication(app, B, [share(keys.pat, SAM), share(keys.sam, PA
 // ---- 1. the signature request
 const DISCLOSURE = { version: "esign-2026-11", sha256: sha("e") };
 const request = (id: string, over: object = {}) => ({
-  id, schemaVersion: "0.50.2", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE, onDecline: "ends_for_all",
+  id, schemaVersion: "0.51.0", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE, onDecline: "ends_for_all",
   documents: [
     { id: "disclosures", title: "Initial disclosures", kind: "disclosure", pages: 6, sha256: sha("a"), uploadedSha256: sha("9"), preparation: ["removed scripts", "flattened form fields"] },
     { id: "auth", title: "Borrower authorization", kind: "authorization", pages: 1, sha256: sha("b") }],
@@ -119,7 +119,7 @@ report(router.signDocument(sign(keys.sam, r2.id, "disclosures", sha("a"), ["sam-
 const r3 = request("example:sr-3");
 router.requestSignatures(r3 as never);
 at(30);
-const evidence = (over: object = {}, key = svcKey) => signEvidence({ schemaVersion: "0.50.2", signatureRequestId: r3.id, outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
+const evidence = (over: object = {}, key = svcKey) => signEvidence({ schemaVersion: "0.51.0", signatureRequestId: r3.id, outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
   documents: [{ documentId: "disclosures", uploadedSha256: sha("9"), preSigningSha256: sha("a"), sealedSha256: sha("f"), preparation: ["removed scripts"] }, { documentId: "auth", preSigningSha256: sha("b"), sealedSha256: sha("1") }],
   signers: [
     { personId: PAT, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T15:10:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T15:12:00Z" },
@@ -180,11 +180,14 @@ report(router.signDocument(sign(keys.pat, r6.id, "disclosures", sha("a"), ["pat-
 
 // a signer who wants paper declines and withdraws E-SIGN consent; the signing service records it
 at(62);
-router.consentToEsign(esign(keys.sam, { kind: "provider" }), HH);
+const samPaperConsent = esign(keys.sam, { kind: "provider" });
+router.consentToEsign(samPaperConsent, HH);
 const r7 = request("example:sr-7");
 router.requestSignatures(r7 as never);
 const s4 = sent.length;
-report(router.declineSignature(r7.id, SAM, "I want paper copies", "2026-11-17T16:02:00Z").length === 0 && router.signatureRequests.get(r7.id)!.declines[0]?.esignWithdrawnAt === "2026-11-17T16:02:00Z",
+const samWithdrawal = mandate(keys.sam, { type: "revocation", revokesMandateId: JSON.parse(Buffer.from(samPaperConsent.token.split(".")[1], "base64url").toString()).id, humanPresent: false });
+report(router.declineSignature(r7.id, SAM, "I want paper copies", "2026-11-17T16:02:00Z").some((x) => x.includes("signed revocation")), "paper: withdrawing E-SIGN consent with a decline takes Sam's signed revocation");
+report(router.declineSignature(r7.id, SAM, "I want paper copies", "2026-11-17T16:02:00Z", samWithdrawal, HH).length === 0 && router.signatureRequests.get(r7.id)!.declines[0]?.esignWithdrawnAt === "2026-11-17T16:02:00Z",
   "paper: Sam declines and withdraws E-SIGN consent; the request records when");
 const evs = sent.slice(s4).map((x) => JSON.parse(x.body));
 report(evs.some((e) => e.type === "signature.declined" && e.data.esignWithdrawnAt) && evs.some((e) => e.type === "consent.revoked" && e.data.kind === "esign" && e.data.source === "signing_service" && e.data.consentIds.length >= 1),

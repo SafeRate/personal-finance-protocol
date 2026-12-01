@@ -897,5 +897,29 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
   }
 }
 
+// 0.51.0's new rule: a scenario's open strings are codes, not free text that could carry a name or an address
+{
+  const { Scenario: Sc } = await import("../src/core/shopper");
+  const base = structuredClone((load("scenario.json").valid as { record: Record<string, any> }[])[0].record);
+  const cases: [string, (r: Record<string, any>) => void, string][] = [
+    ["purpose is a code", (r) => { r.purpose = "Pat Example, 1 Example St"; }, "purpose"],
+    ["vertical is a code", (r) => { r.vertical = "Mortgage for Pat"; }, "vertical"],
+    ["income documentation is a code", (r) => { r.incomeDocType = "pay stubs from Example Corp"; }, "incomeDocType"],
+    ["a first lien's type is a code", (r) => { r.firstLien = { type: "loan with Example Bank, acct 1234", balanceCents: 10000000 }; }, "firstLien.type"],
+    ["a NAICS code is digits", (r) => { r.business = { naics: "Pat's Bakery", ageMonths: 36, annualRevenueCents: 50000000 }; }, "business.naics"],
+    ["householdRef is a record id", (r) => { r.householdRef = "the Example household"; }, "householdRef"],
+  ];
+  for (const [label, mutate, path] of cases) {
+    const now = structuredClone(base); now.schemaVersion = "0.51.0"; mutate(now);
+    const before = structuredClone(now); before.schemaVersion = "0.50.2";
+    const r = Sc.safeParse(now), b = Sc.safeParse(before);
+    const issues = r.success ? [] : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    report(!r.success && issues.some((x) => x.startsWith(path)) && b.success, `0.51.0: ${label}, for scenarios written for 0.51.0 (not for 0.50)`,
+      `${issues.join("; ").slice(0, 200)}${b.success ? "" : " | 0.50 record refused: " + b.error.issues.map((i) => i.message).join("; ").slice(0, 150)}`);
+  }
+  const ok = structuredClone(base); ok.schemaVersion = "0.51.0"; ok.business = { naics: "311811", ageMonths: 36, annualRevenueCents: 50000000 };
+  report(Sc.safeParse(ok).success, "0.51.0: a scenario with code-shaped strings and a NAICS code is accepted", JSON.stringify(Sc.safeParse(ok).error?.issues ?? []).slice(0, 200));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -63,7 +63,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.50.2" as const;
+export const SCHEMA_VERSION = "0.51.0" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -89,6 +89,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 }
 /** The version whose rules this release adds (each new rule checks writtenFor(record.schemaVersion, SINCE_0_50)). */
 export const SINCE_0_50 = "0.50.0";
+export const SINCE_0_51 = "0.51.0";
 
 const RECORD_ID_SHAPE = /^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/;
 /**

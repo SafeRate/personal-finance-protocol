@@ -33,7 +33,13 @@ export const CreditPolicy = z.object({
    */
   borrowerScore: z.enum(["middle", "lowest", "highest"]),
   /** Step two, the loan's score from the borrowers' scores, for eligibility and for pricing. They can differ. */
-  loanScore: z.object({ eligibility: LoanScoreMethod, pricing: LoanScoreMethod }),
+  loanScore: z.object({ eligibility: LoanScoreMethod, pricing: LoanScoreMethod,
+    /**
+     * How an average of the borrowers' scores is rounded, as the product's own guide says (cite it in the product's
+     * sources): none (the exact average), nearest, up or down. Omitted: the exact average, and a score that rounding
+     * could carry over the minimum is flagged rather than decided silently.
+     */
+    averageRounding: z.enum(["none", "nearest", "up", "down"]).optional() }),
   /** Score the loan-level method must meet. null = no floor (e.g. AUS-driven). */
   minScore: z.number().int().nullable(),
   /** A different floor for a model, e.g. a higher minimum for VantageScore. Overrides minScore for that model. */

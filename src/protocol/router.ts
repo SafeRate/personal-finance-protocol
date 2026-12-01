@@ -111,6 +111,9 @@ const scoreHigh = (c: unknown) => { const x = c as { score?: number; range?: [nu
 const addSeconds = (iso: string, s: number) => new Date(Date.parse(iso) + s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 const minutesBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 60000;
 
+/** What setWatchStatus answers a caller who didn't set the watch. */
+export const WATCH_NOT_YOURS = "the watch belongs to someone else";
+
 export class ReferenceRouter {
   profiles = new Map<string, Profile>();
   requests = new Map<string, Req>();
@@ -1041,7 +1044,11 @@ export class ReferenceRouter {
     const f = (this.forwarded.get(requestId) ?? []).find((x) => x.id === id);
     if (!f || f.status !== "received") return ["no forwarded quote waiting for confirmation"];
     if (!this.notifications.get(requestId)?.recipients.some((x) => x.personId === personId)) return ["that person isn't on the request"];
-    if (corrected) f.extracted = corrected;
+    if (corrected) {   // a correction is the same four figures, checked, never an arbitrary object
+      const c = ForwardedQuote.shape.extracted.strict().safeParse(corrected);
+      if (!c.success) return c.error.issues.map((i) => `corrected.${i.path.join(".")}: ${i.message}`);
+      f.extracted = c.data;
+    }
     if (f.extracted.noteRate == null) return ["say the rate before it's compared"];
     f.status = "confirmed"; f.confirmedAt = this.o.now();
     return [];
@@ -1119,13 +1126,18 @@ export class ReferenceRouter {
    * The shopper asks for a letter for one offer: a property (or to be determined) and a price, with a loan amount, up
    * to what they're approved for. The provider gets letter.requested.
    */
-  requestLetter(letterId: string, prequalificationId: string, offer: { purchasePriceCents: number; loanAmountCents: number; property: unknown }): string[] {
+  requestLetter(letterId: string, prequalificationId: string, offer: { purchasePriceCents: number; loanAmountCents: number; property: unknown }, householdRef?: string): string[] {
     const q = this.prequalifications.get(prequalificationId);
     if (!q) return ["no such prequalification"];
     if (q.status !== "active" || q.expiresAt <= this.o.now()) return [`the prequalification is ${q.status === "active" ? "expired" : q.status}`];
     if (offer.loanAmountCents > q.maxLoanAmountCents) return ["the loan amount is over what's approved"];
     if (q.maxPurchasePriceCents != null && offer.purchasePriceCents > q.maxPurchasePriceCents) return ["the price is over what's approved"];
     if (offer.loanAmountCents > offer.purchasePriceCents) return ["the loan can't exceed the price"];
+    // a letter id is one letter: an ask can't replace another prequalification's, or one already issued
+    if (this.letters.has(letterId)) return [`letter ${letterId} has already been issued`];
+    const asked = this.letterAsks.get(letterId);
+    if (asked && asked.prequalificationId !== prequalificationId) return [`letter ${letterId} was asked for under another prequalification`];
+    if (householdRef !== undefined && q.householdRef !== householdRef) return ["the prequalification is another household's"];
     this.letterAsks.set(letterId, { prequalificationId, ...offer, askedAt: this.o.now() });
     const p = this.profiles.get(q.providerId);
     if (p) this.dispatch(p, this.event("letter.requested", { providerId: q.providerId }, { letterId, prequalificationId, purchasePriceCents: offer.purchasePriceCents, loanAmountCents: offer.loanAmountCents }));
@@ -1183,6 +1195,7 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const r = parsed.data, problems: string[] = [];
     if (r.applicationId && !this.sharedWith(r.applicationId, r.providerId)) return [`${r.applicationId} wasn't shared with ${r.providerId}`];
+    { const taken = this.takenBy(this.creditReports, r.id, r.providerId, r.applicationId); if (taken) return [taken]; }
     if (r.prequalificationId && !this.prequalifications.has(r.prequalificationId) && !this.prequalAsks.has(r.prequalificationId)) return ["no such prequalification"];
     for (const person of r.people) {
       const ok = r.authorizationIds.map((id) => this.creditAuths.get(id)).some((a) => a && a.personId === person && a.providerId === r.providerId && !this.revokedMandates.has(a.id)
@@ -1208,6 +1221,7 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const v = parsed.data, s = this.sharedWith(v.applicationId, v.providerId);
     if (!s) return [`${v.applicationId} wasn't shared with ${v.providerId}`];
+    { const taken = this.takenBy(this.verifications, v.id, v.providerId, v.applicationId); if (taken) return [taken]; }
     if (s.application.applicants && !s.application.applicants.some((a) => a.personId === v.personId)) return [`${v.personId} isn't an applicant`];
     if (s.application.applicants && !s.consentIds.some((id) => this.consentBy.get(id) === v.personId)) return [`${v.personId} hasn't consented to sharing their data with ${v.providerId}`];
     this.verifications.set(v.id, v);
@@ -1220,6 +1234,7 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const f = parsed.data;
     if (!this.sharedWith(f.applicationId, f.providerId)) return [`${f.applicationId} wasn't shared with ${f.providerId}`];
+    { const taken = this.takenBy(this.findings, f.id, f.providerId, f.applicationId); if (taken) return [taken]; }
     const last = Math.max(0, ...[...this.findings.values()].filter((x) => x.applicationId === f.applicationId && x.system === f.system).map((x) => x.submission));
     if (f.submission !== last + 1) return [`the next ${f.system} submission is ${last + 1}`];
     this.findings.set(f.id, f);
@@ -1244,6 +1259,7 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const a = parsed.data;
     if (!this.sharedWith(a.applicationId, a.providerId)) return [`${a.applicationId} wasn't shared with ${a.providerId}`];
+    { const taken = this.takenBy(this.appraisals, a.id, a.providerId, a.applicationId); if (taken) return [taken]; }
     if (a.copyDelivered?.method === "electronic" && a.copyDelivered.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== a.providerId))
       return ["an electronic copy goes only under E-SIGN consents the borrowers gave this provider, still in force"];
     const prev = this.appraisals.get(a.id);
@@ -1282,6 +1298,10 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const l = parsed.data;
     if (l.applicationId && !this.sharedWith(l.applicationId, l.providerId)) return [`${l.applicationId} wasn't shared with ${l.providerId}`];
+    { const taken = this.takenBy(this.locks, l.id, l.providerId, l.applicationId); if (taken) return [taken]; }
+    // one live lock per application, as the shopper's side holds: a loan closes on one rate
+    const now = this.o.now(), live = l.applicationId && l.status === "active" ? [...this.locks.values()].find((x) => x.id !== l.id && x.applicationId === l.applicationId && x.status === "active" && Date.parse(x.expiresAt) > Date.parse(now)) : undefined;
+    if (live) return [`${l.applicationId} already has a live lock (${live.id}, until ${live.expiresAt}): record its expiry or cancellation first`];
     this.locks.set(l.id, l);
     this.audit(l.providerId, "lock_recorded", { ...(l.applicationId ? { applicationId: l.applicationId } : {}), actor: { role: "provider", id: l.providerId }, refs: { lockId: l.id, noteRate: l.noteRate, expiresAt: l.expiresAt } });
     return [];
@@ -1320,6 +1340,38 @@ export class ReferenceRouter {
   }
 
   /** Everything the borrowers can see about where their application is. */
+  /**
+   * A record id already held by another provider, or used for another application, can't be taken over by writing a
+   * record with the same id: the second writer would replace the first's record. Undefined when the id is free or the
+   * caller's own record for the same application.
+   */
+  private takenBy(map: Map<string, { providerId: string; applicationId?: string }>, id: string, providerId: string, applicationId?: string): string | undefined {
+    const cur = map.get(id);
+    if (!cur) return undefined;
+    if (cur.providerId !== providerId) return `${id} is another provider's record`;
+    if (cur.applicationId !== applicationId) return `${id} is already used for ${cur.applicationId ?? "a record with no application"}`;
+    return undefined;
+  }
+
+  /**
+   * Who an application is between: its household and the providers it's shared with now. A withdrawn consent ends a
+   * provider's share; an expired one doesn't, so the parties can still read what they recorded.
+   */
+  applicationParties(applicationId: string): { householdRef?: string; providers: string[] } {
+    const entries = [...this.shared.entries()].filter(([, x]) => x.application.id === applicationId);
+    return { householdRef: entries[0]?.[1].application.householdRef, providers: entries.filter(([, x]) => !x.revokedAt).map(([k]) => k.slice(k.indexOf("|") + 1)) };
+  }
+
+  /** An institution the router knows, by id. */
+  institution(id: string) { return this.institutions.get(id); }
+  /** The products the router screens requests against: its financing and deposit products. */
+  catalog(): { financing: readonly FinancingProductT[]; deposit: readonly DepositProductT[] } { return { financing: this.products, deposit: this.depositProducts }; }
+  /** The keys (and any managed host's grant) a provider's letters are checked against. */
+  letterKeys(providerId: string) { return this.o.providerKeys?.[providerId]; }
+
+  /** The sequence number of a provider's latest audit entry, without recording a read (undefined before any entry). */
+  trailHead(providerId: string): number | undefined { return this.trails.get(providerId)?.at(-1)?.seq; }
+
   underwritingView(applicationId: string) {
     const t = [...this.transactions.values()].find((x) => x.applicationId === applicationId);
     return {
@@ -1467,8 +1519,14 @@ export class ReferenceRouter {
     return new Set(list);
   }
 
-  /** A shopper sets a watch: a threshold on a rate, APY, payment or premium, or eligibility, for an anonymous scenario. */
-  createWatch(input: z.input<typeof RateWatch>): string[] {
+  /** Who set each watch (the caller's subject), when the caller said: a watch names no owner, so the router keeps it. */
+  private watchOwners = new Map<string, string>();
+
+  /**
+   * A shopper sets a watch: a threshold on a rate, APY, payment or premium, or eligibility, for an anonymous scenario.
+   * `owner` is who is setting it (the caller's subject): only they can then change its status through setWatchStatus.
+   */
+  createWatch(input: z.input<typeof RateWatch>, owner?: string): string[] {
     const parsed = RateWatch.safeParse(input);
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     // the router's clock, not the caller's, starts the watch: the year a watch may last is counted from now
@@ -1477,14 +1535,19 @@ export class ReferenceRouter {
     if (!(w.expiresAt > now)) return ["expiresAt: a watch expires after now"];
     if (Date.parse(w.expiresAt) - Date.parse(now) > 366 * 86400_000) return ["expiresAt: a watch lasts at most a year from now; renew it"];
     this.watches.set(w.id, w);
+    if (owner !== undefined) this.watchOwners.set(w.id, owner);
     if (w.watch.kind === "eligibility") this.watchEligible.set(w.id, this.eligibleFor(w.scenario));
     return [];
   }
 
-  /** Pause, resume, or stop a watch. */
-  setWatchStatus(id: string, status: "active" | "paused" | "cancelled"): string[] {
+  /**
+   * Pause, resume, or stop a watch. With `by` (the caller's subject), only whoever set it may: a watch set without an
+   * owner can then be changed only by a caller that names none (the watch's own signed link, say).
+   */
+  setWatchStatus(id: string, status: "active" | "paused" | "cancelled", by?: string): string[] {
     const w = this.watches.get(id);
     if (!w) return ["unknown watch"];
+    if (by !== undefined && this.watchOwners.get(id) !== by) return [WATCH_NOT_YOURS];
     if (w.status === "expired" || w.status === "cancelled") return [`the watch is ${w.status}`];
     w.status = status;
     return [];
@@ -1590,6 +1653,7 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const c = parsed.data;
     if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
+    { const taken = this.takenBy(this.closingDisclosures, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
     const last = Math.max(0, ...[...this.closingDisclosures.values()].filter((x) => x.applicationId === c.applicationId).map((x) => x.version));
     if (c.version !== last + 1) return [`the next Closing Disclosure is version ${last + 1}`];
     if (c.delivery.method === "electronic" && c.delivery.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== c.providerId)) return ["electronic delivery goes only under E-SIGN consents the borrowers gave this provider, still in force"];
@@ -1604,6 +1668,7 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const c = parsed.data;
     if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
+    { const taken = this.takenBy(this.changedCircumstances, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
     this.changedCircumstances.set(c.id, c);
     this.audit(c.providerId, "changed_circumstance_recorded", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { changedCircumstanceId: c.id, reason: c.reason, learnedAt: c.learnedAt } });
     return [];
@@ -1615,6 +1680,7 @@ export class ReferenceRouter {
     if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     const c = parsed.data, prev = this.closings.get(c.id);
     if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
+    { const taken = this.takenBy(this.closings, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
     this.closings.set(c.id, c);
     this.audit(c.providerId, "closing_updated", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingId: c.id, status: c.status, scheduledAt: c.scheduledAt } });
     if (!prev || prev.scheduledAt !== c.scheduledAt) this.milestoneFor(c.applicationId, "closing_scheduled", "provider");
@@ -1686,6 +1752,9 @@ export class ReferenceRouter {
     const t = parsed.data, prior = this.transactions.get(t.id);
     if (prior && prior.householdRef !== t.householdRef) return ["a transaction with that id belongs to another household"];
     if (t.prequalificationId && this.prequalifications.get(t.prequalificationId)?.householdRef !== t.householdRef) return ["the prequalification isn't this household's"];
+    // an application the router knows must be this household's: its milestones and views would otherwise reach another's buyers
+    const known = [...this.shared.values()].filter((x) => x.application.id === t.applicationId);
+    if (t.applicationId && known.length && !known.some((x) => x.application.householdRef === t.householdRef)) return ["the application isn't this household's"];
     this.transactions.set(t.id, { ...t, milestones: prior?.milestones.length && !t.milestones.length ? prior.milestones : t.milestones });
     return [];
   }
@@ -2002,14 +2071,29 @@ export class ReferenceRouter {
    * A signer declines, with a reason. Under ends_for_all the request ends; under ends_for_signer it goes on for the
    * others (and ends if everyone has declined). With `esignWithdrawnAt` (the signer wanted paper, recorded by the
    * signing service), the person's E-SIGN consents with that provider end too: the provider gets consent.revoked (kind
-   * esign) and nothing more is signed or delivered to them electronically.
+   * esign) and nothing more is signed or delivered to them electronically. Ending them takes the person's signed
+   * revocation (`withdrawal`, for `householdRef`): naming one of their E-SIGN consents with that provider, or the provider.
    */
-  declineSignature(id: string, personId: string, reason: string, esignWithdrawnAt?: string): string[] {
+  declineSignature(id: string, personId: string, reason: string, esignWithdrawnAt?: string, withdrawal?: z.infer<typeof SignedMandate>, householdRef?: string): string[] {
     const r = this.openSignatureRequest(id);
     if (typeof r === "string") return [r];
     if (!r.signers.some((x) => x.personId === personId)) return [`${personId} isn't a signer`];
     if (r.declines.some((d) => d.personId === personId)) return [`${personId} already declined`];
     if (!reason.trim()) return ["say why"];
+    if (esignWithdrawnAt) {
+      if (!withdrawal || !householdRef) return ["withdrawing E-SIGN consent takes the person's signed revocation of it"];
+      if (!this.liveKeyring()) return ["no person keys to verify the revocation"];
+      const v = this.check(withdrawal, r.providerId);
+      if (!v.ok) return [v.message.content];
+      const c = v.claims, problems = mandateBasics(c, ["revocation"], householdRef, this.o.now()).map((m) => m.content);
+      if (problems.length || c.type !== "revocation") return problems;
+      if (c.personId !== personId) return ["only the person who gave a consent can withdraw it"];
+      if (c.providerId && c.providerId !== r.providerId) return ["the revocation is for another provider"];
+      const named = this.esignConsents.get(c.revokesMandateId);
+      if (c.providerId !== r.providerId && !(named && named.personId === personId && named.providerId === r.providerId))
+        return [`the revocation names none of ${personId}'s E-SIGN consents with ${r.providerId}`];
+      { const taken = this.claimConsent(c); if (taken) return [taken]; }
+    }
     this.applyDecline(r, personId, reason, this.o.now(), esignWithdrawnAt);
     return [];
   }

@@ -5,7 +5,7 @@
  *   Application – what is shared with one provider, field by field, under consent.
  * Household and Business values are Facts (as-of date, source, verification).
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_51, referenceShapeIssues, valuesAt, numberIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
@@ -423,6 +423,14 @@ export const Scenario = z.object({
     const dup = subjects.filter((k, i) => subjects.indexOf(k) !== i);
     if (dup.length) ctx.addIssue({ code: "custom", path: ["collateral"], message: `more than one subject ${dup[0]}: mark the others additional or existing` });
     if (s.subjectAssetId && !s.householdRef) ctx.addIssue({ code: "custom", path: ["subjectAssetId"], message: "subjectAssetId points into a household: set householdRef" });
+    // 0.51.0: a scenario is anonymous, so its open strings are codes, not free text that could carry a name or an
+    // address (records written for an earlier version keep its rules)
+    if (!writtenFor(s.schemaVersion, SINCE_0_51)) return;
+    const add = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+    for (const p of ["vertical", "purpose", "incomeDocType", "firstLien.type", "coverages[].kind"]) for (const { at, v } of valuesAt(s, p))
+      if (typeof v === "string" && !/^[a-z][a-z0-9_]{0,63}$/.test(v)) add(at, `a code in snake_case (such as "purchase"), not free text: "${v.slice(0, 40)}"`);
+    if (s.business && !/^\d{2,6}$/.test(s.business.naics)) add(["business", "naics"], "a NAICS code is 2 to 6 digits");
+    referenceShapeIssues(s, ["householdRef"], add);
   });
 
 // ---------------------------------------------------------------- application (consented)

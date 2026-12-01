@@ -251,6 +251,11 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
     const score: FieldUse = { field: "creditScore", value: ls.value, from: ls.from };
     cache.set("creditScore", score); used.push(score);
     checkFloor(score, ls.value, ls.value, ls.model, `Score ${ls.value}`);
+    // an average the product doesn't say how to round, just under the minimum: rounding would decide it, so say so
+    const floor = minimumRange(credit, ls.model).lowest;
+    if (ls.unstatedRounding && floor != null && ls.value < floor && Math.ceil(ls.value) >= floor)
+      messages.push(msg("eligibility.needs_field", { field: "creditScore", severity: "advisory", type: "warning",
+        content: `The borrowers' average score is ${ls.value}, just under the ${floor} minimum; rounded up or to the nearest point it would meet it. The product doesn't say how its average is rounded (loanScore.averageRounding), so it's judged exactly.` }));
     for (const r of ls.roleChecks) if (r.minScore != null && r.score < r.minScore)
       block("eligibility.score_below_min", { field: "creditScore", value: r.score, from: `household.people[id=${r.personId}].creditScores` },
         `The ${r.role.replace(/_/g, " ")}'s score ${r.score} is below the ${r.minScore} minimum for that role.`);

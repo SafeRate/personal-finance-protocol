@@ -16,6 +16,7 @@ import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationN
 import { canonicalHash, quoteTermsHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT, type PersonKey } from "./mandates";
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
 import { accessIssue, OPERATION_ACCESS, verifyRequest, type Principal } from "./security";
+import { ROUTED, type Routing } from "./routed";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -46,7 +47,16 @@ export type ProviderOptions = {
   humanStepUrl?: string;
   limits?: LimitTableT[];                                    // published loan limits, for products whose amounts refer to them
   depositProducts?: z.input<typeof DepositProduct>[];        // checking, savings, money market, and CDs, searched for deposit scenarios
+  /**
+   * The reference router and registry, for every operation this provider doesn't hold itself (quote requests,
+   * signatures, documents, transactions, closing, underwriting, audit, registry records...). Without them those
+   * operations answer 501. They go through the same checks as the rest: headers, signature, role, scope, idempotency.
+   */
+  routing?: Routing;
 };
+
+/** A dotted path's value in a body ("closing.id"). */
+const at = (body: unknown, path: string): unknown => path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), body);
 
 /** The key id a mandate names: its JWS header's kid, or a passkey's credential id. */
 function keyIdOf(m: unknown): string | undefined {
@@ -139,6 +149,18 @@ export class ReferenceProvider {
     this.callerAgent = h["agent-id"];
     const parsed = def.request.safeParse(body);
     if (!parsed.success) return err(400, "protocol.invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+    this.rawBody = body;
+    // an id in the path is the request field it names ({closing.id}): a body about something else is refused
+    if (target) {
+      const names = [...def.rest.matchAll(/\{([A-Za-z.]+)\}/g)].map((m) => m[1]);
+      const re = new RegExp(`^${def.rest.split(" ")[1].replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\\{[A-Za-z.\\]+\\\}|\{[A-Za-z.]+\}/g, "([^/]+)")}$`);
+      const m = re.exec(target.path.split("?")[0]);
+      if (names.length && !m) return err(400, "protocol.invalid_request", `the path doesn't match ${def.rest}`);
+      for (const [i, name] of names.entries()) {
+        const inBody = at(parsed.data, name), inPath = decodeURIComponent(m![i + 1]);
+        if (inBody !== undefined && String(inBody) !== inPath) return err(400, "protocol.invalid_request", `the path's ${name} is ${inPath}, the body's is ${String(inBody)}`);
+      }
+    }
 
     if (def.mutating) {
       // A key is the caller's own (its role and subject as well as its Agent-Id, which a caller sets), so another caller's
@@ -192,6 +214,8 @@ export class ReferenceProvider {
   }
 
   private principal: Principal | undefined;
+  /** The current call's body before parsing (routed adapters check signed records against it). */
+  private rawBody: unknown;
   /** Ownership: a shopper's agent acts only for its household; a provider only on its own applications. */
   private ownsApp(app: AppT | undefined): boolean {
     const p = this.principal;
@@ -311,6 +335,11 @@ export class ReferenceProvider {
           issues.push(...intentConstraintIssues(c, "request_lock", { quote, scenario, inputs: { lockDays: b.lockDays } }));   // a limit may name the lock period asked for
         }
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
+        // One live lock per application: a loan closes on one rate. Switching quotes means cancelling the lock first (or
+        // letting it expire); another lender's application is a different application and keeps its own.
+        const live = (this.quotesByApplication.get(app.id) ?? []).map((id) => this.quotes.get(id)).find((q) => q && q.id !== quote.id
+          && q.commitment?.kind === "lock" && ["locked", "extended", "float_down"].includes(q.commitment.status) && (!q.commitment.expiresAt || q.commitment.expiresAt > this.o.now()));
+        if (live) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `This application already has a live lock, on quote ${live.id} until ${live.commitment!.kind === "lock" ? live.commitment!.expiresAt : "?"}: cancel it or let it expire before locking another quote.` })]);
         const lockedAt = this.o.now(), expiresAt = lockEnds.toISOString().replace(/\.\d{3}Z$/, "Z");
         quote.commitment = { kind: "lock", status: "locked", lockedAt, lockDays: b.lockDays as number, expiresAt, extensions: [] };
         return this.env(op, requestId, "ok", { quoteId: quote.id, lock: { status: "locked", lockedAt, expiresAt } });
@@ -444,8 +473,18 @@ export class ReferenceProvider {
         app.consent.deletion.retained = b.retained as never;
         return this.env(op, requestId, "ok", { confirmedAt: app.consent.deletion.confirmedAt });
       }
-      default:   // quote requests, responses, release of contact details, and provider profiles: see ReferenceRouter
-        return { httpStatus: 501, body: { error: { code: "protocol.unknown_operation", detail: `${op} is implemented by the reference router, not this provider` }, requestId } };
+      default: {   // everything else, through the reference router and registry (src/protocol/routed)
+        const adapter = ROUTED[op], routing = this.o.routing;
+        if (!adapter || !routing) return { httpStatus: 501, body: { error: { code: "protocol.unknown_operation", detail: `${op} is implemented by the reference router; configure routing to serve it` }, requestId } };
+        if (!this.principal && !OPERATION_ACCESS[op].open) return { httpStatus: 401, body: { error: { code: "protocol.unauthorized", detail: `${op} acts for the caller, so it needs to know who is calling (authenticate)` }, requestId } };
+        const r = adapter({ ...routing, principal: this.principal, body: b, raw: this.rawBody, now: this.o.now });
+        if ("forbidden" in r) return forbidden(r.forbidden);
+        if ("notFound" in r) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: r.notFound }, requestId } };
+        if ("refused" in r) return this.env(op, requestId, "rejected", undefined, r.refused.map((content) => msg("operation.refused", { content })));
+        const out = OPERATIONS[op].response.safeParse(r.ok);   // what the operation declares, or a bug in the adapter
+        if (!out.success) return { httpStatus: 500, body: { error: { code: "protocol.internal", detail: `${op}'s response doesn't match its schema: ${out.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` }, requestId } };
+        return this.env(op, requestId, "ok", r.ok);
+      }
     }
   }
 }
