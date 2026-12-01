@@ -456,7 +456,9 @@ export class ReferenceProvider {
         // a documents consent given on this application (in fulfil_request): withdrawn, so it shares nothing more
         if (c && !issues.length && c.revokesMandateId !== app.consent.mandateId && this.documentConsents.get(c.revokesMandateId) === app.id) {
           this.revokedMandates.add(`${app.householdRef}|${c.revokesMandateId}`);
-          this.o.routing?.router.revokedMandates.add(c.revokesMandateId);   // the router serving routed operations honours it too
+          // the router serving routed operations withdraws it too: what it shared under it ends, not only new uses
+          this.o.routing?.router.revokeConsent(b.revocation as never, app.householdRef);
+          this.o.routing?.router.revokedMandates.add(c.revokesMandateId);
           return this.env(op, requestId, "ok", { revokedAt: this.o.now(), consentId: c.revokesMandateId });
         }
         if (c && (c.revokesMandateId !== app.consent.mandateId || (c.applicationId && c.applicationId !== app.id)))
@@ -467,7 +469,9 @@ export class ReferenceProvider {
         app.consent.revokedAt = now;
         app.consent.deletion = { requestedAt: now, dueBy, retained: [] };
         this.revokedMandates.add(`${app.householdRef}|${app.consent.mandateId!}`);
-        this.o.routing?.router.revokedMandates.add(app.consent.mandateId!);   // the router serving routed operations honours it too
+        // the router serving routed operations withdraws it too: what it shared under it ends, not only new uses
+        this.o.routing?.router.revokeConsent(b.revocation as never, app.householdRef);
+        this.o.routing?.router.revokedMandates.add(app.consent.mandateId!);
         return this.env(op, requestId, "ok", { revokedAt: now, deletionDueBy: dueBy });
       }
       case "confirm_deletion": {

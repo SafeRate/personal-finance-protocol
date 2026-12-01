@@ -26,7 +26,8 @@ export const documentMethods = {
     this.documents.set(doc.id, { doc, householdRef });
     // a new version is shared under the old grant only if it's the same kind of document about no one new: one that adds a
     // person (a coborrower on a new 1003) or changes kind (a pay stub replaced by a tax return) needs consent of its own
-    const sameScope = prev && doc.kind === prev.doc.kind && (doc.people ?? []).every((p) => (prev.doc.people ?? []).includes(p));
+    const whose = (d: typeof doc) => [...(d.people ?? []), ...(d.subject?.personId ? [d.subject.personId] : [])];
+    const sameScope = prev && doc.kind === prev.doc.kind && whose(doc).every((p) => whose(prev.doc).includes(p));
     if (prev && sameScope) {
       const now = this.o.now();
       for (const g of [...this.documentGrants.values()].filter((x) => x.documentId === prev.doc.id && x.updates === "share" && !x.revokedAt && x.expiresAt > now)) {

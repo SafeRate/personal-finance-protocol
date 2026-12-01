@@ -109,5 +109,12 @@ const joint = { ...app, id: "example:app-joint-att", applicants: [{ personId: PA
 report(router.shareApplication(joint, B, [attested(claims({ applicationId: joint.id, jointWith: [SAM] })), attested(claims({ personId: SAM, applicationId: joint.id, jointWith: [PAT] }))]).length === 0,
   "router: Sam, invited by email, consents to the joint application with one click too, each consent attested and stating joint intent");
 
+{
+  // the protocol's own step-up rule holds when the lender sets no minimum: a backdated consent, attestation and step-up aren't fresh
+  const old = "2026-05-17T15:00:00Z";
+  const stale = attested(claims({ issuedAt: old, ssn: true, applicationId: "example:app-stale" }), att({ at: old, stepUp: { method: "sms_code", at: "2026-05-17T14:58:00Z" } }));
+  report(router.shareApplication({ ...app, id: "example:app-stale" }, B, stale).some((x) => x.includes("step-up")), "router: an SSN consent with a months-old step-up is refused, even with no minimum set");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

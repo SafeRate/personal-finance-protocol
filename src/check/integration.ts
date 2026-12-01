@@ -24,30 +24,62 @@ export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 const MAX_BYTES = 2 * 1024 * 1024, TIMEOUT_MS = 8000;
 
-/** Fetches with no redirects, a timeout and a size cap; JSON parsed when it parses. */
+/** Reads a body as a stream, stopping once it passes the cap, so a huge or endless response can't exhaust memory. Counts bytes. */
+async function readCapped(res: Response, max: number): Promise<string | undefined> {
+  const declared = Number(res.headers.get("content-length") ?? 0);
+  if (declared > max) { await res.body?.cancel(); return undefined; }
+  if (!res.body) return "";
+  const reader = res.body.getReader(), chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel(); return undefined; }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(all);
+}
+
+/** Fetches with no redirects, a timeout and a size cap in bytes; JSON parsed when it parses. A GET or HEAD carries no body. */
 async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ status: number; json?: unknown; text: string; error?: string }> {
   let res: Response;
-  try { res = await f(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "application/json", ...(init.headers ?? {}) } }); }
+  const method = (init.method ?? "GET").toUpperCase(), { body, ...rest } = init;
+  try { res = await f(url, { ...rest, ...(method === "GET" || method === "HEAD" ? {} : { body }), method, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "application/json", ...(init.headers ?? {}) } }); }
   catch (e) { return { status: 0, text: "", error: `couldn't reach ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
-  if (res.status >= 300 && res.status < 400) return { status: res.status, text: "", error: `${url} redirects to ${res.headers.get("location") ?? "somewhere else"}; it must be served at that address` };
-  const text = await res.text();
-  if (text.length > MAX_BYTES) return { status: res.status, text: "", error: `${url} is over ${MAX_BYTES} bytes` };
+  if (res.status >= 300 && res.status < 400) { await res.body?.cancel(); return { status: res.status, text: "", error: `${url} redirects to ${res.headers.get("location") ?? "somewhere else"}; it must be served at that address` }; }
+  const text = await readCapped(res, MAX_BYTES);
+  if (text === undefined) return { status: res.status, text: "", error: `${url} is over ${MAX_BYTES} bytes` };
   let json: unknown;
   try { json = JSON.parse(text); } catch { /* not JSON */ }
   return { status: res.status, json, text };
 }
 
 /** Runs every check against a domain. */
-export async function checkIntegration(domainInput: string, f: Fetcher, now: string = new Date().toISOString()): Promise<IntegrationReport> {
+/** The domain a check is for: lowercased, without a scheme, path or trailing dot. Undefined when it isn't a domain name. */
+export function checkedDomain(input: string): string | undefined {
+  const d = input.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[/?#].*$/, "").replace(/\.$/, "");
+  return Hostname.safeParse(d).success ? d : undefined;
+}
+
+/**
+ * Runs every check against a domain. `allowDeep`, when given, is asked once the manifest is found valid, before the
+ * checks that send several requests: the API uses it to charge the domain's budget only for a full check.
+ */
+export async function checkIntegration(domainInput: string, f: Fetcher, now: string = new Date().toISOString(), opts: { allowDeep?: () => Promise<boolean> } = {}): Promise<IntegrationReport> {
   const checks: Check[] = [];
   const add = (id: string, title: string, status: CheckStatus, detail: string) => checks.push({ id, title, status, detail });
-  const domain = domainInput.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const domain = checkedDomain(domainInput) ?? domainInput.trim();
   const done = (): IntegrationReport => ({ domain, checkedAt: now, checks,
     summary: { pass: checks.filter((c) => c.status === "pass").length, fail: checks.filter((c) => c.status === "fail").length, warn: checks.filter((c) => c.status === "warn").length, skip: checks.filter((c) => c.status === "skip").length } });
   if (!Hostname.safeParse(domain).success) { add("domain", "A domain to check", "fail", `${domainInput} isn't a domain name, such as lender.example`); return done(); }
   // Only the checked domain and its subdomains are contacted: a manifest can't point the checker at someone else's server.
-  const onDomain = (url: string) => { try { const u = new URL(url); return u.protocol === "https:" && (u.hostname === domain || u.hostname.endsWith(`.${domain}`)); } catch { return false; } };
-  const offDomain = (url: string) => `${url} isn't on ${domain} or a subdomain of it over https, so it wasn't contacted`;
+  // https on the default port, no credentials in the URL
+  const onDomain = (url: string) => { try { const u = new URL(url); return u.protocol === "https:" && u.port === "" && !u.username && !u.password && (u.hostname === domain || u.hostname.endsWith(`.${domain}`)); } catch { return false; } };
+  const offDomain = (url: string) => `${url} isn't on ${domain} or a subdomain of it, over https on the default port and without credentials, so it wasn't contacted`;
 
   // 1. the manifest
   const m = await get(f, `https://${domain}/.well-known/personal-finance.json`);
@@ -55,6 +87,7 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   const parsed = Manifest.safeParse(m.json);
   if (!parsed.success) { add("manifest", "PFP manifest", "fail", `the manifest isn't valid: ${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ")}`); return done(); }
   const man = parsed.data;
+  if (opts.allowDeep && !(await opts.allowDeep())) { add("limit", "Full check", "skip", `the manifest is valid, but ${domain} has been checked in full too often in the last minute; try again shortly`); return done(); }
   add("manifest", "PFP manifest", "pass", `valid, with ${man.capabilities.length} capabilit${man.capabilities.length === 1 ? "y" : "ies"}: ${man.capabilities.map((c) => c.name.split(".").at(-1)).join(", ")}`);
   add("institution", "Names its institution", man.publisher.institutionId ? "pass" : "warn",
     man.publisher.institutionId ? `publishes as ${man.publisher.institutionId}` : "the manifest names no publisher.institutionId, so a registry can't tie records to it");
@@ -67,8 +100,7 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   // 3. hosted profile
   if (!man.profile) add("profile", "Hosted provider profile", "skip", "the manifest doesn't point to a hosted profile");
   else {
-    const h = new URL(man.profile).hostname;
-    if (h !== domain && !h.endsWith(`.${domain}`)) add("profile", "Hosted provider profile", "fail", `the profile is on ${h}, not ${domain} or a subdomain of it`);
+    if (!onDomain(man.profile)) add("profile", "Hosted provider profile", "fail", offDomain(man.profile));
     else {
       const p = await get(f, man.profile);
       const pub = PublishedRecord.safeParse(p.json);
@@ -98,16 +130,23 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   // 5. request signing on a credentialed REST operation: an unsigned call must be refused
   const rest = man.bindings.find((b) => b.transport === "rest");
   const listed = new Set(man.capabilities.map((c) => c.name as string));
-  const credentialed = (Object.entries(OPERATIONS) as [keyof typeof OPERATIONS, { capability: string; rest: string }][])
-    .find(([name, o]) => listed.has(o.capability) && !OPERATION_ACCESS[name].open && !o.rest.includes("{"));
+  // a POST if there is one, so the request is a plain unsigned write
+  const candidates = (Object.entries(OPERATIONS) as [keyof typeof OPERATIONS, { capability: string; rest: string }][])
+    .filter(([name, o]) => listed.has(o.capability) && !OPERATION_ACCESS[name].open && !o.rest.includes("{"));
+  const credentialed = candidates.find(([, o]) => o.rest.startsWith("POST ")) ?? candidates[0];
   if (!rest || !credentialed) add("signing", "Unsigned calls refused", "skip", !rest ? "no REST binding" : "no credentialed operation without a path parameter to try");
   else if (!onDomain(rest.endpoint)) add("signing", "Unsigned calls refused", "warn", offDomain(rest.endpoint));
   else {
     const [method, path] = credentialed[1].rest.split(" ");
     const r = await get(f, `${rest.endpoint.replace(/\/$/, "")}${path}`, { method, headers: { "content-type": "application/json" }, body: "{}" });
+    // refused for the right reason: 401 or 403, or a 400 whose protocol error says a header or signature is missing.
+    // Any other 400 may be the API rejecting the empty body, which says nothing about whether it checks signatures.
+    const code = (r.json as { error?: { code?: string } } | undefined)?.error?.code;
+    const forSignature = r.status === 401 || r.status === 403 || (r.status === 400 && (code === "protocol.missing_header" || code === "protocol.invalid_signature"));
     if (r.error) add("signing", "Unsigned calls refused", "fail", r.error);
-    else add("signing", "Unsigned calls refused", r.status === 400 || r.status === 401 || r.status === 403 ? "pass" : "fail",
-      r.status === 400 || r.status === 401 || r.status === 403 ? `${method} ${path} without a signature was refused with HTTP ${r.status}` : `${method} ${path} without a signature returned HTTP ${r.status}; it should be refused`);
+    else if (forSignature) add("signing", "Unsigned calls refused", "pass", `${method} ${path} without a signature was refused with HTTP ${r.status}${code ? ` (${code})` : ""}`);
+    else if (r.status === 400) add("signing", "Unsigned calls refused", "warn", `${method} ${path} without a signature got HTTP 400${code ? ` (${code})` : ""}, but not for a missing signature, so it's unclear that signatures are checked`);
+    else add("signing", "Unsigned calls refused", "fail", `${method} ${path} without a signature returned HTTP ${r.status}; it should be refused`);
   }
 
   // 6. MCP

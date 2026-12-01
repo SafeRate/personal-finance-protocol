@@ -63,7 +63,7 @@ router.setAlertChannels(PAT, HH, [{ kind: "email", to: "pat@home.example" }] as 
 const app = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, householdRef: HH, providerId: A,
   applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
 const LE = "example:doc-le-firstbank";
-router.holdDocument({ id: LE, schemaVersion: "0.57.0", kind: "loan_estimate", issuedBy: A, people: [PAT, SAM], periodOrDate: "2026-11-16", receivedAt: clock, sha256: sha("e"),
+router.holdDocument({ id: LE, schemaVersion: "0.57.1", kind: "loan_estimate", issuedBy: A, people: [PAT, SAM], periodOrDate: "2026-11-16", receivedAt: clock, sha256: sha("e"),
   storageRef: `vault://${LE}`, sensitivity: "sensitive", contentType: "application/pdf" }, HH);
 let n = 0;
 const consent = (who: "pat" | "sam", over: object = {}) => signMandate({ id: `example:m-cmp-${++n}`, subject: HH, personId: who === "pat" ? PAT : SAM, issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
@@ -71,7 +71,7 @@ const consent = (who: "pat" | "sam", over: object = {}) => signMandate({ id: `ex
   who === "pat" ? pk.privateKey : sk.privateKey, `${who}-key`);
 const both = (over: object = {}) => [consent("pat", over), consent("sam", over)];
 let r = 0;
-const ask = (over: object = {}, offer: object = {}) => ({ id: `example:co-${++r}`, schemaVersion: "0.57.0", householdRef: HH, applicationId: APP, providerId: B, createdAt: clock, respondBy: "2026-11-19T15:00:00Z",
+const ask = (over: object = {}, offer: object = {}) => ({ id: `example:co-${++r}`, schemaVersion: "0.57.1", householdRef: HH, applicationId: APP, providerId: B, createdAt: clock, respondBy: "2026-11-19T15:00:00Z",
   offer: { documentId: LE, sha256: sha("e"), issuer: { institutionId: A, name: "First Bank", nmlsId: "0000002" }, figures: firstBank, ...offer }, ...over });
 
 // ---- 1. the request's shape

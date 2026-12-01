@@ -43,5 +43,12 @@ report(issues(checkPoppyMandate(op, approvalWithMandate(approval, signMandate(ot
 report(!checkPoppyMandate(op, approvalWithMandate(approval, signMandate(claims, stranger.privateKey, "pat-1")), undefined, keys, NOW).ok, "refused: a mandate signed by someone else's key");
 report(decodeMandateHeader("not base64 json") === undefined, "header: a value that isn't a signed mandate reads as none");
 
+{
+  const lapsed = MandateClaims.parse({ ...claims, id: "example:m-lapsed", issuedAt: "2026-10-01T00:00:00Z", expiresAt: "2026-11-01T00:00:00Z" });
+  const op2 = mandateOperation({ operationId: "op_lapsed", revision: "r1", claims: lapsed, expiresAt: "2026-12-01T13:00:00Z" });
+  const r2 = checkPoppyMandate(op2, approvalWithMandate({ operation_id: "op_lapsed", revision: "r1", approver: "user" }, signMandate(lapsed, person.privateKey, "pat-1")), undefined, keys, NOW);
+  report(!r2.ok, "refused: a mandate that had already expired, inside an operation that hadn't");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

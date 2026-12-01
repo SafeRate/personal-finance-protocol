@@ -59,7 +59,7 @@ report(router.shareApplication(app, B, [share(keys.pat, SAM), share(keys.sam, PA
 // ---- 1. the signature request
 const DISCLOSURE = { version: "esign-2026-11", sha256: sha("e") };
 const request = (id: string, over: object = {}) => ({
-  id, schemaVersion: "0.57.0", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE, onDecline: "ends_for_all",
+  id, schemaVersion: "0.57.1", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE, onDecline: "ends_for_all",
   documents: [
     { id: "disclosures", title: "Initial disclosures", kind: "disclosure", pages: 6, sha256: sha("a"), uploadedSha256: sha("9"), preparation: ["removed scripts", "flattened form fields"] },
     { id: "auth", title: "Borrower authorization", kind: "authorization", pages: 1, sha256: sha("b") }],
@@ -119,7 +119,7 @@ report(router.signDocument(sign(keys.sam, r2.id, "disclosures", sha("a"), ["sam-
 const r3 = request("example:sr-3");
 router.requestSignatures(r3 as never);
 at(30);
-const evidence = (over: object = {}, key = svcKey) => signEvidence({ schemaVersion: "0.57.0", signatureRequestId: r3.id, outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
+const evidence = (over: object = {}, key = svcKey) => signEvidence({ schemaVersion: "0.57.1", signatureRequestId: r3.id, outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
   documents: [{ documentId: "disclosures", uploadedSha256: sha("9"), preSigningSha256: sha("a"), sealedSha256: sha("f"), preparation: ["removed scripts"] }, { documentId: "auth", preSigningSha256: sha("b"), sealedSha256: sha("1") }],
   signers: [
     { personId: PAT, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T15:10:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T15:12:00Z" },
@@ -159,6 +159,16 @@ report(router.receiveSignatureEvidence(evidence({ documents: [...evidence().docu
 report(router.receiveSignatureEvidence(evidence({ signers: [{ ...pe, attachments: [{ fieldKey: "sam-note", sha256: sha("6") }] }, se] })).some((x) => x.includes("isn't one of their fields")),
   "evidence: a signer can't fill in another signer's field");
 report(router.receiveSignatureEvidence({ ...evidence(), note: "added after signing" } as never).some((x) => x.includes("doesn't cover")), "evidence: members the service's signature doesn't cover are refused");
+{
+  // native signatures in evidence: all the person's required fields, and not one withdrawn
+  const partial = sign(keys.pat, r3.id, "disclosures", sha("a"), ["pat-sign-1"]);
+  report(router.receiveSignatureEvidence(evidence({ signers: [{ ...evidence().signers[0], mandates: [partial] }, evidence().signers[1]] })).some((x) => x.includes("required fields")),
+    "evidence: a native signature that leaves out a required field is refused");
+  const withdrawn = sign(keys.pat, r3.id, "disclosures", sha("a"), ["pat-sign-1", "pat-date-1"], { id: "example:m-sig-withdrawn" });
+  router.revokedMandates.add("example:m-sig-withdrawn");
+  report(router.receiveSignatureEvidence(evidence({ signers: [{ ...evidence().signers[0], mandates: [withdrawn] }, evidence().signers[1]] })).some((x) => x.includes("withdrawn")),
+    "evidence: a withdrawn native signature is refused");
+}
 const s1 = sent.length;
 report(router.receiveSignatureEvidence(evidence({ signers: [{ ...evidence().signers[0], mandates: [sign(keys.pat, r3.id, "disclosures", sha("a"), ["pat-sign-1", "pat-date-1"])] }, evidence().signers[1]] })).length === 0
   && router.signatureRequests.get(r3.id)!.status === "completed", "evidence: accepted, with a native signature alongside the service's");

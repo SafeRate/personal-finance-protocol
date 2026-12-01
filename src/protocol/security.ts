@@ -157,7 +157,12 @@ export function signRequest(r: Req, key: KeyObject, keyid: string, createdSecond
 }
 
 /** Problems with a request's signature; [] when it verifies, covers what it must, is fresh, and matches its agent. */
-export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; agentId: string }>, nowSeconds: number, toleranceSeconds = 300): string[] {
+/**
+ * `authority` is the host the request was sent to; when it's neither given nor in a Host header, @authority isn't
+ * required (an in-process call). Over HTTP the Host header is always there, so it's covered. Agent keys can carry a
+ * validity window, judged at `nowSeconds`.
+ */
+export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; agentId: string; validFrom?: string; validUntil?: string }>, nowSeconds: number, toleranceSeconds = 300): string[] {
   const input = r.headers["signature-input"]?.match(/^sig1=(\(([^)]*)\)(.*))$/), sigHdr = r.headers.signature?.match(/^sig1=:([^:]+):$/);
   if (!input || !sigHdr) return ["missing or malformed signature"];
   const params = input[1], components = input[2].split(" ").filter(Boolean).map((c) => c.replace(/"/g, ""));
@@ -168,8 +173,10 @@ export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; age
   const alg = params.match(/;alg="([^"]+)"/)?.[1];
   if (alg !== undefined && alg !== SIG_ALG) return [`signature algorithm ${alg} isn't accepted; it's ${SIG_ALG}`];
   if (!Number.isFinite(created) || Math.abs(nowSeconds - created) > toleranceSeconds) return ["signature is stale or undated"];
-  const k = keyid ? keys[keyid] : undefined;
+  const k = keyid && Object.hasOwn(keys, keyid) ? keys[keyid] : undefined;   // own keys only: not "constructor"
   if (!k) return ["unknown signing key"];
+  const now = nowSeconds * 1000;
+  if ((k.validFrom && now < Date.parse(k.validFrom)) || (k.validUntil && now >= Date.parse(k.validUntil))) return ["the signing key isn't valid now"];
   if (k.agentId !== r.headers["agent-id"]) return ["the signing key belongs to a different agent"];
   if (r.headers["content-digest"] !== contentDigest(r.body)) return ["content digest doesn't match the body"];
   const ok = verifyEs256(signatureBase(r, components, params), Buffer.from(sigHdr[1], "base64"), k.key);

@@ -19,7 +19,7 @@
  */
 import { z } from "zod";
 import type { KeyObject } from "node:crypto";
-import { MandateClaims, SignedMandate, verifyMandate, canonicalHash, type MandateClaimsT, type PersonKey, type HostKey } from "./mandates";
+import { MandateClaims, SignedMandate, verifyMandate, mandateBasics, canonicalHash, type MandateClaimsT, type PersonKey, type HostKey } from "./mandates";
 
 /** The extension's name and version, as Poppy writes them: a domain this protocol controls, then a path. */
 export const POPPY_MANDATE_EXTENSION = "personalfinanceprotocol.org/mandate";
@@ -99,6 +99,9 @@ export function checkPoppyMandate(operation: PoppyOperation, approval: PoppyAppr
   if (issues.length) return { ok: false, issues };
   const v = verifyMandate(carried!, keys);
   if (!v.ok) return { ok: false, issues: [v.message.content ?? "the mandate's signature doesn't verify"] };
+  // in force now, by the provider's clock: issued, not in the future, and not expired
+  const basics = mandateBasics(v.claims, [v.claims.type], v.claims.subject, now).map((m) => m.content);
+  if (basics.length) return { ok: false, issues: basics };
   if (canonicalHash(v.claims) !== canonicalHash((offered.data as { claims: MandateClaimsT }).claims)) return { ok: false, issues: ["the mandate signs different claims from the ones the operation offered"] };
   return { ok: true, claims: v.claims };
 }

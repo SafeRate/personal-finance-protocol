@@ -195,7 +195,7 @@ const get_transaction: Adapter = (ctx) => {
 /** The enroller's own signature, checked against the keys its domain lists, is what makes a binding (or its revocation) good. */
 const register_key_binding: Adapter = (ctx) => {
   const { binding } = req<"register_key_binding">(ctx);
-  return done(ctx.router.registerKeyBinding(binding), () => ({ bindingId: binding.id }));
+  return done(ctx.router.registerKeyBinding(((ctx.raw as { binding?: unknown } | undefined)?.binding ?? binding) as never), () => ({ bindingId: binding.id }));   // as received
 };
 
 // ---------------------------------------------------------------- watches

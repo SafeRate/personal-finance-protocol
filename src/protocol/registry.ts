@@ -157,6 +157,7 @@ export function hostedRecordsUrl(records: string | undefined, domain: string): {
   let u: URL;
   try { u = new URL(records); } catch { return { error: `${records} isn't a URL` }; }
   if (u.protocol !== "https:") return { error: `${records} isn't https` };
+  if (u.port !== "" || u.username || u.password) return { error: `${records} names a port or credentials; it's served on the default https port` };
   if (u.hostname !== domain && !u.hostname.endsWith(`.${domain}`)) return { error: `the records are hosted on ${u.hostname}, not ${domain}` };
   return { url: u.toString() };
 }

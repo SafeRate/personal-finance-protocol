@@ -13,7 +13,7 @@ import type { KeyObject } from "node:crypto";
 import { IsoDateTime, RecordId, Hostname, zodIssues } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import type { SigningKey } from "./registry";
-import { checkJws, signJws, windowIssue } from "./signatures";
+import { checkJws, signJws, windowIssue, unsignedFields } from "./signatures";
 
 export const VOUCH_METHODS = ["nmls_verified", "nmls_and_manual_review", "state_license_verified", "in_person"] as const;
 
@@ -46,6 +46,8 @@ export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>
   const v = Vouch.safeParse(rest);
   if (!v.success) return zodIssues(v.error);
   if (typeof signature !== "string") return ["the vouch isn't signed"];
+  const extra = unsignedFields(rest, v.data);   // the schema drops unknown members: none can ride along unsigned
+  if (extra.length) return [`the vouch carries fields the host's signature doesn't cover (${extra.join(", ")})`];
   const c = checkJws({ format: "jws", token: signature }, hostKeys);
   if (!c.ok) return [c.why === "unknown_key" ? "the vouch isn't signed with a key of the host" : c.why === "bad_signature" ? "the vouch's signature doesn't verify" : "the vouch's signature is malformed"];
   if (c.header.typ !== "pf-vouch+jwt") return [`the vouch's signature is a ${String(c.header.typ)} token, not a vouch`];

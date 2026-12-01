@@ -41,7 +41,7 @@ const consent = (k: K, ids: string[], over: object = {}) => signMandate({ id: `e
 const idOf = (m: { token: string }) => JSON.parse(Buffer.from(m.token.split(".")[1], "base64url").toString()).id as string;
 
 // ---- 1. the documents the borrowers keep with the holder
-const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.57.0", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
+const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.57.1", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
   storageRef: `vault://${id}`, sensitivity: "sensitive", contentType: "application/pdf", ...over });
 const urla = doc("example:doc-urla", { kind: "loan_application", people: [PAT, SAM], sha256: sha("1"), contentType: "application/xml" });
 const stub = doc("example:doc-stub-pat", { subject: { personId: PAT }, sha256: sha("2") });
@@ -89,6 +89,9 @@ report(router.fetchDocument(B, urla.id)?.document.version === 1, "versions: and 
   const s3 = sent.length;
   router.holdDocument({ ...urla, id: "example:doc-urla-v3b", supersedes: "example:doc-urla-v2", version: 3, sha256: sha("5"), kind: "tax_return" } as never, HH);
   report(!sent.slice(s3).some((x) => JSON.parse(x.body).type === "document.updated") && !router.fetchDocument(B, "example:doc-urla-v3b"), "versions: nor one that's a different kind of document");
+  const s4 = sent.length;
+  router.holdDocument({ ...urla, id: "example:doc-urla-v3c", supersedes: "example:doc-urla-v2", version: 3, sha256: sha("6"), people: undefined, subject: { personId: "example:someone-new" } } as never, HH);
+  report(!sent.slice(s4).some((x) => JSON.parse(x.body).type === "document.updated") && !router.fetchDocument(B, "example:doc-urla-v3c"), "versions: nor one whose subject is someone new");
 }
 const stubA = signMandate({ id: "example:m-stub-a", subject: HH, personId: PAT, issuedAt: clock, expiresAt: "2026-11-17T16:00:00Z", humanPresent: true, type: "data_sharing_consent", providerId: A,
   fields: ["documents"], ssn: false, documents: { ids: [stub.id], updates: "none" } } as never, patKey, "pat-key");

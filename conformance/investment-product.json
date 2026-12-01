@@ -4,7 +4,7 @@
       "name": "selfDirectedBrokerage",
       "record": {
         "id": "example:brokerage",
-        "schemaVersion": "0.57.0",
+        "schemaVersion": "0.57.1",
         "institutionId": "example:inst_app_broker",
         "programName": "Example Brokerage",
         "effectiveDate": "2026-11-01",
@@ -59,7 +59,7 @@
       "name": "introducingBrokerWithoutClearingFirm",
       "record": {
         "id": "example:brokerage",
-        "schemaVersion": "0.57.0",
+        "schemaVersion": "0.57.1",
         "institutionId": "example:inst_app_broker",
         "programName": "Example Brokerage",
         "effectiveDate": "2026-11-01",

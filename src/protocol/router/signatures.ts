@@ -143,18 +143,25 @@ export const signatureMethods = {
     const issues = evidenceIssues(r, e);
     for (const s of e.signers) {
       if (s.consentMandateId && !this.esignConsentsFor(s.personId, r).some((c) => c.id === s.consentMandateId)) issues.push(`${s.personId}'s standing E-SIGN consent ${s.consentMandateId} doesn't cover this request, or was withdrawn`);
+      // the household the request is for, when it's for a shared application: native signatures must be from it
+      const household = r.applicationId ? this.shared.get(`${r.applicationId}|${r.providerId}`)?.application.householdRef : undefined;
       for (const m of s.mandates) {
-        const v = this.liveKeyring() ? this.check(m, r.providerId) : undefined;
+        // verified without side effects first: a native signature is the person's own key, so a host attestation is
+        // refused here before it could be logged as an accepted consent
+        const v = this.liveKeyring() ? verifyMandate(m, this.liveKeyring()!) : undefined;
         const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
         if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256) {
           issues.push(`${s.personId}'s native signature doesn't verify for this request`); continue;
         }
-        // a native signature is the person's own key, present, in force now, over only their own fields: as signDocument requires
-        if (v!.ok && v!.assurance !== "person_key") issues.push(`${s.personId}'s native signature isn't made with their own key`);
-        issues.push(...mandateBasics(c, ["document_signature"], c.subject, this.o.now()).map((x) => `${s.personId}'s native signature: ${x.content}`));
+        if (v!.ok && v!.assurance !== "person_key") { issues.push(`${s.personId}'s native signature isn't made with their own key`); continue; }
+        // in force now, from the request's household when known, the person present, not withdrawn, over their own fields and all the required ones
+        issues.push(...mandateBasics(c, ["document_signature"], household ?? c.subject, this.o.now()).map((x) => `${s.personId}'s native signature: ${x.content}`));
         if (!c.humanPresent) issues.push(`${s.personId}'s native signature wasn't made with the person present`);
+        if (this.revokedMandates.has(c.id)) issues.push(`${s.personId}'s native signature was withdrawn`);
         const mine = r.fields.filter((f) => f.signer === c.personId && f.documentId === c.documentId);
         if (c.fieldKeys.some((k) => !mine.some((f) => f.key === k))) issues.push(`${s.personId}'s native signature covers fields that aren't theirs on this document`);
+        const left = mine.filter((f) => f.required && !c.fieldKeys.includes(f.key));
+        if (left.length) issues.push(`${s.personId}'s native signature leaves out required fields: ${left.map((f) => f.key).join(", ")}`);
       }
     }
     if (issues.length) return issues;

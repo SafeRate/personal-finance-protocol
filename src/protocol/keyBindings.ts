@@ -17,7 +17,7 @@ import { createHash, createSign, KeyObject, createPublicKey } from "node:crypto"
 import { Hostname, IsoDateTime, RecordId, SchemaVersion, zodIssues } from "../core/primitives";
 import { JwsMandate, canonicalHash, canonicalJson, mandateChallenge, type MandateClaimsT, type PersonKey } from "./mandates";
 import { b64u } from "./es256";
-import { EcJwk, checkJws, signJws, windowIssue } from "./signatures";
+import { EcJwk, checkJws, signJws, windowIssue, unsignedFields } from "./signatures";
 import type { SigningKey } from "./registry";
 
 export const IDENTITY_CHECKS = ["none", "email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;
@@ -60,19 +60,21 @@ export function signKeyBinding(b: Omit<z.input<typeof PersonKeyBinding>, "signat
  * unaltered, and (if `at` is given) neither revoked nor expired then. A registry taking in a revocation checks the
  * enroller's key now, without `at`: the revocation is what it's recording.
  */
-export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, SigningKey> | undefined, at?: string, keysValidAt: string | undefined = at): string[] {
+export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, SigningKey> | undefined, at?: string, keysValidAt: string = at ?? new Date().toISOString()): string[] {
   const parsed = PersonKeyBinding.safeParse(input);
   if (!parsed.success) return zodIssues(parsed.error);
   const b = parsed.data;
+  const extra = unsignedFields(input, b);   // the schema drops unknown members: none can ride along unsigned
+  if (extra.length) return [`the binding carries fields the enroller's signature doesn't cover (${extra.join(", ")})`];
   if (!enrollerKeys) return [`no keys on file for the enroller ${b.enroller.domain}`];
   const sig = checkJws({ format: "jws", token: b.signature.token }, enrollerKeys);
   if (!sig.ok) return [sig.why === "unknown_key" ? `the binding isn't signed with a key of ${b.enroller.domain}` : sig.why === "bad_signature" ? "the binding's signature doesn't verify" : "the binding's signature is malformed"];
   if (sig.header.typ !== "pf-binding+jwt") return [`the binding's signature is a ${String(sig.header.typ)} token, not a key binding`];
-  const w = keysValidAt ? windowIssue(sig.entry, sig.kid, keysValidAt) : undefined;
+  const w = windowIssue(sig.entry, sig.kid, keysValidAt);
   if (w) return [`the enroller's ${w}`];
   if (sig.claims.hash !== bindingClaims(b).hash) return ["the binding changed after the enroller signed it"];
-  if (at && b.revokedAt && b.revokedAt <= at) return [`the binding was revoked at ${b.revokedAt}`];
-  if (at && b.validUntil && b.validUntil <= at) return [`the binding expired at ${b.validUntil}`];
+  if (at && b.revokedAt && Date.parse(b.revokedAt) <= Date.parse(at)) return [`the binding was revoked at ${b.revokedAt}`];
+  if (at && b.validUntil && Date.parse(b.validUntil) <= Date.parse(at)) return [`the binding expired at ${b.validUntil}`];
   return [];
 }
 

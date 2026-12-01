@@ -20,7 +20,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256, zodIssues } from "../core/primitives";
 import { canonicalJson } from "./mandates";
-import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, type SigningKey } from "./signatures";
+import { checkSigned, Cosignatures, Jws, signClaims, type SignKey, type Signer, type SigningKey } from "./signatures";
 
 /** What the router records on its own, as it happens. */
 export const OBSERVED_ACTIONS = [
@@ -241,7 +241,6 @@ export function verifyExamPackage(input: unknown, keys: Record<string, SigningKe
   if (Date.parse(p.generatedAt) > Date.parse(at) + 5 * 60_000) return [`the package says it was made at ${p.generatedAt}, after it was received (${at})`];
   const r = checkSigned(p.signature, p.cosignatures, keys, at, `${p.providerId}'s`, "pf-exam+jwt");
   if (!r.ok) return [`the package: ${r.issue}`];
-  if (r.all.some((c) => { const w = windowOf(c.entry); return (w.validUntil && at >= w.validUntil) || (w.validFrom && at < w.validFrom); })) return ["a key wasn't valid when the package was received"];
   const { signature: _s, cosignatures: _c, ...rest } = p;
   if (r.primary.claims.packageHash !== packageClaims(rest).packageHash || r.primary.claims.packageId !== p.id) return ["the package changed after it was signed"];
   for (const e of p.entries) {

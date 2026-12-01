@@ -30,7 +30,7 @@ export const personKeyMethods = {
     const parsed = PersonKeyBinding.safeParse(input);
     if (!parsed.success) return zodIssues(parsed.error);
     const b = parsed.data, keys = this.o.enrollerKeys?.[b.enroller.domain];
-    const issues = verifyKeyBinding(b, keys, undefined, this.o.now());
+    const issues = verifyKeyBinding(input, keys, undefined, this.o.now());   // as received: unknown fields refused, not dropped
     if (issues.length) return issues;
     const prev = this.keyBindings.get(b.id);
     if (b.revokedAt) {

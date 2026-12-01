@@ -27,7 +27,7 @@ import { registry } from "./registry";
 import { mcpApp } from "./mcp";
 import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp";
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
-import { checkIntegration } from "../../../src/check/integration";
+import { checkIntegration, checkedDomain } from "../../../src/check/integration";
 import { getDomain } from "tldts";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
@@ -298,8 +298,9 @@ const api = new Hono<{ Bindings: Env }>()
    * checker can't be used to send a lender a stream of requests.
    */
   .get("/v1/check", async (c) => {
-    const domain = (c.req.query("domain") ?? "").trim().toLowerCase();
-    if (!domain) return c.json({ error: "give a domain: /v1/check?domain=lender.example" }, 400);
+    // normalized and validated first, so the cache and the limits see one domain however it's written
+    const domain = checkedDomain(c.req.query("domain") ?? "");
+    if (!domain) return c.json({ error: "give a domain name: /v1/check?domain=lender.example" }, 400);
     const cacheKey = new Request(`https://api.personalfinanceprotocol.org/v1/check?domain=${encodeURIComponent(domain)}`);
     const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
     const hit = await cache?.match(cacheKey);
@@ -307,15 +308,16 @@ const api = new Hono<{ Bindings: Env }>()
     if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" })).success) {
       c.header("retry-after", "60"); return c.json({ error: "too many checks from this address; try again in a minute" }, 429);
     }
-    // and per registrable domain, whoever asks: a.example.com, b.example.com and so on share one budget. It's taken from
-    // the Public Suffix List (tldts, MIT), private suffixes included, so lenders under co.uk or github.io don't share one.
+    // and per registrable domain (Public Suffix List, tldts, MIT, private suffixes included), charged only for a full
+    // check, once a valid manifest is found: a domain without one costs a single request, and someone else checking
+    // made-up subdomains can't use up the budget of a domain that really serves PFP
     const base = getDomain(domain, { allowPrivateDomains: true }) ?? domain;
-    if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: `domain:${base}` })).success) {
-      c.header("retry-after", "60"); return c.json({ error: `too many checks of ${base} right now; try again in a minute` }, 429);
-    }
-    const r = await checkIntegration(domain, (url, init) => fetch(url, { ...init, headers: { ...(init?.headers ?? {}), "user-agent": "pfp-integration-check/1 (+https://personalfinanceprotocol.org/check/)" } }));
-    const res = c.json(r, 200, { "cache-control": "public, max-age=60" });
-    await cache?.put(cacheKey, res.clone());
+    const allowDeep = async () => !c.env.CHECK_LIMITER || (await c.env.CHECK_LIMITER.limit({ key: `domain:${base}` })).success;
+    const r = await checkIntegration(domain, (url, init) => fetch(url, { ...init, headers: { ...(init?.headers ?? {}), "user-agent": "pfp-integration-check/1 (+https://personalfinanceprotocol.org/check/)" } }), undefined, { allowDeep });
+    // a report spoiled by a network failure or the domain's limit isn't kept: the next check runs afresh
+    const transient = r.checks.some((x) => x.detail.startsWith("couldn't reach") || x.id === "limit");
+    const res = c.json(r, 200, { "cache-control": transient ? "no-store" : "public, max-age=60" });
+    if (!transient) await cache?.put(cacheKey, res.clone());
     return res;
   })
   .route("/v1/registry", registry)

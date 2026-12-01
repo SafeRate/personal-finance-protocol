@@ -347,7 +347,7 @@ export class ReferenceRouter {
       throw new Error(`respondBy must give providers at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes from now (${now})`);
     if (r.application) { const risky = deidentificationIssues(r.application); if (risky.length) throw new Error(`application: ${risky.join("; ")}`); }
     if (r.attribution && this.o.publisherKeys) {
-      const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys[r.attribution.originator.publisherId] ?? {}, this.o.now());
+      const bad = verifyAttribution(r.attribution, r.id, this.o.publisherKeys[r.attribution.originator.publisherId] ?? {}, this.o.now(), (input as { attribution?: unknown }).attribution);
       if (bad.length) throw new Error(`attribution: ${bad.join("; ")}`);
     }
     this.requests.set(r.id, r);
@@ -1030,7 +1030,8 @@ export class ReferenceRouter {
     // a host key outside its validity window (retired, or reported compromised) attests nothing
     const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return key instanceof KeyObject && !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // consents are ES256
     // a superseded binding stays superseded: revoking the binding that replaced it doesn't bring the old key back
-    const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now)
+    const t = Date.parse(now);
+    const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && Date.parse(b.revokedAt) <= t) && !(b.validUntil && Date.parse(b.validUntil) <= t)
       && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id));
     if (!this.o.personKeys && !live.length && !hosts.length) return undefined;
     // one key per id: a kid that two sources claim names neither, rather than whichever was merged last
@@ -1053,6 +1054,13 @@ export class ReferenceRouter {
     const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };
     const keys = [c.type, ...(c.ssn ? ["ssn"] : []), ...(c.transactions ? ["transactions"] : []), ...(c.type === "credit_authorization" && c.pull === "hard" ? ["hard_pull"] : [])];
     const levels = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"];
+    // the protocol's own rule: an SSN, raw transactions or a hard pull under a host's attestation needs a step-up that's
+    // fresh when the router first receives the consent, whatever the provider's profile says
+    const sensitive = c.ssn || !!c.transactions || (c.type === "credit_authorization" && c.pull === "hard");
+    if (sensitive && !this.consentLog.some((x) => x.consentId === v.claims.id)) {
+      const age = v.attestation!.stepUp ? (Date.parse(this.o.now()) - Date.parse(v.attestation!.stepUp.at)) / 60000 : Infinity;
+      if (!(age >= -5 && age <= STEP_UP_WINDOW_MINUTES + 5)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `Sharing an SSN or raw transactions, or a hard credit pull, needs a step-up within ${STEP_UP_WINDOW_MINUTES} minutes of the consent reaching the router; this one is from ${v.attestation!.stepUp?.at ?? "nowhere"}.` }) };
+    }
     for (const k of keys) {
       const min = providerId ? this.profiles.get(providerId)?.minimumAssurance?.[k] : undefined;
       if (!min || min === "host_attested") continue;

@@ -36,7 +36,7 @@ const good = (m = manifest()): Site => ({
 const fetcherFor = (site: Site) => (async (url: string, init?: RequestInit) => {
   const h = site[url];
   if (h) return h(init);
-  if (url.startsWith(`https://api.${D}/pfp/`)) return json({ error: "protocol.missing_header" }, 400);
+  if (url.startsWith(`https://api.${D}/pfp/`)) return json({ error: { code: "protocol.missing_header", detail: "signature-input" } }, 400);
   return new Response("not found", { status: 404 });
 }) as never;
 const status = (r: IntegrationReport, id: string) => r.checks.find((c) => c.id === id)?.status;
@@ -69,6 +69,27 @@ report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("red
   const rr = await checkIntegration(D, spy, NOW);
   report(!contacted.some((u) => u.includes("victim.example")) && ["signing", "mcp", "ucp"].every((id) => status(rr, id) === "warn"),
     "endpoints off the checked domain aren't contacted, and say so", JSON.stringify(contacted));
+}
+
+{
+  // only https on the default port, without credentials
+  const contacted: string[] = [];
+  const base = fetcherFor(good(manifest({ records: `https://${D}:8443/r.json`, profile: `http://${D}/p.json`,
+    bindings: [{ transport: "rest", endpoint: `https://user:pw@api.${D}/pfp` }, { transport: "mcp", endpoint: `https://api.${D}:9001/mcp` }] })));
+  const spy = (async (url: string, init?: RequestInit) => { contacted.push(url); return (base as (u: string, i?: RequestInit) => Promise<Response>)(url, init); }) as never;
+  await checkIntegration(D, spy, NOW);
+  report(!contacted.some((u) => u.includes(":8443") || u.startsWith("http:") || u.includes("user:pw") || u.includes(":9001")), "a port, plain http or credentials in a URL aren't contacted", JSON.stringify(contacted));
+  // the size cap counts bytes, and stops reading once passed
+  const big = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response("€".repeat(1_000_000), { status: 200 }) });
+  report((await checkIntegration(D, big, NOW)).checks[0].detail.includes("over"), "a manifest over 2 MB in bytes fails, even when it's under 2 million characters");
+  // a 400 that isn't about the signature doesn't pass
+  const vague = fetcherFor({ ...good(), [`https://api.${D}/pfp/applications`]: () => json({ error: "scenarioId is required" }, 400) });
+  report(status(await checkIntegration(D, vague, NOW), "signing") === "warn", "an API that rejects the empty body, not the missing signature, doesn't pass the signing check");
+  // the domain's budget is asked only once a valid manifest is found
+  let asked = 0;
+  await checkIntegration(D, fetcherFor({}), NOW, { allowDeep: async () => { asked++; return true; } });
+  const limited = await checkIntegration(D, fetcherFor(good()), NOW, { allowDeep: async () => { asked++; return false; } });
+  report(asked === 1 && status(limited, "limit") === "skip" && !limited.checks.some((c) => c.id === "records"), "a domain with no manifest costs nothing from its budget; a spent budget stops before the full check");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

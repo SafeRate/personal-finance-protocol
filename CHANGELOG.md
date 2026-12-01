@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.57.1 — the retest's remaining gaps
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.57.1. No schema changes. From the outside audit's retest of 0.57.0.
+
+- **Native signatures in signing evidence** are checked without side effects before anything is logged, must be from the request's household when it's a shared application's, must not be withdrawn, and must cover all the signer's required fields.
+- **The protocol's own step-up rule is enforced by the router.** An SSN, raw transactions or a hard pull under a host's attestation needs a step-up that's fresh when the router first receives the consent, even when the lender sets no minimum.
+- **Fields added after signing are refused on key bindings and vouches too**, and on attributions when the router has them as received. The router and the routed operation register a key binding as received.
+- **Key validity is always judged.** `verifyAttribution` and `verifyKeyBinding` default to the current time instead of skipping the check. `verifyRequest` takes agent key windows and looks keys up among its own ids only. Exam packages no longer compare times as text, which refused a key valid for a fraction of a second more. Binding times are compared as times.
+- **A withdrawn consent ends what was shared under it.** Withdrawing through the reference provider now runs the router's own revocation, so existing document and application grants end, not only new uses.
+- **Document updates:** a new version whose subject is someone new, with no `people` listed, isn't shared under the old grant either.
+- **Poppy:** `checkPoppyMandate` refuses a mandate that isn't in force, even inside an operation that is.
+- **The integration checker:**
+  - **What it contacts:** only https on the default port, with no credentials in the URL, for every endpoint including the profile. Hosted record lists follow the same rule in the registry.
+  - **Responses:** read as a stream and capped at 2 MB in bytes, not characters. No body is sent on GET.
+  - **The signing check:** a 400 passes only when the protocol error says a header or signature is missing.
+  - **The API:** normalizes and validates the domain before the cache and the limits, refuses a value that isn't a domain, and charges a domain's budget only for a full check, once a valid manifest is found. It doesn't cache a report spoiled by a network failure.
+
 ## 0.57.0 — checks that hold in practice
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.57.0. Every 0.56 record stays valid. Migration: agents sign `@query`, and `@authority` when they know the host (`signRequest` does both); callers of `verifyExamPackage` pass the time they received the package. From an outside audit of how the checks are wired.
