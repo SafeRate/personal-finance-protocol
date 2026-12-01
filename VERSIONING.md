@@ -36,3 +36,5 @@ A deprecated field is marked in its description, keeps validating for at least o
 ## Consumers
 
 Consumers should ignore unknown fields and enum values from newer minor versions. Producers should not emit fields their declared `schemaVersion` doesn't define.
+
+**A record keeps the version it was written for, and stays readable.** The reference code accepts any `schemaVersion` from 0.49.0 until 1.0, earlier and later minors alike, so a lender's signed records never need restamping and never drop out of a registry's search when the schema moves on. A record from a later minor is read as far as the reader's version knows it (strict objects, kept strict for privacy, still refuse fields they don't know). Versions before 0.49.0, when stable records could still change, aren't accepted.

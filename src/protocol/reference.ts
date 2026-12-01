@@ -15,7 +15,7 @@ import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
 import { canonicalHash, quoteTermsHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT, type PersonKey } from "./mandates";
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
-import { accessIssue, verifyRequest, type Principal } from "./security";
+import { accessIssue, OPERATION_ACCESS, verifyRequest, type Principal } from "./security";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -35,6 +35,12 @@ export type ProviderOptions = {
   identityVerificationRequired?: boolean;                    // send the person to verify identity before delivery
   verifyRequestSignature?: (headers: Record<string, string>, body: unknown) => boolean;   // custom verifier (overridden by agentKeys)
   agentKeys?: Record<string, { key: KeyObject; agentId: string }>;   // RFC 9421 request-signature keys, by key id
+  /**
+   * Request signing (RFC 9421) is required by default: a credentialed operation is refused unless its signature verifies
+   * (against agentKeys, or the custom verifier). "off" turns it off, for a deployment that authenticates calls another
+   * way (behind an MCP server's OAuth, in a test). Open operations never need one.
+   */
+  requestSigning?: "required" | "off";
   authenticate?: (headers: Record<string, string>) => Principal | null;   // who is calling: role, subject, scopes (e.g. from an OAuth token)
   deletionDays?: number;                                     // after revocation, by when the provider must delete (default 45)
   humanStepUrl?: string;
@@ -111,6 +117,9 @@ export class ReferenceProvider {
     if (h["protocol-version"] !== CAPABILITY_VERSION) return err(400, "protocol.unsupported_version", `supported: ${CAPABILITY_VERSION}`);
     let body: unknown = rawBody;
     if (typeof rawBody === "string") { try { body = rawBody === "" ? {} : JSON.parse(rawBody); } catch { return err(400, "protocol.invalid_request", "the body isn't JSON"); } }
+    const open = !!OPERATION_ACCESS[op as OperationName]?.open, signing = this.o.requestSigning ?? "required";
+    if (signing === "required" && !open && !this.o.agentKeys && !this.o.verifyRequestSignature)
+      return err(401, "protocol.invalid_signature", "request signing is required and no agent keys are configured to check it (requestSigning: \"off\" turns it off)");
     if (this.o.agentKeys) {
       if (!target && def.rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${def.rest} has an id in it)`);
       const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");

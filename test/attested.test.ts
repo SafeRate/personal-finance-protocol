@@ -38,6 +38,7 @@ const sc = { id: "example:sc-att", asOf: "2026-11-17", family: "financing", vert
   creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
 router.submit({ id: "example:qr-att", scenario: sc, routing: { mode: "chosen", providerIds: [B] }, createdAt: clock, respondBy: "2026-11-18T15:00:00Z" } as never);
 router.setShopperNotifications({ requestId: "example:qr-att", recipients: [{ personId: PAT, channels: [{ kind: "email", to: "pat@home.example" }] }, { personId: SAM, channels: [{ kind: "email", to: "sam@home.example" }] }] });
+router.setAlertChannels(PAT, HH, [{ kind: "email", to: "pat@home.example" }] as never); router.setAlertChannels(SAM, HH, [{ kind: "email", to: "sam@home.example" }] as never);   // their household's alert channels
 
 let n = 0;
 const claims = (over: object = {}) => ({ id: `example:m-att-${++n}`, subject: HH, personId: PAT, issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,

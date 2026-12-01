@@ -4,7 +4,7 @@
       "name": "offerLetter",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -55,7 +55,7 @@
       "name": "propertyToBeDetermined",
       "record": {
         "id": "example:letter-2",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -101,7 +101,7 @@
       "name": "hybridEs256AndMlDsa",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -160,7 +160,7 @@
       "name": "loanOverPrice",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -211,7 +211,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -258,7 +258,7 @@
       "name": "badPostalCode",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -309,7 +309,7 @@
       "name": "an empty list of cosignatures",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -361,7 +361,7 @@
       "name": "a cosignature in a format the protocol doesn't define",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {

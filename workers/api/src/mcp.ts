@@ -6,11 +6,12 @@
  * service. Every tool calls the registry's own endpoints, so the connector and the API never disagree.
  */
 import { Hono } from "hono";
+import { SCHEMA_VERSION } from "../../../src/core/primitives";
 
 type Env = { DATA: R2Bucket; APP_ENV: string; MCP_LIMITER?: RateLimit };
 type Call = (path: string, init?: RequestInit) => Promise<unknown>;
 
-const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: "0.49.16" };
+const SERVER = { name: "personal-finance-protocol", title: "Personal Finance Protocol", version: SCHEMA_VERSION };   // one version, set in src/core/primitives.ts
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** The most messages one POST may carry, for clients on protocol versions that still batch. */
 const MAX_BATCH = 10;

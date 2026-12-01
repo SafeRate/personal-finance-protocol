@@ -4,7 +4,7 @@
       "name": "wholeLoanEstimate",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -49,7 +49,7 @@
       "name": "figuresOnly",
       "record": {
         "id": "example:co-2",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -89,7 +89,7 @@
       "name": "figures only, but naming the issuer",
       "record": {
         "id": "example:co-2",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -132,7 +132,7 @@
       "name": "a whole Loan Estimate with no hash",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -176,7 +176,7 @@
       "name": "asking the issuer to beat its own",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_first_bank",
@@ -221,7 +221,7 @@
       "name": "a deadline more than seven days away",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -266,7 +266,7 @@
       "name": "section totals that don't add up",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",

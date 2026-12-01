@@ -31,7 +31,7 @@ const enrollerKeys = keysFromManifest([RecordKey.parse({ kid: "enroll-1", jwk: j
 const RP = "publisher.example", ORIGIN = "https://publisher.example";
 
 // ---- 1. the binding
-const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.16", enroller: { domain: "publisher.example", name: "Example Publisher" },
+const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.17", enroller: { domain: "publisher.example", name: "Example Publisher" },
   personId: PAT, householdRef: HH, key: { format: "webauthn-es256", kid, jwk: jwk(key), rpId: RP }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock, ...over } as never, enroller.privateKey, "enroll-1");
 const b1 = binding();
 report(PersonKeyBinding.safeParse(b1).success && verifyKeyBinding(b1, enrollerKeys, clock).length === 0, "binding: the enroller vouches, with its signature, that this passkey is Pat's, and on what identity check");
@@ -109,11 +109,18 @@ const sc = { id: "example:sc-pk", asOf: "2026-11-17", family: "financing", verti
   creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
 router.submit({ id: "example:qr-pk", scenario: sc, routing: { mode: "chosen", providerIds: ["example:inst_chicago_broker"] }, createdAt: clock, respondBy: "2026-11-18T15:00:00Z" } as never);
 router.setShopperNotifications({ requestId: "example:qr-pk", recipients: [{ personId: PAT, channels: [{ kind: "email", to: "pat@home.example" }, { kind: "sms", to: "+13125550111", textConsentAt: clock }] }] });
+// the enroller registers where Pat's security alerts go when Pat signs in
+router.setAlertChannels(PAT, HH, [{ kind: "email", to: "pat@home.example" }, { kind: "sms", to: "+13125550111", textConsentAt: clock }] as never);
+// someone else's request names Pat's person id with their own address: that isn't one of Pat's alert channels
+router.submit({ id: "example:qr-stranger", scenario: { id: "example:sc-stranger", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" }, amountCents: 30000000, householdRef: "example:hh_stranger" },
+  routing: { mode: "chosen", providerIds: ["example:inst_chicago_broker"] }, createdAt: clock, respondBy: "2026-11-18T15:00:00Z" } as never);
+router.setShopperNotifications({ requestId: "example:qr-stranger", recipients: [{ personId: PAT, channels: [{ kind: "email", to: "watcher@elsewhere.example" }] }] });
 report(router.registerKeyBinding(signKeyBinding({ ...b1, signature: undefined } as never, rogue.privateKey, "enroll-1")).some((x) => x.includes("doesn't verify")), "router: a binding not signed by a known enroller is refused");
 const n0 = notes.length;
 report(router.registerKeyBinding(b1).length === 0, "router: the enroller registers Pat's passkey");
 const alerts = notes.slice(n0);
 report(alerts.some((x) => x.to === "pat@home.example" && x.body.includes("If this wasn't you")) && alerts.some((x) => x.to === "+13125550111"), "router: Pat is told at once, by email and text, that a new key can sign for them");
+report(!alerts.some((x) => x.to === "watcher@elsewhere.example"), "router: another household's request that lists Pat's person id doesn't get Pat's security alerts");
 report(router.registerKeyBinding(binding({ id: "example:bind-steal", personId: SAM }, passkey, kid)).some((x) => x.includes("already bound to someone else")), "router: Pat's key can't also be bound to Sam");
 const app = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, id: "example:app-1", householdRef: HH, providerId: "example:inst_chicago_broker" };
 report(router.shareApplication(app, "example:inst_chicago_broker", signed).length === 0, "router: Pat shares the application with a passkey-signed consent");
@@ -150,7 +157,7 @@ const create = tools.find((t) => t.name === "create_quote_request")!.inputSchema
 report(!!create.required?.includes("idempotencyKey") && !search.required?.includes("idempotencyKey"), "MCP: state-changing tools take an idempotency key argument; read-only ones don't");
 
 // ---- 5. minimal manifests
-const minimal = { protocol: "personal-finance", schemaVersion: "0.49.16", publisher: { name: "Example Publisher", url: "https://publisher.example" },
+const minimal = { protocol: "personal-finance", schemaVersion: "0.49.17", publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: [{ name: "org.personalfinanceprotocol.products", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/products" },
     { name: "org.personalfinanceprotocol.estimates", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/estimates" }],
   bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp" }, { transport: "rest", endpoint: "https://publisher.example/pfp" }] };

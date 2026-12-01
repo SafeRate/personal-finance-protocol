@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.17 — versions kept, publishers approved, requests signed
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.49.17. `schemaVersion` accepts any version from 0.49.0 before 1.0 (a loosening); otherwise the registry, the reference router and the reference provider change.
+
+- **No record drops out at a version change.** A record keeps the version it was written for: any `schemaVersion` from 0.49.0 until 1.0 is accepted, earlier and later minors alike, so a lender's signed records never need restamping and stay in the registry's search when the schema moves on. Versions before 0.49.0 aren't. The MCP server's version and the capability date come from the code's own constants instead of being typed again.
+- **The registry's operator approves each publisher.** Registering proves a domain and nothing more; a registration now waits for approval (`POST /v1/registry/publishers/approve`, with the registry's admin token; `scripts/approve-publisher.ts`). Until approved, a publisher's records aren't published, it isn't listed among providers or in product search, and its letters check as not valid. An approval records the legal name and NMLS id that were checked, how and when (who approved is kept private), and binds the namespace to that domain, so a squatter who registers first claims nothing. A letter is checked against the approved name and NMLS id, not the ones it states. A host-vouched publisher counts as approved while its host is.
+- **Request signing is on by default.** The reference provider refuses a credentialed call whose RFC 9421 signature it can't verify; `requestSigning: "off"` turns that off for a deployment that authenticates calls another way. Open operations never need one.
+- **Security alerts reach only the person's own household.** A new or removed signing key, or a consent recorded for someone, is sent to the channels their household set for them (`setAlertChannels`) and those on their household's own requests, never to another request that lists their person id. A watch's texts held for quiet hours become one text in the morning, the latest, logged as the watch's alert.
+- **Limit tables say when their sources were checked**: `checkedAt` is the day the source files were downloaded, from their receipts, not the day the tables were rebuilt (from the next rebuild).
+- Not changed yet: `schemaVersion` on the roots that lack it, and the reference provider's unimplemented operations.
+
 ## 0.49.16 — what the router keeps, and who it believes
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.49.16. `AuditEntry` refs and actor ids are checked for personal data (the audit entry is under review); `release_contact` takes what releasing needs, and `get_released_contact` is new; otherwise the reference code changes. No stable schema changes.

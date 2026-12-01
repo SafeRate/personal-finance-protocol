@@ -33,7 +33,8 @@ let clock = NOW;
 const mk = (signed: boolean) => new ReferenceProvider({
   products: [conforming], households: [], personKeys: { "person-1": personPub }, now: () => clock,
   authenticate: (h) => tokens[(h.authorization ?? "").replace("Bearer ", "")] ?? null,
-  ...(signed ? { agentKeys: { "agent-key-1": { key: agentPub, agentId: "agent:muse" } } } : {}),
+  // signing is on by default; the unsigned provider here tests roles and ownership, so it turns signing off
+  ...(signed ? { agentKeys: { "agent-key-1": { key: agentPub, agentId: "agent:muse" } } } : { requestSigning: "off" as const }),
 });
 let seq = 0;
 const H = (token: string | null, extra: Record<string, string> = {}) => ({ "agent-id": "agent:muse", "signature-input": "x", signature: "x", "request-id": `r${++seq}`,
@@ -104,6 +105,13 @@ const appAfter = p.applications.get(appId)!;
 report(del.body.status === "ok" && appAfter.consent!.deletion!.retained[0].basis === "legal_retention", "deletion: the lender confirms, listing what the law requires it to keep");
 
 // ---- 4. RFC 9421 request signatures
+{
+  const byDefault = new ReferenceProvider({ products: [conforming], households: [], personKeys: { "person-1": personPub }, now: () => clock, authenticate: (h) => tokens[(h.authorization ?? "").replace("Bearer ", "")] ?? null });
+  const unsigned = byDefault.handle("create_application", H("shopper", { "idempotency-key": "d1" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH });
+  report(unsigned.httpStatus === 401 && JSON.stringify(unsigned.body).includes("request signing is required"), "signature: on by default, a credentialed call can't go through unsigned");
+  report(byDefault.handle("search_products", H(null), { scenario: { id: "example:sc-open", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" } } }).httpStatus === 200,
+    "signature: an open operation (search) still needs none");
+}
 const sp = mk(true);
 const body = { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH };
 const base = { "agent-id": "agent:muse", "request-id": "r-sig", "protocol-version": CAPABILITY_VERSION, authorization: "Bearer shopper", "idempotency-key": "sig-1" };

@@ -20,7 +20,19 @@
         "methodVersion": "reg_z_actuarial@0.1",
         "inputsRef": "q_prov_1",
         "computedAt": "2026-11-17T15:00:00Z",
-        "schemaVersion": "0.49.16"
+        "schemaVersion": "0.49.17"
+      }
+    },
+    {
+      "name": "aprMetricLaterMinor",
+      "record": {
+        "kind": "apr",
+        "value": 6.125,
+        "unit": "pct",
+        "methodVersion": "reg_z_actuarial@0.1",
+        "inputsRef": "q_prov_1",
+        "computedAt": "2026-11-17T15:00:00Z",
+        "schemaVersion": "0.50.0"
       }
     }
   ],
@@ -35,18 +47,6 @@
         "inputsRef": "q_prov_1",
         "computedAt": "2026-11-17T15:00:00Z",
         "schemaVersion": "0.20.0"
-      }
-    },
-    {
-      "name": "aprMetricLaterMinor",
-      "record": {
-        "kind": "apr",
-        "value": 6.125,
-        "unit": "pct",
-        "methodVersion": "reg_z_actuarial@0.1",
-        "inputsRef": "q_prov_1",
-        "computedAt": "2026-11-17T15:00:00Z",
-        "schemaVersion": "0.50.0"
       }
     },
     {

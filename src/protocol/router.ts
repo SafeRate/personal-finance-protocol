@@ -11,7 +11,7 @@
  *   6. responses: one QuoteResponse format from any channel; email-parsed drafts stay hidden until confirmed
  * Promptness comes straight from these events. A publisher's ranking and pricing rules sit on top, privately.
  */
-import type { z } from "zod";
+import { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
 import { FIELDS, type FieldDef } from "../core/fields";
 import { fieldValueIssue } from "../engine/ruleCheck";
@@ -34,7 +34,7 @@ import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureI
 import type { SigningKey, HostGrant } from "./registry";
 import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues, type PrequalificationT, type PrequalLetterT } from "./prequal";
 import { PurchaseTransaction, MILESTONES, type PurchaseTransactionT } from "./transaction";
-import { participantLink, watchLink } from "./shopper";
+import { participantLink, watchLink, ShopperChannel } from "./shopper";
 import { PersonKeyBinding, verifyKeyBinding, personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
 import { RateWatch, RateObservation, observationMeets, better, watchAlert, type RateWatchT, type RateObservationT } from "./watches";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock, appraisalCopyDue,
@@ -68,7 +68,7 @@ type Resp = z.infer<typeof QuoteResponse>;
 type Profile = z.infer<typeof ProviderProfile>;
 type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline" | "shopper_deadline_near" | "shopper_text" | "shopper_webhook" | "consent_alert" | "competing_deadline";
   requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event>; route?: string; channel?: number;
-  text?: { to: string; subject: string; body: string; type: ShopperEvent }; webhook?: { url: string; body: string; id: string } };
+  text?: { to: string; subject: string; body: string; type: ShopperEvent }; watchId?: string; webhook?: { url: string; body: string; id: string } };
 type Route = NonNullable<Profile["routes"]>[number];
 
 export type RouterOptions = {
@@ -188,7 +188,7 @@ export class ReferenceRouter {
   /** Every host-attested consent accepted: the evidence, for the person to see (consentRecord). */
   private consentLog: { householdRef: string; personId: string; consentId: string; type: string; providerId?: string; attestation: HostAttestationT; acceptedAt: string }[] = [];
   /** Host-attested consents waiting to be announced together: one alert per attested action (person, session, screen). */
-  private pendingConsentAlerts = new Map<string, { personId: string; host: string; providers: Set<string>; types: Set<string>; count: number }>();
+  private pendingConsentAlerts = new Map<string, { personId: string; householdRef: string; host: string; providers: Set<string>; types: Set<string>; count: number }>();
   /** Alerts sent to people about their keys. */
   keyAlerts: { personId: string; kind: string; to: string; at: string; body: string }[] = [];
   private watchBest = new Map<string, RateObservationT>();      // daily watches: the best seen since the last digest
@@ -1372,7 +1372,7 @@ export class ReferenceRouter {
       // one alert per attested action: consents from the same session and screen are announced together
       const key = `${v.claims.personId}|${v.attestation!.sessionId}|${v.attestation!.screenSha256}`;
       let g = this.pendingConsentAlerts.get(key);
-      if (!g) { g = { personId: v.claims.personId, host: v.attestation!.host.name, providers: new Set(), types: new Set(), count: 0 }; this.pendingConsentAlerts.set(key, g);
+      if (!g) { g = { personId: v.claims.personId, householdRef: v.claims.subject, host: v.attestation!.host.name, providers: new Set(), types: new Set(), count: 0 }; this.pendingConsentAlerts.set(key, g);
         this.timers.push({ at: addSeconds(this.o.now(), 60), kind: "consent_alert", requestId: key, providerId: "" }); }
       if (providerId) g.providers.add(this.institutions.get(providerId)?.legalName ?? providerId);
       g.types.add(v.claims.type.replace(/_/g, " ")); g.count++;
@@ -1384,17 +1384,37 @@ export class ReferenceRouter {
   consentRecord(householdRef: string) { return this.consentLog.filter((x) => x.householdRef === householdRef); }
 
   /** Every channel a person has on any request, deduplicated. */
-  private channelsOf(personId: string) {
+  private alertChannels = new Map<string, { kind: string; to: string }[]>();
+  /**
+   * Where a person's security alerts go (a new or removed signing key, a consent recorded for them), set by their own
+   * household's agent or by the enroller when they sign in. Replaces any earlier setting for that person.
+   */
+  setAlertChannels(personId: string, householdRef: string, channels: z.input<typeof ShopperChannel>[]): string[] {
+    const parsed = z.array(ShopperChannel).min(1).safeParse(channels);
+    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    this.alertChannels.set(`${householdRef}|${personId}`, parsed.data.map((c) => ({ kind: c.kind, to: c.kind === "webhook" ? c.url : c.to })));
+    return [];
+  }
+
+  /**
+   * A person's channels for security alerts: those their household set for them, and those on their own household's requests. A request's settings
+   * are written by whoever made it, so another household listing this person id can't receive their alerts.
+   */
+  private channelsOf(personId: string, householdRef: string) {
     const seen = new Map<string, { kind: string; to: string }>();
-    for (const n of this.notifications.values()) for (const r of n.recipients) if (r.personId === personId)
-      for (const c of r.channels) { const to = c.kind === "webhook" ? c.url : c.to; seen.set(`${c.kind}|${to}`, { kind: c.kind, to }); }
+    for (const c of this.alertChannels.get(`${householdRef}|${personId}`) ?? []) seen.set(`${c.kind}|${c.to}`, c);
+    for (const n of this.notifications.values()) {
+      if (this.requests.get(n.requestId)?.scenario.householdRef !== householdRef) continue;
+      for (const r of n.recipients) if (r.personId === personId)
+        for (const c of r.channels) { const to = c.kind === "webhook" ? c.url : c.to; seen.set(`${c.kind}|${to}`, { kind: c.kind, to }); }
+    }
     return [...seen.values()];
   }
 
   /** A security alert to a person, at once, on every channel they have (texts still honour STOP; a text can have its own wording). */
-  private alertPerson(personId: string, subject: string, body: string, smsBody = body) {
+  private alertPerson(personId: string, householdRef: string, subject: string, body: string, smsBody = body) {
     const now = this.o.now();
-    for (const c of this.channelsOf(personId)) {
+    for (const c of this.channelsOf(personId, householdRef)) {
       if (c.kind === "sms" && this.textOptOuts.has(c.to)) continue;
       if (c.kind === "webhook") { const id = `key_${String(++this.seq).padStart(6, "0")}`; this.sendShopperWebhook(c.to, JSON.stringify({ id, type: "person_key.changed", occurredAt: now, personId, subject, body }), id, 0, personId); }
       else this.o.notify(c.kind as "email" | "sms", c.to, subject, c.kind === "sms" ? smsBody : body);
@@ -1420,7 +1440,7 @@ export class ReferenceRouter {
       if (!prev || same(prev) !== same(b) || prev.enroller.domain !== b.enroller.domain) return ["no such binding to revoke"];
       if (Date.parse(b.revokedAt) > Date.parse(this.o.now()) + 5 * 60_000) return ["a revocation takes effect when it's sent: revokedAt can't be in the future"];
       this.keyBindings.set(b.id, b);
-      this.alertPerson(b.personId, "A signing key was removed from your account", `${b.enroller.name} removed a signing key (${b.key.format === "webauthn-es256" ? "a passkey" : "a key"}) from your account. It can't sign anything for you now.`);
+      this.alertPerson(b.personId, b.householdRef, "A signing key was removed from your account", `${b.enroller.name} removed a signing key (${b.key.format === "webauthn-es256" ? "a passkey" : "a key"}) from your account. It can't sign anything for you now.`);
       return [];
     }
     if (prev) return ["a binding with that id exists; a new one supersedes it"];
@@ -1428,7 +1448,7 @@ export class ReferenceRouter {
     if (clash) return ["that key is already bound to someone else"];
     if (b.supersedes && this.keyBindings.get(b.supersedes)?.personId !== b.personId) return ["it supersedes a binding of someone else's"];
     this.keyBindings.set(b.id, b);
-    this.alertPerson(b.personId, "A new signing key was added to your account",
+    this.alertPerson(b.personId, b.householdRef, "A new signing key was added to your account",
       `${b.enroller.name} added a ${b.key.format === "webauthn-es256" ? "passkey" : "signing key"} that can sign consents for you (identity check: ${b.identityCheck.level.replace(/_/g, " ")}). If this wasn't you, contact ${b.enroller.name} at once, at a number you already have.`);
     return [];
   }
@@ -1484,7 +1504,13 @@ export class ReferenceRouter {
       }
       if (this.textOptOuts.has(c.to)) continue;
       const quiet = quietUntil(now, w.quietHours);
-      if (quiet) { this.timers.push({ at: quiet, kind: "shopper_text", requestId: w.id, providerId: "", text: { to: c.to, subject, body, type: "response.quoted" } }); continue; }
+      if (quiet) {
+        // one held text per watch and number: a later alert overnight replaces it, so the morning brings one text, the latest
+        const held = this.timers.find((t) => t.kind === "shopper_text" && t.watchId === w.id && t.text?.to === c.to);
+        if (held) held.text = { to: c.to, subject, body, type: "response.quoted" };
+        else this.timers.push({ at: quiet, kind: "shopper_text", requestId: w.id, providerId: "", watchId: w.id, text: { to: c.to, subject, body, type: "response.quoted" } });
+        continue;
+      }
       this.o.notify("sms", c.to, subject, body); this.watchSent.push({ watchId: w.id, kind: "sms", to: c.to, at: now, body });
     }
     this.watchSentAt.set(w.id, now);
@@ -2066,7 +2092,7 @@ export class ReferenceRouter {
       fetchApplication: `${this.o.portalUrl}/applications/${encodeURIComponent(r.applicationId)}`,
     }));
     const from = r.offer.redacted ? "the figures from a Loan Estimate" : `your Loan Estimate from ${r.offer.issuer!.name}`;
-    for (const person of this.competing.get(r.id)!.people) this.alertPerson(person, `${this.nameOf(r.providerId)} now has ${from}`,
+    for (const person of this.competing.get(r.id)!.people) this.alertPerson(person, r.householdRef, `${this.nameOf(r.providerId)} now has ${from}`,
       `You asked ${this.nameOf(r.providerId)} to ${r.ask === "beat" ? "beat" : "match or beat"} ${from}, and shared it with them. They have until ${r.respondBy} to answer.${r.offer.redacted ? "" : ` ${r.offer.issuer!.name} isn't told.`}`);
     return [];
   }
@@ -2086,7 +2112,7 @@ export class ReferenceRouter {
     this.audit(res.providerId, "competing_offer_answered", { applicationId: c.request.applicationId, actor: { role: "provider", id: res.providerId }, refs: { competingOfferId: c.request.id, outcome: res.outcome } });
     const who = this.nameOf(res.providerId);
     const what = res.outcome === "decline" ? `declined (${res.declineReason!.replace(/_/g, " ")})` : `answered with ${res.outcome === "loan_estimate" ? "a Loan Estimate" : "a revised quote"} at ${res.figures!.noteRate}% (APR ${res.figures!.apr}%)`;
-    for (const person of c.people) this.alertPerson(person, `${who} ${res.outcome === "decline" ? "declined to beat" : "answered"} your offer`, `${who} ${what}. Compare the two section by section: ${this.o.portalUrl}/competing-offers/${encodeURIComponent(c.request.id)}`);
+    for (const person of c.people) this.alertPerson(person, c.request.householdRef, `${who} ${res.outcome === "decline" ? "declined to beat" : "answered"} your offer`, `${who} ${what}. Compare the two section by section: ${this.o.portalUrl}/competing-offers/${encodeURIComponent(c.request.id)}`);
     return [];
   }
 
@@ -2163,7 +2189,10 @@ export class ReferenceRouter {
       }
       if (t.kind === "shopper_text" && t.text) {
         if (this.textOptOuts.has(t.text.to)) continue;
-        this.o.notify("sms", t.text.to, t.text.subject, t.text.body); this.lastText.set(`${t.requestId}|${t.text.to}`, now);
+        this.o.notify("sms", t.text.to, t.text.subject, t.text.body);
+        // a watch's text is logged as the watch's alert, not as a notice about a request
+        if (t.watchId) { this.watchSent.push({ watchId: t.watchId, kind: "sms", to: t.text.to, at: now, body: t.text.body }); continue; }
+        this.lastText.set(`${t.requestId}|${t.text.to}`, now);
         this.shopperSent.push({ requestId: t.requestId, personId: t.providerId, kind: "sms", to: t.text.to, type: t.text.type, at: now, body: t.text.body });
         continue;
       }
@@ -2175,7 +2204,7 @@ export class ReferenceRouter {
         const what = [...g.types].join(", ");
         const email = `${g.host} recorded your consent (${what})${list.length ? ` to share with: ${list.join(", ")}` : ""}. If this wasn't you, contact ${g.host} at once, at a number you already have.`;
         const text = `${g.host} recorded ${g.count} consent${g.count === 1 ? "" : "s"} for you just now. If this wasn't you, contact them at a number you already have. Details: ${this.o.portalUrl}/consents`;
-        this.alertPerson(g.personId, g.count === 1 ? "A consent was recorded for you" : `${g.count} consents were recorded for you`, email, text);
+        this.alertPerson(g.personId, g.householdRef, g.count === 1 ? "A consent was recorded for you" : `${g.count} consents were recorded for you`, email, text);
         continue;
       }
       if (t.kind === "competing_deadline") {
@@ -2184,7 +2213,7 @@ export class ReferenceRouter {
         c.status = "expired";
         const p = this.profiles.get(c.request.providerId);
         if (p) this.dispatch(p, this.event("competing_offer.expired", { applicationId: c.request.applicationId, providerId: p.institutionId }, { competingOfferId: c.request.id }));
-        for (const person of c.people) this.alertPerson(person, `${this.nameOf(c.request.providerId)} didn't answer in time`,
+        for (const person of c.people) this.alertPerson(person, c.request.householdRef, `${this.nameOf(c.request.providerId)} didn't answer in time`,
           `${this.nameOf(c.request.providerId)} didn't answer your request to beat a Loan Estimate by the deadline. Your other offers aren't affected.`);
         continue;
       }

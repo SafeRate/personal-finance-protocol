@@ -23,7 +23,7 @@ import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespa
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
-import { Hostname, RecordId } from "../../../src/core/primitives";
+import { Hostname, IsoDate, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
 import { verifyVouch } from "../../../src/protocol/vouch";
 import { ProviderProfile } from "../../../src/protocol/providers";
@@ -33,7 +33,11 @@ import { DepositProduct } from "../../../src/core/depositProduct";
 import { screenFinancingProduct } from "../../../src/engine/evaluate";
 import { screenDepositProduct } from "../../../src/engine/deposits";
 
-export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit };
+/**
+ * REGISTRY_ADMIN_TOKEN authorizes approvals (held in Doppler, only by those who may approve); REGISTRY_APPROVERS lists
+ * the labels an approval may be recorded under, comma-separated. Both are secrets: no approver's name is in the code.
+ */
+export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
 export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
@@ -43,8 +47,23 @@ const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD 
 type StoredManifest = z.infer<typeof Manifest>;
 /** How a publisher is trusted: it proved a domain, or a domain-verified host vouched for it (and signs its records). */
 type Trust = { level: "domain_verified" } | { level: "host_vouched"; host: string; method: string; nmlsId?: string; checkedAt: string };
-type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string; trust?: Trust };
+/**
+ * The registry operator's approval of a publisher: a person checked who it is (its legal name, its NMLS id where it has
+ * one) against a public source, and that the domain is really its own. Until then a registration proves a domain and
+ * nothing more: its records aren't published, it isn't listed, and its letters don't check as valid.
+ */
+type Approval = { approvedAt: string; approvedBy: string; legalName: string; nmlsId?: string; method: string; checkedAt: string; note?: string };
+type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string; trust?: Trust; approval?: Approval };
 const trustOf = (r: Registration): Trust => r.trust ?? { level: "domain_verified" };
+/** What the public sees of an approval: when, how, and what was checked; never who approved. */
+const approvalOf = (a?: Approval) => (a ? { status: "approved", approvedAt: a.approvedAt, legalName: a.legalName, ...(a.nmlsId ? { nmlsId: a.nmlsId } : {}), method: a.method, checkedAt: a.checkedAt } : { status: "awaiting_approval" });
+/** Approved by this registry's operator, or vouched for by a host it approved. */
+async function approved(env: RegistryEnv, r: Registration | undefined): Promise<Approval | undefined> {
+  if (!r) return undefined;
+  const t = trustOf(r);
+  if (t.level === "host_vouched") return (await readJson<Registration>(env, K.publisher(t.host)))?.value.approval;
+  return r.approval;
+}
 type History = { id: string; kind: string; publisherId: string; entries: { revision: number; receivedAt: string; hash: string }[] };
 
 const enc = (s: string) => encodeURIComponent(s);
@@ -175,7 +194,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const p = RegisterBody.safeParse(b.body);
     if (!p.success) return c.json({ error: "invalid registration", details: p.error.issues }, 400);
     const { publisherId, domain, manifestHost } = p.data, host = manifestHost ?? domain, ns = namespaceOf(publisherId);
-    const bound = (await readJson<{ domain: string }>(c.env, K.namespace(ns)))?.value;
+    const bound = (await readJson<{ domain: string }>(c.env, K.namespace(ns)))?.value;   // bound when the operator approves
     if (bound && bound.domain !== domain) return c.json({ error: `the namespace ${ns} belongs to ${bound.domain}` }, 409);
     const got = await fetchManifest(host);
     if ("error" in got) return c.json({ error: got.error }, 422);
@@ -192,11 +211,48 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       if ("error" in apex || manifestIssues(apex.manifest, publisherId, domain).length || signingSetOf(apex.manifest) !== signingSetOf(got.manifest))
         return c.json({ error: `${publisherId} is registered with its manifest at ${priorHost}. To move it to ${host}, serve a manifest with the same record keys and managed host at ${domain} itself` }, 409);
     }
-    if (!bound) await put(c.env, K.namespace(ns), { namespace: ns, domain, boundAt: nowIso() });
-    const reg: Registration = { publisherId, domain, ...(manifestHost ? { manifestHost } : {}), manifest: got.manifest, fetchedAt: nowIso(), registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE };
+    // an approval is for one domain: a registration from another replaces only one that's still awaiting approval
+    if (prior?.approval && prior.domain !== domain) return c.json({ error: `${publisherId} is approved for ${prior.domain}` }, 409);
+    const reg: Registration = { publisherId, domain, ...(manifestHost ? { manifestHost } : {}), manifest: got.manifest, fetchedAt: nowIso(), registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE,
+      ...(prior?.approval && prior.domain === domain ? { approval: prior.approval } : {}) };
     await put(c.env, K.publisher(publisherId), reg);
     return c.json({ publisherId, domain, manifestHost: manifestHost ?? null, keys: (got.manifest.recordKeys ?? []).map((k) => k.kid),
-      host: got.manifest.host ? { domain: got.manifest.host.domain, kinds: got.manifest.host.kinds } : null, license: LICENSE }, prior ? 200 : 201);
+      host: got.manifest.host ? { domain: got.manifest.host.domain, kinds: got.manifest.host.kinds } : null, approval: approvalOf(reg.approval), license: LICENSE }, prior ? 200 : 201);
+  })
+
+  /**
+   * The registry operator approves a publisher, for the domain its registration proved: who it is was checked (legal
+   * name, NMLS id) and how. Approval binds its namespace to that domain. Needs the admin token; the approver's label
+   * must be one the registry lists. Sending `revoke: true` withdraws an approval.
+   */
+  .post("/publishers/approve", async (c) => {
+    if (!c.env.REGISTRY_ADMIN_TOKEN) return c.json({ error: "approvals aren't set up on this registry" }, 503);
+    const given = c.req.header("authorization")?.replace(/^Bearer\s+/, "") ?? "";
+    const enc8 = (x: string) => new TextEncoder().encode(x);
+    const [a, b2] = [await crypto.subtle.digest("SHA-256", enc8(given)), await crypto.subtle.digest("SHA-256", enc8(c.env.REGISTRY_ADMIN_TOKEN))];
+    if (!new Uint8Array(a).every((x, i) => x === new Uint8Array(b2)[i])) return c.json({ error: "not authorized to approve" }, 401);
+    const b = await bodyJson(c, 4096);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const q = z.object({ publisherId: RecordId, domain: Hostname, approvedBy: z.string().min(1), revoke: z.literal(true).optional(),
+      legalName: z.string().min(1).optional(), nmlsId: z.string().regex(/^\d{1,12}$/).optional(), method: z.string().min(1).optional(), checkedAt: IsoDate.optional(), note: z.string().max(500).optional() })
+      .refine((x) => x.revoke || (x.legalName && x.method && x.checkedAt), { message: "an approval says who the publisher is (legalName), how it was checked (method), and when (checkedAt)" }).safeParse(b.body);
+    if (!q.success) return c.json({ error: "invalid approval", details: q.error.issues }, 400);
+    const approvers = (c.env.REGISTRY_APPROVERS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (!approvers.includes(q.data.approvedBy)) return c.json({ error: "that approver isn't one this registry lists" }, 403);
+    const reg = (await readJson<Registration>(c.env, K.publisher(q.data.publisherId)))?.value;
+    if (!reg || trustOf(reg).level !== "domain_verified") return c.json({ error: `${q.data.publisherId} has no domain-verified registration to approve` }, 404);
+    if (reg.domain !== q.data.domain) return c.json({ error: `the registration on file is for ${reg.domain}, not ${q.data.domain}` }, 409);
+    const ns = namespaceOf(reg.publisherId), bound = (await readJson<{ domain: string }>(c.env, K.namespace(ns)))?.value;
+    if (q.data.revoke) {
+      const { approval: _a, ...rest } = reg;
+      await put(c.env, K.publisher(reg.publisherId), rest);
+      return c.json({ publisherId: reg.publisherId, approval: approvalOf(undefined) });
+    }
+    if (bound && bound.domain !== reg.domain) return c.json({ error: `the namespace ${ns} belongs to ${bound.domain}` }, 409);
+    const approval: Approval = { approvedAt: nowIso(), approvedBy: q.data.approvedBy, legalName: q.data.legalName!, ...(q.data.nmlsId ? { nmlsId: q.data.nmlsId } : {}), method: q.data.method!, checkedAt: q.data.checkedAt!, ...(q.data.note ? { note: q.data.note } : {}) };
+    if (!bound) await put(c.env, K.namespace(ns), { namespace: ns, domain: reg.domain, boundAt: approval.approvedAt });
+    await put(c.env, K.publisher(reg.publisherId), { ...reg, approval });
+    return c.json({ publisherId: reg.publisherId, domain: reg.domain, approval: approvalOf(approval) });
   })
 
   /**
@@ -229,7 +285,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const out = [];
     for (const o of listed.objects) {
       const r = (await readJson<Registration>(c.env, o.key))?.value;
-      if (r) out.push({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, trust: trustOf(r) });
+      if (r) out.push({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, trust: trustOf(r), approval: approvalOf(await approved(c.env, r)) });
     }
     return c.json({ publishers: out, cursor: listed.truncated ? listed.cursor : null });
   })
@@ -239,7 +295,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (!r) return c.json({ error: "not registered" }, 404);
     const t = trustOf(r);
     return c.json({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, manifestFetchedAt: r.fetchedAt,
-      trust: t, recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, signsFor: "everything" } : r.manifest.host ?? null, license: r.license });
+      trust: t, approval: approvalOf(await approved(c.env, r)), recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, signsFor: "everything" } : r.manifest.host ?? null, license: r.license });
   })
 
   .post("/records", async (c) => {
@@ -248,6 +304,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if ("error" in b) return c.json({ error: b.error }, b.status);
     const publisherId = (b.body as { publisherId?: unknown })?.publisherId;
     const reg = typeof publisherId === "string" ? await currentRegistration(c.env, publisherId) : undefined;
+    if (reg && !(await approved(c.env, reg))) return c.json({ error: "refused", issues: [`${String(publisherId)} is awaiting this registry's approval`] }, 422);
     const at = nowIso();
     const checked = checkPublish(b.body, () => (reg ? toRegistration(reg) : undefined), at, HOSTED);
     if (!checked.ok) return c.json({ error: "refused", issues: checked.issues }, 422);
@@ -322,8 +379,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       const feat = p.data.features;
       const hasFeature = !f.feature || (f.feature === "letters" ? feat.letters : f.feature === "native_signatures" ? feat.signatures.native : f.feature === "shared_documents" ? feat.sharedDocuments : feat.participants);
       const reg = accepts.length && hasFeature ? (await readJson<Registration>(c.env, K.publisher(e.published.publisherId)))?.value : undefined;
-      // with no registration on file, there's nothing to say how the publisher is trusted, so it isn't listed
-      if (reg) out.push({ institutionId: p.data.institutionId, trust: trustOf(reg), accepts, responseChannels: p.data.responseChannels, commitments: p.data.commitments, features: feat, languages: p.data.languages });
+      // with no registration on file, or no approval, there's nothing to say who the publisher is, so it isn't listed
+      const ok = reg ? await approved(c.env, reg) : undefined;
+      if (reg && ok) out.push({ institutionId: p.data.institutionId, trust: trustOf(reg), approval: approvalOf(ok), accepts, responseChannels: p.data.responseChannels, commitments: p.data.commitments, features: feat, languages: p.data.languages });
     }
     return c.json({ providers: out });
   })
@@ -340,7 +398,10 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const { scenario, limit } = q.data, kinds = q.data.kinds ?? (scenario.family === "deposit" ? ["deposit-product"] : ["financing-product"]);
     const rank = { eligible: 0, needs_info: 1, ineligible: 2 } as Record<string, number>;
     const results = [];
+    const approvals = new Map<string, boolean>();
+    const isApproved = async (pub: string) => { if (!approvals.has(pub)) approvals.set(pub, !!(await approved(c.env, (await readJson<Registration>(c.env, K.publisher(pub)))?.value))); return approvals.get(pub)!; };
     for (const e of await latestOfKind(c.env, kinds)) {
+      if (!(await isApproved(e.published.publisherId))) continue;   // only publishers this registry approved
       const rec = e.published.record;
       const fp = e.published.kind === "financing-product" ? FinancingProduct.safeParse(rec) : undefined, dp = e.published.kind === "deposit-product" ? DepositProduct.safeParse(rec) : undefined;
       const ev = fp?.success ? screenFinancingProduct(fp.data, { scenario }) : dp?.success ? screenDepositProduct(dp.data, { scenario }) : undefined;
@@ -373,10 +434,14 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const providerId = (b.body as { providerId?: unknown })?.providerId;
     const reg = typeof providerId === "string" ? await currentRegistration(c.env, providerId) : undefined;
     if (!reg) return c.json({ valid: false, issues: [`${String(providerId)} isn't a registered lender`] }, 200);
+    const ok = await approved(c.env, reg);
+    if (!ok) return c.json({ valid: false, issues: [`${String(providerId)} isn't approved by this registry: who it is hasn't been checked`], lender: { providerId, domain: reg.domain, approval: approvalOf(undefined) } }, 200);
     const r = toRegistration(reg);
     const issues = verifyLetter(b.body, r.keys, r.host, nowIso());
     const l = b.body as { lender?: { name?: string; nmlsId?: string }; level?: string; borrowers?: unknown; purchasePriceCents?: number; loanAmountCents?: number; expiresAt?: string };
-    return c.json({ valid: issues.length === 0, issues, lender: { providerId, domain: reg.domain, name: l.lender?.name, nmlsId: l.lender?.nmlsId },
+    // the name and NMLS id are the ones the registry checked, not what the letter says about itself
+    if (ok.nmlsId && l.lender?.nmlsId && l.lender.nmlsId !== ok.nmlsId) issues.push(`the letter gives NMLS ${l.lender.nmlsId}; the registry checked ${ok.nmlsId} for ${String(providerId)}`);
+    return c.json({ valid: issues.length === 0, issues, lender: { providerId, domain: reg.domain, name: ok.legalName, nmlsId: ok.nmlsId ?? null, approval: approvalOf(ok), statedName: l.lender?.name, statedNmlsId: l.lender?.nmlsId },
       ...(issues.length ? {} : { level: l.level, borrowers: l.borrowers, purchasePriceCents: l.purchasePriceCents, loanAmountCents: l.loanAmountCents, expiresAt: l.expiresAt }) });
   })
 

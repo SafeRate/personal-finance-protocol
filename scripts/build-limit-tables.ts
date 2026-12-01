@@ -13,7 +13,20 @@ import { LimitTable, type LimitTableT } from "../src/core/limits";
 import { SCHEMA_VERSION } from "../src/core/primitives";
 
 const RAW = "research/raw", OUT = "registry/limits";
-const CHECKED = process.env.CHECKED_AT ?? new Date().toISOString().slice(0, 10);
+/**
+ * When a table's facts were last checked: the day its source files were downloaded, from their receipts in
+ * research/receipts/ (the earliest, when a table reads several), not the day this script happens to run. CHECKED_AT
+ * overrides it; with no receipt, the build stops rather than stamp today on a file nobody checked today.
+ */
+function checkedFrom(...paths: string[]): string {
+  if (process.env.CHECKED_AT) return process.env.CHECKED_AT;
+  const days = paths.map((p) => {
+    const receipt = `research/receipts/${p.split("/").pop()}.json`;
+    if (!existsSync(receipt)) throw new Error(`no receipt for ${p} (${receipt}): run research/fetch.sh, or set CHECKED_AT`);
+    return (JSON.parse(readFileSync(receipt, "utf8")) as { downloadedAt: string }).downloadedAt.slice(0, 10);
+  });
+  return days.sort()[0];
+}
 
 /** Reads one file out of a zip archive (an .xlsx), from its central directory. */
 function unzip(path: string, name: string): string {
@@ -94,13 +107,13 @@ for (const year of [2026, 2027]) {
     source: { document: `FHFA, Conforming Loan Limit Values: full county loan limit list, ${year} (HERA-based); FHFA news release announcing the ${year} conforming loan limits`,
       section: "The baseline conforming loan limit, by number of units; special statutory provisions for Alaska, Hawaii, Guam, and the U.S. Virgin Islands",
       url: `https://www.fhfa.gov/document/d/cll/fullcountyloanlimitlist${year}_hera-based_final_flat.xlsx` },
-    checkedAt: CHECKED, note: "The baseline that applies in each county, by number of units: the national baseline (the lowest limit outside the special areas), and 150% of it in Alaska, Hawaii, Guam, and the U.S. Virgin Islands. A loan above this but within the county's limit is high balance.", amountsCents: base });
+    checkedAt: checkedFrom(path), note: "The baseline that applies in each county, by number of units: the national baseline (the lowest limit outside the special areas), and 150% of it in Alaska, Hawaii, Guam, and the U.S. Virgin Islands. A loan above this but within the county's limit is high balance.", amountsCents: base });
   write({ id: `pfp:fhfa-conforming-${year}`, schemaVersion: SCHEMA_VERSION, limit: "county_conforming", keyedBy: "county_units", publisher: "FHFA",
     effectiveFrom: `${year}-01-01`, effectiveTo: `${year}-12-31`,
     source: { document: `FHFA, Conforming Loan Limit Values: full county loan limit list, ${year} (HERA-based)`,
       section: `Fannie Mae and Freddie Mac conforming loan limits for mortgages acquired in calendar year ${year}`,
       url: `https://www.fhfa.gov/document/d/cll/fullcountyloanlimitlist${year}_hera-based_final_flat.xlsx` },
-    checkedAt: CHECKED, note: "Each county's limit by number of units: the baseline in most counties, higher in high-cost areas up to 150% of the baseline; by statute, Alaska, Hawaii, Guam, and the U.S. Virgin Islands start at 150% and reach up to 225%.", amountsCents: amounts });
+    checkedAt: checkedFrom(path), note: "Each county's limit by number of units: the baseline in most counties, higher in high-cost areas up to 150% of the baseline; by statute, Alaska, Hawaii, Guam, and the U.S. Virgin Islands start at 150% and reach up to 225%.", amountsCents: amounts });
 }
 
 // ---- HUD FHA forward limits: fixed width, positions from HUD's CHUMS loan-limit file layout (1-based)
@@ -137,7 +150,7 @@ for (const year of [2026, 2027]) {
       source: { document: "HUD, CY2026 FHA Forward Limits (CHUMS data file), per Mortgagee Letter 2025-23",
         section: "2026 Nationwide Forward Mortgage Loan Limits; effective for case numbers assigned on or after January 1, 2026",
         url: "https://apps.hud.gov/pub/chums/cy2026-forward-limits.txt" },
-      checkedAt: CHECKED, note: "FHA forward mortgage limits by county and number of units: from 65% of the national conforming limit up to 150% of it, with a higher ceiling in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands). HUD sets no end date; the next year's limits supersede these.",
+      checkedAt: checkedFrom(path), note: "FHA forward mortgage limits by county and number of units: from 65% of the national conforming limit up to 150% of it, with a higher ceiling in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands). HUD sets no end date; the next year's limits supersede these.",
       amountsCents: amounts });
   }
 }
@@ -160,7 +173,7 @@ for (const year of [2026, 2027]) {
       effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
       source: { document: "HUD Mortgagee Letter 2025-22, 2026 Home Equity Conversion Mortgage (HECM) Limits; CY2026 FHA HECM Limits (CHUMS data file)",
         section: "HECM Maximum Claim Amount, for case numbers assigned January 1, 2026, through December 31, 2026", url: "https://apps.hud.gov/pub/chums/cy2026-hecm-limits.txt" },
-      checkedAt: CHECKED, note: "One national maximum claim amount, also applicable in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands).", nationalCents: mca };
+      checkedAt: checkedFrom(path), note: "One national maximum claim amount, also applicable in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands).", nationalCents: mca };
     LimitTable.parse(t);
     writeFileSync(`${OUT}/hud-hecm-2026.json`, JSON.stringify(t, null, 2) + "\n");
     console.log(`wrote ${OUT}/hud-hecm-2026.json (national)`);
@@ -197,7 +210,7 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
       source: { document: "Fannie Mae, 2026 Income Eligibility by Census Tract (HomeReady, RefiNow, Duty to Serve)",
         section: "2026 Area Median Incomes; effective in Desktop Underwriter, Loan Delivery, and the AMI Lookup tool on June 13, 2026 (Selling Notice, May 27, 2026)",
         url: "https://singlefamily.fanniemae.com/media/document/xlsx/income-eligibility-census-tract-lookup-spreadsheet" },
-      checkedAt: CHECKED, note: `Area median income by 2020 census tract, as Fannie Mae applies it for HomeReady (80% of AMI) and related programs, until its 2027 update.${splitNote(split)}`,
+      checkedAt: checkedFrom(path), note: `Area median income by 2020 census tract, as Fannie Mae applies it for HomeReady (80% of AMI) and related programs, until its 2027 update.${splitNote(split)}`,
       amountsCents: amounts });
   }
 }
@@ -213,7 +226,7 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
       effectiveFrom: "2026-06-13",
       source: { document: "Freddie Mac, Home Possible Eligible 2026 AMI with Tracts", section: "Area Median Income and Home Possible qualifying income (80% of AMI) by census tract; effective June 13, 2026 (Guide Bulletin 2026-F)",
         url: "https://sf.freddiemac.com/docs/xlsx/home-possible-eligible-2026-ami-with-tracts.xlsx" },
-      checkedAt: CHECKED, note: `Area median income by 2020 census tract, as Freddie Mac applies it for Home Possible (80% of AMI). Loans submitted before June 13, 2026 follow Freddie's transition rule (the higher of the 2025 and 2026 AMI), which this table doesn't model.${splitNote(split)}`,
+      checkedAt: checkedFrom(path), note: `Area median income by 2020 census tract, as Freddie Mac applies it for Home Possible (80% of AMI). Loans submitted before June 13, 2026 follow Freddie's transition rule (the higher of the 2025 and 2026 AMI), which this table doesn't model.${splitNote(split)}`,
       amountsCents: amounts });
   }
 }
@@ -230,7 +243,7 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
       effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
       source: { document: "FHFA, 2026 Area Median Income File (published by Freddie Mac as the 2026 MFI raw file)", section: "MI2026: HUD's estimate of area median family income for loans acquired in 2026, by 2020 census tract",
         url: "https://sf.freddiemac.com/docs/csv/2026-mfi-raw-file.csv" },
-      checkedAt: CHECKED, note: `HUD's median family income estimates as FHFA applies them for the Enterprises' housing goals and Duty to Serve, by census tract; the area is the MSA, or the county or statewide nonmetropolitan area. A zero (no data) is left out.${splitNote(split)}`,
+      checkedAt: checkedFrom(path), note: `HUD's median family income estimates as FHFA applies them for the Enterprises' housing goals and Duty to Serve, by census tract; the area is the MSA, or the county or statewide nonmetropolitan area. A zero (no data) is left out.${splitNote(split)}`,
       amountsCents: amounts });
   }
 }
@@ -275,7 +288,7 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
     check(Object.keys(ami).length > 4000 && towns > 1000, `HUD's file covers every county and the New England towns (${Object.keys(ami).length} areas, ${towns} towns)`);
     const source = (section: string) => ({ document: "HUD, FY2026 Income Limits: data for Section 8 Income Limits (Section8-FY26.xlsx), effective May 1, 2026", section, url: "https://www.huduser.gov/portal/datasets/il.html" });
     const areaNote = "Keyed by HUD area: state, county, and county subdivision FIPS, with 99999 for a whole county; in New England (CT, ME, MA, NH, RI, VT) HUD's areas are towns.";
-    const common = { schemaVersion: SCHEMA_VERSION, publisher: "HUD", effectiveFrom: "2026-05-01", checkedAt: CHECKED } as const;
+    const common = { schemaVersion: SCHEMA_VERSION, publisher: "HUD", effectiveFrom: "2026-05-01", checkedAt: checkedFrom(path) } as const;
     write({ ...common, id: "pfp:hud-ami-2026", limit: "area_median_income", keyedBy: "area", source: source("median2026: 2026 HUD Area Median Family Income"),
       note: `HUD's area median family income, until its FY2027 limits. ${areaNote}`, amountsCents: ami });
     for (const [key, limit, name, pct, colName] of [["low", "income_limit_low", "Low", 80, "l80"], ["vlow", "income_limit_very_low", "Very Low", 50, "l50"], ["eli", "income_limit_extremely_low", "Extremely Low", 30, "ELI"]] as const)
@@ -325,7 +338,7 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
       effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
       source: { document: "FFIEC, 2026 Census Flat File (release of July 9, 2026), with its data dictionary (FFIEC_Census_File_Definitions_09JULY26) and release notes (cen2026_09JULY26)",
         section: "Field 14: FFIEC Estimated MSA/MD median family income, derived by HUD's methodology from the 2024 ACS", url: "https://www.ffiec.gov/data/census/flat-files" },
-      checkedAt: CHECKED, note: `The FFIEC estimated median family income of the tract's MSA/MD, or of the state's non-metro area, for the 2026 HMDA/CRA year (${byArea.size} areas). Keyed by 2020 census tract; small-county roll-up records (tract 999999) are left out, since their tracts are listed too.`,
+      checkedAt: checkedFrom(path, dict), note: `The FFIEC estimated median family income of the tract's MSA/MD, or of the state's non-metro area, for the 2026 HMDA/CRA year (${byArea.size} areas). Keyed by 2020 census tract; small-county roll-up records (tract 999999) are left out, since their tracts are listed too.`,
       amountsCents: amounts });
   }
 }
@@ -391,7 +404,7 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
       source: { document: "VA Lenders Handbook (VA Pamphlet 26-7), Chapter 4, Credit Underwriting, version of 2026-08-25",
         section: "Topic 9.e, Balance Available for Family Support (Item 43): Tables 9 and 10 (residual incomes by region) and Table 11 (key to regions)",
         url: "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825" },
-      checkedAt: CHECKED, note: "VA's monthly residual income guideline by state (through its region), family size, and loan amount ($79,999 and below, or $80,000 and above). Family sizes 6 and 7 add the chapter's amount per member over five; VA counts no one past seven. VA reduces these by 5% for active duty or retired service members, or when the borrower will use nearby military facilities; screening applies that with the field vaResidualReduction. Territories other than Puerto Rico aren't in VA's region key.",
+      checkedAt: checkedFrom(path), note: "VA's monthly residual income guideline by state (through its region), family size, and loan amount ($79,999 and below, or $80,000 and above). Family sizes 6 and 7 add the chapter's amount per member over five; VA counts no one past seven. VA reduces these by 5% for active duty or retired service members, or when the borrower will use nearby military facilities; screening applies that with the field vaResidualReduction. Territories other than Puerto Rico aren't in VA's region key.",
       amountsCents: amounts });
   }
 }

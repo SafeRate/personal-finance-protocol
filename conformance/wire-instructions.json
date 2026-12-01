@@ -4,7 +4,7 @@
       "name": "signedInstructions",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -32,7 +32,7 @@
       "name": "hybridEs256AndMlDsa",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -68,7 +68,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -92,7 +92,7 @@
       "name": "shortRoutingNumber",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -120,7 +120,7 @@
       "name": "an empty list of cosignatures",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -149,7 +149,7 @@
       "name": "a cosignature in a format the protocol doesn't define",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.49.16",
+        "schemaVersion": "0.49.17",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {

@@ -14,6 +14,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { lookupLimit, TABLE_LIMITS } from "../../../src/engine/limits";
+import { CAPABILITY_VERSION } from "../../../src/protocol/protocol";
 import type { LimitTableT } from "../../../src/core/limits";
 import { resolveQuestionnaire, type QuestionSetT } from "../../../src/extensions/questionSets";
 import { Guideline, type GuidelineT } from "../../../src/core/guideline";
@@ -28,6 +29,7 @@ import { SCHEMA_VERSION } from "../../../src/core/primitives";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
 type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit;
+  REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string;   // publisher approvals (registry.ts); secrets from Doppler
   // The website (out/site, built by scripts/build-site.ts). Until launch it's behind SITE_PASSWORD (any user name);
   // SITE_PUBLIC "true" opens it. With neither, the bare domain serves only its JSON, as before the site existed.
   ASSETS?: Fetcher; SITE_PASSWORD?: string; SITE_PUBLIC?: string };
@@ -287,7 +289,7 @@ const mcp = new Hono<{ Bindings: Env }>().use("*", secure).route("/mcp", mcpApp(
 // ---- personalfinanceprotocol.org: the project's own manifest, its UCP profile, and the UCP schemas PFP capabilities name
 const PROJECT_MANIFEST = {
   protocol: "personal-finance", schemaVersion: SCHEMA_VERSION, publisher: { name: "Personal Finance Protocol registry", url: "https://personalfinanceprotocol.org" },
-  capabilities: [{ name: "org.personalfinanceprotocol.discovery", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/discovery" }],
+  capabilities: [{ name: "org.personalfinanceprotocol.discovery", version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/discovery` }],
   bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp", auth: "none" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1/registry", auth: "none" }],
   ucp: "https://personalfinanceprotocol.org/.well-known/ucp",
 } as const;

@@ -32,7 +32,8 @@ const DATA = {
 };
 let publishes = 0, limitAt = Infinity;
 const PUBLISH_LIMITER = { limit: async () => ({ success: ++publishes <= limitAt }) };
-const env = { DATA, APP_ENV: "test", PUBLISH_LIMITER } as never;
+const ADMIN = "test-admin-token-0123456789abcdef";
+const env = { DATA, APP_ENV: "test", PUBLISH_LIMITER, REGISTRY_ADMIN_TOKEN: ADMIN, REGISTRY_APPROVERS: "approver-1,approver-2" } as never;
 const call = async (method: string, path: string, body?: unknown, ip = "203.0.113.7") => {
   const r = await worker.fetch(new Request(`https://api.personalfinanceprotocol.org${path}`, { method, headers: { "content-type": "application/json", "cf-connecting-ip": ip },
     ...(body !== undefined ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}) }), env, {} as never);
@@ -41,6 +42,12 @@ const call = async (method: string, path: string, body?: unknown, ip = "203.0.11
   try { json = JSON.parse(text); } catch { /* NDJSON or empty */ }
   return { status: r.status, body: json, text };
 };
+
+/** The registry operator approves a publisher, as the approve command does: who it is, checked against NMLS Consumer Access. */
+const approve = (publisherId: string, domain: string, over: Record<string, unknown> = {}, token = ADMIN) => Promise.resolve(worker.fetch(new Request("https://api.personalfinanceprotocol.org/v1/registry/publishers/approve", {
+  method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+  body: JSON.stringify({ publisherId, domain, approvedBy: "approver-1", legalName: "Example Lender, N.A.", nmlsId: "0000009", method: "nmls_consumer_access", checkedAt: "2026-12-01", ...over }) }), env, {} as never))
+  .then(async (r: Response) => ({ status: r.status, body: await r.json() as Record<string, unknown> }));
 
 // ---- lenders' manifests, served from their own domains
 const manifests = new Map<string, unknown>();
@@ -56,7 +63,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.49.16", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.49.17", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -82,10 +89,18 @@ report(imp.status === 422 && String(imp.body.error).includes("is for example:ins
 report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", manifestHost: "pfp.elsewhere.example", acceptLicense: "CC-BY-4.0" })).status === 400,
   "register: a manifest host must be the domain or its subdomain");
 const reg = await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", acceptLicense: "CC-BY-4.0" });
+report(reg.status === 201 && (reg.body.approval as { status: string }).status === "awaiting_approval", "approval: a registration proves the domain and waits for the registry's approval");
+const early = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: product, publisherId: LENDER, publishedAt: now() } as never, k1.privateKey, "records-1"));
+report(early.status === 422 && JSON.stringify(early.body).includes("awaiting this registry's approval"), "approval: until approved, a publisher's records aren't published");
+report((await approve(LENDER, "wholesale.example", { approvedBy: "someone-else" })).status === 403 && (await approve(LENDER, "wholesale.example", {}, "wrong-token")).status === 401
+  && (await approve(LENDER, "wholesale.example", { legalName: undefined })).status === 400, "approval: only with the admin token, by a listed approver, saying who the publisher is");
+const approvedNow = await approve(LENDER, "wholesale.example");
+report(approvedNow.status === 200 && (approvedNow.body.approval as { status: string; nmlsId: string }).nmlsId === "0000009" && !JSON.stringify(approvedNow.body).includes("approver-1"),
+  "approval: the operator approves, with what was checked; who approved isn't published", JSON.stringify(approvedNow.body));
 report(reg.status === 201 && (reg.body.keys as string[])[0] === "records-1", "register: the manifest at the lender's domain proves it, and its keys are kept", JSON.stringify(reg.body));
 manifests.set("squatter.example", manifest("example:inst_squat"));
 const squat = await call("POST", "/v1/registry/publishers", { publisherId: "example:inst_squat", domain: "squatter.example", acceptLicense: "CC-BY-4.0" });
-report(squat.status === 409 && String(squat.body.error).includes("belongs to wholesale.example"), "register: the namespace stays with the domain that proved it first");
+report(squat.status === 409 && String(squat.body.error).includes("belongs to wholesale.example"), "register: the namespace stays with the domain the registry approved");
 const pubInfo = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`);
 report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 1, "register: the registration can be read");
 const pubs = await call("GET", "/v1/registry/publishers");
@@ -128,6 +143,16 @@ const snap = await call("GET", "/v1/registry/snapshot");
 const entries = snap.text.trim().split("\n").map((l) => JSON.parse(l));
 report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk })])).length === 0,
   "mirror: the snapshot has every revision, each verifying against the lender's own keys");
+{
+  // records keep the version they were written for: one from 0.49.0, or from a later minor, is published and searched like any other
+  const old = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0490`, schemaVersion: "0.49.0" }));
+  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.50.2" }));
+  const before = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0480`, schemaVersion: "0.48.0" }));
+  const found = ((await call("POST", "/v1/registry/products/search", { scenario: load("scenario.json").valid[0].record })).body.results as { productId: string }[]).map((r) => r.productId);
+  report(old.status === 201 && ahead.status === 201 && found.includes(`${product.id}-v0490`) && found.includes(`${product.id}-v0502`),
+    "versions: records written for 0.49.0 or a later minor are published and found, so no lender drops out when the schema moves on", `${old.status} ${ahead.status}`);
+  report(before.status === 422, "versions: one from before 0.49.0, when stable records could still change, isn't");
+}
 report((await call("GET", "/v1/registry/records/example%3Anothing")).status === 404, "read: unknown records are 404");
 
 // ---- 5. the lender rotates its key: the registry fetches the manifest again once its copy is an hour old
@@ -155,6 +180,7 @@ report(down.status === 422 && JSON.stringify(down.body).includes("isn't register
 const HOSTED_LENDER = "hosted:inst_lender";
 manifests.set("pfp.hostedlender.example", manifest(HOSTED_LENDER, { recordKeys: undefined, host: { name: "Example Host", domain: "host.example", keys: [{ kid: "host-1", jwk: hk.jwk }], kinds: ["financing-product"] } }));
 const hreg = await call("POST", "/v1/registry/publishers", { publisherId: HOSTED_LENDER, domain: "hostedlender.example", manifestHost: "pfp.hostedlender.example", acceptLicense: "CC-BY-4.0" });
+await approve(HOSTED_LENDER, "hostedlender.example", { legalName: "Example Hosted Lender" });
 report(hreg.status === 201 && (hreg.body.host as { domain: string }).domain === "host.example", "managed host: a lender registers with its manifest on its own subdomain, naming its host");
 const hrec = { ...product, id: "hosted:conforming", institutionId: HOSTED_LENDER };
 const hp = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: hrec, publisherId: HOSTED_LENDER, publishedAt: now(), host: "host.example" }, hk.privateKey, "host-1"));
@@ -164,8 +190,22 @@ report(hp.status === 201 && (hp.body.entry as { published: { host: string } }).p
 const lk = key(), LL = "letters:inst_lender";
 manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
+await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmlsId: "0000077" });
+{
+  // a squatter registers a big bank's name from its own domain: it proves only that domain, so nothing it signs is trusted
+  manifests.set("totally-unrelated.example", manifest("bigbank:inst_bigbank"));
+  const sq = await call("POST", "/v1/registry/publishers", { publisherId: "bigbank:inst_bigbank", domain: "totally-unrelated.example", acceptLicense: "CC-BY-4.0" });
+  const letter = await call("POST", "/v1/registry/letters/verify", { providerId: "bigbank:inst_bigbank", lender: { name: "Big Bank, N.A.", nmlsId: "0000001" } });
+  report(sq.status === 201 && letter.body.valid === false && JSON.stringify(letter.body).includes("isn't approved"), "approval: a squatter's letter doesn't check as valid, whatever name it gives");
+  manifests.set("bigbank.example", manifest("bigbank:inst_bigbank"));
+  const real = await call("POST", "/v1/registry/publishers", { publisherId: "bigbank:inst_bigbank", domain: "bigbank.example", acceptLicense: "CC-BY-4.0" });
+  report(real.status !== 409 && (await approve("bigbank:inst_bigbank", "bigbank.example", { legalName: "Big Bank, N.A." })).status === 200,
+    "approval: the squatter didn't claim the namespace, so the real owner registers and is approved");
+  const again = await call("POST", "/v1/registry/publishers", { publisherId: "bigbank:inst_bigbank", domain: "totally-unrelated.example", acceptLicense: "CC-BY-4.0" });
+  report(again.status === 409, "approval: once approved, the namespace is the approved domain's");
+}
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.49.16", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.49.17", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -219,7 +259,7 @@ report((janeReg.body.trust as { level: string; host: string }).level === "host_v
 const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
 report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
   "vouched: discovery shows each provider's trust level beside it");
-const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.49.16", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.49.17", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
@@ -278,6 +318,7 @@ report(badPath.status === 404, "data: a path with malformed percent-encoding is 
 const TK = "takeover:inst_a", tk = key(), tk2 = key(), evil = key();
 manifests.set("takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }] }));
 report((await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", acceptLicense: "CC-BY-4.0" })).status === 201, "move: a publisher registers at its own domain");
+await approve(TK, "takeover.example");
 // a forgotten CNAME serves a manifest listing the publisher's real public key (anyone can copy it) and the attacker's
 manifests.set("forgotten.takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }, { kid: "t-evil", jwk: evil.jwk }] }));
 const take = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "forgotten.takeover.example", acceptLicense: "CC-BY-4.0" });

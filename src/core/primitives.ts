@@ -63,14 +63,15 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.49.16" as const;
-const [SCHEMA_MAJOR, SCHEMA_MINOR] = SCHEMA_VERSION.split(".");
+export const SCHEMA_VERSION = "0.49.17" as const;
 /**
- * Every root record says which schema version it was written against. Any patch release of this minor
- * version is accepted, since a patch never changes which records are valid (VERSIONING.md).
+ * Every root record says which schema version it was written against, and keeps saying it: a record from any version
+ * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
+ * lender's signed records never drop out when the schema moves on. (A later record is read as far as this version
+ * knows it; VERSIONING.md.) Versions before 0.49.0 aren't.
  */
 export const SchemaVersion = z.string()
-  .regex(new RegExp(`^${SCHEMA_MAJOR}\\.${SCHEMA_MINOR}\\.(0|[1-9][0-9]*)$`), `schemaVersion must be ${SCHEMA_MAJOR}.${SCHEMA_MINOR}.x`)
+  .regex(/^0\.(49|[5-9]\d|[1-9]\d{2,})\.(0|[1-9]\d*)$/, "schemaVersion is 0.49.0 or later, before 1.0")
   .default(SCHEMA_VERSION);
 
 // ---------------------------------------------------------------- locale: country, language, currency

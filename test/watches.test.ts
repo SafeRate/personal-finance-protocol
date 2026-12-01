@@ -29,7 +29,7 @@ const mortgage = { id: "example:sc-watch", asOf: "2026-11-17", family: "financin
   creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
 const cd = { id: "example:sc-cd-watch", asOf: "2026-11-17", family: "deposit", vertical: "cd", geo: { state: "IL" }, amountCents: 1000000, termMonths: 12, residency: "us_citizen" };
 const channels = [{ kind: "email", to: "pat@home.example" }, { kind: "sms", to: "+13125550111", textConsentAt: clock }];
-const watch = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.16", scenario: mortgage, watch: { kind: "threshold", metric: "note_rate", direction: "below", threshold: 6.0, program: "30-year fixed" },
+const watch = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.17", scenario: mortgage, watch: { kind: "threshold", metric: "note_rate", direction: "below", threshold: 6.0, program: "30-year fixed" },
   channels, createdAt: clock, expiresAt: "2027-02-15T00:00:00Z", ...over });
 
 // ---- 1. the records
@@ -139,6 +139,15 @@ report(router.watches.get("example:w-2")!.status === "expired", "expiry: a watch
   const pay = notes.find((x) => x.to === "pay@home.example");
   report(!!pay && pay.subject.includes("$2,499.50") && !pay.subject.includes("$2,500 "), "alerts: a $2,499.50 payment isn't rounded up to $2,500", pay?.subject);
   report(RateWatch.safeParse(watch("example:w-tz", { quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus_Mons" } })).success === false, "quiet hours: a watch's time zone must be a real one");
+  // five alerts overnight to a number in quiet hours: one text in the morning, the latest, logged as the watch's
+  clock = "2026-11-18T05:00:00Z";   // 11 p.m. in Chicago
+  w2.createWatch(watch("example:w-night", { once: false, quietHours: { from: "21:00", to: "08:00", timeZone: "America/Chicago" }, channels: [{ kind: "sms", to: "+13125550199", textConsentAt: clock }], expiresAt: "2027-02-15T00:00:00Z" }) as never);
+  for (const [i, rate] of [5.95, 5.9, 5.85, 5.8, 5.75].entries()) w2.observeRates([{ ...o, watchIds: ["example:w-night"], asOf: clock, noteRate: rate, apr: rate + 0.1, productId: `${strict.id}`, points: i } as never]);
+  const sentBefore = notes.filter((x) => x.to === "+13125550199").length;
+  clock = "2026-11-18T14:30:00Z"; w2.tick();
+  const morning = notes.filter((x) => x.to === "+13125550199");
+  report(sentBefore === 0 && morning.length === 1 && morning[0].body.includes("5.75%") && w2.watchSent.some((x) => x.watchId === "example:w-night" && x.kind === "sms"),
+    "quiet hours: five alerts overnight make one text in the morning, the latest, logged as the watch's", `${morning.length} texts`);
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

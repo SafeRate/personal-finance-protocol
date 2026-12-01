@@ -39,7 +39,8 @@ const household = { id: HH, people: [{ id: "example:p1", roles: ["borrower"] as 
       { valueCents: 51000000, effectiveDate: "2026-11-01", method: "automated_valuation_model" as const, provider: "publisher" },
     ] }] };
 
-const provider = new ReferenceProvider({
+const provider = new ReferenceProvider({ requestSigning: "off",   // this flow is about the protocol's steps; signing is tested in security.test.ts
+
   products: [conforming, heloc, minAppraisal], households: [household], personKeys: { "person-key-1": publicKey },
   now: () => NOW, identityVerificationRequired: true,
   limits: JSON.parse(readFileSync("conformance/limit-table.json", "utf8")).valid.map((c: { record: unknown }) => LimitTable.parse(c.record)),
@@ -62,7 +63,7 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.49.16",
+  protocol: "personal-finance", schemaVersion: "0.49.17",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
@@ -291,7 +292,7 @@ const all = [search, est, created, s1, s4, s5, l1, l3, l4, l5, l6];
 report(all.every((x) => (x.httpStatus === 200 ? Envelope(z.any()) : ProtocolError).safeParse(x.body).success), "every response is a valid envelope");
 
 // ---- deposits: searching for a 1-year CD for $10,000
-const depositProvider = new ReferenceProvider({ products: [], households: [], personKeys: {}, now: () => NOW,
+const depositProvider = new ReferenceProvider({ requestSigning: "off", products: [], households: [], personKeys: {}, now: () => NOW,
   authenticate: () => ({ role: "shopper", subjectId: HH, scopes: ["finance:read"] }),
   depositProducts: JSON.parse(readFileSync("conformance/deposit-product.json", "utf8")).valid.map((c: { record: unknown }) => c.record) });
 const cdSearch = depositProvider.handle("search_products", headers({ authorization: "Bearer shopper-token" }),
