@@ -12,6 +12,7 @@
  * guideline's matrix, and a product compared with a guideline, term by term and cell by cell.
  */
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { z } from "zod";
 import { lookupLimit, TABLE_LIMITS } from "../../../src/engine/limits";
 import { CAPABILITY_VERSION } from "../../../src/protocol/protocol";
@@ -28,7 +29,7 @@ import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
-type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit;
+type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit;
   REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string;   // publisher approvals (registry.ts); secrets from Doppler
   // The website (out/site, built by scripts/build-site.ts). Until launch it's behind SITE_PASSWORD (any user name);
   // SITE_PUBLIC "true" opens it. With neither, the bare domain serves only its JSON, as before the site existed.
@@ -83,10 +84,19 @@ const sourceOf = (entries: Entry[], tableId: string) => { const e = entries.find
 
 /** Security headers on every response, errors and robots.txt included. */
 const secure = async (c: { res: Response }, next: () => Promise<void>) => { await next(); for (const [k, v] of Object.entries({ ...SECURITY, "access-control-allow-origin": "*" })) c.res.headers.set(k, v); };
+/**
+ * Browsers may call the API from any page: a preflight (OPTIONS) is answered for the methods and headers callers send,
+ * signed requests' headers included. No cookies are used, so no credentials are allowed. Authorization isn't among the
+ * headers: the one route that takes it, publisher approval, is for the operator's command line, not a web page.
+ */
+const corsFor = (methods: string[], headers: string[]) => cors({ origin: "*", allowMethods: [...methods, "OPTIONS"], allowHeaders: headers,
+  exposeHeaders: ["retry-after", "etag", "content-range", "accept-ranges", "content-length"], maxAge: 86400 });
+const API_HEADERS = ["content-type", "accept", "signature", "signature-input", "content-digest", "mcp-protocol-version", "mcp-session-id"];
 
 // ---- data.*: the files
 const data = new Hono<{ Bindings: Env }>();
 data.use("*", secure);
+data.use("*", corsFor(["GET", "HEAD"], ["range", "if-none-match", "if-match", "if-modified-since"]));
 data.get("/robots.txt", (c) => c.text("User-agent: *\nAllow: /\n"));
 data.on(["GET", "HEAD"], "/*", async (c) => {
   let key: string;
@@ -121,7 +131,10 @@ data.on(["GET", "HEAD"], "/*", async (c) => {
 const ZDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const ZCounty = z.string().regex(/^\d{5}$/);
 const ZQueryLimits = z.object({ limit: z.enum(TABLE_LIMITS), county: ZCounty.optional(), units: z.coerce.number().int().min(1).max(4).optional(), date: ZDate });
-const ZQueryClass = z.object({ amount: z.coerce.number().int().positive(), county: ZCounty, units: z.coerce.number().int().min(1).max(4).default(1), date: ZDate });
+// amountCents, as the API's other money fields are named; amount, its first name, is still accepted
+const ZQueryClass = z.object({ amountCents: z.coerce.number().int().positive().optional(), amount: z.coerce.number().int().positive().optional(), county: ZCounty, units: z.coerce.number().int().min(1).max(4).default(1), date: ZDate })
+  .refine((q) => (q.amountCents ?? q.amount) !== undefined, { message: "give amountCents, the loan amount in cents", path: ["amountCents"] })
+  .refine((q) => q.amountCents === undefined || q.amount === undefined || q.amountCents === q.amount, { message: "amountCents and amount disagree; give amountCents only", path: ["amount"] });
 const ZSubdivision = z.string().regex(/^\d{5}$/, "a five-digit county subdivision FIPS");
 const ZQueryAmi = z.object({ tract: z.string().regex(/^\d{11}$/).optional(), county: ZCounty.optional(), subdivision: ZSubdivision.optional(), publisher: z.string().min(1), date: ZDate })
   .refine((q) => !!q.tract !== !!q.county, { message: "give a tract or a county, not both" })
@@ -151,10 +164,11 @@ const MAX_BODY = 256 * 1024;
 
 const api = new Hono<{ Bindings: Env }>()
   .use("*", secure)
+  .use("*", corsFor(["GET", "HEAD", "POST"], API_HEADERS))
   .get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /v1/\n"))
   .get("/", (c) => c.json({
     name: "Personal Finance Protocol lookup API", docs: "https://personalfinanceprotocol.org", data: "https://data.personalfinanceprotocol.org/index.json",
-    endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amount=&county=&units=&date=", "/v1/ami?tract=|county=[&subdivision=]&publisher=&date=", "/v1/income-limit?county=[&subdivision=]&householdSize=[&level=low|very_low|extremely_low]&date=",
+    endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amountCents=&county=&units=&date=", "/v1/ami?tract=|county=[&subdivision=]&publisher=&date=", "/v1/income-limit?county=[&subdivision=]&householdSize=[&level=low|very_low|extremely_low]&date=",
       "/v1/question-sets/resolve?set=&state=", "/v1/guidelines", "/v1/guidelines/:id", "/v1/guidelines/:id/cell?<field>=<value>...",
       "POST /v1/guidelines/:id/compare (body: a financing product)", "/v1/index", "/health",
       "/v1/registry (lenders' signed records: register, publish, read, history, snapshot)",
@@ -175,7 +189,7 @@ const api = new Hono<{ Bindings: Env }>()
   .get("/v1/loan-limit-class", async (c) => {
     const p = ZQueryClass.safeParse(c.req.query());
     if (!p.success) return c.json({ error: "Invalid query parameters", details: p.error.format() }, 400);
-    const { amount, county, units, date = today() } = p.data;
+    const { county, units, date = today() } = p.data, amount = (p.data.amountCents ?? p.data.amount)!;
     const [b, cap] = await Promise.all([tablesFor(c.env, "conforming_baseline", date, county), tablesFor(c.env, "county_conforming", date, county)]);
     const base = lookupLimit(b.tables, "conforming_baseline", date, county, units), limit = lookupLimit(cap.tables, "county_conforming", date, county, units);
     if (!base || !limit) return c.json({ error: `no conforming limits cover ${county} on ${date}` }, 404);
@@ -281,8 +295,8 @@ const api = new Hono<{ Bindings: Env }>()
   .onError((err, c) => { console.error(err); return c.json({ error: "internal error" }, 500); });
 
 /** The public connector at /mcp on the api host: its tools call the API's own routes in-process (its own rate limit stands in for theirs). */
-const mcp = new Hono<{ Bindings: Env }>().use("*", secure).route("/mcp", mcpApp((env, ctx) => async (path: string, init?: RequestInit): Promise<unknown> => {
-  const res: Response = await api.fetch(new Request(`https://api.personalfinanceprotocol.org${path}`, init), { ...env, PUBLISH_LIMITER: undefined, COMPARE_LIMITER: undefined }, ctx);
+const mcp = new Hono<{ Bindings: Env }>().use("*", secure).use("*", corsFor(["GET", "POST"], API_HEADERS)).route("/mcp", mcpApp((env, ctx) => async (path: string, init?: RequestInit): Promise<unknown> => {
+  const res: Response = await api.fetch(new Request(`https://api.personalfinanceprotocol.org${path}`, init), { ...env, PUBLISH_LIMITER: undefined, COMPARE_LIMITER: undefined, SEARCH_LIMITER: undefined }, ctx);
   return res.json();
 }));
 

@@ -14,20 +14,24 @@ let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 
-// ---- a stand-in for R2: get, head, put (with etag conditions), list
-const store = new Map<string, { text: string; etag: string }>();
-let etags = 0;
+// ---- a stand-in for R2: get, head, put (with etag conditions, or If-None-Match: * as Headers), list (with metadata)
+const store = new Map<string, { text: string; etag: string; customMetadata?: Record<string, string> }>();
+let etags = 0, listCalls = 0;
+const reads: string[] = [];
 const DATA = {
-  get: async (key: string) => { const o = store.get(key); return o ? { key, etag: o.etag, httpEtag: `"${o.etag}"`, size: o.text.length, body: new Response(o.text).body!, json: async () => JSON.parse(o.text), text: async () => o.text } : null; },
-  head: async (key: string) => { const o = store.get(key); return o ? { size: o.text.length, httpEtag: `"${o.etag}"`, etag: o.etag } : null; },
-  put: async (key: string, value: string, opts?: { onlyIf?: { etagMatches?: string } }) => {
-    const cur = store.get(key);
-    if (opts?.onlyIf?.etagMatches && cur?.etag !== opts.onlyIf.etagMatches) return null;
-    const o = { text: value, etag: `e${++etags}` }; store.set(key, o); return { key, etag: o.etag };
+  // a namespace read yields to the event loop, so two approvals in flight both read before either binds
+  get: async (key: string) => { reads.push(key); const o = store.get(key); if (key.startsWith("published/namespaces/")) await new Promise((r) => setTimeout(r, 5)); return o ? { key, etag: o.etag, httpEtag: `"${o.etag}"`, size: o.text.length, body: new Response(o.text).body!, json: async () => JSON.parse(o.text), text: async () => o.text } : null; },
+  head: async (key: string) => { const o = store.get(key); return o ? { size: o.text.length, httpEtag: `"${o.etag}"`, etag: o.etag, customMetadata: o.customMetadata } : null; },
+  put: async (key: string, value: string, opts?: { onlyIf?: { etagMatches?: string } | Headers; customMetadata?: Record<string, string> }) => {
+    const cur = store.get(key), c = opts?.onlyIf;
+    if (c instanceof Headers ? c.get("if-none-match") === "*" && cur : c?.etagMatches && cur?.etag !== c.etagMatches) return null;
+    const o = { text: value, etag: `e${++etags}`, ...(opts?.customMetadata ? { customMetadata: opts.customMetadata } : {}) }; store.set(key, o); return { key, etag: o.etag };
   },
-  list: async ({ prefix, limit = 1000, cursor }: { prefix: string; limit?: number; cursor?: string }) => {
+  list: async ({ prefix, limit = 1000, cursor, include }: { prefix: string; limit?: number; cursor?: string; include?: string[] }) => {
+    listCalls++;
     const keys = [...store.keys()].filter((k) => k.startsWith(prefix)).sort(), from = cursor ? Number(cursor) : 0, page = keys.slice(from, from + limit);
-    return { objects: page.map((key) => ({ key })), truncated: from + limit < keys.length, cursor: String(from + limit) };
+    // as R2 does since 2022-08-04: metadata only when asked for
+    return { objects: page.map((key) => ({ key, ...(include?.includes("customMetadata") ? { customMetadata: store.get(key)!.customMetadata ?? {} } : {}) })), truncated: from + limit < keys.length, cursor: String(from + limit) };
   },
 };
 let publishes = 0, limitAt = Infinity;
@@ -63,7 +67,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.50.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.50.1", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -205,7 +209,7 @@ await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmls
   report(again.status === 409, "approval: once approved, the namespace is the approved domain's");
 }
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.50.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.50.1", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -259,7 +263,7 @@ report((janeReg.body.trust as { level: string; host: string }).level === "host_v
 const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
 report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
   "vouched: discovery shows each provider's trust level beside it");
-const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.50.0", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.50.1", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
@@ -335,6 +339,54 @@ report(noApex.status === 409, "move: refused while the domain's own manifest lis
 manifests.set("takeover.example", movedManifest);
 const mv = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
 report(mv.status === 200 && (mv.body.keys as string[]).join() === "t-2" && mv.body.manifestHost === "pfp.takeover.example", "move: accepted once the domain itself lists the same keys", JSON.stringify(mv.body));
+
+// ---- 10b. races, and what a search reads
+const RC = "race:inst_race", rk = key();
+manifests.set("race.example", manifest(RC, { recordKeys: [{ kid: "r-1", jwk: rk.jwk }] }));
+await call("POST", "/v1/registry/publishers", { publisherId: RC, domain: "race.example", acceptLicense: "CC-BY-4.0" });
+await approve(RC, "race.example", { legalName: "Example Race Lender" });
+const rsign = (over: object) => signRecord({ kind: "financing-product", record: { ...product, id: "race:p1", institutionId: RC, ...over }, publisherId: RC, publishedAt: now() } as never, rk.privateKey, "r-1");
+const raced = [rsign({ programName: "Version A" }), rsign({ programName: "Version B" })];
+const answers = await Promise.all(raced.map((r) => call("POST", "/v1/registry/records", r)));
+const rh = (await call("GET", `/v1/registry/records/${encodeURIComponent("race:p1")}/history`)).body.revisions as { revision: number }[];
+const won = answers.filter((r) => r.status === 201);
+report(won.length >= 1 && won.length === rh.length && new Set(won.map((r) => (r.body.entry as { revision: number }).revision)).size === won.length,
+  "publish: two first publishes of one id at once lose nothing: every one answered 201 is a revision kept", JSON.stringify({ statuses: answers.map((r) => r.status), kept: rh.length }));
+
+const nsA = "nsrace:inst_a", nsB = "nsrace:inst_b";
+manifests.set("ns-a.example", manifest(nsA)); manifests.set("ns-b.example", manifest(nsB));
+await call("POST", "/v1/registry/publishers", { publisherId: nsA, domain: "ns-a.example", acceptLicense: "CC-BY-4.0" });
+await call("POST", "/v1/registry/publishers", { publisherId: nsB, domain: "ns-b.example", acceptLicense: "CC-BY-4.0" });
+const nsRace = await Promise.all([approve(nsA, "ns-a.example"), approve(nsB, "ns-b.example")]);
+report(nsRace.map((r) => r.status).sort().join() === "200,409", "approval: two approvals racing for one namespace bind it once", nsRace.map((r) => r.status).join());
+
+const scenarioRec = load("scenario.json").valid[0].record;
+let from = reads.length;
+const searched = await call("POST", "/v1/registry/products/search", { scenario: scenarioRec });
+const touched = reads.slice(from);
+const financing = [...store.keys()].filter((k) => k.startsWith("published/latest/financing-product/")).length;
+report(searched.status === 200 && !touched.some((k) => k.startsWith("published/history/")) && touched.filter((k) => k.startsWith("published/records/")).length <= financing
+  && [...store.keys()].some((k) => k.startsWith("published/latest/") && !k.startsWith("published/latest/financing-product/")),
+  "search: reads only the kind it searches, one record each, and no history", `${touched.length} reads for ${financing} financing products`);
+from = reads.length;
+const byKind = await call("GET", "/v1/registry/records?kind=financing-product");
+report(byKind.status === 200 && (byKind.body.records as unknown[]).length === financing && !reads.slice(from).some((k) => k.startsWith("published/history/")),
+  "records: listing one kind reads its index, not every history");
+
+const latestKey = `published/latest/financing-product/${encodeURIComponent("race:p1")}`;
+const lastWon = won.sort((x, y) => (y.body.entry as { revision: number }).revision - (x.body.entry as { revision: number }).revision)[0];
+store.delete(latestKey);   // as if a publish failed after writing the history
+const gone = !((await call("POST", "/v1/registry/products/search", { scenario: scenarioRec, limit: 100 })).body.results as { productId: string }[]).some((r) => r.productId === "race:p1");
+const republished = await call("POST", "/v1/registry/records", raced[answers.indexOf(lastWon)]);
+report(gone && republished.status === 200 && republished.body.added === false && Number(store.get(latestKey)?.customMetadata?.revision) === rh.length,
+  "search: publishing the same record again repairs an index entry a failed publish left behind");
+
+const searchEnv = env as unknown as { SEARCH_LIMITER?: unknown };
+searchEnv.SEARCH_LIMITER = { limit: async () => ({ success: false }) };
+const slowed = await Promise.all(["/v1/registry/providers?requestType=quote_request&vertical=mortgage&state=IL", "/v1/registry/snapshot", `/v1/registry/institutions/${encodeURIComponent(RC)}/facts`, "/v1/registry/records?kind=financing-product"].map((u) => call("GET", u)));
+const slowedPost = await call("POST", "/v1/registry/products/search", { scenario: scenarioRec });
+delete searchEnv.SEARCH_LIMITER;
+report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: searches, listings, facts and the snapshot are limited per address", [...slowed, slowedPost].map((r) => r.status).join());
 
 // ---- 11. rate limits
 limitAt = publishes;

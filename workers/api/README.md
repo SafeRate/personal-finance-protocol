@@ -14,7 +14,7 @@ Staging is `data-staging.` and `api-staging.`.
 | Request | Answer |
 | --- | --- |
 | `GET /v1/limits?limit=county_conforming&county=06037&units=1&date=2026-11-27` | The limit in cents, its table, publisher, source, and check date. `limit` is `conforming_baseline`, `county_conforming`, `county_fha`, or `hecm_national_limit` (no county or units). |
-| `GET /v1/loan-limit-class?amount=90000000&county=06037&units=1` | `conforming`, `high_balance`, or `jumbo`, with the baseline and county limit used. |
+| `GET /v1/loan-limit-class?amountCents=90000000&county=06037&units=1` | `conforming`, `high_balance`, or `jumbo`, with the baseline and county limit used. |
 | `GET /v1/ami?tract=17031010100&publisher=Fannie%20Mae&date=2026-07-01` | Area median income for a tract (or `county=`) under a publisher's table (`Fannie Mae`, `Freddie Mac`, `FHFA`), with its 80% and 50% figures. |
 | `GET /v1/ami?county=01001&publisher=HUD` | HUD's area median family income for a county; in New England add `subdivision=` (the town's five-digit county subdivision FIPS). It links to `/v1/income-limit` rather than computing 80% and 50%: HUD's limits are adjusted and capped. |
 | `GET /v1/income-limit?county=17031&householdSize=4` | HUD's low (80%), very low (50%), and extremely low (30%) income limits for that household size (1 to 8), with their sources; `level=low` for one; `subdivision=` for a New England town. |
@@ -26,6 +26,14 @@ Staging is `data-staging.` and `api-staging.`.
 | `GET /v1/index` | The signed index. |
 
 `date` defaults to today. Anything outside the published tables is a 404, not a guess.
+
+`/v1/loan-limit-class` also accepts `amount=`, the name it had before `amountCents`.
+
+Browsers may call every route from any page: preflight requests (`OPTIONS`) are answered for `GET`, `HEAD` and `POST`
+with the headers callers send, request-signing headers included. No cookies are used. Per client address, a minute at
+a time: 30 guideline comparisons, 60 registry writes and letter checks, 60 registry searches (providers, product
+search, institution facts, record listings, the snapshot) and 120 MCP calls; past that the answer is 429 with
+`retry-after`. The snapshot is served from Cloudflare's cache for five minutes.
 
 ## Verifying what you download
 

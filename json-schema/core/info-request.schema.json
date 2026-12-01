@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.50.0/info-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.50.1/info-request.schema.json",
   "title": "Request",
   "description": "Something a provider needs, at any stage: before a quote, or as an underwriting condition. A field, document, explanation, third-party verification, or signature, with status, what was sent, and a message thread. Explanations need the person's attestation.",
   "x-stability": "stable",

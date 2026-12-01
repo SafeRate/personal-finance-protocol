@@ -6,7 +6,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -200,7 +200,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -395,7 +395,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -597,7 +597,7 @@
         "kind": "quote",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -791,7 +791,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -981,7 +981,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1175,7 +1175,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1369,7 +1369,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1562,7 +1562,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1757,7 +1757,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1952,7 +1952,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.50.0",
+          "schemaVersion": "0.50.1",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",

@@ -85,6 +85,21 @@ report((await api("/v1/limits?limit=hecm_national_limit&date=2026-06-01")).body.
 const base = direct("conforming_baseline", "2026-11-27", "06037", 1)!, cap = direct("county_conforming", "2026-11-27", "06037", 1)!;
 const classes = await Promise.all([base, base + 100, cap + 100].map((a) => api(`/v1/loan-limit-class?amount=${a}&county=06037&units=1&date=2026-11-27`)));
 report(classes.map((x) => x.body.loanLimitClass).join() === "conforming,high_balance,jumbo", "api: loan limit class at the baseline, $1 over it, and $1 over the county limit");
+const byCents = await api(`/v1/loan-limit-class?amountCents=${base + 100}&county=06037&units=1&date=2026-11-27`);
+report(byCents.body.loanLimitClass === "high_balance" && byCents.body.amountCents === base + 100, "api: the loan limit class takes amountCents, as other money fields are named; amount still works");
+report((await api("/v1/loan-limit-class?county=06037&units=1")).status === 400 && (await api(`/v1/loan-limit-class?amountCents=${base}&amount=${base + 1}&county=06037`)).status === 400,
+  "api: the loan limit class needs an amount, and refuses amountCents and amount that disagree");
+// a browser's preflight for a cross-origin JSON POST, on each host that takes one
+for (const [host, path, method] of [["api", "/v1/registry/records", "POST"], ["api", "/mcp", "POST"], ["data", "/index.json", "GET"]]) {
+  const pre = await call(`https://${host}.personalfinanceprotocol.org${path}`, { method: "OPTIONS", headers: { origin: "https://app.example", "access-control-request-method": method, "access-control-request-headers": method === "POST" ? "content-type,signature,signature-input,content-digest" : "range" } });
+  const allowed = (pre.headers.get("access-control-allow-headers") ?? "").toLowerCase();
+  report(pre.status === 204 && pre.headers.get("access-control-allow-origin") === "*" && (pre.headers.get("access-control-allow-methods") ?? "").includes(method)
+    && (method === "POST" ? ["content-type", "signature", "signature-input", "content-digest"].every((h) => allowed.includes(h)) : allowed.includes("range")),
+    `cors: a browser's preflight to ${host}${path} is answered for ${method}`, `${pre.status} ${[...pre.headers].map(([k, v]) => `${k}=${v}`).join(" ")}`);
+}
+const plain = await call("https://api.personalfinanceprotocol.org/health", { headers: { origin: "https://app.example" } });
+report(plain.headers.get("access-control-allow-origin") === "*" && !plain.headers.get("access-control-allow-credentials") && (plain.headers.get("access-control-expose-headers") ?? "").includes("retry-after"),
+  "cors: responses allow any origin, never credentials, and let pages read retry-after");
 // The restricted AMI tables exist only where built locally; a sample Cook County tract id stands in otherwise.
 const tract = Object.keys(REGISTRY_LIMITS.find((t) => t.id === "pfp:fannie-ami-2026")?.amountsCents ?? {}).find((k) => k.startsWith("17031")) ?? "17031010100";
 report((await api(`/v1/ami?tract=${tract}&publisher=${encodeURIComponent("Fannie Mae")}&date=2026-07-01`)).status === 404, "api: AMI that isn't published isn't served");
@@ -177,7 +192,7 @@ report(r.status === 200 && (await r.text()).endsWith("/spec/") && r.headers.get(
 report(r.headers.get("content-security-policy")!.includes("default-src 'self'"), "site: nothing loads from another origin (CSP)");
 report((await siteCall("/.well-known/personal-finance.json", { SITE_PASSWORD: PW })).status === 200 && (await siteCall("/", { SITE_PASSWORD: PW }, { accept: "application/json" })).status === 200,
   "site: the manifest and / for agents stay open while the website is closed");
-report((await siteCall("/schema/v0.50.0/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
+report((await siteCall("/schema/v0.50.1/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
 r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
 report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
 report((await worker.fetch(new Request("https://api.personalfinanceprotocol.org/spec/"), { DATA, APP_ENV: "test", ASSETS, SITE_PUBLIC: "true" } as never, {} as never)).status === 404,

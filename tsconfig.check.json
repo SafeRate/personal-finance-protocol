@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": true, "declaration": false, "rootDir": ".", "module": "esnext", "moduleResolution": "bundler", "types": ["node", "bun", "@cloudflare/workers-types"] },
+  "compilerOptions": { "noEmit": true, "declaration": false, "rootDir": ".", "module": "esnext", "moduleResolution": "bundler", "types": ["node", "bun", "@cloudflare/workers-types/2023-07-01"] },
   "include": ["src", "test", "scripts"]
 }

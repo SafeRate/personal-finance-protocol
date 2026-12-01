@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.50.1 — the registry under load, and browsers
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.50.1. No schema changes: the registry API and the lookup API change, and nothing they accepted before is refused.
+
+- **No lost revision when two publishes race.** The first revision of a record, and a namespace's binding when a publisher is approved, are now written only if nothing is there yet (R2's atomic `If-None-Match: *`). Two first publishes of one id at once both used to get 201 as revision 1 while only one was kept; now the second reads again and becomes revision 2. Of two approvals racing for one namespace, one binds it and the other gets 409.
+- **A search reads only what it searches.** Each record's latest revision is indexed under its kind (an empty object whose metadata names the revision), so provider discovery, product search, institution facts and a one-kind record listing list that kind's index and read each record once, with no history read. The index never moves back to an older revision, and publishing the same record again repairs an entry a failed publish left behind. Both registries were empty when this shipped, so nothing needed re-indexing.
+- **Searches are rate limited.** 60 a minute per address for provider discovery, product search, institution facts, record listings and the snapshot, as publishing already was; past that, 429 with `retry-after`. The snapshot is also served from Cloudflare's cache for its five minutes. The MCP connector keeps its own limit.
+- **Browsers can POST.** Preflight (`OPTIONS`) requests are answered on the API, MCP and data hosts for the methods and headers callers send, request-signing headers included; any origin, no credentials; `retry-after` and `etag` are readable.
+- **`/v1/loan-limit-class` takes `amountCents`**, like the API's other money fields; `amount` still works, and the two disagreeing is a 400.
+- The Worker is type-checked against Cloudflare's current type definitions, matching its compatibility date, rather than the oldest.
+
 ## 0.50.0 — stricter for new records, and nothing drops out
 
 Published 2026-12-01. **Minor.** Records name `schemaVersion` 0.50.0. Validation tightens, but **only for records written for 0.50.0 or later**: each new rule checks the record's own `schemaVersion` (`writtenFor`), so a record written for 0.49 is judged by 0.49's rules and stays valid, in the registry and everywhere else (VERSIONING.md). `InfoRequest` and `Attribution` become stable.
