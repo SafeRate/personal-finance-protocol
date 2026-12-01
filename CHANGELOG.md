@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.3 — where to ask for removal
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.53.3. No schema changes.
+
+- **GOVERNANCE.md says where to ask for a person's profile to be removed:** maintainers@personalfinanceprotocol.org. A person can ask about their own profile, and an employer about its people. Who's asking is checked before anything is erased.
+
 ## 0.53.2 — erasure, tightened
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.53.2. No schema changes. From saferate-ops' review of 0.53.1.

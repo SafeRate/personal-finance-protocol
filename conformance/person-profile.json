@@ -4,7 +4,7 @@
       "name": "loanOfficer",
       "record": {
         "id": "example:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",
@@ -50,7 +50,7 @@
       "name": "formerAgentWithSameDigitsAsAnNmlsId",
       "record": {
         "id": "example:sam-rivera",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Sam Rivera",
         "role": "agent",
@@ -84,7 +84,7 @@
       "name": "bothIdentifiers",
       "record": {
         "id": "example:casey-park",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Casey Park",
         "title": "Senior Loan Officer",
@@ -136,7 +136,7 @@
       "name": "badTwoNmlsIds",
       "record": {
         "id": "example:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",
@@ -186,7 +186,7 @@
       "name": "badIdentifierNotDigits",
       "record": {
         "id": "example:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",
@@ -232,7 +232,7 @@
       "name": "badUnknownScheme",
       "record": {
         "id": "example:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",
@@ -278,7 +278,7 @@
       "name": "badIdOutsideEmployerNamespace",
       "record": {
         "id": "acme:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",
@@ -324,7 +324,7 @@
       "name": "badPhotoNotHttps",
       "record": {
         "id": "example:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",
@@ -370,7 +370,7 @@
       "name": "badLeftBeforeStarting",
       "record": {
         "id": "example:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",
@@ -417,7 +417,7 @@
       "name": "badPhoneNotE164",
       "record": {
         "id": "example:jordan-lee",
-        "schemaVersion": "0.53.2",
+        "schemaVersion": "0.53.3",
         "institutionId": "example:inst_wholesale",
         "name": "Jordan Lee",
         "title": "Senior Loan Officer",

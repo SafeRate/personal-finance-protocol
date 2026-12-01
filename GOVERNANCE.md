@@ -19,3 +19,5 @@ The code is Apache-2.0 and the text is CC BY 4.0. Both stay open whoever sits on
 ## Contact
 
 Write to [maintainers@personalfinanceprotocol.org](mailto:maintainers@personalfinanceprotocol.org) about the council or the project.
+
+To have a person's profile removed from the project's registry, write to the same address. A person can ask about their own profile, and an employer about its people. We check who's asking before we erase anything. [Section 11a of the spec](PROTOCOL.md#11a-registries) says what erasing does.
