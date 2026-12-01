@@ -1,0 +1,462 @@
+{
+  "valid": [
+    {
+      "name": "loanOfficer",
+      "record": {
+        "id": "example:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    },
+    {
+      "name": "formerAgentWithSameDigitsAsAnNmlsId",
+      "record": {
+        "id": "example:sam-rivera",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Sam Rivera",
+        "role": "agent",
+        "identifiers": [
+          {
+            "scheme": "npn",
+            "value": "0000001"
+          }
+        ],
+        "activeFrom": "2025-01-15",
+        "activeUntil": "2026-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    },
+    {
+      "name": "bothIdentifiers",
+      "record": {
+        "id": "example:casey-park",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Casey Park",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000002"
+          },
+          {
+            "scheme": "npn",
+            "value": "0000003"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badTwoNmlsIds",
+      "record": {
+        "id": "example:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          },
+          {
+            "scheme": "nmls",
+            "value": "0000004"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    },
+    {
+      "name": "badIdentifierNotDigits",
+      "record": {
+        "id": "example:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "NMLS-1"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    },
+    {
+      "name": "badUnknownScheme",
+      "record": {
+        "id": "example:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "ssn",
+            "value": "0000001"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    },
+    {
+      "name": "badIdOutsideEmployerNamespace",
+      "record": {
+        "id": "acme:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    },
+    {
+      "name": "badPhotoNotHttps",
+      "record": {
+        "id": "example:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "http://wholesale.example/j.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    },
+    {
+      "name": "badLeftBeforeStarting",
+      "record": {
+        "id": "example:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "email": "jordan.lee@wholesale.example",
+          "phone": "+13125550100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        },
+        "activeUntil": "2024-01-01"
+      }
+    },
+    {
+      "name": "badPhoneNotE164",
+      "record": {
+        "id": "example:jordan-lee",
+        "schemaVersion": "0.53.0",
+        "institutionId": "example:inst_wholesale",
+        "name": "Jordan Lee",
+        "title": "Senior Loan Officer",
+        "role": "loan_officer",
+        "identifiers": [
+          {
+            "scheme": "nmls",
+            "value": "0000001"
+          }
+        ],
+        "languages": [
+          "en-US",
+          "es-US"
+        ],
+        "photoUrl": "https://wholesale.example/team/jordan-lee.jpg",
+        "bio": "Helps first-time buyers in Illinois and Indiana with conventional and FHA loans.",
+        "pageUrl": "https://wholesale.example/team/jordan-lee",
+        "applyUrl": "https://wholesale.example/apply?lo=jordan-lee",
+        "contact": {
+          "phone": "312-555-0100"
+        },
+        "activeFrom": "2024-03-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-01T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://wholesale.example/team/jordan-lee",
+              "retrievedAt": "2026-12-01T12:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "event",
+            "staleAfterHours": 8760
+          }
+        }
+      }
+    }
+  ]
+}

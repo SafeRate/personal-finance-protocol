@@ -28,6 +28,7 @@ import { Hostname, IsoDate, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
 import { verifyVouch } from "../../../src/protocol/vouch";
 import { ProviderProfile } from "../../../src/protocol/providers";
+import { parsePersonAddress, personActive, type PersonProfileT } from "../../../src/protocol/people";
 import { Scenario } from "../../../src/core/shopper";
 import { FinancingProduct } from "../../../src/core/financingProduct";
 import { DepositProduct } from "../../../src/core/depositProduct";
@@ -42,7 +43,7 @@ import { screenDepositProduct } from "../../../src/engine/deposits";
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
-export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
+export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
 export const LICENSE = "CC-BY-4.0";
 const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD = 256 * 1024, MAX_MANIFEST = 64 * 1024;
 
@@ -275,7 +276,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
-      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts"] }))
+      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>"] }))
 
   .post("/publishers", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
@@ -546,6 +547,29 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    * What's known about an institution: whether it publishes its own records here (which take precedence), and facts
    * publishers state about it from public sources, each labelled as not the institution's own, with its citation.
    */
+  /**
+   * The people an identifier names: every profile carrying it (nmls:<digits> or npn:<digits>, never a bare number),
+   * from every employer that publishes one, each with its employer's approval, whether it's current, and the person's
+   * licences that employer published. Only approved employers' profiles are listed.
+   */
+  .get("/people", async (c) => {
+    const id = parsePersonAddress(c.req.query("identifier") ?? "");
+    if (!id) return c.json({ error: "identifier is nmls:<digits> or npn:<digits>; a bare number is ambiguous, since the two numbering systems overlap" }, 400);
+    const slowed = await searchLimited(c);
+    if (slowed) return slowed;
+    const approvals = new Map<string, Awaited<ReturnType<typeof approved>>>();
+    const approvalFor = async (pub: string) => { if (!approvals.has(pub)) approvals.set(pub, await approved(c.env, (await readJson<Registration>(c.env, K.publisher(pub)))?.value)); return approvals.get(pub); };
+    const profiles = (await latestOfKind(c.env, ["person-profile"], async (pub) => !!(await approvalFor(pub))))
+      .filter((e) => (e.published.record as PersonProfileT).identifiers?.some((i) => i.scheme === id.scheme && i.value === id.value));
+    const licences = profiles.length ? await latestOfKind(c.env, ["license"], (pub) => profiles.some((e) => e.published.publisherId === pub)) : [];
+    const today = nowIso().slice(0, 10);
+    return c.json({ identifier: `${id.scheme}:${id.value}`, people: await Promise.all(profiles.map(async (e) => {
+      const r = e.published.record as PersonProfileT;
+      return { profile: e.published, revision: e.revision, employer: { institutionId: r.institutionId, approval: approvalOf(await approvalFor(e.published.publisherId)) }, current: personActive(r, today),
+        licences: licences.filter((l) => l.published.publisherId === e.published.publisherId && (l.published.record.holder as { personId?: string } | undefined)?.personId === r.id).map((l) => l.published.record) };
+    })) });
+  })
+
   .get("/institutions/:id/facts", async (c) => {
     const slow = await searchLimited(c);
     if (slow) return slow;

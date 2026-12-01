@@ -69,7 +69,7 @@ report(!ShopperNotifications.safeParse({ ...prefs, recipients: [prefs.recipients
 report(!ShopperNotifications.safeParse({ ...prefs, quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus" } }).success, "notifications: quiet hours need a real time zone");
 report(!ShopperNotifications.safeParse({ ...prefs, recipients: [{ personId: PAT, channels: [{ kind: "sms", to: "312-555-0111", textConsentAt: clock }] }] }).success, "notifications: phone numbers are E.164");
 
-const household = { id: HH, schemaVersion: "0.52.2", people: [
+const household = { id: HH, schemaVersion: "0.53.0", people: [
   { id: PAT, roles: ["borrower"], name: { given: "Pat", family: "Shopper" }, contacts: [
     { id: "e1", kind: "email", value: "pat@home.example", preferred: true, verifiedAt: clock }, { id: "e2", kind: "email", value: "pat@work.example", label: "work" },
     { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: "sha256:abc" } }] },

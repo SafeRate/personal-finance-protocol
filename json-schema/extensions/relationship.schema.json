@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.52.2/relationship.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.53.0/relationship.schema.json",
   "title": "Relationship",
   "description": "Experimental. Who may act for whom: a wholesale lender's approved brokers, a carrier's appointed agents, a franchise brand's franchisees, a company's loan officers and agents. Scoped by vertical, product, and state; backs responses made on someone's behalf.",
   "x-stability": "experimental",
@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.52.2",
+      "default": "0.53.0",
       "type": "string",
       "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
     },

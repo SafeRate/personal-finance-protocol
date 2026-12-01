@@ -4,7 +4,7 @@ import { Hostname, IsoDateTime, RecordId } from "../core/primitives";
 import { Cosignatures, Jws, PublicJwk } from "./signatures";
 
 /** Record types a provider can publish to a registry. */
-export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record"] as const;
+export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile"] as const;
 
 export const PublishedRecord = z.object({
   kind: z.enum(PUBLISHABLE),

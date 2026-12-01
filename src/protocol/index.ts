@@ -19,6 +19,7 @@ export * from "./es256";
 export * from "./keyBindings";
 export * from "./prequal";
 export * from "./publicRecord";
+export * from "./people";
 export * from "./registryRecords";
 export * from "./security";
 export * from "./shopper";

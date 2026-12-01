@@ -45,6 +45,10 @@ const TOOLS = [
     description: "A registered lender's registration (its proven domain, keys, managed host) and its published provider profile (what it accepts, how it responds, its commitments and features).",
     inputSchema: { type: "object", properties: { institutionId: { type: "string", description: "e.g. acme:inst_acme" } }, required: ["institutionId"] },
     annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: "find_person", title: "Find a loan officer or agent",
+    description: "The signed profiles of the person an NMLS id or NPN names, from each employer that publishes one, with whether each is current and the licences the employer published for them. Give the scheme with the number: nmls:1234567 or npn:1234567.",
+    inputSchema: { type: "object", properties: { identifier: { type: "string", pattern: "^(nmls|npn):\\d{1,12}$", description: "nmls:<digits> or npn:<digits>" } }, required: ["identifier"] },
+    annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "get_record", title: "Get a record",
     description: "A published record by id (a product, profile, institution, or license), the latest revision or a given one, with the lender's signature, so it can be checked against the lender's keys.",
     inputSchema: { type: "object", properties: { id: { type: "string" }, revision: { type: "integer", minimum: 1 } }, required: ["id"] },
@@ -62,6 +66,7 @@ async function runTool(name: string, args: Record<string, unknown>, call: Call):
       const id = encodeURIComponent(String(args.institutionId));
       return { registration: await call(`/v1/registry/publishers/${id}`), profile: await call(`/v1/registry/records/${encodeURIComponent(`${String(args.institutionId)}/profile`)}`) };
     }
+    case "find_person": return call(`/v1/registry/people?${q({ identifier: args.identifier })}`);
     case "get_record": return call(`/v1/registry/records/${encodeURIComponent(String(args.id))}${args.revision ? `?revision=${Number(args.revision)}` : ""}`);
     default: throw new Error(`unknown tool ${name}`);
   }

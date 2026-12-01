@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.0 — loan officers and agents
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.53.0. Adds a record type, so every 0.52 record stays valid. Migration: none.
+
+- **Person profiles** (`person-profile`, experimental): the public page for a loan officer or agent, published and signed by the employer. It gives a name, title, role, languages, and an optional photo, bio, page, apply link and business contact, with https links only.
+- **Two addresses.** The profile's id is in the employer's namespace, as licences and `preferredOriginators` already use. Its `identifiers` give a public one that follows the person between employers: `nmls:<digits>` or `npn:<digits>`. The scheme is always part of it, since NMLS ids and NPNs are separate numbering systems and the same digits can be two people.
+- **More than one employer.** A person can appear on profiles from several employers at once; a lookup returns each, with the employer that signed it. The states a person may serve come from their licence records, never from the profile.
+- **Found by identifier.** The project's registry hosts person profiles and answers `GET /v1/registry/people?identifier=nmls:<digits>` with every profile from an approved employer, its employer's approval, whether it's current, and the person's licences. A bare number is refused as ambiguous. The public connector has the same as `find_person`.
+
 ## 0.52.2 — the spec, reviewed
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.52.2. No schema or behaviour changes.

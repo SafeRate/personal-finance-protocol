@@ -71,7 +71,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.52.2", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.53.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -154,7 +154,7 @@ report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFro
 {
   // records keep the version they were written for: one from 0.49.0, or from a later minor, is published and searched like any other
   const old = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0490`, schemaVersion: "0.49.0" }));
-  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.52.2" }));
+  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.53.0" }));
   const before = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0480`, schemaVersion: "0.48.0" }));
   const found = ((await call("POST", "/v1/registry/products/search", { scenario: load("scenario.json").valid[0].record })).body.results as { productId: string }[]).map((r) => r.productId);
   report(old.status === 201 && ahead.status === 201 && found.includes(`${product.id}-v0490`) && found.includes(`${product.id}-v0502`),
@@ -213,7 +213,7 @@ await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmls
   report(again.status === 409, "approval: once approved, the namespace is the approved domain's");
 }
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.52.2", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.53.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -267,7 +267,7 @@ report((janeReg.body.trust as { level: string; host: string }).level === "host_v
 const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
 report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
   "vouched: discovery shows each provider's trust level beside it");
-const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.52.2", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.53.0", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
@@ -285,7 +285,7 @@ report(init.body!.result!.protocolVersion === "2025-06-18" && (init.body!.result
   "MCP: initializes, saying listings aren't endorsements and screening isn't approval");
 report((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).status === 202, "MCP: notifications get no reply");
 const tools = (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).body!.result!.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-report(tools.map((t) => t.name).join(",") === "find_lenders,discover_products,verify_letter,get_lender,get_record" && tools.every((t) => t.annotations.readOnlyHint), "MCP: five read-only tools");
+report(tools.map((t) => t.name).join(",") === "find_lenders,discover_products,verify_letter,get_lender,find_person,get_record" && tools.every((t) => t.annotations.readOnlyHint), "MCP: six read-only tools");
 const tool = async (name: string, args: unknown) => (await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name, arguments: args } })).body!.result as { structuredContent: Record<string, unknown>; isError: boolean };
 const lenders = await tool("find_lenders", { requestType: "quote_request", vertical: "mortgage", state: "IL", amountCents: 40000000 });
 report((lenders.structuredContent.providers as { institutionId: string }[]).some((x) => x.institutionId === LL), "MCP: find_lenders finds the lender taking anonymous mortgage quote requests in IL");
@@ -419,6 +419,26 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   hosted.set(URL1, { records: "not an array" });
   report((await pullOf()).status === 422 && hostedFetches === 2, "pull: a failed fetch counts too, so failures can't be used to hammer a lender");
   report((await pullOf("example:inst_nobody")).status === 404, "pull: only a registered publisher");
+
+  // ---- 10c. people: a loan officer's signed profile, found by NMLS id
+  const person = { ...load("person-profile.json").valid[0].record, institutionId: LENDER, id: "example:jordan-lee" };
+  const lic = { schemaVersion: person.schemaVersion, holder: { personId: person.id }, state: "IL", regulator: "IL regulator", type: "mortgage_loan_originator", number: "0000001", status: "approved", source: "nmls_consumer_access", verifiedAt: "2026-12-01T12:00:00Z" };
+  const pp = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: person, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  const pl = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  report(pp.status === 201 && pl.status === 201, "people: an employer publishes a loan officer's profile and licence", JSON.stringify([pp.body, pl.body]).slice(0, 300));
+  const found = await call("GET", "/v1/registry/people?identifier=nmls:0000001");
+  const people = found.body.people as { employer: { institutionId: string }; current: boolean; licences: { state: string }[] }[];
+  report(found.status === 200 && people.length === 1 && people[0].employer.institutionId === LENDER && people[0].current && people[0].licences[0]?.state === "IL",
+    "people: an NMLS id finds the signed profile, its employer, whether it's current, and the licences", JSON.stringify(found.body).slice(0, 300));
+  const npn = await call("GET", "/v1/registry/people?identifier=npn:0000001");
+  report(npn.status === 200 && (npn.body.people as unknown[]).length === 0, "people: the same digits as an NPN don't find the NMLS person; the scheme is part of the address");
+  report((await call("GET", "/v1/registry/people?identifier=0000001")).status === 400, "people: a bare number is refused as ambiguous");
+  const otherNs = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "acme:jordan-lee" }, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  report(otherNs.status === 422, "people: an employer can't publish a person outside its own namespace");
+  const viaMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "find_person", arguments: { identifier: "nmls:0000001" } } }) }), env, {} as never);
+  const mcpOut = (await viaMcp.json()) as { result: { structuredContent: { people: unknown[] }; isError: boolean } };
+  report(!mcpOut.result.isError && mcpOut.result.structuredContent.people.length === 1, "people: the public connector finds the same person (find_person)");
 }
 
 // ---- 11. rate limits

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.52.2`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.53.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -1061,6 +1061,13 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Links for people.** Records can link to pages for people. These links are https URLs, signed with the rest of the record.
   - An institution can name its `website`.
   - A financing, deposit or insurance product can name its `applyUrl`. That is the page where a person applies, opens the account or starts a quote.
+- **People.** An employer can publish a profile for a loan officer or agent, schema `person-profile`. The employer signs it, which says the person works there.
+  - The profile gives a name, title, role, languages, an optional photo, bio, page, apply link and business contact. Links are https.
+  - Its id is in the employer's namespace, the same id licences and `preferredOriginators` use.
+  - Its `identifiers` give a public address that follows the person between employers: `nmls:<digits>` or `npn:<digits>`.
+  - The scheme is always part of the address. NMLS ids and NPNs are separate numbering systems, so the same digits can be two different people.
+  - A person can be on profiles from more than one employer at once. A lookup returns each, with the employer that signed it.
+  - The states a person may serve come from their licence records, not from the profile. A profile past `activeUntil` is shown as former.
 - **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under, as an SPDX id, and may offer snapshots.
   - A mirror checks each signature against the publisher's keys without trusting the registry.
 
@@ -1091,6 +1098,7 @@ Its endpoints work like this:
 - `POST /publishers/{id}/pull` fetches a publisher's hosted records and publishes them. It runs at most once every five minutes per publisher, with 100 records per call. It resumes at `?from=`.
 - `GET /records`, `/records/{id}`, `/records/{id}/history`, `/publishers` and `/publishers/{id}` read. `/records/{id}` takes `?revision=`.
 - `GET /snapshot` returns every revision as NDJSON for mirrors.
+- `GET /people?identifier=nmls:<digits>` or `npn:<digits>` returns every current or former profile carrying that identifier from an approved employer. Each comes with its employer's approval and the licences that employer published for the person. A bare number is refused.
 
 Each signed record is stored once in R2, named by the hash of its canonical JSON. Each record id keeps an append-only list of revisions. See `workers/api/src/registry.ts` and `test/registry-api.test.ts`.
 
@@ -1104,6 +1112,7 @@ Its tools are:
 - `discover_products`, which screens an anonymous scenario against every published product, with reasons.
 - `verify_letter`.
 - `get_lender`, which returns the registration and signed profile.
+- `find_person`, which finds a loan officer or agent by `nmls:<digits>` or `npn:<digits>`.
 - `get_record`.
 
 Every tool is read-only and calls the registry's own endpoints. A batch carries at most ten messages, each counted against the address's rate limit. Batches are for clients on MCP versions before 2025-06-18.

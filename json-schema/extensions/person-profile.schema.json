@@ -1,0 +1,260 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.53.0/person-profile.schema.json",
+  "title": "Person profile",
+  "description": "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their licence records.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The person's id in the employer's namespace, as their licences and preferredOriginators name it."
+    },
+    "schemaVersion": {
+      "default": "0.53.0",
+      "type": "string",
+      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record was written for."
+    },
+    "institutionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The employer, which publishes and signs the profile."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The person's name as shown to shoppers."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Job title."
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "loan_officer",
+        "agent",
+        "manager",
+        "processor"
+      ],
+      "description": "loan_officer, agent, manager or processor."
+    },
+    "identifiers": {
+      "default": [],
+      "maxItems": 2,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "nmls",
+              "npn"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^\\d{1,12}$"
+          }
+        },
+        "required": [
+          "scheme",
+          "value"
+        ]
+      },
+      "description": "Public identifiers, at most one per scheme: nmls or npn, as digits. The scheme is always given, since the same digits can be an NMLS id and a different person's NPN."
+    },
+    "languages": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
+      },
+      "description": "Languages they serve customers in."
+    },
+    "photoUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "A photo, as an https URL."
+    },
+    "bio": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "A short biography, up to 1,000 characters."
+    },
+    "pageUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Their page on the employer's site."
+    },
+    "applyUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where a shopper starts an application with them."
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9]\\d{6,14}$"
+        }
+      },
+      "description": "Business email and phone, published for shoppers."
+    },
+    "activeFrom": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When they started with this employer."
+    },
+    "activeUntil": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When they left; past it, the profile is shown as former."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "supersedes": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "paused",
+            "closed_to_new",
+            "withdrawn"
+          ]
+        },
+        "sources": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lender_api",
+                  "rate_sheet",
+                  "published_page",
+                  "regulator_file",
+                  "publisher_derived",
+                  "shopper_reported"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "retrievedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "retrievedAt"
+            ]
+          }
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "freshness": {
+          "type": "object",
+          "properties": {
+            "expected": {
+              "type": "string",
+              "enum": [
+                "business_daily",
+                "weekly",
+                "monthly",
+                "quarterly",
+                "annual",
+                "event"
+              ]
+            },
+            "staleAfterHours": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "expected",
+            "staleAfterHours"
+          ]
+        },
+        "externalIds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scheme",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "recordedAt",
+        "status",
+        "sources",
+        "freshness"
+      ],
+      "description": "Monitoring metadata: version, status, sources, freshness, external ids."
+    }
+  },
+  "required": [
+    "id",
+    "institutionId",
+    "name",
+    "role",
+    "activeFrom",
+    "meta"
+  ]
+}
