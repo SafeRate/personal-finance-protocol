@@ -22,7 +22,7 @@ const audit = {
 const pkg = { id: "example:exam-1", schemaVersion: SCHEMA_VERSION, providerId: B,
   request: { authority: "Example State Department of Financial Regulation", reference: "EX-2027-014", requestedAt: "2027-01-10T15:00:00Z" },
   period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP], entries: trail, head: { seq: e2.seq, hash: e2.hash }, edges: { before: null, after: null },
-  generatedAt: "2027-01-12T15:00:00Z", signature: { format: "jws-es256", token: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" } };
+  generatedAt: "2027-01-12T15:00:00Z", signature: { format: "jws", token: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" } };
 const exam = {
   valid: [{ name: "examPackage", record: pkg }],
   invalid: [

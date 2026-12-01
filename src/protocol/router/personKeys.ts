@@ -39,7 +39,7 @@ export const personKeyMethods = {
       if (!prev || same(prev) !== same(b) || prev.enroller.domain !== b.enroller.domain) return ["no such binding to revoke"];
       if (Date.parse(b.revokedAt) > Date.parse(this.o.now()) + 5 * 60_000) return ["a revocation takes effect when it's sent: revokedAt can't be in the future"];
       this.keyBindings.set(b.id, b);
-      this.alertPerson(b.personId, b.householdRef, "A signing key was removed from your account", `${b.enroller.name} removed a signing key (${b.key.format === "webauthn-es256" ? "a passkey" : "a key"}) from your account. It can't sign anything for you now.`);
+      this.alertPerson(b.personId, b.householdRef, "A signing key was removed from your account", `${b.enroller.name} removed a signing key (${b.key.format === "webauthn" ? "a passkey" : "a key"}) from your account. It can't sign anything for you now.`);
       return [];
     }
     if (prev) return ["a binding with that id exists; a new one supersedes it"];
@@ -48,7 +48,7 @@ export const personKeyMethods = {
     if (b.supersedes && this.keyBindings.get(b.supersedes)?.personId !== b.personId) return ["it supersedes a binding of someone else's"];
     this.keyBindings.set(b.id, b);
     this.alertPerson(b.personId, b.householdRef, "A new signing key was added to your account",
-      `${b.enroller.name} added a ${b.key.format === "webauthn-es256" ? "passkey" : "signing key"} that can sign consents for you (identity check: ${b.identityCheck.level.replace(/_/g, " ")}). If this wasn't you, contact ${b.enroller.name} at once, at a number you already have.`);
+      `${b.enroller.name} added a ${b.key.format === "webauthn" ? "passkey" : "signing key"} that can sign consents for you (identity check: ${b.identityCheck.level.replace(/_/g, " ")}). If this wasn't you, contact ${b.enroller.name} at once, at a number you already have.`);
     return [];
   },
 };

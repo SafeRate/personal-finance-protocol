@@ -275,7 +275,7 @@ report(ok(r) && r.body.data?.access.some((a: { providerId: string }) => a.provid
 // ---- 4. person-key bindings
 const jwk = (k: ReturnType<typeof kp>) => { const j = k.publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
 const binding = (key: ReturnType<typeof kp>) => signKeyBinding({ id: "example:bind-pat-pk", schemaVersion: "0.50.2", enroller: { domain: "publisher.example", name: "Example Publisher" },
-  personId: PAT, householdRef: HH, key: { format: "webauthn-es256", kid: "cred-pat-r", jwk: jwk(passkey), rpId: "publisher.example" }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock } as never, key.privateKey, "enroll-1");
+  personId: PAT, householdRef: HH, key: { format: "webauthn", kid: "cred-pat-r", jwk: jwk(passkey), rpId: "publisher.example" }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock } as never, key.privateKey, "enroll-1");
 r = call("register_key_binding", "publisher", { binding: binding(rogue) });
 report(refused(r, "doesn't verify") && !router.keyBindings.has("example:bind-pat-pk"), "register_key_binding: a binding not signed by the enroller's key is refused", show(r));
 r = call("register_key_binding", "publisher", { binding: binding(enroller) });

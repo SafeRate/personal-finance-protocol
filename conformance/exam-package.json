@@ -4,7 +4,7 @@
       "name": "examPackage",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -78,7 +78,7 @@
         },
         "generatedAt": "2027-01-12T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -89,7 +89,7 @@
       "name": "periodBackwards",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -163,7 +163,7 @@
         },
         "generatedAt": "2027-01-12T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -172,7 +172,7 @@
       "name": "madeBeforeAsked",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -246,7 +246,7 @@
         },
         "generatedAt": "2027-01-09T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -255,7 +255,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -334,7 +334,7 @@
       "name": "edgeWithoutHash",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -412,7 +412,7 @@
         },
         "generatedAt": "2027-01-12T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.53.3`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.54.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -338,7 +338,7 @@ An application with several applicants needs each applicant's consent, with `joi
 
 Only the person who gave a consent can withdraw it.
 
-**Formats.** A mandate is a compact JWS, `jws-es256`. For people without a wallet, it is instead a passkey assertion, `webauthn-es256`.
+**Formats.** A mandate is a compact JWS, `jws`. For people without a wallet, it is instead a passkey assertion, `webauthn`.
 
 With a passkey, the mandate's canonical claims travel with it, and their sha256 is the WebAuthn challenge. The passkey signs authenticatorData and the hash of clientDataJSON. So its signature commits to exactly those claims.
 
@@ -354,7 +354,7 @@ A passkey belongs to one relying party. Only that domain, or the origins it list
 
 A key held by anyone but the person, the publisher included, doesn't meet section 18.
 
-**Host-attested consents, and assurance levels.** Passkeys are offered, never required for ordinary consents. A host, meaning the publisher or enroller the person signed in with, can attest to a consent instead, with `host-attested-es256`.
+**Host-attested consents, and assurance levels.** Passkeys are offered, never required for ordinary consents. A host, meaning the publisher or enroller the person signed in with, can attest to a consent instead, with `host-attested`.
 
 The host signs, as itself, with a key its domain lists. It attests that the person agreed in its authenticated session. It includes:
 
@@ -1030,7 +1030,9 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Algorithms, and hybrid signatures.** A record key is ES256, an EC P-256 JWK, or ML-DSA. ML-DSA is the post-quantum signature standard, FIPS 204.
   - An ML-DSA key is an `AKP` JWK naming `ML-DSA-44`, `ML-DSA-65` or `ML-DSA-87`, with its raw public key in `pub`. This follows the IETF draft for ML-DSA in JOSE.
   - Each signature's header names its algorithm. It must name the algorithm of the key it cites.
-  - Format `jws-es256` still means ES256 only. Format `jws` names any of these.
+  - Signature formats don't name an algorithm: `jws`, `webauthn` and `host-attested`. The algorithm is in the signature, so a new one needs no new format name.
+  - The names from before 0.54, ending in `-es256`, stay valid in signed mandates and attributions, which are stable. They mean ES256 only, as they always did.
+  - Hashes are over canonical JSON: keys sorted by UTF-16 code units as in RFC 8785, no whitespace, and numbers as ECMAScript prints them. Integer-like keys such as county FIPS codes sort as strings, like any other key.
   - Published records, prequalification letters, wire instructions and the project's registry index may carry `cosignatures`. These are the same claims signed by the signer's other keys.
   - ES256 plus ML-DSA is a hybrid signature. It holds as long as either algorithm does. So a future quantum computer able to forge ES256 couldn't forge the record.
   - Every signature present must verify. Each must be by a different key, and all must be over one payload.

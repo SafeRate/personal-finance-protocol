@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.0 — signatures that travel
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.54.0. Every 0.53 record stays valid. Migration: new signatures use the new format names; nothing else changes.
+
+- **Canonical JSON sorts every key the same way.** Hashes and challenges are over canonical JSON, and keys are now sorted by UTF-16 code units, as RFC 8785 sorts them. Before, a JavaScript object put integer-like keys, such as county FIPS codes, first in numeric order, so another language's canonical JSON could hash different bytes and a signature would fail to verify across languages. The string is now built directly. A hash changes only for an object with integer-like keys.
+- **Signature formats don't name an algorithm:** `jws`, `webauthn` and `host-attested`, in place of `jws-es256`, `webauthn-es256` and `host-attested-es256`. The algorithm is in the signature itself, so adding one needs no new name. In signed mandates and attributions, which are stable, the old names stay valid and mean ES256 only, as before. Elsewhere they're replaced.
+- A signature whose header names a different algorithm from the key it cites is refused, whatever its format says.
+
 ## 0.53.3 — where to ask for removal
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.53.3. No schema changes.

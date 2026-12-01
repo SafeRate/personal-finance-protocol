@@ -31,8 +31,8 @@ const enrollerKeys = keysFromManifest([RecordKey.parse({ kid: "enroll-1", jwk: j
 const RP = "publisher.example", ORIGIN = "https://publisher.example";
 
 // ---- 1. the binding
-const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.53.3", enroller: { domain: "publisher.example", name: "Example Publisher" },
-  personId: PAT, householdRef: HH, key: { format: "webauthn-es256", kid, jwk: jwk(key), rpId: RP }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock, ...over } as never, enroller.privateKey, "enroll-1");
+const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.54.0", enroller: { domain: "publisher.example", name: "Example Publisher" },
+  personId: PAT, householdRef: HH, key: { format: "webauthn", kid, jwk: jwk(key), rpId: RP }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock, ...over } as never, enroller.privateKey, "enroll-1");
 const b1 = binding();
 report(PersonKeyBinding.safeParse(b1).success && verifyKeyBinding(b1, enrollerKeys, clock).length === 0, "binding: the enroller vouches, with its signature, that this passkey is Pat's, and on what identity check");
 report(verifyKeyBinding({ ...b1, personId: SAM }, enrollerKeys).some((x) => x.includes("changed after")), "binding: rebinding the key to Sam after signing is caught");
@@ -59,7 +59,7 @@ const signed = signMandateWithPasskey(claims(), passkey.privateKey, { credential
 // JWS mandates: the wire format's typ, exactly three segments, and an issue/expiry window that makes sense
 const jwsKey = generateKeyPairSync("ec", { namedCurve: "P-256" }), jwsRing = { "jws-1": jwsKey.publicKey };
 const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const withHeader = (header: object) => { const h = enc(header), p = enc(claims()); return { format: "jws-es256" as const, token: `${h}.${p}.${Buffer.from(signEs256(`${h}.${p}`, jwsKey.privateKey)).toString("base64url")}` }; };
+const withHeader = (header: object) => { const h = enc(header), p = enc(claims()); return { format: "jws" as const, token: `${h}.${p}.${Buffer.from(signEs256(`${h}.${p}`, jwsKey.privateKey)).toString("base64url")}` }; };
 const good = signMandate(claims(), jwsKey.privateKey, "jws-1");
 report(verifyMandate(good, jwsRing).ok, "jws: a mandate signed as pf-mandate+jwt verifies");
 report(!verifyMandate(withHeader({ alg: "ES256", typ: "pf-attested+jwt", kid: "jws-1" }), jwsRing).ok && !verifyMandate(withHeader({ alg: "ES256", kid: "jws-1" }), jwsRing).ok,
@@ -157,7 +157,7 @@ const create = tools.find((t) => t.name === "create_quote_request")!.inputSchema
 report(!!create.required?.includes("idempotencyKey") && !search.required?.includes("idempotencyKey"), "MCP: state-changing tools take an idempotency key argument; read-only ones don't");
 
 // ---- 5. minimal manifests
-const minimal = { protocol: "personal-finance", schemaVersion: "0.53.3", publisher: { name: "Example Publisher", url: "https://publisher.example" },
+const minimal = { protocol: "personal-finance", schemaVersion: "0.54.0", publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: [{ name: "org.personalfinanceprotocol.products", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/products" },
     { name: "org.personalfinanceprotocol.estimates", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/estimates" }],
   bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp" }, { transport: "rest", endpoint: "https://publisher.example/pfp" }] };
@@ -165,7 +165,7 @@ report(Manifest.safeParse(minimal).success, "manifest: listing only products and
 const withApps = { ...minimal, capabilities: [...minimal.capabilities, { name: "org.personalfinanceprotocol.applications", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/applications" }] };
 const r = Manifest.safeParse(withApps);
 report(!r.success && ["auth", "mandates", "requestSigning"].every((f) => r.error.issues.some((i) => i.path[0] === f)), "manifest: listing applications needs auth, mandates, and (with REST) request signing");
-const mcpOnly = { ...withApps, bindings: [minimal.bindings[0]], auth: { scopes: ["finance:apply"] }, mandates: { formats: ["webauthn-es256"], keyDiscovery: "person-key-binding" } };
+const mcpOnly = { ...withApps, bindings: [minimal.bindings[0]], auth: { scopes: ["finance:apply"] }, mandates: { formats: ["webauthn"], keyDiscovery: "person-key-binding" } };
 report(Manifest.safeParse(mcpOnly).success, "manifest: over MCP alone, no request signing block; passkey mandates can be the only format");
 
 console.log(`\n${passes} passed, ${failures} failed`);

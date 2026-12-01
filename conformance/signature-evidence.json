@@ -3,7 +3,7 @@
     {
       "name": "sealedTwoSigners",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -74,7 +74,7 @@
         "outcome": "completed",
         "test": false,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:22:00Z"
@@ -83,7 +83,7 @@
     {
       "name": "declinedWantingPaper",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -149,7 +149,7 @@
         "outcome": "declined",
         "test": false,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:21:00Z"
@@ -158,7 +158,7 @@
     {
       "name": "standingConsentTest",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -225,7 +225,7 @@
         "outcome": "completed",
         "test": true,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:22:00Z"
@@ -236,7 +236,7 @@
     {
       "name": "signedBeforeConsent",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -286,7 +286,7 @@
         "outcome": "completed",
         "test": false,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:22:00Z"
@@ -295,7 +295,7 @@
     {
       "name": "noAuditTrail",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -360,7 +360,7 @@
         "outcome": "completed",
         "test": false,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:22:00Z"
@@ -369,7 +369,7 @@
     {
       "name": "noAuthentication",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -417,7 +417,7 @@
         "outcome": "completed",
         "test": false,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:22:00Z"
@@ -426,7 +426,7 @@
     {
       "name": "unsigned",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -502,7 +502,7 @@
     {
       "name": "declinedWithSealedFile",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -569,7 +569,7 @@
         "outcome": "declined",
         "test": false,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:21:00Z"
@@ -578,7 +578,7 @@
     {
       "name": "declineWithoutReason",
       "record": {
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "signatureRequestId": "example:sr-1",
         "service": {
           "name": "Example Sign",
@@ -643,7 +643,7 @@
         "outcome": "declined",
         "test": false,
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "endedAt": "2026-11-17T15:21:00Z"

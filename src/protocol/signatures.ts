@@ -98,8 +98,8 @@ export type SigningKey = KeyObject | { key: VerifyKey; validFrom?: string; valid
 export const keyOf = (k: SigningKey): VerifyKey => (k instanceof KeyObject ? k : k.key);
 export const windowOf = (k: SigningKey): { validFrom?: string; validUntil?: string; required?: boolean } => (k instanceof KeyObject ? {} : k);
 
-/** A compact JWS. "jws-es256" is ES256 only, as before; "jws" names its algorithm in its header (ES256 or ML-DSA). */
-export const Jws = z.object({ format: z.enum(["jws-es256", "jws"]), token: z.string() });
+/** A compact JWS. Its header names the algorithm, ES256 or ML-DSA, and the key it cites must be of that algorithm. */
+export const Jws = z.object({ format: z.literal("jws"), token: z.string() });
 export type JwsT = z.infer<typeof Jws>;
 /**
  * More signatures over the same claims, by other keys: a hybrid record carries ES256 and ML-DSA. Every signature on a
@@ -116,7 +116,7 @@ export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck 
     if (!h || !p || !s || extra !== undefined) return { ok: false, why: "malformed" };
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
     const entry = typeof header.kid === "string" && Object.hasOwn(ring, header.kid) ? ring[header.kid] : undefined;   // own keys only: not "constructor"
-    if (!entry || typeof header.alg !== "string" || (sig.format === "jws-es256" && header.alg !== "ES256")) return { ok: false, why: "unknown_key" };
+    if (!entry || typeof header.alg !== "string") return { ok: false, why: "unknown_key" };
     const key = keyOf(entry);
     if (algOf(key) !== header.alg) return { ok: false, why: "unknown_key" };
     if (!verifyWith(header.alg, `${h}.${p}`, Buffer.from(s, "base64url"), key)) return { ok: false, why: "bad_signature" };
@@ -166,7 +166,7 @@ export function signClaims(typ: string, claims: unknown, primary: Signer, also: 
   const p = b64u(JSON.stringify(claims));
   const one = ({ key, kid }: Signer): JwsT => {
     const alg = algOf(key), h = b64u(JSON.stringify({ alg, typ, kid }));
-    return { format: alg === "ES256" ? "jws-es256" : "jws", token: `${h}.${p}.${b64u(signWith(`${h}.${p}`, key).sig)}` };
+    return { format: "jws", token: `${h}.${p}.${b64u(signWith(`${h}.${p}`, key).sig)}` };
   };
   return { signature: one(primary), ...(also.length ? { cosignatures: also.map(one) } : {}) };
 }

@@ -27,8 +27,8 @@ export type IndexEntry = {
 };
 export type DistributionIndex = {
   protocol: "personal-finance"; kind: "registry-index"; publishedAt: string; entries: IndexEntry[];
-  signature?: { format: "jws-es256" | "jws"; kid: string; token: string };
-  cosignatures?: { format: "jws-es256" | "jws"; kid: string; token: string }[];
+  signature?: { format: "jws"; kid: string; token: string };
+  cosignatures?: { format: "jws"; kid: string; token: string }[];
 };
 
 /**

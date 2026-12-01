@@ -46,7 +46,7 @@ const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const signed = signMandate(consent as MandateClaimsT, privateKey, "example-person-key");
 w("signed-mandate.json", [{ name: "jwsConsent", record: signed }], [
   { name: "unknownFormat", record: { ...signed, format: "pgp" }, expectIssue: "format" },
-  { name: "noToken", record: { format: "jws-es256" }, expectIssue: "token" },
+  { name: "noToken", record: { format: "jws" }, expectIssue: "token" },
 ]);
 
 // investment-product: a self-directed brokerage through an introducing broker

@@ -91,7 +91,7 @@ const letterClaims = (l: Omit<PrequalLetterT, "signature" | "cosignatures">) =>
 
 /** The provider (or its managed host, naming itself in `host`) signs a letter. */
 export function signLetter(l: z.input<typeof PrequalLetter> | Omit<z.input<typeof PrequalLetter>, "signature">, key: SignKey, kid: string, also: Signer[] = []): PrequalLetterT {
-  const normal = PrequalLetter.parse({ ...l, signature: { format: "jws-es256", token: "pending" }, cosignatures: undefined });
+  const normal = PrequalLetter.parse({ ...l, signature: { format: "jws", token: "pending" }, cosignatures: undefined });
   const { cosignatures: _, ...rest } = normal;
   return { ...rest, ...signClaims("pf-letter+jwt", letterClaims(normal), { key, kid }, also) };
 }

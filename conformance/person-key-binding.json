@@ -4,7 +4,7 @@
       "name": "passkeyBinding",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -12,7 +12,7 @@
         "personId": "example:pat",
         "householdRef": "example:hh_pat_sam",
         "key": {
-          "format": "webauthn-es256",
+          "format": "webauthn",
           "kid": "cred-pat-1",
           "jwk": {
             "kty": "EC",
@@ -31,7 +31,7 @@
         },
         "issuedAt": "2026-11-17T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -40,7 +40,7 @@
       "name": "revokedRawKey",
       "record": {
         "id": "example:bind-2",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -48,7 +48,7 @@
         "personId": "example:pat",
         "householdRef": "example:hh_pat_sam",
         "key": {
-          "format": "jws-es256",
+          "format": "jws",
           "kid": "key-pat-1",
           "jwk": {
             "kty": "EC",
@@ -62,7 +62,7 @@
         },
         "issuedAt": "2026-11-17T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "revokedAt": "2026-11-18T15:00:00Z"
@@ -74,7 +74,7 @@
       "name": "passkeyWithoutRp",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -82,7 +82,7 @@
         "personId": "example:pat",
         "householdRef": "example:hh_pat_sam",
         "key": {
-          "format": "webauthn-es256",
+          "format": "webauthn",
           "kid": "cred-pat-1",
           "jwk": {
             "kty": "EC",
@@ -97,7 +97,7 @@
         },
         "issuedAt": "2026-11-17T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -106,7 +106,7 @@
       "name": "rawKeyWithOrigins",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -114,7 +114,7 @@
         "personId": "example:pat",
         "householdRef": "example:hh_pat_sam",
         "key": {
-          "format": "jws-es256",
+          "format": "jws",
           "kid": "cred-pat-1",
           "jwk": {
             "kty": "EC",
@@ -133,7 +133,7 @@
         },
         "issuedAt": "2026-11-17T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -142,7 +142,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:bind-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "enroller": {
           "domain": "publisher.example",
           "name": "Example Publisher"
@@ -150,7 +150,7 @@
         "personId": "example:pat",
         "householdRef": "example:hh_pat_sam",
         "key": {
-          "format": "webauthn-es256",
+          "format": "webauthn",
           "kid": "cred-pat-1",
           "jwk": {
             "kty": "EC",

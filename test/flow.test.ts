@@ -63,13 +63,13 @@ const codes = (r: { body: Record<string, unknown> }) => ((r.body.messages as { c
 
 // ---- 0. discovery
 const manifest = Manifest.parse({
-  protocol: "personal-finance", schemaVersion: "0.53.3",
+  protocol: "personal-finance", schemaVersion: "0.54.0",
   publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: Object.entries({ products: 1, estimates: 1, applications: 1, quotes: 1, locks: 1 }).map(([k]) =>
     ({ name: `org.personalfinanceprotocol.${k}`, version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/${k}` })),
   bindings: [{ transport: "rest", endpoint: "https://publisher.example/personal-finance" }, { transport: "mcp", endpoint: "https://publisher.example/mcp" }],
   auth: { poppy: "https://publisher.example/.well-known/poppy.json", scopes: ["finance:read", "finance:apply", "finance:lock"] },
-  mandates: { formats: ["jws-es256"], keyDiscovery: "Person keys are registered at sign-in and listed per household." },
+  mandates: { formats: ["jws"], keyDiscovery: "Person keys are registered at sign-in and listed per household." },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256", "ed25519"] },
 });
 // the tracked example is compared, not rewritten: UPDATE_EXAMPLES=1 rewrites it

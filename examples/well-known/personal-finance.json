@@ -1,6 +1,6 @@
 {
   "protocol": "personal-finance",
-  "schemaVersion": "0.53.3",
+  "schemaVersion": "0.54.0",
   "publisher": {
     "name": "Example Publisher",
     "url": "https://publisher.example"
@@ -52,7 +52,7 @@
   },
   "mandates": {
     "formats": [
-      "jws-es256"
+      "jws"
     ],
     "keyDiscovery": "Person keys are registered at sign-in and listed per household."
   },

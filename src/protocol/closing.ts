@@ -236,7 +236,7 @@ export function routingNumberValid(r: string): boolean {
 }
 
 export function signWireInstructions(w: Omit<z.input<typeof WireInstructions>, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = []): WireInstructionsT {
-  const { cosignatures: _, ...normal } = WireInstructions.parse({ ...w, signature: { format: "jws-es256", token: "pending" } });
+  const { cosignatures: _, ...normal } = WireInstructions.parse({ ...w, signature: { format: "jws", token: "pending" } });
   return { ...normal, ...signClaims("pf-wire+jwt", wireClaims(normal), { key, kid }, also) };
 }
 

@@ -176,14 +176,14 @@ const evidenceClaims = (e: Omit<SignatureEvidenceT, "signature">) =>
 /** The service signs its evidence with one of its keys. */
 export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input<typeof SignatureEvidence>, "signature">, key: KeyObject, kid: string): SignatureEvidenceT {
   // hash the evidence as the schema reads it (defaults filled in), so the checker hashes the same thing
-  const normal = SignatureEvidence.parse({ ...e, signature: { format: "jws-es256", token: "pending" } });
-  return { ...normal, signature: { format: "jws-es256", token: signJws({ typ: "pf-evidence+jwt", kid }, JSON.stringify(evidenceClaims(normal)), key) } };
+  const normal = SignatureEvidence.parse({ ...e, signature: { format: "jws", token: "pending" } });
+  return { ...normal, signature: { format: "jws", token: signJws({ typ: "pf-evidence+jwt", kid }, JSON.stringify(evidenceClaims(normal)), key) } };
 }
 
 /** Problems with the service's signature on evidence, against the keys that service lists at its domain. */
 export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Record<string, SigningKey> | undefined): string[] {
   if (!serviceKeys) return [`${e.service.domain} isn't a signing service this router knows the keys of`];
-  const sig = checkJws({ format: "jws-es256", token: e.signature.token }, serviceKeys);
+  const sig = checkJws({ format: "jws", token: e.signature.token }, serviceKeys);
   if (!sig.ok) return [sig.why === "unknown_key" ? `the evidence isn't signed with a key of ${e.service.domain}` : sig.why === "bad_signature" ? "the evidence signature doesn't verify" : "the evidence signature is malformed"];
   const got = sig.claims, want = evidenceClaims(e);
   return got.evidenceHash === want.evidenceHash && got.signatureRequestId === want.signatureRequestId ? [] : ["the evidence changed after the service signed it"];

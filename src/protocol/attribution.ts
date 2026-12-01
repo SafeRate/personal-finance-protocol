@@ -14,7 +14,7 @@ const claims = (a: AttributionT, subject: string) =>
     touchesHash: canonicalHash(a.touches), campaign: a.campaign ?? null, firstTouchAt: a.firstTouchAt });
 
 export function signAttribution(a: AttributionT, subject: string, key: KeyObject, kid: string): AttributionT {
-  return { ...a, signature: { format: "jws-es256", token: signJws({ typ: "pf-attribution+jwt", kid }, JSON.stringify(claims(a, subject)), key) } };
+  return { ...a, signature: { format: "jws", token: signJws({ typ: "pf-attribution+jwt", kid }, JSON.stringify(claims(a, subject)), key) } };
 }
 
 /**
@@ -24,8 +24,9 @@ export function signAttribution(a: AttributionT, subject: string, key: KeyObject
  */
 export function verifyAttribution(a: AttributionT, subject: string, originatorKeys: Record<string, KeyObject>): string[] {
   if (!a.signature) return ["attribution isn't signed"];
-  const c = checkJws({ format: "jws-es256", token: a.signature.token }, originatorKeys);
+  const c = checkJws({ format: "jws", token: a.signature.token }, originatorKeys);
   if (!c.ok) return [c.why === "unknown_key" ? `the attribution isn't signed with a key of ${a.originator.publisherId}` : c.why === "bad_signature" ? "attribution signature doesn't verify" : "attribution signature is malformed"];
+  if (a.signature.format === "jws-es256" && c.alg !== "ES256") return ["attribution signature says jws-es256 but isn't ES256"];
   if (c.header.typ !== "pf-attribution+jwt") return ["attribution signature isn't an ES256 attribution token"];
   const got = c.claims, want = claims(a, subject);
   return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `attribution ${k} doesn't match what was signed`);

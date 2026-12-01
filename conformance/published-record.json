@@ -6,7 +6,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -189,7 +189,7 @@
         "publisherId": "example:inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         }
       }
@@ -200,7 +200,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -383,7 +383,7 @@
         "publisherId": "example:inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         },
         "host": "host.example"
@@ -395,7 +395,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -578,7 +578,7 @@
         "publisherId": "example:inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         },
         "cosignatures": [
@@ -597,7 +597,7 @@
         "kind": "quote",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -780,7 +780,7 @@
         "publisherId": "example:inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         }
       }
@@ -791,7 +791,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -981,7 +981,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1175,7 +1175,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1358,7 +1358,7 @@
         "publisherId": "inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         }
       }
@@ -1369,7 +1369,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1551,7 +1551,7 @@
         },
         "publisherId": "example:inst_wholesale",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         }
       }
@@ -1562,7 +1562,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1745,7 +1745,7 @@
         "publisherId": "example:inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         },
         "host": "Example Host"
@@ -1757,7 +1757,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -1940,7 +1940,7 @@
         "publisherId": "example:inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         },
         "cosignatures": []
@@ -1952,7 +1952,7 @@
         "kind": "financing-product",
         "record": {
           "id": "example:wholesale-conforming-30",
-          "schemaVersion": "0.53.3",
+          "schemaVersion": "0.54.0",
           "meta": {
             "version": 1,
             "recordedAt": "2026-11-17T12:00:00Z",
@@ -2135,7 +2135,7 @@
         "publisherId": "example:inst_wholesale",
         "publishedAt": "2026-11-23T15:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
         },
         "cosignatures": [

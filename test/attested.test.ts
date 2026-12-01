@@ -56,7 +56,7 @@ report(!verifyMandate(attested(claims(), att({ host: { domain: "other.example", 
 const forged = attested();
 const [h, p, s] = forged.token.split("."), body = JSON.parse(Buffer.from(p, "base64url").toString());
 body.claims.ssn = true;
-report(!verifyMandate({ format: "host-attested-es256", token: `${h}.${Buffer.from(JSON.stringify(body)).toString("base64url")}.${s}` }, keyring).ok, "verify: changing what was consented to breaks the host's signature");
+report(!verifyMandate({ format: "host-attested", token: `${h}.${Buffer.from(JSON.stringify(body)).toString("base64url")}.${s}` }, keyring).ok, "verify: changing what was consented to breaks the host's signature");
 const pv = verifyMandate(signMandate(claims(), pat.privateKey, "pat-key"), { "pat-key": { key: pat.publicKey, personId: PAT, householdRef: HH } });
 report(pv.ok && pv.assurance === "person_key", "verify: the person's own signature is labelled person_key");
 

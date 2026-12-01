@@ -204,7 +204,7 @@ export function buildExamPackage(trail: AuditEntryT[], meta: { id: string; schem
   const own = trail.filter((e) => e.providerId === meta.providerId), last = own.at(-1);
   const ref = (e: AuditEntryT | undefined) => (e ? { seq: e.seq, at: e.at, prevHash: e.prevHash, hash: e.hash } : null);
   const edges = { before: ref(own.filter((e) => e.at < meta.period.from).at(-1)), after: ref(own.find((e) => e.at >= meta.period.to)) };
-  const body = ExamPackage.parse({ ...meta, applicationIds: meta.applicationIds ?? [], entries, head: { seq: last?.seq ?? 0, hash: last?.hash ?? GENESIS }, edges, signature: { format: "jws-es256", token: "pending" } });
+  const body = ExamPackage.parse({ ...meta, applicationIds: meta.applicationIds ?? [], entries, head: { seq: last?.seq ?? 0, hash: last?.hash ?? GENESIS }, edges, signature: { format: "jws", token: "pending" } });
   const { signature: _s, cosignatures: _c, ...rest } = body;
   return { ...rest, ...signClaims("pf-exam+jwt", packageClaims(rest), { key, kid }, also) };
 }

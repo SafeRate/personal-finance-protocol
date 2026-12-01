@@ -148,7 +148,11 @@ export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSh
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */
-export const JwsMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.literal("jws-es256"), token: z.string() });
+/**
+ * Format names don't name an algorithm; the signature does. The names from before 0.54, ending in -es256, stay valid,
+ * since signed mandates are stable, and mean what they always meant: ES256 only. New mandates use the short names.
+ */
+export const JwsMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.enum(["jws", "jws-es256"]), token: z.string() });
 /**
  * A mandate signed with a passkey (WebAuthn, ES256). The claims are carried as canonical JSON (base64url); their sha256
  * is the WebAuthn challenge, so the passkey's signature over authenticatorData || sha256(clientDataJSON) commits to
@@ -156,7 +160,7 @@ export const JwsMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.
  */
 export const WebAuthnMandate = z.object({
   schemaVersion: SchemaVersionTag,
-  format: z.literal("webauthn-es256"),
+  format: z.enum(["webauthn", "webauthn-es256"]),
   claims: z.string().min(1),                  // base64url of the claims' canonical JSON
   credentialId: z.string().min(1),            // the passkey, as bound to the person (person-key-binding)
   authenticatorData: z.string().min(1),       // base64url
@@ -168,7 +172,7 @@ export const WebAuthnMandate = z.object({
  * session, with how they were verified and the hash of exactly what they were shown. It never claims to be the
  * person's own signature, and carries the assurance level host_attested so everyone can see which it is.
  */
-export const HostAttestedMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.literal("host-attested-es256"), token: z.string() });
+export const HostAttestedMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.enum(["host-attested", "host-attested-es256"]), token: z.string() });
 export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate, HostAttestedMandate]);
 
 /** How the person was verified in the host's session, from weakest to strongest. */
@@ -192,21 +196,28 @@ export type HostAttestationT = z.infer<typeof HostAttestation>;
 export type Assurance = "person_key" | "host_attested";
 
 
-/** Canonical JSON (sorted keys, no whitespace, undefined dropped): what hashes and challenges are taken over. */
+/**
+ * Canonical JSON: keys sorted by UTF-16 code units, as RFC 8785 (JCS) sorts them, no whitespace, undefined dropped, numbers
+ * as ECMAScript prints them. It's what hashes and challenges are taken over. The string is built here rather than by
+ * JSON.stringify of a rebuilt object, because a JavaScript object puts integer-like keys ("2", "17031") first in numeric
+ * order whatever order they were added in, so its output wouldn't be sorted the way another language sorts it.
+ */
 export function canonicalJson(value: unknown): string {
   // only what JSON holds: a Date or Map would hash as {}, and NaN, Infinity and null alike, so two different values could share a hash
-  const canon = (v: unknown, at: string): unknown => {
-    if (v === null || typeof v === "string" || typeof v === "boolean") return v;
-    if (typeof v === "number") { if (!Number.isFinite(v)) throw new TypeError(`${at || "the value"} is ${v}, which JSON can't hold`); return v; }
-    if (Array.isArray(v)) return v.map((x, i) => canon(x === undefined ? null : x, `${at}[${i}]`));
+  const ser = (v: unknown, at: string): string => {
+    if (v === null || typeof v === "string" || typeof v === "boolean") return JSON.stringify(v);
+    if (typeof v === "number") { if (!Number.isFinite(v)) throw new TypeError(`${at || "the value"} is ${v}, which JSON can't hold`); return JSON.stringify(v); }
+    if (Array.isArray(v)) return `[${v.map((x, i) => ser(x === undefined ? null : x, `${at}[${i}]`)).join(",")}]`;
     if (typeof v === "object") {
       const proto = Object.getPrototypeOf(v);
       if (proto !== Object.prototype && proto !== null) throw new TypeError(`${at || "the value"} is a ${(v as object).constructor?.name ?? "non-plain object"}, not plain JSON`);
-      return Object.fromEntries(Object.keys(v).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => [k, canon((v as Record<string, unknown>)[k], at ? `${at}.${k}` : k)]));
+      const o = v as Record<string, unknown>;
+      const keys = Object.keys(o).filter((k) => o[k] !== undefined).sort();   // the default sort compares UTF-16 code units
+      return `{${keys.map((k) => `${JSON.stringify(k)}:${ser(o[k], at ? `${at}.${k}` : k)}`).join(",")}}`;
     }
     throw new TypeError(`${at || "the value"} is a ${typeof v}, which JSON can't hold`);
   };
-  return JSON.stringify(canon(value, ""));
+  return ser(value, "");
 }
 
 /** The WebAuthn challenge for a mandate: base64url of sha256 over its canonical claims. */
@@ -229,7 +240,7 @@ export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: 
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-mandate+jwt", kid }));
   const payload = b64u(JSON.stringify(claims));
   const sig = signEs256(`${header}.${payload}`, privateKey);
-  return { format: "jws-es256", token: `${header}.${payload}.${b64u(sig)}` };
+  return { format: "jws", token: `${header}.${payload}.${b64u(sig)}` };
 }
 
 /**
@@ -241,7 +252,7 @@ export type HostKey = { key: KeyObject; host: string; kind: "host" };
 
 export type PersonKey = { key: KeyObject; personId: string; householdRef: string;
   /** For a passkey: the relying party it was registered with, the origins allowed to collect signatures, and its binding. */
-  format?: "jws-es256" | "webauthn-es256"; rpId?: string; origins?: string[]; bindingId?: string };
+  format?: "jws" | "webauthn"; rpId?: string; origins?: string[]; bindingId?: string };
 
 /**
  * Where host attestation isn't enough, or needs more: a delegated action (an intent mandate) needs the person's own key,
@@ -266,7 +277,7 @@ export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string
 export function signHostAttested(claims: MandateClaimsT, attestation: HostAttestationT, key: KeyObject, kid: string): z.infer<typeof HostAttestedMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-attested+jwt", kid }));
   const payload = b64u(JSON.stringify({ claims, attestation }));
-  return { format: "host-attested-es256", token: `${header}.${payload}.${b64u(signEs256(`${header}.${payload}`, key))}` };
+  return { format: "host-attested", token: `${header}.${payload}.${b64u(signEs256(`${header}.${payload}`, key))}` };
 }
 
 /** Verifies the signature against the subject's keys and parses the claims: a JWS, or a passkey (WebAuthn) mandate. */
@@ -279,7 +290,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
   const segments = (token: string) => { const t = token.split("."); if (t.length !== 3) throw new Error("not a compact JWS"); return t as [string, string, string]; };
   const keyFor = (kid: unknown) => (typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : undefined);
   try {
-    if (m.format === "host-attested-es256") {
+    if (m.format === "host-attested" || m.format === "host-attested-es256") {
       const [h, p, s] = segments(m.token);
       const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keyFor(header.kid);
       if (!entry || !("kind" in entry) || entry.kind !== "host" || header.alg !== "ES256" || header.typ !== "pf-attested+jwt") return bad("Not signed with an attesting host's key.");
@@ -292,9 +303,9 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       if (issue) return { ok: false, message: msg("mandate.scope_mismatch", { content: issue }) };
       return { ok: true, claims: claims.data, assurance: "host_attested", attestation: att.data };
     }
-    if (m.format === "webauthn-es256") {
+    if (m.format === "webauthn" || m.format === "webauthn-es256") {
       const entry = keyFor(m.credentialId);
-      if (!entry || !("personId" in entry) || entry.format !== "webauthn-es256" || !entry.rpId) return bad("The passkey isn't bound to a person.");
+      if (!entry || !("personId" in entry) || entry.format !== "webauthn" || !entry.rpId) return bad("The passkey isn't bound to a person.");
       const rawClaims = JSON.parse(Buffer.from(m.claims, "base64url").toString()), claims = MandateClaims.safeParse(rawClaims);
       if (!claims.success) return bad("Mandate claims are malformed.");
       const clientRaw = Buffer.from(m.clientDataJSON, "base64url"), client = JSON.parse(clientRaw.toString());
@@ -311,11 +322,12 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       if (!createVerify("SHA256").update(signed).verify(entry.key, Buffer.from(m.signature, "base64url"))) return bad();
       return bound(entry, claims.data);
     }
+    if (m.format !== "jws" && m.format !== "jws-es256") return bad();
     const [h, p, s] = segments(m.token);
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
     const entry = keyFor(header.kid);
     if (!entry || header.alg !== "ES256" || header.typ !== "pf-mandate+jwt") return bad();
-    if ("personId" in entry && entry.format === "webauthn-es256") return bad("A passkey signs WebAuthn mandates, not JWS.");
+    if ("personId" in entry && entry.format === "webauthn") return bad("A passkey signs WebAuthn mandates, not JWS.");
     if ("kind" in entry) return bad("A host's key attests; it doesn't sign as a person.");
     const key = "personId" in entry ? entry.key : entry;
     if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return bad();

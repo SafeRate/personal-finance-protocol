@@ -197,7 +197,7 @@ let txt = await r.text();
 report(r.status === 200 && /^Contact: mailto:maintainers@personalfinanceprotocol\.org$/m.test(txt) && !txt.includes("Policy:"), "site: security.txt is open even with the website closed (RFC 9116), without a Policy link to a closed page");
 txt = await (await siteCall("/.well-known/security.txt", { SITE_PUBLIC: "true" })).text();
 report(txt.includes("Policy: https://personalfinanceprotocol.org/security/"), "site: at launch security.txt links its policy page");
-report((await siteCall("/schema/v0.53.3/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
+report((await siteCall("/schema/v0.54.0/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
 r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
 report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
 report((await worker.fetch(new Request("https://api.personalfinanceprotocol.org/spec/"), { DATA, APP_ENV: "test", ASSETS, SITE_PUBLIC: "true" } as never, {} as never)).status === 404,

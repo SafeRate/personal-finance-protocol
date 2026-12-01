@@ -23,10 +23,10 @@ const { privateKey: otherKey, publicKey: otherPub } = generateKeyPairSync("ec", 
 const jwk = lenderPub.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string };
 const recordKeys = [RecordKey.parse({ kid: "records-2026", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } })];
 const lenderManifest = Manifest.safeParse({
-  protocol: "personal-finance", schemaVersion: "0.53.3", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
+  protocol: "personal-finance", schemaVersion: "0.54.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/personal-finance" }], auth: { scopes: ["finance:publish"] },
-  mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
+  mandates: { formats: ["jws"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
   recordKeys, registries: ["https://registry.example/personal-finance"],
 });
 report(lenderManifest.success, "manifest: a lender lists its record keys and the registries it publishes to", lenderManifest.success ? "" : lenderManifest.error.message);

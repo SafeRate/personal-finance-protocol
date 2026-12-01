@@ -1,6 +1,6 @@
 {
   "id": "pfp:usda-guaranteed",
-  "schemaVersion": "0.53.3",
+  "schemaVersion": "0.54.0",
   "version": "3555-2025-11",
   "title": "USDA Single Family Housing Guaranteed Loan eligibility",
   "vertical": "mortgage",

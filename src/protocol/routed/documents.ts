@@ -26,9 +26,9 @@ const me = (ctx: RoutedCtx): Principal => ctx.principal!;
 function claimsOf(m: unknown): Record<string, unknown> | undefined {
   try {
     const x = m as { format?: string; token?: string; claims?: string };
-    if (x.format === "webauthn-es256") return JSON.parse(Buffer.from(x.claims!, "base64url").toString());
+    if ((x.format ?? "").startsWith("webauthn")) return JSON.parse(Buffer.from(x.claims!, "base64url").toString());
     const body = JSON.parse(Buffer.from(x.token!.split(".")[1], "base64url").toString());
-    return x.format === "host-attested-es256" ? body.claims : body;
+    return (x.format ?? "").startsWith("host-attested") ? body.claims : body;
   } catch { return undefined; }
 }
 

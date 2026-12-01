@@ -29,7 +29,7 @@ export const PersonKeyBinding = z.object({
   personId: RecordId,
   householdRef: z.string().min(1),
   key: z.object({
-    format: z.enum(["webauthn-es256", "jws-es256"]),
+    format: z.enum(["webauthn", "jws"]),
     kid: z.string().min(1),                             // a passkey's credential id, or a key id
     jwk: EcJwk,                                          // passkeys and person keys are ES256
     rpId: Hostname.optional(),                          // a passkey's relying party
@@ -42,8 +42,8 @@ export const PersonKeyBinding = z.object({
   revokedAt: IsoDateTime.optional(),
   signature: JwsMandate,                                // the enroller's JWS over the binding
 }).superRefine((b, ctx) => {
-  if (b.key.format === "webauthn-es256" && !b.key.rpId) ctx.addIssue({ code: "custom", path: ["key", "rpId"], message: "a passkey names its relying party" });
-  if (b.key.format === "jws-es256" && (b.key.rpId || b.key.origins)) ctx.addIssue({ code: "custom", path: ["key"], message: "only a passkey has a relying party and origins" });
+  if (b.key.format === "webauthn" && !b.key.rpId) ctx.addIssue({ code: "custom", path: ["key", "rpId"], message: "a passkey names its relying party" });
+  if (b.key.format === "jws" && (b.key.rpId || b.key.origins)) ctx.addIssue({ code: "custom", path: ["key"], message: "only a passkey has a relying party and origins" });
 });
 export type PersonKeyBindingT = z.infer<typeof PersonKeyBinding>;
 
@@ -51,8 +51,8 @@ const bindingClaims = (b: Omit<PersonKeyBindingT, "signature">) => ({ typ: "pf-p
 
 /** The enroller signs a binding with a key its own domain lists. */
 export function signKeyBinding(b: Omit<z.input<typeof PersonKeyBinding>, "signature">, key: KeyObject, kid: string): PersonKeyBindingT {
-  const normal = PersonKeyBinding.parse({ ...b, signature: { format: "jws-es256", token: "pending" } });
-  return { ...normal, signature: { format: "jws-es256", token: signJws({ typ: "pf-binding+jwt", kid }, JSON.stringify(bindingClaims(normal)), key) } };
+  const normal = PersonKeyBinding.parse({ ...b, signature: { format: "jws", token: "pending" } });
+  return { ...normal, signature: { format: "jws", token: signJws({ typ: "pf-binding+jwt", kid }, JSON.stringify(bindingClaims(normal)), key) } };
 }
 
 /**
@@ -65,7 +65,7 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
   if (!parsed.success) return zodIssues(parsed.error);
   const b = parsed.data;
   if (!enrollerKeys) return [`no keys on file for the enroller ${b.enroller.domain}`];
-  const sig = checkJws({ format: "jws-es256", token: b.signature.token }, enrollerKeys);
+  const sig = checkJws({ format: "jws", token: b.signature.token }, enrollerKeys);
   if (!sig.ok) return [sig.why === "unknown_key" ? `the binding isn't signed with a key of ${b.enroller.domain}` : sig.why === "bad_signature" ? "the binding's signature doesn't verify" : "the binding's signature is malformed"];
   const w = keysValidAt ? windowIssue(sig.entry, sig.kid, keysValidAt) : undefined;
   if (w) return [`the enroller's ${w}`];
@@ -90,5 +90,5 @@ export function signMandateWithPasskey(claims: MandateClaimsT, privateKey: KeyOb
   const flags = 0x01 | (o.userVerified === false ? 0 : 0x04);
   const authenticatorData = Buffer.concat([createHash("sha256").update(o.rpId).digest(), Buffer.from([flags]), Buffer.from([0, 0, 0, 1])]);
   const signature = createSign("SHA256").update(Buffer.concat([authenticatorData, createHash("sha256").update(clientDataJSON).digest()])).sign(privateKey);   // DER, as WebAuthn returns
-  return { format: "webauthn-es256" as const, claims: b64u(canonicalJson(claims)), credentialId: o.credentialId, authenticatorData: b64u(authenticatorData), clientDataJSON: b64u(clientDataJSON), signature: b64u(signature) };
+  return { format: "webauthn" as const, claims: b64u(canonicalJson(claims)), credentialId: o.credentialId, authenticatorData: b64u(authenticatorData), clientDataJSON: b64u(clientDataJSON), signature: b64u(signature) };
 }

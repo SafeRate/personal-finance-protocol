@@ -80,7 +80,7 @@ export const Manifest = z.object({
     scopes: z.array(z.string()),
   }).optional(),
   /** Required once a listed capability has an operation that takes a mandate. */
-  mandates: z.object({ formats: z.array(z.enum(["jws-es256", "webauthn-es256", "host-attested-es256"])).min(1), keyDiscovery: z.string() }).optional(),
+  mandates: z.object({ formats: z.array(z.enum(["jws", "webauthn", "host-attested"])).min(1), keyDiscovery: z.string() }).optional(),
   /** Required once a listed capability has an operation that needs credentials and a REST binding is listed. */
   requestSigning: z.object({ standard: z.literal("rfc9421"), algorithms: z.array(z.string()) }).optional(),
   policies: z.object({ listingPolicy: z.url().optional(), ratingMethodology: z.url().optional(), disclosures: z.url().optional() }).default({}),

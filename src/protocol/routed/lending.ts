@@ -60,9 +60,9 @@ const view = (read: (r: ReferenceRouter, b: Body) => unknown): Adapter => (ctx) 
 function claimsOf(m: unknown): { id?: string } {
   const x = m as { format?: string; token?: string; claims?: string };
   try {
-    if (x.format === "webauthn-es256") return JSON.parse(Buffer.from(x.claims!, "base64url").toString());
+    if ((x.format ?? "").startsWith("webauthn")) return JSON.parse(Buffer.from(x.claims!, "base64url").toString());
     const payload = JSON.parse(Buffer.from(x.token!.split(".")[1], "base64url").toString());
-    return x.format === "host-attested-es256" ? payload.claims ?? {} : payload;
+    return (x.format ?? "").startsWith("host-attested") ? payload.claims ?? {} : payload;
   } catch { return {}; }
 }
 

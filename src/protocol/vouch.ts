@@ -37,7 +37,7 @@ export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>
   const v = Vouch.safeParse(rest);
   if (!v.success) return zodIssues(v.error);
   if (typeof signature !== "string") return ["the vouch isn't signed"];
-  const c = checkJws({ format: "jws-es256", token: signature }, hostKeys);
+  const c = checkJws({ format: "jws", token: signature }, hostKeys);
   if (!c.ok) return [c.why === "unknown_key" ? "the vouch isn't signed with a key of the host" : c.why === "bad_signature" ? "the vouch's signature doesn't verify" : "the vouch's signature is malformed"];
   const w = windowIssue(c.entry, c.kid, at);
   if (w) return [`the host's ${w}`];

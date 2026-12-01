@@ -1,8 +1,8 @@
 # Personal Finance Protocol: working rules
 
-An open schema and agentic protocol for personal finance products, now at v0.53.3.
+An open schema and agentic protocol for personal finance products, now at v0.54.0.
 v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to v0.13.0 followed on
-2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.53.3 on 2026-12-01. One commit and one `vX.Y.Z`
+2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.54.0 on 2026-12-01. One commit and one `vX.Y.Z`
 tag per release: release the same way, with its changelog entry. Bumping the schema
 version means republishing the registry (scripts/deploy-data.ts), since every record
 carries its schemaVersion.
@@ -59,7 +59,10 @@ Settled by the package: camelCase field names with snake_case enum values, money
 integer cents in fields ending in `Cents`, rules as a condition tree over the field
 dictionary, Apache-2.0 for code and CC BY 4.0 for text, and no acronym.
 
-Still open: how much of the schema is marked stable before 1.0, whether approvals use
-this protocol's own mandates or Poppy's extensions, whether title loans and home-equity
+Settled by the owner: approvals use this protocol's mandates as the record, and Poppy
+approvals carry them (2026-11-29); agency guidelines are published as cited facts in our
+own words, under the name of the agency they come from (2026-11-28, kept 2026-12-01).
+
+Still open: how much of the schema is marked stable before 1.0, whether title loans and home-equity
 investments stay in, and when the repository becomes public. Do not build on a guess;
 ask.

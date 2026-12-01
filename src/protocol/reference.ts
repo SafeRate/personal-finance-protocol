@@ -62,7 +62,7 @@ const at = (body: unknown, path: string): unknown => path.split(".").reduce<unkn
 /** The key id a mandate names: its JWS header's kid, or a passkey's credential id. */
 function keyIdOf(m: unknown): string | undefined {
   const x = m as { format?: string; token?: string; credentialId?: string };
-  if (x?.format === "webauthn-es256") return x.credentialId;
+  if (x?.format?.startsWith("webauthn")) return x.credentialId;
   try { return x?.token ? (JSON.parse(Buffer.from(x.token.split(".")[0], "base64url").toString()) as { kid?: string }).kid : undefined; } catch { return undefined; }
 }
 

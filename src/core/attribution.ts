@@ -44,7 +44,7 @@ export const Attribution = z.object({
   placements: z.array(Placement).default([]),
   campaign: z.string().optional(),
   firstTouchAt: IsoDateTime,
-  signature: z.object({ format: z.literal("jws-es256"), token: z.string() }).optional(),   // by the originating publisher
+  signature: z.object({ format: z.enum(["jws", "jws-es256"]), token: z.string() }).optional(),   // by the originating publisher; "jws-es256", from before 0.54, means ES256 only
 }).superRefine((a, ctx) => {
   const ids = a.placements.map((p) => p.providerId);
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["placements"], message: "one placement per provider" });

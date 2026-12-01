@@ -4,7 +4,7 @@
       "name": "signedInstructions",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -23,7 +23,7 @@
         "issuedAt": "2026-12-20T15:00:00Z",
         "validUntil": "2026-12-31T00:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -32,7 +32,7 @@
       "name": "hybridEs256AndMlDsa",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -51,7 +51,7 @@
         "issuedAt": "2026-12-20T15:00:00Z",
         "validUntil": "2026-12-31T00:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "cosignatures": [
@@ -68,7 +68,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -92,7 +92,7 @@
       "name": "shortRoutingNumber",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -111,7 +111,7 @@
         "issuedAt": "2026-12-20T15:00:00Z",
         "validUntil": "2026-12-31T00:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
@@ -120,7 +120,7 @@
       "name": "an empty list of cosignatures",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -139,7 +139,7 @@
         "issuedAt": "2026-12-20T15:00:00Z",
         "validUntil": "2026-12-31T00:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "cosignatures": []
@@ -149,7 +149,7 @@
       "name": "a cosignature in a format the protocol doesn't define",
       "record": {
         "id": "example:wire-1",
-        "schemaVersion": "0.53.3",
+        "schemaVersion": "0.54.0",
         "transactionId": "example:tx-1",
         "version": 1,
         "issuedBy": {
@@ -168,7 +168,7 @@
         "issuedAt": "2026-12-20T15:00:00Z",
         "validUntil": "2026-12-31T00:00:00Z",
         "signature": {
-          "format": "jws-es256",
+          "format": "jws",
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         },
         "cosignatures": [
