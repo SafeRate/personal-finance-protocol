@@ -16,9 +16,8 @@ import { z } from "zod";
 import { createHash, createSign, KeyObject, createPublicKey } from "node:crypto";
 import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
 import { JwsMandate, canonicalHash, canonicalJson, mandateChallenge, type MandateClaimsT, type PersonKey } from "./mandates";
-import { RecordKey } from "./registryRecords";
-import { signEs256 } from "./es256";
-import { EcJwk, verifyWith, windowIssue } from "./signatures";
+import { b64u } from "./es256";
+import { EcJwk, checkJws, signJws, windowIssue } from "./signatures";
 import type { SigningKey } from "./registry";
 
 export const IDENTITY_CHECKS = ["none", "email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;
@@ -48,14 +47,12 @@ export const PersonKeyBinding = z.object({
 });
 export type PersonKeyBindingT = z.infer<typeof PersonKeyBinding>;
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const bindingClaims = (b: Omit<PersonKeyBindingT, "signature">) => ({ typ: "pf-person-key-binding", id: b.id, personId: b.personId, hash: canonicalHash({ ...b, signature: undefined }) });
 
 /** The enroller signs a binding with a key its own domain lists. */
 export function signKeyBinding(b: Omit<z.input<typeof PersonKeyBinding>, "signature">, key: KeyObject, kid: string): PersonKeyBindingT {
   const normal = PersonKeyBinding.parse({ ...b, signature: { format: "jws-es256", token: "pending" } });
-  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-binding+jwt", kid })), c = b64u(JSON.stringify(bindingClaims(normal)));
-  return { ...normal, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(signEs256(`${h}.${c}`, key))}` } };
+  return { ...normal, signature: { format: "jws-es256", token: signJws({ typ: "pf-binding+jwt", kid }, JSON.stringify(bindingClaims(normal)), key) } };
 }
 
 /**
@@ -68,15 +65,11 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
   if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   const b = parsed.data;
   if (!enrollerKeys) return [`no keys on file for the enroller ${b.enroller.domain}`];
-  const [h, c, s] = b.signature.token.split(".");
-  try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = enrollerKeys[header.kid];
-    if (!entry || header.alg !== "ES256") return [`the binding isn't signed with a key of ${b.enroller.domain}`];
-    const w = keysValidAt ? windowIssue(entry, header.kid, keysValidAt) : undefined;
-    if (w) return [`the enroller's ${w}`];
-    if (!verifyWith("ES256", `${h}.${c}`, Buffer.from(s, "base64url"), entry instanceof KeyObject ? entry : entry.key)) return ["the binding's signature doesn't verify"];
-    if (JSON.parse(Buffer.from(c, "base64url").toString()).hash !== bindingClaims(b).hash) return ["the binding changed after the enroller signed it"];
-  } catch { return ["the binding's signature is malformed"]; }
+  const sig = checkJws({ format: "jws-es256", token: b.signature.token }, enrollerKeys);
+  if (!sig.ok) return [sig.why === "unknown_key" ? `the binding isn't signed with a key of ${b.enroller.domain}` : sig.why === "bad_signature" ? "the binding's signature doesn't verify" : "the binding's signature is malformed"];
+  const w = keysValidAt ? windowIssue(sig.entry, sig.kid, keysValidAt) : undefined;
+  if (w) return [`the enroller's ${w}`];
+  if (sig.claims.hash !== bindingClaims(b).hash) return ["the binding changed after the enroller signed it"];
   if (at && b.revokedAt && b.revokedAt <= at) return [`the binding was revoked at ${b.revokedAt}`];
   if (at && b.validUntil && b.validUntil <= at) return [`the binding expired at ${b.validUntil}`];
   return [];

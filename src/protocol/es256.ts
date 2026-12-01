@@ -6,6 +6,9 @@
 import { createSign, createVerify, type KeyObject } from "node:crypto";
 
 /** A DER-encoded ECDSA signature as the 64-byte r||s JWS uses. */
+/** Base64url without padding, as JWS segments are written (RFC 7515). */
+export const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+
 export function derToRaw(der: Uint8Array): Buffer {
   let i = 2;                                   // SEQUENCE, length (short form for P-256)
   if (der[1] & 0x80) i += der[1] & 0x7f;

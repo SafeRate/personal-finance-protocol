@@ -9,9 +9,8 @@ import { z } from "zod";
 import type { KeyObject } from "node:crypto";
 import { IsoDateTime, RecordId } from "../core/primitives";
 import { canonicalJson } from "./mandates";
-import { signEs256, verifyEs256 } from "./es256";
 import type { SigningKey } from "./registry";
-import { windowIssue } from "./signatures";
+import { checkJws, signJws, windowIssue } from "./signatures";
 
 export const VOUCH_METHODS = ["nmls_verified", "nmls_and_manual_review", "state_license_verified", "in_person"] as const;
 
@@ -25,13 +24,11 @@ export const Vouch = z.object({
 }).refine((v) => v.method === "in_person" || v.method === "state_license_verified" || !!v.nmlsId, { path: ["nmlsId"], message: "an NMLS check names the NMLS id" });
 export type VouchT = z.infer<typeof Vouch>;
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
 /** The host signs a vouch with one of its record keys: a JWS over the vouch's canonical JSON. */
 export function signVouch(v: z.input<typeof Vouch>, key: KeyObject, kid: string): VouchT & { signature: string } {
   const vouch = Vouch.parse(v);
-  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-vouch+jwt", kid })), p = b64u(canonicalJson(vouch));
-  return { ...vouch, signature: `${h}.${p}.${b64u(signEs256(`${h}.${p}`, key))}` };
+  return { ...vouch, signature: signJws({ typ: "pf-vouch+jwt", kid }, canonicalJson(vouch), key) };
 }
 
 /** Problems with a signed vouch: well formed, signed by one of the host's keys, and over exactly this vouch. */
@@ -40,15 +37,10 @@ export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>
   const v = Vouch.safeParse(rest);
   if (!v.success) return v.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   if (typeof signature !== "string") return ["the vouch isn't signed"];
-  const [h, p, s] = signature.split(".");
-  try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = hostKeys[header.kid];
-    if (!entry || header.alg !== "ES256") return ["the vouch isn't signed with a key of the host"];
-    const w = windowIssue(entry, header.kid, at);
-    if (w) return [`the host's ${w}`];
-    const key = "type" in entry && "asymmetricKeyType" in entry ? entry as KeyObject : (entry as { key: KeyObject }).key;
-    if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return ["the vouch's signature doesn't verify"];
-    if (Buffer.from(p, "base64url").toString() !== canonicalJson(v.data)) return ["the vouch changed after the host signed it"];
-  } catch { return ["the vouch's signature is malformed"]; }
+  const c = checkJws({ format: "jws-es256", token: signature }, hostKeys);
+  if (!c.ok) return [c.why === "unknown_key" ? "the vouch isn't signed with a key of the host" : c.why === "bad_signature" ? "the vouch's signature doesn't verify" : "the vouch's signature is malformed"];
+  const w = windowIssue(c.entry, c.kid, at);
+  if (w) return [`the host's ${w}`];
+  if (Buffer.from(c.payload, "base64url").toString() !== canonicalJson(v.data)) return ["the vouch changed after the host signed it"];
   return [];
 }

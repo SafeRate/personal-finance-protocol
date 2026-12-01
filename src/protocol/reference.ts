@@ -224,7 +224,8 @@ export class ReferenceProvider {
   }
 
   private dispatch(op: OperationName, b: Json, requestId: string): Result {
-    const forbidden = (what: string): Result => ({ httpStatus: 403, body: { error: { code: "protocol.forbidden", detail: `not yours: ${what}` }, requestId } });
+    const fail = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
+    const forbidden = (what: string) => fail(403, "protocol.forbidden", `not yours: ${what}`), notFound = (what: string) => fail(404, "protocol.not_found", what);
     const appIdIn = (b.applicationId as string | undefined) ?? (b.quoteId ? this.quotes.get(b.quoteId as string)?.applicationId : undefined);
     if (appIdIn && !this.ownsApp(this.applications.get(appIdIn))) return forbidden("application");
     if (op === "create_application" && this.principal?.role === "shopper" && b.householdRef !== this.principal.subjectId) return forbidden("household");
@@ -250,7 +251,7 @@ export class ReferenceProvider {
       }
       case "estimate": {
         const scenario = b.scenario as z.infer<typeof Scenario>, p = this.products.get(b.productId as string);
-        if (!p) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "product" }, requestId } };
+        if (!p) return notFound("product");
         this.scenarios.set(this.scenarioKey(scenario.id), scenario);
         const e = screenFinancingProduct(p, this.ctxFor(scenario));
         const screening = { productId: p.id, institutionId: p.institutionId, decision: e.decision, messages: e.messages, fieldsUsed: e.fieldsUsed };
@@ -267,7 +268,7 @@ export class ReferenceProvider {
       }
       case "submit_application": {
         const app = this.applications.get(b.applicationId as string);
-        if (!app) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "application" }, requestId } };
+        if (!app) return notFound("application");
         if (app.status !== "draft" && app.status !== "consented")
           return this.env(op, requestId, "rejected", { application: app }, [msg("application.invalid_transition", { content: `Can't submit from ${app.status}.` })]);
         const v = this.verify(b.consent, ["data_sharing_consent"], app.householdRef);
@@ -289,7 +290,7 @@ export class ReferenceProvider {
       }
       case "get_application": {
         const app = this.applications.get(b.applicationId as string);
-        return app ? this.env(op, requestId, "ok", { application: app }) : { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "application" }, requestId } };
+        return app ? this.env(op, requestId, "ok", { application: app }) : notFound("application");
       }
       case "list_quotes": {
         const quotes = (this.quotesByApplication.get(b.applicationId as string) ?? []).map((id) => this.quotes.get(id)!);
@@ -297,7 +298,7 @@ export class ReferenceProvider {
       }
       case "request_lock": {
         const quote = this.quotes.get(b.quoteId as string);
-        if (!quote) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "quote" }, requestId } };
+        if (!quote) return notFound("quote");
         const app = quote.applicationId ? this.applications.get(quote.applicationId) : undefined;
         if (quote.kind !== "provider_quote" || !app) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Only a provider's quote on an application can be locked." })]);
         if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
@@ -346,7 +347,7 @@ export class ReferenceProvider {
       }
       case "open_conditions": {
         const app = this.applications.get(b.applicationId as string);
-        if (!app) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "application" }, requestId } };
+        if (!app) return notFound("application");
         if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
         if (!app.deliveredAt) return this.env(op, requestId, "rejected", undefined, [msg("request.invalid_transition", { content: "Conditions follow delivery: this application hasn't been delivered." })]);
         // A condition starts open and empty, by the provider: nothing pre-filled in the borrower's name, no status skipped ahead.
@@ -365,7 +366,7 @@ export class ReferenceProvider {
       case "fulfil_request": {
         const app = this.applications.get(b.applicationId as string);
         const cond = app?.conditions.find((x) => x.key === b.key);
-        if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        if (!app || !cond) return notFound("condition");
         if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", { condition: cond }, [msg("consent.revoked")]);
         const f = b.fulfilment as { documentIds?: string[]; values?: Record<string, unknown>; explanation?: { textHash: string } };
         const issues: MessageT[] = [];
@@ -401,7 +402,7 @@ export class ReferenceProvider {
       case "review_request": {
         const app = this.applications.get(b.applicationId as string);
         const cond = app?.conditions.find((x) => x.key === b.key);
-        if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        if (!app || !cond) return notFound("condition");
         const problems = review(cond, b.to as "cleared", this.o.now(), "provider", b.note as string | undefined);
         return problems.length ? this.env(op, requestId, "rejected", { condition: cond }, problems.map((p) => msg("request.invalid_transition", { content: p })))
           : this.env(op, requestId, "ok", { condition: cond });
@@ -409,7 +410,7 @@ export class ReferenceProvider {
       case "post_message": {
         const app = this.applications.get(b.applicationId as string);
         const cond = app?.conditions.find((x) => x.key === b.key);
-        if (!app || !cond) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: "condition" }, requestId } };
+        if (!app || !cond) return notFound("condition");
         const m = b.message as { id: string; from: { kind: string; id: string; onBehalfOf?: string }; documentIds?: string[] };
         // who sent it is the caller: a shopper's agent for its household, the provider's people or system for the provider
         const p = this.principal;
@@ -475,11 +476,11 @@ export class ReferenceProvider {
       }
       default: {   // everything else, through the reference router and registry (src/protocol/routed)
         const adapter = ROUTED[op], routing = this.o.routing;
-        if (!adapter || !routing) return { httpStatus: 501, body: { error: { code: "protocol.unknown_operation", detail: `${op} is implemented by the reference router; configure routing to serve it` }, requestId } };
-        if (!this.principal && !OPERATION_ACCESS[op].open) return { httpStatus: 401, body: { error: { code: "protocol.unauthorized", detail: `${op} acts for the caller, so it needs to know who is calling (authenticate)` }, requestId } };
+        if (!adapter || !routing) return fail(501, "protocol.unknown_operation", `${op} is implemented by the reference router; configure routing to serve it`);
+        if (!this.principal && !OPERATION_ACCESS[op].open) return fail(401, "protocol.unauthorized", `${op} acts for the caller, so it needs to know who is calling (authenticate)`);
         const r = adapter({ ...routing, principal: this.principal, body: b, raw: this.rawBody, now: this.o.now });
         if ("forbidden" in r) return forbidden(r.forbidden);
-        if ("notFound" in r) return { httpStatus: 404, body: { error: { code: "protocol.not_found", detail: r.notFound }, requestId } };
+        if ("notFound" in r) return notFound(r.notFound);
         if ("refused" in r) return this.env(op, requestId, "rejected", undefined, r.refused.map((content) => msg("operation.refused", { content })));
         const out = OPERATIONS[op].response.safeParse(r.ok);   // what the operation declares, or a bug in the adapter
         if (!out.success) return { httpStatus: 500, body: { error: { code: "protocol.internal", detail: `${op}'s response doesn't match its schema: ${out.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` }, requestId } };

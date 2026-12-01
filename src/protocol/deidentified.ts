@@ -11,7 +11,7 @@
  * request rules as a scenario.
  */
 import { z } from "zod";
-import { RecordId, Residency, SchemaVersion } from "../core/primitives";
+import { RecordId, Residency, SchemaVersion, Occupancy } from "../core/primitives";
 
 const roundedTo = (cents: number, what: string) => z.number().int().nonnegative().refine((v) => v % cents === 0, { message: `${what} is rounded to $${cents / 100}` });
 const MonthlyIncome = roundedTo(10000, "monthly income");
@@ -72,7 +72,7 @@ export const DeidentifiedApplication = z.object({
   }).strict()).max(30).default([]),
   realEstateOwned: z.array(z.object({
     propertyType: z.enum(["sfr", "condo", "townhouse", "two_to_four", "manufactured", "land", "other"]),
-    use: z.enum(["primary", "second_home", "investment"]),
+    use: Occupancy,
     state: State,
     valueCents: PropertyValue,
     mortgageBalanceCents: Balance.optional(),
@@ -93,7 +93,7 @@ export const DeidentifiedApplication = z.object({
     county: County.optional(),
     propertyType: z.enum(["sfr", "condo", "townhouse", "two_to_four", "manufactured", "other"]),
     units: z.number().int().min(1).max(4).optional(),
-    occupancy: z.enum(["primary", "second_home", "investment"]),
+    occupancy: Occupancy,
     priceOrValueCents: PropertyValue,
   }).strict(),
 }).strict();

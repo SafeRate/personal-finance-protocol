@@ -8,13 +8,11 @@
  * judgement on changed circumstances and tolerances. Pending legal review, they may change in any version.
  */
 import { z } from "zod";
-import { KeyObject } from "node:crypto";
-import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
-import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256 } from "../core/primitives";
+import { canonicalHash } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey } from "./registry";
 
-const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 const Delivery = z.object({
   method: z.enum(["electronic", "mail", "in_person"]),
   at: IsoDateTime,                                      // delivered, or placed in the mail
@@ -228,7 +226,6 @@ export const WireInstructions = z.object({
 });
 export type WireInstructionsT = z.infer<typeof WireInstructions>;
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const wireClaims = (w: Omit<WireInstructionsT, "signature" | "cosignatures">) => ({ typ: "pf-wire-instructions", id: w.id, transactionId: w.transactionId, version: w.version, hash: canonicalHash({ ...w, signature: undefined, cosignatures: undefined }) });
 
 /** An ABA routing number's checksum. */

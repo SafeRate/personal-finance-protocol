@@ -44,6 +44,13 @@ const sign = (c: object) => signMandate({ subject: HH, personId: "example:person
 
 // ---- 1. every operation declares who may call it
 report(Object.keys(OPERATIONS).every((op) => op in OPERATION_ACCESS), "access: every operation names its roles and scope");
+{ // a key id is looked up among a keyring's own keys only: "constructor" or "__proto__" isn't a key
+  const { checkJws } = await import("../src/protocol/signatures");
+  const tok = (kid: string) => `${Buffer.from(JSON.stringify({ alg: "ES256", kid })).toString("base64url")}.${Buffer.from("{}").toString("base64url")}.${Buffer.from("x").toString("base64url")}`;
+  const ring = { "k-1": generateKeyPairSync("ec", { namedCurve: "P-256" }).publicKey };
+  report(["constructor", "__proto__", "toString"].every((kid) => { const r = checkJws({ format: "jws-es256", token: tok(kid) }, ring); return !r.ok && r.why === "unknown_key"; }),
+    "signatures: a key id is one of the keyring's own, never an inherited property");
+}
 { // PROTOCOL.md section 2 lists every operation, marked open exactly when the code lets it be called without credentials
   const doc = readFileSync("PROTOCOL.md", "utf8"), table = doc.slice(doc.indexOf("## 2. Operations"), doc.indexOf("## 3. Headers"));
   const rows = new Map([...table.matchAll(/^\| `([a-z_]+)` \| `([^`]+)` \| [^|]+ \| (.*) \|$/gm)].map((m) => [m[1], { rest: m[2], requires: m[3] }]));

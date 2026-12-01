@@ -13,14 +13,12 @@
  */
 import { z } from "zod";
 import { KeyObject } from "node:crypto";
-import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256 } from "../core/primitives";
 import { canonicalHash } from "./mandates";
-import { signEs256 } from "./es256";
-import { verifyWith } from "./signatures";
+import { checkJws, signJws } from "./signatures";
 import type { SigningKey } from "./registry";
 import { SignedMandate, JwsMandate } from "./mandates";
 
-const Sha256 = z.string().regex(/^[0-9a-f]{64}$/, "a lowercase hex sha256");
 const Fraction = z.number().min(0).max(1);
 
 /** Where a field sits: page-relative fractions from the top-left, so it survives any rendering size. */
@@ -172,7 +170,6 @@ export const SignatureEvidence = z.object({
 });
 export type SignatureEvidenceT = z.infer<typeof SignatureEvidence>;
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const evidenceClaims = (e: Omit<SignatureEvidenceT, "signature">) =>
   ({ typ: "pf-signature-evidence", signatureRequestId: e.signatureRequestId, envelopeId: e.envelopeId, evidenceHash: canonicalHash({ ...e, signature: undefined }) });
 
@@ -180,22 +177,16 @@ const evidenceClaims = (e: Omit<SignatureEvidenceT, "signature">) =>
 export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input<typeof SignatureEvidence>, "signature">, key: KeyObject, kid: string): SignatureEvidenceT {
   // hash the evidence as the schema reads it (defaults filled in), so the checker hashes the same thing
   const normal = SignatureEvidence.parse({ ...e, signature: { format: "jws-es256", token: "pending" } });
-  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-evidence+jwt", kid })), c = b64u(JSON.stringify(evidenceClaims(normal)));
-  return { ...normal, signature: { format: "jws-es256", token: `${h}.${c}.${b64u(signEs256(`${h}.${c}`, key))}` } };
+  return { ...normal, signature: { format: "jws-es256", token: signJws({ typ: "pf-evidence+jwt", kid }, JSON.stringify(evidenceClaims(normal)), key) } };
 }
 
 /** Problems with the service's signature on evidence, against the keys that service lists at its domain. */
 export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Record<string, SigningKey> | undefined): string[] {
   if (!serviceKeys) return [`${e.service.domain} isn't a signing service this router knows the keys of`];
-  const [h, c, s] = e.signature.token.split(".");
-  try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = serviceKeys[header.kid];
-    if (!entry || header.alg !== "ES256") return [`the evidence isn't signed with a key of ${e.service.domain}`];
-    const key = entry instanceof KeyObject ? entry : entry.key;
-    if (!verifyWith("ES256", `${h}.${c}`, Buffer.from(s, "base64url"), key)) return ["the evidence signature doesn't verify"];
-    const got = JSON.parse(Buffer.from(c, "base64url").toString()), want = evidenceClaims(e);
-    return got.evidenceHash === want.evidenceHash && got.signatureRequestId === want.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
-  } catch { return ["the evidence signature is malformed"]; }
+  const sig = checkJws({ format: "jws-es256", token: e.signature.token }, serviceKeys);
+  if (!sig.ok) return [sig.why === "unknown_key" ? `the evidence isn't signed with a key of ${e.service.domain}` : sig.why === "bad_signature" ? "the evidence signature doesn't verify" : "the evidence signature is malformed"];
+  const got = sig.claims, want = evidenceClaims(e);
+  return got.evidenceHash === want.evidenceHash && got.signatureRequestId === want.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
 }
 
 /**

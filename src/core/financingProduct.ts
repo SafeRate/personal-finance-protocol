@@ -3,11 +3,11 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered, Occupancy } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
-  Fee, Disclosure, EligibilityRule, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys , CREDIT_EVENTS } from "./primitives";
+  Fee, Disclosure, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys , CREDIT_EVENTS } from "./primitives";
 import { RateSpec } from "./referenceIndex";
 import { INCOME_LIMITS } from "./limits";
 import { ruleIssues } from "../engine/ruleCheck";
@@ -217,7 +217,7 @@ export const AmountLimit = z
 
 export const RealPropertyCollateral = z.object({
   kind: z.literal("real_property"),
-  occupancies: z.array(z.enum(["primary", "second_home", "investment"])).min(1),
+  occupancies: z.array(Occupancy).min(1),
   propertyTypes: z.array(z.enum([
     "sfr", "townhome", "pud", "condo", "coop", "two_to_four_unit", "manufactured", "mixed_use", "five_plus_unit", "land",
   ])).min(1),
@@ -289,7 +289,7 @@ export const FixtureCollateral = z.object({
   kind: z.literal("fixture"),
   equipmentTypes: z.array(z.enum(["solar_pv", "battery", "heat_pump", "hvac", "roof", "windows", "ev_charger", "water_heater"])).min(1),
   lienType: z.enum(["ucc_fixture", "property_tax_assessment", "none"]),
-  occupancies: z.array(z.enum(["primary", "second_home", "investment"])).min(1),
+  occupancies: z.array(Occupancy).min(1),
 });
 
 export const ManufacturedHomeCollateral = z.object({
@@ -300,7 +300,7 @@ export const ManufacturedHomeCollateral = z.object({
   maxAgeYears: z.number().int().optional(),
   sections: z.array(z.enum(["single", "multi"])).min(1),
   saleTypes: z.array(z.enum(["new_from_retailer", "used_retailer", "used_private", "in_place_refinance"])).min(1),
-  occupancies: z.array(z.enum(["primary", "second_home", "investment"])).min(1),
+  occupancies: z.array(Occupancy).min(1),
   ltv: Range,
   valuationSource: z.enum(["invoice", "jd_power_mh_guide", "appraisal"]).optional(),
 });

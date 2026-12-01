@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.51.1 — less code, same protocol
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.51.1. No schema changes (the published JSON Schemas are byte-for-byte the same apart from the version); the audit's simplification list, part one.
+
+- **Signing in one place.** Vouches, attribution, person-key bindings and signing evidence are signed with `signJws` and checked with `checkJws`, like letters, wire instructions and registry records already were, instead of four hand-written copies of the same JWS code; their error messages are unchanged. `checkJws` looks a key id up among a keyring's own keys only, so an id like `constructor` is an unknown key, never an inherited property. Mandates keep their own verifier, which handles three formats and two kinds of key.
+- **Shared helpers instead of copies:** one base64url encoder (was eight), one hex SHA-256 schema (was four), one `Occupancy` and one `CreditPull` enum (were retyped ten times), one `dollars()` formatter (was five), and one `decide()` for every screening.
+- **Two small fixes that fell out of it.** Deposit and insurance screening now treat a missing published limit as needing information, as financing screening already did (their copies of the decision left that case out). Dollar amounts in messages show cents as two digits ("$5.50", not "$5.5").
+- **Removed:** unused imports and locals across 11 modules (copy-pasted import blocks with up to 13 unused names); `QuoteField` (deprecated since 0.6.0: use `FieldIdSchema`), `CountyUnitsKey` and `PROTOCOL_INFO`, which nothing used. Participant-access mandates use `PARTICIPANT_SCOPES` rather than retyping it. The reference provider's error bodies come from one helper.
+
 ## 0.51.0 — every operation served, and owned
 
 Published 2026-12-01. **Minor.** Records name `schemaVersion` 0.51.0. One new rule, for scenarios written for 0.51.0 or later; records written for an earlier version keep its rules, so nothing in the registry drops out.

@@ -13,11 +13,12 @@ import type { z } from "zod";
 import type { InsuranceProduct } from "../extensions/insurance";
 import { msg, type MessageT } from "../core/messages";
 import type { Attribute } from "../core/primitives";
-import { evaluateRules, getField, type Evaluation, type FieldUse } from "./evaluate";
+import { evaluateRules, getField, type Evaluation, type FieldUse, decide } from "./evaluate";
 import type { Context } from "./resolve";
 import { resolveQuestionnaire, type QuestionSetT } from "../extensions/questionSets";
 import { REGISTRY } from "../extensions/attributeRegistry";
 import { checkGeography } from "./geo";
+import { dollars } from "../core/primitives";
 
 type Product = z.infer<typeof InsuranceProduct>;
 type AttributeT = z.infer<typeof Attribute>;
@@ -126,7 +127,6 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
   count("vehicles", subjects.filter((s) => s.kind === "vehicle").length, p.subjectsPerPolicy?.vehicles);
 
   // ---- the coverages wanted
-  const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US")}`;
   for (const want of sc?.coverages ?? []) {
     const offer = p.coverages.find((c) => c.kind === want.kind);
     const u = { field: `coverage:${want.kind}`, value: want, from: "scenario.coverages" };
@@ -196,8 +196,7 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
     }
   }
 
-  const decision = messages.some((m) => m.type === "error" && m.severity === "blocking") ? "ineligible"
-    : messages.some((m) => m.code === "eligibility.needs_field") ? "needs_info" : "eligible";
+  const decision = decide(messages);
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
   return { decision, messages, fieldsUsed: dedup, caps: policyRules.caps,
     questions: { asked: r.items.map((i) => i.attributeId), notPermitted: r.dropped.map(({ attributeId, source }) => ({ attributeId, source })), issues: r.issues } };

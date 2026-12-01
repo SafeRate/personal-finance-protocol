@@ -12,9 +12,8 @@
  * effective) stay with the provider.
  */
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, Bureau, CreditModel } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, Bureau, CreditModel, HexSha256 as Sha256, CreditPull } from "../core/primitives";
 
-const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 
 /** A credit report a provider pulled: whose, how, from which bureaus, under which authorizations, and the scores. */
 export const CreditReport = z.object({
@@ -24,7 +23,7 @@ export const CreditReport = z.object({
   applicationId: RecordId.optional(),
   prequalificationId: RecordId.optional(),
   people: z.array(RecordId).min(1),
-  pull: z.enum(["soft", "hard"]),
+  pull: CreditPull,
   reportType: z.enum(["single_bureau", "bi_merge", "tri_merge"]),
   bureaus: z.array(Bureau).min(1),
   referenceNumber: z.string().min(1),                   // the credit vendor's report reference, for reissue

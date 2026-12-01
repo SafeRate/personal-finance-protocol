@@ -21,7 +21,7 @@ import { replyAddress, verifyReplyAddress, replyCode, signedLink, parseEmailRepl
 import { PublishedRecord } from "./registryRecords";
 import { Manifest as ManifestSchema } from "./protocol";
 import { Application } from "../core/shopper";
-import { IsoDateTime, Document, type DocumentT } from "../core/primitives";
+import { IsoDateTime, Document, type DocumentT, dollars } from "../core/primitives";
 import { SignedMandate } from "./mandates";
 import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
@@ -40,7 +40,7 @@ import { RateWatch, RateObservation, observationMeets, better, watchAlert, type 
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock, appraisalCopyDue,
   type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
 import { ApplicationStatus } from "../core/shopper";
-import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions, verifyWireInstructions, earliestConsummation, toleranceCure, rescissionEnds, addSpecificBusinessDays,
+import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions, verifyWireInstructions, earliestConsummation, toleranceCure, rescissionEnds,
   type ClosingDisclosureT, type ChangedCircumstanceT, type ClosingT, type WireInstructionsT } from "./closing";
 import { KeyObject } from "node:crypto";
 import { msg } from "../core/messages";
@@ -592,7 +592,7 @@ export class ReferenceRouter {
       const s = r?.scenario;
       // Anonymous details only for quote requests, and only when the provider opted in; otherwise a link.
       const details = c.details === "anonymous_details" && ev.type.startsWith("quote_request.") && s
-        ? `\n${[s.vertical, s.purpose, s.geo.state, s.amountCents != null ? `$${(s.amountCents / 100).toLocaleString("en-US")}` : undefined, s.termMonths ? `${s.termMonths} months` : undefined].filter(Boolean).join(", ")}` : "";
+        ? `\n${[s.vertical, s.purpose, s.geo.state, s.amountCents != null ? dollars(s.amountCents) : undefined, s.termMonths ? `${s.termMonths} months` : undefined].filter(Boolean).join(", ")}` : "";
       const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? this.issueReplyAddress(requestId, p.institutionId, expires) : undefined;
       for (const to of c.to) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, `${subject}.${details}\nView and respond: ${link}`);
       log("email", "notified");

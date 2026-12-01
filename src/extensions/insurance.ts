@@ -2,9 +2,8 @@
 import { writtenFor, SINCE_0_50 } from "../core/primitives";
 import { z } from "zod";
 import {
-  Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  EligibilityRule, ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion, TermKey, duplicateKeys } from "../core/primitives";
-import { BorrowerQualifiers } from "../core/financingProduct";
+  Range, CentsRange, Months, IsoDate, GeoEligibility, RecordMeta, Disclosure,
+  ProductRule, PricingRef, Questionnaire, LocaleFields, RecordId, SchemaVersion, TermKey, duplicateKeys } from "../core/primitives";
 
 
 // ---------------------------------------------------------------- insurance and annuities

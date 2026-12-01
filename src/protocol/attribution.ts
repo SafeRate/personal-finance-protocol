@@ -4,20 +4,17 @@
  * verifies before acting on credit; anyone can check that the placements weren't edited after the fact.
  */
 import { type KeyObject } from "node:crypto";
-import { signEs256, verifyEs256 } from "./es256";
+import { checkJws, signJws } from "./signatures";
 import type { AttributionT } from "../core/attribution";
 import { canonicalHash } from "./mandates";
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 /** What the publisher signs: everything that decides who gets credit, so none of it can be edited afterwards. */
 const claims = (a: AttributionT, subject: string) =>
   ({ referralId: a.referralId, subject, publisherId: a.originator.publisherId, originatorKind: a.originator.kind, placementsHash: canonicalHash(a.placements),
     touchesHash: canonicalHash(a.touches), campaign: a.campaign ?? null, firstTouchAt: a.firstTouchAt });
 
 export function signAttribution(a: AttributionT, subject: string, key: KeyObject, kid: string): AttributionT {
-  const h = b64u(JSON.stringify({ alg: "ES256", typ: "pf-attribution+jwt", kid })), p = b64u(JSON.stringify(claims(a, subject)));
-  const sig = signEs256(`${h}.${p}`, key);
-  return { ...a, signature: { format: "jws-es256", token: `${h}.${p}.${b64u(sig)}` } };
+  return { ...a, signature: { format: "jws-es256", token: signJws({ typ: "pf-attribution+jwt", kid }, JSON.stringify(claims(a, subject)), key) } };
 }
 
 /**
@@ -27,16 +24,9 @@ export function signAttribution(a: AttributionT, subject: string, key: KeyObject
  */
 export function verifyAttribution(a: AttributionT, subject: string, originatorKeys: Record<string, KeyObject>): string[] {
   if (!a.signature) return ["attribution isn't signed"];
-  const [h, p, s, extra] = a.signature.token.split(".");
-  if (!h || !p || !s || extra !== undefined) return ["attribution signature is malformed"];
-  try {
-    const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    if (header.alg !== "ES256" || header.typ !== "pf-attribution+jwt") return ["attribution signature isn't an ES256 attribution token"];
-    const key = Object.hasOwn(originatorKeys, header.kid) ? originatorKeys[header.kid] : undefined;
-    if (!key) return [`the attribution isn't signed with a key of ${a.originator.publisherId}`];
-    if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return ["attribution signature doesn't verify"];
-    const got = JSON.parse(Buffer.from(p, "base64url").toString());
-    const want = claims(a, subject);
-    return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `attribution ${k} doesn't match what was signed`);
-  } catch { return ["attribution signature is malformed"]; }
+  const c = checkJws({ format: "jws-es256", token: a.signature.token }, originatorKeys);
+  if (!c.ok) return [c.why === "unknown_key" ? `the attribution isn't signed with a key of ${a.originator.publisherId}` : c.why === "bad_signature" ? "attribution signature doesn't verify" : "attribution signature is malformed"];
+  if (c.header.typ !== "pf-attribution+jwt") return ["attribution signature isn't an ES256 attribution token"];
+  const got = c.claims, want = claims(a, subject);
+  return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `attribution ${k} doesn't match what was signed`);
 }

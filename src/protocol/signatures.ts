@@ -9,7 +9,7 @@
 import { createPublicKey, KeyObject } from "node:crypto";
 import { z } from "zod";
 import { ml_dsa44, ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
-import { signEs256, verifyEs256 } from "./es256";
+import { signEs256, verifyEs256, b64u } from "./es256";
 
 export const ML_DSA = ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"] as const;
 export type MlDsaAlg = (typeof ML_DSA)[number];
@@ -49,7 +49,6 @@ export function verifyWith(alg: string, data: string, sig: Uint8Array, key: KeyO
   } catch { return false; }
 }
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
 /** A compact JWS with whichever algorithm the key is. */
 export function signJws(header: Record<string, unknown>, payload: string, key: KeyObject | MlDsaSecretKey): string {
@@ -116,7 +115,7 @@ export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck 
     const [h, p, s, extra] = sig.token.split(".");
     if (!h || !p || !s || extra !== undefined) return { ok: false, why: "malformed" };
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
-    const entry = ring[header.kid];
+    const entry = typeof header.kid === "string" && Object.hasOwn(ring, header.kid) ? ring[header.kid] : undefined;   // own keys only: not "constructor"
     if (!entry || typeof header.alg !== "string" || (sig.format === "jws-es256" && header.alg !== "ES256")) return { ok: false, why: "unknown_key" };
     const key = keyOf(entry);
     if (algOf(key) !== header.alg) return { ok: false, why: "unknown_key" };

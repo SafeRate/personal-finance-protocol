@@ -13,6 +13,7 @@ import type { LimitTableT } from "../core/limits";
 import { lookupLimit } from "./limits";
 import { DERIVATIONS } from "./derivations";
 import type { Context } from "./resolve";
+import { dollars } from "../core/primitives";
 
 type Product = z.infer<typeof FinancingProduct>;
 type Code = Parameters<typeof msg>[0];
@@ -28,7 +29,6 @@ export type CheckKit = {
 };
 
 const label = (v: unknown) => String(v).replace(/_/g, " ");
-const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 /** The field holding the months since a credit event (or class of events: major, bankruptcy) a product's waiting period names. */
 export const creditEventField = (e: string): FieldId => (e === "major" ? "monthsSinceCreditEvent" : e === "bankruptcy" ? "monthsSinceBankruptcy"

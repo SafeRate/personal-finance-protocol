@@ -2,9 +2,8 @@
 import { duplicateKeys, writtenFor, SINCE_0_50 } from "../core/primitives";
 import { z } from "zod";
 import {
-  Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  EligibilityRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "../core/primitives";
-import { BorrowerQualifiers } from "../core/financingProduct";
+  Cents, IsoDate, RecordMeta, Fee,
+  LocaleFields, RecordId, SchemaVersion } from "../core/primitives";
 
 
 // ---------------------------------------------------------------- investment products (accounts offered)

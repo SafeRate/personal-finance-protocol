@@ -4,7 +4,7 @@
  */
 import type { z } from "zod";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
-import { capExclusive, capValue, type EligibilityRule, type Range } from "../core/primitives";
+import { capExclusive, capValue, type EligibilityRule, type Range, dollars } from "../core/primitives";
 import type { FinancingProduct } from "../core/financingProduct";
 import { msg, type MessageT } from "../core/messages";
 import { resolvePath, type Context } from "./resolve";
@@ -101,7 +101,7 @@ function evalWhen(when: unknown, ctx: Context, cache: Cache, used: FieldUse[]): 
 
 const fmt = (field: string, v: unknown) => {
   const t = (FIELDS as Record<string, FieldDef>)[field]?.type;
-  if (t === "cents" && typeof v === "number") return `$${(v / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (t === "cents" && typeof v === "number") return dollars(v);
   if (t === "pct" && typeof v === "number") return `${v}%`;
   if (isBand(v)) return `${v.range[0]}–${v.range[1]} (a band)`;
   return String(v);
@@ -151,7 +151,8 @@ export function evaluateRules(rules: z.infer<typeof EligibilityRule>[] = [], ctx
     ...(Object.keys(adjustments).length ? { adjustments } : {}) };
 }
 
-function decide(messages: MessageT[]): Decision {
+/** A screening's decision from its messages: a blocking error is ineligible, a missing value or limit needs information. */
+export function decide(messages: MessageT[]): Decision {
   if (messages.some((m) => m.type === "error" && m.severity === "blocking")) return "ineligible";
   if (messages.some((m) => m.code === "eligibility.needs_field" || m.code === "eligibility.limit_unknown")) return "needs_info";
   return "eligible";

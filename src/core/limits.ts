@@ -24,7 +24,6 @@ export const loanBand = (amountCents: number) => amountCents < 8_000_000 ? "unde
 export const INCOME_LIMITS = ["income_limit_low", "income_limit_very_low", "income_limit_extremely_low"] as const;
 /** The subdivision code a HUD area key uses for a whole county. */
 export const WHOLE_COUNTY = "99999";
-export const CountyUnitsKey = z.string().regex(KEY_PATTERNS.county_units, "keys are <county FIPS>-<units>, e.g. 17031-1");
 
 export const LimitTable = z.object({
   id: RecordId,

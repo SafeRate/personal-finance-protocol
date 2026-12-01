@@ -3,7 +3,7 @@
  * (lenders, carriers, banks, issuers) produce quotes and commitments.
  * Instruments have no quotes: prices are Observations.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey } from "./primitives";
 

@@ -11,13 +11,10 @@
 import type { z } from "zod";
 import type { ReferenceRouter } from "../router";
 import type { Principal } from "../security";
-import type { FinancingProductT } from "../../core/financingProduct";
 import { FinancingProduct } from "../../core/financingProduct";
-import { DepositProduct, type DepositProductT } from "../../core/depositProduct";
-import type { InstitutionT } from "../../core/institution";
+import { DepositProduct } from "../../core/depositProduct";
 import { ProviderProfile } from "../providers";
 import { verifyLetter, letterFitsIssues, PrequalLetter } from "../prequal";
-import type { SigningKey, HostGrant } from "../registry";
 import { recordIdOf } from "../registry";
 import { screenFinancingProduct } from "../../engine/evaluate";
 import { screenDepositProduct } from "../../engine/deposits";

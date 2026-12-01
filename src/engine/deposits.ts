@@ -12,9 +12,10 @@ import type { z } from "zod";
 import type { DepositProduct } from "../core/depositProduct";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
 import { msg, type MessageT } from "../core/messages";
-import { evaluateRules, getField, type Evaluation, type FieldUse } from "./evaluate";
+import { evaluateRules, getField, type Evaluation, type FieldUse, decide } from "./evaluate";
 import type { Context } from "./resolve";
 import { checkGeography } from "./geo";
+import { dollars } from "../core/primitives";
 
 type Deposit = z.infer<typeof DepositProduct>;
 
@@ -63,7 +64,7 @@ export function screenDepositProduct(p: Deposit, ctx: Context): Evaluation & { d
   const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
   const need = (u: FieldUse) => messages.push(msg("eligibility.needs_field", { content: `Need ${u.field}.`, field: u.field, severity: "advisory", type: "warning" }));
   const block = (code: Parameters<typeof msg>[0], u: FieldUse, content: string) => messages.push(msg(code, { content, field: u.field, path: u.from }));
-  const dollars = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const money = (c: number) => dollars(c, "always");
 
   const type = get("depositAccountType");
   if (type.value === undefined) need(type);
@@ -87,8 +88,8 @@ export function screenDepositProduct(p: Deposit, ctx: Context): Evaluation & { d
   if (amount.value === undefined) need(amount);
   else {
     const a = amount.value as number, apy = apyFor(p, a);
-    if (a < p.opening.minDepositCents) block("eligibility.below_min_deposit", amount, `${dollars(a)} is below the ${dollars(p.opening.minDepositCents)} minimum to open.`);
-    else if (apy === undefined) block("eligibility.amount_out_of_range", amount, `No rate tier covers ${dollars(a)}.`);
+    if (a < p.opening.minDepositCents) block("eligibility.below_min_deposit", amount, `${money(a)} is below the ${money(p.opening.minDepositCents)} minimum to open.`);
+    else if (apy === undefined) block("eligibility.amount_out_of_range", amount, `No rate tier covers ${money(a)}.`);
     if (apy !== undefined) {
       const months = p.cd?.termMonths ?? 12;
       deposit = { apy, ...(p.rate.promo ? { promo: { apy: p.rate.promo.apy, months: p.rate.promo.months } } : {}), minDepositCents: p.opening.minDepositCents,
@@ -96,13 +97,12 @@ export function screenDepositProduct(p: Deposit, ctx: Context): Evaluation & { d
         ...(p.cd ? { termMonths: p.cd.termMonths, earlyWithdrawalPenaltyCents: earlyWithdrawalPenaltyCents(p, a) } : {}),
         earningsMonths: months, ...(() => { const e = depositEarningsCents(p, a, months); return e === undefined ? {} : { earningsCents: e }; })() };
       if (p.opening.minBalanceForApyCents != null && a < p.opening.minBalanceForApyCents)
-        messages.push(msg("eligibility.amount_out_of_range", { content: `${dollars(a)} is below the ${dollars(p.opening.minBalanceForApyCents)} balance its ${apy}% APY needs; the product doesn't say what it pays below that.`, field: amount.field, severity: "advisory", type: "warning" }));
+        messages.push(msg("eligibility.amount_out_of_range", { content: `${money(a)} is below the ${money(p.opening.minBalanceForApyCents)} balance its ${apy}% APY needs; the product doesn't say what it pays below that.`, field: amount.field, severity: "advisory", type: "warning" }));
     }
   }
   const rules = evaluateRules(p.rules, ctx, cache);
   messages.push(...rules.messages); used.push(...rules.fieldsUsed);
-  const decision = messages.some((m) => m.type === "error" && m.severity === "blocking") ? "ineligible"
-    : messages.some((m) => m.code === "eligibility.needs_field") ? "needs_info" : "eligible";
+  const decision = decide(messages);
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
   return { decision, messages, fieldsUsed: dedup, caps: rules.caps, ...(deposit ? { deposit } : {}) };
 }

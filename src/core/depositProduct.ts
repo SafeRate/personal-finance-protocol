@@ -3,8 +3,8 @@ import { writtenFor, SINCE_0_50, referenceShapeIssues } from "./primitives";
 import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
-  Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  EligibilityRule, ProductRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
+  Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
+  EligibilityRule, ProductRule, PricingRef, TaxTreatment, LocaleFields, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
 import { BorrowerQualifiers } from "./financingProduct";
 
 

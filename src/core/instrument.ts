@@ -1,10 +1,9 @@
 /** Instrument: something a person can own. Reference data, not a recommendation. Stable (core). */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
 import {
-  Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
-  EligibilityRule, PricingRef, TaxTreatment, Questionnaire, LocaleFields, Country, Currency, RecordId, SchemaVersion } from "./primitives";
-import { BorrowerQualifiers } from "./financingProduct";
+  Cents, IsoDate, RecordMeta,
+  TaxTreatment, Country, Currency, RecordId, SchemaVersion } from "./primitives";
 
 
 // ---------------------------------------------------------------- instruments

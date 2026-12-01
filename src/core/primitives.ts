@@ -63,7 +63,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.51.0" as const;
+export const SCHEMA_VERSION = "0.51.1" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -90,6 +90,16 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 /** The version whose rules this release adds (each new rule checks writtenFor(record.schemaVersion, SINCE_0_50)). */
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
+
+/** Cents as dollars for messages: "$1,250" or "$1,250.50" (cents shown only when there are some), or always two decimals. */
+export const dollars = (cents: number, decimals: "auto" | "always" = "auto") =>
+  `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: decimals === "always" || cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+/** How the borrower will use the property. */
+export const Occupancy = z.enum(["primary", "second_home", "investment"]);
+/** A credit pull: a soft inquiry, or a hard one that lenders see. */
+export const CreditPull = z.enum(["soft", "hard"]);
+/** A SHA-256 digest as 64 lowercase hex characters (no "sha256:" prefix). */
+export const HexSha256 = z.string().regex(/^[0-9a-f]{64}$/, "a lowercase hex sha256");
 
 const RECORD_ID_SHAPE = /^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/;
 /**
@@ -304,8 +314,6 @@ export const Disclosure = z.object({
 
 /** Fields a rule, screener, watch, or mandate may test: ids from the field dictionary (fields.ts). */
 export const FieldIdSchema = z.enum(FIELD_IDS);
-/** @deprecated since 0.6.0: use FieldIdSchema. */
-export const QuoteField = FieldIdSchema;
 
 export const Check = z.object({
   op: z.enum(["eq", "ne", "lt", "lte", "gt", "gte", "in", "not_in", "between"]),

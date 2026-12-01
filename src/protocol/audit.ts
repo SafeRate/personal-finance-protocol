@@ -18,7 +18,7 @@
  */
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256 } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, type SigningKey } from "./signatures";
 
@@ -32,7 +32,6 @@ export const OBSERVED_ACTIONS = [
 export const LENDER_ACTIONS = ["loan_estimate_delivered", "action_notice_sent", "intent_to_proceed_received", "deletion_confirmed"] as const;
 export const AUDIT_ACTIONS = [...OBSERVED_ACTIONS, ...LENDER_ACTIONS] as const;
 
-const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 export const GENESIS = "0".repeat(64);
 
 /**

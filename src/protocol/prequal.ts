@@ -11,9 +11,8 @@
  * key its own domain lists, so a listing agent can check it's genuine, unaltered, and unexpired.
  */
 import { z } from "zod";
-import { KeyObject } from "node:crypto";
-import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
-import { canonicalHash, SignedMandate, JwsMandate } from "./mandates";
+import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy } from "../core/primitives";
+import { canonicalHash } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
 
@@ -38,7 +37,7 @@ export const Prequalification = z.object({
   /** What it assumes: the programs or products, occupancy, and anything priced in (a rate, taxes, insurance). */
   programs: z.array(z.string().min(1)).min(1),
   productIds: z.array(RecordId).default([]),
-  occupancy: z.enum(["primary", "second_home", "investment"]),
+  occupancy: Occupancy,
   assumptions: z.array(z.string().min(1)).default([]),
   conditions: z.array(z.string().min(1)).default([]),   // e.g. "satisfactory appraisal", "no change in employment"
   issuedBy: z.object({ personId: RecordId.optional(), nmlsId: z.string().optional() }).optional(),
@@ -71,7 +70,7 @@ export const PrequalLetter = z.object({
   purchasePriceCents: Cents.positive(),
   loanAmountCents: Cents.positive(),
   program: z.string().min(1),                           // e.g. "Conventional 30-year fixed"
-  occupancy: z.enum(["primary", "second_home", "investment"]),
+  occupancy: Occupancy,
   conditions: z.array(z.string().min(1)).default([]),
   issuedAt: IsoDateTime,
   expiresAt: IsoDateTime,
@@ -87,7 +86,6 @@ export const PrequalLetter = z.object({
 });
 export type PrequalLetterT = z.infer<typeof PrequalLetter>;
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const letterClaims = (l: Omit<PrequalLetterT, "signature" | "cosignatures">) =>
   ({ typ: "pf-prequal-letter", letterId: l.id, providerId: l.providerId, expiresAt: l.expiresAt, letterHash: canonicalHash({ ...l, signature: undefined, cosignatures: undefined }) });
 

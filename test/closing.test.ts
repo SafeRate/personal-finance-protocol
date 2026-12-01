@@ -33,7 +33,7 @@ report(rescissionEnds({ consummatedAt: "2026-11-21T00:30:00Z", rescissionNoticeA
 report(receivedOn({ method: "in_person", at: "2026-11-17T01:30:00Z" }, "America/Chicago") === "2026-11-16", "received: delivered in person on Monday evening in Chicago counts as Monday, not Tuesday");
 report(isSpecificBusinessDay("2026-11-20T15:00:00Z") && addSpecificBusinessDays("2026-11-20T15:00:00Z", 1) === "2026-11-21", "business days: a timestamp works as well as a date");
 
-const cdRaw = (version: number, over: object = {}) => ({ id: `example:cd-${version}`, schemaVersion: "0.51.0", providerId: "example:inst_chicago_broker", applicationId: "example:app-close", version,
+const cdRaw = (version: number, over: object = {}) => ({ id: `example:cd-${version}`, schemaVersion: "0.51.1", providerId: "example:inst_chicago_broker", applicationId: "example:app-close", version,
   issuedAt: "2026-12-21T12:00:00Z", delivery: { method: "in_person", at: "2026-12-21T12:00:00Z" }, consummationDate: "2026-12-30", loanAmountCents: 42000000, noteRate: 6.0, apr: 6.12,
   product: "30 Year Fixed Rate", prepaymentPenalty: false, cashToCloseCents: 11000000, ...over });
 const cd = (version: number, over: object = {}) => ClosingDisclosure.parse(cdRaw(version, version > 1 && !("revision" in over) ? { revision: { reasons: ["other"] }, ...over } : over));
@@ -83,7 +83,7 @@ const app = { ...load("application.json").valid.find((c: { name: string }) => c.
   applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
 router.shareApplication(app, B, [m(patK, "pat-key", PAT, { type: "data_sharing_consent", providerId: B, applicationId: app.id, fields: ["income"], ssn: false, jointWith: [SAM] }),
   m(samK, "sam-key", SAM, { type: "data_sharing_consent", providerId: B, applicationId: app.id, fields: ["income"], ssn: false, jointWith: [PAT] })]);
-router.putTransaction({ id: "example:tx-close", schemaVersion: "0.51.0", kind: "purchase", householdRef: HH, buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
+router.putTransaction({ id: "example:tx-close", schemaVersion: "0.51.1", kind: "purchase", householdRef: HH, buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
   parties: [{ id: "title", role: "settlement_agent", name: "Example Title Co", institutionId: TITLE, email: "closings@title.example" }, { id: "buyer-agent", role: "buyer_agent", name: "Alex Agent", email: "alex@realty.example" }],
   contract: { purchasePriceCents: 52500000, closingDate: "2026-12-30" }, applicationId: app.id, requestId: "example:qr-close" });
 
@@ -93,9 +93,9 @@ const esign = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, di
 router.consentToEsign(esign, HH);
 report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: ["example:m-nope"] } }).some((x) => x.includes("E-SIGN")), "router: electronic delivery only under the borrowers' E-SIGN consents");
 report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(esign)] } }).length === 0, "router: the revised Closing Disclosure goes electronically under Pat's consent");
-router.recordChangedCircumstance({ id: "example:cc-1", schemaVersion: "0.51.0", providerId: B, applicationId: app.id, reason: "settlement_charges", learnedAt: "2026-12-22T12:00:00Z",
+router.recordChangedCircumstance({ id: "example:cc-1", schemaVersion: "0.51.1", providerId: B, applicationId: app.id, reason: "settlement_charges", learnedAt: "2026-12-22T12:00:00Z",
   description: "appraisal came in low", revisedLoanEstimate: { quoteId: "example:le-2", delivery: { method: "in_person", at: "2026-12-22T12:00:00Z" } } });
-const closing = { id: "example:closing-1", schemaVersion: "0.51.0", providerId: B, applicationId: app.id, transactionId: "example:tx-close", purpose: "purchase", primaryResidence: true,
+const closing = { id: "example:closing-1", schemaVersion: "0.51.1", providerId: B, applicationId: app.id, transactionId: "example:tx-close", purpose: "purchase", primaryResidence: true,
   scheduledAt: "2026-12-24T15:00:00Z", format: "in_person", settlementAgentPartyId: "title", status: "scheduled" };
 report(router.scheduleClosing(closing as never).length === 0 && router.transactions.get("example:tx-close")!.milestones.some((x) => x.kind === "closing_scheduled"), "router: the closing is scheduled, a milestone");
 const view = router.closingView(app.id, { loanEstimateDeliveredAt: "2026-12-01T12:00:00Z", loanEstimateFees: le });
@@ -115,7 +115,7 @@ report(router.closingView(app.id).rescissionEnds === undefined, "rescission: non
 
 // ---- 3. wire instructions
 clock = "2026-12-20T15:00:00Z";
-const wire = (version: number, over: object = {}) => ({ id: `example:wire-${version}`, schemaVersion: "0.51.0", transactionId: "example:tx-close", version,
+const wire = (version: number, over: object = {}) => ({ id: `example:wire-${version}`, schemaVersion: "0.51.1", transactionId: "example:tx-close", version,
   issuedBy: { institutionId: TITLE, name: "Example Title Co", partyId: "title" }, beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
   amountCents: 11000000, issuedAt: clock, validUntil: "2026-12-31T00:00:00Z", ...over });
 report(routingNumberValid("123456780") && !routingNumberValid("123456789"), "wires: routing numbers are checksummed");

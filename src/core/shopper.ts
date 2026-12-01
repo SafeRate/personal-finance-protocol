@@ -5,7 +5,7 @@
  *   Application – what is shared with one provider, field by field, under consent.
  * Household and Business values are Facts (as-of date, source, verification).
  */
-import { writtenFor, SINCE_0_50, SINCE_0_51, referenceShapeIssues, valuesAt, numberIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_51, referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
@@ -362,7 +362,7 @@ export const Scenario = z.object({
   incomeDocType: z.string().optional(),
   incomeDocMonths: z.number().int().optional(),
   residency: Residency.optional(),
-  occupancy: z.enum(["primary", "second_home", "investment"]).optional(),
+  occupancy: Occupancy.optional(),
   rateType: z.enum(["fixed", "arm", "variable"]).optional(),
   interestOnly: z.boolean().optional(),                // wants an interest-only period
   cashOutCents: Cents.optional(),                      // cash to the borrower from a refinance, as cash-out limits count it

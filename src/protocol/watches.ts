@@ -9,7 +9,7 @@
  * and whether the provider is affiliated with the publisher.
  */
 import { z } from "zod";
-import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { Cents, IsoDateTime, RecordId, SchemaVersion, dollars } from "../core/primitives";
 import { Scenario } from "../core/shopper";
 import { ShopperChannel, validTimeZone } from "./shopper";
 
@@ -95,7 +95,7 @@ export function better(w: RateWatchT, a: RateObservationT, b: RateObservationT):
 }
 
 /** Whole dollars when the amount is whole, otherwise to the cent: $2,499.50 isn't rounded up past a $2,500 threshold. */
-const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const money = (cents: number) => dollars(cents);
 
 /** The alert for an observation: what was seen, from whom, as of when, and what it is (and isn't). */
 export function watchAlert(w: RateWatchT, o: RateObservationT, link: string): { subject: string; body: string } {

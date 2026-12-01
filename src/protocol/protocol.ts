@@ -7,7 +7,7 @@
  */
 import { ManagedHost, PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId, SCHEMA_VERSION } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId } from "../core/primitives";
 import { Message } from "../core/messages";
 import { Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
@@ -371,4 +371,3 @@ export function mcpTools() {
   });
 }
 
-export const PROTOCOL_INFO = { name: PROTOCOL_NAME, capabilityVersion: CAPABILITY_VERSION, schemaVersion: SCHEMA_VERSION };

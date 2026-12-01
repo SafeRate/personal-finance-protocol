@@ -5,13 +5,14 @@
  * Wire format: a compact JWS signed with ES256 (ECDSA P-256), typ "pf-mandate+jwt", key id in the header.
  * This is a strict subset of SD-JWT VC: an issuer can later add selective disclosure without changing the claims.
  */
-import { SchemaVersionTag } from "../core/primitives";
+import { SchemaVersionTag, CreditPull } from "../core/primitives";
 import { z } from "zod";
-import { signEs256, verifyEs256 } from "./es256";
+import { signEs256, verifyEs256, b64u } from "./es256";
 import { createHash, createVerify, type KeyObject } from "node:crypto";
 import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
 import { evaluateRules } from "../engine/evaluate";
 import { msg, type MessageT } from "../core/messages";
+import { PARTICIPANT_SCOPES } from "./transaction";
 
 /** sha256 over canonical JSON (sorted keys, no whitespace). Binds a mandate to exactly what the person saw. */
 export function canonicalHash(value: unknown): string {
@@ -99,7 +100,7 @@ export const DocumentSignature = z.object({ ...Base, type: z.literal("document_s
  */
 export const CreditAuthorization = z.object({ ...Base, type: z.literal("credit_authorization"),
   providerId: RecordId,
-  pull: z.enum(["soft", "hard"]),
+  pull: CreditPull,
   purpose: z.enum(["prequalification", "preapproval", "application"]),
   prequalificationId: RecordId.optional(),
   applicationId: RecordId.optional(),
@@ -111,7 +112,7 @@ export const CreditAuthorization = z.object({ ...Base, type: z.literal("credit_a
 export const ParticipantAccess = z.object({ ...Base, type: z.literal("participant_access"),
   transactionId: RecordId,
   participantId: z.string().min(1),                  // the party's id within the transaction
-  scopes: z.array(z.enum(["milestones", "letters", "contract", "documents"])).min(1),
+  scopes: z.array(z.enum(PARTICIPANT_SCOPES)).min(1),
   documentIds: z.array(RecordId).min(1).optional(),
 }).refine((m) => !m.scopes.includes("documents") || m.documentIds, { path: ["documentIds"], message: "name the documents a participant may see" });
 /** The borrower agrees to a change to their rate lock that costs them something or changes the rate: an extension, a float-down, a relock. */
@@ -190,7 +191,6 @@ export const STEP_UP_WINDOW_MINUTES = 15;
 export type HostAttestationT = z.infer<typeof HostAttestation>;
 export type Assurance = "person_key" | "host_attested";
 
-const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
 /** Canonical JSON (sorted keys, no whitespace, undefined dropped): what hashes and challenges are taken over. */
 export function canonicalJson(value: unknown): string {
