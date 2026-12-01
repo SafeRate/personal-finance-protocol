@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.56.2 — check limits by registrable domain
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.56.2. No schema changes. From saferate-ops' review of 0.56.1.
+
+- **The checker's per-domain limit uses the registrable domain**, from the Public Suffix List with private suffixes included. Taking the last two labels grouped every `.co.uk` or `github.io` site into one budget, which anyone could use up to block checks for all of them. New dependency: `tldts` 7.0.19, MIT licence.
+
 ## 0.56.1 — the checker stays on the domain it checks
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.56.1. No schema changes. From saferate-ops' review of 0.55.1.

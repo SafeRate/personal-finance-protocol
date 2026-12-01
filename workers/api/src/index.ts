@@ -28,6 +28,7 @@ import { mcpApp } from "./mcp";
 import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp";
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
 import { checkIntegration } from "../../../src/check/integration";
+import { getDomain } from "tldts";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
 /** CHECK_LIMITER: integration checks, per client IP (namespace 8109 production, 8110 staging). */
@@ -306,9 +307,9 @@ const api = new Hono<{ Bindings: Env }>()
     if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" })).success) {
       c.header("retry-after", "60"); return c.json({ error: "too many checks from this address; try again in a minute" }, 429);
     }
-    // and per base domain, whoever asks: a.example.com, b.example.com and so on share one budget. The last two labels
-    // stand in for the registrable domain; for names like example.co.uk that groups more widely, which only limits more.
-    const base = domain.split(".").slice(-2).join(".");
+    // and per registrable domain, whoever asks: a.example.com, b.example.com and so on share one budget. It's taken from
+    // the Public Suffix List (tldts, MIT), private suffixes included, so lenders under co.uk or github.io don't share one.
+    const base = getDomain(domain, { allowPrivateDomains: true }) ?? domain;
     if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: `domain:${base}` })).success) {
       c.header("retry-after", "60"); return c.json({ error: `too many checks of ${base} right now; try again in a minute` }, 429);
     }

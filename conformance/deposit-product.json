@@ -4,7 +4,7 @@
       "name": "sweepSavings",
       "record": {
         "id": "example:fintech-hysa",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -69,7 +69,7 @@
       "name": "bankCd",
       "record": {
         "id": "example:lakeshore-cu-12m-cert",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -156,7 +156,7 @@
       "name": "privateCuSavings",
       "record": {
         "id": "example:prairie-cu-cert",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -248,7 +248,7 @@
       "name": "bonusChecking",
       "record": {
         "id": "example:lakeshore-checking-bonus",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -345,7 +345,7 @@
       "name": "withApplyUrl",
       "record": {
         "id": "example:fintech-hysa",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -413,7 +413,7 @@
       "name": "badSweepNoBanks",
       "record": {
         "id": "example:dep_bad",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -473,7 +473,7 @@
       "name": "badPrivateCuNoDisclosure",
       "record": {
         "id": "example:dep_bad_private",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -561,7 +561,7 @@
       "name": "badApplyUrlNotHttps",
       "record": {
         "id": "example:fintech-hysa",
-        "schemaVersion": "0.56.1",
+        "schemaVersion": "0.56.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
