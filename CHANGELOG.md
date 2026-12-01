@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.49.18 — the deploy leaves Worker secrets alone
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.49.18. No schema or behaviour changes.
+
+- **`scripts/deploy-data.ts` no longer sets Worker secrets.** In 0.49.17 it copied the publisher-approval secrets from the production config onto both Workers, staging included. Each environment's own `REGISTRY_ADMIN_TOKEN` and `REGISTRY_APPROVERS` are now set from that environment's configuration by the operator's secrets tooling, so a deploy can't put production's admin token on staging.
+
 ## 0.49.17 — versions kept, publishers approved, requests signed
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.49.17. `schemaVersion` accepts any version from 0.49.0 before 1.0 (a loosening); otherwise the registry, the reference router and the reference provider change.

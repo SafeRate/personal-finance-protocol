@@ -86,15 +86,8 @@ const site = Bun.spawnSync(["bun", "run", "scripts/build-site.ts"], { stdout: "i
 if (site.exitCode !== 0) { console.error("the website build failed"); process.exit(1); }
 run(["deploy", "--config", "workers/api/wrangler.jsonc", TARGET.envFlag]);
 console.log(`deployed the Worker (${env})`);
-// Publisher approvals: the admin token and the approvers' labels go from Doppler to the Worker's secrets, never printed.
-for (const name of ["REGISTRY_ADMIN_TOKEN", "REGISTRY_APPROVERS"]) {
-  const value = process.env[name];
-  if (!value) { console.log(`${name} isn't in Doppler: approvals stay off on ${env} (publishers wait unapproved)`); continue; }
-  const r = Bun.spawnSync(["bunx", "wrangler", "secret", "put", name, "--config", "workers/api/wrangler.jsonc", TARGET.envFlag], { stdin: new TextEncoder().encode(value), stdout: "pipe", stderr: "pipe", env: { ...process.env, WRANGLER_SEND_METRICS: "false" } });
-  if (r.exitCode !== 0) { console.error(`setting the Worker secret ${name} failed:\n${r.stderr.toString()}`); process.exit(1); }
-  console.log(`set the Worker secret ${name} (${env})`);
-}
-
+// The Workers' own secrets (publisher approvals' REGISTRY_ADMIN_TOKEN and REGISTRY_APPROVERS, each environment its
+// own) are set from that environment's configuration by the operator's secrets tooling, not by this deploy.
 // 4. Publish the keys and the index, last.
 await put("keys.json");
 await put("index.json");
