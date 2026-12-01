@@ -4,7 +4,7 @@
       "name": "examplePublisher",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.51.1",
+        "schemaVersion": "0.51.2",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"
@@ -76,7 +76,7 @@
       "name": "noCapabilities",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.51.1",
+        "schemaVersion": "0.51.2",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"

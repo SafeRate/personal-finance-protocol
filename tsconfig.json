@@ -5,6 +5,7 @@
     "moduleResolution": "nodenext",
     "strict": true,
     "declaration": true,
+    "stripInternal": true,
     "outDir": "dist",
     "rootDir": "src",
     "skipLibCheck": true,

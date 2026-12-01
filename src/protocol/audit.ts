@@ -18,7 +18,7 @@
  */
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256 } from "../core/primitives";
+import { IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256, zodIssues } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, type SigningKey } from "./signatures";
 
@@ -234,7 +234,7 @@ function edgeIssues(p: ExamPackageT): string[] {
  */
 export function verifyExamPackage(input: unknown, keys: Record<string, SigningKey>, previous?: ExamPackageT): string[] {
   const parsed = ExamPackage.safeParse(input);
-  if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  if (!parsed.success) return zodIssues(parsed.error);
   const p = parsed.data, out: string[] = [];
   const r = checkSigned(p.signature, p.cosignatures, keys, p.generatedAt, `${p.providerId}'s`);
   if (!r.ok) return [`the package: ${r.issue}`];

@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 import type { KeyObject } from "node:crypto";
-import { IsoDateTime, RecordId } from "../core/primitives";
+import { IsoDateTime, RecordId, zodIssues } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import type { SigningKey } from "./registry";
 import { checkJws, signJws, windowIssue } from "./signatures";
@@ -35,7 +35,7 @@ export function signVouch(v: z.input<typeof Vouch>, key: KeyObject, kid: string)
 export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>, at: string = new Date().toISOString()): string[] {
   const { signature, ...rest } = (input ?? {}) as { signature?: string };
   const v = Vouch.safeParse(rest);
-  if (!v.success) return v.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  if (!v.success) return zodIssues(v.error);
   if (typeof signature !== "string") return ["the vouch isn't signed"];
   const c = checkJws({ format: "jws-es256", token: signature }, hostKeys);
   if (!c.ok) return [c.why === "unknown_key" ? "the vouch isn't signed with a key of the host" : c.why === "bad_signature" ? "the vouch's signature doesn't verify" : "the vouch's signature is malformed"];

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.51.2 — the router, in parts
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.51.2. No schema or behaviour changes; the audit's simplification list, part two.
+
+- **`src/protocol/router.ts` is split by area.** It keeps the routing itself (matching, delivery, deadlines, responses, comparison) and what every area shares, 1,511 lines where it was 2,610. Each area's methods are in their own module under `src/protocol/router/`: the shopper's side, prequalification, underwriting, person keys, watches, closing, transactions, documents, signatures and competing offers, and audit. They're attached to `ReferenceRouter`, so every call is the same as before (`router.closingView(...)`), and the published type declarations list them on the class. State the modules share is marked `@internal` and left out of the declarations (`stripInternal`).
+- **One way to send a webhook.** Provider delivery and routed delivery share `postWebhook` (Standard Webhooks, or RFC 9421 with the router's delivery key) and `scheduleRetry`, instead of two copies of the signing, posting and backoff.
+- **One way to report schema errors.** `zodIssues()` replaces 33 copies of the same expression across 18 modules.
+
 ## 0.51.1 — less code, same protocol
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.51.1. No schema changes (the published JSON Schemas are byte-for-byte the same apart from the version); the audit's simplification list, part one.

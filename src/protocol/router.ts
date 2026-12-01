@@ -10,6 +10,11 @@
  *      A 2xx to a signed webhook is the acknowledgment; providers reached by fallback acknowledge by acting.
  *   6. responses: one QuoteResponse format from any channel; email-parsed drafts stay hidden until confirmed
  * Promptness comes straight from these events. A publisher's ranking and pricing rules sit on top, privately.
+ *
+ * This file holds the routing itself and what every area shares. Each area's methods (the shopper's side,
+ * prequalification, underwriting, person keys, watches, closing, transactions, documents, signatures and competing
+ * offers, audit) are in src/protocol/router/, attached to this class, so they're called on the router as before.
+ * Members marked @internal are shared with those modules and left out of the published type declarations.
  */
 import { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
@@ -21,27 +26,24 @@ import { replyAddress, verifyReplyAddress, replyCode, signedLink, parseEmailRepl
 import { PublishedRecord } from "./registryRecords";
 import { Manifest as ManifestSchema } from "./protocol";
 import { Application } from "../core/shopper";
-import { IsoDateTime, Document, type DocumentT, dollars } from "../core/primitives";
+import { IsoDateTime, type DocumentT, dollars, zodIssues } from "../core/primitives";
 import { SignedMandate } from "./mandates";
 import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
 import { verifyPublished, keysFromManifest, hostFromManifest, type PublishedRecordT } from "./registry";
 import type { Manifest } from "./protocol";
 import { canonicalHash, verifyMandate, mandateBasics, STEP_UP_WINDOW_MINUTES, type PersonKey, type HostKey, type MandateClaimsT, type HostAttestationT } from "./mandates";
-import { ShopperNotifications, ContactRelease, ForwardedQuote, forwardingAddress, verifyForwardingAddress, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START,
-  type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
-import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureIssues, type SignatureRequestT, type SignatureEvidenceT } from "./signing";
+import { ContactRelease, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START, type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
+import { type SignatureRequestT } from "./signing";
 import type { SigningKey, HostGrant } from "./registry";
-import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues, type PrequalificationT, type PrequalLetterT } from "./prequal";
-import { PurchaseTransaction, MILESTONES, type PurchaseTransactionT } from "./transaction";
-import { participantLink, watchLink, ShopperChannel } from "./shopper";
-import { PersonKeyBinding, verifyKeyBinding, personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
-import { RateWatch, RateObservation, observationMeets, better, watchAlert, type RateWatchT, type RateObservationT } from "./watches";
-import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock, appraisalCopyDue,
-  type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
+import { type PrequalificationT, type PrequalLetterT } from "./prequal";
+import { MILESTONES, type PurchaseTransactionT } from "./transaction";
+import { watchLink } from "./shopper";
+import { personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
+import { type RateWatchT, type RateObservationT } from "./watches";
+import { type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
 import { ApplicationStatus } from "../core/shopper";
-import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions, verifyWireInstructions, earliestConsummation, toleranceCure, rescissionEnds,
-  type ClosingDisclosureT, type ChangedCircumstanceT, type ClosingT, type WireInstructionsT } from "./closing";
+import { type ClosingDisclosureT, type ChangedCircumstanceT, type ClosingT, type WireInstructionsT } from "./closing";
 import { KeyObject } from "node:crypto";
 import { msg } from "../core/messages";
 import { fulfil } from "../core/infoRequests";
@@ -57,19 +59,24 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { Relationship, findRelationship, chainIssues, type RelationshipT } from "./relationships";
-import { AuditEntry, chainEntry, complianceTimeline, buildExamPackage, LENDER_ACTIONS, type AuditEntryT, type ExamPackageT } from "./audit";
-import { unsignedFields, windowIssue, type SignKey, type Signer } from "./signatures";
-import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferRequestT, type CompetingOfferResponseT } from "./competing";
+import { AuditEntry, chainEntry, type AuditEntryT } from "./audit";
+import { windowIssue } from "./signatures";
+import { type CompetingOfferRequestT, type CompetingOfferResponseT } from "./competing";
 
-type Req = z.infer<typeof QuoteRequest>;
-/** A scenario as providers see it: without the household it was priced for, which would link one shopper's requests. */
-const anonymous = <S extends { householdRef?: string }>(s: S): Omit<S, "householdRef"> => { const { householdRef: _h, ...rest } = s; return rest; };
-type Resp = z.infer<typeof QuoteResponse>;
-type Profile = z.infer<typeof ProviderProfile>;
+import { addSeconds, minutesBetween, scoreHigh, anonymous, type Req, type Resp, type Profile, type Route, type Methods } from "./router/shared";
+import { closingMethods } from "./router/closing";
+import { signatureMethods } from "./router/signatures";
+import { auditMethods } from "./router/audit";
+import { documentMethods } from "./router/documents";
+import { transactionMethods } from "./router/transactions";
+import { watchMethods } from "./router/watches";
+import { personKeyMethods } from "./router/personKeys";
+import { underwritingMethods } from "./router/underwriting";
+import { prequalMethods } from "./router/prequal";
+import { shopperMethods } from "./router/shopper";
 type Timer = { at: string; kind: "retry" | "ack_deadline" | "respond_deadline" | "request_deadline" | "shopper_deadline_near" | "shopper_text" | "shopper_webhook" | "consent_alert" | "competing_deadline";
   requestId: string; providerId: string; attempt?: number; event?: z.infer<typeof Event>; route?: string; channel?: number;
   text?: { to: string; subject: string; body: string; type: ShopperEvent }; watchId?: string; webhook?: { url: string; body: string; id: string } };
-type Route = NonNullable<Profile["routes"]>[number];
 
 export type RouterOptions = {
   profiles: z.input<typeof ProviderProfile>[];
@@ -106,14 +113,19 @@ export type RouterOptions = {
   deliveryKey?: { key: KeyObject; kid: string; agentId: string };
 };
 
-/** The highest score a scenario's credit could be: exact, the top of a band, or anything when unknown (so it's routed and asked). */
-const scoreHigh = (c: unknown) => { const x = c as { score?: number; range?: [number, number]; unknown?: boolean } | undefined; return x?.score ?? x?.range?.[1] ?? (x?.unknown ? 900 : 0); };
-const addSeconds = (iso: string, s: number) => new Date(Date.parse(iso) + s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const minutesBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 60000;
 
-/** What setWatchStatus answers a caller who didn't set the watch. */
-export const WATCH_NOT_YOURS = "the watch belongs to someone else";
+export { WATCH_NOT_YOURS } from "./router/shared";
 
+export interface ReferenceRouter extends Methods<typeof closingMethods> {}
+export interface ReferenceRouter extends Methods<typeof signatureMethods> {}
+export interface ReferenceRouter extends Methods<typeof auditMethods> {}
+export interface ReferenceRouter extends Methods<typeof documentMethods> {}
+export interface ReferenceRouter extends Methods<typeof transactionMethods> {}
+export interface ReferenceRouter extends Methods<typeof watchMethods> {}
+export interface ReferenceRouter extends Methods<typeof personKeyMethods> {}
+export interface ReferenceRouter extends Methods<typeof underwritingMethods> {}
+export interface ReferenceRouter extends Methods<typeof prequalMethods> {}
+export interface ReferenceRouter extends Methods<typeof shopperMethods> {}
 export class ReferenceRouter {
   profiles = new Map<string, Profile>();
   requests = new Map<string, Req>();
@@ -132,21 +144,21 @@ export class ReferenceRouter {
     this.replyAddresses.set(`${requestId}|${providerId}|${expiresAt}`, { requestId, providerId, expiresAt });
     return replyAddress(this.o.replySecret, this.o.replyDomain, requestId, providerId, expiresAt);
   }
-  private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentIds: string[]; revokedAt?: string }>();   // application|provider
+  /** @internal */ shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentIds: string[]; revokedAt?: string }>();   // application|provider
   /** Each request submitted: a hash of what was sent and the result, so a retry is answered without delivering twice. */
   /** One-time mandates already acted on (a paid lock change): presented again, they're refused. */
-  private spentMandates = new Set<string>();
+  /** @internal */ spentMandates = new Set<string>();
   private submitted = new Map<string, { hash: string; result: { matched: string[]; excluded: { providerId: string; reasons: string[] }[] } }>();
   /** The router's date: licences and relationships must be active today, whatever date a scenario prices for. */
   private today() { return this.o.now().slice(0, 10); }
-  private consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
+  /** @internal */ consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
   /** Where contact details went under each consent: so withdrawing it reaches the providers that have them. */
   private contactReleases = new Map<string, { requestId: string; providerId: string }[]>();
   /**
    * Records who signed a consent. A mandate id is the signer's own: one already recorded for someone else is refused, so
    * another household can't reuse an id to take over (and then withdraw) a consent that isn't theirs.
    */
-  private claimConsent(c: { id: string; personId: string }): string | undefined {
+  /** @internal */ claimConsent(c: { id: string; personId: string }): string | undefined {
     const by = this.consentBy.get(c.id);
     if (by && by !== c.personId) return `the mandate id ${c.id} is already in use by someone else`;
     this.consentBy.set(c.id, c.personId);
@@ -157,26 +169,26 @@ export class ReferenceRouter {
   /** What was sent to borrowers, by request: channel, address, and event. */
   shopperSent: { requestId: string; personId: string; kind: string; to: string; type: ShopperEvent; at: string; body: string }[] = [];
   private lastText = new Map<string, string>();      // request|number → when last texted
-  private textOptOuts = new Set<string>();           // numbers that texted STOP: nothing more is texted to them
+  /** @internal */ textOptOuts = new Set<string>();           // numbers that texted STOP: nothing more is texted to them
   forwarded = new Map<string, ForwardedQuoteT[]>();  // request → quotes its borrowers forwarded
   /** Documents the shopper keeps with this holder (the bytes live at storageRef), by id, with their household. */
-  private documents = new Map<string, { doc: DocumentT; householdRef: string }>();
+  /** @internal */ documents = new Map<string, { doc: DocumentT; householdRef: string }>();
   /** Who may fetch which document: one grant per provider and document, under the consents that cover it. */
-  private documentGrants = new Map<string, { providerId: string; documentId: string; consentIds: string[]; expiresAt: string; updates: "share" | "none"; revokedAt?: string }>();
+  /** @internal */ documentGrants = new Map<string, { providerId: string; documentId: string; consentIds: string[]; expiresAt: string; updates: "share" | "none"; revokedAt?: string }>();
   /** Prequalifications asked for, waiting on the provider: id → what was asked and under which consents. */
-  private prequalAsks = new Map<string, { id: string; providerId: string; householdRef: string; people: string[]; level: "prequalified" | "preapproved"; requestId?: string;
+  /** @internal */ prequalAsks = new Map<string, { id: string; providerId: string; householdRef: string; people: string[]; level: "prequalified" | "preapproved"; requestId?: string;
     pulls: Record<string, "soft" | "hard" | undefined>; consentIds: string[]; askedAt: string }>();
   prequalifications = new Map<string, PrequalificationT>();
-  private letterAsks = new Map<string, { prequalificationId: string; purchasePriceCents: number; loanAmountCents: number; property: unknown; askedAt: string }>();
+  /** @internal */ letterAsks = new Map<string, { prequalificationId: string; purchasePriceCents: number; loanAmountCents: number; property: unknown; askedAt: string }>();
   letters = new Map<string, PrequalLetterT>();
   /** Offers to beat: the request, how the Loan Estimate can be checked, and the answer. */
   competing = new Map<string, { request: CompetingOfferRequestT; provenance: "matches_issuer" | "shopper_document" | "figures_only"; status: "open" | "answered" | "expired"; people: string[]; response?: CompetingOfferResponseT }>();
   /** Who has seen which of a household's Loan Estimates, for the shopper. */
   /** Each lender's audit trail: a hash chain of what happened on its applications, read under finance:audit. */
-  private trails = new Map<string, AuditEntryT[]>();
-  private offerShares: { householdRef: string; requestId: string; providerId: string; documentId?: string; redacted: boolean; at: string }[] = [];
+  /** @internal */ trails = new Map<string, AuditEntryT[]>();
+  /** @internal */ offerShares: { householdRef: string; requestId: string; providerId: string; documentId?: string; redacted: boolean; at: string }[] = [];
   transactions = new Map<string, PurchaseTransactionT>();
-  private creditAuths = new Map<string, Extract<MandateClaimsT, { type: "credit_authorization" }>>();
+  /** @internal */ creditAuths = new Map<string, Extract<MandateClaimsT, { type: "credit_authorization" }>>();
   creditReports = new Map<string, CreditReportT>();
   verifications = new Map<string, VerificationT>();
   findings = new Map<string, UnderwritingFindingsT>();
@@ -194,9 +206,9 @@ export class ReferenceRouter {
   private pendingConsentAlerts = new Map<string, { personId: string; householdRef: string; host: string; providers: Set<string>; types: Set<string>; count: number }>();
   /** Alerts sent to people about their keys. */
   keyAlerts: { personId: string; kind: string; to: string; at: string; body: string }[] = [];
-  private watchBest = new Map<string, RateObservationT>();      // daily watches: the best seen since the last digest
-  private watchSentAt = new Map<string, string>();
-  private watchEligible = new Map<string, Set<string>>();        // eligibility watches: products already eligible
+  /** @internal */ watchBest = new Map<string, RateObservationT>();      // daily watches: the best seen since the last digest
+  /** @internal */ watchSentAt = new Map<string, string>();
+  /** @internal */ watchEligible = new Map<string, Set<string>>();        // eligibility watches: products already eligible
   /** What each watch sent: when, on which channel, and the message. */
   watchSent: { watchId: string; kind: string; to: string; at: string; body: string }[] = [];
   /** Wire instructions by transaction, every version kept. */
@@ -204,26 +216,26 @@ export class ReferenceRouter {
   /** Each application's status as its provider reports it, with the history. */
   applicationStatus = new Map<string, { status: z.infer<typeof ApplicationStatus>; at: string; providerId: string }[]>();
   /** What each participant may see: transaction|participant → scopes, documents, the grants it rests on, and expiry. */
-  private participantGrants = new Map<string, { transactionId: string; participantId: string; scopes: Set<string>; documentIds: Set<string>; mandateIds: string[]; expiresAt: string; revokedAt?: string }>();
+  /** @internal */ participantGrants = new Map<string, { transactionId: string; participantId: string; scopes: Set<string>; documentIds: Set<string>; mandateIds: string[]; expiresAt: string; revokedAt?: string }>();
   /** Every fetch of a shared document: who, which, when. The shopper can see it. */
   documentAccess: { providerId: string; documentId: string; householdRef: string; at: string }[] = [];
   signatureRequests = new Map<string, SignatureRequestT>();
   /** Native signatures so far: request → person → document → the signed mandate. */
-  private signatures = new Map<string, Map<string, Map<string, z.infer<typeof SignedMandate>>>>();
-  private esignConsents = new Map<string, Extract<MandateClaimsT, { type: "esign_consent" }>>();   // consent id → claims, while not withdrawn
-  private revokedMandates = new Set<string>();
+  /** @internal */ signatures = new Map<string, Map<string, Map<string, z.infer<typeof SignedMandate>>>>();
+  /** @internal */ esignConsents = new Map<string, Extract<MandateClaimsT, { type: "esign_consent" }>>();   // consent id → claims, while not withdrawn
+  /** @internal */ revokedMandates = new Set<string>();
   private hostedAt = new Map<string, number>();   // institution → when its hosted profile was last fetched (ms)
   events: z.infer<typeof Event>[] = [];
-  private timers: Timer[] = [];
+  /** @internal */ timers: Timer[] = [];
   private firstAck = new Map<string, string>();      // request|provider → time
   private firstAnswer = new Map<string, string>();
   private deliveredAt = new Map<string, string>();
   private perDay = new Map<string, number>();
-  private seq = 0;
-  private institutions; private licenses; private products: FinancingProductT[]; private depositProducts: DepositProductT[]; private rels: RelationshipT[];
+  /** @internal */ seq = 0;
+  /** @internal */ institutions; private licenses; /** @internal */ products: FinancingProductT[]; /** @internal */ depositProducts: DepositProductT[]; private rels: RelationshipT[];
   private via = new Map<string, string>();           // request|agent → principal it was delivered for
 
-  constructor(private o: RouterOptions) {
+  constructor(/** @internal */ public o: RouterOptions) {
     for (const p of o.profiles) { const pp = ProviderProfile.parse(p); this.profiles.set(pp.institutionId, pp); }
     this.institutions = new Map(o.institutions.map((i) => { const x = Institution.parse(i); return [x.id, x]; }));
     this.licenses = o.licenses.map((l) => License.parse(l));
@@ -467,7 +479,7 @@ export class ReferenceRouter {
       .map((r) => ({ requestId: r.id, scenario: anonymous(r.scenario), variants: r.variants.map(anonymous), ...(r.application ? { application: r.application } : {}), respondBy: r.respondBy!, eligibleScenarioIds: this.eligibleScenarioIds(p, r) }));
   }
 
-  private event(type: z.infer<typeof Event>["type"], subject: z.infer<typeof Event>["subject"], data: Record<string, unknown> = {}) {
+  /** @internal */ event(type: z.infer<typeof Event>["type"], subject: z.infer<typeof Event>["subject"], data: Record<string, unknown> = {}) {
     const ev = Event.parse({ id: `evt_${String(++this.seq).padStart(6, "0")}`, type, occurredAt: this.o.now(), subject, data });
     this.events.push(ev);
     return ev;
@@ -531,20 +543,38 @@ export class ReferenceRouter {
     this.deliveries.push({ providerId: p.institutionId, requestId: id, via: "fallback", status: "notified", at: this.o.now(), event: ev.type });
   }
 
+  /**
+   * Posts an event to one of a provider's webhooks, signed with its shared secret (Standard Webhooks) or, when the route
+   * asks for RFC 9421 and the router has a delivery key, with that. Undefined when there's nothing to sign with.
+   */
+  private postWebhook(p: Profile, ev: z.infer<typeof Event>, url: string, signing?: string): { ok: boolean; status: number } | undefined {
+    const rfc = signing === "rfc9421" ? this.o.deliveryKey : undefined, secret = this.o.webhookSecrets[p.institutionId];
+    if (!rfc && !secret) return undefined;
+    const body = JSON.stringify(this.forProvider(ev, p.institutionId)), created = Math.floor(Date.parse(this.o.now()) / 1000);
+    const headers = rfc
+      ? signRequest({ method: "POST", path: new URL(url).pathname, headers: { "content-type": "application/json", "agent-id": rfc.agentId, "idempotency-key": ev.id }, body }, rfc.key, rfc.kid, created)
+      : { "content-type": "application/json", ...signWebhook(secret!, ev.id, created, body) };
+    const status = this.o.transport(url, headers, body);
+    return { ok: status >= 200 && status < 300, status };
+  }
+
+  /** Schedules the next try after a failed webhook, while the backoff allows; false once it's used up. */
+  private scheduleRetry(p: Profile, ev: z.infer<typeof Event>, attempt: number, via: { route?: string; channel?: number } = {}): boolean {
+    const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
+    if (attempt >= backoff.length) return false;
+    this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "retry", requestId: this.subjectOf(ev), providerId: p.institutionId, attempt: attempt + 1, event: ev, ...via });
+    return true;
+  }
+
   private deliver(p: Profile, ev: z.infer<typeof Event>, attempt: number) {
     const requestId = this.subjectOf(ev), { why } = this.describe(ev);
     if (!p.delivery.webhook) return this.fallback(p, ev, why);
     // no shared secret to sign with: the webhook can't be used, so the provider is reached by its fallback
-    if (!this.o.webhookSecrets[p.institutionId]) { this.deliveries.push({ providerId: p.institutionId, requestId, via: "webhook", status: "no shared secret", at: this.o.now() }); return this.fallback(p, ev, why); }
-    const body = JSON.stringify(this.forProvider(ev, p.institutionId));
-    const headers = { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, Math.floor(Date.parse(this.o.now()) / 1000), body) };
-    const status = this.o.transport(p.delivery.webhook.url, headers, body);
-    const ok = status >= 200 && status < 300;
-    this.deliveries.push({ providerId: p.institutionId, requestId, via: "webhook", status: ok ? "delivered" : `failed ${status}`, at: this.o.now() });
-    if (ok) return this.acknowledge(p, ev, "webhook");   // a 2xx to a new request is the provider's acknowledgment of it (see events.ts)
-    const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
-    if (attempt < backoff.length) this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "retry", requestId, providerId: p.institutionId, attempt: attempt + 1, event: ev });
-    else this.fallback(p, ev, `We couldn't reach your system. ${why}`);
+    const sent = this.postWebhook(p, ev, p.delivery.webhook.url);
+    this.deliveries.push({ providerId: p.institutionId, requestId, via: "webhook", status: sent ? (sent.ok ? "delivered" : `failed ${sent.status}`) : "no shared secret", at: this.o.now() });
+    if (!sent) return this.fallback(p, ev, why);
+    if (sent.ok) return this.acknowledge(p, ev, "webhook");   // a 2xx to a new request is the provider's acknowledgment of it (see events.ts)
+    if (!this.scheduleRetry(p, ev, attempt)) this.fallback(p, ev, `We couldn't reach your system. ${why}`);
   }
 
   /** The provider's route for an event: the first whose events include it and whose condition holds on the scenario. */
@@ -558,7 +588,7 @@ export class ReferenceRouter {
    * Sends an event to a provider: by its matching route, channel by channel, or by its default delivery (webhook, then
    * fallback) for quote requests and released contacts. Status events go only to providers whose routes ask for them.
    */
-  private dispatch(p: Profile, ev: z.infer<typeof Event>): void {
+  /** @internal */ dispatch(p: Profile, ev: z.infer<typeof Event>): void {
     const route = this.routeFor(p, ev);
     if (route) return this.sendRoute(p, ev, route, 0, 0);
     if (ev.type === "quote_request.created" || ev.type === "contact.released" || ev.type === "application.delivered" || ev.type === "consent.revoked"
@@ -576,16 +606,10 @@ export class ReferenceRouter {
     const link = signedLink(this.o.replySecret, this.o.portalUrl, requestId, p.institutionId, expires);
     const { subject } = this.describe(ev);
     if (c.kind === "webhook") {
-      if (!(c.signing === "rfc9421" && this.o.deliveryKey) && !this.o.webhookSecrets[p.institutionId]) { log("webhook", "no shared secret"); return this.sendRoute(p, ev, route, channel + 1, 0); }
-      const body = JSON.stringify(this.forProvider(ev, p.institutionId)), created = Math.floor(Date.parse(this.o.now()) / 1000);
-      const headers = c.signing === "rfc9421" && this.o.deliveryKey
-        ? signRequest({ method: "POST", path: new URL(c.url).pathname, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": ev.id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
-        : { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, created, body) };
-      const status = this.o.transport(c.url, headers, body), ok = status >= 200 && status < 300;
-      log("webhook", ok ? "delivered" : `failed ${status}`);
-      if (ok) return this.acknowledge(p, ev, "webhook");
-      const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
-      if (attempt < backoff.length) { this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "retry", requestId, providerId: p.institutionId, attempt: attempt + 1, event: ev, route: route.key, channel }); return; }
+      const sent = this.postWebhook(p, ev, c.url, c.signing);
+      log("webhook", sent ? (sent.ok ? "delivered" : `failed ${sent.status}`) : "no shared secret");
+      if (sent?.ok) return this.acknowledge(p, ev, "webhook");
+      if (sent && this.scheduleRetry(p, ev, attempt, { route: route.key, channel })) return;
       return this.sendRoute(p, ev, route, channel + 1, 0);
     }
     if (c.kind === "email") {
@@ -645,7 +669,7 @@ export class ReferenceRouter {
     const bad = verifyPublished(published, keysFromManifest(manifest.recordKeys ?? []), hostFromManifest(manifest.host), this.o.now());
     if (bad.length) return bad;
     const parsed = ProviderProfile.safeParse(published.record);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    if (!parsed.success) return zodIssues(parsed.error);
     // A self-hosted profile names where events go: only HTTPS on the provider's own domain or its managed host's, never an
     // arbitrary or internal address the router would then POST to and take a 2xx from as an acknowledgment.
     const domains = [this.institutions.get(inst)?.domain, manifest.host?.domain].filter(Boolean) as string[];
@@ -732,7 +756,7 @@ export class ReferenceRouter {
    * Verifies data-sharing consents for one household: each signed by its own person (with a bound key, the key's
    * person), not expired or withdrawn, at most one per person. Returns the claims or the first problem.
    */
-  private verifyConsents(consents: z.infer<typeof SignedMandate>[], householdRef: string): Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] | string {
+  /** @internal */ verifyConsents(consents: z.infer<typeof SignedMandate>[], householdRef: string): Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] | string {
     if (!this.liveKeyring()) return "no person keys to verify consent";
     if (!consents.length) return "no consent";
     const out: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [];
@@ -904,57 +928,8 @@ export class ReferenceRouter {
     return contact ? { ...ev, data: { ...ev.data, contact } } : ev;
   }
 
-  // ---------------------------------------------------------------- the shopper's side
-
-  /**
-   * Sets how a request's borrowers are kept informed: each person's email, texts (with their consent), or their own
-   * agent's webhook. Replaces any earlier setting. Held by the router; providers never see it.
-   */
-  setShopperNotifications(input: z.input<typeof ShopperNotifications>): string[] {
-    const parsed = ShopperNotifications.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const n = parsed.data, r = this.requests.get(n.requestId);
-    if (!r) return ["unknown request"];
-    if (r.status === "withdrawn" || r.status === "expired") return [`the request is ${r.status}`];
-    this.notifications.set(n.requestId, n);
-    this.timers = this.timers.filter((t) => !(t.kind === "shopper_deadline_near" && t.requestId === n.requestId));
-    if (r.respondBy && n.on.includes("quote_request.deadline_near")) {
-      const at = addSeconds(r.respondBy, -3600);
-      if (at > this.o.now()) this.timers.push({ at, kind: "shopper_deadline_near", requestId: n.requestId, providerId: "" });
-    }
-    return [];
-  }
-
-  /** Where a borrower forwards quotes for a request: open until 30 days after its deadline (or its creation). */
-  forwardingAddressFor(requestId: string, personId: string): string | undefined {
-    const r = this.requests.get(requestId), n = this.notifications.get(requestId);
-    if (!r || !n?.recipients.some((x) => x.personId === personId)) return undefined;
-    return forwardingAddress(this.o.replySecret, this.o.replyDomain, requestId, personId, this.forwardingExpiry(r));
-  }
-  private forwardingExpiry(r: Req & { createdAt: string }) { return addSeconds(r.respondBy ?? r.createdAt, 30 * 86400); }
-  /** Every forwarding address this router could have issued: each recipient of each request's notices. */
-  private *forwardingIssued() {
-    for (const [requestId, n] of this.notifications) {
-      const r = this.requests.get(requestId);
-      if (r) for (const x of n.recipients) yield { requestId, personId: x.personId, expiresAt: this.forwardingExpiry(r) };
-    }
-  }
-
-  /** The summary borrowers see: quotes shown so far (lenders' and confirmed forwards), and the lowest rate with its APR. */
-  private shopperSummary(requestId: string) {
-    const rates: { noteRate: number; apr?: number }[] = [];
-    for (const resp of this.visibleResponses(requestId)) for (const q of resp.quotes) {
-      const d = q.detail as { noteRate?: number; apr?: number };
-      if (typeof d.noteRate === "number") rates.push({ noteRate: d.noteRate, apr: d.apr });
-    }
-    for (const f of this.forwarded.get(requestId) ?? []) if (f.status === "confirmed" && f.extracted.noteRate != null) rates.push({ noteRate: f.extracted.noteRate, apr: f.extracted.apr });
-    const quotes = this.visibleResponses(requestId).filter((x) => x.status === "quoted").length + (this.forwarded.get(requestId) ?? []).filter((f) => f.status === "confirmed").length;
-    const lowest = rates.sort((a, b) => a.noteRate - b.noteRate || (a.apr ?? 99) - (b.apr ?? 99))[0];
-    return { quotes, lowest };
-  }
-
   /** Tells a request's borrowers (or one of them) about an event, on each of their channels. */
-  private tellShopper(type: ShopperEvent, requestId: string, extra: { lender?: string; minutesLeft?: number; step?: string; onlyPersonId?: string; onlyPersonIds?: string[] } = {}) {
+  /** @internal */ tellShopper(type: ShopperEvent, requestId: string, extra: { lender?: string; minutesLeft?: number; step?: string; onlyPersonId?: string; onlyPersonIds?: string[] } = {}) {
     const n = this.notifications.get(requestId), r = this.requests.get(requestId);
     if (!n || !r || !n.on.includes(type)) return;
     const now = this.o.now(), summary = { ...this.shopperSummary(requestId), lender: extra.lender, minutesLeft: extra.minutesLeft, step: extra.step };
@@ -991,352 +966,20 @@ export class ReferenceRouter {
     }
   }
 
-  private sendShopperWebhook(url: string, body: string, id: string, attempt: number, requestId: string) {
-    const created = Math.floor(Date.parse(this.o.now()) / 1000);
-    const headers = this.o.deliveryKey
-      ? signRequest({ method: "POST", path: new URL(url).pathname, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
-      : { "content-type": "application/json", "idempotency-key": id };
-    const status = this.o.transport(url, headers, body);
-    if (status >= 200 && status < 300) return;
-    const backoff = this.o.retryBackoffSeconds ?? [60, 300, 900];
-    if (attempt < backoff.length) this.timers.push({ at: addSeconds(this.o.now(), backoff[attempt]), kind: "shopper_webhook", requestId, providerId: "", attempt: attempt + 1, webhook: { url, body, id } });
-  }
-
-  /**
-   * A quote a borrower forwarded: an email to the request's forwarding address, or a text from one of their numbers.
-   * It must come from an address or number the borrower listed. The lender is named only when the original email's
-   * DKIM domain matches an institution's domain (or its manifest host); otherwise it's unverified. It's kept as received
-   * until the borrower confirms what was read.
-   */
-  receiveForward(input: { via: "email" | "sms"; to?: string; from: string; text: string; attachments?: string[];
-    original?: { fromName?: string; fromDomain?: string; dkimDomain?: string | null }; requestId?: string; personId?: string }): string[] {
-    const now = this.o.now();
-    const bound = input.via === "email" ? (input.to ? verifyForwardingAddress(this.o.replySecret, input.to, now, this.forwardingIssued()) : null)
-      : input.requestId && input.personId ? { requestId: input.requestId, personId: input.personId } : null;
-    if (!bound) return ["not a valid forwarding address"];
-    const r = this.requests.get(bound.requestId), n = this.notifications.get(bound.requestId);
-    if (!r || r.status === "withdrawn") return [`the request is ${r?.status ?? "unknown"}`];
-    const who = n?.recipients.find((x) => x.personId === bound.personId);
-    if (!who) return ["that person isn't on the request"];
-    const from = input.via === "email" ? input.from.toLowerCase() : input.from;
-    const allowed = new Set([...who.channels.flatMap((c) => (c.kind === "webhook" ? [] : [c.kind === "email" ? c.to.toLowerCase() : c.to])), ...who.forwardFrom.map((x) => (x.includes("@") ? x.toLowerCase() : x))]);
-    if (!allowed.has(from)) return [`${input.from} isn't one of this person's addresses or numbers`];
-    const dkim = input.original?.dkimDomain?.toLowerCase();
-    const inst = dkim ? [...this.institutions.values()].find((i) => [i.domain, i.manifestHost].some((d) => d && (dkim === d || dkim.endsWith(`.${d}`)))) : undefined;
-    const list = this.forwarded.get(bound.requestId) ?? [];
-    const read = (input.attachments ?? []).map((ref) => ({ ref, info: this.o.readDocument?.(ref) }));
-    const le = read.find((x) => x.info?.kind === "loan_estimate")?.info;
-    const fromText = parseEmailReply(input.text);
-    const extracted = le ? Object.fromEntries(Object.entries({ ...fromText, noteRate: le.noteRate ?? fromText.noteRate, apr: le.apr ?? fromText.apr, discountPoints: le.discountPoints ?? fromText.discountPoints, lockDays: le.lockDays ?? fromText.lockDays }).filter(([, v]) => v != null)) : fromText;
-    // a verified lender's Loan Estimate belongs with the application the household shared with that lender, if there is one
-    const applicationId = le && inst ? [...this.shared.entries()].find(([k, s]) => k.endsWith(`|${inst.id}`) && !s.revokedAt && !!r.scenario.householdRef && s.application.householdRef === r.scenario.householdRef)?.[1].application.id : undefined;   // only an application of this request's own household
-    const fq = ForwardedQuote.parse({ id: `${bound.requestId}-fwd-${list.length + 1}`, requestId: bound.requestId, personId: bound.personId, via: input.via, from: input.from, receivedAt: now,
-      lender: { verified: !!inst, ...(inst ? { institutionId: inst.id } : {}), ...((dkim ?? input.original?.fromDomain) ? { domain: (dkim ?? input.original!.fromDomain!).toLowerCase() } : {}),
-        ...(input.original?.fromName ? { name: input.original.fromName } : {}) },
-      extracted, documents: read.map((x) => ({ ref: x.ref, kind: x.info?.kind ?? "other" })), ...(applicationId ? { applicationId } : {}), status: "received" });
-    this.forwarded.set(bound.requestId, [...list, fq]);
-    this.tellShopper("forward.received", bound.requestId, { lender: inst?.legalName ?? input.original?.fromName ?? fq.lender.domain, onlyPersonId: bound.personId });
-    return [];
-  }
-
-  /** A borrower on the request confirms what was read from a forwarded quote (correcting it if needed); then it's compared. */
-  confirmForwarded(requestId: string, id: string, personId: string, corrected?: ForwardedQuoteT["extracted"]): string[] {
-    const f = (this.forwarded.get(requestId) ?? []).find((x) => x.id === id);
-    if (!f || f.status !== "received") return ["no forwarded quote waiting for confirmation"];
-    if (!this.notifications.get(requestId)?.recipients.some((x) => x.personId === personId)) return ["that person isn't on the request"];
-    if (corrected) {   // a correction is the same four figures, checked, never an arbitrary object
-      const c = ForwardedQuote.shape.extracted.strict().safeParse(corrected);
-      if (!c.success) return c.error.issues.map((i) => `corrected.${i.path.join(".")}: ${i.message}`);
-      f.extracted = c.data;
-    }
-    if (f.extracted.noteRate == null) return ["say the rate before it's compared"];
-    f.status = "confirmed"; f.confirmedAt = this.o.now();
-    return [];
-  }
-
-  // ---------------------------------------------------------------- prequalification, preapproval, letters
-
-  /**
-   * The shopper asks a provider to prequalify (or preapprove) the borrowers. Each person shares their data with a
-   * data-sharing consent naming the provider and this prequalification, and authorizes any credit pull with their own
-   * credit_authorization (a hard pull with the person present). The provider gets prequalification.requested with a
-   * link; the data is fetched through the API under the consents, never sent in the event.
-   */
-  requestPrequalification(ask: { id: string; providerId: string; householdRef: string; people: string[]; level: "prequalified" | "preapproved"; requestId?: string },
-    consents: z.infer<typeof SignedMandate>[]): string[] {
-    const p = this.profiles.get(ask.providerId);
-    if (!p) return [`${ask.providerId} has no profile`];
-    if (this.prequalAsks.has(ask.id) || this.prequalifications.has(ask.id)) return ["a prequalification with that id exists"];
-    if (!this.liveKeyring()) return ["no person keys to verify consent"];
-    const shares: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[] = [], pulls: Record<string, "soft" | "hard" | undefined> = {};
-    for (const m of consents) {
-      const v = this.check(m);
-      if (!v.ok) return [v.message.content];
-      const c = v.claims, basics = mandateBasics(c, ["data_sharing_consent", "credit_authorization"], ask.householdRef, this.o.now()).map((x) => x.content);
-      if (basics.length) return basics;
-      if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
-      if (c.type === "data_sharing_consent") {
-        if (c.providerId !== ask.providerId || c.prequalificationId !== ask.id) return [`${c.personId}'s consent names a different provider or prequalification`];
-        { const taken = this.claimConsent(c); if (taken) return [taken]; } shares.push(c);
-      } else if (c.type === "credit_authorization") {
-        if (c.providerId !== ask.providerId || (c.prequalificationId && c.prequalificationId !== ask.id)) return [`${c.personId}'s credit authorization names a different provider or prequalification`];
-        if (c.pull === "hard" && !c.humanPresent) return [`a hard pull needs ${c.personId} present`];
-        pulls[c.personId] = c.pull === "hard" || pulls[c.personId] === "hard" ? "hard" : "soft";
-        { const taken = this.claimConsent(c); if (taken) return [taken]; } this.creditAuths.set(c.id, c);
-      }
-    }
-    const missing = ask.people.filter((x) => !shares.some((c) => c.personId === x));
-    if (missing.length) return [`${missing.join(", ")} hasn't consented to sharing their data for this`];
-    if (ask.level === "preapproved" && ask.people.some((x) => !pulls[x])) return ["a preapproval needs each borrower to authorize a credit pull"];
-    this.prequalAsks.set(ask.id, { ...ask, pulls, consentIds: shares.map((c) => c.id), askedAt: this.o.now() });
-    this.dispatch(p, this.event("prequalification.requested", { providerId: ask.providerId, ...(ask.requestId ? { requestId: ask.requestId } : {}) },
-      { prequalificationId: ask.id, level: ask.level, borrowers: ask.people.length, fetch: `${this.o.portalUrl}/prequalifications/${encodeURIComponent(ask.id)}` }));
-    return [];
-  }
-
-  /**
-   * The provider issues the prequalification (or preapproval) it was asked for, at the level asked or lower. Its basis
-   * can't claim a credit pull the borrowers didn't authorize. The shopper is told.
-   */
-  issuePrequalification(input: z.input<typeof Prequalification>): string[] {
-    const parsed = Prequalification.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const q = parsed.data, ask = this.prequalAsks.get(q.id);
-    if (!ask) return ["no prequalification was asked for with that id"];
-    if (ask.providerId !== q.providerId || ask.householdRef !== q.householdRef) return ["it isn't the prequalification asked of this provider"];
-    if (q.people.some((x) => !ask.people.includes(x))) return ["it covers someone who didn't ask"];
-    if (ask.level === "prequalified" && q.level === "preapproved") return ["a prequalification was asked for, not a preapproval"];
-    if (q.basis.credit === "hard_pull" && q.people.some((x) => ask.pulls[x] !== "hard")) return ["a hard pull wasn't authorized by every borrower"];
-    if (q.basis.credit === "soft_pull" && q.people.some((x) => !ask.pulls[x])) return ["a credit pull wasn't authorized by every borrower"];
-    this.prequalifications.set(q.id, q);
-    this.prequalAsks.delete(q.id);
-    if (q.requestId) this.tellShopper("prequalification.issued", q.requestId, { lender: this.institutions.get(q.providerId)?.legalName, onlyPersonIds: q.people });
-    return [];
-  }
-
-  /** The provider withdraws a prequalification (credit changed, say); letters from it stop fitting it. */
-  withdrawPrequalification(id: string, providerId: string): string[] {
-    const q = this.prequalifications.get(id);
-    if (!q || q.providerId !== providerId) return ["no such prequalification from this provider"];
-    q.status = "withdrawn";
-    return [];
-  }
-
-  /**
-   * The shopper asks for a letter for one offer: a property (or to be determined) and a price, with a loan amount, up
-   * to what they're approved for. The provider gets letter.requested.
-   */
-  requestLetter(letterId: string, prequalificationId: string, offer: { purchasePriceCents: number; loanAmountCents: number; property: unknown }, householdRef?: string): string[] {
-    const q = this.prequalifications.get(prequalificationId);
-    if (!q) return ["no such prequalification"];
-    if (q.status !== "active" || q.expiresAt <= this.o.now()) return [`the prequalification is ${q.status === "active" ? "expired" : q.status}`];
-    if (offer.loanAmountCents > q.maxLoanAmountCents) return ["the loan amount is over what's approved"];
-    if (q.maxPurchasePriceCents != null && offer.purchasePriceCents > q.maxPurchasePriceCents) return ["the price is over what's approved"];
-    if (offer.loanAmountCents > offer.purchasePriceCents) return ["the loan can't exceed the price"];
-    // a letter id is one letter: an ask can't replace another prequalification's, or one already issued
-    if (this.letters.has(letterId)) return [`letter ${letterId} has already been issued`];
-    const asked = this.letterAsks.get(letterId);
-    if (asked && asked.prequalificationId !== prequalificationId) return [`letter ${letterId} was asked for under another prequalification`];
-    if (householdRef !== undefined && q.householdRef !== householdRef) return ["the prequalification is another household's"];
-    this.letterAsks.set(letterId, { prequalificationId, ...offer, askedAt: this.o.now() });
-    const p = this.profiles.get(q.providerId);
-    if (p) this.dispatch(p, this.event("letter.requested", { providerId: q.providerId }, { letterId, prequalificationId, purchasePriceCents: offer.purchasePriceCents, loanAmountCents: offer.loanAmountCents }));
-    return [];
-  }
-
-  /**
-   * The provider issues a signed letter: it verifies against the provider's keys (or its managed host's, where the
-   * host may sign letters), matches what was asked, and fits the prequalification. The shopper is told.
-   */
-  issueLetter(input: z.input<typeof PrequalLetter>): string[] {
-    const parsed = PrequalLetter.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const l = parsed.data, ask = this.letterAsks.get(l.id), q = this.prequalifications.get(l.prequalificationId);
-    if (!ask || ask.prequalificationId !== l.prequalificationId) return ["no letter was asked for with that id"];
-    if (!q) return ["no such prequalification"];
-    const k = this.o.providerKeys?.[l.providerId];
-    if (!k) return [`no keys on file for ${l.providerId}`];
-    const issues = [...verifyLetter(l, k.keys, k.host, this.o.now()), ...letterFitsIssues(l, q, this.o.now())];
-    if (l.purchasePriceCents !== ask.purchasePriceCents || l.loanAmountCents !== ask.loanAmountCents) issues.push("the letter's amounts aren't the ones asked for");
-    if (issues.length) return issues;
-    this.letters.set(l.id, l);
-    this.letterAsks.delete(l.id);
-    if (q.requestId) this.tellShopper("letter.issued", q.requestId, { lender: l.lender.name, onlyPersonIds: q.people });
-    return [];
-  }
-
-  // ---------------------------------------------------------------- underwriting
+  // ---------------------------------------------------------------- what the method modules share: applications, records, accessors
 
   /** The provider an application was shared with, if it was (and still is). */
-  private sharedWith(applicationId: string, providerId: string) {
+  /** @internal */ sharedWith(applicationId: string, providerId: string) {
     const s = this.shared.get(`${applicationId}|${providerId}`);
     return s && !s.revokedAt ? s : undefined;
   }
 
-  /** A borrower authorizes a provider to pull their credit (credit_authorization; a hard pull with the person present). */
-  authorizeCredit(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
-    if (!this.liveKeyring()) return ["no person keys to verify the authorization"];
-    const v = this.check(mandate);
-    if (!v.ok) return [v.message.content];
-    const c = v.claims, problems = mandateBasics(c, ["credit_authorization"], householdRef, this.o.now()).map((m) => m.content);
-    if (problems.length || c.type !== "credit_authorization") return problems;
-    if (c.pull === "hard" && !c.humanPresent) return ["a hard pull needs the person present"];
-    { const taken = this.claimConsent(c); if (taken) return [taken]; } this.creditAuths.set(c.id, c);
-    return [];
-  }
-
-  /**
-   * A provider records a credit report it pulled. Each person on it needs their own authorization among the report's,
-   * for this provider, covering the pull (a hard pull needs a hard authorization), unexpired and unwithdrawn when pulled,
-   * and for this application or prequalification. The household can list every pull (creditInquiries).
-   */
-  recordCreditReport(input: z.input<typeof CreditReport>): string[] {
-    const parsed = CreditReport.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const r = parsed.data, problems: string[] = [];
-    if (r.applicationId && !this.sharedWith(r.applicationId, r.providerId)) return [`${r.applicationId} wasn't shared with ${r.providerId}`];
-    { const taken = this.takenBy(this.creditReports, r.id, r.providerId, r.applicationId); if (taken) return [taken]; }
-    if (r.prequalificationId && !this.prequalifications.has(r.prequalificationId) && !this.prequalAsks.has(r.prequalificationId)) return ["no such prequalification"];
-    for (const person of r.people) {
-      const ok = r.authorizationIds.map((id) => this.creditAuths.get(id)).some((a) => a && a.personId === person && a.providerId === r.providerId && !this.revokedMandates.has(a.id)
-        && (r.pull === "soft" || a.pull === "hard") && Date.parse(a.issuedAt) <= Date.parse(r.pulledAt) && Date.parse(r.pulledAt) < Date.parse(a.expiresAt)
-        && (!a.applicationId || a.applicationId === r.applicationId) && (!a.prequalificationId || a.prequalificationId === r.prequalificationId));
-      if (!ok) problems.push(`${person} didn't authorize a ${r.pull} pull by ${r.providerId} for this`);
-    }
-    if (problems.length) return problems;
-    this.creditReports.set(r.id, r);
-    this.audit(r.providerId, "credit_pulled", { ...(r.applicationId ? { applicationId: r.applicationId } : {}), actor: { role: "provider", id: r.providerId }, refs: { reportId: r.id, pull: r.pull, pulledAt: r.pulledAt, authorizations: r.authorizationIds.join(" ") } });
-    return [];
-  }
-
-  /** Every credit pull on a household's people, for them to see. */
-  creditInquiries(householdRef: string) {
-    const people = new Set([...this.creditAuths.values()].filter((a) => a.subject === householdRef).map((a) => a.personId));
-    return [...this.creditReports.values()].filter((r) => r.people.some((p) => people.has(p))).map((r) => ({ id: r.id, providerId: r.providerId, pull: r.pull, bureaus: r.bureaus, pulledAt: r.pulledAt, people: r.people }));
-  }
-
-  /** A provider records how it verified something about a borrower on an application shared with it, under that borrower's consent. */
-  recordVerification(input: z.input<typeof Verification>): string[] {
-    const parsed = Verification.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const v = parsed.data, s = this.sharedWith(v.applicationId, v.providerId);
-    if (!s) return [`${v.applicationId} wasn't shared with ${v.providerId}`];
-    { const taken = this.takenBy(this.verifications, v.id, v.providerId, v.applicationId); if (taken) return [taken]; }
-    if (s.application.applicants && !s.application.applicants.some((a) => a.personId === v.personId)) return [`${v.personId} isn't an applicant`];
-    if (s.application.applicants && !s.consentIds.some((id) => this.consentBy.get(id) === v.personId)) return [`${v.personId} hasn't consented to sharing their data with ${v.providerId}`];
-    this.verifications.set(v.id, v);
-    return [];
-  }
-
-  /** Automated underwriting findings for an application shared with the provider; each run numbered after the last for that system. */
-  recordFindings(input: z.input<typeof UnderwritingFindings>): string[] {
-    const parsed = UnderwritingFindings.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const f = parsed.data;
-    if (!this.sharedWith(f.applicationId, f.providerId)) return [`${f.applicationId} wasn't shared with ${f.providerId}`];
-    { const taken = this.takenBy(this.findings, f.id, f.providerId, f.applicationId); if (taken) return [taken]; }
-    const last = Math.max(0, ...[...this.findings.values()].filter((x) => x.applicationId === f.applicationId && x.system === f.system).map((x) => x.submission));
-    if (f.submission !== last + 1) return [`the next ${f.system} submission is ${last + 1}`];
-    this.findings.set(f.id, f);
-    return [];
-  }
-
-  /** Problems with conditions that say they came from automated underwriting: the findings exist, for this application, with that condition. */
-  conditionSourceIssues(applicationId: string, conditions: { key: string; source?: { kind: string; findingsId?: string; conditionKey?: string } }[]): string[] {
-    return conditions.filter((c) => c.source?.kind === "automated_underwriting").flatMap((c) => {
-      const f = this.findings.get(c.source!.findingsId!);
-      if (!f || f.applicationId !== applicationId) return [`${c.key} points to findings this application doesn't have`];
-      return f.conditions.some((x) => x.key === c.source!.conditionKey) ? [] : [`${c.key} points to a condition the findings don't raise`];
-    });
-  }
-
-  /**
-   * The provider records the appraisal's progress. An electronic copy names E-SIGN consents the borrowers gave this
-   * provider. Ordering and receiving it are transaction milestones.
-   */
-  updateAppraisal(input: z.input<typeof Appraisal>): string[] {
-    const parsed = Appraisal.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const a = parsed.data;
-    if (!this.sharedWith(a.applicationId, a.providerId)) return [`${a.applicationId} wasn't shared with ${a.providerId}`];
-    { const taken = this.takenBy(this.appraisals, a.id, a.providerId, a.applicationId); if (taken) return [taken]; }
-    if (a.copyDelivered?.method === "electronic" && a.copyDelivered.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== a.providerId))
-      return ["an electronic copy goes only under E-SIGN consents the borrowers gave this provider, still in force"];
-    const prev = this.appraisals.get(a.id);
-    this.appraisals.set(a.id, a);
-    if (a.status === "ordered" && !prev) this.milestoneFor(a.applicationId, "appraisal_ordered", "provider");
-    if (["received", "reviewed"].includes(a.status) && !["received", "reviewed"].includes(prev?.status ?? "")) this.milestoneFor(a.applicationId, "appraisal_received", "provider");
-    return [];
-  }
-
   /** Adds a milestone to every transaction using an application, and tells the borrowers. */
-  private milestoneFor(applicationId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant") {
+  /** @internal */ milestoneFor(applicationId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant") {
     for (const t of this.transactions.values()) if (t.applicationId === applicationId) {
       this.addMilestone(t.id, kind, by);
       if (t.requestId) this.tellShopper("application.status_changed", t.requestId, { step: kind.replace(/_/g, " "), onlyPersonIds: t.buyers.map((b) => b.personId) });
     }
-  }
-
-  /**
-   * The provider reports an application's status (processing, submitted to underwriting, conditionally approved, clear
-   * to close, closing scheduled, closed, funded...). Statuses that are transaction milestones become milestones.
-   */
-  updateApplicationStatus(applicationId: string, providerId: string, status: z.infer<typeof ApplicationStatus>): string[] {
-    if (!ApplicationStatus.safeParse(status).success) return [`${status} isn't an application status`];
-    if (!this.sharedWith(applicationId, providerId)) return [`${applicationId} wasn't shared with ${providerId}`];
-    this.applicationStatus.set(applicationId, [...(this.applicationStatus.get(applicationId) ?? []), { status, at: this.o.now(), providerId }]);
-    this.audit(providerId, "status_changed", { applicationId, actor: { role: "provider", id: providerId }, refs: { status } });
-    const asMilestone = ({ submitted_to_underwriting: "application_submitted", conditionally_approved: "conditionally_approved", clear_to_close: "clear_to_close",
-      closing_scheduled: "closing_scheduled", closed: "closed", funded: "funded" } as Record<string, (typeof MILESTONES)[number]>)[status];
-    if (asMilestone) this.milestoneFor(applicationId, asMilestone, "provider");
-    return [];
-  }
-
-  /** The provider records a lock the borrower accepted. */
-  recordLock(input: z.input<typeof RateLock>): string[] {
-    const parsed = RateLock.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const l = parsed.data;
-    if (l.applicationId && !this.sharedWith(l.applicationId, l.providerId)) return [`${l.applicationId} wasn't shared with ${l.providerId}`];
-    { const taken = this.takenBy(this.locks, l.id, l.providerId, l.applicationId); if (taken) return [taken]; }
-    // one live lock per application, as the shopper's side holds: a loan closes on one rate
-    const now = this.o.now(), live = l.applicationId && l.status === "active" ? [...this.locks.values()].find((x) => x.id !== l.id && x.applicationId === l.applicationId && x.status === "active" && Date.parse(x.expiresAt) > Date.parse(now)) : undefined;
-    if (live) return [`${l.applicationId} already has a live lock (${live.id}, until ${live.expiresAt}): record its expiry or cancellation first`];
-    this.locks.set(l.id, l);
-    this.audit(l.providerId, "lock_recorded", { ...(l.applicationId ? { applicationId: l.applicationId } : {}), actor: { role: "provider", id: l.providerId }, refs: { lockId: l.id, noteRate: l.noteRate, expiresAt: l.expiresAt } });
-    return [];
-  }
-
-  /**
-   * A change to a lock. One that costs the borrower, moves points, or changes the rate (an extension with a fee, a
-   * float-down, a relock) needs a borrower's lock_change mandate with exactly those terms; a free extension doesn't.
-   * Expiry and cancellation are recorded as they happen.
-   */
-  changeLock(lockId: string, providerId: string, change: RateLockT["changes"][number], mandate?: z.infer<typeof SignedMandate>, householdRef?: string): string[] {
-    const l = this.locks.get(lockId);
-    if (!l || l.providerId !== providerId) return ["no such lock from this provider"];
-    if (l.status !== "active") return [`the lock is ${l.status}`];
-    const needsConsent = (change.costCents ?? 0) > 0 || (change.pointsChange ?? 0) !== 0 || change.noteRate != null;
-    if (["extended", "relocked"].includes(change.kind) && !change.expiresAt) return [`a ${change.kind} lock has a new expiry`];
-    if (needsConsent) {
-      if (!mandate || !householdRef || !this.liveKeyring()) return ["this change costs the borrower or changes the rate: it needs their lock_change mandate"];
-      const v = this.check(mandate, providerId);
-      if (!v.ok) return [v.message.content];
-      const c = v.claims, basics = mandateBasics(c, ["lock_change"], householdRef, this.o.now()).map((m) => m.content);
-      if (basics.length || c.type !== "lock_change") return basics;
-      if (this.spentMandates.has(c.id)) return ["that lock change mandate was already used"];
-      if (c.lockId !== lockId || c.change !== change.kind || c.newExpiresAt !== change.expiresAt || c.noteRate !== change.noteRate || (c.costCents ?? 0) !== (change.costCents ?? 0) || (c.pointsChange ?? 0) !== (change.pointsChange ?? 0))
-        return ["the borrower agreed to different terms"];
-      change = { ...change, mandateId: c.id };
-      this.spentMandates.add(c.id);
-    }
-    l.changes.push({ ...change, at: change.at ?? this.o.now() });
-    if (change.expiresAt) l.expiresAt = change.expiresAt;
-    if (change.noteRate != null) l.noteRate = change.noteRate;
-    if (change.kind === "expired") l.status = "expired";
-    if (change.kind === "cancelled") l.status = "cancelled";
-    this.audit(providerId, "lock_changed", { ...(l.applicationId ? { applicationId: l.applicationId } : {}), actor: { role: "provider", id: providerId }, refs: { lockId, change: change.kind, ...(change.mandateId ? { mandateId: change.mandateId } : {}) } });
-    return [];
   }
 
   /** Everything the borrowers can see about where their application is. */
@@ -1345,7 +988,7 @@ export class ReferenceRouter {
    * record with the same id: the second writer would replace the first's record. Undefined when the id is free or the
    * caller's own record for the same application.
    */
-  private takenBy(map: Map<string, { providerId: string; applicationId?: string }>, id: string, providerId: string, applicationId?: string): string | undefined {
+  /** @internal */ takenBy(map: Map<string, { providerId: string; applicationId?: string }>, id: string, providerId: string, applicationId?: string): string | undefined {
     const cur = map.get(id);
     if (!cur) return undefined;
     if (cur.providerId !== providerId) return `${id} is another provider's record`;
@@ -1372,25 +1015,10 @@ export class ReferenceRouter {
   /** The sequence number of a provider's latest audit entry, without recording a read (undefined before any entry). */
   trailHead(providerId: string): number | undefined { return this.trails.get(providerId)?.at(-1)?.seq; }
 
-  underwritingView(applicationId: string) {
-    const t = [...this.transactions.values()].find((x) => x.applicationId === applicationId);
-    return {
-      applicationId, status: this.applicationStatus.get(applicationId)?.at(-1)?.status, statusHistory: this.applicationStatus.get(applicationId) ?? [],
-      creditReports: [...this.creditReports.values()].filter((r) => r.applicationId === applicationId).map((r) => ({ id: r.id, pull: r.pull, bureaus: r.bureaus, pulledAt: r.pulledAt })),
-      verifications: [...this.verifications.values()].filter((v) => v.applicationId === applicationId).map((v) => ({ personId: v.personId, kind: v.kind, method: v.method, result: v.result, verifiedAt: v.verifiedAt })),
-      findings: [...this.findings.values()].filter((f) => f.applicationId === applicationId).map((f) => ({ system: f.system, submission: f.submission, recommendation: f.recommendation, conditions: f.conditions.length })),
-      appraisals: [...this.appraisals.values()].filter((a) => a.applicationId === applicationId).map((a) => ({ id: a.id, kind: a.kind, status: a.status, copyDelivered: a.copyDelivered ?? null, copy: appraisalCopyDue(a, t?.contract?.closingDate) })),
-      // a lock past its expiry with nothing recorded since reads as expired; the record keeps "active", so a relock or
-      // extension can still be recorded against it
-      locks: [...this.locks.values()].filter((l) => l.applicationId === applicationId)
-        .map((l) => (l.status === "active" && Date.parse(l.expiresAt) <= Date.parse(this.o.now()) ? { ...l, status: "expired" as const, expiredBy: "time" as const } : l)),
-    };
-  }
-
-  // ---------------------------------------------------------------- person keys
+  // ---------------------------------------------------------------- what the method modules share: keys, mandates, alerts, documents, the audit trail
 
   /** The keys mandates are checked against: those configured, plus every binding valid now. Undefined if there are none. */
-  private liveKeyring(): Record<string, KeyObject | PersonKey | HostKey> | undefined {
+  /** @internal */ liveKeyring(): Record<string, KeyObject | PersonKey | HostKey> | undefined {
     const now = this.o.now();
     // a host key outside its validity window (retired, or reported compromised) attests nothing
     const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return key instanceof KeyObject && !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // consents are ES256
@@ -1406,7 +1034,7 @@ export class ReferenceRouter {
    * on every channel, so consents recorded by a breached host can't go unnoticed.
    */
   /** Verifies a mandate; `forProvider` names the provider it's for when its claims don't (a lock change, a signature). */
-  private check(m: z.infer<typeof SignedMandate>, forProvider?: string): ReturnType<typeof verifyMandate> {
+  /** @internal */ check(m: z.infer<typeof SignedMandate>, forProvider?: string): ReturnType<typeof verifyMandate> {
     const v = verifyMandate(m, this.liveKeyring() ?? {});
     if (!v.ok || v.assurance !== "host_attested") return v;
     const providerId = (v.claims as { providerId?: string }).providerId ?? forProvider;
@@ -1440,17 +1068,7 @@ export class ReferenceRouter {
   consentRecord(householdRef: string) { return this.consentLog.filter((x) => x.householdRef === householdRef); }
 
   /** Every channel a person has on any request, deduplicated. */
-  private alertChannels = new Map<string, { kind: string; to: string }[]>();
-  /**
-   * Where a person's security alerts go (a new or removed signing key, a consent recorded for them), set by their own
-   * household's agent or by the enroller when they sign in. Replaces any earlier setting for that person.
-   */
-  setAlertChannels(personId: string, householdRef: string, channels: z.input<typeof ShopperChannel>[]): string[] {
-    const parsed = z.array(ShopperChannel).min(1).safeParse(channels);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    this.alertChannels.set(`${householdRef}|${personId}`, parsed.data.map((c) => ({ kind: c.kind, to: c.kind === "webhook" ? c.url : c.to })));
-    return [];
-  }
+  /** @internal */ alertChannels = new Map<string, { kind: string; to: string }[]>();
 
   /**
    * A person's channels for security alerts: those their household set for them, and those on their own household's requests. A request's settings
@@ -1468,7 +1086,7 @@ export class ReferenceRouter {
   }
 
   /** A security alert to a person, at once, on every channel they have (texts still honour STOP; a text can have its own wording). */
-  private alertPerson(personId: string, householdRef: string, subject: string, body: string, smsBody = body) {
+  /** @internal */ alertPerson(personId: string, householdRef: string, subject: string, body: string, smsBody = body) {
     const now = this.o.now();
     for (const c of this.channelsOf(personId, householdRef)) {
       if (c.kind === "sms" && this.textOptOuts.has(c.to)) continue;
@@ -1478,156 +1096,10 @@ export class ReferenceRouter {
     }
   }
 
-  /**
-   * An enroller registers a person-key binding (signed with a key its domain lists), or revokes one by sending it again
-   * with revokedAt. A key already bound to someone else is refused. The person is told at once on every channel: a new
-   * key ("if this wasn't you...") or a removed one.
-   */
-  registerKeyBinding(input: z.input<typeof PersonKeyBinding>): string[] {
-    const parsed = PersonKeyBinding.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const b = parsed.data, keys = this.o.enrollerKeys?.[b.enroller.domain];
-    const issues = verifyKeyBinding(b, keys, undefined, this.o.now());
-    if (issues.length) return issues;
-    const prev = this.keyBindings.get(b.id);
-    if (b.revokedAt) {
-      // A revocation is the same binding with revokedAt added, from the same enroller: it can't carry another key or household.
-      const same = (x: PersonKeyBindingT) => canonicalHash({ ...x, revokedAt: undefined, signature: undefined });
-      if (!prev || same(prev) !== same(b) || prev.enroller.domain !== b.enroller.domain) return ["no such binding to revoke"];
-      if (Date.parse(b.revokedAt) > Date.parse(this.o.now()) + 5 * 60_000) return ["a revocation takes effect when it's sent: revokedAt can't be in the future"];
-      this.keyBindings.set(b.id, b);
-      this.alertPerson(b.personId, b.householdRef, "A signing key was removed from your account", `${b.enroller.name} removed a signing key (${b.key.format === "webauthn-es256" ? "a passkey" : "a key"}) from your account. It can't sign anything for you now.`);
-      return [];
-    }
-    if (prev) return ["a binding with that id exists; a new one supersedes it"];
-    const clash = [...this.keyBindings.values()].find((x) => x.key.kid === b.key.kid && x.personId !== b.personId && !x.revokedAt);
-    if (clash) return ["that key is already bound to someone else"];
-    if (b.supersedes && this.keyBindings.get(b.supersedes)?.personId !== b.personId) return ["it supersedes a binding of someone else's"];
-    this.keyBindings.set(b.id, b);
-    this.alertPerson(b.personId, b.householdRef, "A new signing key was added to your account",
-      `${b.enroller.name} added a ${b.key.format === "webauthn-es256" ? "passkey" : "signing key"} that can sign consents for you (identity check: ${b.identityCheck.level.replace(/_/g, " ")}). If this wasn't you, contact ${b.enroller.name} at once, at a number you already have.`);
-    return [];
-  }
-
-  // ---------------------------------------------------------------- watches
-
-  /** Products a scenario isn't ruled out of now (eligible, or eligible pending details), of its own family: what routing matches on too. */
-  private eligibleFor(scenario: RateWatchT["scenario"]): Set<string> {
-    const s = scenario as never;
-    const list = scenario.family === "deposit" ? this.depositProducts.filter((p) => screenDepositProduct(p, { scenario: s }).decision !== "ineligible").map((p) => p.id)
-      : this.products.filter((p) => screenFinancingProduct(p, { scenario: s }).decision !== "ineligible").map((p) => p.id);
-    return new Set(list);
-  }
-
   /** Who set each watch (the caller's subject), when the caller said: a watch names no owner, so the router keeps it. */
-  private watchOwners = new Map<string, string>();
+  /** @internal */ watchOwners = new Map<string, string>();
 
-  /**
-   * A shopper sets a watch: a threshold on a rate, APY, payment or premium, or eligibility, for an anonymous scenario.
-   * `owner` is who is setting it (the caller's subject): only they can then change its status through setWatchStatus.
-   */
-  createWatch(input: z.input<typeof RateWatch>, owner?: string): string[] {
-    const parsed = RateWatch.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    // the router's clock, not the caller's, starts the watch: the year a watch may last is counted from now
-    const now = this.o.now(), w = { ...parsed.data, createdAt: now, status: "active" as const };
-    if (this.watches.has(w.id)) return ["a watch with that id exists"];
-    if (!(w.expiresAt > now)) return ["expiresAt: a watch expires after now"];
-    if (Date.parse(w.expiresAt) - Date.parse(now) > 366 * 86400_000) return ["expiresAt: a watch lasts at most a year from now; renew it"];
-    this.watches.set(w.id, w);
-    if (owner !== undefined) this.watchOwners.set(w.id, owner);
-    if (w.watch.kind === "eligibility") this.watchEligible.set(w.id, this.eligibleFor(w.scenario));
-    return [];
-  }
-
-  /**
-   * Pause, resume, or stop a watch. With `by` (the caller's subject), only whoever set it may: a watch set without an
-   * owner can then be changed only by a caller that names none (the watch's own signed link, say).
-   */
-  setWatchStatus(id: string, status: "active" | "paused" | "cancelled", by?: string): string[] {
-    const w = this.watches.get(id);
-    if (!w) return ["unknown watch"];
-    if (by !== undefined && this.watchOwners.get(id) !== by) return [WATCH_NOT_YOURS];
-    if (w.status === "expired" || w.status === "cancelled") return [`the watch is ${w.status}`];
-    w.status = status;
-    return [];
-  }
-
-  private watchSeen = new Set<string>();   // watch|observation hash: alerted (or kept for a digest) already
-  private watchLive(w: RateWatchT) {
-    if (w.status === "active" && w.expiresAt <= this.o.now()) w.status = "expired";
-    return w.status === "active";
-  }
-
-  /** Sends a watch's alert on each of its channels: texts respect STOP and quiet hours; webhooks carry the whole alert. */
-  private sendWatch(w: RateWatchT, subject: string, body: string, payload: Record<string, unknown>) {
-    const now = this.o.now();
-    for (const c of w.channels) {
-      if (c.kind === "email") { this.o.notify("email", c.to, subject, body); this.watchSent.push({ watchId: w.id, kind: "email", to: c.to, at: now, body }); continue; }
-      if (c.kind === "webhook") {
-        const id = `wch_${String(++this.seq).padStart(6, "0")}`;
-        this.sendShopperWebhook(c.url, JSON.stringify({ id, type: "watch.triggered", occurredAt: now, watchId: w.id, ...payload }), id, 0, w.id);
-        this.watchSent.push({ watchId: w.id, kind: "webhook", to: c.url, at: now, body }); continue;
-      }
-      if (this.textOptOuts.has(c.to)) continue;
-      const quiet = quietUntil(now, w.quietHours);
-      if (quiet) {
-        // one held text per watch and number: a later alert overnight replaces it, so the morning brings one text, the latest
-        const held = this.timers.find((t) => t.kind === "shopper_text" && t.watchId === w.id && t.text?.to === c.to);
-        if (held) held.text = { to: c.to, subject, body, type: "response.quoted" };
-        else this.timers.push({ at: quiet, kind: "shopper_text", requestId: w.id, providerId: "", watchId: w.id, text: { to: c.to, subject, body, type: "response.quoted" } });
-        continue;
-      }
-      this.o.notify("sms", c.to, subject, body); this.watchSent.push({ watchId: w.id, kind: "sms", to: c.to, at: now, body });
-    }
-    this.watchSentAt.set(w.id, now);
-    if (w.once) w.status = "triggered";
-  }
-
-  private alertFor(w: RateWatchT, o: RateObservationT) {
-    const { subject, body } = watchAlert(w, o, watchLink(this.o.replySecret, this.o.portalUrl, w.id, w.expiresAt));
-    this.sendWatch(w, subject, body, { observation: o });
-  }
-
-  /**
-   * Prices seen for watches' scenarios (from estimates, quotes, or rate sheets). Each is checked against the watches it
-   * names: an immediate watch alerts at once; a daily watch keeps the best seen for its next digest.
-   */
-  observeRates(input: z.input<typeof RateObservation>[]): string[] {
-    const problems: string[] = [];
-    for (const raw of input) {
-      const parsed = RateObservation.safeParse(raw);
-      if (!parsed.success) { problems.push(...parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`)); continue; }
-      const o = parsed.data;
-      if (o.asOf > addSeconds(this.o.now(), 300)) { problems.push(`asOf: an observation can't be dated after now (${o.asOf})`); continue; }
-      if (!this.institutions.has(o.institutionId)) { problems.push(`institutionId: ${o.institutionId} isn't in the registry`); continue; }
-      const seen = canonicalHash({ ...o, watchIds: [] });
-      for (const id of o.watchIds) {
-        const w = this.watches.get(id);
-        // only prices seen since the watch began, and the same observation alerts once however often it arrives
-        if (!w || !this.watchLive(w) || o.asOf < w.createdAt || !observationMeets(w, o)) continue;
-        const key = `${w.id}|${seen}`;
-        if (this.watchSeen.has(key)) continue;
-        this.watchSeen.add(key);
-        if (w.frequency === "immediate") this.alertFor(w, o);
-        else { const prev = this.watchBest.get(w.id); this.watchBest.set(w.id, prev ? better(w, o, prev) : o); }
-      }
-    }
-    return problems;
-  }
-
-  /** Sends the daily digests that are due: one a day per watch, with the best seen. Called from tick(). */
-  private sendDigests() {
-    const now = this.o.now();
-    for (const [id, o] of this.watchBest) {
-      const w = this.watches.get(id);
-      if (!w || !this.watchLive(w)) { this.watchBest.delete(id); continue; }
-      const last = this.watchSentAt.get(id);
-      if (last && Date.parse(now) - Date.parse(last) < 24 * 3600_000) continue;
-      this.watchBest.delete(id);
-      this.alertFor(w, o);
-    }
-  }
+  /** @internal */ watchSeen = new Set<string>();
 
   /** The products changed (a new rate sheet, a registry update): eligibility watches are checked again, and alert on newly eligible products. */
   updateProducts(financing: FinancingProductT[], deposit?: z.input<typeof DepositProduct>[]) {
@@ -1645,224 +1117,8 @@ export class ReferenceRouter {
     }
   }
 
-  // ---------------------------------------------------------------- closing (under review: facts and indicative dates, not compliance)
 
-  /** A Closing Disclosure for an application shared with the provider: numbered in order; electronic delivery under the borrowers' E-SIGN consents. */
-  issueClosingDisclosure(input: z.input<typeof ClosingDisclosure>): string[] {
-    const parsed = ClosingDisclosure.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const c = parsed.data;
-    if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
-    { const taken = this.takenBy(this.closingDisclosures, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
-    const last = Math.max(0, ...[...this.closingDisclosures.values()].filter((x) => x.applicationId === c.applicationId).map((x) => x.version));
-    if (c.version !== last + 1) return [`the next Closing Disclosure is version ${last + 1}`];
-    if (c.delivery.method === "electronic" && c.delivery.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== c.providerId)) return ["electronic delivery goes only under E-SIGN consents the borrowers gave this provider, still in force"];
-    this.closingDisclosures.set(c.id, c);
-    this.audit(c.providerId, "closing_disclosure_issued", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingDisclosureId: c.id, version: c.version, delivery: c.delivery.method } });
-    return [];
-  }
-
-  /** A changed circumstance, and the revised Loan Estimate it led to, for an application shared with the provider. */
-  recordChangedCircumstance(input: z.input<typeof ChangedCircumstance>): string[] {
-    const parsed = ChangedCircumstance.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const c = parsed.data;
-    if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
-    { const taken = this.takenBy(this.changedCircumstances, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
-    this.changedCircumstances.set(c.id, c);
-    this.audit(c.providerId, "changed_circumstance_recorded", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { changedCircumstanceId: c.id, reason: c.reason, learnedAt: c.learnedAt } });
-    return [];
-  }
-
-  /** The closing: scheduled, rescheduled, completed, cancelled; funded. Scheduling, closing and funding are milestones. */
-  scheduleClosing(input: z.input<typeof Closing>): string[] {
-    const parsed = Closing.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const c = parsed.data, prev = this.closings.get(c.id);
-    if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
-    { const taken = this.takenBy(this.closings, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
-    this.closings.set(c.id, c);
-    this.audit(c.providerId, "closing_updated", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingId: c.id, status: c.status, scheduledAt: c.scheduledAt } });
-    if (!prev || prev.scheduledAt !== c.scheduledAt) this.milestoneFor(c.applicationId, "closing_scheduled", "provider");
-    if (c.status === "completed" && prev?.status !== "completed") this.milestoneFor(c.applicationId, "closed", "provider");
-    if (c.fundedAt && !prev?.fundedAt) this.milestoneFor(c.applicationId, "funded", "provider");
-    return [];
-  }
-
-  /**
-   * Wire instructions from the transaction's settlement agent (or escrow officer, or closing attorney), signed with a
-   * key of its institution. The buyers are told; a new version that changes where the money goes is flagged to them
-   * as a warning, at once, on every channel.
-   */
-  issueWireInstructions(input: z.input<typeof WireInstructions>): string[] {
-    const parsed = WireInstructions.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const w = parsed.data, t = this.transactions.get(w.transactionId);
-    if (!t) return ["unknown transaction"];
-    const party = t.parties.find((x) => x.id === w.issuedBy.partyId);
-    if (!party || !["settlement_agent", "escrow_officer", "closing_attorney"].includes(party.role) || party.institutionId !== w.issuedBy.institutionId)
-      return ["wire instructions come only from the transaction's settlement agent, escrow officer, or closing attorney"];
-    const issues = verifyWireInstructions(w, this.o.providerKeys?.[w.issuedBy.institutionId]?.keys, this.o.now());
-    if (issues.length) return issues;
-    const history = this.wires.get(t.id) ?? [], prev = history.at(-1);
-    if (prev && w.version !== prev.version + 1) return [`the next version is ${prev.version + 1}`];
-    if (!prev && w.version !== 1) return ["the first version is 1"];
-    this.wires.set(t.id, [...history, w]);
-    const changed = prev && (prev.beneficiary.accountNumber !== w.beneficiary.accountNumber || prev.beneficiary.routingNumber !== w.beneficiary.routingNumber || prev.beneficiary.name !== w.beneficiary.name);
-    if (t.requestId) this.tellShopper(changed ? "wire_instructions.changed" : "wire_instructions.issued", t.requestId, { lender: w.issuedBy.name, onlyPersonIds: t.buyers.map((b) => b.personId) });
-    return [];
-  }
-
-  /**
-   * The closing as the borrowers see it, with indicative dates (counted in the specific business days of 1026.2(a)(6))
-   * and warnings. Not a compliance determination.
-   */
-  closingView(applicationId: string, o: { loanEstimateDeliveredAt?: string; loanEstimateFees?: { key: string; tolerance: "zero" | "ten_percent" | "unlimited"; amountCents: number }[] } = {}) {
-    const cds = [...this.closingDisclosures.values()].filter((c) => c.applicationId === applicationId).sort((a, b) => a.version - b.version);
-    const ccs = [...this.changedCircumstances.values()].filter((c) => c.applicationId === applicationId);
-    const closing = [...this.closings.values()].find((c) => c.applicationId === applicationId && c.status !== "cancelled");
-    const revised = ccs.flatMap((c) => (c.revisedLoanEstimate ? [c.revisedLoanEstimate.delivery] : []));
-    const earliest = earliestConsummation({ loanEstimateDeliveredAt: o.loanEstimateDeliveredAt, revisedLoanEstimates: revised, closingDisclosures: cds, timeZone: closing?.timeZone });
-    const warnings: string[] = [];
-    if (closing && earliest.date && closing.scheduledAt.slice(0, 10) < earliest.date) warnings.push(`the closing is scheduled for ${closing.scheduledAt.slice(0, 10)}, before the waiting periods allow (${earliest.date})`);
-    const firstCd = cds[0];
-    for (const c of ccs) if (c.revisedLoanEstimate && firstCd && c.revisedLoanEstimate.delivery.at.slice(0, 10) >= firstCd.issuedAt.slice(0, 10)) warnings.push(`a revised Loan Estimate (${c.id}) was provided on or after the Closing Disclosure (1026.19(e)(4)(ii))`);
-    const latest = cds.at(-1);
-    const cure = latest && o.loanEstimateFees ? toleranceCure(o.loanEstimateFees, latest.fees) : undefined;
-    for (const m of cure?.bucketMismatches ?? []) warnings.push(`${m.key} is a ${m.loanEstimate} fee on the Loan Estimate and a ${m.closingDisclosure} fee on the Closing Disclosure; judged as ${m.judgedAs}`);
-    if (cure && cure.totalCents > 0) warnings.push(`fees exceed the tolerances by ${cure.totalCents} cents: a refund may be owed within 60 days after consummation (1026.19(f)(2)(v))`);
-    // the right to rescind runs from the notice: with none recorded, no end is reported, and the gap is a warning
-    const rescindable = closing?.consummatedAt && closing.primaryResidence && closing.purpose !== "purchase";
-    if (rescindable && !closing!.rescissionNoticeAt) warnings.push("no rescission notice is recorded, so the right to rescind hasn't started running");
-    const rescission = rescindable && closing!.rescissionNoticeAt
-      ? rescissionEnds({ consummatedAt: closing!.consummatedAt!, rescissionNoticeAt: closing!.rescissionNoticeAt, materialDisclosuresAt: closing!.materialDisclosuresAt }, closing!.timeZone) : undefined;
-    const t = closing?.transactionId ? this.transactions.get(closing.transactionId) : undefined;
-    return { underReview: true, applicationId, closingDisclosures: cds.map((c) => ({ id: c.id, version: c.version, apr: c.apr, cashToCloseCents: c.cashToCloseCents, revision: c.revision ?? null })),
-      changedCircumstances: ccs.map((c) => ({ id: c.id, reason: c.reason, learnedAt: c.learnedAt, revisedLoanEstimate: !!c.revisedLoanEstimate })),
-      closing: closing ?? null, earliestConsummation: earliest, ...(cure ? { toleranceCure: cure } : {}), ...(rescission ? { rescissionEnds: rescission } : {}),
-      wireInstructions: t ? (this.wires.get(t.id) ?? []).map((w) => ({ version: w.version, issuedBy: w.issuedBy.name, validUntil: w.validUntil })) : [], warnings };
-  }
-
-  // ---------------------------------------------------------------- transactions and participants
-
-  /** The shopper records a purchase (or refinance) and its parties. Replaces an earlier version of the same transaction. */
-  putTransaction(input: z.input<typeof PurchaseTransaction>): string[] {
-    const parsed = PurchaseTransaction.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const t = parsed.data, prior = this.transactions.get(t.id);
-    if (prior && prior.householdRef !== t.householdRef) return ["a transaction with that id belongs to another household"];
-    if (t.prequalificationId && this.prequalifications.get(t.prequalificationId)?.householdRef !== t.householdRef) return ["the prequalification isn't this household's"];
-    // an application the router knows must be this household's: its milestones and views would otherwise reach another's buyers
-    const known = [...this.shared.values()].filter((x) => x.application.id === t.applicationId);
-    if (t.applicationId && known.length && !known.some((x) => x.application.householdRef === t.householdRef)) return ["the application isn't this household's"];
-    this.transactions.set(t.id, { ...t, milestones: prior?.milestones.length && !t.milestones.length ? prior.milestones : t.milestones });
-    return [];
-  }
-
-  /** A milestone in the transaction, from the shopper, a provider, or a participant. */
-  addMilestone(transactionId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant"): string[] {
-    const t = this.transactions.get(transactionId);
-    if (!t) return ["unknown transaction"];
-    if (!MILESTONES.includes(kind)) return [`${kind} isn't a milestone`];
-    t.milestones.push({ kind, at: this.o.now(), by });
-    if (kind === "closed") t.status = "closed";
-    if (kind === "cancelled") t.status = "cancelled";
-    return [];
-  }
-
-  /**
-   * Buyers grant a participant access, each with their own participant_access mandate. Milestones, letters and the
-   * contract need one buyer's grant; each document needs a grant from every person whose data it holds. The participant
-   * is sent a link to their view, at the email the transaction gives for them.
-   */
-  grantParticipant(transactionId: string, mandates: z.infer<typeof SignedMandate>[]): string[] {
-    const t = this.transactions.get(transactionId);
-    if (!t) return ["unknown transaction"];
-    if (!this.liveKeyring()) return ["no person keys to verify the grant"];
-    const grants: Extract<MandateClaimsT, { type: "participant_access" }>[] = [];
-    for (const m of mandates) {
-      const v = this.check(m);
-      if (!v.ok) return [v.message.content];
-      const c = v.claims, basics = mandateBasics(c, ["participant_access"], t.householdRef, this.o.now()).map((x) => x.content);
-      if (basics.length || c.type !== "participant_access") return basics;
-      if (c.transactionId !== t.id) return ["the grant is for another transaction"];
-      if (!t.buyers.some((b) => b.personId === c.personId)) return [`${c.personId} isn't a buyer in this transaction`];
-      if (this.revokedMandates.has(c.id)) return ["that grant was withdrawn"];
-      { const taken = this.claimConsent(c); if (taken) return [taken]; } grants.push(c);
-    }
-    const pids = new Set(grants.map((g) => g.participantId));
-    if (pids.size !== 1) return ["grant one participant at a time"];
-    const pid = [...pids][0], party = t.parties.find((x) => x.id === pid);
-    if (!party) return [`${pid} isn't a party to this transaction`];
-    const docIds = new Set(grants.flatMap((g) => g.documentIds ?? []));
-    for (const id of docIds) {
-      const held = this.documents.get(id);
-      if (!held || held.householdRef !== t.householdRef) return [`${id} isn't one of this household's documents`];
-      const people = held.doc.people ?? (held.doc.subject?.personId ? [held.doc.subject.personId] : []);
-      const missing = people.filter((person) => !grants.some((g) => g.personId === person && g.documentIds?.includes(id)));
-      if (missing.length) return [`${id} holds ${missing.join(", ")}'s data, who hasn't granted it`];
-    }
-    const key = `${t.id}|${pid}`, prev = this.participantGrants.get(key);
-    const expiresAt = grants.map((g) => g.expiresAt).sort()[0];
-    this.participantGrants.set(key, { transactionId: t.id, participantId: pid, scopes: new Set([...(prev && !prev.revokedAt ? prev.scopes : []), ...grants.flatMap((g) => g.scopes)]),
-      documentIds: new Set([...(prev && !prev.revokedAt ? prev.documentIds : []), ...docIds]), mandateIds: [...(prev && !prev.revokedAt ? prev.mandateIds : []), ...grants.map((g) => g.id)], expiresAt });
-    // a participant is recorded under a record id of its own, participant:<transaction>:<party>, in grants and the audit trail
-    const holder = `participant:${t.id}:${pid}`;
-    for (const id of docIds) this.documentGrants.set(`${holder}|${id}`, { providerId: holder, documentId: id, consentIds: grants.filter((g) => g.documentIds?.includes(id)).map((g) => g.id), expiresAt, updates: "none" });
-    if (party.email) this.o.notify("email", party.email, "You've been given access to a transaction", `The buyers gave you access to their ${t.kind}. See it: ${participantLink(this.o.replySecret, this.o.portalUrl, t.id, pid, expiresAt)}`);
-    return [];
-  }
-
-  /** What a participant sees: only the scopes the buyers granted, while the grant lasts. */
-  participantView(transactionId: string, participantId: string) {
-    const g = this.participantGrants.get(`${transactionId}|${participantId}`), t = this.transactions.get(transactionId);
-    if (!g || !t || g.revokedAt || g.expiresAt <= this.o.now()) return undefined;
-    const party = t.parties.find((x) => x.id === participantId)!;
-    return {
-      transactionId, kind: t.kind, status: t.status, you: { id: party.id, role: party.role }, ...(t.property ? { property: t.property } : {}),
-      ...(g.scopes.has("milestones") ? { milestones: t.milestones } : {}),
-      ...(g.scopes.has("contract") && t.contract ? { contract: t.contract, sellers: t.sellers } : {}),
-      ...(g.scopes.has("letters") ? { letters: [...this.letters.values()].filter((l) => l.prequalificationId === t.prequalificationId) } : {}),
-      ...(g.scopes.has("documents") ? { documents: [...g.documentIds].map((id) => ({ documentId: id, kind: this.documents.get(id)?.doc.kind, fetch: this.documentLink(id) })) } : {}),
-    };
-  }
-
-  /** A participant fetches a document the buyers granted them, through the holder; logged like any fetch. */
-  participantFetchDocument(transactionId: string, participantId: string, documentId: string) {
-    const g = this.participantGrants.get(`${transactionId}|${participantId}`);
-    if (!g || g.revokedAt || !g.scopes.has("documents") || !g.documentIds.has(documentId)) return undefined;
-    return this.fetchDocument(`participant:${transactionId}:${participantId}`, documentId);
-  }
-
-  // ---------------------------------------------------------------- shared documents
-
-  /**
-   * Keeps a shopper's document (the 1003 as a PDF or MISMO file, a pay stub, a statement): its record, with the bytes at
-   * storageRef. A new version names the one it supersedes, in the same household, with the next version number; where
-   * a grant on the earlier version asked for updates, the provider gets the new one too (document.updated).
-   */
-  holdDocument(input: z.input<typeof Document>, householdRef: string): string[] {
-    const parsed = Document.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const doc = parsed.data;
-    if (this.documents.has(doc.id)) return ["a document with that id is held; a new version has its own id and supersedes it"];
-    const prev = doc.supersedes ? this.documents.get(doc.supersedes) : undefined;
-    if (doc.supersedes && (!prev || prev.householdRef !== householdRef)) return ["it supersedes a document this household doesn't hold"];
-    if (prev && doc.version !== prev.doc.version + 1) return [`the next version of ${prev.doc.id} is ${prev.doc.version + 1}`];
-    this.documents.set(doc.id, { doc, householdRef });
-    if (prev) {
-      const now = this.o.now();
-      for (const g of [...this.documentGrants.values()].filter((x) => x.documentId === prev.doc.id && x.updates === "share" && !x.revokedAt && x.expiresAt > now)) {
-        this.documentGrants.set(`${g.providerId}|${doc.id}`, { ...g, documentId: doc.id });
-        const p = this.profiles.get(g.providerId);
-        const ev = this.event("document.updated", { providerId: g.providerId }, { documentId: doc.id, supersedes: prev.doc.id, version: doc.version, kind: doc.kind, sha256: doc.sha256, fetch: this.documentLink(doc.id) });
-        if (p) this.dispatch(p, ev);
-      }
-    }
-    return [];
-  }
-
-  private documentLink(id: string) { return `${this.o.portalUrl}/documents/${encodeURIComponent(id)}`; }
+  /** @internal */ documentLink(id: string) { return `${this.o.portalUrl}/documents/${encodeURIComponent(id)}`; }
 
   /**
    * Shares documents with a provider under data-sharing consents that name it and the documents by id. A document
@@ -1870,7 +1126,7 @@ export class ReferenceRouter {
    * documents.shared with a link to each, never the bytes; it fetches each through the holder while the consents last.
    */
   /** Why these verified consents can't share their documents with a provider ([] when they can): checked, nothing shared. */
-  private documentShareIssues(providerId: string, signed: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[], householdRef: string): string[] {
+  /** @internal */ documentShareIssues(providerId: string, signed: Extract<MandateClaimsT, { type: "data_sharing_consent" }>[], householdRef: string): string[] {
     const problems: string[] = [];
     for (const c of signed) {
       if (c.providerId !== providerId) problems.push(`${c.personId}'s consent names a different provider`);
@@ -1888,385 +1144,18 @@ export class ReferenceRouter {
     return problems;
   }
 
-  shareDocuments(providerId: string, consents: z.infer<typeof SignedMandate>[], householdRef: string): string[] {
-    const p = this.profiles.get(providerId);
-    if (!p) return [`${providerId} has no profile`];
-    const signed = this.verifyConsents(consents, householdRef);
-    if (typeof signed === "string") return [signed];
-    const problems = this.documentShareIssues(providerId, signed, householdRef);
-    if (problems.length) return problems;
-    const ids = [...new Set(signed.flatMap((c) => c.documents!.ids!))];
-    const shared = [];
-    for (const id of ids) {
-      const covering = signed.filter((c) => c.documents!.ids!.includes(id)), doc = this.documents.get(id)!.doc;
-      this.documentGrants.set(`${providerId}|${id}`, { providerId, documentId: id, consentIds: covering.map((c) => c.id), expiresAt: covering.map((c) => c.expiresAt).sort()[0],
-        updates: covering.every((c) => c.documents!.updates === "share") ? "share" : "none" });
-      shared.push({ documentId: id, kind: doc.kind, version: doc.version, sha256: doc.sha256, ...(doc.contentType ? { contentType: doc.contentType } : {}), fetch: this.documentLink(id) });
-    }
-    this.dispatch(p, this.event("documents.shared", { providerId }, { documents: shared }));
-    this.audit(providerId, "documents_shared", { actor: { role: "shopper" }, refs: { documents: shared.length, documentIds: shared.map((d) => d.documentId).join(" ") } });
-    return [];
-  }
 
-  /** A provider fetches a shared document through the holder: its record and where to get the bytes, while the grant lasts. Logged. */
-  fetchDocument(providerId: string, documentId: string): { document: DocumentT; url: string } | undefined {
-    const g = this.documentGrants.get(`${providerId}|${documentId}`), held = this.documents.get(documentId);
-    if (!g || !held || g.revokedAt || g.expiresAt <= this.o.now()) return undefined;
-    this.documentAccess.push({ providerId, documentId, householdRef: held.householdRef, at: this.o.now() });
-    this.audit(providerId, "document_fetched", { actor: { role: "provider", id: providerId }, refs: { documentId, sha256: held.doc.sha256 } });
-    return { document: held.doc, url: this.documentLink(documentId) };
-  }
 
-  /** Who fetched which of a household's documents, and when. */
-  documentAccessLog(householdRef: string) { return this.documentAccess.filter((a) => a.householdRef === householdRef); }
-
-  // ---------------------------------------------------------------- signatures
-
-  /**
-   * A provider asks borrowers to sign documents. For an application, the provider must be one it was shared with, and
-   * the applicants it lists must be among the signers' people. Signers are told on their notification channels.
-   */
-  requestSignatures(input: z.input<typeof SignatureRequest>): string[] {
-    const parsed = SignatureRequest.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const r = parsed.data;
-    if (r.status !== "sent") return ["a new signature request is sent"];
-    if (this.signatureRequests.has(r.id)) return ["a signature request with that id exists"];
-    if (r.applicationId) {
-      const s = this.shared.get(`${r.applicationId}|${r.providerId}`);
-      if (!s || s.revokedAt) return [`${r.applicationId} wasn't shared with ${r.providerId}`];
-      const applicants = s.application.applicants?.map((a) => a.personId);
-      const strangers = applicants ? r.signers.filter((x) => x.role !== "seller" && x.role !== "other" && !applicants.includes(x.personId)) : [];
-      if (strangers.length) return [`${strangers.map((x) => x.personId).join(", ")} isn't an applicant`];
-    }
-    this.signatureRequests.set(r.id, r);
-    if (r.requestId) this.tellShopper("signature.requested", r.requestId, { lender: this.institutions.get(r.providerId)?.legalName, onlyPersonIds: r.signers.map((x) => x.personId) });
-    return [];
-  }
-
-  private openSignatureRequest(id: string): SignatureRequestT | string {
-    const r = this.signatureRequests.get(id);
-    if (!r) return "unknown signature request";
-    if (r.status === "sent" && r.expiresAt <= this.o.now()) r.status = "expired";
-    return r.status === "sent" ? r : `the signature request is ${r.status}`;
-  }
-
-  /** A person consents to E-SIGN with a provider (their own signed mandate). Withdrawn with a signed revocation. */
-  consentToEsign(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
-    if (!this.liveKeyring()) return ["no person keys to verify consent"];
-    const v = this.check(mandate);
-    if (!v.ok) return [v.message.content];
-    const c = v.claims, problems = mandateBasics(c, ["esign_consent"], householdRef, this.o.now()).map((m) => m.content);
-    if (problems.length || c.type !== "esign_consent") return problems;
-    if (!c.humanPresent) return ["E-SIGN consent is given by the person, present"];
-    if (this.revokedMandates.has(c.id)) return ["that consent was withdrawn"];
-    { const taken = this.claimConsent(c); if (taken) return [taken]; } this.esignConsents.set(c.id, c);
-    return [];
-  }
-
-  /** The person's E-SIGN consent that covers this request, if any. */
-  private esignConsentFor(personId: string, r: SignatureRequestT) { return this.esignConsentsFor(personId, r)[0]; }
-  /** Every E-SIGN consent of the person's that covers this request. */
-  private esignConsentsFor(personId: string, r: SignatureRequestT) {
-    return [...this.esignConsents.values()].filter((c) => c.personId === personId && c.providerId === r.providerId && c.expiresAt > this.o.now()
-      && c.disclosure.sha256 === r.esignDisclosure.sha256 && (!c.records || r.documents.every((d) => c.records!.includes(d.kind)))
-      && (c.scope.kind === "provider" || (c.scope.kind === "signature_request" && c.scope.signatureRequestId === r.id) || (c.scope.kind === "application" && c.scope.applicationId === r.applicationId)));
-  }
-
-  /**
-   * A native signature: the person's document_signature mandate over a document's pre-signing hash, after E-SIGN
-   * consent. In sequential routing, everyone earlier must have finished. When every signer has signed every document
-   * they have fields on, the request completes and the provider gets documents.signed with the signed mandates.
-   */
-  signDocument(mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
-    if (!this.liveKeyring()) return ["no person keys to verify the signature"];
-    const v = this.check(mandate);
-    if (!v.ok) return [v.message.content];
-    const c = v.claims, problems = mandateBasics(c, ["document_signature"], householdRef, this.o.now()).map((m) => m.content);
-    if (problems.length || c.type !== "document_signature") return problems;
-    if (!c.humanPresent) return ["a document is signed by the person, present"];
-    const r = this.openSignatureRequest(c.signatureRequestId);
-    if (typeof r === "string") return [r];
-    const signer = r.signers.find((x) => x.personId === c.personId);
-    if (!signer) return [`${c.personId} isn't a signer`];
-    const doc = r.documents.find((d) => d.id === c.documentId);
-    if (!doc) return ["no such document"];
-    if (c.preSigningSha256 !== doc.sha256) return ["signed a different version of the document from the one requested"];
-    const mine = r.fields.filter((f) => f.signer === c.personId && f.documentId === doc.id);
-    const stray = c.fieldKeys.filter((k) => !mine.some((f) => f.key === k));
-    if (stray.length) return [`${stray.join(", ")} aren't this person's fields on this document`];
-    const missing = mine.filter((f) => f.required && !c.fieldKeys.includes(f.key));
-    if (missing.length) return [`required fields left out: ${missing.map((f) => f.key).join(", ")}`];
-    if (r.declines.some((d) => d.personId === c.personId)) return [`${c.personId} declined this request`];
-    if (!this.esignConsentFor(c.personId, r)) return [`${c.personId} hasn't given E-SIGN consent to this disclosure for ${r.providerId}`];
-    const done = this.signatures.get(r.id) ?? new Map<string, Map<string, z.infer<typeof SignedMandate>>>();
-    const finished = (personId: string) => r.fields.filter((f) => f.signer === personId).every((f) => done.get(personId)?.has(f.documentId));
-    const declined = (personId: string) => r.declines.some((d) => d.personId === personId);
-    if (r.routing === "sequential" && r.signers.some((x) => x.order! < signer.order! && !finished(x.personId) && !declined(x.personId))) return ["it isn't this person's turn to sign"];
-    if (!done.has(c.personId)) done.set(c.personId, new Map());
-    done.get(c.personId)!.set(doc.id, mandate);
-    this.signatures.set(r.id, done);
-    this.completeIfNativeDone(r);
-    return [];
-  }
-
-  /** Completes a request whose signers have all signed natively (or declined, where that ends only their part). */
-  private completeIfNativeDone(r: SignatureRequestT) {
-    const done = this.signatures.get(r.id) ?? new Map<string, Map<string, z.infer<typeof SignedMandate>>>();
-    const remaining = r.signers.filter((x) => !r.declines.some((d) => d.personId === x.personId));
-    if (r.status !== "sent" || !remaining.length || !done.size) return;
-    if (!remaining.every((x) => r.fields.filter((f) => f.signer === x.personId).every((f) => done.get(x.personId)?.has(f.documentId)))) return;
-    r.status = "completed";
-    const p = this.profiles.get(r.providerId);
-    const ev = this.event("documents.signed", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}), ...(r.requestId ? { requestId: r.requestId } : {}) },
-      { signatureRequestId: r.id, method: "native", declined: r.declines.map((d) => d.personId),
-        signatures: [...done.entries()].map(([personId, docs]) => ({ personId, documents: [...docs.entries()].map(([documentId, m]) => ({ documentId, mandate: m })) })) });
-    if (p) this.dispatch(p, ev);
-  }
-
-  /**
-   * Evidence from an e-signature service: signed by the service with a key it lists at its domain, checked against
-   * the request, then applied. Completed goes to the provider as documents.signed; declined applies each decline (and
-   * any E-SIGN withdrawal); voided and expired end the request. A standing PFP consent the service honoured must be one
-   * the router holds, from that person, still valid, and covering the request.
-   */
-  receiveSignatureEvidence(input: z.input<typeof SignatureEvidence>): string[] {
-    const parsed = SignatureEvidence.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const e: SignatureEvidenceT = parsed.data;
-    const extra = unsignedFields(input, e);   // the schema drops unknown members before hashing: none can ride along unsigned
-    if (extra.length) return [`the evidence carries fields the service's signature doesn't cover (${extra.join(", ")})`];
-    const sigIssues = evidenceSignatureIssues(e, this.o.signingServices?.[e.service.domain]);
-    if (sigIssues.length) return sigIssues;
-    const r = this.openSignatureRequest(e.signatureRequestId);
-    if (typeof r === "string") return [r];
-    // a provider whose profile names the signing services it takes evidence from takes it from no other
-    const from = this.profiles.get(r.providerId)?.features?.signatures?.evidenceFrom ?? [];
-    if (from.length && !from.includes(e.service.domain)) return [`${r.providerId}'s profile takes signing evidence from ${from.join(", ")}, not ${e.service.domain}`];
-    const issues = evidenceIssues(r, e);
-    for (const s of e.signers) {
-      if (s.consentMandateId && !this.esignConsentsFor(s.personId, r).some((c) => c.id === s.consentMandateId)) issues.push(`${s.personId}'s standing E-SIGN consent ${s.consentMandateId} doesn't cover this request, or was withdrawn`);
-      for (const m of s.mandates) {
-        const v = this.liveKeyring() ? this.check(m) : undefined;
-        const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
-        if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256)
-          issues.push(`${s.personId}'s native signature doesn't verify for this request`);
-      }
-    }
-    if (issues.length) return issues;
-    for (const s of e.signers) if (s.declinedAt) this.applyDecline(r, s.personId, s.declineReason!, s.declinedAt, s.esignWithdrawnAt);
-    if (e.outcome === "voided") { r.status = "voided"; r.voided = { reason: "voided at the signing service", at: e.endedAt }; }
-    if (e.outcome === "expired") r.status = "expired";
-    if (e.outcome === "completed") {
-      r.status = "completed";
-      const p = this.profiles.get(r.providerId);
-      const ev = this.event("documents.signed", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}), ...(r.requestId ? { requestId: r.requestId } : {}) },
-        { signatureRequestId: r.id, method: "evidence", ...(e.test ? { test: true } : {}), declined: r.declines.map((d) => d.personId), evidence: e });
-      if (p) this.dispatch(p, ev);
-    }
-    return [];
-  }
-
-  /**
-   * A signer declines, with a reason. Under ends_for_all the request ends; under ends_for_signer it goes on for the
-   * others (and ends if everyone has declined). With `esignWithdrawnAt` (the signer wanted paper, recorded by the
-   * signing service), the person's E-SIGN consents with that provider end too: the provider gets consent.revoked (kind
-   * esign) and nothing more is signed or delivered to them electronically. Ending them takes the person's signed
-   * revocation (`withdrawal`, for `householdRef`): naming one of their E-SIGN consents with that provider, or the provider.
-   */
-  declineSignature(id: string, personId: string, reason: string, esignWithdrawnAt?: string, withdrawal?: z.infer<typeof SignedMandate>, householdRef?: string): string[] {
-    const r = this.openSignatureRequest(id);
-    if (typeof r === "string") return [r];
-    if (!r.signers.some((x) => x.personId === personId)) return [`${personId} isn't a signer`];
-    if (r.declines.some((d) => d.personId === personId)) return [`${personId} already declined`];
-    if (!reason.trim()) return ["say why"];
-    if (esignWithdrawnAt) {
-      if (!withdrawal || !householdRef) return ["withdrawing E-SIGN consent takes the person's signed revocation of it"];
-      if (!this.liveKeyring()) return ["no person keys to verify the revocation"];
-      const v = this.check(withdrawal, r.providerId);
-      if (!v.ok) return [v.message.content];
-      const c = v.claims, problems = mandateBasics(c, ["revocation"], householdRef, this.o.now()).map((m) => m.content);
-      if (problems.length || c.type !== "revocation") return problems;
-      if (c.personId !== personId) return ["only the person who gave a consent can withdraw it"];
-      if (c.providerId && c.providerId !== r.providerId) return ["the revocation is for another provider"];
-      const named = this.esignConsents.get(c.revokesMandateId);
-      if (c.providerId !== r.providerId && !(named && named.personId === personId && named.providerId === r.providerId))
-        return [`the revocation names none of ${personId}'s E-SIGN consents with ${r.providerId}`];
-      { const taken = this.claimConsent(c); if (taken) return [taken]; }
-    }
-    this.applyDecline(r, personId, reason, this.o.now(), esignWithdrawnAt);
-    return [];
-  }
-
-  private applyDecline(r: SignatureRequestT, personId: string, reason: string, at: string, esignWithdrawnAt?: string) {
-    if (r.declines.some((d) => d.personId === personId)) return;
-    r.declines.push({ personId, reason, at, ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) });
-    const endsAll = r.onDecline === "ends_for_all" || r.declines.length === r.signers.length;
-    if (endsAll) r.status = "declined";
-    const p = this.profiles.get(r.providerId);
-    const ev = this.event("signature.declined", { providerId: r.providerId, ...(r.applicationId ? { applicationId: r.applicationId } : {}) },
-      { signatureRequestId: r.id, personId, reason, endsFor: endsAll ? "all" : "signer", ...(esignWithdrawnAt ? { esignWithdrawnAt } : {}) });
-    if (p) this.dispatch(p, ev);
-    if (esignWithdrawnAt) {
-      const ended = [...this.esignConsents.values()].filter((c) => c.personId === personId && c.providerId === r.providerId);
-      for (const c of ended) { this.esignConsents.delete(c.id); this.revokedMandates.add(c.id); }
-      const rev = this.event("consent.revoked", { providerId: r.providerId }, { kind: "esign", personId, revokedAt: esignWithdrawnAt, source: "signing_service", signatureRequestId: r.id, consentIds: ended.map((c) => c.id) });
-      if (p) this.dispatch(p, rev);
-      // recorded in the lender's trail as a withdrawal made directly is: E-SIGN consent ended, and how
-      this.audit(r.providerId, "consent_revoked", { ...(r.applicationId ? { applicationId: r.applicationId } : {}), actor: { role: "shopper" },
-        refs: { kind: "esign", source: "signing_service", signatureRequestId: r.id, ...(ended.length ? { consentId: ended.map((c) => c.id).join(" ") } : {}) } });
-    }
-    if (!endsAll) this.completeIfNativeDone(r);
-  }
-
-  /** The provider withdraws a request before it completes. */
-  voidSignatureRequest(id: string, providerId: string, reason: string): string[] {
-    const r = this.openSignatureRequest(id);
-    if (typeof r === "string") return [r];
-    if (r.providerId !== providerId) return ["only the provider that sent it can void it"];
-    r.status = "voided"; r.voided = { reason, at: this.o.now() };
-    return [];
-  }
-
-  /** Processes everything due by now: retries and deadlines. */
-  /**
-   * The shopper asks a lender they chose to beat a Loan Estimate. The lender must take offers to beat, and must hold the
-   * shopper's application or receive it now, under the same consents (pass the application to share it). A whole Loan
-   * Estimate must be one the holder keeps for the household, with the hash given, shared under those consents too.
-   * The issuing lender isn't told; the applicants are told who now has their Loan Estimate.
-   */
-  requestToBeat(input: unknown, consents: z.infer<typeof SignedMandate>[], application?: z.input<typeof Application>): string[] {
-    const parsed = CompetingOfferRequest.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const r = parsed.data, p = this.profiles.get(r.providerId);
-    if (!p) return [`${r.providerId} has no profile`];
-    if (!p.accepts.some((a) => (a.requestType as string) === "competing_offer")) return [`${this.nameOf(r.providerId)} doesn't take offers to beat`];
-    if (this.competing.has(r.id)) return [`${r.id} was already sent`];
-    if (Date.parse(r.respondBy) <= Date.parse(this.o.now())) return ["the deadline has passed"];
-    const signed = this.verifyConsents(consents, r.householdRef);
-    if (typeof signed === "string") return [signed];
-    const problems: string[] = [];
-    for (const c of signed) {
-      if (c.providerId !== r.providerId || c.applicationId !== r.applicationId) problems.push(`${c.personId}'s consent names a different lender or application`);
-      if (!c.humanPresent) problems.push(`asking a lender to beat an offer needs ${c.personId} present`);
-      if (!r.offer.redacted && !c.documents?.ids?.includes(r.offer.documentId!)) problems.push(`${c.personId}'s consent doesn't name the Loan Estimate`);
-    }
-    if (problems.length) return problems;
-    // check everything before sharing anything
-    const held = r.offer.redacted ? undefined : this.documents.get(r.offer.documentId!);
-    if (!r.offer.redacted) {
-      if (!held || held.householdRef !== r.householdRef) return [`${r.offer.documentId} isn't one of this household's documents`];
-      if (held.doc.kind !== "loan_estimate") return [`${r.offer.documentId} isn't a Loan Estimate`];
-      if (held.doc.sha256 !== r.offer.sha256) return ["the hash isn't the Loan Estimate's"];
-      const docIssues = this.documentShareIssues(r.providerId, signed, r.householdRef);
-      if (docIssues.length) return docIssues;
-    }
-    if (!this.getApplication(r.providerId, r.applicationId)) {
-      if (!application) return [`${this.nameOf(r.providerId)} doesn't hold the application: share it with this request, under the same consents`];
-      const shareIssues = this.shareApplication(application, r.providerId, consents);
-      if (shareIssues.length) return shareIssues;
-    }
-    let provenance: "matches_issuer" | "shopper_document" | "figures_only" = "figures_only";
-    if (held) {
-      const docIssues = this.shareDocuments(r.providerId, consents, r.householdRef);
-      if (docIssues.length) return docIssues;
-      provenance = held.doc.issuedBy && held.doc.issuedBy === r.offer.issuer?.institutionId ? "matches_issuer" : "shopper_document";
-    }
-    const people = (this.getApplication(r.providerId, r.applicationId)?.applicants ?? []).map((a) => a.personId);
-    this.competing.set(r.id, { request: r, provenance, status: "open", people: people.length ? people : signed.map((c) => c.personId) });
-    this.offerShares.push({ householdRef: r.householdRef, requestId: r.id, providerId: r.providerId, ...(r.offer.documentId ? { documentId: r.offer.documentId } : {}), redacted: r.offer.redacted, at: this.o.now() });
-    this.timers.push({ at: r.respondBy, kind: "competing_deadline", requestId: r.id, providerId: r.providerId });
-    this.audit(r.providerId, "competing_offer_received", { applicationId: r.applicationId, actor: { role: "shopper" }, refs: { competingOfferId: r.id, provenance, redacted: r.offer.redacted, ...(r.offer.sha256 ? { sha256: r.offer.sha256 } : {}) } });
-    this.dispatch(p, this.event("competing_offer.requested", { applicationId: r.applicationId, providerId: r.providerId }, {
-      competingOfferId: r.id, ask: r.ask, respondBy: r.respondBy, figures: r.offer.figures, provenance,
-      ...(r.offer.redacted ? { redacted: true, note: "Figures only: the shopper withheld the issuing lender and the document, so these can't be checked." }
-        : { issuer: r.offer.issuer, documentId: r.offer.documentId, sha256: r.offer.sha256, fetch: this.documentLink(r.offer.documentId!) }),
-      fetchApplication: `${this.o.portalUrl}/applications/${encodeURIComponent(r.applicationId)}`,
-    }));
-    const from = r.offer.redacted ? "the figures from a Loan Estimate" : `your Loan Estimate from ${r.offer.issuer!.name}`;
-    for (const person of this.competing.get(r.id)!.people) this.alertPerson(person, r.householdRef, `${this.nameOf(r.providerId)} now has ${from}`,
-      `You asked ${this.nameOf(r.providerId)} to ${r.ask === "beat" ? "beat" : "match or beat"} ${from}, and shared it with them. They have until ${r.respondBy} to answer.${r.offer.redacted ? "" : ` ${r.offer.issuer!.name} isn't told.`}`);
-    return [];
-  }
-
-  /** The lender asked answers: its own Loan Estimate, a revised quote, or a decline, before the deadline. The applicants are told. */
-  respondToBeat(input: unknown): string[] {
-    const parsed = CompetingOfferResponse.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    const res = parsed.data, c = this.competing.get(res.requestId);
-    if (!c) return [`no request ${res.requestId}`];
-    if (c.status === "expired" || Date.parse(this.o.now()) >= Date.parse(c.request.respondBy)) return ["the deadline has passed"];
-    if (c.status === "answered") return ["already answered"];
-    const leHash = (q: NonNullable<CompetingOfferResponseT["quote"]>) => q.disclosures.find((d) => d.documentId === q.loanEstimate?.documentId)?.contentHash?.replace(/^sha256:/, "");
-    const issues = competingResponseIssues(c.request, res, { shared: c.request.offer.sha256, answer: res.quote ? leHash(res.quote) : undefined });
-    if (issues.length) return issues;
-    c.status = "answered"; c.response = res;
-    this.audit(res.providerId, "competing_offer_answered", { applicationId: c.request.applicationId, actor: { role: "provider", id: res.providerId }, refs: { competingOfferId: c.request.id, outcome: res.outcome } });
-    const who = this.nameOf(res.providerId);
-    const what = res.outcome === "decline" ? `declined (${res.declineReason!.replace(/_/g, " ")})` : `answered with ${res.outcome === "loan_estimate" ? "a Loan Estimate" : "a revised quote"} at ${res.figures!.noteRate}% (APR ${res.figures!.apr}%)`;
-    for (const person of c.people) this.alertPerson(person, c.request.householdRef, `${who} ${res.outcome === "decline" ? "declined to beat" : "answered"} your offer`, `${who} ${what}. Compare the two section by section: ${this.o.portalUrl}/competing-offers/${encodeURIComponent(c.request.id)}`);
-    return [];
-  }
-
-  /** The offer shared and the answer, side by side, for the shopper. */
-  competingComparison(requestId: string) {
-    const c = this.competing.get(requestId);
-    if (!c) return undefined;
-    return { status: c.status, provenance: c.provenance, ask: c.request.ask, providerId: c.request.providerId, issuer: c.request.offer.issuer?.name ?? "withheld",
-      outcome: c.response?.outcome, ...(c.response?.figures ? { comparison: compareLoanEstimates(c.request.offer.figures, c.response.figures) } : {}) };
-  }
-
-  private nameOf(institutionId: string) { return this.institutions.get(institutionId)?.legalName ?? institutionId; }
-
-  /** Every lender a household's Loan Estimates were shared with, and when. */
-  loanEstimateShares(householdRef: string) { return this.offerShares.filter((s) => s.householdRef === householdRef); }
-
-  // ---------------------------------------------------------------- audit and examination (under review)
-
-  private audit(providerId: string, action: AuditEntryT["action"], f: { applicationId?: string; actor: AuditEntryT["actor"]; refs?: AuditEntryT["refs"]; occurredAt?: string }) {
+  /** @internal */ audit(providerId: string, action: AuditEntryT["action"], f: { applicationId?: string; actor: AuditEntryT["actor"]; refs?: AuditEntryT["refs"]; occurredAt?: string }) {
     const trail = this.trails.get(providerId) ?? [];
     trail.push(AuditEntry.parse(chainEntry(trail.at(-1), { at: this.o.now(), providerId, action, ...f })));   // checked: no personal data in refs
     this.trails.set(providerId, trail);
     return trail.at(-1)!;
   }
 
-  /**
-   * The lender records what it did outside the protocol, for its own trail: a Loan Estimate delivered, a notice of
-   * action taken sent, intent to proceed received, data deleted. When it happened is the lender's statement; when it
-   * was recorded is the router's.
-   */
-  recordComplianceEvent(providerId: string, applicationId: string, action: (typeof LENDER_ACTIONS)[number], occurredAt: string, refs: AuditEntryT["refs"] = {}): string[] {
-    if (!(LENDER_ACTIONS as readonly string[]).includes(action)) return [`${action} isn't something a lender records`];
-    if (!this.trails.get(providerId)?.some((e) => e.applicationId === applicationId && e.action === "application_shared")) return [`${applicationId} wasn't shared with ${providerId}`];
-    if (Date.parse(occurredAt) > Date.parse(this.o.now())) return ["that hasn't happened yet"];
-    const trail = this.trails.get(providerId) ?? [];
-    const candidate = AuditEntry.safeParse(chainEntry(trail.at(-1), { at: this.o.now(), providerId, action, applicationId, actor: { role: "provider", id: providerId }, occurredAt, refs }));
-    if (!candidate.success) return candidate.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    this.audit(providerId, action, { applicationId, actor: { role: "provider", id: providerId }, occurredAt, refs });
-    return [];
-  }
 
-  /**
-   * A lender's trail, for its compliance staff (finance:audit), whole or for one application with its indicative
-   * timeline. The read is recorded too, with who read it.
-   */
-  auditTrail(providerId: string, by: string, applicationId?: string) {
-    this.audit(providerId, "audit_read", { ...(applicationId ? { applicationId } : {}), actor: { role: "provider", id: by } });
-    const trail = this.trails.get(providerId) ?? [];
-    const entries = applicationId ? trail.filter((e) => e.applicationId === applicationId) : [...trail];
-    return { entries, ...(applicationId ? { timeline: complianceTimeline(trail, applicationId, this.o.now()) } : {}) };
-  }
 
-  /**
-   * An exam package, for an examiner who asked: every entry in the period, signed with the lender's registry key. The
-   * export is then recorded, so the next package shows it. The examiner checks it with verifyExamPackage.
-   */
-  exportExamPackage(meta: { id: string; schemaVersion: string; providerId: string; by: string; request: ExamPackageT["request"]; period: ExamPackageT["period"]; applicationIds?: string[] }, key: SignKey, kid: string, also: Signer[] = []): ExamPackageT {
-    const { by, ...m } = meta;
-    const pkg = buildExamPackage(this.trails.get(meta.providerId) ?? [], { ...m, generatedAt: this.o.now() }, key, kid, also);
-    this.audit(meta.providerId, "exam_exported", { actor: { role: "provider", id: by }, refs: { packageId: pkg.id, authority: pkg.request.authority, reference: pkg.request.reference, entries: pkg.entries.length, headSeq: pkg.head.seq } });
-    return pkg;
-  }
+  // ---------------------------------------------------------------- the clock, responses, outcomes, and comparison
 
   tick() {
     const now = this.o.now();
@@ -2332,7 +1221,7 @@ export class ReferenceRouter {
   /** Takes a response from any channel. Returns problems; [] means accepted. */
   receive(input: z.input<typeof QuoteResponse>): string[] {
     const parsed = QuoteResponse.safeParse(input);
-    if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    if (!parsed.success) return zodIssues(parsed.error);
     const resp = parsed.data, r = this.requests.get(resp.requestId);
     if (!r) return ["unknown request"];
     this.expireIfDue(r);
@@ -2581,7 +1470,7 @@ export class ReferenceRouter {
    */
   releaseContact(requestId: string, providerId: string, consents: z.infer<typeof SignedMandate>[], subject: string, release: z.input<typeof ContactRelease>): string[] {
     const rel = ContactRelease.safeParse(release);
-    if (!rel.success) return rel.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    if (!rel.success) return zodIssues(rel.error);
     const owner = this.requests.get(requestId)?.scenario.householdRef;
     if (owner && owner !== subject) return ["the request is another household's"];
     const signed = this.verifyConsents(consents, subject);
@@ -2608,3 +1497,15 @@ export class ReferenceRouter {
     return [];
   }
 }
+
+// ---- methods kept in src/protocol/router/*.ts, attached to the class's prototype
+Object.assign(ReferenceRouter.prototype, closingMethods);
+Object.assign(ReferenceRouter.prototype, signatureMethods);
+Object.assign(ReferenceRouter.prototype, auditMethods);
+Object.assign(ReferenceRouter.prototype, documentMethods);
+Object.assign(ReferenceRouter.prototype, transactionMethods);
+Object.assign(ReferenceRouter.prototype, watchMethods);
+Object.assign(ReferenceRouter.prototype, personKeyMethods);
+Object.assign(ReferenceRouter.prototype, underwritingMethods);
+Object.assign(ReferenceRouter.prototype, prequalMethods);
+Object.assign(ReferenceRouter.prototype, shopperMethods);

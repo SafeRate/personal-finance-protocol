@@ -63,7 +63,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.51.1" as const;
+export const SCHEMA_VERSION = "0.51.2" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -91,6 +91,8 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 
+/** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
+export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
 /** Cents as dollars for messages: "$1,250" or "$1,250.50" (cents shown only when there are some), or always two decimals. */
 export const dollars = (cents: number, decimals: "auto" | "always" = "auto") =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: decimals === "always" || cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;

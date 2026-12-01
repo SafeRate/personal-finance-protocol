@@ -8,7 +8,7 @@
  * judgement on changed circumstances and tolerances. Pending legal review, they may change in any version.
  */
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256 } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256, zodIssues } from "../core/primitives";
 import { canonicalHash } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey } from "./registry";
@@ -243,7 +243,7 @@ export function signWireInstructions(w: Omit<z.input<typeof WireInstructions>, "
 /** Problems with wire instructions: signed by a key of the issuing institution, unaltered, a valid routing number, and not expired. */
 export function verifyWireInstructions(input: unknown, keys: Record<string, SigningKey> | undefined, at: string): string[] {
   const parsed = WireInstructions.safeParse(input);
-  if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  if (!parsed.success) return zodIssues(parsed.error);
   const w = parsed.data;
   const extra = unsignedFields(input, w);
   if (extra.length) return [`the instructions carry fields no signature covers (${extra.join(", ")}): don't send money`];

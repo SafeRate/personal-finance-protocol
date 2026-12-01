@@ -21,6 +21,7 @@ import { canonicalHash } from "./mandates";
 export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
 export { ManagedHost, type ManagedHostT } from "./registryRecords";
 import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntryT, type RecordKey, type ManagedHostT } from "./registryRecords";
+import { zodIssues } from "../core/primitives";
 
 const namespace = (id: string) => id.split(":")[0];
 const claims = (p: Omit<PublishedRecordT, "signature">) =>
@@ -90,7 +91,7 @@ type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[
 export function checkPublish(input: unknown, publisher: (id: string) => PublisherRegistration | undefined, at: string,
   hosts?: readonly (typeof PUBLISHABLE)[number][]): { ok: true; published: PublishedRecordT } | { ok: false; issues: string[] } {
   const parsed = PublishedRecord.safeParse(input);
-  if (!parsed.success) return { ok: false, issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+  if (!parsed.success) return { ok: false, issues: zodIssues(parsed.error) };
   const p = parsed.data, issues: string[] = [];
   const pub = publisher(p.publisherId);
   if (!pub) return { ok: false, issues: [`${p.publisherId} isn't registered`] };

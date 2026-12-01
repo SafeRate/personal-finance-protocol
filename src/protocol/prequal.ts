@@ -11,7 +11,7 @@
  * key its own domain lists, so a listing agent can check it's genuine, unaltered, and unexpired.
  */
 import { z } from "zod";
-import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy } from "../core/primitives";
+import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy, zodIssues } from "../core/primitives";
 import { canonicalHash } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
@@ -102,7 +102,7 @@ export function signLetter(l: z.input<typeof PrequalLetter> | Omit<z.input<typeo
  */
 export function verifyLetter(input: unknown, keys: Record<string, SigningKey>, host: (HostGrant & { letters?: boolean }) | undefined, at: string): string[] {
   const parsed = PrequalLetter.safeParse(input);
-  if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  if (!parsed.success) return zodIssues(parsed.error);
   const l = parsed.data;
   const extra = unsignedFields(input, l);
   if (extra.length) return [`the letter carries fields no signature covers (${extra.join(", ")})`];

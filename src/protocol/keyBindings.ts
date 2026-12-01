@@ -14,7 +14,7 @@
  */
 import { z } from "zod";
 import { createHash, createSign, KeyObject, createPublicKey } from "node:crypto";
-import { Hostname, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, SchemaVersion, zodIssues } from "../core/primitives";
 import { JwsMandate, canonicalHash, canonicalJson, mandateChallenge, type MandateClaimsT, type PersonKey } from "./mandates";
 import { b64u } from "./es256";
 import { EcJwk, checkJws, signJws, windowIssue } from "./signatures";
@@ -62,7 +62,7 @@ export function signKeyBinding(b: Omit<z.input<typeof PersonKeyBinding>, "signat
  */
 export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, SigningKey> | undefined, at?: string, keysValidAt: string | undefined = at): string[] {
   const parsed = PersonKeyBinding.safeParse(input);
-  if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  if (!parsed.success) return zodIssues(parsed.error);
   const b = parsed.data;
   if (!enrollerKeys) return [`no keys on file for the enroller ${b.enroller.domain}`];
   const sig = checkJws({ format: "jws-es256", token: b.signature.token }, enrollerKeys);

@@ -17,6 +17,7 @@ import { canonicalHash, quoteTermsHash, verifyMandate, mandateBasics, intentCons
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
 import { accessIssue, OPERATION_ACCESS, verifyRequest, type Principal } from "./security";
 import { ROUTED, type Routing } from "./routed";
+import { zodIssues } from "../core/primitives";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -148,7 +149,7 @@ export class ReferenceProvider {
     this.principal = principal;
     this.callerAgent = h["agent-id"];
     const parsed = def.request.safeParse(body);
-    if (!parsed.success) return err(400, "protocol.invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+    if (!parsed.success) return err(400, "protocol.invalid_request", zodIssues(parsed.error).join("; "));
     this.rawBody = body;
     // an id in the path is the request field it names ({closing.id}): a body about something else is refused
     if (target) {
