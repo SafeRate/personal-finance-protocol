@@ -69,7 +69,7 @@ report(!ShopperNotifications.safeParse({ ...prefs, recipients: [prefs.recipients
 report(!ShopperNotifications.safeParse({ ...prefs, quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus" } }).success, "notifications: quiet hours need a real time zone");
 report(!ShopperNotifications.safeParse({ ...prefs, recipients: [{ personId: PAT, channels: [{ kind: "sms", to: "312-555-0111", textConsentAt: clock }] }] }).success, "notifications: phone numbers are E.164");
 
-const household = { id: HH, schemaVersion: "0.51.2", people: [
+const household = { id: HH, schemaVersion: "0.51.3", people: [
   { id: PAT, roles: ["borrower"], name: { given: "Pat", family: "Shopper" }, contacts: [
     { id: "e1", kind: "email", value: "pat@home.example", preferred: true, verifiedAt: clock }, { id: "e2", kind: "email", value: "pat@work.example", label: "work" },
     { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: "sha256:abc" } }] },
@@ -176,6 +176,16 @@ const release = { people: [
 report(ContactRelease.safeParse(release).success, "release: both borrowers, several contacts each, and how Pat prefers to be reached");
 report(!ContactRelease.safeParse({ people: [release.people[1]] }).success, "release: one person is the borrower");
 report(!ContactRelease.safeParse({ people: [{ ...release.people[0], contacts: [release.people[0].contacts[0]] }] }).success, "release: preferring texts needs a number cleared for texts");
+{ // the router records who sent a request: the same id from someone else isn't a retry, and an anonymous request's
+  // contact is released only by the household that sent it
+  const anon = { ...req, id: "example:qr-sent", scenario: { ...sc, householdRef: undefined }, respondBy: "2026-11-18T19:00:00Z" };
+  router.submit(anon as never, { role: "shopper", subjectId: HH });
+  let other = ""; try { router.submit(anon as never, { role: "shopper", subjectId: "example:hh_other" }); } catch (e) { other = String(e); }
+  report(other.includes("another caller's") && router.requestSender(anon.id)?.subjectId === HH && router.submit(anon as never, { role: "shopper", subjectId: HH }).matched.length === 2,
+    "requests: the router records who sent a request; the same id from someone else is refused, from its sender a retry");
+  report(router.releaseContact(anon.id, A, [], "example:hh_other", release as never).some((x) => x.includes("wasn't sent by this one")),
+    "release: on a request naming no household, only the household that sent it can release contact");
+}
 report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT)], HH, release as never).some((x) => x.includes(`${SAM} hasn't consented`)), "release: Pat can't release Sam's contact details");
 report(router.releaseContact(req.id, A, [consent(patKey, "pat-key", PAT), consent(patKey, "pat-key", SAM)], HH, release as never).some((x) => x.includes("different person")),
   "release: a consent naming Sam but signed with Pat's key is refused");

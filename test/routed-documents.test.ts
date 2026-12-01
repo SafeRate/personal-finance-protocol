@@ -262,6 +262,13 @@ report(r.httpStatus === 404, "fetch_document: but not Pat's pay stub, which they
 report(call("fetch_document", "listing-agent", { documentId: urla.id }).httpStatus === 404, "fetch_document: nor can a party without a grant");
 r = call("add_milestone", "title", { transactionId: TX, kind: "closing_scheduled" });
 report(ok(r) && router.transactions.get(TX)!.milestones.at(-1)?.by === "participant", "add_milestone: once granted, the title company adds one", show(r));
+{ // a participant granted only letters can't add milestones, so it can't cancel the deal
+  const lettersOnly = call("grant_participant", "shopper", { transactionId: TX, grants: [grant(pat, { participantId: "listing-agent", scopes: ["letters"] })] });
+  const before = router.transactions.get(TX)!.status;
+  const tried = call("add_milestone", "listing-agent", { transactionId: TX, kind: "cancelled" });
+  report(ok(lettersOnly) && tried.httpStatus === 403 && router.transactions.get(TX)!.status === before && router.addMilestone(TX, "cancelled", "participant", "listing-agent").some((x) => x.includes("doesn't include milestones")),
+    "add_milestone: a participant granted only letters can't add one (and can't cancel the deal)", show(tried));
+}
 r = call("list_document_access", "shopper", { householdRef: HH });
 report(ok(r) && r.body.data?.access.some((a: { providerId: string }) => a.providerId === `participant:${TX}:title`), "list_document_access: the participant's fetch is logged for the household too", show(r));
 

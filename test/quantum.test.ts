@@ -66,7 +66,7 @@ report(receivedAtPublication({ ...pqOnly, signature: { format: "jws-es256", toke
 
 // ---- 3. letters and wire instructions
 const L = "example:letter-pq", B = "example:inst_chicago_broker";
-const letter = { id: L, schemaVersion: "0.51.2", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+const letter = { id: L, schemaVersion: "0.51.3", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
   loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }],
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: [], issuedAt: NOW, expiresAt: "2026-12-29T00:00:00Z" };
@@ -75,7 +75,7 @@ const hl = signLetter(letter as never, ec.privateKey, "ec-1", [{ key: pq.secretK
 report(verifyLetter(hl, bk, undefined, NOW).length === 0 && verifyLetter(hl, bkReq, undefined, NOW).length === 0, "letters: a hybrid letter verifies");
 report(verifyLetter({ ...hl, purchasePriceCents: 60000000 }, bk, undefined, NOW).some((x) => x.includes("changed")), "letters: an edited price is still caught");
 report(verifyLetter({ ...hl, cosignatures: undefined }, bkReq, undefined, NOW).some((x) => x.includes("ML-DSA")), "letters: without its ML-DSA signature, a letter from a lender that requires one fails");
-const wire = { id: "example:wire-pq", schemaVersion: "0.51.2", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
+const wire = { id: "example:wire-pq", schemaVersion: "0.51.3", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
   beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
   amountCents: 11000000, issuedAt: NOW, validUntil: "2026-12-31T00:00:00Z" };
 const hw = signWireInstructions(wire, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);

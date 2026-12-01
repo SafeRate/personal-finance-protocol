@@ -148,6 +148,10 @@ export class ReferenceRouter {
   /** Each request submitted: a hash of what was sent and the result, so a retry is answered without delivering twice. */
   /** One-time mandates already acted on (a paid lock change): presented again, they're refused. */
   /** @internal */ spentMandates = new Set<string>();
+  /** Who sent each quote request, when the caller said (a shopper's household, or a publisher). */
+  private senders = new Map<string, { role: string; subjectId: string }>();
+  /** Who sent a quote request: its sender's role and id, when the request was submitted with one. */
+  requestSender(requestId: string): { role: string; subjectId: string } | undefined { return this.senders.get(requestId); }
   private submitted = new Map<string, { hash: string; result: { matched: string[]; excluded: { providerId: string; reasons: string[] }[] } }>();
   /** The router's date: licences and relationships must be active today, whatever date a scenario prices for. */
   private today() { return this.o.now().slice(0, 10); }
@@ -330,10 +334,12 @@ export class ReferenceRouter {
   /** Outcomes reported back, by referral id. */
   outcomes = new Map<string, z.infer<typeof Event>[]>();
 
-  submit(input: z.input<typeof QuoteRequest>) {
+  submit(input: z.input<typeof QuoteRequest>, by?: { role: string; subjectId: string }) {
     const parsed = QuoteRequest.parse(input);
-    // The same request sent again is a retry: the first result, delivered once. A different request under a used id is refused.
-    const prior = this.submitted.get(parsed.id), hash = canonicalHash(input);
+    // The same request sent again by its sender is a retry: the first result, delivered once. A different request under
+    // a used id, or the same one from someone else, is refused.
+    const prior = this.submitted.get(parsed.id), hash = canonicalHash(input), sender = this.senders.get(parsed.id);
+    if (prior && by && sender && (sender.role !== by.role || sender.subjectId !== by.subjectId)) throw new Error(`the quote request ${parsed.id} is another caller's`);
     if (prior) { if (prior.hash === hash) return prior.result; throw new Error(`a quote request with the id ${parsed.id} already exists`); }
     // The router owns the request's state and clock: it starts open, created now, and providers get their full window from now.
     const now = this.o.now(), r = { ...parsed, status: "open" as const, createdAt: now };
@@ -411,6 +417,7 @@ export class ReferenceRouter {
     if (r.respondBy) this.timers.push({ at: r.respondBy, kind: "request_deadline", requestId: r.id, providerId: "" });
     const result = { matched: this.matched.get(r.id)!, excluded };
     this.submitted.set(r.id, { hash, result });
+    if (by) this.senders.set(r.id, { role: by.role, subjectId: by.subjectId });   // recorded once the request is accepted
     return result;
   }
 
@@ -1471,8 +1478,11 @@ export class ReferenceRouter {
   releaseContact(requestId: string, providerId: string, consents: z.infer<typeof SignedMandate>[], subject: string, release: z.input<typeof ContactRelease>): string[] {
     const rel = ContactRelease.safeParse(release);
     if (!rel.success) return zodIssues(rel.error);
-    const owner = this.requests.get(requestId)?.scenario.householdRef;
+    // the request's household, or, when its scenario names none, the shopper who sent it (when the router was told who
+    // sent it, as the protocol's operations always say): no one else releases contact on it
+    const owner = this.requests.get(requestId)?.scenario.householdRef, sender = this.senders.get(requestId);
     if (owner && owner !== subject) return ["the request is another household's"];
+    if (!owner && sender && !(sender.role === "shopper" && sender.subjectId === subject)) return ["the request names no household, and wasn't sent by this one"];
     const signed = this.verifyConsents(consents, subject);
     if (typeof signed === "string") return [signed];
     const problems: string[] = [];

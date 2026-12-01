@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.51.2`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.51.3`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -113,7 +113,7 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `fetch_document` | `GET /documents/{documentId}` | no | an active grant; logged |
 | `list_document_access` | `GET /documents/access` | no | the household |
 | `put_transaction` | `PUT /transactions/{transaction.id}` | yes | the household |
-| `add_milestone` | `POST /transactions/{transactionId}/milestones` | yes | — |
+| `add_milestone` | `POST /transactions/{transactionId}/milestones` | yes | the household, a provider on the transaction, or a participant granted `milestones` |
 | `grant_participant` | `POST /transactions/{transactionId}/participants` | yes | participant-access mandates from buyers (and from each person for documents) |
 | `get_transaction` | `GET /transactions/{transactionId}` | no | the household, or a granted participant (its scopes only) |
 | `register_key_binding` | `POST /person-key-bindings` | yes | signed by the enroller's published key; alerts the person |
@@ -472,7 +472,7 @@ The checks are in `src/protocol/registry.ts` (`verifyPublished`) and `src/protoc
 
 A shopper records a purchase or refinance (schema: `purchase-transaction`): the buyers in the household and whether each is borrowing (a cash buyer isn't; a non-occupant coborrower may not be a buyer), the sellers by name, the property, the contract's price and dates, the prequalification and application it uses, and its parties: the buyer's and listing agents with their brokerages and licenses, the settlement agent, escrow officer, closing attorney, title insurer, appraiser, lender, and others. Real estate brokerages, title and escrow companies, law firms, and appraisal management companies are institutions; real estate, title, escrow, appraiser, and attorney licenses are licenses. Milestones (offer accepted, preapproved, application submitted, appraisal ordered and received, conditionally approved, clear to close, closing scheduled, closed, funded, cancelled) are added by the shopper, providers, or participants.
 
-Parties other than the shopper and providers are **participants**. A participant calling an operation is identified as `participant:<transaction id>:<party id>`, or by the party's own `personId` or `institutionId`; a bare party id (`title`) isn't enough, since it's unique only within one transaction. A buyer grants one access with a `participant_access` mandate naming the transaction, the party, and the scopes: `milestones`, `letters`, `contract`, and `documents` (by id). One buyer's grant is enough for milestones, letters, and the contract; each document needs a grant from every person whose data it holds. The participant is emailed a link to its view, sees only its scopes while the grant lasts, and fetches granted documents through the holder, logged like any fetch. Withdrawing a grant ends access at once.
+Parties other than the shopper and providers are **participants**. A participant calling an operation is identified as `participant:<transaction id>:<party id>`, or by the party's own `personId` or `institutionId`; a bare party id (`title`) isn't enough, since it's unique only within one transaction. A participant adds milestones only under a grant that includes `milestones`. A buyer grants one access with a `participant_access` mandate naming the transaction, the party, and the scopes: `milestones`, `letters`, `contract`, and `documents` (by id). One buyer's grant is enough for milestones, letters, and the contract; each document needs a grant from every person whose data it holds. The participant is emailed a link to its view, sees only its scopes while the grant lasts, and fetches granted documents through the holder, logged like any fetch. Withdrawing a grant ends access at once.
 
 ## 12. Events and webhooks
 
@@ -576,5 +576,4 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures; tokens come from the OAuth 2.1 issuer the manifest names, and how agent and person keys are registered belongs to the sign-in layer (Poppy, OAuth).
 - The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope; the closing records (section 9) are under review.
 - **A2A binding** details.
-- **Participants' milestones:** a participant with any live grant can add a milestone, including `closed` or `cancelled`, which change the transaction's status. Whether that should need the `milestones` scope is open.
 - **UCP:** UCP 2026-08-25 needs no central registration for a vendor namespace, so PFP is declared in UCP profiles as `org.personalfinanceprotocol.finance` (section 1). Recognition by UCP's maintainers, or a UCP extension for finance, remains to be discussed with them.

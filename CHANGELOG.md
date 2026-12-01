@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.51.3 — the last small gaps
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.51.3. No schema changes.
+
+- **A participant adds milestones only under a grant that includes `milestones`.** An agent the buyers granted only `letters` could add any milestone, including `cancelled`, which ends the transaction; now it's refused. The household and providers on the transaction are unchanged. The router checks it too when told which participant is calling (`addMilestone(..., participantId)`), as the protocol's operations always say.
+- **The router records who sent a quote request** (`submit(request, by)`, `requestSender`): the same id from someone else is refused rather than treated as a retry, and on a request whose scenario names no household, only the shopper who sent it can release contact. The reference provider's operations pass the caller; code calling the router directly without one behaves as before. The provider's own table of senders is gone.
+
 ## 0.51.2 — the router, in parts
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.51.2. No schema or behaviour changes; the audit's simplification list, part two.

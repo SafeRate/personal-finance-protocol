@@ -27,10 +27,14 @@ export const transactionMethods = {
     return [];
   },
 
-  /** A milestone in the transaction, from the shopper, a provider, or a participant. */
-  addMilestone(this: ReferenceRouter, transactionId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant"): string[] {
+  /**
+   * A milestone in the transaction, from the shopper, a provider, or a participant. A participant named by its party id
+   * needs a live grant that includes milestones (the protocol's operations always name it).
+   */
+  addMilestone(this: ReferenceRouter, transactionId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant", participantId?: string): string[] {
     const t = this.transactions.get(transactionId);
     if (!t) return ["unknown transaction"];
+    if (by === "participant" && participantId !== undefined && !this.participantView(transactionId, participantId)?.milestones) return [`${participantId}'s grant doesn't include milestones`];
     if (!MILESTONES.includes(kind)) return [`${kind} isn't a milestone`];
     t.milestones.push({ kind, at: this.o.now(), by });
     if (kind === "closed") t.status = "closed";

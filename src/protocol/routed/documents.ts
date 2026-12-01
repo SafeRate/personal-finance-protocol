@@ -167,7 +167,10 @@ const add_milestone: Adapter = (ctx) => {
     : p.role === "provider" ? t.parties.some((x) => x.institutionId === p.subjectId) || (!!t.applicationId && !!ctx.router.getApplication(p.subjectId, t.applicationId))
     : p.role === "participant" ? !!participantView(ctx.router, t, p.subjectId) : false;
   if (!allowed) return { forbidden: `${transactionId} isn't a transaction you're part of` };
-  return done(ctx.router.addMilestone(transactionId, kind, p.role as "shopper" | "provider" | "participant"), () => ({ transactionId }));
+  // a participant adds milestones only under a grant that includes them: one granted only letters can't cancel the deal
+  const party = p.role === "participant" ? partiesOf(t, p.subjectId).find((x) => ctx.router.participantView(t.id, x.id)?.milestones) : undefined;
+  if (p.role === "participant" && !party) return { forbidden: "your grant doesn't include milestones" };
+  return done(ctx.router.addMilestone(transactionId, kind, p.role as "shopper" | "provider" | "participant", party?.id), () => ({ transactionId }));
 };
 
 const grant_participant: Adapter = (ctx) => {

@@ -9,8 +9,6 @@
  * the caller's own id, never a body field; a body naming someone else is forbidden.
  */
 import type { z } from "zod";
-import type { ReferenceRouter } from "../router";
-import type { Principal } from "../security";
 import { FinancingProduct } from "../../core/financingProduct";
 import { DepositProduct } from "../../core/depositProduct";
 import { ProviderProfile } from "../providers";
@@ -25,15 +23,11 @@ type Mandates = z.infer<typeof SignedMandate>[];
 type Body = Record<string, any>;   // already validated against the operation's request schema
 
 
-/** Who created each quote request through create_quote_request, per router. */
-const creators = new WeakMap<ReferenceRouter, Map<string, { role: Principal["role"]; subjectId: string }>>();
-const creatorsOf = (r: ReferenceRouter) => { let m = creators.get(r); if (!m) creators.set(r, (m = new Map())); return m; };
-
 /** Whether the caller may act on a quote request (as its shopper or the publisher that sent it). */
 function ownsRequest(ctx: RoutedCtx, requestId: string): boolean {
   const p = ctx.principal, r = ctx.router.requests.get(requestId);
   if (!p || !r) return false;
-  const by = creatorsOf(ctx.router).get(requestId);
+  const by = ctx.router.requestSender(requestId);   // the router records who sent it
   if (by && by.role === p.role && by.subjectId === p.subjectId) return true;
   return p.role === "shopper" && r.scenario.householdRef === p.subjectId;
 }
@@ -65,9 +59,7 @@ export const REQUESTS: Adapters = {
     // the same id again is the owner's retry (the router answers it without delivering twice), or someone else's id
     if (router.requests.has(request.id) && !ownsRequest(ctx, request.id)) return { forbidden: `quote request ${request.id} is another caller's` };
     let result: { matched: string[] };
-    try { result = router.submit(request); } catch (e) { return { refused: [message(e)] }; }
-    const by = creatorsOf(router);
-    if (!by.has(request.id)) by.set(request.id, { role: p.role, subjectId: p.subjectId });
+    try { result = router.submit(request, { role: p.role, subjectId: p.subjectId }); } catch (e) { return { refused: [message(e)] }; }
     return { ok: { requestId: request.id, matched: result.matched } };
   },
 
