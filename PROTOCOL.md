@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.52.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.52.2`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -44,7 +44,8 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 - **mandates**: accepted formats, and how person keys are discovered.
 - **requestSigning**: RFC 9421 algorithms.
 - **policies**: links to the publisher's listing policy, rating methodology, and disclosures.
-- **recordKeys**: the keys a provider signs published records with. **registries**: where it publishes them.
+- **recordKeys**: the keys a provider signs published records with.
+- **registries**: where it publishes them.
 - **host**: a managed host that serves the manifest. It may sign the listed kinds of record for the provider. See section 11b.
 - **profile**: for a provider, where its signed provider profile is hosted on its own domain.
 - **deliveryKeys**: for a router or publisher, the keys it signs webhook deliveries with.
@@ -71,7 +72,7 @@ A publisher can speak the Universal Commerce Protocol, UCP, and PFP from one pla
 
 Its PFP manifest names the profile, `ucp`.
 
-UCP needs no registration for a vendor namespace. But it binds a capability's schema to the host its name reverses to. So PFP's capability schemas are served from `https://personalfinanceprotocol.org/ucp/<UCP version>/`, without redirects.
+UCP needs no registration for a vendor namespace. But a capability's name, read in reverse, must match the host that serves its schema. So PFP's capability schemas are served from `https://personalfinanceprotocol.org/ucp/<UCP version>/`, without redirects.
 
 **Sign-in under UCP.** UCP lists one entry per transport and has no way to mark an endpoint as needing sign-in. Instead it gates operations by scope, through its identity-linking capability, and leaves ungated operations open.
 
@@ -225,6 +226,7 @@ Open operations need no credentials on either transport. They are search, estima
 RFC 9421 stays required for credentialed REST calls, such as an autonomous agent calling a provider. See `callIssues` in `src/protocol/security.ts`. It's on by default.
 
 The reference provider refuses a credentialed call whose signature it can't verify. Only a deployment that authenticates calls another way turns it off, with `requestSigning: "off"`.
+
 ## 4. Responses
 
 **Business outcomes** are HTTP 200 with an envelope:
@@ -456,7 +458,7 @@ A **quote request** is anonymous: providers receive the scenario, never who the 
 - `chosen`: providers the shopper picked;
 - `matched`: the best matches, up to `maxProviders`;
 - `exclusive`: one provider;
-- `open`.
+- `open`: every provider that fits, as below.
 
 The shopper reveals contact details to a specific provider only by consent, after seeing responses. This is `contact.released`.
 
@@ -475,7 +477,7 @@ The shopper reveals contact details to a specific provider only by consent, afte
   - A provider can report who has its copy, with `assign_quote_request` and event `quote_request.assigned`. This is checked the same way, so the shopper and publisher know who's handling it. The person then answers under their own name.
 
   A wholesale lender, carrier, or franchise brand reaches separate companies through network routing, in section 10. These are brokers, agencies, and franchisees. A lender reaches its own loan officers through assignment.
-- **Enough quotes.** Once `maxResponses` providers have quoted, 10 unless the shopper says otherwise, the request closes to new providers. This is `quote_request.closed`, and providers that already quoted can still revise.
+- **Enough quotes.** The request closes to new providers once `maxResponses` have quoted. The default is 10 unless the shopper says otherwise. This is `quote_request.closed`, and providers that already quoted can still revise.
 
 A **quote response** is the same object whatever the channel: API, portal, email, or a pricing engine.
 
@@ -510,6 +512,7 @@ A **quote response** is the same object whatever the channel: API, portal, email
   - `priced`: engine output.
   - `manual`: typed by a person.
   - `extracted`: parsed from email or a document. It must be confirmed by the provider before it's shown.
+
 ### Honoring a response
 
 Indicative quotes are non-binding. Honoring means deviations are visible and measured, not forbidden.
@@ -517,7 +520,7 @@ Indicative quotes are non-binding. Honoring means deviations are visible and mea
 - A revised response names the one it `supersedes`. The shopper sees only the latest from each provider.
 - A response id is its provider's. Another provider can't replace it by reusing the id.
 - A draft confirmed after the request expired, closed or was withdrawn is refused, as a late response would be.
-- A later quote, whether a revision or the Loan Estimate, names the quote it's `basedOnQuoteId`. When it differs, it gives `varianceReasons`: `scenario_changed`, `market_moved`, `appraisal_value`, `credit_different`, `lock_expired`, `program_changed`, `fees_corrected`.
+- A later quote, whether a revision or the Loan Estimate, names the quote it's based on, in `basedOnQuoteId`. When it differs, it gives `varianceReasons`: `scenario_changed`, `market_moved`, `appraisal_value`, `credit_different`, `lock_expired`, `program_changed`, `fees_corrected`.
 - `quoteVariance` compares the two: rate, APR, points, and fees by Loan Estimate section. Each difference is within tolerance, explained, or unexplained. `quoteFidelity` summarizes a provider's record, which is an input to ratings.
 
 ### Choosing a provider
@@ -745,6 +748,7 @@ The examiner checks a package with `verifyExamPackage` against the lender's keys
 Each export is itself an entry, so the next package shows it. The examiner recomputes the timelines from the entries rather than taking the lender's.
 
 Not verified: what any particular state's examiners ask for, or in what format. This gives them a record they can check. It doesn't replace the exam request or the loan files.
+
 ### Account openings
 
 Opening a deposit account is an application of kind `account_opening`. It reuses the loan machinery:
@@ -1005,6 +1009,7 @@ Profiles are versioned. A provider's own manifest at `/.well-known/personal-fina
 - **Signed both ways.** A webhook route can use `rfc9421` signing. The router signs each delivery with a key listed in its own manifest, `deliveryKeys`. So the provider verifies it from the router's domain with no shared secret.
 
   `standard-webhooks` with a privately exchanged secret remains available.
+
 ## 11a. Registries
 
 A **registry** hosts records that providers publish. These are financing and deposit products, provider profiles, institutions and licenses. They also include the protocol's own guidelines and limit tables.
@@ -1064,14 +1069,14 @@ The protocol defines the role, and any party can run one. A provider can publish
   - A person checks the publisher's legal name and NMLS id against NMLS Consumer Access or another public source. They also check that the domain is its own.
   - The approval records what was checked and when. It never records publicly who approved.
   - Until then, the registry publishes none of its records and lists it nowhere. It reports its letters as not valid.
-  - Once approved, letters are checked against the name and NMLS id the operator checked. They are not checked against the ones a letter states.
+  - Once approved, letters are checked against the name and NMLS id the operator verified, not the ones a letter states.
   - A host-vouched publisher counts as approved while its host is.
 - **A namespace belongs to one domain.** A registry binds a namespace to a domain when it approves a publisher there. It refuses the namespace to any other domain.
   - So nobody can publish as `acme:` from their own domain, and a squatter who registers first claims nothing.
 - **Registration and freshness.** A publisher registers with its institution id and its domain, and accepts the registry's licence. If the manifest isn't served from the domain itself, it also gives the subdomain serving it.
   - The registry fetches the manifest there and keeps its keys and managed host.
-  - Once registered, moving the manifest to another subdomain takes the domain itself. The domain itself is the new manifest host, or serves a manifest with the same record keys and managed host.
-  - A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys. Listing the current public keys proves nothing.
+  - Once registered, only the domain itself can move the manifest to another subdomain. Either the domain becomes the new manifest host, or it serves a manifest with the same record keys and managed host.
+  - A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys. Copying the current public keys into a manifest proves nothing.
   - The registry fetches the manifest again when its copy is over an hour old. That way rotated keys and ended grants take effect. It keeps using a copy under a day old if the domain can't be reached.
 - **The signature is the credential.** Only the publisher's key can produce a valid published record. So a registry may accept one without any other credential, as long as it rate-limits.
 
@@ -1144,6 +1149,7 @@ The provider stays the one whose domain and keys say what the host may do.
   - It's a processor for the provider, not a party to the request.
 
 The checks are in `src/protocol/registry.ts`, in `verifyPublished`, and in `src/protocol/router.ts`, in `refreshProvider` and `loadHostedProfile`. `test/registry.test.ts` and `test/routing.test.ts` exercise them.
+
 ## 11c. Transactions and participants
 
 A shopper records a purchase or refinance with the `purchase-transaction` schema. It holds:

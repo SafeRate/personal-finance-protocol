@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.52.2 — the spec, reviewed
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.52.2. No schema or behaviour changes.
+
+- **Eight sentences in PROTOCOL.md that were short but hard to parse are clearer**, after a design review of the rewrite. They cover UCP's naming rule, the manifest's key and registry items, open routing, when a request closes, the quote a later quote is based on, moving a manifest, copied keys, and how letters are checked. Nothing they require changed.
+- Every heading has a blank line before it, for Markdown tools stricter than GitHub's.
+
 ## 0.52.1 — the spec, in plain words
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.52.1. No schema or behaviour changes.
