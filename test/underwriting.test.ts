@@ -48,10 +48,10 @@ const app = { ...load("application.json").valid.find((c: { name: string }) => c.
   applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
 const share = (k: K, kid: string, personId: string, other: string) => m(k, kid, personId, { type: "data_sharing_consent", providerId: B, applicationId: app.id, fields: ["income", "assets"], ssn: true, jointWith: [other] });
 report(router.shareApplication(app, B, [share(patK, "pat-key", PAT, SAM), share(samK, "sam-key", SAM, PAT)]).length === 0, "setup: the joint application is shared with the broker");
-router.putTransaction({ id: "example:tx-uw", schemaVersion: "0.53.1", kind: "purchase", householdRef: HH, buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
+router.putTransaction({ id: "example:tx-uw", schemaVersion: "0.53.2", kind: "purchase", householdRef: HH, buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
   parties: [{ id: "buyer-agent", role: "buyer_agent", name: "Alex Agent", email: "alex@realty.example" }], contract: { purchasePriceCents: 52500000, closingDate: "2026-12-30" },
   applicationId: app.id, requestId: qr.id });
-report(router.putTransaction({ id: "example:tx-intruder", schemaVersion: "0.53.1", kind: "purchase", householdRef: "example:hh_other", buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
+report(router.putTransaction({ id: "example:tx-intruder", schemaVersion: "0.53.2", kind: "purchase", householdRef: "example:hh_other", buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }],
   parties: [{ id: "buyer-agent", role: "buyer_agent", name: "Alex Agent", email: "alex@realty.example" }], contract: { purchasePriceCents: 52500000, closingDate: "2026-12-30" },
   applicationId: app.id, requestId: qr.id }).some((x) => x.includes("isn't this household's")), "transaction: another household can't attach this application to its transaction");
 router.grantParticipant("example:tx-uw", [m(patK, "pat-key", PAT, { type: "participant_access", transactionId: "example:tx-uw", participantId: "buyer-agent", scopes: ["milestones"] })]);
@@ -61,7 +61,7 @@ const patHard = m(patK, "pat-key", PAT, { type: "credit_authorization", provider
 const samSoft = m(samK, "sam-key", SAM, { type: "credit_authorization", providerId: B, pull: "soft", purpose: "application", applicationId: app.id });
 report(router.authorizeCredit(m(patK, "pat-key", PAT, { type: "credit_authorization", providerId: B, pull: "hard", purpose: "application", humanPresent: false }), HH).some((x) => x.includes("present")), "credit: a hard pull needs the person present");
 report(router.authorizeCredit(patHard, HH).length === 0 && router.authorizeCredit(samSoft, HH).length === 0, "credit: Pat authorizes a hard pull, Sam a soft one");
-const creditReport = (over: object = {}) => ({ id: "example:cr-1", schemaVersion: "0.53.1", providerId: B, applicationId: app.id, people: [PAT, SAM], pull: "hard", reportType: "tri_merge",
+const creditReport = (over: object = {}) => ({ id: "example:cr-1", schemaVersion: "0.53.2", providerId: B, applicationId: app.id, people: [PAT, SAM], pull: "hard", reportType: "tri_merge",
   bureaus: ["equifax", "experian", "transunion"], referenceNumber: "CR-000001", pulledAt: clock, authorizationIds: [idOf(patHard), idOf(samSoft)],
   scores: [{ personId: PAT, bureau: "equifax", model: "classic_fico", score: 742 }], ...over });
 report(!CreditReport.safeParse(creditReport({ bureaus: ["equifax", "experian"] })).success, "credit: a tri-merge names three bureaus");
@@ -76,14 +76,14 @@ report(router.revokeConsent(revokeSam, HH).length === 0 && sent.slice(s0).some((
 report(router.recordCreditReport(creditReport({ id: "example:cr-2", pull: "soft", reportType: "single_bureau", bureaus: ["equifax"], pulledAt: clock }) as never).some((x) => x.includes(SAM)), "credit: no pull of Sam after that");
 
 // ---- 2. verifications
-const verification = (over: object = {}) => ({ id: "example:ver-1", schemaVersion: "0.53.1", providerId: B, applicationId: app.id, personId: PAT, kind: "income", method: "payroll_connection",
+const verification = (over: object = {}) => ({ id: "example:ver-1", schemaVersion: "0.53.2", providerId: B, applicationId: app.id, personId: PAT, kind: "income", method: "payroll_connection",
   result: "verified", verifiedAt: clock, ...over });
 report(router.recordVerification(verification() as never).length === 0, "verifications: Pat's income, verified through a payroll connection");
 report(router.recordVerification(verification({ id: "example:ver-2", personId: "example:stranger" }) as never).some((x) => x.includes("isn't an applicant")), "verifications: only of applicants");
 report(router.recordVerification(verification({ id: "example:ver-3", kind: "assets", method: "bank_connection", result: "discrepancy", note: "large deposit on 9/14" }) as never).length === 0, "verifications: a discrepancy is recorded as one");
 
 // ---- 3. automated underwriting
-const findings = (submission: number, over: object = {}) => ({ id: `example:aus-${submission}`, schemaVersion: "0.53.1", providerId: B, applicationId: app.id, system: "desktop_underwriter",
+const findings = (submission: number, over: object = {}) => ({ id: `example:aus-${submission}`, schemaVersion: "0.53.2", providerId: B, applicationId: app.id, system: "desktop_underwriter",
   submission, recommendation: "Approve/Eligible", eligible: true, runAt: clock, conditions: [{ key: "paystub-30-days", text: "Most recent 30 days of pay stubs", category: "income" }], ...over });
 report(router.recordFindings(findings(2) as never).some((x) => x.includes("next desktop_underwriter submission is 1")), "findings: runs are numbered in order");
 report(router.recordFindings(findings(1) as never).length === 0 && router.recordFindings(findings(2, { recommendation: "Approve/Eligible", conditions: [] }) as never).length === 0, "findings: the first run and a resubmission");
@@ -94,7 +94,7 @@ report(router.conditionSourceIssues(app.id, [{ key: "paystubs", source: { kind: 
   "conditions: one pointing back to its finding checks out; one pointing nowhere doesn't");
 
 // ---- 4. the appraisal, and the borrowers' copy
-const appraisal = (over: object = {}) => ({ id: "example:appr-1", schemaVersion: "0.53.1", providerId: B, applicationId: app.id, kind: "full_interior", status: "ordered", orderedAt: clock, noticeOfRightAt: clock, ...over });
+const appraisal = (over: object = {}) => ({ id: "example:appr-1", schemaVersion: "0.53.2", providerId: B, applicationId: app.id, kind: "full_interior", status: "ordered", orderedAt: clock, noticeOfRightAt: clock, ...over });
 report(router.updateAppraisal(appraisal() as never).length === 0, "appraisal: ordered, with the right-to-a-copy notice");
 report(router.participantView("example:tx-uw", "buyer-agent")!.milestones!.some((x) => x.kind === "appraisal_ordered"), "appraisal: ordering it is a milestone the buyer's agent sees");
 report(!Appraisal.safeParse(appraisal({ status: "received" })).success, "appraisal: a received appraisal says when, and the value");
@@ -123,7 +123,7 @@ report(router.transactions.get("example:tx-uw")!.milestones.some((x) => x.kind =
 report(router.updateApplicationStatus(app.id, A, "clear_to_close").some((x) => x.includes("wasn't shared")) && router.updateApplicationStatus(app.id, B, "teleported" as never).length > 0, "status: only from the provider, only real statuses");
 
 // ---- 6. the rate lock
-report(router.recordLock({ id: "example:lock-1", schemaVersion: "0.53.1", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.25, lockedAt: clock, expiresAt: "2026-12-16T00:00:00Z", status: "active" }).length === 0, "lock: recorded at 6.25%");
+report(router.recordLock({ id: "example:lock-1", schemaVersion: "0.53.2", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.25, lockedAt: clock, expiresAt: "2026-12-16T00:00:00Z", status: "active" }).length === 0, "lock: recorded at 6.25%");
 report(router.changeLock("example:lock-1", B, { kind: "extended", at: clock, expiresAt: "2026-12-23T00:00:00Z" }).length === 0, "lock: a free extension needs no new consent");
 report(router.changeLock("example:lock-1", B, { kind: "extended", at: clock, expiresAt: "2027-01-06T00:00:00Z", costCents: 52500 }).some((x) => x.includes("lock_change")), "lock: a paid extension needs the borrower's agreement");
 const ext = (over: object = {}) => m(patK, "pat-key", PAT, { type: "lock_change", lockId: "example:lock-1", change: "extended", newExpiresAt: "2027-01-06T00:00:00Z", costCents: 52500, ...over });
@@ -154,13 +154,13 @@ report(view.status === "clear_to_close" && view.creditReports.length === 1 && vi
 report(router.recordVerification(verification({ applicationId: "example:app-other" }) as never).length > 0, "records: a record id can't be moved to another application");
 report(router.recordVerification(verification({ result: "verified", note: "rechecked" }) as never).length === 0, "records: the provider may update its own record under the same id");
 // one live lock per application in the router's own records too
-router.recordLock({ id: "example:lock-live", schemaVersion: "0.53.1", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.4, lockedAt: clock, expiresAt: "2026-12-30T00:00:00Z", status: "active", changes: [] } as never);
-report(router.recordLock({ id: "example:lock-second", schemaVersion: "0.53.1", providerId: B, quoteId: "example:q-2", applicationId: app.id, noteRate: 6.1, lockedAt: clock, expiresAt: "2026-12-30T00:00:00Z", status: "active", changes: [] } as never)
+router.recordLock({ id: "example:lock-live", schemaVersion: "0.53.2", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.4, lockedAt: clock, expiresAt: "2026-12-30T00:00:00Z", status: "active", changes: [] } as never);
+report(router.recordLock({ id: "example:lock-second", schemaVersion: "0.53.2", providerId: B, quoteId: "example:q-2", applicationId: app.id, noteRate: 6.1, lockedAt: clock, expiresAt: "2026-12-30T00:00:00Z", status: "active", changes: [] } as never)
   .some((x) => x.includes("already has a live lock (example:lock-live")), "lock: the router records one live lock per application");
 router.changeLock("example:lock-live", B, { kind: "cancelled", at: clock });
 
 // a lock past its expiry with nothing recorded reads as expired, and can still be relocked
-router.recordLock({ id: "example:lock-2", schemaVersion: "0.53.1", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.5, lockedAt: clock, expiresAt: "2026-11-20T00:00:00Z", status: "active", changes: [] } as never);
+router.recordLock({ id: "example:lock-2", schemaVersion: "0.53.2", providerId: B, quoteId: "example:q-1", applicationId: app.id, noteRate: 6.5, lockedAt: clock, expiresAt: "2026-11-20T00:00:00Z", status: "active", changes: [] } as never);
 const saved = clock; clock = "2026-11-21T00:00:00Z";
 const late = router.underwritingView(app.id).locks.find((l) => l.id === "example:lock-2") as { status: string; expiredBy?: string };
 const relock = router.changeLock("example:lock-2", B, { kind: "relocked", at: clock, expiresAt: "2026-12-05T00:00:00Z" });

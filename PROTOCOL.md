@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.53.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.53.2`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -1072,7 +1072,9 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Erased on request.** A person profile is about one person, so a registry erases it when the person or their employer asks, or the law requires it.
   - Every revision goes. The registry keeps only a note: the id, kind, publisher, when, and why.
   - Reading the record or its history then answers 410 Gone, with that note and no content.
-  - A copy someone kept can't be published again. A record published after the erasure is new, for example when the person rejoins, and is accepted.
+  - A copy someone kept can't be published again, pushed or pulled. A registry's stored copy of a pulled list drops it too.
+  - When the person asked, the id stays closed: the employer can't sign it again with a new date. Rejoining takes a new id.
+  - When the employer asked, or the law required it, a record published after the erasure is new and is accepted.
   - The registry lists its erasures so mirrors can erase their copies. It can't make them.
   - Records about institutions, such as products, licences and institution records, aren't erased.
 - **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under, as an SPDX id, and may offer snapshots.

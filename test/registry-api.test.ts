@@ -72,7 +72,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.53.1", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.53.2", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -155,7 +155,7 @@ report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFro
 {
   // records keep the version they were written for: one from 0.49.0, or from a later minor, is published and searched like any other
   const old = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0490`, schemaVersion: "0.49.0" }));
-  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.53.1" }));
+  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.53.2" }));
   const before = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0480`, schemaVersion: "0.48.0" }));
   const found = ((await call("POST", "/v1/registry/products/search", { scenario: load("scenario.json").valid[0].record })).body.results as { productId: string }[]).map((r) => r.productId);
   report(old.status === 201 && ahead.status === 201 && found.includes(`${product.id}-v0490`) && found.includes(`${product.id}-v0502`),
@@ -214,7 +214,7 @@ await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmls
   report(again.status === 409, "approval: once approved, the namespace is the approved domain's");
 }
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.53.1", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.53.2", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -268,7 +268,7 @@ report((janeReg.body.trust as { level: string; host: string }).level === "host_v
 const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
 report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
   "vouched: discovery shows each provider's trust level beside it");
-const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.53.1", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.53.2", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
@@ -448,6 +448,9 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
     "erase: only with the admin token, by a listed approver");
   report((await erase("example:hosted-30", { reason: "publisher_request", approvedBy: "approver-1" })).status === 422, "erase: a product isn't erased; only records about a person");
   const kept = (await call("GET", `/v1/registry/records/${encodeURIComponent(person.id)}`)).body as unknown as { published: Record<string, unknown> };
+  store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+  hosted.set(URL1, [kept.published]);
+  await pullOf();   // the pull cache now holds a copy of the profile
   const er = await erase(person.id, { reason: "person_request", approvedBy: "approver-1" });
   report(er.status === 200 && (er.body.erased as { revisions: number }).revisions === 1 && !JSON.stringify(er.body).includes("approver-1"), "erase: the operator erases a person's profile at their request; who approved isn't published", JSON.stringify(er.body));
   const gone = await call("GET", `/v1/registry/records/${encodeURIComponent(person.id)}`);
@@ -459,8 +462,19 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   report((list.body.erasures as { id: string; reason: string }[]).some((e) => e.id === person.id && e.reason === "person_request"), "erase: the erasure is listed for mirrors, without content");
   const replay = await call("POST", "/v1/registry/records", kept.published);
   report(replay.status === 409 && JSON.stringify(replay.body).includes("was erased"), "erase: a copy someone kept can't be published again", JSON.stringify(replay.body).slice(0, 200));
-  const rejoined = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, meta: { ...person.meta, version: 2 } }, publisherId: LENDER, publishedAt: new Date(Date.now() + 2000).toISOString().replace(/\.\d{3}Z$/, "Z") } as never, kk.privateKey, kid));
-  report(rejoined.status === 201 && (rejoined.body.entry as { revision: number }).revision === 2, "erase: a profile published after the erasure is accepted as new", JSON.stringify(rejoined.body).slice(0, 200));
+  const later = new Date(Date.now() + 2000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const resigned = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, meta: { ...person.meta, version: 2 } }, publisherId: LENDER, publishedAt: later } as never, kk.privateKey, kid));
+  report(resigned.status === 409 && JSON.stringify(resigned.body).includes("person's request"), "erase: after the person asked, the employer can't sign it again with a new date", JSON.stringify(resigned.body).slice(0, 200));
+  hosted.set(URL1, [kept.published]);
+  const repulled = await pullOf();
+  report(repulled.status === 200 && (repulled.body.refused as unknown[]).length === 1 && !(store.get(`published/pulls/${encodeURIComponent(LENDER)}.json`)?.text ?? "").includes("Jordan Lee"),
+    "erase: a re-pull of the old copy is refused, and the stored copy of the list doesn't keep it", JSON.stringify(repulled.body).slice(0, 200));
+  // an erasure the employer asked for leaves the id open to a genuinely new record
+  const other = { ...person, id: "example:taylor-kim", identifiers: [{ scheme: "nmls", value: "0000009" }] };
+  await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: other, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  await erase(other.id, { reason: "publisher_request", approvedBy: "approver-1" });
+  const back = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...other, meta: { ...other.meta, version: 2 } }, publisherId: LENDER, publishedAt: later } as never, kk.privateKey, kid));
+  report(back.status === 201 && (back.body.entry as { revision: number }).revision === 2, "erase: after an employer's request, a profile published later is accepted as new", JSON.stringify(back.body).slice(0, 200));
 }
 
 // ---- 11. rate limits

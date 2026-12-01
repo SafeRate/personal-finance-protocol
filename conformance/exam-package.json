@@ -4,7 +4,7 @@
       "name": "examPackage",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.1",
+        "schemaVersion": "0.53.2",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -89,7 +89,7 @@
       "name": "periodBackwards",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.1",
+        "schemaVersion": "0.53.2",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -172,7 +172,7 @@
       "name": "madeBeforeAsked",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.1",
+        "schemaVersion": "0.53.2",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -255,7 +255,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.1",
+        "schemaVersion": "0.53.2",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",
@@ -334,7 +334,7 @@
       "name": "edgeWithoutHash",
       "record": {
         "id": "example:exam-1",
-        "schemaVersion": "0.53.1",
+        "schemaVersion": "0.53.2",
         "providerId": "example:inst_first_bank",
         "request": {
           "authority": "Example State Department of Financial Regulation",

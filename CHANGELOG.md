@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.53.2 — erasure, tightened
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.53.2. No schema changes. From saferate-ops' review of 0.53.1.
+
+- **An erasure the person asked for keeps the id closed.** The employer can't sign the profile again with a new date; rejoining takes a new id. After an erasure the employer asked for, or the law required, a later record is still accepted as new.
+- **No copy left in the pull cache.** Erasing a profile drops the registry's stored copy of that publisher's last pulled list. A list fetched later is stored with every record an erasure still refuses blanked out, so the old copy isn't kept even when the lender's site still serves it.
+
 ## 0.53.1 — a person's record can be erased
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.53.1. No schema changes.

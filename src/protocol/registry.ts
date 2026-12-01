@@ -178,11 +178,14 @@ export type ErasureReason = "person_request" | "publisher_request" | "legal";
 /** What an erased record leaves behind: its id, kind and publisher, when and why, and how many revisions went. */
 export type Erasure = { id: string; kind: string; publisherId: string; erasedAt: string; reason: ErasureReason; revisions: number };
 /**
- * A record published at or before its id was erased is refused, so a copy someone kept can't bring it back. A record
- * published after the erasure is new, for example the person rejoining, and is accepted.
+ * What an erasure still refuses. When the person asked, the id stays closed: the employer can't sign it again with a
+ * new date, so rejoining takes a new id. Otherwise a record published at or before the erasure is refused, so a copy
+ * someone kept can't bring it back, and one published after it is new and accepted.
  */
 export function erasureIssue(e: Erasure | undefined, p: PublishedRecordT): string | undefined {
-  return e && Date.parse(p.publishedAt) <= Date.parse(e.erasedAt) ? `${e.id} was erased at ${e.erasedAt}; only a record published after that can take its place` : undefined;
+  if (!e) return undefined;
+  if (e.reason === "person_request") return `${e.id} was erased at ${e.erasedAt} at the person's request; it can't be published again`;
+  return Date.parse(p.publishedAt) <= Date.parse(e.erasedAt) ? `${e.id} was erased at ${e.erasedAt}; only a record published after that can take its place` : undefined;
 }
 
 /** A record id's namespace: the part before the colon. */

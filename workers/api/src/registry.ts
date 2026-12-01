@@ -276,6 +276,27 @@ async function fetchHosted(url: string): Promise<{ body: unknown } | { error: st
   try { return { body: JSON.parse(text) }; } catch { return { error: `${url} isn't JSON` }; }
 }
 
+/**
+ * A fetched record list with every record an erasure still refuses replaced by null, before it's stored: the stored
+ * copy never holds an erased person's data, and positions stay the same so a pull can resume at `from`.
+ */
+async function withoutErased(env: RegistryEnv, body: unknown): Promise<unknown> {
+  if (!Array.isArray(body)) return body;
+  const erasures = new Map<string, Erasure>();
+  let cursor: string | undefined;
+  do {
+    const listed = await env.DATA.list({ prefix: K.erasure(), limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (const o of listed.objects) { const e = (await readJson<Erasure>(env, o.key))?.value; if (e) erasures.set(e.id, e); }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+  if (!erasures.size) return body;
+  return body.map((r) => {
+    const p = r as PublishedRecordT;
+    const id = p && typeof p === "object" && typeof p.kind === "string" && p.record && typeof p.record === "object" ? recordIdOf(p.kind, p.record) : "";
+    return id && erasureIssue(erasures.get(id), p) ? null : r;
+  });
+}
+
 /** Whether the registry's admin token was given: undefined when it was, else why not. Compared as SHA-256 digests. */
 async function adminDenied(env: RegistryEnv, authorization: string | undefined): Promise<{ error: string; status: 401 | 503 } | undefined> {
   if (!env.REGISTRY_ADMIN_TOKEN) return { error: "the registry's admin actions aren't set up here", status: 503 };
@@ -439,7 +460,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (prev && prev.url === where.url && Date.now() - Date.parse(prev.fetchedAt) < PULL_COOLDOWN_MS) pulled = prev;
     else {
       const got = await fetchHosted(where.url);
-      pulled = { url: where.url, fetchedAt: nowIso(), ...("error" in got ? { error: got.error } : { body: got.body }) };
+      pulled = { url: where.url, fetchedAt: nowIso(), ...("error" in got ? { error: got.error } : { body: await withoutErased(c.env, got.body) }) };
       await put(c.env, K.pull(publisherId), pulled);
     }
     if (pulled.error) {
@@ -516,6 +537,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     await Promise.all(h.entries.map((e) => c.env.DATA.delete(K.record(e.hash))));
     await c.env.DATA.delete(K.latest(h.kind, id));
     await c.env.DATA.delete(K.byPublisher(h.publisherId, id));
+    // the publisher's hosted list as last pulled may hold a copy; dropping it means the next pull fetches afresh
+    await c.env.DATA.delete(K.pull(h.publisherId));
     return c.json({ erased });
   })
 
