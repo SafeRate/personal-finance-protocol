@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.53.1 — a person's record can be erased
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.53.1. No schema changes.
+
+- **A person profile is erased on request.** History stays append-only for everything else. A record about one person is the exception: when the person or their employer asks, or the law requires it, the registry erases every revision and keeps only a note of the id, kind, publisher, when and why.
+- **Reading an erased record answers 410 Gone**, with the note and no content. It's gone from listings, the people lookup and the snapshot.
+- **A kept copy can't come back.** A record published at or before the erasure is refused; one published after it, for example when the person rejoins, is accepted as new.
+- **Mirrors are told.** `GET /v1/registry/erasures` lists every erasure, without content, so mirrors can erase their copies. A registry can't make them.
+- On the project's registry, `POST /v1/registry/records/{id}/erase` takes the admin credential and a listed approver, like approvals, and a reason: `person_request`, `publisher_request` or `legal`. Who approved isn't published. The reference registry has `erase()` and `erasuresList()`.
+
 ## 0.53.0 — loan officers and agents
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.53.0. Adds a record type, so every 0.52 record stays valid. Migration: none.

@@ -9,6 +9,7 @@
  *   published/publishers/<publisher>.json    a publisher's registration: its domain, and the keys and host from its manifest
  *   published/namespaces/<namespace>.json    which domain a namespace is bound to
  *   published/pulls/<publisher>.json         a publisher's hosted record list as last fetched, so it's fetched at most every 5 minutes
+ *   published/erasures/<id>.json             what an erased person record left: id, kind, publisher, when and why, no content
  *
  * A publisher registers by naming its institution id and domain (and the subdomain serving its manifest, if any). The
  * registry fetches the manifest from there, which proves the domain, and keeps its keys and managed host. A namespace is
@@ -20,7 +21,7 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, type PublisherRegistration, type PullResult } from "../../../src/protocol/registry";
+import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, erasureIssue, ERASABLE, type PublisherRegistration, type PullResult, type Erasure, type ErasureReason } from "../../../src/protocol/registry";
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
@@ -67,7 +68,8 @@ async function approved(env: RegistryEnv, r: Registration | undefined): Promise<
   if (t.level === "host_vouched") return (await readJson<Registration>(env, K.publisher(t.host)))?.value.approval;
   return r.approval;
 }
-type History = { id: string; kind: string; publisherId: string; entries: { revision: number; receivedAt: string; hash: string }[] };
+/** A record id's revisions. `erased` notes that earlier revisions were erased; the entries after it are newer records. */
+type History = { id: string; kind: string; publisherId: string; entries: { revision: number; receivedAt: string; hash: string }[]; erased?: Erasure };
 
 const enc = (s: string) => encodeURIComponent(s);
 const K = {
@@ -80,6 +82,8 @@ const K = {
   latest: (kind: string, id?: string) => `published/latest/${kind}/${id ? enc(id) : ""}`,
   /** A publisher's hosted record list as last fetched (or why the fetch failed), so it's fetched at most once per PULL_COOLDOWN_MS. */
   pull: (pub: string) => `published/pulls/${enc(pub)}.json`,
+  /** What an erased record left: its id, kind, publisher, when and why. Listed for mirrors at GET /erasures. */
+  erasure: (id?: string) => `published/erasures/${id ? `${enc(id)}.json` : ""}`,
 };
 /** Stores only when nothing is at the key yet; R2 checks this atomically, so of two racing creates one gets null. */
 const absent = () => new Headers({ "if-none-match": "*" });
@@ -235,14 +239,16 @@ async function ingest(env: RegistryEnv, body: unknown): Promise<{ json: Record<s
   // append to the history, retrying if another publish of the same id lands first
   for (let attempt = 0; attempt < 3; attempt++) {
     const cur = await readJson<History>(env, K.history(id));
+    const erased = erasureIssue(cur?.value.erased, p);
+    if (erased) return { json: { error: "refused", issues: [erased] }, status: 409 };
     const lastRef = cur?.value.entries.at(-1);
     const last = lastRef ? await entryOf(env, lastRef) : undefined;
-    const next = nextRevision(last, cur?.value.entries.length ?? 0, p, at);
+    const next = nextRevision(last, (cur?.value.entries.length ?? 0) + (cur?.value.erased?.revisions ?? 0), p, at);
     if (!next.ok) return { json: { error: "refused", issues: next.issues }, status: 409 };
     if (!next.added) { if (lastRef) await markLatest(env, p.kind, p.publisherId, id, lastRef); return { json: { entry: next.entry, added: false }, status: 200 }; }
     const hash = canonicalHash(p);
     await put(env, K.record(hash), p);
-    const updated: History = { id, kind: p.kind, publisherId: p.publisherId, entries: [...(cur?.value.entries ?? []), { revision: next.entry.revision, receivedAt: at, hash }] };
+    const updated: History = { id, kind: p.kind, publisherId: p.publisherId, ...(cur?.value.erased ? { erased: cur.value.erased } : {}), entries: [...(cur?.value.entries ?? []), { revision: next.entry.revision, receivedAt: at, hash }] };
     // the first revision is written only if no other publish created the history meanwhile, a later one only over
     // the history it read: the loser reads again and becomes the next revision rather than overwriting
     const ok = await put(env, K.history(id), updated, cur ? { etagMatches: cur.etag } : absent());
@@ -270,13 +276,23 @@ async function fetchHosted(url: string): Promise<{ body: unknown } | { error: st
   try { return { body: JSON.parse(text) }; } catch { return { error: `${url} isn't JSON` }; }
 }
 
+/** Whether the registry's admin token was given: undefined when it was, else why not. Compared as SHA-256 digests. */
+async function adminDenied(env: RegistryEnv, authorization: string | undefined): Promise<{ error: string; status: 401 | 503 } | undefined> {
+  if (!env.REGISTRY_ADMIN_TOKEN) return { error: "the registry's admin actions aren't set up here", status: 503 };
+  const enc8 = (x: string) => new TextEncoder().encode(x);
+  const [a, b] = [new Uint8Array(await crypto.subtle.digest("SHA-256", enc8(authorization?.replace(/^Bearer\s+/, "") ?? ""))), new Uint8Array(await crypto.subtle.digest("SHA-256", enc8(env.REGISTRY_ADMIN_TOKEN)))];
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0 ? undefined : { error: "not authorized", status: 401 };
+}
+
 export const registry = new Hono<{ Bindings: RegistryEnv }>()
   /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its licence. */
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
-      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>"] }))
+      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>", "GET /v1/registry/erasures"] }))
 
   .post("/publishers", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
@@ -466,22 +482,62 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const out: RegistryEntryT[] = [];
     for (const id of ids) {
       const h = (await readJson<History>(c.env, K.history(id)))?.value;
-      if (!h || (q.data.kind && h.kind !== q.data.kind)) continue;
+      if (!h || !h.entries.length || (q.data.kind && h.kind !== q.data.kind)) continue;
       const e = await entryOf(c.env, h.entries.at(-1)!);
       if (e) out.push(e);
     }
     return c.json({ records: out, cursor: listed.truncated ? listed.cursor : null });
   })
 
+  /**
+   * The registry operator erases every revision of a record about one person (a person profile), when the person or
+   * their employer asks, or the law requires it. Needs the admin token and a listed approver, as approvals do. What's
+   * left is a note that the record was erased, listed at GET /erasures so mirrors can erase their copies; a registry
+   * can't make them. A copy someone kept can't be published again; a record published after the erasure can.
+   */
+  .post("/records/:id/erase", async (c) => {
+    const denied = await adminDenied(c.env, c.req.header("authorization"));
+    if (denied) return c.json({ error: denied.error }, denied.status);
+    const b = await bodyJson(c, 4096);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const q = z.object({ reason: z.enum(["person_request", "publisher_request", "legal"]), approvedBy: z.string().min(1) }).safeParse(b.body);
+    if (!q.success) return c.json({ error: "invalid erasure", details: q.error.issues }, 400);
+    const approvers = (c.env.REGISTRY_APPROVERS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (!approvers.includes(q.data.approvedBy)) return c.json({ error: "that approver isn't one this registry lists" }, 403);
+    const id = c.req.param("id"), cur = await readJson<History>(c.env, K.history(id));
+    if (!cur || !cur.value.entries.length) return c.json({ error: `${id} isn't held` }, 404);
+    if (!(ERASABLE as readonly string[]).includes(cur.value.kind)) return c.json({ error: `${cur.value.kind} records aren't erased; they're about institutions, not people` }, 422);
+    const h = cur.value;
+    const erased: Erasure = { id, kind: h.kind, publisherId: h.publisherId, erasedAt: nowIso(), reason: q.data.reason as ErasureReason, revisions: h.entries.length + (h.erased?.revisions ?? 0) };
+    // the note first, then the content: if a step fails, calling again finishes the job
+    if (!(await put(c.env, K.history(id), { id, kind: h.kind, publisherId: h.publisherId, entries: [], erased } satisfies History, { etagMatches: cur.etag })))
+      return c.json({ error: "the record changed while erasing; try again" }, 409);
+    await put(c.env, K.erasure(id), erased);
+    await Promise.all(h.entries.map((e) => c.env.DATA.delete(K.record(e.hash))));
+    await c.env.DATA.delete(K.latest(h.kind, id));
+    await c.env.DATA.delete(K.byPublisher(h.publisherId, id));
+    return c.json({ erased });
+  })
+
+  /** What has been erased: ids, kinds, publishers, when and why, and no content. Mirrors erase their copies of these. */
+  .get("/erasures", async (c) => {
+    const cursor = c.req.query("cursor");
+    const listed = await c.env.DATA.list({ prefix: K.erasure(), limit: 1000, ...(cursor ? { cursor } : {}) });
+    const out = (await Promise.all(listed.objects.map(async (o) => (await readJson<Erasure>(c.env, o.key))?.value))).filter(Boolean);
+    return c.json({ erasures: out, cursor: listed.truncated ? listed.cursor : null });
+  })
+
   .get("/records/:id/history", async (c) => {
     const h = (await readJson<History>(c.env, K.history(c.req.param("id"))))?.value;
     if (!h) return c.json({ error: "not found" }, 404);
-    return c.json({ id: h.id, revisions: (await Promise.all(h.entries.map((e) => entryOf(c.env, e)))).filter(Boolean) });
+    if (!h.entries.length && h.erased) return c.json({ error: "erased", erased: h.erased }, 410);
+    return c.json({ id: h.id, ...(h.erased ? { erased: h.erased } : {}), revisions: (await Promise.all(h.entries.map((e) => entryOf(c.env, e)))).filter(Boolean) });
   })
 
   .get("/records/:id", async (c) => {
     const h = (await readJson<History>(c.env, K.history(c.req.param("id"))))?.value;
     if (!h) return c.json({ error: "not found" }, 404);
+    if (!h.entries.length && h.erased) return c.json({ error: "erased", erased: h.erased }, 410);
     const rev = c.req.query("revision");
     const e = rev ? h.entries.find((x) => x.revision === Number(rev)) : h.entries.at(-1);
     if (!e) return c.json({ error: `no revision ${rev}` }, 404);

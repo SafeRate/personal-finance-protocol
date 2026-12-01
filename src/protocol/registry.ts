@@ -171,6 +171,20 @@ export function hostedRecordList(body: unknown): { ok: true; records: unknown[] 
 /** What a pull did with each record in a publisher's hosted list. */
 export type PullResult = { added: string[]; unchanged: string[]; refused: { index: number; id?: string; issues: string[] }[] };
 
+/** Kinds a registry erases on request instead of keeping forever: records about one person. */
+export const ERASABLE = ["person-profile"] as const;
+/** Why a person's record was erased: the person asked, the employer asked, or a legal requirement. */
+export type ErasureReason = "person_request" | "publisher_request" | "legal";
+/** What an erased record leaves behind: its id, kind and publisher, when and why, and how many revisions went. */
+export type Erasure = { id: string; kind: string; publisherId: string; erasedAt: string; reason: ErasureReason; revisions: number };
+/**
+ * A record published at or before its id was erased is refused, so a copy someone kept can't bring it back. A record
+ * published after the erasure is new, for example the person rejoining, and is accepted.
+ */
+export function erasureIssue(e: Erasure | undefined, p: PublishedRecordT): string | undefined {
+  return e && Date.parse(p.publishedAt) <= Date.parse(e.erasedAt) ? `${e.id} was erased at ${e.erasedAt}; only a record published after that can take its place` : undefined;
+}
+
 /** A record id's namespace: the part before the colon. */
 export const namespaceOf = (id: string) => id.split(":")[0];
 
@@ -178,6 +192,7 @@ export const namespaceOf = (id: string) => id.split(":")[0];
 export class ReferenceRegistry {
   private publishers = new Map<string, PublisherRegistration>();
   private entries = new Map<string, RegistryEntryT[]>();
+  private erasures = new Map<string, Erasure>();
   constructor(private o: { now: () => string; hosts?: readonly (typeof PUBLISHABLE)[number][] }) {}
 
   /** Registers a publisher after fetching its manifest from its own domain, which proves the domain and lists its keys. */
@@ -187,8 +202,10 @@ export class ReferenceRegistry {
     const checked = checkPublish(input, (id) => this.publishers.get(id), this.o.now(), this.o.hosts);
     if (!checked.ok) return checked;
     const p = checked.published, id = recordIdOf(p.kind, p.record);
+    const erased = erasureIssue(this.erasures.get(id), p);
+    if (erased) return { ok: false, issues: [erased] };
     const history = this.entries.get(id) ?? [];
-    const next = nextRevision(history.at(-1), history.length, p, this.o.now());
+    const next = nextRevision(history.at(-1), history.length + (this.erasures.get(id)?.revisions ?? 0), p, this.o.now());
     if (!next.ok) return next;
     if (next.added) this.entries.set(id, [...(this.entries.get(id) ?? []), next.entry]);
     return { ok: true, entry: next.entry };
@@ -213,6 +230,23 @@ export class ReferenceRegistry {
     });
     return out;
   }
+
+  /**
+   * Erases every revision of a person's record, at the person's or employer's request or a legal requirement, keeping
+   * only a note that it was erased (erasures()). Mirrors are asked to do the same; a registry can't make them.
+   */
+  erase(id: string, reason: ErasureReason): Erasure | { error: string } {
+    const h = this.entries.get(id);
+    if (!h?.length) return { error: `${id} isn't held` };
+    const kind = h[0].published.kind;
+    if (!(ERASABLE as readonly string[]).includes(kind)) return { error: `${kind} records aren't erased; they're about institutions, not people` };
+    const e: Erasure = { id, kind, publisherId: h[0].published.publisherId, erasedAt: this.o.now(), reason, revisions: h.length + (this.erasures.get(id)?.revisions ?? 0) };
+    this.entries.delete(id);
+    this.erasures.set(id, e);
+    return e;
+  }
+  /** What was erased: no content, only that it was, so mirrors can erase their copies too. */
+  erasuresList(): Erasure[] { return [...this.erasures.values()]; }
 
   /** The latest revision of a record, or a given one. */
   get(id: string, revision?: number): RegistryEntryT | undefined {

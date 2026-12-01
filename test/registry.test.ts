@@ -23,7 +23,7 @@ const { privateKey: otherKey, publicKey: otherPub } = generateKeyPairSync("ec", 
 const jwk = lenderPub.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string };
 const recordKeys = [RecordKey.parse({ kid: "records-2026", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } })];
 const lenderManifest = Manifest.safeParse({
-  protocol: "personal-finance", schemaVersion: "0.53.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
+  protocol: "personal-finance", schemaVersion: "0.53.1", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/personal-finance" }], auth: { scopes: ["finance:publish"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -222,6 +222,24 @@ report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("b
   const again = pr.pull(LENDER, [sign(hostedOne)]);
   report(!("error" in again) && again.unchanged[0] === "example:hosted-1" && pr.history("example:hosted-1").length === 1, "hosted: pulling the same list again adds nothing");
   report("error" in pr.pull(LENDER, { records: [] }) && "error" in pr.pull(LENDER, new Array(MAX_HOSTED_RECORDS + 1).fill(0)), "hosted: the list is a JSON array, and a bounded one");
+}
+
+// ---- erasure: a person's record, removed on request
+{
+  const er = new ReferenceRegistry({ now: () => NOW, hosts: ["financing-product", "person-profile"] });
+  er.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true });
+  const fixture = JSON.parse(readFileSync("conformance/person-profile.json", "utf8")).valid[0].record;
+  const prof = { ...fixture, institutionId: LENDER, id: `${LENDER.split(":")[0]}:jordan-lee` };
+  const signed = signRecord({ kind: "person-profile", record: prof, publisherId: LENDER, publishedAt: NOW }, lenderKey, "records-2026");
+  const put1 = er.publish(signed);
+  report(put1.ok, "erasure: an employer publishes a person's profile", put1.ok ? "" : put1.issues.join("; "));
+  er.publish(sign({ ...product, id: "example:keep-me" }));
+  report("error" in er.erase("example:keep-me", "publisher_request"), "erasure: a product can't be erased; only records about a person");
+  const done = er.erase(prof.id, "person_request");
+  report(!("error" in done) && done.revisions === 1 && !er.get(prof.id) && er.history(prof.id).length === 0 && er.erasuresList().length === 1,
+    "erasure: every revision goes, and only a note that it was erased stays");
+  const replay = er.publish(signed);
+  report(!replay.ok && replay.issues[0].includes("was erased"), "erasure: a copy someone kept can't bring it back");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

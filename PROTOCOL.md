@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.53.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.53.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -1054,6 +1054,7 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **History is append-only.** A new version adds a revision, and earlier ones stay readable. A changed record needs a higher `meta.version`, and the same record sent again adds nothing.
   - A record published before the latest revision is refused. So re-posting an older signed record can't roll it back. For example, it can't turn a revoked licence back to approved, or restore an institution's old domain.
   - For kinds with no version number, that is the only ordering.
+  - The one exception is a record about a person, below. A registry erases it on request.
 - **Hosted by the publisher, pulled by a registry.** A publisher can host its own signed records instead of pushing each one. Its manifest names `records`, a JSON array of published records on its own domain or a subdomain of it.
   - A registry or agent fetches the list from there. It checks each record exactly as a pushed one.
   - A record for another publisher is refused.
@@ -1068,6 +1069,12 @@ The protocol defines the role, and any party can run one. A provider can publish
   - The scheme is always part of the address. NMLS ids and NPNs are separate numbering systems, so the same digits can be two different people.
   - A person can be on profiles from more than one employer at once. A lookup returns each, with the employer that signed it.
   - The states a person may serve come from their licence records, not from the profile. A profile past `activeUntil` is shown as former.
+- **Erased on request.** A person profile is about one person, so a registry erases it when the person or their employer asks, or the law requires it.
+  - Every revision goes. The registry keeps only a note: the id, kind, publisher, when, and why.
+  - Reading the record or its history then answers 410 Gone, with that note and no content.
+  - A copy someone kept can't be published again. A record published after the erasure is new, for example when the person rejoins, and is accepted.
+  - The registry lists its erasures so mirrors can erase their copies. It can't make them.
+  - Records about institutions, such as products, licences and institution records, aren't erased.
 - **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under, as an SPDX id, and may offer snapshots.
   - A mirror checks each signature against the publisher's keys without trusting the registry.
 
@@ -1097,7 +1104,9 @@ Its endpoints work like this:
 - `POST /records` publishes.
 - `POST /publishers/{id}/pull` fetches a publisher's hosted records and publishes them. It runs at most once every five minutes per publisher, with 100 records per call. It resumes at `?from=`.
 - `GET /records`, `/records/{id}`, `/records/{id}/history`, `/publishers` and `/publishers/{id}` read. `/records/{id}` takes `?revision=`.
-- `GET /snapshot` returns every revision as NDJSON for mirrors.
+- `GET /snapshot` returns every revision as NDJSON for mirrors. Erased records aren't in it.
+- `POST /records/{id}/erase` erases a person profile. It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.
+- `GET /erasures` lists what was erased, with no content.
 - `GET /people?identifier=nmls:<digits>` or `npn:<digits>` returns every current or former profile carrying that identifier from an approved employer. Each comes with its employer's approval and the licences that employer published for the person. A bare number is refused.
 
 Each signed record is stored once in R2, named by the hash of its canonical JSON. Each record id keeps an append-only list of revisions. See `workers/api/src/registry.ts` and `test/registry-api.test.ts`.
