@@ -64,8 +64,10 @@ export const DepositProduct = z.object({
   for (const [list, items] of [["rules", d.rules], ["fees", d.fees], ["feeWaivers", d.feeWaivers], ["bonuses", d.bonuses]] as [string, { key?: string }[] | undefined][])
     for (const k of duplicateKeys(items)) ctx.addIssue({ code: "custom", path: [list], message: `duplicate key ${k}` });
   d.fees.forEach((f, i) => { if (!f.key) ctx.addIssue({ code: "custom", path: ["fees", i, "key"], message: "a product's fees are keyed" }); });
-  for (const m of [...ruleIssues(d.rules), ...ruleIssues(d.feeWaivers, "feeWaivers"), ...d.bonuses.flatMap((b, i) => ruleIssues(b.requirements, `bonuses[${i}].requirements`))])
-    ctx.addIssue({ code: "custom", path: ["rules"], message: m });
+  // each problem at the list it's in: rules, fee waivers, or a bonus's requirements
+  for (const [path, issues] of [[["rules"], ruleIssues(d.rules)], [["feeWaivers"], ruleIssues(d.feeWaivers, "feeWaivers")],
+    ...d.bonuses.map((b, i) => [["bonuses", i, "requirements"], ruleIssues(b.requirements, `bonuses[${i}].requirements`)])] as [(string | number)[], string[]][])
+    for (const m of issues) ctx.addIssue({ code: "custom", path, message: m });
   if ((d.accountType === "cd") !== (d.cd != null)) ctx.addIssue({ code: "custom", path: ["cd"], message: "CDs, and only CDs, carry cd terms" });
   if (d.insurance.structure === "pass_through_sweep" && !d.insurance.programBanks?.length)
     ctx.addIssue({ code: "custom", path: ["insurance", "programBanks"], message: "sweep products must name the program banks" });

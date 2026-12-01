@@ -9,5 +9,24 @@
       }
     }
   ],
-  "invalid": []
+  "invalid": [
+    {
+      "name": "unknownStatus",
+      "record": {
+        "indexOrTableId": "cpi_u_nsa",
+        "expectedAt": "2026-12-10T13:30:00Z",
+        "status": "rumoured"
+      },
+      "expectIssue": "status"
+    },
+    {
+      "name": "expectedAtNotATime",
+      "record": {
+        "indexOrTableId": "cpi_u_nsa",
+        "expectedAt": "next month",
+        "status": "expected"
+      },
+      "expectIssue": "expectedAt"
+    }
+  ]
 }

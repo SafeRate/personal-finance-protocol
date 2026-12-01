@@ -106,7 +106,7 @@ export const SignatureRequest = z.object({
   if (r.declines.some((d) => !people.has(d.personId))) issue(["declines"], "only signers decline");
   if (r.onDecline === "ends_for_all" && r.declines.length > 1) issue(["declines"], "when one decline ends it for everyone, there's one decline");
   if (r.status === "voided" && !r.voided) issue(["voided"], "a voided request says why");
-  if (r.expiresAt <= r.createdAt) issue(["expiresAt"], "expires after it's created");
+  if (Date.parse(r.expiresAt) <= Date.parse(r.createdAt)) issue(["expiresAt"], "expires after it's created");
 });
 export type SignatureRequestT = z.infer<typeof SignatureRequest>;
 
@@ -162,7 +162,7 @@ export const SignatureEvidence = z.object({
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   e.signers.forEach((s, i) => {
     if (!s.consentMandateId && (!s.consentedAt || !s.consentDisclosure) && (s.signedAt || s.esignWithdrawnAt)) issue(["signers", i], "a signer consents (here, or by a standing consent) before signing");
-    if (s.signedAt && s.consentedAt && s.signedAt < s.consentedAt) issue(["signers", i, "signedAt"], "consent comes before signing");
+    if (s.signedAt && s.consentedAt && Date.parse(s.signedAt) < Date.parse(s.consentedAt)) issue(["signers", i, "signedAt"], "consent comes before signing");
     if (s.signedAt && s.declinedAt) issue(["signers", i], "a signer signs or declines, not both");
     if (s.declinedAt && !s.declineReason) issue(["signers", i, "declineReason"], "a decline says why");
   });

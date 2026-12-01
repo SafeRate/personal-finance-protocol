@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.18/deposit-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.19/deposit-product.schema.json",
   "title": "Deposit product",
   "description": "A checking, savings, money market, or CD account a bank or credit union offers.",
   "x-stability": "stable",
@@ -12,7 +12,7 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.49.18",
+      "default": "0.49.19",
       "type": "string",
       "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
       "description": "Schema version this record follows."
@@ -1278,7 +1278,6 @@
       "description": "Conditions that waive fees."
     },
     "bonuses": {
-      "default": [],
       "type": "array",
       "items": {
         "type": "object",
@@ -1806,6 +1805,7 @@
           "newCustomersOnly"
         ]
       },
+      "default": [],
       "description": "Account-opening bonuses and their requirements."
     },
     "access": {
@@ -2722,7 +2722,7 @@
           "effect"
         ]
       },
-      "description": "Matrix rules: when a condition matches, the scenario is ineligible or capped."
+      "description": "Matrix rules: when a condition matches, the scenario is ineligible, capped, or has a limit adjusted."
     },
     "pricing": {
       "type": "object",

@@ -63,7 +63,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.49.18" as const;
+export const SCHEMA_VERSION = "0.49.19" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -272,9 +272,35 @@ export interface ConditionGroupT {
   join: "and" | "or";
   conditions: Array<z.infer<typeof Condition> | ConditionGroupT>;
 }
+/** How deep condition groups may nest: far more than any rule needs, and checked before parsing, so a hostile record can't overflow the stack. */
+export const MAX_CONDITION_DEPTH = 16;
+const groupDepth = (v: unknown): number => {
+  let deepest = 0;
+  const stack: [unknown, number][] = [[v, 1]];
+  while (stack.length) {
+    const [x, d] = stack.pop()!;
+    const kids = x && typeof x === "object" ? (x as { conditions?: unknown }).conditions : undefined;
+    if (!Array.isArray(kids)) continue;
+    deepest = Math.max(deepest, d);
+    if (deepest > MAX_CONDITION_DEPTH) return deepest;
+    for (const k of kids) stack.push([k, d + 1]);
+  }
+  return deepest;
+};
+const depthGuarded = <T extends z.ZodType>(inner: T) => {
+  const p = z.preprocess((v, ctx) => {
+    if (groupDepth(v) <= MAX_CONDITION_DEPTH) return v;
+    ctx.addIssue({ code: "custom", message: `condition groups nest at most ${MAX_CONDITION_DEPTH} deep` });
+    return z.NEVER;
+  }, inner);
+  // the guard only looks before parsing: the group is as required as without it (the JSON Schema build keeps defaults; see build-json-schema.ts)
+  const z_ = (x: unknown) => (x as { _zod: { optin?: string; optout?: string } })._zod;
+  z_(p).optin = z_(inner).optin; z_(p).optout = z_(inner).optout;
+  return p;
+};
 export const ConditionGroup: z.ZodType<ConditionGroupT> = z.lazy(() =>
-  z.object({ join: z.enum(["and", "or"]), conditions: z.array(z.union([Condition, ConditionGroup])).min(1) }),
-);
+  depthGuarded(z.object({ join: z.enum(["and", "or"]), conditions: z.array(z.union([Condition, ConditionGroup])).min(1) })),
+) as z.ZodType<ConditionGroupT>;
 
 /**
  * A cap's limit: a number the value may reach, or { value, exclusive: true } for a limit it must stay short of (a
@@ -343,7 +369,8 @@ export const Attribute = z.object({
 }).superRefine((a, ctx) => {
   if ((a.type === "enum") !== (a.values != null && a.values.length > 0))
     ctx.addIssue({ code: "custom", path: ["values"], message: "enum attributes, and only they, list values" });
-  if ((a.status === "carrier_specific") !== a.id.startsWith("x_"))
+  // the namespace is "x_<carrier>:" with its colon: x_ray_count is an ordinary id, and x_acme alone isn't a namespace
+  if ((a.status === "carrier_specific") !== /^x_[a-z0-9]+:/.test(a.id))
     ctx.addIssue({ code: "custom", path: ["id"], message: "carrier-specific attributes, and only they, use the x_<carrier>: namespace" });
 });
 
@@ -371,7 +398,7 @@ export const Questionnaire = z.object({
   omit: z.array(z.string()).optional(),
   items: z.array(QuestionnaireItem).default([]),
 }).refine((q) => q.items.length > 0 || !!q.basedOn, { message: "a questionnaire follows a question set or asks its own questions" })
-  .refine((q) => !q.omit || !!q.basedOn, { message: "omit applies to a question set's questions", path: ["omit"] });
+  .refine((q) => !q.omit?.length || !!q.basedOn, { message: "omit applies to a question set's questions", path: ["omit"] });   // an empty list omits nothing
 
 // ---------------------------------------------------------------- documents, metrics, change events, calendar
 

@@ -4,11 +4,25 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { ROOTS } from "../src/roots";
 import { annotate } from "../src/descriptions";
 
+/**
+ * Zod drops a default from any schema that contains a transform (defaults belong to a pipe's output). The only
+ * transform in these schemas is the condition-depth guard, which looks at the raw value and changes nothing, so the
+ * defaults it would hide are put back.
+ */
+const keepDefaults = (ctx: { zodSchema: unknown; jsonSchema: Record<string, unknown> }) => {
+  const def = (ctx.zodSchema as { _zod: { def: { type: string; defaultValue?: unknown } } })._zod.def;
+  if (def.type === "default" && ctx.jsonSchema.default === undefined) {
+    const v = typeof def.defaultValue === "function" ? (def.defaultValue as () => unknown)() : def.defaultValue;
+    ctx.jsonSchema.default = JSON.parse(JSON.stringify(v));
+  }
+};
+
 /** Every root's JSON Schema, generated in memory: its path under the output folder, the schema, and the file's text. */
 export function jsonSchemas(): Record<string, { path: string; schema: Record<string, unknown>; text: string }> {
   const out: Record<string, { path: string; schema: Record<string, unknown>; text: string }> = {};
   for (const [name, { schema, stability }] of Object.entries(ROOTS)) {
-    const js = annotate(name, stability, z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>);
+    // a type JSON Schema can't express fails the build, rather than being published as {} (which accepts anything)
+    const js = annotate(name, stability, z.toJSONSchema(schema, { io: "input", unrepresentable: "throw", override: keepDefaults }) as Record<string, unknown>);
     out[name] = { path: `${stability === "stable" ? "core" : "extensions"}/${name}.schema.json`, schema: js, text: JSON.stringify(js, null, 2) + "\n" };
   }
   return out;

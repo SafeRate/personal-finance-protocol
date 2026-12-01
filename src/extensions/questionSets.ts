@@ -76,6 +76,7 @@ export function resolveQuestionnaire(q: z.infer<typeof Questionnaire> | undefine
       nationalId = national.id;
       base = [...national.items];
       const st = sets.find((s) => s.scope === "state" && s.state === state && s.basedOn?.setId === national.id);
+      if (st && st.basedOn!.version !== national.version) issues.push(`the ${state} set follows ${national.id} version ${st.basedOn!.version}; the set is version ${national.version}`);
       if (st) {
         for (const r of st.removes) {
           const it = base.find((i) => i.attributeId === r.attributeId);
@@ -86,13 +87,15 @@ export function resolveQuestionnaire(q: z.infer<typeof Questionnaire> | undefine
         base = [...base.filter((i) => !removed.has(i.attributeId)), ...st.adds.map((a) => a.item)];
       }
     }
-    for (const o of q.omit ?? []) if (!base.some((i) => i.attributeId === o)) issues.push(`omits ${o}, which the set doesn't ask`);
+    // checked against the set's own questions: one the state already removes is still one the product may omit
+    for (const o of q.omit ?? []) if (national && !national.items.some((i) => i.attributeId === o)) issues.push(`omits ${o}, which the set doesn't ask`);
     base = base.filter((i) => !(q.omit ?? []).includes(i.attributeId));
   }
   const banned = prohibitedIn(sets, state, nationalId);
   const items: Item[] = [];
   for (const i of [...base, ...q.items]) {
-    const ban = banned.get(i.attributeId) ?? prohibitedIn(sets, state).get(i.attributeId);
+    // a product following a set takes that line's state prohibitions; one with only its own questions takes every line's
+    const ban = banned.get(i.attributeId) ?? (nationalId ? undefined : prohibitedIn(sets, state).get(i.attributeId));
     if (ban) { if (!dropped.some((d) => d.attributeId === i.attributeId)) dropped.push({ attributeId: i.attributeId, source: `${ban.source.document}, ${ban.source.section}`, item: i }); continue; }
     if (!items.some((x) => x.attributeId === i.attributeId)) items.push(i);   // a product's own item doesn't repeat the set's
   }

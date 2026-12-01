@@ -1,0 +1,26 @@
+{
+  "valid": [
+    {
+      "name": "invalidSignature",
+      "record": {
+        "error": {
+          "code": "protocol.invalid_signature",
+          "detail": "signature doesn't verify"
+        },
+        "requestId": "r-1"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknownCode",
+      "record": {
+        "error": {
+          "code": "protocol.teapot",
+          "detail": "no"
+        }
+      },
+      "expectIssue": "error.code"
+    }
+  ]
+}

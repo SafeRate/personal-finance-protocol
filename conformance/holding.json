@@ -25,5 +25,56 @@
       }
     }
   ],
-  "invalid": []
+  "invalid": [
+    {
+      "name": "unknownQuantityKind",
+      "record": {
+        "id": "example:h1",
+        "accountId": "example:acct_brokerage",
+        "instrumentId": "example:ust-tips-91282cxx0",
+        "quantity": {
+          "kind": "handfuls",
+          "value": 2500000
+        },
+        "marketValueCents": {
+          "value": 2541000,
+          "asOf": "2026-11-16",
+          "recordedAt": "2026-11-17T15:00:00Z",
+          "source": {
+            "kind": "linked_account"
+          },
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-11-17T15:00:00Z"
+          }
+        }
+      },
+      "expectIssue": "quantity.kind"
+    },
+    {
+      "name": "idNotARecordId",
+      "record": {
+        "id": "h1",
+        "accountId": "example:acct_brokerage",
+        "instrumentId": "example:ust-tips-91282cxx0",
+        "quantity": {
+          "kind": "par_cents",
+          "value": 2500000
+        },
+        "marketValueCents": {
+          "value": 2541000,
+          "asOf": "2026-11-16",
+          "recordedAt": "2026-11-17T15:00:00Z",
+          "source": {
+            "kind": "linked_account"
+          },
+          "verification": {
+            "status": "verified",
+            "verifiedAt": "2026-11-17T15:00:00Z"
+          }
+        }
+      },
+      "expectIssue": "id"
+    }
+  ]
 }

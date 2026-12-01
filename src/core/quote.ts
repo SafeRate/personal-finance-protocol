@@ -255,8 +255,12 @@ export const Quote = z.object({
     issue(["carrierId"], "agency quotes name the carrier");
   if (pr.affiliated && !q.disclosures.some((d) => d.code === "affiliated_lender"))
     issue(["disclosures"], "affiliated providers carry the affiliated disclosure");
-  if (["lender", "broker"].includes(pr.role) && q.detail.family === "financing" && !pr.nmlsId)
-    issue(["provider", "nmlsId"], "lenders and brokers are identified by NMLS ID");
+  // NMLS identifies mortgage lenders and brokers (the SAFE Act covers residential mortgage lending): a mortgage company
+  // (an independent mortgage bank or broker) always, and anyone else on a quote carrying a Loan Estimate. A bank's or
+  // credit union's auto or personal loan has none to give, and a quote doesn't say its vertical, so those aren't required.
+  const mortgage = ["independent_mortgage_bank", "mortgage_broker"].includes(pr.kindAtQuote) || !!q.loanEstimate;
+  if (["lender", "broker"].includes(pr.role) && q.detail.family === "financing" && mortgage && !pr.nmlsId)
+    issue(["provider", "nmlsId"], "mortgage lenders and brokers are identified by NMLS ID");
   if (pr.represents === "buyer" && !pr.compensation) issue(["provider", "compensation"], "a producer representing the buyer discloses how it's paid");
   if (pr.kindAtQuote === "insurance_broker" && pr.represents === "carrier") issue(["provider", "represents"], "an insurance broker represents the buyer; an agent represents the carrier");
   if (pr.kindAtQuote === "mortgage_broker" && pr.role !== "broker")
@@ -269,7 +273,7 @@ export const Quote = z.object({
   if (q.detail.family === "insurance" && (q.headline.unit !== "cents" || q.headline.value !== q.detail.premiumAnnualCents))
     issue(["headline"], "insurance headline is premiumAnnualCents, in cents");
   if (q.discounts.some((d) => d.kind === "multi_policy") && !q.bundleId) issue(["bundleId"], "multi-policy discounts reference their bundle");
-  if (q.expiresAt <= q.createdAt) issue(["expiresAt"], "a quote expires after it is created");
+  if (Date.parse(q.expiresAt) <= Date.parse(q.createdAt)) issue(["expiresAt"], "a quote expires after it is created");
 });
 
 export type QuoteInput = z.input<typeof Quote>;

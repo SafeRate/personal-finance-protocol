@@ -1,0 +1,53 @@
+{
+  "valid": [
+    {
+      "name": "brokerLicense",
+      "record": {
+        "holder": {
+          "institutionId": "example:inst_chicago_broker"
+        },
+        "state": "IL",
+        "regulator": "IL regulator",
+        "type": "mortgage_broker",
+        "number": "IL-mortgage_broker",
+        "status": "approved",
+        "source": "nmls_consumer_access",
+        "verifiedAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-31"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "noHolder",
+      "record": {
+        "state": "IL",
+        "regulator": "IL regulator",
+        "type": "mortgage_broker",
+        "number": "IL-mortgage_broker",
+        "status": "approved",
+        "source": "nmls_consumer_access",
+        "verifiedAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-31"
+      },
+      "expectIssue": "holder"
+    },
+    {
+      "name": "stateNotACode",
+      "record": {
+        "holder": {
+          "institutionId": "example:inst_chicago_broker"
+        },
+        "state": "Illinois",
+        "regulator": "IL regulator",
+        "type": "mortgage_broker",
+        "number": "IL-mortgage_broker",
+        "status": "approved",
+        "source": "nmls_consumer_access",
+        "verifiedAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-31"
+      },
+      "expectIssue": "state"
+    }
+  ]
+}

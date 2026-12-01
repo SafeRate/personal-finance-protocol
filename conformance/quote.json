@@ -1447,9 +1447,11 @@
         ],
         "detail": {
           "family": "deposit",
-          "apy": 4.1
+          "apy": 4.1,
+          "minDepositCents": 10000
         }
-      }
+      },
+      "expectIssue": "headline"
     },
     {
       "name": "badTotals",
@@ -2371,7 +2373,7 @@
     {
       "name": "subsidy doesn't fund the payment differences",
       "record": {
-        "id": "example:q-bd-subsidy-doesn't-fund-the-payme",
+        "id": "example:q-bd-subsidy-short",
         "kind": "provider_quote",
         "productId": "example:wholesale-conforming-30",
         "productVersion": 1,
@@ -2456,7 +2458,8 @@
           "lockDays": 45,
           "expiresAt": "2027-01-01T23:59:00Z"
         }
-      }
+      },
+      "expectIssue": "subsid"
     },
     {
       "name": "custom buydown without steps",
@@ -2551,7 +2554,7 @@
     {
       "name": "2-1 with steps that aren't 2-1",
       "record": {
-        "id": "example:q-bd-2-1-with-steps-that-aren't-2-1",
+        "id": "example:q-bd-2-1-wrong-steps",
         "kind": "provider_quote",
         "productId": "example:wholesale-conforming-30",
         "productVersion": 1,
@@ -2643,7 +2646,8 @@
           "lockDays": 45,
           "expiresAt": "2027-01-01T23:59:00Z"
         }
-      }
+      },
+      "expectIssue": "steps through"
     },
     {
       "name": "headline note rate shows the first-year rate",

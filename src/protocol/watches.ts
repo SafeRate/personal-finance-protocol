@@ -49,7 +49,7 @@ export const RateWatch = z.object({
     const fits = family === "deposit" ? m === "apy" : family === "insurance" ? m === "premium_cents" : !["apy", "premium_cents"].includes(m);
     if (!fits) ctx.addIssue({ code: "custom", path: ["watch", "metric"], message: `${m} isn't a metric for a ${family} scenario` });
   }
-  if (w.expiresAt <= w.createdAt) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's created" });
+  if (Date.parse(w.expiresAt) <= Date.parse(w.createdAt)) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's created" });
   if (Date.parse(w.expiresAt) - Date.parse(w.createdAt) > 366 * 86400_000) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "a watch lasts at most a year; renew it" });
 });
 export type RateWatchT = z.infer<typeof RateWatch>;

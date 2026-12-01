@@ -1,0 +1,50 @@
+{
+  "valid": [
+    {
+      "name": "stateNotOffered",
+      "record": {
+        "type": "error",
+        "severity": "blocking",
+        "content": "The product isn't offered in WI.",
+        "field": "state",
+        "path": "scenario.geo.state",
+        "code": "eligibility.state_not_offered"
+      }
+    },
+    {
+      "name": "advisory",
+      "record": {
+        "type": "warning",
+        "severity": "advisory",
+        "content": "Need dti.",
+        "field": "dti",
+        "code": "eligibility.needs_field"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknownCode",
+      "record": {
+        "type": "error",
+        "severity": "blocking",
+        "content": "The product isn't offered in WI.",
+        "field": "state",
+        "path": "scenario.geo.state",
+        "code": "eligibility.made_up"
+      },
+      "expectIssue": "code"
+    },
+    {
+      "name": "noContent",
+      "record": {
+        "type": "error",
+        "severity": "blocking",
+        "field": "state",
+        "path": "scenario.geo.state",
+        "code": "eligibility.state_not_offered"
+      },
+      "expectIssue": "content"
+    }
+  ]
+}

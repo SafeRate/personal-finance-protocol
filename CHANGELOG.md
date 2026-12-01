@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.49.19 — the schemas' loose ends, part one
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.49.19. Validation loosens where it wrongly refused, a crash becomes an error, and descriptions, fixtures and tooling improve. Nothing valid before is refused now except a condition nested more than 16 groups deep (which crashed) and, in the experimental attribute registry, a carrier-specific id without its `x_<carrier>:` namespace.
+
+- **Wrongly refused records.** An approved loan goes on to `clear_to_close`, `closing_scheduled` and `funded`, as the statuses describe. An account-opening denial that relied on no consumer report needs no adverse action notice (a credit denial always does). An NMLS id is required of mortgage companies and on quotes carrying a Loan Estimate, not of a bank's or credit union's auto or personal loan. A questionnaire's empty `omit` list omits nothing. An attribute id that merely starts with `x_` (`x_ray_count`) isn't carrier-specific.
+- **No crash on deep rules.** Condition groups nest at most 16 deep, checked before parsing; 3,000 nested groups made `safeParse` throw.
+- **Timestamps are compared as instants**, not strings, wherever a record orders two of them, so sub-second precision can't flip the order. A household's repeated ids are found in one pass (32,000 transactions in milliseconds, not over a second) and reported where each repeat is; a deposit product's rule problems are reported at the list they're in.
+- **Question planning.** A question's condition is applied with its operator (`gt`, `in`, `between`...), on an attribute or a dictionary field; a date attribute takes a real calendar date; a homeowners product isn't held to auto's state prohibitions; omitting a question the state set already removes isn't flagged; and a state set built on an older version of its national set is reported.
+- **Descriptions.** Every field of the stable `mandate` and `signed-mandate` records is described, kind by kind, and the conformance check covers a union's kinds. Stale descriptions are fixed (indicative quotes, exchange custody, adjust rules). The README says date-times are UTC, with seconds, ending in `Z`.
+- **Fixtures and tooling.** New fixture files for `license`, `message`, `mandate`, `signed-mandate`, `investment-product`, `protocol-manifest` and `protocol-error` (`scripts/gen-root-fixtures.ts`), and invalid cases for `observation`, `holding`, `condo-project`, `change-event` and `publication-event`. An invalid fixture may name the issue it must fail on (`expectIssue`), so it can't pass by failing for another reason; three that did are fixed. The JSON Schema build fails on a type it can't represent instead of publishing `{}`.
+- Next, as 0.50.0: the tightening (references, CD penalties, headlines, keys, contradictions, percentages and NMLS ids), each new rule applying only to records written for 0.50.0 or later.
+
 ## 0.49.18 — the deploy leaves Worker secrets alone
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.49.18. No schema or behaviour changes.

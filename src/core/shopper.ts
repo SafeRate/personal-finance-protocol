@@ -282,9 +282,14 @@ export const Household = z.object({
     if (new Set(cids).size !== cids.length) issue(["people", i, "contacts"], "each contact has its own id");
     for (const kind of ["email", "phone"] as const) if (p.contacts.filter((c) => c.kind === kind && c.preferred).length > 1) issue(["people", i, "contacts"], `at most one preferred ${kind}`);
   });
-  const all = [...h.people, ...h.assets, ...h.accounts, ...h.holdings, ...h.transactions, ...(h.businesses ?? [])].map((x) => x.id);
-  const dup = all.filter((x, i) => all.indexOf(x) !== i);
-  if (dup.length) issue(["id"], `ids repeat within the household: ${[...new Set(dup)].join(", ")}`);
+  // one pass over every id (a household can hold tens of thousands of transactions), each repeat reported where it is
+  const seenIds = new Map<string, string>();
+  for (const [list, items] of [["people", h.people], ["assets", h.assets], ["accounts", h.accounts], ["holdings", h.holdings], ["transactions", h.transactions], ["businesses", h.businesses ?? []]] as const)
+    (items as { id: string }[]).forEach((x, i) => {
+      const first = seenIds.get(x.id);
+      if (first) issue([list, i, "id"], `the id ${x.id} is already used at ${first}`);
+      else seenIds.set(x.id, `${list}[${i}]`);
+    });
   const need = (set: Set<string>, id: string | undefined, path: (string | number)[], what: string) => { if (id && !set.has(id)) issue(path, `no ${what} ${id} in this household`); };
   h.accounts.forEach((a, i) => {
     a.holderIds.forEach((p) => need(people, p, ["accounts", i, "holderIds"], "person"));
@@ -501,10 +506,15 @@ export const Application = z.object({
   if (a.kind === "loan" && a.outcome && ["opened", "pending_review"].includes(a.outcome.decision)) issue(["outcome", "decision"], "opened and pending_review are for account openings");
   if (a.outcome?.decision === "denied") {
     if (!a.outcome.reasons.length) issue(["outcome", "reasons"], "denials state specific reasons");
-    if (!a.outcome.adverseActionNoticeId) issue(["outcome", "adverseActionNoticeId"], "denials reference the adverse action notice");
+    // a credit denial always has an adverse action notice (12 CFR 1002.9); an account-opening denial needs one when it
+    // relied on a consumer report, such as a deposit-account screening report (PROTOCOL.md, account opening)
+    const needsNotice = a.kind !== "account_opening" || a.outcome.usedConsumerReport !== false;
+    if (needsNotice && !a.outcome.adverseActionNoticeId) issue(["outcome", "adverseActionNoticeId"], "denials reference the adverse action notice");
   }
   if (a.outcome?.decision === "counteroffered" && !a.outcome.counterofferQuoteId) issue(["outcome", "counterofferQuoteId"], "counteroffers reference the offered quote");
-  if (a.outcome && a.outcome.decision !== a.status && !["closed", "withdrawn", "expired"].includes(a.status))
+  // after an approval, the loan goes on to the closing milestones (PROTOCOL.md, statuses); otherwise the status is the decision
+  const afterApproval = ["approved", "conditionally_approved"].includes(a.outcome?.decision ?? "") && ["approved", "clear_to_close", "closing_scheduled", "funded"].includes(a.status);
+  if (a.outcome && a.outcome.decision !== a.status && !afterApproval && !["closed", "withdrawn", "expired"].includes(a.status))
     issue(["status"], "status reflects the decision");
 });
 

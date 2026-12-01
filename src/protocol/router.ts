@@ -1185,7 +1185,7 @@ export class ReferenceRouter {
     if (r.prequalificationId && !this.prequalifications.has(r.prequalificationId) && !this.prequalAsks.has(r.prequalificationId)) return ["no such prequalification"];
     for (const person of r.people) {
       const ok = r.authorizationIds.map((id) => this.creditAuths.get(id)).some((a) => a && a.personId === person && a.providerId === r.providerId && !this.revokedMandates.has(a.id)
-        && (r.pull === "soft" || a.pull === "hard") && a.issuedAt <= r.pulledAt && r.pulledAt < a.expiresAt
+        && (r.pull === "soft" || a.pull === "hard") && Date.parse(a.issuedAt) <= Date.parse(r.pulledAt) && Date.parse(r.pulledAt) < Date.parse(a.expiresAt)
         && (!a.applicationId || a.applicationId === r.applicationId) && (!a.prequalificationId || a.prequalificationId === r.prequalificationId));
       if (!ok) problems.push(`${person} didn't authorize a ${r.pull} pull by ${r.providerId} for this`);
     }

@@ -78,7 +78,12 @@ for (const file of readdirSync("conformance").filter((f) => f.endsWith(".json"))
     report(r.success && dropped.length === 0, `${name} valid: ${c.name}`,
       !r.success ? r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : dropped.length ? `unknown keys ${dropped.join(", ")}` : "");
   }
-  for (const c of invalid) report(!roots[name].schema.safeParse(c.record).success, `${name} invalid: ${c.name}`);
+  // an invalid fixture may name the issue it fails on, by path (or message): failing for some other reason doesn't count
+  for (const c of invalid as { name: string; record: unknown; expectIssue?: string }[]) {
+    const r = roots[name].schema.safeParse(c.record);
+    const issues = r.success ? [] : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    report(!r.success && (!c.expectIssue || issues.some((x) => x.includes(c.expectIssue!))), `${name} invalid: ${c.name}`, c.expectIssue && !r.success ? `wanted ${c.expectIssue}, got ${issues.join("; ")}` : "");
+  }
 }
 
 // 2. Orders against their instruments.
@@ -238,8 +243,10 @@ const generated = jsonSchemas(), js = Object.fromEntries(Object.entries(generate
 const staleSchemas = Object.values(generated).filter((g) => !existsSync(`json-schema/${g.path}`) || readFileSync(`json-schema/${g.path}`, "utf8") !== g.text).map((g) => g.path);
 report(staleSchemas.length === 0, "json schema: json-schema/ matches the Zod schemas (run bun run build)", staleSchemas.join(", "));
 for (const [name, s] of Object.entries(js)) {
-  const props = (s.properties ?? {}) as Record<string, Record<string, unknown>>;
-  const undocumented = ROOTS[name].stability === "stable" ? Object.keys(props).filter((k) => !props[k].description) : [];
+  // a stable root's top-level fields, and for a union (mandates) every kind's fields
+  const branches = ((s.oneOf ?? s.anyOf ?? []) as { properties?: Record<string, Record<string, unknown>> }[]).map((b) => b.properties ?? {});
+  const fieldSets = [(s.properties ?? {}) as Record<string, Record<string, unknown>>, ...branches];
+  const undocumented = ROOTS[name].stability === "stable" ? [...new Set(fieldSets.flatMap((props) => Object.keys(props).filter((k) => !props[k].description)))] : [];
   report(!!s.$id && !!s.title && !!s["x-stability"] && undocumented.length === 0, `json schema: ${name} documented`, undocumented.join(", "));
 }
 const centsNotInt: string[] = [];
@@ -807,6 +814,55 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
   const v = (f: string) => getField(refi as never, f).value;
   report(v("vehicleAgeYears") === 8 && v("vehicleMileage") === 88000 && v("vehicleValueCents") === 1120000, "fields: a vehicle's age, mileage and value come from the household's asset the scenario names",
     JSON.stringify({ age: v("vehicleAgeYears"), mileage: v("vehicleMileage"), value: v("vehicleValueCents") }));
+}
+
+// the schemas' smaller fixes (0.49.19)
+{
+  const { Application } = await import("../src/core/shopper");
+  const { ConditionGroup, Questionnaire } = await import("../src/core/primitives");
+  const { Attribution } = await import("../src/core/attribution");
+  const apps = load("application.json").valid as { name: string; record: Record<string, any> }[];
+  const denied = apps.find((c) => c.name === "deniedApplication")!.record;
+  const approvedEvents = [...denied.events.slice(0, 2), { status: "approved", at: "2026-11-18T15:00:00Z", by: "provider" }, { status: "clear_to_close", at: "2026-11-25T15:00:00Z", by: "provider" }];
+  const ctc = { ...denied, status: "clear_to_close", events: approvedEvents, outcome: { decision: "approved", reasons: [], decidedAt: "2026-11-18T15:00:00Z" } };
+  report(Application.safeParse(ctc).success, "applications: an approved loan goes on to clear to close", Application.safeParse(ctc).error?.issues.map((i) => i.message).join("; ") ?? "");
+  const opened = apps.find((c) => c.name === "accountOpened")!.record;
+  const deniedOpening = { ...opened, status: "denied", events: [...opened.events.slice(0, -1), { ...opened.events.at(-1), status: "denied" }],
+    outcome: { decision: "denied", reasons: [{ code: "other", text: "Couldn't verify identity" }], usedConsumerReport: false, decidedAt: opened.events.at(-1).at } };
+  report(Application.safeParse(deniedOpening).success, "applications: an account-opening denial that used no consumer report needs no adverse action notice",
+    Application.safeParse(deniedOpening).error?.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") ?? "");
+  const quotes = load("quote.json").valid as { name: string; record: Record<string, any> }[];
+  const ind = quotes.find((c) => c.name === "indicative")!.record;
+  const cuAuto = { ...ind, provider: { ...ind.provider, kindAtQuote: "credit_union", nmlsId: undefined } };
+  report(Quote.safeParse(cuAuto).success, "quotes: a credit union's non-mortgage quote needs no NMLS id", Quote.safeParse(cuAuto).error?.issues.map((i) => i.message).join("; ") ?? "");
+  const broker = quotes.find((c) => c.name === "providerQuote")!.record;
+  report(!Quote.safeParse({ ...broker, provider: { ...broker.provider, nmlsId: undefined } }).success, "quotes: a mortgage broker's quote still needs its NMLS id");
+  report(Questionnaire.safeParse({ omit: [], items: [{ attributeId: "roof_age_years", required: true }] }).success, "questionnaires: an empty omit list is no omission");
+  let deep: unknown = { field: "dti", checks: [{ op: "lte", value: 45 }] };
+  for (let i = 0; i < 3000; i++) deep = { join: "and", conditions: [deep] };
+  let threw = false, r: { success: boolean } = { success: true };
+  try { r = ConditionGroup.safeParse(deep); } catch { threw = true; }
+  report(!threw && !r.success, "rules: 3,000 nested condition groups are refused, not a crash");
+  const att = load("attribution.json").valid[0].record as Record<string, any>;
+  const t = att.firstTouchAt as string, later = t.replace("Z", ".500Z");
+  report(Attribution.safeParse({ ...att, firstTouchAt: t, touches: att.touches.map((x: object) => ({ ...x, at: later })) }).success,
+    "timestamps: compared as instants, so a touch half a second after the first touch isn't before it");
+}
+{
+  // question planning: every operator, dictionary fields, real dates, and the right state's prohibitions
+  const { Attribute: AttrSchema, Questionnaire: Q } = await import("../src/core/primitives");
+  const num = REGISTRY.find((a) => a.type === "number" && a.subject === "property")!, other = REGISTRY.find((a) => a.subject === "property" && a.id !== num.id)!;
+  const home = (known: [string, unknown][]): Subject[] => [{ ref: "example:home", kind: "property", known: new Map(known) }];
+  const asked = (when: object, known: [string, unknown][]) => planQuestions(REGISTRY, [Q.parse({ items: [{ attributeId: other.id, required: true, when }] })], home(known), "IL", SETS).some((x) => x.attributeId === other.id);
+  report(!asked({ field: `attr:${num.id}`, checks: [{ op: "gt", value: 50 }] }, [[num.id, 5]]) && asked({ field: `attr:${num.id}`, checks: [{ op: "gt", value: 50 }] }, [[num.id, 60]])
+    && !asked({ field: `attr:${num.id}`, checks: [{ op: "in", value: [1, 2] }] }, [[num.id, 5]]), "questions: a condition's operator is applied (gt, in), not just whether the value is known");
+  report(asked({ field: "occupancy", checks: [{ op: "eq", value: "primary" }] }, [["occupancy", "primary"]]), "questions: a condition on a dictionary field reads that field");
+  const dateAttr = AttrSchema.parse({ id: "roof_replaced_on", label: "Roof replaced", subject: "property", type: "date", preferredSources: ["self_reported"], sensitivity: "public", usableIn: ["insurance"], status: "registered", version: 1 });
+  const dated = (v: string) => checkAttributeValue([dateAttr], AttributeValue.parse({ value: { attributeId: dateAttr.id, value: v }, asOf: "2026-11-17", recordedAt: "2026-11-17T12:00:00Z", source: { kind: "self_reported" }, verification: { status: "unverified" } })).length === 0;
+  report(dated("2026-11-17") && !dated("2026-02-30") && !dated("12") && !dated("foo 1"), "questions: a date attribute takes a real calendar date");
+  const ho = load("insurance-product.json").valid.find((c: { name: string }) => c.name === "homeownersOnSet").record.questionnaire;
+  const withMarital = resolveQuestionnaire(Q.parse({ ...ho, items: [...ho.items, { attributeId: "marital_status", required: true }] }), SETS, "ZZ");
+  report(withMarital.items.some((i) => i.attributeId === "marital_status"), "questions: another line's state prohibition (auto's) doesn't apply to a homeowners product");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

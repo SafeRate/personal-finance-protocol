@@ -22,6 +22,9 @@ export const REGISTRY: AttributeT[] = (JSON.parse(readFileSync(join(__dirname, "
 const byId = (registry: AttributeT[]) => new Map(registry.map((a) => [a.id, a]));
 export type Issue = { path: string; message: string };
 
+/** A real calendar date as YYYY-MM-DD: not "2026-02-30", not "12", not whatever Date.parse happens to accept. */
+const isCalendarDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+
 /** A value must match its attribute's type, enum values, and range. */
 export function checkAttributeValue(registry: AttributeT[], av: z.infer<typeof AttributeValue>, path = "attributes"): Issue[] {
   const a = byId(registry).get(av.value.attributeId);
@@ -29,7 +32,7 @@ export function checkAttributeValue(registry: AttributeT[], av: z.infer<typeof A
   const v = av.value.value;
   const issues: Issue[] = [];
   const typeOk = a.type === "number" ? typeof v === "number" : a.type === "boolean" ? typeof v === "boolean"
-    : a.type === "date" ? typeof v === "string" && !Number.isNaN(Date.parse(v)) : typeof v === "string";
+    : a.type === "date" ? typeof v === "string" && isCalendarDate(v) : typeof v === "string";
   if (!typeOk) issues.push({ path, message: `${a.id} expects ${a.type}` });
   if (a.type === "enum" && typeof v === "string" && !a.values!.includes(v)) issues.push({ path, message: `${a.id} must be one of ${a.values!.join(", ")}` });
   if (typeof v === "number" && a.range && ((a.range.min != null && v < a.range.min) || (a.range.max != null && v > a.range.max)))
@@ -73,8 +76,19 @@ export type PlannedQuestion = { subjectRef: string; attributeId: string; action:
 function holds(when: unknown, known: Map<string, unknown>): boolean {
   const w = when as { field?: string; join?: "and" | "or"; conditions?: unknown[]; checks?: { op: string; value: unknown }[] };
   if (w.conditions) return w.join === "or" ? w.conditions.some((c) => holds(c, known)) : w.conditions.every((c) => holds(c, known));
-  const v = known.get(w.field!.slice(5));
-  return (w.checks ?? []).every((c) => (c.op === "eq" ? v === c.value : c.op === "ne" ? v !== c.value : v !== undefined));
+  // an attribute ("attr:roof_age_years") or a dictionary field ("occupancy"), as the subject knows it
+  const v = known.get(w.field!.startsWith("attr:") ? w.field!.slice(5) : w.field!);
+  return (w.checks ?? []).every((c) => {
+    const list = Array.isArray(c.value) ? c.value : [c.value];
+    if (c.op === "ne") return v !== c.value;
+    if (c.op === "not_in") return !list.includes(v as never);
+    if (v === undefined) return false;   // anything else needs the value
+    if (c.op === "eq") return v === c.value;
+    if (c.op === "in") return list.includes(v as never);
+    const n = v as number, [lo, hi] = list as number[];
+    return c.op === "lt" ? n < (c.value as number) : c.op === "lte" ? n <= (c.value as number) : c.op === "gt" ? n > (c.value as number) : c.op === "gte" ? n >= (c.value as number)
+      : c.op === "between" ? n >= lo && n <= hi : false;
+  });
 }
 
 /**

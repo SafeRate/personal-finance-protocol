@@ -50,7 +50,7 @@ export const Prequalification = z.object({
   if (p.level === "preapproved" && p.basis.credit === "self_reported") issue(["basis", "credit"], "a preapproval rests on a credit report, not self-reported credit");
   if (p.level === "preapproved" && !p.basis.incomeVerified) issue(["basis", "incomeVerified"], "a preapproval verifies income");
   if (p.maxPurchasePriceCents != null && p.maxPurchasePriceCents < p.maxLoanAmountCents) issue(["maxPurchasePriceCents"], "the purchase price can't be below the loan amount");
-  if (p.expiresAt <= p.issuedAt) issue(["expiresAt"], "expires after it's issued");
+  if (Date.parse(p.expiresAt) <= Date.parse(p.issuedAt)) issue(["expiresAt"], "expires after it's issued");
 });
 export type PrequalificationT = z.infer<typeof Prequalification>;
 
@@ -83,7 +83,7 @@ export const PrequalLetter = z.object({
   cosignatures: Cosignatures.optional(),             // hybrid: the same claims signed by another of its keys
 }).superRefine((l, ctx) => {
   if (l.loanAmountCents > l.purchasePriceCents) ctx.addIssue({ code: "custom", path: ["loanAmountCents"], message: "the loan can't exceed the price" });
-  if (l.expiresAt <= l.issuedAt) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's issued" });
+  if (Date.parse(l.expiresAt) <= Date.parse(l.issuedAt)) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's issued" });
 });
 export type PrequalLetterT = z.infer<typeof PrequalLetter>;
 
@@ -132,7 +132,7 @@ export function letterFitsIssues(l: PrequalLetterT, p: PrequalificationT, at: st
   if (l.level !== p.level) out.push(`the letter says ${l.level}, the prequalification is ${p.level}`);
   if (l.loanAmountCents > p.maxLoanAmountCents) out.push("the loan amount is over what's approved");
   if (p.maxPurchasePriceCents != null && l.purchasePriceCents > p.maxPurchasePriceCents) out.push("the price is over what's approved");
-  if (l.expiresAt > p.expiresAt) out.push("the letter outlasts the prequalification");
+  if (Date.parse(l.expiresAt) > Date.parse(p.expiresAt)) out.push("the letter outlasts the prequalification");
   if (l.occupancy !== p.occupancy) out.push("the letter's occupancy isn't the prequalification's");
   return out;
 }

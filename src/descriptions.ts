@@ -8,7 +8,7 @@ import type { Stability } from "./roots";
 
 export const SCHEMA_BASE = `https://personalfinanceprotocol.org/schema/v${SCHEMA_VERSION}`;
 type Sens = "public" | "personal" | "sensitive";
-type RootDoc = { title: string; description: string; fields: Record<string, string>; sensitivity?: Record<string, Sens> };
+type RootDoc = { title: string; description: string; fields: Record<string, string>; sensitivity?: Record<string, Sens>; branchFields?: Record<string, string> };   // branchFields: a union's fields, by name
 
 const common = {
   id: "Publisher-scoped record id, \"<namespace>:<local>\".",
@@ -23,7 +23,7 @@ const common = {
   geo: "Where it is offered: include and exclude lists of countries, subdivisions, US states, counties, tracts, or designations.",
   fees: "Fee schedule. Each fee is amountCents or pct.",
   disclosures: "Required disclosures, with language.",
-  rules: "Matrix rules: when a condition matches, the scenario is ineligible or capped.",
+  rules: "Matrix rules: when a condition matches, the scenario is ineligible, capped, or has a limit adjusted.",
   pricing: "Where pricing comes from and a pointer to private values; no rate-sheet values.",
 };
 
@@ -138,7 +138,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   holding: {
     title: "Holding", description: "A position in an instrument inside an account.",
     fields: { ...pick(common, "id", "schemaVersion"), accountId: "Account record id.", instrumentId: "Instrument record id.",
-      quantity: "Shares, units, or par in cents.", costBasisCents: "Cost basis in cents.", marketValueCents: "Market value in cents, as a Fact.", lots: "Tax lots.", heldVia: "How the position is held: street name, direct registration, a Fed book entry, TreasuryDirect, a fund transfer agent, or self-custody." },
+      quantity: "Shares, units, or par in cents.", costBasisCents: "Cost basis in cents.", marketValueCents: "Market value in cents, as a Fact.", lots: "Tax lots.", heldVia: "How the position is held: street name, direct registration, a Fed book entry, TreasuryDirect, a fund transfer agent, self-custody, or an exchange's custody." },
     sensitivity: { costBasisCents: "personal", marketValueCents: "personal", lots: "personal" },
   },
   application: {
@@ -163,7 +163,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   quote: {
     title: "Quote", description: "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
     fields: { ...pick(common, "id", "schemaVersion", "currency", "fees", "disclosures"), lang: "Language the quote is presented in.",
-      kind: "estimate or provider_quote.", productId: "Product record id; absent for a market estimate.", productVersion: "Product version quoted.", basis: "For a market estimate: the program and where the figures come from, instead of a product.",
+      kind: "estimate (a market figure), indicative (a provider's figure before an application), or provider_quote.", productId: "Product record id; absent for a market estimate.", productVersion: "Product version quoted.", basis: "For a market estimate: the program and where the figures come from, instead of a product.",
       provider: "Who is quoting: institution, kind at quote, role, channel, affiliation, NMLS or NPN.",
       lenderOfRecordId: "Creditor, when a broker quotes.", carrierId: "Insurer, when an agency quotes.", servicerId: "Servicer, if known.",
       scenarioId: "Scenario id.", applicationId: "Application id; provider quotes for financing follow one.", createdAt: "Created.",
@@ -217,8 +217,69 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     fields: { type: "error, warning, or info.", code: "Stable code, e.g. eligibility.ltv_above_max.", content: "Human-readable explanation, including the values used.",
       field: "Field dictionary id it concerns.", path: "Where the value came from, or which input was wrong.", severity: "blocking or advisory." } },
   "protocol-manifest": { title: "Protocol manifest", description: "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.", fields: {} },
-  mandate: { title: "Mandate claims", description: "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.", fields: {} },
-  "signed-mandate": { title: "Signed mandate", description: "A mandate as transmitted: a compact JWS signed with ES256.", fields: {} },
+  mandate: { title: "Mandate claims", description: "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.", fields: {},
+    branchFields: {
+      type: "Which kind of mandate this is; each kind has its own fields.",
+      id: "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time.",
+      subject: "The household the person acts for.",
+      personId: "The person who signed: a consent covers their own data, not the rest of the household's.",
+      agentId: "The agent the person authorized, when the mandate is given to one.",
+      issuedAt: "When the person signed it (not later than the verifier's clock, give or take five minutes).",
+      expiresAt: "When it stops authorizing anything; after issuedAt.",
+      humanPresent: "Signed by the person in real time, not by an agent acting earlier on their behalf.",
+      allowedOperations: "Intent: the operations the agent may perform under it.",
+      constraints: "Intent: limits that must all hold, as conditions over the field dictionary, each with an optional note.",
+      scope: "Intent: the providers and products it covers. E-SIGN consent: one signature request, one application, or everything with the provider.",
+      promptPlayback: "Intent: the agent's restatement of the request, as the person approved it.",
+      providerId: "The provider it's given to, or the one it's about.",
+      applicationId: "The application it's about.",
+      requestId: "The request it's about: a quote request whose response the shopper chose, or an information request answered.",
+      prequalificationId: "The prequalification it's about.",
+      fields: "Data-sharing: the fields of the application or scenario shared.",
+      ssn: "Data-sharing: whether the SSN is shared (only with the person present).",
+      jointWith: "Data-sharing: the others this person intends to apply jointly with (Regulation B comment 7(d)(1)-3); each signs their own.",
+      documents: "Data-sharing: documents shared, by kind or by id, and whether replaced versions are shared too.",
+      transactions: "Data-sharing: raw transactions shared, for how many months and from which accounts; without it, only derived facts.",
+      quoteId: "The quote it's about.",
+      disclosures: "Disclosure acknowledgment: each required disclosure the person saw, by code and the hash of its content.",
+      disclosure: "E-SIGN consent: the disclosure the person saw, by version and the hash of its text.",
+      accessDemonstrated: "E-SIGN consent: given in a way that shows the person can open the records (15 U.S.C. 7001(c)(1)(C)(ii)).",
+      records: "E-SIGN consent: the kinds of record it covers; absent, every kind within its scope.",
+      signatureRequestId: "Document signature: the signature request the document belongs to.",
+      documentId: "Document signature: the document signed.",
+      preSigningSha256: "Document signature: the hash of the exact file the person was shown, before signing.",
+      fieldKeys: "Document signature: the fields the person filled.",
+      values: "Document signature: what the person entered in text, date and checkbox fields.",
+      pull: "Credit authorization: a soft pull (no effect on the score) or a hard one (with the person present).",
+      purpose: "Credit authorization: what the pull is for.",
+      transactionId: "Participant access: the transaction a participant may see.",
+      participantId: "Participant access: the party's id within the transaction.",
+      scopes: "Participant access: what the participant may see.",
+      documentIds: "Participant access: the documents the participant may see.",
+      lockId: "Lock change: the rate lock changed.",
+      change: "Lock change: an extension, a float-down, or a relock.",
+      newExpiresAt: "Lock change: the lock's new expiry (the mandate's own expiry is expiresAt).",
+      noteRate: "Lock change: the rate after the change.",
+      costCents: "Lock change: what the change costs the borrower, in cents.",
+      pointsChange: "Lock change: the change in points.",
+      quoteHash: "Lock acceptance: the hash of the quote as the person was shown it.",
+      lockDays: "Lock acceptance: the lock period accepted, in days.",
+      requestKey: "Attestation: the key of the request the text answers.",
+      textHash: "Attestation: the hash of the exact text the person stands behind.",
+      loanEstimateHash: "Intent to proceed: the hash of the Loan Estimate the person intends to proceed with.",
+      revokesMandateId: "Revocation: the earlier mandate withdrawn.",
+      reason: "Revocation: why, in the person's words, if given.",
+    } },
+  "signed-mandate": { title: "Signed mandate", description: "A mandate as transmitted: a compact JWS (ES256 or ML-DSA), a host's attestation, or a passkey (WebAuthn) assertion.", fields: {},
+    branchFields: {
+      format: "How it's signed: a JWS by the person's key, a host's signed attestation of the person's consent, or a passkey (WebAuthn) assertion.",
+      token: "The compact JWS: header, claims and signature.",
+      claims: "Passkey: the mandate claims, base64url canonical JSON; the WebAuthn challenge is their hash.",
+      credentialId: "Passkey: the credential that signed, bound to a person by a key binding.",
+      authenticatorData: "Passkey: the authenticator data, base64url (relying party, user presence and verification).",
+      clientDataJSON: "Passkey: the client data, base64url (type, challenge, origin).",
+      signature: "Passkey: the assertion signature, base64url DER.",
+    } },
   "protocol-error": { title: "Protocol error", description: "Experimental. A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.", fields: {} },
   "quote-request": { title: "Quote request", description: "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.", fields: {
     id: common.id, schemaVersion: common.schemaVersion,
@@ -334,5 +395,12 @@ export function annotate(name: string, stability: Stability, schema: Record<stri
     props[k].description = d;
   }
   for (const [k, s] of Object.entries(doc.sensitivity ?? {})) props[k]["x-sensitivity"] = s;
+  // a union of kinds (mandates): each field is described by name in every kind that has it
+  for (const branch of ((schema.oneOf ?? schema.anyOf ?? []) as { properties?: Record<string, Record<string, unknown>> }[]))
+    for (const [k, p] of Object.entries(branch.properties ?? {})) {
+      const d = doc.branchFields?.[k];
+      if (!d) throw new Error(`${name}: no description for ${k} in branchFields`);
+      p.description = d;
+    }
   return { $id: `${SCHEMA_BASE}/${name}.schema.json`, title: doc.title, description: doc.description, "x-stability": stability, ...schema };
 }

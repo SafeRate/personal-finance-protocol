@@ -12,5 +12,30 @@
       }
     }
   ],
-  "invalid": []
+  "invalid": [
+    {
+      "name": "observationDateNotADate",
+      "record": {
+        "indexId": "sofr_30d_avg",
+        "observationDate": "16 November",
+        "value": 3.91,
+        "publishedAt": "2026-11-16T13:00:00Z",
+        "retrievedAt": "2026-11-16T13:05:00Z",
+        "sourceRole": "primary"
+      },
+      "expectIssue": "observationDate"
+    },
+    {
+      "name": "unknownSourceRole",
+      "record": {
+        "indexId": "sofr_30d_avg",
+        "observationDate": "2026-11-16",
+        "value": 3.91,
+        "publishedAt": "2026-11-16T13:00:00Z",
+        "retrievedAt": "2026-11-16T13:05:00Z",
+        "sourceRole": "rumour"
+      },
+      "expectIssue": "sourceRole"
+    }
+  ]
 }

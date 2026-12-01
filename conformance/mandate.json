@@ -1,0 +1,135 @@
+{
+  "valid": [
+    {
+      "name": "dataSharingConsent",
+      "record": {
+        "id": "example:m-1",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": true,
+        "type": "data_sharing_consent",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app_1",
+        "fields": [
+          "income",
+          "assets"
+        ],
+        "ssn": false
+      }
+    },
+    {
+      "name": "intentWithLimit",
+      "record": {
+        "id": "example:m-2",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": false,
+        "agentId": "agent:example",
+        "type": "intent",
+        "allowedOperations": [
+          "request_lock"
+        ],
+        "constraints": [
+          {
+            "when": {
+              "field": "quoteNoteRate",
+              "checks": [
+                {
+                  "op": "lte",
+                  "value": 6
+                }
+              ]
+            },
+            "note": "Rate at or below 6.00%"
+          }
+        ],
+        "scope": {
+          "providerIds": [
+            "example:inst_chicago_broker"
+          ]
+        },
+        "promptPlayback": "Lock my 30-year fixed if the rate is 6% or lower."
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "consentWithoutProvider",
+      "record": {
+        "id": "example:m-1",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": true,
+        "type": "data_sharing_consent",
+        "applicationId": "example:app_1",
+        "fields": [
+          "income",
+          "assets"
+        ],
+        "ssn": false
+      },
+      "expectIssue": "providerId"
+    },
+    {
+      "name": "issuedAtNotATime",
+      "record": {
+        "id": "example:m-1",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "yesterday",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": true,
+        "type": "data_sharing_consent",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app_1",
+        "fields": [
+          "income",
+          "assets"
+        ],
+        "ssn": false
+      },
+      "expectIssue": "issuedAt"
+    },
+    {
+      "name": "intentWithNoOperations",
+      "record": {
+        "id": "example:m-2",
+        "subject": "example:hh_pat_sam",
+        "personId": "example:pat",
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-12-31T00:00:00Z",
+        "humanPresent": false,
+        "agentId": "agent:example",
+        "type": "intent",
+        "allowedOperations": [],
+        "constraints": [
+          {
+            "when": {
+              "field": "quoteNoteRate",
+              "checks": [
+                {
+                  "op": "lte",
+                  "value": 6
+                }
+              ]
+            },
+            "note": "Rate at or below 6.00%"
+          }
+        ],
+        "scope": {
+          "providerIds": [
+            "example:inst_chicago_broker"
+          ]
+        },
+        "promptPlayback": "Lock my 30-year fixed if the rate is 6% or lower."
+      },
+      "expectIssue": "allowedOperations"
+    }
+  ]
+}

@@ -88,7 +88,7 @@ export function chainIssues(entries: AuditEntryT[], startsAfter?: string): strin
     if (entryHash(e) !== e.hash) out.push(`entry ${e.seq} doesn't hash to what it says: it was altered`);
     if (prev && e.prevHash !== prev.hash) out.push(`entry ${e.seq} doesn't follow entry ${prev.seq}: one was removed, altered or reordered`);
     if (prev && e.seq !== prev.seq + 1) out.push(`entry ${e.seq} follows ${prev.seq}: entries are missing`);
-    if (prev && e.at < prev.at) out.push(`entry ${e.seq} is recorded before the entry it follows`);
+    if (prev && Date.parse(e.at) < Date.parse(prev.at)) out.push(`entry ${e.seq} is recorded before the entry it follows`);
     if (prev && e.providerId !== prev.providerId) out.push(`entry ${e.seq} is from another lender's trail`);
   });
   if (startsAfter && entries[0] && entries[0].prevHash !== startsAfter) out.push("the first entry doesn't follow the entry given");
@@ -189,7 +189,7 @@ export const ExamPackage = z.object({
   cosignatures: Cosignatures.optional(),
 }).strict().superRefine((p, ctx) => {
   if (!(p.period.from < p.period.to)) ctx.addIssue({ code: "custom", path: ["period"], message: "the period ends after it starts" });
-  if (p.generatedAt < p.request.requestedAt) ctx.addIssue({ code: "custom", path: ["generatedAt"], message: "a package is made after it's asked for" });
+  if (Date.parse(p.generatedAt) < Date.parse(p.request.requestedAt)) ctx.addIssue({ code: "custom", path: ["generatedAt"], message: "a package is made after it's asked for" });
 });
 export type ExamPackageT = z.infer<typeof ExamPackage>;
 

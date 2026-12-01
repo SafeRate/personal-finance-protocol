@@ -1,0 +1,28 @@
+{
+  "valid": [
+    {
+      "name": "jwsConsent",
+      "record": {
+        "format": "jws-es256",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLW1hbmRhdGUrand0Iiwia2lkIjoiZXhhbXBsZS1wZXJzb24ta2V5In0.eyJpZCI6ImV4YW1wbGU6bS0xIiwic3ViamVjdCI6ImV4YW1wbGU6aGhfcGF0X3NhbSIsInBlcnNvbklkIjoiZXhhbXBsZTpwYXQiLCJpc3N1ZWRBdCI6IjIwMjYtMTEtMTdUMTU6MDA6MDBaIiwiZXhwaXJlc0F0IjoiMjAyNi0xMi0zMVQwMDowMDowMFoiLCJodW1hblByZXNlbnQiOnRydWUsInR5cGUiOiJkYXRhX3NoYXJpbmdfY29uc2VudCIsInByb3ZpZGVySWQiOiJleGFtcGxlOmluc3RfY2hpY2Fnb19icm9rZXIiLCJhcHBsaWNhdGlvbklkIjoiZXhhbXBsZTphcHBfMSIsImZpZWxkcyI6WyJpbmNvbWUiLCJhc3NldHMiXSwic3NuIjpmYWxzZX0.8VqpZsYz0YgvUzrMx1mZuzBfYKvAx4MBv5tmGBSMBQBEeq8vZNbxn-bmaqAGWJAh7jLrKVKZHeAW1Os8PD4VXg"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "unknownFormat",
+      "record": {
+        "format": "pgp",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLW1hbmRhdGUrand0Iiwia2lkIjoiZXhhbXBsZS1wZXJzb24ta2V5In0.eyJpZCI6ImV4YW1wbGU6bS0xIiwic3ViamVjdCI6ImV4YW1wbGU6aGhfcGF0X3NhbSIsInBlcnNvbklkIjoiZXhhbXBsZTpwYXQiLCJpc3N1ZWRBdCI6IjIwMjYtMTEtMTdUMTU6MDA6MDBaIiwiZXhwaXJlc0F0IjoiMjAyNi0xMi0zMVQwMDowMDowMFoiLCJodW1hblByZXNlbnQiOnRydWUsInR5cGUiOiJkYXRhX3NoYXJpbmdfY29uc2VudCIsInByb3ZpZGVySWQiOiJleGFtcGxlOmluc3RfY2hpY2Fnb19icm9rZXIiLCJhcHBsaWNhdGlvbklkIjoiZXhhbXBsZTphcHBfMSIsImZpZWxkcyI6WyJpbmNvbWUiLCJhc3NldHMiXSwic3NuIjpmYWxzZX0.8VqpZsYz0YgvUzrMx1mZuzBfYKvAx4MBv5tmGBSMBQBEeq8vZNbxn-bmaqAGWJAh7jLrKVKZHeAW1Os8PD4VXg"
+      },
+      "expectIssue": "format"
+    },
+    {
+      "name": "noToken",
+      "record": {
+        "format": "jws-es256"
+      },
+      "expectIssue": "token"
+    }
+  ]
+}
