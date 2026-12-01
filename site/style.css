@@ -137,6 +137,17 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .label.under_review { color: var(--review); background: var(--review-bg); }
 .meta { color: var(--ink-2); font-size: .9375rem; }
 .fields .f-req { white-space: nowrap; }
+/* Phones: wide doc tables stack, the first cell as a label and the rest as "Heading: value" lines. */
+@media (max-width: 760px) {
+  .stack { border: 0; border-radius: 0; overflow: visible; }
+  .stack table, .stack tbody, .stack tr, .stack td { display: block; }
+  .stack thead { display: none; }
+  .stack tr { border-top: 1px solid var(--line); padding: .75rem 0; }
+  .stack td { border: 0; padding: .1rem 0; }
+  .stack td:first-child { font-weight: 600; }
+  .stack td:not(:first-child)::before { content: attr(data-label) ": "; color: var(--ink-2); font-weight: 500; }
+  .stack td:empty { display: none; }
+}
 /* Phones: each field is a block, name, type and Required on one line, then the meaning at full width. */
 @media (max-width: 760px) {
   .fields { border: 0; border-radius: 0; overflow: visible; }

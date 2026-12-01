@@ -4,7 +4,7 @@
       "name": "sweepSavings",
       "record": {
         "id": "example:fintech-hysa",
-        "schemaVersion": "0.51.3",
+        "schemaVersion": "0.51.4",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -69,7 +69,7 @@
       "name": "bankCd",
       "record": {
         "id": "example:lakeshore-cu-12m-cert",
-        "schemaVersion": "0.51.3",
+        "schemaVersion": "0.51.4",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -156,7 +156,7 @@
       "name": "privateCuSavings",
       "record": {
         "id": "example:prairie-cu-cert",
-        "schemaVersion": "0.51.3",
+        "schemaVersion": "0.51.4",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -248,7 +248,7 @@
       "name": "bonusChecking",
       "record": {
         "id": "example:lakeshore-checking-bonus",
-        "schemaVersion": "0.51.3",
+        "schemaVersion": "0.51.4",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -347,7 +347,7 @@
       "name": "badSweepNoBanks",
       "record": {
         "id": "example:dep_bad",
-        "schemaVersion": "0.51.3",
+        "schemaVersion": "0.51.4",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -407,7 +407,7 @@
       "name": "badPrivateCuNoDisclosure",
       "record": {
         "id": "example:dep_bad_private",
-        "schemaVersion": "0.51.3",
+        "schemaVersion": "0.51.4",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",

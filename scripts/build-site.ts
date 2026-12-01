@@ -47,6 +47,10 @@ const DOCS: Doc[] = [
     description: "The language-neutral conformance suite and how to run it." },
   { src: "CONTRIBUTING.md", path: "/contributing/", title: "Contributing",
     description: "How to propose a change to the Personal Finance Protocol." },
+  { src: "GOVERNANCE.md", path: "/governance/", title: "Governance",
+    description: "Who steers the Personal Finance Protocol, and what needs no permission." },
+  { src: "SECURITY.md", path: "/security/", title: "Security",
+    description: "How to report a vulnerability in the Personal Finance Protocol." },
   { src: "examples/slack-relay/README.md", path: "/examples/slack-relay/", title: "Slack relay example",
     description: "An example for lenders: protocol events posted to a Slack channel." },
 ];
@@ -105,7 +109,21 @@ function render(md: string, from: string, opts: { changelog?: boolean } = {}): R
     image(t: Tokens.Image) { throw new Error(`${from}: image ${t.href}; the site serves no images yet`); },
   } });
   const html = m.parse(md) as string;
-  return { html: html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, "</table></div>"), headings };
+  return { html: stackTables(html), headings };
+}
+
+/** Wraps tables so they scroll in their own frame. A table of three or more columns also gets `stack`: on phones each
+ *  row becomes a block, its first cell the label and every other cell a line prefixed by its column's heading. */
+function stackTables(html: string): string {
+  return html.replace(/<table>([\s\S]*?)<\/table>/g, (_m, inner: string) => {
+    const heads = [...(/<thead>([\s\S]*?)<\/thead>/.exec(inner)?.[1] ?? "").matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
+    if (heads.length < 3) return `<div class="table-wrap"><table>${inner}</table></div>`;
+    const body = inner.replace(/<tr>([\s\S]*?)<\/tr>/g, (_r, row: string) => {
+      let i = 0;
+      return `<tr>${row.replace(/<td([^>]*)>/g, (_t, attrs: string) => `<td${attrs} data-label="${esc(heads[i++] ?? "")}">`)}</tr>`;
+    });
+    return `<div class="table-wrap stack"><table>${body}</table></div>`;
+  });
 }
 
 /** The markdown twin: the same source, with its links made absolute so it reads anywhere. */
@@ -159,7 +177,7 @@ ${main}
 <footer class="site"><div class="wrap">
 <p>Code under Apache-2.0. Text under CC BY 4.0. <a href="${REPO}" rel="noopener">Source on GitHub</a>.</p>
 <p>This site sets no cookies and runs no analytics.</p>
-<p class="links"><span>Schema ${SCHEMA_VERSION}</span><a href="/licence/">Licence</a><a href="/versioning/">Versioning</a><a href="/contributing/">Contributing</a><a href="/overview/">Overview</a>${p.markdown ? `<a href="${twinPath(p.path)}">This page as markdown</a>` : ""}<a href="/llms.txt">llms.txt</a></p>
+<p class="links"><span>Schema ${SCHEMA_VERSION}</span><a href="/licence/">Licence</a><a href="/versioning/">Versioning</a><a href="/contributing/">Contributing</a><a href="/governance/">Governance</a><a href="/security/">Security</a><a href="/overview/">Overview</a>${p.markdown ? `<a href="${twinPath(p.path)}">This page as markdown</a>` : ""}<a href="/llms.txt">llms.txt</a></p>
 </div></footer>
 </body>
 </html>

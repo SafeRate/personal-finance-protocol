@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.51.4 — governance and security
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.51.4. No schema changes.
+
+- **GOVERNANCE.md says who steers the protocol.** A corporate council, led today by Safe Rate Inc. Implementing it, proposing a change and carrying your own data need no permission. The website shows it at `/governance/`.
+- **SECURITY.md says how to report a vulnerability:** by email to maintainers@personalfinanceprotocol.org, not a public issue. The website shows it at `/security/`.
+- **`/.well-known/security.txt`** (RFC 9116) is served on the bare domain and stays open while the website is closed. It expires on 2027-12-01 and must be renewed before then.
+- **Wide tables fit a phone.** On a narrow screen, a table of three or more columns shows each row as a block, with each cell labelled by its column.
+
 ## 0.51.3 — the last small gaps
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.51.3. No schema changes.

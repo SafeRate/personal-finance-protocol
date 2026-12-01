@@ -309,6 +309,14 @@ const PROJECT_MANIFEST = {
 } as const;
 // ---- the website on the bare domain: static files, nothing loaded from another origin
 const SITE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const SECURITY_TXT = [
+  "Contact: mailto:maintainers@personalfinanceprotocol.org",
+  "Expires: 2027-12-01T00:00:00.000Z",
+  "Preferred-Languages: en",
+  "Canonical: https://personalfinanceprotocol.org/.well-known/security.txt",
+  "Policy: https://personalfinanceprotocol.org/security/",
+  "",
+].join("\n");
 const siteOn = (env: Env) => !!env.ASSETS && (env.SITE_PUBLIC === "true" || !!env.SITE_PASSWORD);
 /** Basic auth against SITE_PASSWORD, any user name, compared as SHA-256 digests in constant time. */
 async function passwordOk(header: string | undefined, password: string): Promise<boolean> {
@@ -338,6 +346,8 @@ const site = new Hono<{ Bindings: Env }>()
   .use("*", secure)
   .get("/.well-known/personal-finance.json", (c) => c.json(PROJECT_MANIFEST, 200, { "cache-control": "public, max-age=300" }))
   .get("/.well-known/ucp", (c) => c.json(ucpProfile(PROJECT_MANIFEST as never), 200, { "cache-control": "public, max-age=300" }))
+  // RFC 9116. Open before launch too, so a vulnerability can always be reported. Expires must be renewed by the date it names.
+  .get("/.well-known/security.txt", (c) => c.text(SECURITY_TXT, 200, { "cache-control": "public, max-age=86400" }))
   .get(`/ucp/${UCP_VERSION}/*`, (c) => {
     const doc = UCP_DOCS[new URL(c.req.url).pathname.slice(`/ucp/${UCP_VERSION}/`.length)];
     return doc ? c.json(doc, 200, { "cache-control": "public, max-age=3600" }) : c.json({ error: "not found" }, 404);
