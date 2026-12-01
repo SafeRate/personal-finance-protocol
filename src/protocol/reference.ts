@@ -42,7 +42,7 @@ export type ProviderOptions = {
    */
   requestSigning?: "required" | "off";
   authenticate?: (headers: Record<string, string>) => Principal | null;   // who is calling: role, subject, scopes (e.g. from an OAuth token)
-  deletionDays?: number;                                     // after revocation, by when the provider must delete (default 45)
+  deletionDays?: number;                                     // after revocation, by when the provider must delete: 45 by default, the protocol's own choice, not a legal deadline; set what the applicable law requires
   humanStepUrl?: string;
   limits?: LimitTableT[];                                    // published loan limits, for products whose amounts refer to them
   depositProducts?: z.input<typeof DepositProduct>[];        // checking, savings, money market, and CDs, searched for deposit scenarios
@@ -111,21 +111,23 @@ export class ReferenceProvider {
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
     const def = Object.hasOwn(OPERATIONS, op) ? OPERATIONS[op as OperationName] : undefined;   // own names only: not "constructor"
     if (!def) return err(404, "protocol.unknown_operation", op);
-    for (const k of ["agent-id", "signature-input", "signature", "request-id", "protocol-version"] as (keyof typeof HEADERS)[])
+    // an open operation (a registry read) needs no credentials: only the request id and version; a signature sent is still checked
+    const open = !!OPERATION_ACCESS[op as OperationName]?.open, signed = !!(h["signature-input"] || h["signature"]);
+    for (const k of (open && !signed ? ["request-id", "protocol-version"] : ["agent-id", "signature-input", "signature", "request-id", "protocol-version"]) as (keyof typeof HEADERS)[])
       if (!h[k]) return err(400, "protocol.missing_header", k);
     if (def.mutating && !h["idempotency-key"]) return err(400, "protocol.missing_header", "idempotency-key");
     if (h["protocol-version"] !== CAPABILITY_VERSION) return err(400, "protocol.unsupported_version", `supported: ${CAPABILITY_VERSION}`);
     let body: unknown = rawBody;
     if (typeof rawBody === "string") { try { body = rawBody === "" ? {} : JSON.parse(rawBody); } catch { return err(400, "protocol.invalid_request", "the body isn't JSON"); } }
-    const open = !!OPERATION_ACCESS[op as OperationName]?.open, signing = this.o.requestSigning ?? "required";
+    const signing = this.o.requestSigning ?? "required";
     if (signing === "required" && !open && !this.o.agentKeys && !this.o.verifyRequestSignature)
       return err(401, "protocol.invalid_signature", "request signing is required and no agent keys are configured to check it (requestSigning: \"off\" turns it off)");
-    if (this.o.agentKeys) {
+    if (this.o.agentKeys && (!open || signed)) {
       if (!target && def.rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${def.rest} has an id in it)`);
       const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");
       const bad = verifyRequest({ method, path, headers: h, body: typeof rawBody === "string" ? rawBody : JSON.stringify(rawBody) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
       if (bad.length) return err(401, "protocol.invalid_signature", bad.join("; "));
-    } else if (this.o.verifyRequestSignature && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
+    } else if (this.o.verifyRequestSignature && (!open || signed) && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
     let principal: Principal | undefined;
     if (this.o.authenticate) {
       const p = this.o.authenticate(h);

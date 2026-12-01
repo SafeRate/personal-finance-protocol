@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.50.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.50.2`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -62,8 +62,8 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 
 | Operation | REST | Changes state | Requires |
 | --- | --- | --- | --- |
-| `search_products` | `POST /products/search` | no | — |
-| `estimate` | `POST /estimates` | no | — |
+| `search_products` | `POST /products/search` | no | — (open) |
+| `estimate` | `POST /estimates` | no | — (open) |
 | `create_application` | `POST /applications` | yes | idempotency key |
 | `submit_application` | `POST /applications/{id}/submit` | yes | data-sharing consent mandate |
 | `get_application` | `GET /applications/{id}` | no | — |
@@ -75,14 +75,24 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `confirm_quote_response` | `POST /quote-requests/{id}/responses/{responseId}/confirm` | yes | a draft parsed from email or a document |
 | `release_contact` | `POST /quote-requests/{id}/responses/{responseId}/release-contact` | yes | data-sharing consent naming the provider and request, including contact |
 | `get_released_contact` | `GET /quote-requests/{id}/contact` | no | — (the provider chosen, while the consent stands) |
+| `assign_quote_request` | `PUT /quote-requests/{id}/assignment` | yes | the provider the request was sent to |
+| `update_quote_request` | `PATCH /quote-requests/{id}` | yes | the shopper or publisher that sent it (extend or withdraw) |
+| `list_deliveries` | `GET /deliveries` | no | the provider (events its routes queue for pulling) |
+| `list_open_requests` | `GET /quote-requests/open` | no | the provider (requests still open to it) |
 | `open_conditions` | `POST /applications/{id}/conditions` | yes | the provider |
 | `fulfil_request` | `POST /applications/{id}/conditions/{key}/fulfil` | yes | data-sharing consent for documents or values; attestation for explanations |
 | `review_request` | `POST /applications/{id}/conditions/{key}/review` | yes | the provider |
 | `post_message` | `POST /applications/{id}/conditions/{key}/messages` | yes | — |
 | `indicate_intent_to_proceed` | `POST /quotes/{id}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
+| `revoke_consent` | `POST /applications/{id}/consent/revoke` | yes | revocation mandate naming the consent (section 17) |
+| `confirm_deletion` | `POST /applications/{id}/consent/deletion` | yes | the provider, under `finance:privacy`; anything kept with its legal basis |
 | `put_provider_profile` | `PUT /providers/{id}/profile` | yes | the provider, or a registry hosting for it |
 | `find_providers` | `GET /registry/providers` | no | — (open) |
 | `discover_products` | `POST /registry/products/search` | no | — (open); an anonymous scenario |
+| `publish_record` | `POST /records` | yes | the record signed with a key the publisher's registered domain lists (section 11a) |
+| `get_record` | `GET /records/{id}` | no | — (open) |
+| `list_records` | `GET /records` | no | — (open) |
+| `record_history` | `GET /records/{id}/history` | no | — (open) |
 | `set_notifications` | `PUT /quote-requests/{id}/notifications` | yes | each text channel's consent time |
 | `confirm_forwarded_quote` | `POST /quote-requests/{id}/forwarded/{forwardedId}/confirm` | yes | a borrower on the request |
 | `request_prequalification` | `POST /prequalifications` | yes | each borrower's data-sharing consent; credit authorization for a pull |
@@ -139,6 +149,8 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `Idempotency-Key` | Required on every state-changing operation. A replay with the same key and body returns the original result; the same key with a different body is `409 protocol.idempotency_conflict`. Keys are scoped per agent. |
 | `Request-Id` | Required. Echoed in every response. |
 | `Protocol-Version` | Required. The capability version the caller expects; unsupported versions are `400 protocol.unsupported_version`. |
+
+An **open** operation (marked "— (open)" in section 2: anonymous search and estimates, provider discovery, product discovery, letter checks, registry reads) needs no credentials: only `Request-Id` and `Protocol-Version`. A signature sent with one is still checked.
 
 ### Bindings: REST and MCP
 
@@ -296,7 +308,7 @@ Between submission and closing a provider records what happens, so the borrowers
 - **Verifications** (schema: `verification`): income, employment, assets, or identity, by payroll or bank connection, an employment database, a tax transcript, written or verbal verification, or documents, with the result (including a discrepancy), for an applicant who consented.
 - **Automated underwriting** (schema: `underwriting-findings`): Desktop Underwriter, Loan Product Advisor, GUS, FHA TOTAL Scorecard, or another system; runs numbered in order; the recommendation as the system states it; the conditions it raised. An application's condition can name its `source`, and one from automated underwriting names the findings and the condition key, which must exist.
 - **Appraisal** (schema: `appraisal`): a full, exterior-only, desktop, or hybrid appraisal, or a waiver; ordered, scheduled, inspected, received (with the value), reviewed, waived, or cancelled. Ordering and receiving it are milestones. It records the right-to-a-copy notice (Regulation B, 12 CFR 1002.14(a)(2): by the third business day after application), the copy given to the borrowers, electronically only under E-SIGN consent (1002.14(a)(5)), and any waiver of the copy's timing (1002.14(a)(1)); checked 2026-11-29. The copy is due promptly on completion or three business days before consummation, whichever is earlier, or at consummation when the timing was waived at least three business days before; `appraisalCopyDue` gives an indicative date counted in weekdays, since section 1002.14 doesn't define business days and the provider applies its own.
-- **Rate lock** (schema: `rate-lock`): after acceptance, every change: extension, float-down, relock, expiry, or cancellation, with any cost or change in points. A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms; a free extension doesn't.
+- **Rate lock** (schema: `rate-lock`): after acceptance, every change: extension, float-down, relock, expiry, or cancellation, with any cost or change in points. A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms; a free extension doesn't. A lock past its expiry with nothing recorded since reads as expired (`expiredBy: "time"`) and can still be relocked or extended. The router doesn't track the 10-business-day window for intent to proceed (1026.19(e)(3)(iv)(E)): those are the creditor's business days, so the creditor records a changed circumstance when it applies.
 
 ### Closing (under review)
 
@@ -304,8 +316,8 @@ Between submission and closing a provider records what happens, so the borrowers
 
 - **Closing Disclosure** (schema: `closing-disclosure`): numbered versions; delivery in person, by mail, or electronically under the borrowers' E-SIGN consents; the scheduled consummation date; loan amount, rate, APR, product, and prepayment penalty; fees by section and tolerance (`zero`, `ten_percent`, `unlimited`, 1026.19(e)(3)); cash to close; and for a revision, why. APR that became inaccurate, a changed product, or an added prepayment penalty start a new three-day wait (1026.19(f)(2)(ii)).
 - **Changed circumstances** (schema: `changed-circumstance`): the reason, one of the six in 1026.19(e)(3)(iv)(A)-(F) (settlement charges, eligibility, the borrower's request, an unlocked rate, intent to proceed after 10 business days, new construction), when the creditor learned of it, and the revised Loan Estimate's delivery.
-- **The closing** (schema: `closing`): when, in person, by remote online notarization, or hybrid; the settlement agent; scheduled, rescheduled, completed, or cancelled; consummation, the rescission notice, funding, and disbursement. Scheduling, closing, and funding are milestones.
-- **Indicative dates and amounts** (`closingView`), counted in the specific business days of 1026.2(a)(6) (every day but Sundays and the legal public holidays of 5 U.S.C. 6103(a), on their statutory dates; an observed Friday is a business day, comment 2(a)(6)-2): the earliest consummation the waits allow (seven business days after the Loan Estimate was delivered or mailed, (e)(1)(iii)(B); four after a revised Loan Estimate is received, (e)(4)(ii); three after the Closing Disclosure that started the current wait is received, (f)(1)(ii)(A)), with mailed or electronic disclosures counted as received three business days after delivery unless receipt is known ((f)(1)(iii)); warnings when the closing is scheduled earlier, or a revised Loan Estimate came on or after the Closing Disclosure ((e)(4)(ii)); the tolerance cure (increases in zero-tolerance fees, and the 10% bucket above 110% of the Loan Estimate, refundable within 60 days after consummation, (f)(2)(v)); and for a refinance or home equity loan on the principal dwelling, when the right to rescind ends (midnight of the third business day after the last of consummation, the notice, and the material disclosures, 1026.23(a)(3)). The lender's own three-business-day clocks for the first Loan Estimate and a revised one ((e)(1)(iii)(A), (e)(4)(i)) use its own business days and aren't computed. Days are counted where the property is: the closing's `timeZone` (an IANA zone; UTC if it's missing), so a 4:30 p.m. Friday closing in California counts as Friday. The rescission period's end is an instant (the end of that local day), and it's reported only once a rescission notice is recorded.
+- **The closing** (schema: `closing`): when, in person, by remote online notarization, or hybrid; the settlement agent; scheduled, rescheduled, completed, or cancelled; consummation, the rescission notice, the material disclosures when they were delivered after consummation (`materialDisclosuresAt`; the right to rescind runs from the last of the three, and without that date the end assumes they came by consummation), funding, and disbursement. Scheduling, closing, and funding are milestones.
+- **Indicative dates and amounts** (`closingView`), counted in the specific business days of 1026.2(a)(6) (every day but Sundays and the legal public holidays of 5 U.S.C. 6103(a), on their statutory dates; an observed Friday is a business day, comment 2(a)(6)-2; the comment doesn't address a Sunday holiday, and its Monday observance is counted as a business day by the same reading, an interpretation, not verified): the earliest consummation the waits allow (seven business days after the Loan Estimate was delivered or mailed, (e)(1)(iii)(B); four after a revised Loan Estimate is received, (e)(4)(ii); three after the Closing Disclosure that started the current wait is received, (f)(1)(ii)(A)), with mailed or electronic disclosures counted as received three business days after delivery unless receipt is known ((f)(1)(iii)); warnings when the closing is scheduled earlier, or a revised Loan Estimate came on or after the Closing Disclosure ((e)(4)(ii)); the tolerance cure (increases in zero-tolerance fees, and the 10% bucket above 110% of the Loan Estimate, refundable within 60 days after consummation, (f)(2)(v)); and for a refinance or home equity loan on the principal dwelling, when the right to rescind ends (midnight of the third business day after the last of consummation, the notice, and the material disclosures, 1026.23(a)(3)). The lender's own three-business-day clocks for the first Loan Estimate and a revised one ((e)(1)(iii)(A), (e)(4)(i)) use its own business days and aren't computed. Days are counted where the property is: the closing's `timeZone` (an IANA zone; UTC if it's missing), so a 4:30 p.m. Friday closing in California counts as Friday. The rescission period's end is an instant (the end of that local day), and it's reported only once a rescission notice is recorded.
 - **Wire instructions anyone can check** (schema: `wire-instructions`): only from the transaction's settlement agent, escrow officer, or closing attorney, signed with a key its institution's domain lists, with a checksummed routing number and an expiry. The buyers are told, with a reminder to confirm by phone at a number they already have; a new version that changes where the money goes is sent at once on every channel as a warning. A buyer's agent checks instructions with `verifyWireInstructions` against the settlement agent's registered keys (`GET /v1/registry/publishers/{id}`), without sending the account details anywhere.
 
 ### Audit and examination (under review)
@@ -491,6 +503,8 @@ A provider asks borrowers to sign documents with a **signature request** (schema
 - **Evidence from a signing service** (schema: `signature-evidence`), signed by the service with a key it lists at its own domain (a JWS over the evidence's canonical hash), so whoever passes it on can't forge or alter it. It reports the `outcome` (`completed`, `declined`, `voided`, or `expired`) and whether it's a `test`; test evidence completes only a test request. For each document, the uploaded, pre-signing, and sealed files' hashes and how it was prepared; for each signer, how they were authenticated, when they consented (to which disclosure, or under which standing consent), signed or declined (with a reason and any E-SIGN withdrawal), any native signatures, and attachment hashes. A signer's `personId` is what the requester told the service; the service identified the signer its own way, and only a native signature ties a signature to the person's own key. It also gives the seal over the completed file (for example PAdES with an RFC 3161 timestamp) and when it was applied; and the audit trail as the head of a hash chain. The router accepts it only if the service's signature verifies, every signer who hasn't declined (where a decline ends only their part) signed, every pre-signing hash is the request's, every signer consented to the request's disclosure, sequential signers signed in order, and any native signature verifies.
 - **Ending.** The request completes when every signer has signed every document they have fields on; the provider gets `documents.signed` with the signatures or the evidence. A signer declining (with a reason) ends it for everyone or only for that signer, as `onDecline` says; the provider is told which (`signature.declined`, `endsFor`), and under `ends_for_signer` the request completes when everyone else has signed, listing who declined. A signer who wants paper withdraws E-SIGN consent as they decline, recorded by the signing service with its time (`esignWithdrawnAt`): the person's E-SIGN consents with that provider end, the provider is also told `consent.revoked` (kind `esign`, source `signing_service`), and nothing more is signed or delivered to them electronically until they consent again. The provider can void it, and nothing is signed after it expires.
 
+A provider's profile says whether it takes native signatures and which signing services' evidence it accepts (`features.signatures`); registries filter discovery by them (`find_providers` with `feature`), and the router refuses evidence from a service a profile doesn't list when it lists any.
+
 The reference router implements it (`requestSignatures`, `consentToEsign`, `signDocument`, `receiveSignatureEvidence`, `declineSignature`, `voidSignatureRequest`); `test/signing.test.ts` exercises it.
 
 ## 14. Routing
@@ -538,7 +552,7 @@ There's no regulator or auditor role. A lender's compliance staff act as the `pr
 
 ## 17. Withdrawing consent and deletion
 
-The person can withdraw a data-sharing consent at any time with a signed `revocation` mandate naming it (`revoke_consent`); the person needn't be present, so an agent can deliver it. From then on, nothing more can be shared on that application, and the withdrawn consent is refused anywhere it's presented. The application records when deletion is due (45 days by default; the applicable law sets the real deadline). The provider confirms deletion (`confirm_deletion`), listing anything it keeps and the legal basis (`legal_retention`, `legal_hold`, `regulatory_reporting`), such as an adverse action notice it must retain.
+The person can withdraw a data-sharing consent at any time with a signed `revocation` mandate naming it (`revoke_consent`); the person needn't be present, so an agent can deliver it. From then on, nothing more can be shared on that application, and the withdrawn consent is refused anywhere it's presented. The application records when deletion is due (45 days by default, the protocol's own choice and not a legal deadline; the applicable law sets the real one). The provider confirms deletion (`confirm_deletion`), listing anything it keeps and the legal basis (`legal_retention`, `legal_hold`, `regulatory_reporting`), such as an adverse action notice it must retain.
 
 ## 18. Security and privacy
 
@@ -555,7 +569,7 @@ The person can withdraw a data-sharing consent at any time with a signed `revoca
 ## Open items
 
 - **SD-JWT VC** selective disclosure for mandates. The current format is the plain-JWS subset.
-- **RFC 9421 verification** is a pluggable hook in the reference provider, not a built-in verifier.
+- **RFC 9421 verification** is built into the reference provider (`agentKeys`, checked by `verifyRequest`); a deployment can plug in its own instead (`verifyRequestSignature`). What isn't specified is how agents' keys are registered (see token issuance below).
 - **Order, deposit, and insurance application operations.**
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures; tokens come from the OAuth 2.1 issuer the manifest names, and how agent and person keys are registered belongs to the sign-in layer (Poppy, OAuth).
 - The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope; the closing records (section 9) are under review.

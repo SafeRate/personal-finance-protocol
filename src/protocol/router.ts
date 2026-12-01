@@ -758,6 +758,7 @@ export class ReferenceRouter {
    * readable at once, and each provider is told (consent.revoked) by its route or default delivery, with when it must
    * delete the data. A withdrawn consent can't be used again.
    */
+  // deletionDays: 45 is the protocol's default, not a legal deadline (no one law sets it for this data); pass what applies
   revokeConsent(revocation: z.infer<typeof SignedMandate>, subject: string, deletionDays = 45): string[] {
     if (!this.liveKeyring()) return ["no person keys to verify the revocation"];
     const v = this.check(revocation);
@@ -1327,7 +1328,10 @@ export class ReferenceRouter {
       verifications: [...this.verifications.values()].filter((v) => v.applicationId === applicationId).map((v) => ({ personId: v.personId, kind: v.kind, method: v.method, result: v.result, verifiedAt: v.verifiedAt })),
       findings: [...this.findings.values()].filter((f) => f.applicationId === applicationId).map((f) => ({ system: f.system, submission: f.submission, recommendation: f.recommendation, conditions: f.conditions.length })),
       appraisals: [...this.appraisals.values()].filter((a) => a.applicationId === applicationId).map((a) => ({ id: a.id, kind: a.kind, status: a.status, copyDelivered: a.copyDelivered ?? null, copy: appraisalCopyDue(a, t?.contract?.closingDate) })),
-      locks: [...this.locks.values()].filter((l) => l.applicationId === applicationId),
+      // a lock past its expiry with nothing recorded since reads as expired; the record keeps "active", so a relock or
+      // extension can still be recorded against it
+      locks: [...this.locks.values()].filter((l) => l.applicationId === applicationId)
+        .map((l) => (l.status === "active" && Date.parse(l.expiresAt) <= Date.parse(this.o.now()) ? { ...l, status: "expired" as const, expiredBy: "time" as const } : l)),
     };
   }
 
@@ -1659,12 +1663,13 @@ export class ReferenceRouter {
     for (const c of ccs) if (c.revisedLoanEstimate && firstCd && c.revisedLoanEstimate.delivery.at.slice(0, 10) >= firstCd.issuedAt.slice(0, 10)) warnings.push(`a revised Loan Estimate (${c.id}) was provided on or after the Closing Disclosure (1026.19(e)(4)(ii))`);
     const latest = cds.at(-1);
     const cure = latest && o.loanEstimateFees ? toleranceCure(o.loanEstimateFees, latest.fees) : undefined;
+    for (const m of cure?.bucketMismatches ?? []) warnings.push(`${m.key} is a ${m.loanEstimate} fee on the Loan Estimate and a ${m.closingDisclosure} fee on the Closing Disclosure; judged as ${m.judgedAs}`);
     if (cure && cure.totalCents > 0) warnings.push(`fees exceed the tolerances by ${cure.totalCents} cents: a refund may be owed within 60 days after consummation (1026.19(f)(2)(v))`);
     // the right to rescind runs from the notice: with none recorded, no end is reported, and the gap is a warning
     const rescindable = closing?.consummatedAt && closing.primaryResidence && closing.purpose !== "purchase";
     if (rescindable && !closing!.rescissionNoticeAt) warnings.push("no rescission notice is recorded, so the right to rescind hasn't started running");
     const rescission = rescindable && closing!.rescissionNoticeAt
-      ? rescissionEnds({ consummatedAt: closing!.consummatedAt!, rescissionNoticeAt: closing!.rescissionNoticeAt }, closing!.timeZone) : undefined;
+      ? rescissionEnds({ consummatedAt: closing!.consummatedAt!, rescissionNoticeAt: closing!.rescissionNoticeAt, materialDisclosuresAt: closing!.materialDisclosuresAt }, closing!.timeZone) : undefined;
     const t = closing?.transactionId ? this.transactions.get(closing.transactionId) : undefined;
     return { underReview: true, applicationId, closingDisclosures: cds.map((c) => ({ id: c.id, version: c.version, apr: c.apr, cashToCloseCents: c.cashToCloseCents, revision: c.revision ?? null })),
       changedCircumstances: ccs.map((c) => ({ id: c.id, reason: c.reason, learnedAt: c.learnedAt, revisedLoanEstimate: !!c.revisedLoanEstimate })),
@@ -1966,6 +1971,9 @@ export class ReferenceRouter {
     if (sigIssues.length) return sigIssues;
     const r = this.openSignatureRequest(e.signatureRequestId);
     if (typeof r === "string") return [r];
+    // a provider whose profile names the signing services it takes evidence from takes it from no other
+    const from = this.profiles.get(r.providerId)?.features?.signatures?.evidenceFrom ?? [];
+    if (from.length && !from.includes(e.service.domain)) return [`${r.providerId}'s profile takes signing evidence from ${from.join(", ")}, not ${e.service.domain}`];
     const issues = evidenceIssues(r, e);
     for (const s of e.signers) {
       if (s.consentMandateId && !this.esignConsentsFor(s.personId, r).some((c) => c.id === s.consentMandateId)) issues.push(`${s.personId}'s standing E-SIGN consent ${s.consentMandateId} doesn't cover this request, or was withdrawn`);

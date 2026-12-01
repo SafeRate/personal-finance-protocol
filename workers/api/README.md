@@ -33,7 +33,10 @@ Browsers may call every route from any page: preflight requests (`OPTIONS`) are 
 with the headers callers send, request-signing headers included. No cookies are used. Per client address, a minute at
 a time: 30 guideline comparisons, 60 registry writes and letter checks, 60 registry searches (providers, product
 search, institution facts, record listings, the snapshot) and 120 MCP calls; past that the answer is 429 with
-`retry-after`. The snapshot is served from Cloudflare's cache for five minutes.
+`retry-after`. These limits are approximate: Cloudflare counts per location, on each machine, and syncs the counts in
+the background, so a flood is held within seconds but a slow, steady client can go past the number. Checked on
+staging 2026-12-01: 600 searches in 10 seconds, 382 refused; 162 spread over 75 seconds, none refused. An exact limit
+would need a Durable Object. The snapshot is served from Cloudflare's cache for five minutes.
 
 ## Verifying what you download
 

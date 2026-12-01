@@ -44,6 +44,15 @@ const sign = (c: object) => signMandate({ subject: HH, personId: "example:person
 
 // ---- 1. every operation declares who may call it
 report(Object.keys(OPERATIONS).every((op) => op in OPERATION_ACCESS), "access: every operation names its roles and scope");
+{ // PROTOCOL.md section 2 lists every operation, marked open exactly when the code lets it be called without credentials
+  const doc = readFileSync("PROTOCOL.md", "utf8"), table = doc.slice(doc.indexOf("## 2. Operations"), doc.indexOf("## 3. Headers"));
+  const rows = new Map([...table.matchAll(/^\| `([a-z_]+)` \| `([^`]+)` \| [^|]+ \| (.*) \|$/gm)].map((m) => [m[1], { rest: m[2], requires: m[3] }]));
+  const missing = Object.keys(OPERATIONS).filter((op) => !rows.has(op));
+  const wrongRest = Object.keys(OPERATIONS).filter((op) => rows.has(op) && rows.get(op)!.rest !== OPERATIONS[op as keyof typeof OPERATIONS].rest);
+  const openWrong = Object.keys(OPERATIONS).filter((op) => rows.has(op) && rows.get(op)!.requires.includes("(open)") !== !!OPERATION_ACCESS[op as keyof typeof OPERATION_ACCESS].open);
+  report(!missing.length && !wrongRest.length && !openWrong.length, "docs: PROTOCOL.md section 2 lists every operation with its REST binding, and marks the open ones",
+    JSON.stringify({ missing, wrongRest, openWrong }));
+}
 
 // ---- 2. roles, scopes, ownership
 const p = mk(false);
@@ -111,6 +120,14 @@ report(del.body.status === "ok" && appAfter.consent!.deletion!.retained[0].basis
   report(unsigned.httpStatus === 401 && JSON.stringify(unsigned.body).includes("request signing is required"), "signature: on by default, a credentialed call can't go through unsigned");
   report(byDefault.handle("search_products", H(null), { scenario: { id: "example:sc-open", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" } } }).httpStatus === 200,
     "signature: an open operation (search) still needs none");
+  // open means no credentials at all: no agent id or signature headers either, only the request id and version
+  const bare = { "request-id": "r-bare", "protocol-version": CAPABILITY_VERSION };
+  const openScenario = { scenario: { id: "example:sc-bare", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" } } };
+  report(byDefault.handle("search_products", bare, openScenario).httpStatus === 200 && mk(true).handle("search_products", bare, openScenario).httpStatus === 200,
+    "headers: an open operation goes through with no agent id or signature headers, signing configured or not");
+  report(byDefault.handle("get_application", bare, { applicationId: "example:app-x" }).httpStatus === 400, "headers: a credentialed operation still needs them all");
+  report(mk(true).handle("search_products", { ...bare, "agent-id": "agent:muse", "signature-input": "x", signature: "x" }, openScenario).httpStatus === 401,
+    "headers: a signature sent on an open operation is still checked");
 }
 const sp = mk(true);
 const body = { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH };

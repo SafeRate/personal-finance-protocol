@@ -4,7 +4,7 @@
       "name": "extendedThenFloatedDown",
       "record": {
         "id": "example:lock-1",
-        "schemaVersion": "0.50.1",
+        "schemaVersion": "0.50.2",
         "providerId": "example:inst_chicago_broker",
         "quoteId": "example:q-1",
         "applicationId": "example:app-1",
@@ -35,7 +35,7 @@
       "name": "unknownChange",
       "record": {
         "id": "example:lock-1",
-        "schemaVersion": "0.50.1",
+        "schemaVersion": "0.50.2",
         "providerId": "example:inst_chicago_broker",
         "quoteId": "example:q-1",
         "applicationId": "example:app-1",

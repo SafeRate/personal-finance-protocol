@@ -135,19 +135,41 @@ export function ucpCapabilitySchema(c: Capability) {
   };
 }
 
-/** The REST binding as OpenAPI 3.1: each operation at its path, with its request and response. */
+/**
+ * The REST binding as OpenAPI 3.1: each operation at its path, with its path parameters, the headers of PROTOCOL.md
+ * section 3 (all but Request-Id and Protocol-Version optional on an open operation), its query parameters (a GET's
+ * request fields), its request body, its response, and the bearer token it needs unless it's open.
+ */
 export function ucpOpenApi() {
   const paths: Record<string, Record<string, unknown>> = {};
+  const header = (name: string, required: boolean, description: string) => ({ name, in: "header", required, description, schema: { type: "string" } });
   for (const [name, o] of Object.entries(OPERATIONS)) {
     const [method, path] = o.rest.split(" ");
     const cap = o.capability.split(".").at(-1);
+    const open = !!OPERATION_ACCESS[name as OperationName]?.open;
+    const inPath = [...path.matchAll(/\{([A-Za-z]+)\}/g)].map((m) => m[1]);
+    const fields = method === "GET" ? Object.entries((z.toJSONSchema(o.request, { io: "input", unrepresentable: "any" }) as { properties?: Record<string, unknown>; required?: string[] }).properties ?? {}) : [];
+    const required = method === "GET" ? new Set((z.toJSONSchema(o.request, { io: "input", unrepresentable: "any" }) as { required?: string[] }).required ?? []) : new Set<string>();
+    const parameters = [
+      ...inPath.map((p) => ({ name: p, in: "path", required: true, schema: { type: "string" } })),
+      ...fields.filter(([f]) => !inPath.includes(f)).map(([f, schema]) => ({ name: f, in: "query", required: required.has(f), schema })),
+      header("Request-Id", true, "Echoed in every response."),
+      header("Protocol-Version", true, `The capability version the caller expects (${CAPABILITY_VERSION}).`),
+      header("Agent-Id", !open, "The calling agent."),
+      header("Signature-Input", !open, "RFC 9421 signature parameters (ecdsa-p256-sha256)."),
+      header("Signature", !open, "RFC 9421 signature."),
+      ...(method === "GET" ? [] : [header("Content-Digest", !open, "RFC 9530 SHA-256 of the body.")]),
+      ...(o.mutating ? [header("Idempotency-Key", true, "Required on every state-changing operation; scoped per agent.")] : []),
+    ];
     paths[path] = { ...(paths[path] ?? {}), [method.toLowerCase()]: {
-      operationId: name, summary: CAPABILITIES[o.capability as Capability],
+      operationId: name, summary: CAPABILITIES[o.capability as Capability], parameters,
+      security: open ? [{}, { bearer: [] }] : [{ bearer: [] }],
       ...(method === "GET" ? {} : { requestBody: { required: true, content: { "application/json": { schema: { $ref: `${UCP_SCHEMA_BASE}/schemas/${cap}.json#/$defs/${name}.request` } } } } }),
       responses: { "200": { description: "OK", content: { "application/json": { schema: { $ref: `${UCP_SCHEMA_BASE}/schemas/${cap}.json#/$defs/${name}.response` } } } } },
     } };
   }
-  return { openapi: "3.1.0", info: { title: "Personal Finance Protocol (REST)", version: CAPABILITY_VERSION }, paths };
+  return { openapi: "3.1.0", info: { title: "Personal Finance Protocol (REST)", version: CAPABILITY_VERSION }, paths,
+    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "OAuth bearer token: the caller's role, subject and scopes." } } } };
 }
 
 /** The MCP binding as OpenRPC: one method per tool. */

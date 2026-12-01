@@ -81,6 +81,7 @@ export const Closing = z.object({
   status: z.enum(["scheduled", "rescheduled", "completed", "cancelled"]),
   consummatedAt: IsoDateTime.optional(),
   rescissionNoticeAt: IsoDateTime.optional(),           // when the notice of the right to rescind was delivered, where it applies
+  materialDisclosuresAt: IsoDateTime.optional(),        // when all the material disclosures (1026.23(a)(3)(ii)) were delivered, if after consummation
   fundedAt: IsoDateTime.optional(),
   disbursedAt: IsoDateTime.optional(),
 }).superRefine((c, ctx) => {
@@ -99,7 +100,10 @@ const lastWeekday = (y: number, m: number, weekday: number) => { const d = new D
 /**
  * The legal public holidays of 5 U.S.C. 6103(a) in a year, on their statutory dates. A fixed-date holiday on a
  * Saturday may be observed on the Friday, but comment 2(a)(6)-2 treats the observed day as a business day, so the
- * statutory date is what's excluded.
+ * statutory date is what's excluded. The comment speaks only of Saturdays (checked 2026-12-01). A holiday on a Sunday
+ * falls on a day excluded anyway, and its Monday observance is read the same way, as a business day: an
+ * interpretation by analogy, not something the comment says. A creditor that treats that Monday as a holiday counts
+ * one day later.
  */
 export function legalPublicHolidays(year: number): Set<string> {
   const f = (m: number, d: number) => ymd(new Date(Date.UTC(year, m, d)));
@@ -174,12 +178,21 @@ export function earliestConsummation(input: { loanEstimateDeliveredAt?: string; 
  * resets the comparison; pass the amounts it disclosed.
  */
 export function toleranceCure(loanEstimate: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[], closing: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[]) {
-  const le = new Map(loanEstimate.map((f) => [f.key, f]));
-  const zero = closing.filter((f) => f.tolerance === "zero").map((f) => ({ key: f.key, overCents: Math.max(0, f.amountCents - (le.get(f.key)?.amountCents ?? 0)) })).filter((x) => x.overCents > 0);
-  const sum = (xs: { tolerance: string; amountCents: number }[]) => xs.filter((f) => f.tolerance === "ten_percent").reduce((s, f) => s + f.amountCents, 0);
-  const tenLe = sum(loanEstimate), tenCd = sum(closing);
+  const le = new Map(loanEstimate.map((f) => [f.key, f])), cd = new Map(closing.map((f) => [f.key, f]));
+  const keys = [...new Set([...cd.keys(), ...le.keys()])];
+  // A charge's bucket is set by what it is (1026.19(e)(3)), not by each disclosure separately: a fee placed in different
+  // buckets on the two is judged by the stricter one and reported, since one of the disclosures has it wrong.
+  const RANK = { zero: 0, ten_percent: 1, unlimited: 2 } as const;
+  const bucket = (k: string) => [le.get(k)?.tolerance, cd.get(k)?.tolerance].filter((t): t is keyof typeof RANK => !!t).sort((a, b) => RANK[a] - RANK[b])[0];
+  const amount = (m: typeof le, k: string) => m.get(k)?.amountCents ?? 0;
+  const zero = keys.filter((k) => bucket(k) === "zero").map((k) => ({ key: k, overCents: Math.max(0, amount(cd, k) - amount(le, k)) })).filter((x) => x.overCents > 0);
+  const ten = keys.filter((k) => bucket(k) === "ten_percent");
+  const tenLe = ten.reduce((s, k) => s + amount(le, k), 0), tenCd = ten.reduce((s, k) => s + amount(cd, k), 0);
   const tenOver = Math.max(0, tenCd - Math.floor(tenLe * 1.1));
-  return { zeroTolerance: zero, tenPercent: { loanEstimateCents: tenLe, closingCents: tenCd, overCents: tenOver }, totalCents: zero.reduce((s, z) => s + z.overCents, 0) + tenOver };
+  const mismatched = keys.filter((k) => le.has(k) && cd.has(k) && le.get(k)!.tolerance !== cd.get(k)!.tolerance)
+    .map((k) => ({ key: k, loanEstimate: le.get(k)!.tolerance, closingDisclosure: cd.get(k)!.tolerance, judgedAs: bucket(k)! }));
+  return { zeroTolerance: zero, tenPercent: { loanEstimateCents: tenLe, closingCents: tenCd, overCents: tenOver }, totalCents: zero.reduce((s, z) => s + z.overCents, 0) + tenOver,
+    ...(mismatched.length ? { bucketMismatches: mismatched } : {}) };
 }
 
 /**

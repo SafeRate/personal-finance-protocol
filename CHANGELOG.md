@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.50.2 — what the docs promise, the code does
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.50.2. One optional field is added to an under-review record; nothing valid before is refused.
+
+- **Open operations need no credentials.** Anonymous search and estimates, provider and product discovery, letter checks and registry reads now go through with only `Request-Id` and `Protocol-Version`, as PROTOCOL.md says; the reference provider used to demand agent and signature headers it then didn't check. A signature sent on one is still checked.
+- **PROTOCOL.md section 2 lists all 75 operations**, adding the 10 it left out (`assign_quote_request`, `update_quote_request`, `list_deliveries`, `list_open_requests`, `revoke_consent`, `confirm_deletion` and the four registry record operations), and marks `search_products` and `estimate` open. A test now fails if the table drifts from the code: an operation missing, a different REST binding, or an open marker that doesn't match.
+- **Signing evidence from a service the provider's profile doesn't list is refused** when the profile lists any (`features.signatures.evidenceFrom`). The docs say what the profile's signature features do: discovery filters by them.
+- **The right to rescind can run from the material disclosures.** `Closing` (under review) takes `materialDisclosuresAt`, and the closing view uses it; without it, the end assumes they came by consummation, as before.
+- **A rate lock past its expiry reads as expired** in the underwriting view (`expiredBy: "time"`), and can still be relocked or extended. The docs say the router doesn't track the intent-to-proceed window: those are the creditor's business days.
+- **Tolerance cure:** a fee placed in different buckets on the Loan Estimate and the Closing Disclosure is judged by the stricter bucket and reported (`bucketMismatches`, and a warning in the closing view), instead of each side counting it in its own bucket.
+- **Stated, not implied:** Regulation Z's comment 2(a)(6)-2 speaks only to Saturday holidays (checked 2026-12-01); counting a Sunday holiday's Monday observance as a business day is an interpretation by the same reading, and the docs now say so. The 45-day deletion default is the protocol's own choice, not a legal deadline.
+- **The generated OpenAPI** declares every path parameter, the query parameters of GET operations, the section 3 headers (required or not by operation), and a bearer token except on open operations.
+- **The registry's rate limits are documented as approximate**: Cloudflare counts per machine and syncs in the background, so a flood is held within seconds but a slow, steady client can pass the number (measured on staging).
+- PROTOCOL.md's open item on RFC 9421 is corrected: verification is built in (`agentKeys`), with a hook for a deployment's own.
+
 ## 0.50.1 — the registry under load, and browsers
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.50.1. No schema changes: the registry API and the lookup API change, and nothing they accepted before is refused.
