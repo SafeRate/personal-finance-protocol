@@ -8,7 +8,7 @@ import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate, type MandateClaimsT } from "../src/protocol/mandates";
 import { signRequest, OPERATION_ACCESS, type Principal } from "../src/protocol/security";
 import { CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
-import { addBusinessMinutes, businessMinutesBetween, isOpen } from "../src/engine/businessTime";
+import { addBusinessMinutes, businessMinutesBetween, hoursIssues, isOpen } from "../src/engine/businessTime";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -127,6 +127,12 @@ const hours = { timezone: "America/Chicago", weekdays: "08:00-20:00" };
 const fridayNight = "2026-11-21T03:00:00Z";   // Friday 9:00 p.m. in Chicago
 report(!isOpen(new Date(fridayNight), hours) && isOpen(new Date("2026-11-23T14:30:00Z"), hours), "hours: closed Friday night, open Monday morning");
 report(addBusinessMinutes(fridayNight, 30, hours) === "2026-11-23T14:30:00Z", "hours: a 30-minute commitment made Friday night falls due Monday 8:30 a.m.", addBusinessMinutes(fridayNight, 30, hours));
+const nineToFive = { timezone: "America/Chicago", weekdays: "09:00-17:00" }, monday9 = "2026-11-02T15:00:00Z";
+const in120 = addBusinessMinutes(monday9, 120 * 60, nineToFive);
+report(in120 === "2026-11-20T23:00:00Z" && businessMinutesBetween(monday9, in120, nineToFive) === 120 * 60, "hours: 120 business hours is three working weeks, not cut off at two", in120);
+report(addBusinessMinutes(monday9, 30, { timezone: "America/Chicago", weekdays: "22:00-06:00" }) === "2026-11-03T04:30:00Z", "hours: a window past midnight opens at night", addBusinessMinutes(monday9, 30, { timezone: "America/Chicago", weekdays: "22:00-06:00" }));
+report(hoursIssues({ timezone: "Central", weekdays: "9-5" }).length === 2 && addBusinessMinutes(monday9, 30, { timezone: "Central", weekdays: "09:00-17:00" }) === "2026-11-02T15:30:00Z",
+  "hours: an unknown time zone or a malformed window is reported, and the clock falls back to elapsed time instead of throwing");
 report(businessMinutesBetween(fridayNight, "2026-11-23T14:20:00Z", hours) === 20, "hours: answering Monday 8:20 a.m. took 20 business minutes");
 clock = fridayNight;
 const L = load("licenses.json");

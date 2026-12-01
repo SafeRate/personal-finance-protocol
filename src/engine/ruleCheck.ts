@@ -6,6 +6,9 @@ const NUMERIC = ["cents", "pct", "ratio", "integer", "number"];
 function valueIssues(def: FieldDef, op: string, v: unknown): string | null {
   const vals = Array.isArray(v) ? v : [v];
   if (op === "between" && (!Array.isArray(v) || v.length !== 2)) return "between takes [min, max]";
+  if (op === "between" && typeof vals[0] === typeof vals[1] && (vals[0] as number | string) > (vals[1] as number | string)) return "between runs [min, max], low to high";
+  // a list belongs to in, not_in and between (and to a set field); any other operator compares one value
+  if (Array.isArray(v) && !["in", "not_in", "between"].includes(op) && def.type !== "enum_set") return `${op} takes one value, not a list (in or not_in take a list)`;
   if (["lt", "lte", "gt", "gte", "between"].includes(op) && !NUMERIC.includes(def.type) && def.type !== "date") return `${op} needs a numeric or date field`;
   for (const x of vals) {
     if (NUMERIC.includes(def.type) && typeof x !== "number") return "expects a number";

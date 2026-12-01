@@ -267,6 +267,11 @@ const le = (rate: number, apr: number, reasons?: string[], fees = 0) => ({ ...(r
 const v1 = quoteVariance(qBase, le(5.875, 6.01)), v2 = quoteVariance(qBase, le(6.25, 6.4, ["market_moved"])), v3 = quoteVariance(qBase, le(6.25, 6.4)), v4 = quoteVariance(qBase, le(5.875, 6.01, undefined, 120000));
 report(v1.outcome === "within_tolerance" && v2.outcome === "explained" && v3.outcome === "unexplained", "fidelity: within tolerance, explained (market moved), and unexplained", `${v1.outcome}, ${v2.outcome}, ${v3.outcome}`);
 report(v4.outcome === "unexplained" && v4.worseThanTolerance.includes("fees") && v4.deltas.feesBySectionCents.A === 120000, "fidelity: $1,200 of new origination fees is caught, by Loan Estimate section");
+{
+  const credited = { ...(qBase as object), detail: { ...(qBase as { detail: object }).detail, lenderCredit: 1 } } as never as Parameters<typeof quoteVariance>[0];
+  const v5 = quoteVariance(credited, le(5.875, 6.01));
+  report(v5.worseThanTolerance.includes("lenderCredit") && v5.deltas.lenderCredit === -1, "fidelity: a lender credit taken away is caught, like points added", JSON.stringify(v5.deltas));
+}
 const fid = quoteFidelity([v1, v2, v3, v4]);
 report(fid.quotes === 4 && fid.withinTolerance === 0.25 && fid.unexplained === 0.5, "fidelity: a lender's record across its Loan Estimates", JSON.stringify(fid));
 
@@ -475,7 +480,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.14", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.15", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -617,7 +622,7 @@ report(janeIssues.length === 0, "assignment: the assigned loan officer answers d
 loRouter.withdraw(loReq.id);
 report(loRouter.assign(loReq.id, A, "example:lo_jane").some((x) => x.includes("withdrawn")), "assignment: not once the request is withdrawn");
 
-// ---- delivery, closing, and the smaller router checks (v0.49.14), each on a fresh router
+// ---- delivery, closing, and the smaller router checks (v0.49.15), each on a fresh router
 const fresh = (over: { profiles?: object[]; status?: (url: string) => number } = {}) => {
   const out = { sent: [] as string[], notes: [] as { to: string; subject: string; body: string }[] };
   const r = new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: (over.profiles ?? profiles) as never, institutions, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,

@@ -7,7 +7,7 @@
     ],
     "record": {
       "id": "example:wholesale-fha-fixed-as-stored",
-      "schemaVersion": "0.49.14",
+      "schemaVersion": "0.49.15",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -196,7 +196,7 @@
     ],
     "record": {
       "id": "example:solar-assumes-25d",
-      "schemaVersion": "0.49.14",
+      "schemaVersion": "0.49.15",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -324,7 +324,7 @@
     ],
     "record": {
       "id": "example:hecm-fixed-loc",
-      "schemaVersion": "0.49.14",
+      "schemaVersion": "0.49.15",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -442,7 +442,7 @@
     "expectRuleIds": [],
     "record": {
       "id": "example:wholesale-conforming-30",
-      "schemaVersion": "0.49.14",
+      "schemaVersion": "0.49.15",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -629,7 +629,7 @@
     "expectRuleIds": [],
     "record": {
       "id": "example:sunlend-solar-25",
-      "schemaVersion": "0.49.14",
+      "schemaVersion": "0.49.15",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",
@@ -750,7 +750,7 @@
     "expectRuleIds": [],
     "record": {
       "id": "example:silverline-hecm-arm",
-      "schemaVersion": "0.49.14",
+      "schemaVersion": "0.49.15",
       "meta": {
         "version": 1,
         "recordedAt": "2026-11-17T12:00:00Z",

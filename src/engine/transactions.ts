@@ -47,6 +47,12 @@ export function avgMonthlyDirectDeposit(txs: Tx[], asOf: string, months = 3) {
   return { valueCents: covers(txs, ms) ? avg(total, months) : undefined, months: ms };
 }
 
+/** Direct deposits (payroll, benefits) posted from `from` to `to`, inclusive dates, into the given accounts if named: a window's total. */
+export function directDepositsBetween(txs: Tx[], from: string, to: string, accountIds?: string[]) {
+  const hits = txs.filter((t) => t.status === "posted" && isDirectDeposit(t) && t.date.slice(0, 10) >= from && t.date.slice(0, 10) <= to && (!accountIds || accountIds.includes(t.accountId)));
+  return { totalCents: hits.reduce((s, t) => s + t.amountCents, 0), count: hits.length };
+}
+
 /** Plaid personal finance categories (detailed, then primary) to spend categories. Verify against Plaid's current taxonomy. */
 const PLAID_PFC: [RegExp, Cat][] = [
   [/^FOOD_AND_DRINK_GROCERIES$/, "groceries"], [/^FOOD_AND_DRINK_/, "dining"], [/^TRANSPORTATION_GAS$/, "gas"],

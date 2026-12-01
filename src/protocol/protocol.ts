@@ -165,7 +165,7 @@ const Screening = z.object({
   deposit: z.object({
     apy: z.number(), promo: z.object({ apy: z.number(), months: z.number().int() }).optional(),
     minDepositCents: Cents, minBalanceForApyCents: Cents.optional(), termMonths: z.number().int().optional(),
-    earningsMonths: z.number().int(), earningsCents: Cents, earlyWithdrawalPenaltyCents: Cents.optional(),
+    earningsMonths: z.number().int(), earningsCents: Cents.optional(), earlyWithdrawalPenaltyCents: Cents.optional(),
   }).optional(),
 });
 

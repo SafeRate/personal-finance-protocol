@@ -20,7 +20,7 @@ export function quoteVariance(from: Q, to: Q, tol: Tolerance = DEFAULT_TOLERANCE
   const d = (x?: number, y?: number) => (x == null || y == null ? undefined : Math.round((y - x) * 1e6) / 1e6);
   const sections = [...new Set([...from.fees, ...to.fees].map((f) => f.leSection).filter(Boolean))] as string[];
   const deltas = {
-    noteRate: d(a.noteRate, b.noteRate), apr: d(a.apr, b.apr), discountPoints: d(a.discountPoints ?? 0, b.discountPoints ?? 0),
+    noteRate: d(a.noteRate, b.noteRate), apr: d(a.apr, b.apr), discountPoints: d(a.discountPoints ?? 0, b.discountPoints ?? 0), lenderCredit: d(a.lenderCredit ?? 0, b.lenderCredit ?? 0),
     feesCents: feeTotal(to) - feeTotal(from),
     feesBySectionCents: Object.fromEntries(sections.map((s) => [s, feeTotal(to, s) - feeTotal(from, s)])),
     totalLoanCostsCents: d(a.totalLoanCostsCents, b.totalLoanCostsCents),
@@ -29,6 +29,8 @@ export function quoteVariance(from: Q, to: Q, tol: Tolerance = DEFAULT_TOLERANCE
     deltas.noteRate != null && deltas.noteRate > tol.noteRate ? "noteRate" : null,
     deltas.apr != null && deltas.apr > tol.apr ? "apr" : null,
     deltas.discountPoints != null && deltas.discountPoints > tol.discountPoints ? "discountPoints" : null,
+    // a lender credit taken away costs the borrower as much as points added: compared on the same tolerance
+    deltas.lenderCredit != null && -deltas.lenderCredit > tol.discountPoints ? "lenderCredit" : null,
     deltas.feesCents > tol.feesCents ? "fees" : null,
   ].filter(Boolean) as string[];
   const reasons = to.varianceReasons ?? [];

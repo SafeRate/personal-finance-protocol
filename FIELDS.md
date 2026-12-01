@@ -1,4 +1,4 @@
-# Field dictionary (v0.49.14)
+# Field dictionary (v0.49.15)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -121,15 +121,15 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `condoLitigationType` | string | provided by caller (condo_project) | Most serious pending condo litigation type. |
 | `condotelUnitSqft` | number | provided by caller (condo_project) | Condotel unit size. |
 | `condoSpecialAssessmentPct` | pct | provided by caller (condo_project) | Special assessments as percent of unit value. |
-| `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle][role=subject|_][only].year` |
-| `vehicleMileage` | integer | `scenario.collateral[kind=vehicle][role=subject|_][only].mileage` |
+| `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle][role=subject|_][only].year`, `household.assets[id=$scenario.subjectAssetId].year` |
+| `vehicleMileage` | integer | `scenario.collateral[kind=vehicle][role=subject|_][only].mileage`<br>`household.assets[id=$scenario.subjectAssetId].mileage.value` |
 | `vehicleEquityCents` | cents | provided by caller (household) | Vehicle value less liens. |
 | `vehicleOwnership` | enum: owned_free_and_clear, owned_with_lien, leased | `scenario.collateral[kind=vehicle][role=subject|_][only].ownership` |
 | `vehicleType` | enum: car, truck, suv, motorcycle, rv, ev | `scenario.collateral[kind=vehicle][role=subject|_][only].vehicleType`<br>`household.assets[id=$scenario.subjectAssetId].vehicleType` |
 | `vehicleCondition` | enum: new, used, certified_pre_owned | `scenario.collateral[kind=vehicle][role=subject|_][only].condition` |
 | `vehicleSellerType` | enum: dealer, private_party | `scenario.collateral[kind=vehicle][role=subject|_][only].sellerType` |
 | `vehicleTitleStatus` | enum: clean, salvage, rebuilt | `scenario.collateral[kind=vehicle][role=subject|_][only].titleStatus`<br>`household.assets[id=$scenario.subjectAssetId].titleStatus` |
-| `vehicleValueCents` | cents | `scenario.collateral[kind=vehicle][role=subject|_][only].valueCents` |
+| `vehicleValueCents` | cents | `scenario.collateral[kind=vehicle][role=subject|_][only].valueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[latest:effectiveDate].valueCents` |
 | `vehicleLtv` | pct | derived from `loanAmountCents`, `vehicleValueCents` | Loan amount over the vehicle's value. |
 | `vesselLengthFt` | number | `scenario.collateral[kind=vessel][role=subject|_][only].lengthFt` |
 | `vesselAgeYears` | integer | derived from `scenario.collateral[kind=vessel][role=subject|_][only].year` |

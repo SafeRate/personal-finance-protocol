@@ -219,6 +219,8 @@ const firstBank = instFix.find((c: { name: string }) => c.name === "firstBank").
 report(referenceIssues([firstBank, heloc]).length === 0, "references: product resolves to its institution");
 report(referenceIssues([heloc]).length > 0, "references: missing institution detected");
 report(referenceIssues([heloc], ["example"]).length === 0, "references: declared external namespace allowed");
+report(referenceIssues([{ id: "example:q-1", basedOnQuoteId: "example:q-missing", documentIds: ["example:doc-missing"], agentId: "agent:muse" }]).length === 2,
+  "references: any field ending in Id or Ids is checked (basedOnQuoteId, documentIds), not only a fixed list; an agent's id isn't a record");
 
 // 11. schema.org mapping.
 const conf = FinancingProduct.parse(fin.find((c: { name: string }) => c.name === "wholesaleConforming").record);
@@ -327,6 +329,16 @@ for (const c of EV.deposits) {
     const off = Object.entries(c.expect.deposit as Record<string, unknown>).filter(([k, v]) => JSON.stringify((r.deposit as Record<string, unknown> | undefined)?.[k]) !== JSON.stringify(v));
     report(off.length === 0, `deposit terms: ${c.name}`, off.map(([k, v]) => `${k}: got ${JSON.stringify((r.deposit as Record<string, unknown> | undefined)?.[k])}, want ${JSON.stringify(v)}`).join("; "));
   }
+}
+{
+  // what a deposit pays and costs, when the product doesn't say: unknown, not the full APY or a free withdrawal
+  const dep = (name: string, patch: (r: Record<string, any>) => void) => { const r = structuredClone(deps.find((x) => x.name === name)!.record) as Record<string, any>; patch(r); return DepositProduct.parse(r); };
+  const scen = (over: Record<string, unknown> = {}, omit: string[] = []) => { const raw = { ...EV.depositScenario, ...over }; for (const k of omit) delete raw[k]; return Scenario.parse(raw); };
+  const below = screenDepositProduct(dep("sweepSavings", (r) => { r.opening.minDepositCents = 10000; r.opening.minBalanceForApyCents = 2500000; }), { scenario: scen({ vertical: "savings", amountCents: 100000 }, ["termMonths"]) });
+  report(below.deposit !== undefined && below.deposit.earningsCents === undefined && below.messages.some((m) => m.content?.includes("balance its")),
+    "deposit terms: below the balance its APY needs, earnings aren't computed at that APY", JSON.stringify(below.deposit));
+  const noSize = screenDepositProduct(dep("bankCd", (r) => { delete r.cd.earlyWithdrawal.value; }), { scenario: scen() });
+  report(noSize.deposit !== undefined && noSize.deposit.earlyWithdrawalPenaltyCents === undefined, "deposit terms: a penalty whose size isn't stated is unknown, not $0", JSON.stringify(noSize.deposit));
 }
 // Insurance screening: line, state, risk appetite, rules, and the risk questions as asked in the state.
 const insFix = load("insurance-product.json").valid as { name: string; record: unknown }[];
@@ -520,6 +532,21 @@ const ltvRegions = demo.regions.filter((r) => r.differences.some((x) => x.cap ==
 report(ltvRegions.length === 1 && ltvRegions[0].summary.includes("units 2 to 4") && ltvRegions[0].summary.includes("maxLtv 85 (product) vs 95 (guideline), stricter")
   && demo.regions.filter((r) => !ltvRegions.includes(r)).every((r) => JSON.stringify(r.where.rateType) === '["arm"]'),
   "compare rules: the example DU product differs from the guideline only by its 85% overlay on two to four units, and the ARMs it doesn't offer", demo.regions.map((r) => r.summary).join(" | "));
+{
+  // a rule on a field with no fixed values (purpose, a state) is compared for the values it names and for every other
+  const gRec = guidelines.find((x: { name: string }) => x.name === "illustrativeConventional")!.record as { terms: unknown[] } & Record<string, unknown>, src = { source: { document: "Example guide", section: "1" }, checkedAt: "2026-11-01" };
+  const capRule = (key: string, field: string, value: string, caps: Record<string, number>) => ({ key, when: { field, checks: [{ op: "eq", value }] }, effect: "cap", caps });
+  const withRules = (rules: unknown[]) => FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record, rules });
+  const a = compareRules(withRules([capRule("cash-out-80", "purpose", "cash_out_refi", { maxLtv: 80 })]), Guideline.parse(gRec));
+  report(a.regions.length === 1 && JSON.stringify(a.regions[0].where) === '{"purpose":["cash_out_refi"]}' && a.regions[0].summary.includes("maxLtv 80 (product) vs 97"),
+    "compare rules: a cap on cash-out refinances is reported for cash-out only, not as every case", a.regions.map((r) => r.summary).join(" | "));
+  const gC = Guideline.parse({ ...gRec, rules: [{ ...capRule("investment-75", "occupancy", "investment", { maxLtv: 75 }), ...src }] });
+  const c = compareRules(withRules([capRule("cash-out-80", "purpose", "cash_out_refi", { maxLtv: 80 }), capRule("investment-85", "occupancy", "investment", { maxLtv: 85 })]), gC);
+  report(c.regions.some((r) => r.summary.includes("anything but cash_out_refi") && r.summary.includes("occupancy investment") && r.summary.includes("maxLtv 85 (product) vs 75")),
+    "compare rules: an investment purchase is compared at the product's 85%, not the cash-out cap", c.regions.map((r) => r.summary).join(" | "));
+  const gD = Guideline.parse({ ...gRec, terms: [...gRec.terms, { key: "rate-types", path: "terms.rate.type", value: ["fixed"], direction: "subset", ...src }] });
+  report(compareToGuideline(withRules([]), gD).find((d) => d.key === "rate-types")?.relation === "same", "guideline comparison: a fixed-rate product against a guideline allowing only fixed is the same, not stricter");
+}
 // "Ineligible above 95% unless a first-time buyer" is the guideline's "capped at 95% unless a first-time buyer".
 const asIneligible = { key: "ftb", when: { join: "and", conditions: [{ field: "purpose", checks: [{ op: "eq", value: "purchase" }] }, { field: "ltv", checks: [{ op: "gt", value: 95 }] }, { field: "firstTimeBuyer", checks: [{ op: "eq", value: false }] }] }, effect: "ineligible" };
 const ftbOnly = { ...fannie, rules: fannie.rules!.filter((r) => r.key === "over-95-first-time-buyer") };
@@ -765,6 +792,22 @@ const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
 report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELINES.length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
+
+// the evaluator's smaller checks
+{
+  const issues = ruleIssues([{ key: "ne-list", when: { field: "occupancy", checks: [{ op: "ne", value: ["investment"] }] }, effect: "ineligible" },
+    { key: "back", when: { field: "creditScore", checks: [{ op: "between", value: [700, 600] }] }, effect: "ineligible" }]);
+  report(issues.some((x) => x.includes("ne takes one value")) && issues.some((x) => x.includes("low to high")), "rule checks: ne with a list, and between [700, 600], are flagged", issues.join(" | "));
+  const purchase = Scenario.parse({ ...EV.baseScenario, purpose: "purchase", collateral: [{ kind: "property", propertyType: "sfr", units: 1, appraisedValueCents: 60000000 }] });
+  report(getField({ scenario: purchase }, "ltvValueBasisCents").value === undefined, "derivations: a purchase with an appraisal and no price has no value basis until the price is known");
+  const conf = FinancingProduct.parse({ ...fin.find((c: { name: string }) => c.name === "wholesaleConforming").record, geo: { include: [{ kind: "county", fips: "17031" }] } });
+  report(JSON.stringify(financingToSchemaOrg(conf).areaServed).includes("17031"), "schema.org: a product offered in one county isn't marked as offered nowhere", JSON.stringify(financingToSchemaOrg(conf).areaServed));
+  const hh2 = Household.parse(load("household.json").valid.find((c: { record: { id: string } }) => c.record.id === "example:hh_2").record);
+  const refi = { scenario: { id: "example:sc-car", asOf: "2026-11-17", family: "financing", vertical: "auto", purpose: "rate_term_refi", geo: { state: "IL" }, householdRef: "example:hh_2", subjectAssetId: "example:car2" }, household: hh2 };
+  const v = (f: string) => getField(refi as never, f).value;
+  report(v("vehicleAgeYears") === 8 && v("vehicleMileage") === 88000 && v("vehicleValueCents") === 1120000, "fields: a vehicle's age, mileage and value come from the household's asset the scenario names",
+    JSON.stringify({ age: v("vehicleAgeYears"), mileage: v("vehicleMileage"), value: v("vehicleValueCents") }));
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.15 — the evaluator's answers
+
+Published 2026-11-30. Patch; records name `schemaVersion` 0.49.15. No record schema changes: `search_products`' deposit terms may leave out `earningsCents` (a loosening), the vehicle fields read the household's asset, and the evaluator's answers change.
+
+- **Comparing a product with its guideline.** A rule on a field with no fixed values (purpose as text, a state) is compared for the values it names and for every other, so "cash-out capped at 80" is reported for cash-out, not as every case, and an investment purchase is compared at its own cap rather than the cash-out one. A value no rule names that's outside one side's scope isn't reported as a difference. A fixed-rate product against a guideline allowing only fixed is the same, not stricter. Grouping the differing cells no longer copies arrays per cell: the largest comparison allowed went from 51 seconds to a few, and grows linearly.
+- **Bonuses** are judged only on what happened in their window, from opening to the deadline: paychecks from before the account existed don't count, deposits after the deadline don't meet it late, and a direct-deposit requirement counts the window's deposits, not a three-month average.
+- **Deposits.** Below the balance its APY needs, an account's earnings aren't computed at that APY (the product doesn't say what it pays there; an advisory says so), and an early-withdrawal penalty whose size isn't stated is unknown rather than $0.
+- **Business hours.** A window may run past midnight; hours with an unknown time zone or a window not in HH:MM-HH:MM fall back to elapsed time instead of throwing or never opening (`hoursIssues` says why); there's no 14-day cut-off, and the clock steps through closed time instead of creating a formatter per minute.
+- **The rest.** Rule checks flag `ne` or `gt` with a list, and `between` running high to low. Quote variance compares the lender credit, so one taken away is caught like points added. A purchase with an appraisal but no price asks for the price instead of valuing at the appraisal. schema.org markup names a product's counties and other areas rather than nothing. The reference check covers any field ending in Id, Ref, Ids or Refs, not a fixed list. A vehicle's age, mileage and value come from the household's asset the scenario names, as its type and title already did.
+- Not changed yet: a credit score averaged to a half point against a minimum (a policy call), and the version pin.
+
 ## 0.49.14 — packaging and deploys
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.14. No schema changes: the package, its tests, and the deploy change.

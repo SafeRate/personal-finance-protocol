@@ -14,10 +14,13 @@ const range = (r: { min?: number | null; max?: number | null } | undefined, curr
 const months = (r: { min?: number | null; max?: number | null }) =>
   ({ "@type": "QuantitativeValue", minValue: r.min ?? undefined, maxValue: r.max ?? undefined, unitCode: "MON" });
 const provider = (id: string) => ({ "@type": "FinancialService", "@id": id });
-const areas = (geo: { include?: { kind: string; code?: string }[] }, country: string) =>
-  geo.include?.filter((g) => g.kind === "state" || g.kind === "subdivision")
-    .map((g) => ({ "@type": "State", name: g.kind === "state" ? `${country}-${g.code}` : g.code }))
-  ?? [{ "@type": "Country", name: country }];
+/** Where a product is offered, as schema.org places: a country, states, and finer areas (a county by its FIPS code, a ZIP) as administrative areas. Nowhere listed: the whole country. */
+const areas = (geo: { include?: { kind: string; code?: string; fips?: string; zip?: string }[] }, country: string) => {
+  if (!geo.include?.length) return [{ "@type": "Country", name: country }];
+  return geo.include.map((g) => g.kind === "country" ? { "@type": "Country", name: g.code }
+    : g.kind === "state" ? { "@type": "State", name: `${country}-${g.code}` } : g.kind === "subdivision" ? { "@type": "State", name: g.code }
+    : { "@type": "AdministrativeArea", name: g.kind === "county" ? `county FIPS ${g.fips}` : `${g.kind} ${g.zip ?? g.code ?? g.fips ?? ""}`.trim() });
+};
 const strip = (o: unknown): unknown =>
   Array.isArray(o) ? o.map(strip) : o && typeof o === "object"
     ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, strip(v)])) : o;

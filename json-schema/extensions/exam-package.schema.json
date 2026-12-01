@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.14/exam-package.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.49.15/exam-package.schema.json",
   "title": "Exam package",
   "description": "Under review: not a compliance determination. What a lender gives an examiner who asks: every audit entry in a period, the trail's head, and who asked, signed with the lender's registry key so the examiner can check it and recompute the timelines.",
   "x-stability": "under_review",
@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.49.14",
+      "default": "0.49.15",
       "type": "string",
       "pattern": "^0\\.49\\.(0|[1-9][0-9]*)$"
     },

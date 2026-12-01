@@ -26,8 +26,8 @@ export type DepositTerms = {
   minBalanceForApyCents?: number;   // to earn the APY
   termMonths?: number;              // CDs
   earningsMonths: number;           // the term, or 12 months for accounts without one
-  earningsCents: number;
-  earlyWithdrawalPenaltyCents?: number;   // CDs: withdrawing the whole amount before maturity
+  earningsCents?: number;           // absent below the balance its APY needs: the product doesn't say what it pays there
+  earlyWithdrawalPenaltyCents?: number;   // absent when the product states the kind of penalty but not its size   // CDs: withdrawing the whole amount before maturity
 };
 
 /** The rate tier covering a balance, if any. */
@@ -39,6 +39,7 @@ export function apyFor(p: Deposit, balanceCents: number): number | undefined {
 export function depositEarningsCents(p: Deposit, balanceCents: number, months: number): number | undefined {
   const apy = apyFor(p, balanceCents);
   if (apy === undefined) return undefined;
+  if (p.opening.minBalanceForApyCents != null && balanceCents < p.opening.minBalanceForApyCents) return undefined;   // the APY needs more than this
   const promoMonths = Math.min(p.rate.promo?.months ?? 0, months);
   const grown = balanceCents * (1 + (p.rate.promo?.apy ?? 0) / 100) ** (promoMonths / 12) * (1 + apy / 100) ** ((months - promoMonths) / 12);
   return Math.round(grown - balanceCents);
@@ -49,10 +50,11 @@ export function earlyWithdrawalPenaltyCents(p: Deposit, balanceCents: number): n
   const ew = p.cd?.earlyWithdrawal, apy = apyFor(p, balanceCents);
   if (!ew || apy === undefined) return undefined;
   if (ew.kind === "none") return 0;
-  if (ew.kind === "pct_of_principal") return Math.round(balanceCents * (ew.value ?? 0) / 100);
+  if (ew.value == null) return undefined;   // a kind of penalty without its size: unknown, not free
+  if (ew.kind === "pct_of_principal") return Math.round(balanceCents * ew.value / 100);
   const n = p.rate.compounding === "daily" ? 365 : 12;
   const nominal = n * ((1 + apy / 100) ** (1 / n) - 1);
-  return Math.round(balanceCents * nominal * (ew.value ?? 0) / 365);
+  return Math.round(balanceCents * nominal * ew.value / 365);
 }
 
 /** Screens a deposit product: account type, term, state, residency, minimum deposit, a rate tier for the amount, and its rules. */
@@ -92,7 +94,9 @@ export function screenDepositProduct(p: Deposit, ctx: Context): Evaluation & { d
       deposit = { apy, ...(p.rate.promo ? { promo: { apy: p.rate.promo.apy, months: p.rate.promo.months } } : {}), minDepositCents: p.opening.minDepositCents,
         ...(p.opening.minBalanceForApyCents != null ? { minBalanceForApyCents: p.opening.minBalanceForApyCents } : {}),
         ...(p.cd ? { termMonths: p.cd.termMonths, earlyWithdrawalPenaltyCents: earlyWithdrawalPenaltyCents(p, a) } : {}),
-        earningsMonths: months, earningsCents: depositEarningsCents(p, a, months)! };
+        earningsMonths: months, ...(() => { const e = depositEarningsCents(p, a, months); return e === undefined ? {} : { earningsCents: e }; })() };
+      if (p.opening.minBalanceForApyCents != null && a < p.opening.minBalanceForApyCents)
+        messages.push(msg("eligibility.amount_out_of_range", { content: `${dollars(a)} is below the ${dollars(p.opening.minBalanceForApyCents)} balance its ${apy}% APY needs; the product doesn't say what it pays below that.`, field: amount.field, severity: "advisory", type: "warning" }));
     }
   }
   const rules = evaluateRules(p.rules, ctx, cache);

@@ -29,7 +29,7 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     if (purpose === "purchase" || purpose === "purchase_piggyback") {
       if (price != null && appraised != null) return { value: Math.min(price, appraised) };
       if (price != null) return { value: estimate != null ? Math.min(price, estimate) : price, estimate: true };
-      if (appraised != null) return { value: appraised };
+      return undefined;   // a purchase is valued at the lesser of price and appraisal: without the price, ask for it
     } else if (appraised != null) return { value: appraised };
     return estimate != null ? { value: estimate, estimate: true } : undefined;
   },
@@ -125,7 +125,8 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
   recurringDebt(_get, ctx) { const t = txContext(ctx), v = t && avgMonthlyRecurringDebt(t.txs, t.asOf).valueCents; return v == null ? undefined : { value: v }; },
   lowBalance(_get, ctx) { const t = txContext(ctx); const v = t && lowBalance(t.txs, t.asOf).valueCents; return v == null ? undefined : { value: v }; },
   ageYears(_get, ctx, inputs) {
-    const year = resolvePath(ctx, inputs[0]) as number | undefined;
+    // the first of the inputs that has a year: the scenario's collateral, then the household's asset it names
+    const year = inputs.map((p) => resolvePath(ctx, p) as number | undefined).find((y) => y != null);
     const asOf = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined);
     return year != null && asOf ? { value: Number(asOf.slice(0, 4)) - year } : undefined;
   },

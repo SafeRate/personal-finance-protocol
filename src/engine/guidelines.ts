@@ -27,6 +27,7 @@ const same = (a: unknown, b: unknown) =>
 function relate(direction: string, g: unknown, p: unknown): GuidelineDifference["relation"] {
   if (p === undefined) return "not_stated";
   if (same(g, p)) return "same";
+  if (direction === "subset" && Array.isArray(g) && !Array.isArray(p) && same(g, [p])) return "same";   // "fixed" against ["fixed"]
   if (direction === "min" || direction === "max") {
     if (g === null) return "stricter";                 // the guideline sets no limit; the product sets one
     if (p === null) return "looser";                   // the product drops the guideline's limit
@@ -116,8 +117,9 @@ function fieldsIn(w: When, out: Map<string, unknown[]>) {
   for (const c of w.checks ?? []) {
     const vs = Array.isArray(c.value) ? c.value : [c.value];
     vals.push(...vs);
-    // "ineligible unless the first lien is VA" on a free-text field: try a lien that isn't, too.
-    if ((c.op === "ne" || c.op === "not_in") && vs.every((v) => typeof v === "string") && !(FIELDS as Record<string, FieldDef>)[w.field!]?.values) vals.push(OTHER);
+    // On a field with no fixed list of values (purpose as text, a state, a lien type), a rule names some of them: try one
+    // it doesn't name too, so "cash-out capped at 80" is compared for every other purpose, not only for cash-out.
+    if (vs.length && vs.every((v) => typeof v === "string") && !(FIELDS as Record<string, FieldDef>)[w.field!]?.values) vals.push(OTHER);
   }
   out.set(w.field!, vals);
 }
@@ -138,7 +140,9 @@ function candidates(field: string, named: unknown[]): unknown[] {
 export const OTHER = "(other)";
 
 /** Values a product or guideline offers for a dimension; undefined when it doesn't restrict it. */
-function offered(src: Record<string, unknown>, field: string, kind: "product" | "guideline", terms: GuidelineT["terms"]): ((v: unknown) => boolean) | undefined {
+function offered(src: Record<string, unknown>, field: string, kind: "product" | "guideline", terms: GuidelineT["terms"], named: unknown[] = []): ((v: unknown) => boolean) | undefined {
+  // a list of values a side offers; OTHER (a value no rule names) is offered when the list has one the rules don't name
+  const fromList = (list: unknown[]) => (v: unknown) => v === OTHER ? list.some((x) => !named.includes(x)) : list.includes(v);
   if (kind === "guideline") {
     if (field === "units") {
       const term = (end: string) => terms.find((x) => x.path === `collateral[kind=real_property].units.${end}`)?.value;
@@ -149,14 +153,14 @@ function offered(src: Record<string, unknown>, field: string, kind: "product" | 
     const path = { occupancy: "collateral[kind=real_property].occupancies", purpose: "extension.purposes", rateType: "terms.rate.type" }[field];
     const t = path && terms.find((x) => x.path === path);
     if (!t) return undefined;
-    return Array.isArray(t.value) ? (v) => (t.value as unknown[]).includes(v) : (v) => t.value === v;
+    return fromList(Array.isArray(t.value) ? t.value : [t.value]);
   }
   const p = src as { collateral?: { kind: string; occupancies?: string[]; units?: { min?: number; max?: number } }[]; extension?: { purposes?: string[] }; terms?: { rate?: { type?: string } } };
   const rp = p.collateral?.find((c) => c.kind === "real_property");
-  if (field === "occupancy" && rp?.occupancies) return (v) => rp.occupancies!.includes(v as string);
+  if (field === "occupancy" && rp?.occupancies) return fromList(rp.occupancies);
   if (field === "units" && rp?.units) return (v) => (rp.units!.min ?? -Infinity) <= (v as number) && (v as number) <= (rp.units!.max ?? Infinity);
-  if (field === "purpose" && p.extension?.purposes) return (v) => p.extension!.purposes!.includes(v as string);
-  if (field === "rateType" && p.terms?.rate?.type) return (v) => p.terms!.rate!.type === v;
+  if (field === "purpose" && p.extension?.purposes) return fromList(p.extension.purposes);
+  if (field === "rateType" && p.terms?.rate?.type) return fromList([p.terms.rate.type]);
   if (field === "loanLimitClass") {
     // Loan sizes a product's amount limits allow, where they're the published limits (a fixed amount depends on the county).
     const amt = (p.terms as { amountCents?: { min?: unknown; max?: unknown } } | undefined)?.amountCents;
@@ -247,6 +251,10 @@ const show = (c: unknown) => c === null ? "no limit" : typeof c === "object" && 
  * range: "640 and up", "500 to 639". Units, always 1 to 4, read as themselves: "2 to 4".
  */
 function describe(field: string, vs: unknown[], all: unknown[]): string {
+  if (vs.includes(OTHER)) {   // every value but the ones named elsewhere
+    const named = all.filter((v) => v !== OTHER && !vs.includes(v)), listed = vs.filter((v) => v !== OTHER);
+    return [...listed, named.length ? `anything but ${named.join(", ")}` : "any"].join(", ");
+  }
   if (!vs.every((v) => typeof v === "number") || vs.length < 2) return vs.join(", ");
   const idx = vs.map((v) => all.indexOf(v)).sort((a, b) => a - b);
   if (idx.some((x, i) => i > 0 && x !== idx[i - 1] + 1)) return vs.join(", ");
@@ -258,12 +266,13 @@ function describe(field: string, vs: unknown[], all: unknown[]): string {
 }
 
 /** Groups cells that differ the same way into regions, merging along one dimension at a time. */
-function regionsOf(differences: CellComparison[], dims: (readonly [string, unknown[]])[]): Region[] {
+function regionsOf(differences: CellComparison[], dims: (readonly [string, unknown[]])[], compared: Record<string, unknown>[] = []): Region[] {
+  const lendsAtOther = (f: string) => compared.some((c) => c[f] === OTHER);   // some side lends at a value no rule names
   // Each difference is grouped on its own, so a cell where both LTV and DTI differ joins the DTI region and the LTV one.
   const groups = new Map<string, CellComparison[]>();
   for (const d of differences) for (const x of d.differences) {
-    const sig = JSON.stringify(x);
-    groups.set(sig, [...(groups.get(sig) ?? []), { ...d, differences: [x] }]);
+    const sig = JSON.stringify(x), g = groups.get(sig), item = { ...d, differences: [x] };
+    if (g) g.push(item); else groups.set(sig, [item]);   // appended in place: copying the group per cell was quadratic
   }
   const out: Region[] = [];
   for (const cells of groups.values()) {
@@ -273,17 +282,21 @@ function regionsOf(differences: CellComparison[], dims: (readonly [string, unkno
       before = boxes.length;
       for (const [f] of dims) {  // merge boxes that match on every dimension but f
         const merged = new Map<string, Record<string, unknown[]>>();
+        const seen = new Map<Record<string, unknown[]>, Set<unknown>>();
         for (const b of boxes) {
           const key = JSON.stringify(dims.filter(([g]) => g !== f).map(([g]) => b[g]));
           const m = merged.get(key);
-          if (m) m[f] = [...new Set([...m[f], ...b[f]])]; else merged.set(key, { ...b, [f]: [...b[f]] });
+          if (m) { const have = seen.get(m)!; for (const v of b[f]) if (!have.has(v)) { have.add(v); m[f].push(v); } }
+          else { const nb = { ...b, [f]: [...b[f]] }; merged.set(key, nb); seen.set(nb, new Set(nb[f])); }
         }
         boxes = [...merged.values()];
       }
     }
     const first = cells[0];
     for (const b of boxes) {
-      const where = Object.fromEntries(dims.filter(([f, all]) => b[f].length < all.length).map(([f, all]) => [f, all.filter((v) => b[f].includes(v))]));
+      // a value no rule names counts toward a region's span only where some side lends at it
+      const span = (f: string, all: unknown[]) => all.filter((v) => v !== OTHER || lendsAtOther(f));
+      const where = Object.fromEntries(dims.filter(([f, all]) => b[f].length < span(f, all).length).map(([f, all]) => [f, all.filter((v) => b[f].includes(v))]));
       const n = Object.values(b).reduce((x, v) => x * v.length, 1);
       const place = Object.entries(where).map(([f, vs]) => `${f} ${describe(f, vs, dims.find(([g]) => g === f)![1])}`).join("; ") || "every case";
       const what = first.differences.map((x) => x.cap === "offered"
@@ -367,13 +380,18 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
   const count = dims.reduce((n, [, vals]) => n * vals.length, 1), work = count * Math.max(1, prules.length + grules.length);
   const run = () => {
     let cells: Record<string, unknown>[] = [{}];
-    for (const [f, vals] of dims) cells = cells.flatMap((c) => vals.map((v) => ({ ...c, [f]: v })));
-    const differences: CellComparison[] = [];
+    for (const [f, vals] of dims) { const next: Record<string, unknown>[] = []; for (const c of cells) for (const v of vals) next.push({ ...c, [f]: v }); cells = next; }
+    const differences: CellComparison[] = [], comparedCells: Record<string, unknown>[] = [];
     for (const cell of cells) {
-      const inScope = (kind: "product" | "guideline") => dims.every(([f]) => offered(kind === "product" ? product as never : {}, f, kind, guideline.terms)?.(cell[f]) ?? true);
+      const pred = (kind: "product" | "guideline", f: string, vals: unknown[]) => offered(kind === "product" ? product as never : {}, f, kind, guideline.terms, vals);
+      // A value no rule names, where one side doesn't restrict the field and the other offers only the named values,
+      // is a value outside that side's scope (the term comparison reports scope), not a difference in the rules.
+      if (dims.some(([f, vals]) => cell[f] === OTHER && (() => { const ps = [pred("product", f, vals), pred("guideline", f, vals)]; return ps.some((x) => !x) && ps.some((x) => x && !x(OTHER)); })())) continue;
+      const inScope = (kind: "product" | "guideline") => dims.every(([f, vals]) => pred(kind, f, vals)?.(cell[f]) ?? true);
       const g = inScope("guideline") ? capsIn(gBase, grules, cell, names) : null;
       const p = inScope("product") ? capsIn(pBase, prules, cell, names) : null;
       if (!g && !p) continue;
+      comparedCells.push(cell);   // a cell at least one side lends in
       const diffs: CellComparison["differences"] = [];
       if (!g || !p) diffs.push({ cap: "offered", relation: p ? "looser" : "stricter", guideline: !!g, product: !!p });
       else for (const n of names) {
@@ -385,7 +403,7 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
       }
       if (diffs.length) differences.push({ cell, guideline: g ?? "ineligible", product: p ?? "not_offered", differences: diffs });
     }
-    return { differences, regions: regionsOf(differences, dims) };
+    return { differences, regions: regionsOf(differences, dims, comparedCells) };
   };
   return { count, work, run };
 }
