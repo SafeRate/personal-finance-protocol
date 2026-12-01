@@ -3,6 +3,7 @@
  * (lenders, carriers, banks, issuers) produce quotes and commitments.
  * Instruments have no quotes: prices are Observations.
  */
+import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey } from "./primitives";
 
@@ -215,6 +216,17 @@ export const Quote = z.object({
     FinancingQuoteDetail, InsuranceQuoteDetail, DepositQuoteDetail, AnnuityQuoteDetail, EquityShareQuoteDetail,
   ]),
 }).superRefine((q, ctx) => {
+  if (writtenFor(q.schemaVersion, SINCE_0_50)) {   // 0.50.0: NMLS ids are digits; a fee's percentage is 0 to 100
+    for (const [path, v] of [[["provider", "nmlsId"], q.provider.nmlsId], [["detail", "loanOfficerNmls"], (q.detail as { loanOfficerNmls?: string }).loanOfficerNmls]] as [string[], string | undefined][])
+      if (v !== undefined && !/^\d{1,12}$/.test(v)) ctx.addIssue({ code: "custom", path, message: "an NMLS id is digits" });
+    q.fees.forEach((f, n) => { if (typeof f.pct === "number" && !(f.pct >= 0 && f.pct <= 100)) ctx.addIssue({ code: "custom", path: ["fees", n, "pct"], message: "a percentage is from 0 to 100" }); });
+  }
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(q.schemaVersion, SINCE_0_50)) referenceShapeIssues(q, ["applicationId", "basedOnQuoteId", "bundleId", "carrierId", "lenderOfRecordId", "productId", "provider.institutionId", "scenarioId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(q.schemaVersion, SINCE_0_50)) {   // 0.50.0: a lock expires after it's taken
+    const c = q.commitment as { kind?: string; lockedAt?: string; expiresAt?: string } | undefined;
+    if (c?.kind === "lock" && !ordered(c.lockedAt, c.expiresAt)) ctx.addIssue({ code: "custom", path: ["commitment", "expiresAt"], message: "a lock expires after it's taken" });
+  }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   for (const m of buydownIssues(q as never)) issue(["detail", "buydown"], m);
   if (q.kind !== "estimate" && (!q.productId || q.productVersion == null)) issue(["productId"], "indicative and provider quotes name the product and its version");
@@ -272,6 +284,15 @@ export const Quote = z.object({
   }
   if (q.detail.family === "insurance" && (q.headline.unit !== "cents" || q.headline.value !== q.detail.premiumAnnualCents))
     issue(["headline"], "insurance headline is premiumAnnualCents, in cents");
+  if (writtenFor(q.schemaVersion, SINCE_0_50)) {   // 0.50.0: the headline is the detail's own figure (earlier records keep their rules)
+    const h = q.headline, pct = (x: number) => h.unit === "bps" ? x * 100 : x;   // the detail's rates are percentages
+    const d = q.detail as { family: string; apr?: number; noteRate?: number; apy?: number };
+    const want = d.family === "financing" ? (h.basis === "apr" ? d.apr : h.basis === "note_rate" ? d.noteRate : undefined) : d.family === "deposit" && h.basis === "apy" ? d.apy : undefined;
+    if (d.family !== "insurance" && h.unit === "cents") issue(["headline", "unit"], "a rate's headline is in pct or bps, not cents");
+    else if (want !== undefined && Math.abs(h.value - pct(want)) > 1e-9) issue(["headline", "value"], `the headline ${h.basis} is the detail's: ${want}%`);
+    for (const [path, v] of [[["headline", "value"], d.family === "insurance" ? 0 : h.value], [["detail", "noteRate"], d.noteRate], [["detail", "apr"], d.apr], [["detail", "apy"], d.apy]] as [(string | number)[], number | undefined][])
+      if (typeof v === "number" && v < 0) issue(path as string[], "a rate isn't negative");
+  }
   if (q.discounts.some((d) => d.kind === "multi_policy") && !q.bundleId) issue(["bundleId"], "multi-policy discounts reference their bundle");
   if (Date.parse(q.expiresAt) <= Date.parse(q.createdAt)) issue(["expiresAt"], "a quote expires after it is created");
 });

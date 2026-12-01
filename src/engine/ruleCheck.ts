@@ -3,12 +3,13 @@ import { FIELDS, type FieldDef } from "../core/fields";
 
 const NUMERIC = ["cents", "pct", "ratio", "integer", "number"];
 
-function valueIssues(def: FieldDef, op: string, v: unknown): string | null {
+function valueIssues(def: FieldDef, op: string, v: unknown, strict = true): string | null {
   const vals = Array.isArray(v) ? v : [v];
   if (op === "between" && (!Array.isArray(v) || v.length !== 2)) return "between takes [min, max]";
-  if (op === "between" && typeof vals[0] === typeof vals[1] && (vals[0] as number | string) > (vals[1] as number | string)) return "between runs [min, max], low to high";
+  // 0.50.0 (strict): the operator fits its value
+  if (strict && op === "between" && typeof vals[0] === typeof vals[1] && (vals[0] as number | string) > (vals[1] as number | string)) return "between runs [min, max], low to high";
   // a list belongs to in, not_in and between (and to a set field); any other operator compares one value
-  if (Array.isArray(v) && !["in", "not_in", "between"].includes(op) && def.type !== "enum_set") return `${op} takes one value, not a list (in or not_in take a list)`;
+  if (strict && Array.isArray(v) && !["in", "not_in", "between"].includes(op) && def.type !== "enum_set") return `${op} takes one value, not a list (in or not_in take a list)`;
   if (["lt", "lte", "gt", "gte", "between"].includes(op) && !NUMERIC.includes(def.type) && def.type !== "date") return `${op} needs a numeric or date field`;
   for (const x of vals) {
     if (NUMERIC.includes(def.type) && typeof x !== "number") return "expects a number";
@@ -35,7 +36,11 @@ export function fieldValueIssue(def: FieldDef, v: unknown): string | null {
 }
 
 /** Returns "where: problem" strings for every rule condition that can't be right. */
-export function ruleIssues(rules: unknown[] | undefined, at = "rules"): string[] {
+/**
+ * `strict` adds the checks from 0.50.0 (an operator that fits its value, an ineligible rule that carries no caps): a root
+ * passes writtenFor(its schemaVersion, "0.50.0"), so records written for an earlier version keep its rules.
+ */
+export function ruleIssues(rules: unknown[] | undefined, at = "rules", strict = true): string[] {
   const out: string[] = [];
   const walk = (when: unknown, path: string) => {
     const w = when as { field?: string; checks?: { op: string; value: unknown }[]; conditions?: unknown[] };
@@ -44,8 +49,13 @@ export function ruleIssues(rules: unknown[] | undefined, at = "rules"): string[]
     const def = (FIELDS as Record<string, FieldDef>)[w.field];
     if (!def) return out.push(`${path}: unknown field ${w.field}`);
     if (def.type === "cents_map") return out.push(`${path}: ${w.field} is a map for calculators and can't be compared in a rule`);
-    w.checks?.forEach((c, i) => { const p = valueIssues(def, c.op, c.value); if (p) out.push(`${path}.checks[${i}] (${w.field}): ${p}`); });
+    w.checks?.forEach((c, i) => { const p = valueIssues(def, c.op, c.value, strict); if (p) out.push(`${path}.checks[${i}] (${w.field}): ${p}`); });
   };
-  (rules ?? []).forEach((r, i) => { const k = (r as { key?: string }).key; walk((r as { when: unknown }).when, `${at}[${k ? `key=${k}` : i}].when`); });
+  (rules ?? []).forEach((r, i) => {
+    const k = (r as { key?: string }).key, where = `${at}[${k ? `key=${k}` : i}]`;
+    walk((r as { when: unknown }).when, `${where}.when`);
+    const rule = r as { effect?: string; caps?: object };
+    if (strict && rule.effect === "ineligible" && rule.caps && Object.keys(rule.caps).length) out.push(`${where}: an ineligible rule rules a scenario out; it carries no caps`);
+  });
   return out;
 }

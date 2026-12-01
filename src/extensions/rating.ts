@@ -2,6 +2,7 @@
  * Ratings: the open schema defines the shape; each publisher's methodology defines the dimensions.
  * A publisher's own methodologies live in its own code, not here.
  */
+import { writtenFor, SINCE_0_50 } from "../core/primitives";
 import { z } from "zod";
 import { GeoRef, IsoDate, IsoDateTime, SchemaVersion, RecordId } from "../core/primitives";
 
@@ -22,7 +23,9 @@ export const RatingMethodology = z.object({
   })).min(1),
   documentationUrl: z.url().optional(),
 }).refine((m) => new Set(m.dimensions.map((d) => d.id)).size === m.dimensions.length, { message: "dimension ids are unique" })
-  .refine((m) => m.dimensions.every((d) => !!d.scale !== !!d.tiers), { message: "each dimension has a numeric scale or tiers, not both" });
+  .refine((m) => m.dimensions.every((d) => !!d.scale !== !!d.tiers), { message: "each dimension has a numeric scale or tiers, not both" })
+  // 0.50.0: a dimension's tiers are keyed uniquely (records written for an earlier version keep its rules)
+  .refine((m) => !writtenFor(m.schemaVersion, SINCE_0_50) || m.dimensions.every((d) => new Set((d.tiers ?? []).map((t) => t.key)).size === (d.tiers ?? []).length), { message: "a dimension's tier keys are unique" });
 
 export const Rating = z.object({
   id: RecordId,

@@ -63,7 +63,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.49.19" as const;
+export const SCHEMA_VERSION = "0.50.0" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -73,6 +73,53 @@ export const SCHEMA_VERSION = "0.49.19" as const;
 export const SchemaVersion = z.string()
   .regex(/^0\.(49|[5-9]\d|[1-9]\d{2,})\.(0|[1-9]\d*)$/, "schemaVersion is 0.49.0 or later, before 1.0")
   .default(SCHEMA_VERSION);
+/**
+ * The same, on a record that didn't carry one before 0.50.0: optional, and never filled in, so a record that doesn't
+ * say is judged by the earlier rules (writtenFor), and a signed record's claims are exactly as signed.
+ */
+export const SchemaVersionTag = z.string().regex(/^0\.(49|[5-9]\d|[1-9]\d{2,})\.(0|[1-9]\d*)$/, "schemaVersion is 0.49.0 or later, before 1.0").optional();
+
+/** Whether a record was written for `min` or a later version: rules added in a minor version apply only to such records,
+ * so one written for an earlier version is judged by that version's rules and never drops out (VERSIONING.md). */
+export function writtenFor(version: string | undefined, min: string): boolean {
+  if (!version) return false;   // a record that doesn't say is judged by the earlier rules
+  const v = version.split(".").map(Number), m = min.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((v[i] ?? 0) !== (m[i] ?? 0)) return (v[i] ?? 0) > (m[i] ?? 0);
+  return true;
+}
+/** The version whose rules this release adds (each new rule checks writtenFor(record.schemaVersion, SINCE_0_50)). */
+export const SINCE_0_50 = "0.50.0";
+
+const RECORD_ID_SHAPE = /^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/;
+/**
+ * Fields that hold references to other records must hold record ids (<namespace>:<local>), not a name or an empty
+ * string. `paths` use [] for "every element": "lines[].subjectRef". Reports each one that doesn't, at its path.
+ */
+export function referenceShapeIssues(record: unknown, paths: string[], addIssue: (path: (string | number)[], message: string) => void) {
+  for (const p of paths) for (const { at, v } of valuesAt(record, p))
+    if (typeof v === "string" && !RECORD_ID_SHAPE.test(v)) addIssue(at, `a reference is a record id (<namespace>:<local>), not "${v.slice(0, 40)}"`);
+}
+
+/** Every value present at a path in a record ([] for each element of a list), with where it is. */
+export function valuesAt(record: unknown, path: string): { at: (string | number)[]; v: unknown }[] {
+  const out: { at: (string | number)[]; v: unknown }[] = [];
+  const walk = (v: unknown, segs: string[], at: (string | number)[]) => {
+    if (v === undefined || v === null) return;
+    if (!segs.length) { out.push({ at, v }); return; }
+    const [head, ...rest] = segs, list = head.endsWith("[]"), key = list ? head.slice(0, -2) : head;
+    const next = (v as Record<string, unknown>)[key];
+    if (list && Array.isArray(next)) next.forEach((x, i) => walk(x, rest, [...at, key, i])); else if (!list) walk(next, rest, [...at, key]);
+  };
+  walk(record, path.split("."), []);
+  return out;
+}
+/** Problems with numbers at paths: each must pass `ok`, or it's reported with `message`. */
+export function numberIssues(record: unknown, paths: string[], ok: (n: number) => boolean, message: string, addIssue: (path: (string | number)[], message: string) => void) {
+  for (const p of paths) for (const { at, v } of valuesAt(record, p)) if (typeof v === "number" && !ok(v)) addIssue(at, message);
+}
+const before = (a?: string, b?: string) => !a || !b || Date.parse(a) <= Date.parse(b);
+/** A pair of dates or times in order (either may be absent): the first no later than the second. */
+export const ordered = (first: string | undefined, second: string | undefined) => before(first, second);
 
 // ---------------------------------------------------------------- locale: country, language, currency
 
@@ -426,6 +473,13 @@ export const Document = z.object({
   storageRef: z.string(),                     // the holder's reference to where the bytes live; never inline. Providers fetch through the holder.
   sensitivity: Sensitivity,
   retainUntil: IsoDate.optional(),
+}).superRefine((d, ctx) => {
+  // 0.50.0: who issued it is a record id (records written for an earlier version keep its rules)
+  if (writtenFor(d.schemaVersion, SINCE_0_50)) {
+    referenceShapeIssues(d, ["issuedBy"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+    if (!/^[0-9a-f]{64}$/.test(d.sha256)) ctx.addIssue({ code: "custom", path: ["sha256"], message: "a sha256 is 64 hex characters" });
+    if (typeof d.periodOrDate === "object" && !ordered(d.periodOrDate.from, d.periodOrDate.to)) ctx.addIssue({ code: "custom", path: ["periodOrDate"], message: "a period ends after it starts" });
+  }
 });
 
 /** A computed number (APR, DSCR, tax-equivalent yield, HEI implied cost). Outputs, never inputs; always versioned. */
@@ -440,6 +494,8 @@ export const Metric = z.object({
   methodVersion: z.string(),                  // e.g. "reg_z_actuarial@1.2"
   inputsRef: z.string(),                      // scenario, quote, or household it was computed from
   computedAt: IsoDateTime,
+}).superRefine((m, ctx) => {   // 0.50.0: cents are whole (records written for an earlier version keep its rules)
+  if (writtenFor(m.schemaVersion, SINCE_0_50) && m.unit === "cents" && !Number.isInteger(m.value)) ctx.addIssue({ code: "custom", path: ["value"], message: "cents are whole" });
 });
 
 /** Something changed, and why. Drives alerts, content regeneration, QA, and the open change feed. */
@@ -464,5 +520,7 @@ export const PublicationEvent = z.object({
   expectedAt: IsoDateTime,
   receivedAt: IsoDateTime.optional(),
   status: z.enum(["expected", "received", "late", "missing"]),
+}).superRefine((e, ctx) => {   // 0.50.0: a received publication says when (records written for an earlier version keep its rules)
+  if (writtenFor(e.schemaVersion, SINCE_0_50) && e.status === "received" && !e.receivedAt) ctx.addIssue({ code: "custom", path: ["receivedAt"], message: "a received publication says when it was received" });
 });
 export type DocumentT = z.infer<typeof Document>;

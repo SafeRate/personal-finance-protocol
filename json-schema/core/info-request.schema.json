@@ -1,14 +1,20 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.19/info-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.50.0/info-request.schema.json",
   "title": "Request",
-  "description": "Experimental. Something a provider needs, at any stage: before a quote, or as an underwriting condition. A field, document, explanation, third-party verification, or signature, with status, what was sent, and a message thread. Explanations need the person's attestation.",
-  "x-stability": "experimental",
+  "description": "Something a provider needs, at any stage: before a quote, or as an underwriting condition. A field, document, explanation, third-party verification, or signature, with status, what was sent, and a message thread. Explanations need the person's attestation.",
+  "x-stability": "stable",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+      "description": "The schema version it was written for (optional, from 0.50.0)."
+    },
     "key": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "The request's key, unique within its quote response or application."
     },
     "stage": {
       "type": "string",
@@ -17,7 +23,8 @@
         "prior_to_approval",
         "prior_to_docs",
         "prior_to_funding"
-      ]
+      ],
+      "description": "When it's asked: pre_quote (before a quote), or as a condition prior_to_approval, prior_to_docs or prior_to_funding."
     },
     "kind": {
       "type": "string",
@@ -27,10 +34,12 @@
         "explanation",
         "verification",
         "signature"
-      ]
+      ],
+      "description": "What's needed: a field, a document, an explanation, a third-party verification, or a signature."
     },
     "field": {
-      "type": "string"
+      "type": "string",
+      "description": "For a field request: the field-dictionary id needed."
     },
     "document": {
       "type": "object",
@@ -71,7 +80,8 @@
       },
       "required": [
         "kind"
-      ]
+      ],
+      "description": "For a document request: the kind, how many months, whose, and how many."
     },
     "explanation": {
       "type": "object",
@@ -83,7 +93,8 @@
       },
       "required": [
         "topic"
-      ]
+      ],
+      "description": "For an explanation: its topic, such as a deposit to explain."
     },
     "verification": {
       "type": "object",
@@ -106,7 +117,8 @@
       "required": [
         "by",
         "what"
-      ]
+      ],
+      "description": "For a verification: who verifies (an employer, a bank) and what."
     },
     "signature": {
       "type": "object",
@@ -118,7 +130,8 @@
       },
       "required": [
         "documentId"
-      ]
+      ],
+      "description": "For a signature request: the document to sign."
     },
     "source": {
       "type": "object",
@@ -145,18 +158,21 @@
       },
       "required": [
         "kind"
-      ]
+      ],
+      "description": "Where the condition came from: automated underwriting (with the findings and condition), an underwriter, an investor, the appraisal, title."
     },
     "reason": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Why it's needed, in plain words for the person."
     },
     "requestedOf": {
       "type": "string",
       "enum": [
         "borrower",
         "third_party"
-      ]
+      ],
+      "description": "Who answers it: the borrower's side, or a third party (verifications)."
     },
     "status": {
       "type": "string",
@@ -167,12 +183,14 @@
         "cleared",
         "rejected",
         "waived"
-      ]
+      ],
+      "description": "Where it stands: open, submitted, under_review, cleared, rejected or waived; the latest history entry's."
     },
     "dueBy": {
       "type": "string",
       "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "When it's due."
     },
     "history": {
       "minItems": 1,
@@ -208,7 +226,8 @@
           "at",
           "by"
         ]
-      }
+      },
+      "description": "Every status it's had, when and by whom."
     },
     "fulfilments": {
       "default": [],
@@ -284,7 +303,8 @@
           "at",
           "by"
         ]
-      }
+      },
+      "description": "What was sent to fulfil it: documents, values, an explanation with the person's attestation."
     },
     "thread": {
       "default": [],
@@ -342,7 +362,8 @@
           "from",
           "text"
         ]
-      }
+      },
+      "description": "Messages about it, each saying who sent it."
     }
   },
   "required": [
@@ -353,5 +374,111 @@
     "requestedOf",
     "status",
     "history"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "verification"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "requestedOf": {
+            "const": "third_party"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "field"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "field"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "document"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "document"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "explanation"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "explanation"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "verification"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "verification"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "signature"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "signature"
+        ]
+      }
+    }
   ]
 }

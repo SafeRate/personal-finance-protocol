@@ -3,6 +3,7 @@
  * A quote response's open questions are requests at the pre_quote stage; an application's underwriting conditions
  * are requests at the later stages. Agents can fulfil most of them; explanations need the person's attestation.
  */
+import { SchemaVersionTag } from "./primitives";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { IsoDate, IsoDateTime, RecordId, TermKey } from "./primitives";
@@ -35,6 +36,7 @@ export const Fulfilment = z.object({
 });
 
 export const InfoRequest = z.object({
+  schemaVersion: SchemaVersionTag,            // the version it was written for (from 0.50.0; optional)
   key: TermKey,                                                          // stable within the response or application
   stage: RequestStage,
   kind: z.enum(["field", "document", "explanation", "verification", "signature"]),

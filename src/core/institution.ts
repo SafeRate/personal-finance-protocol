@@ -2,6 +2,7 @@
  * The institution layer every family shares: who a provider is (charter), how deposits are insured,
  * and where it and its people may do business (licenses). License checks run on every quote.
  */
+import { writtenFor, SINCE_0_50 } from "./primitives";
 import { z } from "zod";
 import { UsState, Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId } from "./primitives";
 
@@ -82,6 +83,9 @@ export const Institution = z.object({
    */
   manifestHost: Hostname.optional(),
 }).superRefine((i, ctx) => {
+  if (writtenFor(i.schemaVersion, SINCE_0_50)) {   // 0.50.0: an NMLS id is its digits (records written for an earlier version keep its rules)
+    i.identifiers.forEach((x, n) => { if (x.scheme === "nmls" && !/^\d{1,12}$/.test(x.value)) ctx.addIssue({ code: "custom", path: ["identifiers", n, "value"], message: "an NMLS id is digits" }); });
+  }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (i.manifestHost && (!i.domain || (i.manifestHost !== i.domain && !i.manifestHost.endsWith(`.${i.domain}`))))
     issue(["manifestHost"], "the manifest host is the domain or one of its subdomains");

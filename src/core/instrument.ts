@@ -1,4 +1,5 @@
 /** Instrument: something a person can own. Reference data, not a recommendation. Stable (core). */
+import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
@@ -74,6 +75,12 @@ export const Instrument = z.object({
   }),
   detail: z.union([TreasuryDetail, MbsDetail, BondDetail, BrokeredCdDetail, FundDetail, EquityDetail, DigitalAssetDetail]),
 }).superRefine((i, ctx) => {
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(i.schemaVersion, SINCE_0_50)) referenceShapeIssues(i, ["issuerId", "detail.issuingBankId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(i.schemaVersion, SINCE_0_50)) {   // 0.50.0: an instrument matures after it's dated
+    const d = (i as { detail?: { datedDate?: string; maturityDate?: string } }).detail;
+    if (d && !ordered(d.datedDate, d.maturityDate)) ctx.addIssue({ code: "custom", path: ["detail", "maturityDate"], message: "an instrument matures after its dated date" });
+  }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (!i.identifiers.figi && !i.identifiers.cusip && !i.identifiers.isin && i.detail.assetClass !== "digital_asset")
     issue(["identifiers"], "securities need a FIGI, CUSIP, or ISIN");

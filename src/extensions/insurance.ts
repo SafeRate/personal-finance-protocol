@@ -1,4 +1,5 @@
 /** InsuranceProduct, including annuities. Experimental extension. */
+import { writtenFor, SINCE_0_50 } from "../core/primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
@@ -53,6 +54,9 @@ export const InsuranceProduct = z.object({
   rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),
 }).superRefine((p, ctx) => {
+  // 0.50.0: a limit as a percentage of the dwelling says the percentage (records written for an earlier version keep its rules)
+  if (writtenFor(p.schemaVersion, SINCE_0_50)) p.coverages.forEach((c, i) => { const l = c.limitCents as { ref?: string; pct?: number };
+    if (l.ref === "pct_of_dwelling" && !(typeof l.pct === "number" && l.pct > 0)) ctx.addIssue({ code: "custom", path: ["coverages", i, "limitCents", "pct"], message: "a limit as a percentage of the dwelling says the percentage" }); });
   for (const [list, items] of [["coverages", p.coverages], ["rules", p.rules]] as [string, { key?: string }[] | undefined][])
     for (const k of duplicateKeys(items)) ctx.addIssue({ code: "custom", path: [list], message: `duplicate key ${k}` });
   if ((p.line === "annuity") !== (p.annuity != null)) ctx.addIssue({ code: "custom", path: ["annuity"], message: "annuity lines, and only they, carry annuity terms" });

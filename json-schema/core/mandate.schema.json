@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.19/mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.50.0/mandate.schema.json",
   "title": "Mandate claims",
   "description": "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
   "x-stability": "stable",
@@ -8,6 +8,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -350,6 +355,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -496,6 +506,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -576,6 +591,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -647,6 +667,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -720,6 +745,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -784,6 +814,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -856,6 +891,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -1008,6 +1048,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -1103,6 +1148,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -1191,6 +1241,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."
@@ -1280,6 +1335,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0; one that doesn't say is judged by the earlier rules)."
+        },
         "id": {
           "type": "string",
           "description": "The mandate's id, unique for its signer; the same id isn't spent twice where a mandate is one-time."

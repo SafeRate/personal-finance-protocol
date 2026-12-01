@@ -5,6 +5,7 @@
  * Wire format: a compact JWS signed with ES256 (ECDSA P-256), typ "pf-mandate+jwt", key id in the header.
  * This is a strict subset of SD-JWT VC: an issuer can later add selective disclosure without changing the claims.
  */
+import { SchemaVersionTag } from "../core/primitives";
 import { z } from "zod";
 import { signEs256, verifyEs256 } from "./es256";
 import { createHash, createVerify, type KeyObject } from "node:crypto";
@@ -18,6 +19,7 @@ export function canonicalHash(value: unknown): string {
 }
 
 const Base = {
+  schemaVersion: SchemaVersionTag,            // the version it was written for (from 0.50.0; optional)
   id: z.string(),
   subject: RecordId,                          // the household the person acts for
   personId: RecordId,                         // the person who signed: consent covers their own data, not the rest of the household's
@@ -145,13 +147,14 @@ export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSh
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */
-export const JwsMandate = z.object({ format: z.literal("jws-es256"), token: z.string() });
+export const JwsMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.literal("jws-es256"), token: z.string() });
 /**
  * A mandate signed with a passkey (WebAuthn, ES256). The claims are carried as canonical JSON (base64url); their sha256
  * is the WebAuthn challenge, so the passkey's signature over authenticatorData || sha256(clientDataJSON) commits to
  * exactly these claims. User verification (Face ID, a fingerprint, a PIN) proves the person was present.
  */
 export const WebAuthnMandate = z.object({
+  schemaVersion: SchemaVersionTag,
   format: z.literal("webauthn-es256"),
   claims: z.string().min(1),                  // base64url of the claims' canonical JSON
   credentialId: z.string().min(1),            // the passkey, as bound to the person (person-key-binding)
@@ -164,7 +167,7 @@ export const WebAuthnMandate = z.object({
  * session, with how they were verified and the hash of exactly what they were shown. It never claims to be the
  * person's own signature, and carries the assurance level host_attested so everyone can see which it is.
  */
-export const HostAttestedMandate = z.object({ format: z.literal("host-attested-es256"), token: z.string() });
+export const HostAttestedMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.literal("host-attested-es256"), token: z.string() });
 export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate, HostAttestedMandate]);
 
 /** How the person was verified in the host's session, from weakest to strongest. */

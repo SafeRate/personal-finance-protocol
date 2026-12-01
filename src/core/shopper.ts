@@ -5,6 +5,7 @@
  *   Application – what is shared with one provider, field by field, under consent.
  * Household and Business values are Facts (as-of date, source, verification).
  */
+import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
@@ -183,6 +184,10 @@ export const Holding = z.object({
   costBasisCents: Cents.optional(),
   marketValueCents: fact(Cents),
   lots: z.array(z.object({ acquiredOn: IsoDate, quantity: z.number(), costBasisCents: Cents })).optional(),
+}).superRefine((h, ctx) => {
+  if (!writtenFor(h.schemaVersion, SINCE_0_50)) return;   // 0.50.0 (records written for an earlier version keep its rules)
+  referenceShapeIssues(h, ["accountId", "instrumentId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (h.quantity.kind === "par_cents" && !Number.isInteger(h.quantity.value)) ctx.addIssue({ code: "custom", path: ["quantity", "value"], message: "par is whole cents" });
 });
 
 // ---------------------------------------------------------------- transactions
@@ -216,6 +221,8 @@ export const Transaction = z.object({
   runningBalanceCents: Cents.optional(),      // balance after this transaction, when the source provides it
   source: z.object({ kind: z.enum(["fdx", "plaid", "mx", "akoya", "finicity", "statement", "manual"]), externalId: z.string().optional() }),
 }).superRefine((t, ctx) => {
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(t.schemaVersion, SINCE_0_50)) referenceShapeIssues(t, ["accountId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (["deposit", "interest", "dividend", "refund"].includes(t.type) && t.direction !== "credit") issue(["direction"], `${t.type} is a credit`);
   if (["purchase", "fee", "withdrawal"].includes(t.type) && t.direction !== "debit") issue(["direction"], `${t.type} is a debit`);
@@ -274,6 +281,13 @@ export const Household = z.object({
   transactions: z.array(Transaction).default([]),
   businesses: z.array(Business).optional(),
 }).superRefine((h, ctx) => {
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(h.schemaVersion, SINCE_0_50)) referenceShapeIssues(h, ["accounts[].institutionId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(h.schemaVersion, SINCE_0_50)) {   // 0.50.0: a digital asset's holding is one of this household's
+    const holdingIds = new Set(h.holdings.map((x) => x.id));
+    h.assets.forEach((a, i) => { const ref = (a as { kind: string; holdingRef?: string }).holdingRef;
+      if (a.kind === "digital_asset" && ref && !holdingIds.has(ref)) ctx.addIssue({ code: "custom", path: ["assets", i, "holdingRef"], message: `no holding ${ref} in this household` }); });
+  }
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const ids = (xs: { id: string }[] | undefined) => new Set((xs ?? []).map((x) => x.id));
   const people = ids(h.people), assets = ids(h.assets), accounts = ids(h.accounts), businesses = ids(h.businesses);
@@ -402,6 +416,9 @@ export const Scenario = z.object({
   subjectAssetId: RecordId.optional(),            // with householdRef: which household asset is being financed or insured
 }).strict()                                        // no extra fields: identity can't slip in
   .superRefine((s, ctx) => {
+    // 0.50.0: an exact score is on a scoring model's scale (industry FICO scores run 250 to 900); earlier records keep their rules
+    const sc = s.creditScore as { score?: number } | undefined;
+    if (writtenFor(s.schemaVersion, SINCE_0_50) && typeof sc?.score === "number" && !(sc.score >= 250 && sc.score <= 900)) ctx.addIssue({ code: "custom", path: ["creditScore", "score"], message: "a credit score is from 250 to 900" });
     const subjects = (s.collateral ?? []).filter((c) => (c.role ?? "subject") === "subject").map((c) => c.kind);
     const dup = subjects.filter((k, i) => subjects.indexOf(k) !== i);
     if (dup.length) ctx.addIssue({ code: "custom", path: ["collateral"], message: `more than one subject ${dup[0]}: mark the others additional or existing` });
@@ -487,6 +504,19 @@ export const Application = z.object({
     decidedAt: IsoDateTime,
   }).optional(),
 }).superRefine((a, ctx) => {
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(a.schemaVersion, SINCE_0_50)) referenceShapeIssues(a, ["providerId", "householdRef", "scenarioRef", "consent.mandateId", "outcome.adverseActionNoticeId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(a.schemaVersion, SINCE_0_50)) {   // 0.50.0: consent dates in order; the status is the latest event in time, not the last listed
+    if (a.consent && !ordered(a.consent.grantedAt, a.consent.expiresAt)) ctx.addIssue({ code: "custom", path: ["consent", "expiresAt"], message: "a consent expires after it's given" });
+    const latest = [...a.events].sort((x, y) => Date.parse(x.at) - Date.parse(y.at)).at(-1);
+    if (latest && latest.status !== a.status) ctx.addIssue({ code: "custom", path: ["status"], message: "status equals the latest event, by time" });
+  }
+  if (writtenFor(a.schemaVersion, SINCE_0_50)) {   // 0.50.0: conditions keyed uniquely; each person on an account opening once
+    const keys = a.conditions.map((c) => c.key);
+    for (const k of new Set(keys.filter((x, i) => keys.indexOf(x) !== i))) ctx.addIssue({ code: "custom", path: ["conditions"], message: `two conditions with the key ${k}` });
+    const people = (a.accountOpening?.applicants ?? []).map((x) => x.personId);
+    for (const p of new Set(people.filter((x, i) => people.indexOf(x) !== i))) ctx.addIssue({ code: "custom", path: ["accountOpening", "applicants"], message: `${p} is listed twice` });
+  }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (a.applicants) {
     if (a.applicants.filter((x) => x.role === "primary").length !== 1) issue(["applicants"], "exactly one primary applicant");
@@ -545,6 +575,12 @@ export const CondoProject = z.object({
   warrantable: z.boolean(),
   nonWarrantableReasons: z.array(NonWarrantableReason),
   reasonsMethodVersion: z.string(),
+}).superRefine((c, ctx) => {
+  if (!writtenFor(c.schemaVersion, SINCE_0_50)) return;   // 0.50.0 (records written for an earlier version keep its rules)
+  if (c.warrantable && c.nonWarrantableReasons.length) ctx.addIssue({ code: "custom", path: ["nonWarrantableReasons"], message: "a warrantable project has no non-warrantable reasons" });
+  if (!c.warrantable && !c.nonWarrantableReasons.length) ctx.addIssue({ code: "custom", path: ["nonWarrantableReasons"], message: "a non-warrantable project says why" });
+  numberIssues(c, ["facts.reserveBudgetPct.value", "facts.ownerOccupiedPct.value", "facts.singleEntityPct.value", "facts.commercialPct.value", "facts.hoaDelinquent60Pct.value"],
+    (n) => n >= 0 && n <= 100, "a percentage is from 0 to 100", (path, message) => ctx.addIssue({ code: "custom", path, message }));
 });
 
 /** Field sensitivity, so tools, logs, analytics, and LLM context know what they may hold. */

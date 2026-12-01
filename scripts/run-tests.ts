@@ -7,6 +7,7 @@
  *   bun run test routing signing     only the suites whose file names contain these words
  */
 const SUITES = [
+  "test/json-schema.test.ts",
   "test/conformance.test.ts",
   "test/flow.test.ts",
   "test/routing.test.ts",

@@ -1,4 +1,5 @@
 /** InvestmentProduct: accounts a provider offers for holding instruments. Experimental extension. */
+import { duplicateKeys, writtenFor, SINCE_0_50 } from "../core/primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Months, IsoDate, GeoEligibility, Residency, RecordMeta, Fee, Disclosure,
@@ -40,6 +41,8 @@ export const InvestmentProduct = z.object({
     securitiesLending: z.enum(["none", "fully_paid_opt_in", "fully_paid_default_on"]).default("none"),
   }).optional(),
 }).superRefine((p, ctx) => {
+  if (writtenFor(p.schemaVersion, SINCE_0_50))   // 0.50.0: fees keyed uniquely, like every keyed list
+    for (const k of duplicateKeys(p.fees)) ctx.addIssue({ code: "custom", path: ["fees"], message: `duplicate key ${k}` });
   const c = p.custody;
   if (!c) return;
   if (c.model === "introducing_broker" && !c.clearingFirmId) ctx.addIssue({ code: "custom", path: ["custody", "clearingFirmId"], message: "an introducing broker names its clearing firm" });

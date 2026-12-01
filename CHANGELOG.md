@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.50.0 — stricter for new records, and nothing drops out
+
+Published 2026-12-01. **Minor.** Records name `schemaVersion` 0.50.0. Validation tightens, but **only for records written for 0.50.0 or later**: each new rule checks the record's own `schemaVersion` (`writtenFor`), so a record written for 0.49 is judged by 0.49's rules and stays valid, in the registry and everywhere else (VERSIONING.md). `InfoRequest` and `Attribution` become stable.
+
+New rules, for records written for 0.50.0 or later:
+- **References are record ids.** The fields that point at other records (a product's institution, a quote's product, scenario, application and lender of record, an application's provider and household, a holding's account and instrument, and others) hold `<namespace>:<local>` ids, not a name or an empty string.
+- **CDs and rate tiers.** An early-withdrawal penalty says how much; a no-penalty CD has none; an APY is from 0 to 100; a deposit's rate tiers don't overlap.
+- **A quote's headline is its detail's figure**: a headline APR or note rate equals the detail's, a deposit's headline APY equals its APY, a rate's headline isn't in cents, and no rate is negative.
+- **Keys are unique** in a bonus's requirements, an application's conditions, a quote response's requests, an investment product's fees and a rating dimension's tiers; one floor per borrower role; one person once on an account opening.
+- **Consistency.** A digital asset's holding is in the household. A rule's operator fits its value (no list for `ne` or `gt`, `between` runs low to high) and an ineligible rule carries no caps; the checks of this kind added in 0.49.15 now apply only to records written for 0.50.0 too. Dates are in order (a product's effective and expiry dates, an instrument's dated and maturity dates, a document's period, a lock, a consent), and an application's status is its latest event by time. Limits aren't negative, terms are whole months, DTI is at most 100 and LTV at most 200. Cents and par are whole. A sha256 is hex. A received publication says when; a discontinued index says when. A warrantable condo project lists no non-warrantable reasons (and a non-warrantable one lists some), and its percentages are 0 to 100. An exact credit score is from 250 to 900. A coverage limit as a percentage of the dwelling gives the percentage, and a business check is about a business.
+- **NMLS ids are digits**, on institutions, quotes and responses; a fee's percentage is 0 to 100.
+
+Also:
+- **`InfoRequest` and `Attribution` are stable**, with every field described: the stable `Application`, `QuoteResponse` and `QuoteRequest` already carried them.
+- **`schemaVersion` on the record types that lacked it**: `mandate`, `signed-mandate` and `message` (and `Attribution`, `InfoRequest`) take an optional `schemaVersion` that's never filled in, so one that doesn't say is judged by the earlier rules and a signed mandate's claims are exactly as signed.
+- **The published JSON Schemas carry the cross-field rules JSON Schema can express** (a CD's terms, a quote's headline basis by family, an application's delivery, what a request's kind needs), and a new suite checks every fixture against them with an independent validator (Ajv, MIT, a dev dependency): all 223 valid fixtures pass, and they reject 131 of 312 invalid ones. The README says which checks only the reference validator performs.
+
 ## 0.49.19 — the schemas' loose ends, part one
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.49.19. Validation loosens where it wrongly refused, a crash becomes an error, and descriptions, fixtures and tooling improve. Nothing valid before is refused now except a condition nested more than 16 groups deep (which crashed) and, in the experimental attribute registry, a carrier-specific id without its `x_<carrier>:` namespace.

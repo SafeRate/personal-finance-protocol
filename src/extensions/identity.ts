@@ -3,6 +3,7 @@
  * sanctions, PEP, adverse media, fraud signals, SSN validation, MLA status, credit report alerts,
  * business verification, beneficial ownership. The publisher records results; the regulated provider decides.
  */
+import { writtenFor, SINCE_0_50 } from "../core/primitives";
 import { z } from "zod";
 import { IsoDate, IsoDateTime, SchemaVersion, RecordId } from "../core/primitives";
 
@@ -54,4 +55,6 @@ export const IdentityCheck = z.object({
   if (c.reliance.reusableBy === "any_with_agreement" && !c.reliance.agreementRef) issue(["reliance", "agreementRef"], "reliance across providers needs an agreement");
   if (c.subject.businessId && !["business_verification", "beneficial_ownership", "ofac_sdn", "sanctions_other", "adverse_media"].includes(c.kind))
     issue(["kind"], "this check is for people");
+  // 0.50.0: a business check is about a business (records written for an earlier version keep its rules)
+  if (writtenFor(c.schemaVersion, SINCE_0_50) && !c.subject.businessId && ["business_verification", "beneficial_ownership"].includes(c.kind)) issue(["subject"], "this check is about a business");
 });

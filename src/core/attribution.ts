@@ -3,6 +3,7 @@
  * each provider came to be in front of the shopper (a placement). Signed by the originating publisher so no one else
  * can claim it. The protocol records what happened; who gets credit, and any fee, is the publisher's own policy.
  */
+import { SchemaVersionTag } from "./primitives";
 import { z } from "zod";
 import { IsoDateTime, RecordId } from "./primitives";
 
@@ -30,6 +31,7 @@ export const Placement = z.object({
 });
 
 export const Attribution = z.object({
+  schemaVersion: SchemaVersionTag,            // the version it was written for (from 0.50.0; optional)
   referralId: z.string().min(12),                          // opaque; never identifies the shopper
   originator: z.object({ publisherId: RecordId, kind: z.enum(["publisher", "agent_platform", "provider_direct"]) }),
   touches: z.array(z.object({

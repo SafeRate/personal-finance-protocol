@@ -3,6 +3,7 @@
  * their point-in-time observations, and how products reference them.
  * Products reference an index only by its stable id.
  */
+import { writtenFor, SINCE_0_50, referenceShapeIssues } from "./primitives";
 import { z } from "zod";
 import { IsoDate, IsoDateTime, Months, Range, SchemaVersion } from "./primitives";
 
@@ -33,7 +34,13 @@ export const ReferenceIndex = z.object({
   fallback: z.object({ indexId: z.string(), spreadAdjustment: z.number().optional(), trigger: z.string() }).optional(),
   status: z.enum(["active", "discontinued"]),
   discontinuedAt: IsoDate.optional(),
-}).refine((i) => i.sources.some((s) => s.role === "primary"), { message: "an index needs a primary source" });
+}).refine((i) => i.sources.some((s) => s.role === "primary"), { message: "an index needs a primary source" })
+  // 0.50.0: its publisher is a record id (records written for an earlier version keep its rules)
+  .superRefine((i, ctx) => {
+    if (!writtenFor(i.schemaVersion, SINCE_0_50)) return;
+    referenceShapeIssues(i, ["publisherId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+    if (i.status === "discontinued" && !i.discontinuedAt) ctx.addIssue({ code: "custom", path: ["discontinuedAt"], message: "a discontinued index says when" });
+  });
 
 export const Observation = z.object({
   schemaVersion: SchemaVersion,

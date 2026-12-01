@@ -3,6 +3,7 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
+import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
@@ -627,6 +628,21 @@ export const FinancingProduct = z
     pricing: PricingRef.optional(),
   })
   .superRefine((p, ctx) => {
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(p.schemaVersion, SINCE_0_50)) referenceShapeIssues(p, ["institutionId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(p.schemaVersion, SINCE_0_50)) {   // 0.50.0: no contradictions in dates and limits
+    const iss = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+    if (!ordered(p.effectiveDate, p.expirationDate)) iss(["expirationDate"], "a product expires after it takes effect");
+    numberIssues(p, ["terms.amountCents.min", "terms.amountCents.max", "terms.creditLimitCents.min", "terms.creditLimitCents.max", "borrower.credit.minScore",
+      "borrower.dti.max", "collateral[].ltv.max", "collateral[].cltv.max"], (n) => n >= 0, "a limit isn't negative", iss);
+    numberIssues(p, ["terms.termMonths.min", "terms.termMonths.max"], (n) => n >= 0 && Number.isInteger(n), "a term is a whole number of months, not negative", iss);
+    numberIssues(p, ["borrower.dti.max", "borrower.dti.min"], (n) => n <= 100, "a debt-to-income ratio is a percentage up to 100", iss);
+    numberIssues(p, ["collateral[].ltv.max", "collateral[].cltv.max", "collateral[].ltv.min", "collateral[].cltv.min"], (n) => n <= 200, "a loan-to-value ratio is a percentage up to 200", iss);
+  }
+  if (writtenFor(p.schemaVersion, SINCE_0_50)) {   // 0.50.0: one floor per borrower role
+    const roles = (p.borrower?.credit?.roleMinimums ?? []).map((r) => r.role);
+    for (const r of new Set(roles.filter((x, i) => roles.indexOf(x) !== i))) ctx.addIssue({ code: "custom", path: ["borrower", "credit", "roleMinimums"], message: `two floors for ${r}` });
+  }
     const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
     const kinds = p.collateral.map((c) => c.kind);
     const v = p.extension.vertical;
@@ -714,7 +730,7 @@ export const FinancingProduct = z
       for (const k of duplicateKeys(p.extension.rewards.earn)) issue(["extension", "rewards", "earn"], `duplicate key ${k}`);
 
     // rules must use real fields with values of the right type (integer cents, valid enum values...)
-    for (const m of ruleIssues(p.rules)) issue(["rules"], m);
+    for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50))) issue(["rules"], m);
 
     // asset depletion needs eligible assets
     p.borrower.incomeDocs.forEach((d, i) => {

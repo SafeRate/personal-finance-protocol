@@ -1,4 +1,5 @@
 /** DepositProduct: checking, savings, money market, and CDs a bank or credit union offers. Stable (core). */
+import { writtenFor, SINCE_0_50, referenceShapeIssues } from "./primitives";
 import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
@@ -61,14 +62,34 @@ export const DepositProduct = z.object({
   rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),
 }).superRefine((d, ctx) => {
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(d.schemaVersion, SINCE_0_50)) referenceShapeIssues(d, ["institutionId", "insurance.programBanks[]"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(d.schemaVersion, SINCE_0_50))   // 0.50.0: a bonus's requirements are keyed uniquely, like every keyed list
+    d.bonuses.forEach((b, i) => { for (const k of duplicateKeys(b.requirements)) ctx.addIssue({ code: "custom", path: ["bonuses", i, "requirements"], message: `duplicate key ${k}` }); });
   for (const [list, items] of [["rules", d.rules], ["fees", d.fees], ["feeWaivers", d.feeWaivers], ["bonuses", d.bonuses]] as [string, { key?: string }[] | undefined][])
     for (const k of duplicateKeys(items)) ctx.addIssue({ code: "custom", path: [list], message: `duplicate key ${k}` });
   d.fees.forEach((f, i) => { if (!f.key) ctx.addIssue({ code: "custom", path: ["fees", i, "key"], message: "a product's fees are keyed" }); });
   // each problem at the list it's in: rules, fee waivers, or a bonus's requirements
-  for (const [path, issues] of [[["rules"], ruleIssues(d.rules)], [["feeWaivers"], ruleIssues(d.feeWaivers, "feeWaivers")],
-    ...d.bonuses.map((b, i) => [["bonuses", i, "requirements"], ruleIssues(b.requirements, `bonuses[${i}].requirements`)])] as [(string | number)[], string[]][])
+  const strict = writtenFor(d.schemaVersion, SINCE_0_50);
+  for (const [path, issues] of [[["rules"], ruleIssues(d.rules, "rules", strict)], [["feeWaivers"], ruleIssues(d.feeWaivers, "feeWaivers", strict)],
+    ...d.bonuses.map((b, i) => [["bonuses", i, "requirements"], ruleIssues(b.requirements, `bonuses[${i}].requirements`, strict)])] as [(string | number)[], string[]][])
     for (const m of issues) ctx.addIssue({ code: "custom", path, message: m });
   if ((d.accountType === "cd") !== (d.cd != null)) ctx.addIssue({ code: "custom", path: ["cd"], message: "CDs, and only CDs, carry cd terms" });
+  if (writtenFor(d.schemaVersion, SINCE_0_50)) {   // 0.50.0 (records written for an earlier version keep its rules)
+    const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+    const ew = d.cd?.earlyWithdrawal;
+    if (ew && ew.kind !== "none" && !(typeof ew.value === "number" && ew.value > 0)) issue(["cd", "earlyWithdrawal", "value"], "a penalty says how much: days of interest, or a percent of principal");
+    if (d.cd?.features.includes("no_penalty") && ew && ew.kind !== "none") issue(["cd", "features"], "a no-penalty CD has no early-withdrawal penalty");
+    d.rate.tiers.forEach((t, i) => { if (!(t.apy >= 0 && t.apy <= 100)) issue(["rate", "tiers", i, "apy"], "an APY is a percentage from 0 to 100"); });
+    if (d.rate.promo && !(d.rate.promo.apy >= 0 && d.rate.promo.apy <= 100)) issue(["rate", "promo", "apy"], "an APY is a percentage from 0 to 100");
+    // a balance falls in one tier: tiers' ranges don't overlap
+    const span = (t: { balanceCents: { min?: number | null; max?: number | null } }) => [t.balanceCents.min ?? 0, t.balanceCents.max ?? Infinity] as const;
+    d.rate.tiers.forEach((a, i) => d.rate.tiers.forEach((b, j) => {
+      if (j <= i) return;
+      const [a0, a1] = span(a), [b0, b1] = span(b);
+      if (a0 <= b1 && b0 <= a1) issue(["rate", "tiers", j], `this tier's balances overlap tier ${i}'s`);
+    }));
+  }
   if (d.insurance.structure === "pass_through_sweep" && !d.insurance.programBanks?.length)
     ctx.addIssue({ code: "custom", path: ["insurance", "programBanks"], message: "sweep products must name the program banks" });
   if (d.insurance.insurer === "private_share_insurance" && !d.disclosures?.some((x) => x.code === "not_federally_insured"))

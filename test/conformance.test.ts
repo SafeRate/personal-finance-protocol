@@ -344,7 +344,8 @@ for (const c of EV.deposits) {
   const below = screenDepositProduct(dep("sweepSavings", (r) => { r.opening.minDepositCents = 10000; r.opening.minBalanceForApyCents = 2500000; }), { scenario: scen({ vertical: "savings", amountCents: 100000 }, ["termMonths"]) });
   report(below.deposit !== undefined && below.deposit.earningsCents === undefined && below.messages.some((m) => m.content?.includes("balance its")),
     "deposit terms: below the balance its APY needs, earnings aren't computed at that APY", JSON.stringify(below.deposit));
-  const noSize = screenDepositProduct(dep("bankCd", (r) => { delete r.cd.earlyWithdrawal.value; }), { scenario: scen() });
+  // a record written for 0.49 may leave the size out (0.50.0 requires it); the engine then reports the penalty as unknown
+  const noSize = screenDepositProduct(dep("bankCd", (r) => { delete r.cd.earlyWithdrawal.value; r.schemaVersion = "0.49.19"; }), { scenario: scen() });
   report(noSize.deposit !== undefined && noSize.deposit.earlyWithdrawalPenaltyCents === undefined, "deposit terms: a penalty whose size isn't stated is unknown, not $0", JSON.stringify(noSize.deposit));
 }
 // Insurance screening: line, state, risk appetite, rules, and the risk questions as asked in the state.
@@ -816,7 +817,7 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
     JSON.stringify({ age: v("vehicleAgeYears"), mileage: v("vehicleMileage"), value: v("vehicleValueCents") }));
 }
 
-// the schemas' smaller fixes (0.49.19)
+// the schemas' smaller fixes (0.50.0)
 {
   const { Application } = await import("../src/core/shopper");
   const { ConditionGroup, Questionnaire } = await import("../src/core/primitives");
@@ -863,6 +864,37 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
   const ho = load("insurance-product.json").valid.find((c: { name: string }) => c.name === "homeownersOnSet").record.questionnaire;
   const withMarital = resolveQuestionnaire(Q.parse({ ...ho, items: [...ho.items, { attributeId: "marital_status", required: true }] }), SETS, "ZZ");
   report(withMarital.items.some((i) => i.attributeId === "marital_status"), "questions: another line's state prohibition (auto's) doesn't apply to a homeowners product");
+}
+
+// 0.50.0's new rules, each applying only to records written for 0.50.0 or later: refused at 0.50.0, accepted as written for 0.49
+{
+  const { FinancingProduct: FP } = await import("../src/core/financingProduct");
+  const { DepositProduct: DP } = await import("../src/core/depositProduct");
+  const { Application: App, Household: HH, CondoProject: CP } = await import("../src/core/shopper");
+  const { Institution: Inst } = await import("../src/core/institution");
+  const { Document: Doc } = await import("../src/core/primitives");
+  const rec = (file: string, name: string) => structuredClone((load(file).valid as { name: string; record: Record<string, any> }[]).find((c) => c.name === name)!.record);
+  const cases: [string, z.ZodType, Record<string, any>, (r: Record<string, any>) => void, string][] = [
+    ["references are record ids", Quote, rec("quote.json", "providerQuote"), (r) => { r.productId = "First Bank"; }, "productId"],
+    ["a CD penalty says how much", DP, rec("deposit-product.json", "bankCd"), (r) => { delete r.cd.earlyWithdrawal.value; }, "cd.earlyWithdrawal.value"],
+    ["rate tiers don't overlap", DP, rec("deposit-product.json", "bankCd"), (r) => { r.rate.tiers = [{ balanceCents: { min: 0, max: 5000000 }, apy: 4 }, { balanceCents: { min: 1000000, max: null }, apy: 4.2 }]; }, "rate.tiers.1"],
+    ["the headline is the detail's APR", Quote, rec("quote.json", "providerQuote"), (r) => { r.headline = { ...r.headline, value: 1.0 }; }, "headline.value"],
+    ["one floor per borrower role", FP, rec("financing-product.json", "wholesaleConforming"), (r) => { r.borrower.credit.roleMinimums = [{ role: "primary", minScore: 620 }, { role: "primary", minScore: 640 }]; }, "roleMinimums"],
+    ["conditions keyed uniquely", App, rec("application.json", "deniedApplication"), (r) => { const c = { key: "paystubs", stage: "prior_to_approval", kind: "document", document: { kind: "pay_stub" }, reason: "Income", requestedOf: "borrower", status: "open", history: [{ status: "open", at: "2026-11-17T15:00:00Z", by: "underwriter" }] }; r.conditions = [c, c]; }, "conditions"],
+    ["a product expires after it takes effect", FP, rec("financing-product.json", "wholesaleConforming"), (r) => { r.expirationDate = "2020-01-01"; }, "expirationDate"],
+    ["limits aren't negative", FP, rec("financing-product.json", "wholesaleConforming"), (r) => { r.borrower.credit.minScore = -620; }, "minScore"],
+    ["a warrantable project has no reasons", CP, rec("condo-project.json", "condoProject"), (r) => { r.warrantable = true; r.nonWarrantableReasons = ["litigation"]; }, "nonWarrantableReasons"],
+    ["a sha256 is hex", Doc, rec("document.json", load("document.json").valid[0].name), (r) => { r.sha256 = "z".repeat(64); }, "sha256"],
+    ["an NMLS id is digits", Inst, rec("institution.json", load("institution.json").valid[0].name), (r) => { r.identifiers = [...(r.identifiers ?? []), { scheme: "nmls", value: "NMLS-12" }]; }, "identifiers"],
+  ];
+  for (const [label, schema, base, mutate, path] of cases) {
+    const now = structuredClone(base); now.schemaVersion = "0.50.0"; mutate(now);
+    const before = structuredClone(now); before.schemaVersion = "0.49.19";
+    const r = schema.safeParse(now), b = schema.safeParse(before);
+    const issues = r.success ? [] : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    report(!r.success && issues.some((x) => x.includes(path)) && b.success, `0.50.0: ${label}, for records written for 0.50.0 (not for 0.49)`,
+      `${issues.join("; ").slice(0, 200)}${b.success ? "" : " | 0.49 record refused: " + b.error.issues.map((i) => i.message).join("; ").slice(0, 150)}`);
+  }
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

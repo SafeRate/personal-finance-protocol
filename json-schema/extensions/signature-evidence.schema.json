@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.19/signature-evidence.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.50.0/signature-evidence.schema.json",
   "title": "Signature evidence",
   "description": "Experimental. What any e-signature service reports for a completed signature request: each document's pre-signing and sealed hashes and how it was prepared, how each signer was authenticated, when they consented and signed, any native signatures, the seal, and the audit trail's hash-chain head.",
   "x-stability": "experimental",
@@ -7,7 +7,7 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.49.19",
+      "default": "0.50.0",
       "type": "string",
       "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
     },
@@ -169,6 +169,10 @@
                 {
                   "type": "object",
                   "properties": {
+                    "schemaVersion": {
+                      "type": "string",
+                      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                    },
                     "format": {
                       "type": "string",
                       "const": "jws-es256"
@@ -185,6 +189,10 @@
                 {
                   "type": "object",
                   "properties": {
+                    "schemaVersion": {
+                      "type": "string",
+                      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                    },
                     "format": {
                       "type": "string",
                       "const": "webauthn-es256"
@@ -222,6 +230,10 @@
                 {
                   "type": "object",
                   "properties": {
+                    "schemaVersion": {
+                      "type": "string",
+                      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                    },
                     "format": {
                       "type": "string",
                       "const": "host-attested-es256"
@@ -319,6 +331,10 @@
     "signature": {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+        },
         "format": {
           "type": "string",
           "const": "jws-es256"

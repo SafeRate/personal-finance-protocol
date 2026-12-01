@@ -2,6 +2,7 @@
  * Messages: how business outcomes are reported (HTTP 200 with messages[]), as opposed to protocol errors.
  * Codes are stable, dotted identifiers; content is for people; field and path say what it was about.
  */
+import { SchemaVersionTag } from "./primitives";
 import { z } from "zod";
 
 export const MESSAGE_CODES = {
@@ -66,6 +67,7 @@ export const MESSAGE_CODES = {
 export type MessageCode = keyof typeof MESSAGE_CODES;
 
 export const Message = z.object({
+  schemaVersion: SchemaVersionTag,            // the version it was written for (from 0.50.0; optional)
   type: z.enum(["error", "warning", "info"]),
   code: z.enum(Object.keys(MESSAGE_CODES) as [MessageCode, ...MessageCode[]]),
   content: z.string(),

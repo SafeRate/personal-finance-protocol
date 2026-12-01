@@ -238,7 +238,7 @@ report(wiHome.matched.length === 0 && wiHome.excluded.some((e) => e.providerId =
 // ---- 8. honoring the response: revisions, pre-quote questions, choosing a lender, fidelity
 at(150);
 const rB2 = { ...rB, id: "example:resp-b-rev", supersedes: "example:resp-b", respondedAt: clock,
-  quotes: [{ ...rB.quotes[0], id: "example:q-b1-rev", basedOnQuoteId: "example:q-b1", varianceReasons: ["market_moved"], detail: { ...rB.quotes[0].detail, noteRate: 5.875, apr: 6.0 } }] };
+  quotes: [{ ...rB.quotes[0], id: "example:q-b1-rev", basedOnQuoteId: "example:q-b1", varianceReasons: ["market_moved"], detail: { ...rB.quotes[0].detail, noteRate: 5.875, apr: 6.0 }, headline: { ...rB.quotes[0].headline, value: 6.0 } }] };
 report(router.receive(rB2 as never).length === 0, "revision: the broker revises its quote, linked to the original");
 const vis = router.visibleResponses(req.id);
 report(vis.filter((r) => r.providerId === B).length === 1 && vis.some((r) => r.id === "example:resp-b-rev"), "revision: the shopper sees only the latest response from each lender");
@@ -497,7 +497,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.19", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.50.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -639,7 +639,7 @@ report(janeIssues.length === 0, "assignment: the assigned loan officer answers d
 loRouter.withdraw(loReq.id);
 report(loRouter.assign(loReq.id, A, "example:lo_jane").some((x) => x.includes("withdrawn")), "assignment: not once the request is withdrawn");
 
-// ---- delivery, closing, and the smaller router checks (v0.49.19), each on a fresh router
+// ---- delivery, closing, and the smaller router checks (v0.50.0), each on a fresh router
 const fresh = (over: { profiles?: object[]; status?: (url: string) => number } = {}) => {
   const out = { sent: [] as string[], notes: [] as { to: string; subject: string; body: string }[] };
   const r = new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: (over.profiles ?? profiles) as never, institutions, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,

@@ -10,7 +10,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The [registry](registry/README.md)** is reference data the protocol maintains, as versioned JSON: FHFA's and HUD's county loan limits, the attribute registry of risk questions, and shared insurance question sets, each citing its source and when it was checked.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes. Requests can go to chosen providers, the best matches, or every qualifying provider until a deadline. Providers say how each kind of event reaches them (webhook, email, text, portal, or a queue they pull) in a signed profile hosted on their own domain, and publish signed products to any registry that implements the protocol's registrar rules, themselves or through a managed host, and become findable by any AI assistant through the project's public MCP connector over the registry. Each borrower on a request hears about it by email, text, or their own agent, and can forward quotes from lenders who reached them directly; consents, contact releases, and joint applications need each person's own signature.
 
-**Status: draft v0.49.19.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.50.0.** Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 ## Why
 
@@ -35,7 +35,7 @@ It is designed for personal AI agents as much as for people. It is a companion t
 | Quotes | `Quote` — estimates and provider quotes, fees, payment schedules, locks | stable |
 | Extensions | `InsuranceProduct` (incl. annuities), `InvestmentProduct`, `Attribute` registry, `Action` and `Order`, `IdentityCheck`, `Rating`, `RatingMethodology` | experimental |
 | Reference data | `Guideline` (a program's standard terms, which products follow and overlay), `LimitTable` (loan limits and area median income by county or tract), `QuestionSet` (shared insurance risk questions, national and by state) | experimental |
-| Protocol | `QuoteRequest`, `QuoteResponse`, `ProviderProfile` (with routes), `DeidentifiedApplication`, `Message`, mandates (`MandateClaims`, `SignedMandate`) | stable |
+| Protocol | `QuoteRequest`, `QuoteResponse`, `ProviderProfile` (with routes), `DeidentifiedApplication`, `Message`, mandates (`MandateClaims`, `SignedMandate`), `InfoRequest` (requests and conditions), `Attribution` | stable |
 | Protocol | `Event`, `Relationship`, `PublishedRecord` (a signed record in a registry), manifest | experimental |
 
 ## Conventions
@@ -95,7 +95,7 @@ Providers receive derived facts by default. Raw transactions are shared only und
 
 ## Validation layers
 
-1. **Structural** — the schemas themselves: shapes, enums, cross-field consistency.
+1. **Structural** — the schemas themselves: shapes, enums, cross-field consistency. The published JSON Schemas carry the shapes and enums and the cross-field rules JSON Schema can express (a CD has its CD terms; a quote's headline basis follows its family; an application past delivery says when it was delivered; a request carries what its kind needs). The rest are checked only by a validator running this package's code: sums and figures that must agree (a headline equal to its detail's APR, a Loan Estimate's totals), unique keys within a list, dates in order, references that resolve, and every rule that applies only to records written for a version (`writtenFor`).
 2. **Cross-record** — functions that need more than one record: `orderIssues` (an order against its instrument), `licenseIssues`, `ratingIssues`, `referenceIssues` (every referenced id resolves within a bundle).
 3. **Regulatory reference rules** — opt-in, dated, and sourced (`src/rules/usRegulatory.ts`). Each rule states its source and whether it still needs legal review. Structural validity never depends on them, and they are not legal advice.
 

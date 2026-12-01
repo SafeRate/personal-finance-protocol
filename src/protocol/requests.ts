@@ -3,6 +3,7 @@
  * The shopper reveals contact details to a specific provider only by consent, after seeing responses.
  * Every response, whether it arrives by API, portal, email, or a pricing engine, is the same QuoteResponse.
  */
+import { writtenFor, SINCE_0_50, referenceShapeIssues } from "../core/primitives";
 import { z } from "zod";
 import { DeidentifiedApplication } from "./deidentified";
 import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
@@ -107,6 +108,16 @@ export const QuoteResponse = z.object({
   confirmedAt: IsoDateTime.optional(),
   respondedAt: IsoDateTime,
 }).superRefine((r, ctx) => {
+  if (writtenFor(r.schemaVersion, SINCE_0_50)) {   // 0.50.0: an NMLS id is its digits
+    const by = r.respondedBy as { nmlsId?: string };
+    if (by.nmlsId !== undefined && !/^\d{1,12}$/.test(by.nmlsId)) ctx.addIssue({ code: "custom", path: ["respondedBy", "nmlsId"], message: "an NMLS id is digits" });
+  }
+  // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
+  if (writtenFor(r.schemaVersion, SINCE_0_50)) referenceShapeIssues(r, ["quotes[].productId", "quotes[].scenarioId", "declinedScenarios[].scenarioId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(r.schemaVersion, SINCE_0_50)) {   // 0.50.0: requests keyed uniquely
+    const keys = r.requests.map((x) => x.key);
+    for (const k of new Set(keys.filter((x, i) => keys.indexOf(x) !== i))) ctx.addIssue({ code: "custom", path: ["requests"], message: `two requests with the key ${k}` });
+  }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (r.status === "quoted" && !r.quotes.length) issue(["quotes"], "a quoted response carries at least one quote");
   if (r.status !== "quoted" && r.status !== "draft" && r.quotes.length) issue(["quotes"], "only quoted responses carry quotes");

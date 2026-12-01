@@ -31,15 +31,15 @@ const router = new ReferenceRouter({
 });
 
 // ---- 1. the parties exist as institutions and licensees
-const brokerage = { id: "example:inst_realty", schemaVersion: "0.49.19", legalName: "Example Realty LLC", kind: "real_estate_brokerage", identifiers: [], charter: { type: "nonbank", charteringAuthority: "State LLC" } };
+const brokerage = { id: "example:inst_realty", schemaVersion: "0.50.0", legalName: "Example Realty LLC", kind: "real_estate_brokerage", identifiers: [], charter: { type: "nonbank", charteringAuthority: "State LLC" } };
 const title = { ...brokerage, id: "example:inst_title", legalName: "Example Title Co", kind: "title_company" };
 report(Institution.safeParse(brokerage).success && Institution.safeParse(title).success && Institution.safeParse({ ...brokerage, kind: "law_firm" }).success, "parties: brokerages, title companies and law firms are institutions");
-const reLicense = { schemaVersion: "0.49.19", holder: { personId: "example:agent_alex" }, state: "IL", regulator: "IDFPR", type: "real_estate_salesperson", number: "475.000001", status: "approved", source: "state_real_estate_commission", verifiedAt: clock };
+const reLicense = { schemaVersion: "0.50.0", holder: { personId: "example:agent_alex" }, state: "IL", regulator: "IDFPR", type: "real_estate_salesperson", number: "475.000001", status: "approved", source: "state_real_estate_commission", verifiedAt: clock };
 report(License.safeParse(reLicense).success && License.safeParse({ ...reLicense, type: "attorney", source: "state_bar" }).success, "parties: real estate, title, appraiser and attorney licenses");
 
 // ---- 2. the transaction
 const tx = {
-  id: "example:tx-1", schemaVersion: "0.49.19", kind: "purchase", householdRef: HH,
+  id: "example:tx-1", schemaVersion: "0.50.0", kind: "purchase", householdRef: HH,
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" },
   buyers: [{ personId: PAT, borrower: true }, { personId: SAM, borrower: true }], sellers: [{ name: "Example Seller" }],
   parties: [
@@ -70,7 +70,7 @@ report(!!agentView.milestones && agentView.milestones[0].kind === "offer_accepte
 report(router.participantView(tx.id, "listing-agent") === undefined, "view: a party with no grant sees nothing");
 
 // the settlement agent: contract and the joint 1003, which needs both borrowers
-const urla = { id: "example:doc-urla", schemaVersion: "0.49.19", kind: "loan_application", people: [PAT, SAM], periodOrDate: "2026-11-17", receivedAt: clock, sha256: sha("1"), storageRef: "vault://urla", sensitivity: "sensitive" };
+const urla = { id: "example:doc-urla", schemaVersion: "0.50.0", kind: "loan_application", people: [PAT, SAM], periodOrDate: "2026-11-17", receivedAt: clock, sha256: sha("1"), storageRef: "vault://urla", sensitivity: "sensitive" };
 router.holdDocument(urla as never, HH);
 report(router.grantParticipant(tx.id, [grant(patK, "pat-key", PAT, { participantId: "title", scopes: ["contract", "documents"], documentIds: [urla.id] })]).some((x) => x.includes(`${SAM}'s data`)), "grant: the joint 1003 needs Sam's grant too");
 const samTitleGrant = grant(samK, "sam-key", SAM, { participantId: "title", scopes: ["documents"], documentIds: [urla.id] });

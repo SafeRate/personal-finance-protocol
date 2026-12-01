@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.49.19/signed-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.50.0/signed-mandate.schema.json",
   "title": "Signed mandate",
   "description": "A mandate as transmitted: a compact JWS (ES256 or ML-DSA), a host's attestation, or a passkey (WebAuthn) assertion.",
   "x-stability": "stable",
@@ -8,6 +8,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0)."
+        },
         "format": {
           "type": "string",
           "const": "jws-es256",
@@ -26,6 +31,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0)."
+        },
         "format": {
           "type": "string",
           "const": "webauthn-es256",
@@ -69,6 +79,11 @@
     {
       "type": "object",
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+          "description": "The schema version it was written for (optional, from 0.50.0)."
+        },
         "format": {
           "type": "string",
           "const": "host-attested-es256",
