@@ -27,7 +27,7 @@ import { Manifest } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { Hostname, IsoDate, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
-import { verifyVouch } from "../../../src/protocol/vouch";
+import { verifyVouch, underHostDomain } from "../../../src/protocol/vouch";
 import { ProviderProfile } from "../../../src/protocol/providers";
 import { parsePersonAddress, personActive, type PersonProfileT } from "../../../src/protocol/people";
 import { Scenario } from "../../../src/core/shopper";
@@ -402,12 +402,21 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const issues = verifyVouch(b.body, keysFromManifest(host.manifest.recordKeys ?? []));
     if (issues.length) return c.json({ error: "refused", issues }, 422);
     if (namespaceOf(body.publisherId!) !== namespaceOf(host.publisherId)) return c.json({ error: `a vouched publisher lives in its host's namespace (${namespaceOf(host.publisherId)}:...)` }, 422);
+    // its own address under the host's domain, if the vouch names one: the manifest there must be the party's, hosted by this host
+    const mh = (body as { manifestHost?: string }).manifestHost;
+    if (mh) {
+      if (!underHostDomain(mh, host.domain)) return c.json({ error: `${mh} isn't under ${host.domain}; a vouched party's address is a subdomain of its host's domain` }, 422);
+      const got = await fetchManifest(mh);
+      if ("error" in got) return c.json({ error: got.error }, 422);
+      if (got.manifest.publisher.institutionId !== body.publisherId) return c.json({ error: `the manifest at ${mh} is for ${got.manifest.publisher.institutionId ?? "no institution"}, not ${body.publisherId}` }, 422);
+      if (got.manifest.host?.domain !== host.domain) return c.json({ error: `the manifest at ${mh} must name ${host.domain} as its managed host` }, 422);
+    }
     const prior = (await readJson<Registration>(c.env, K.publisher(body.publisherId!)))?.value;
     if (prior && trustOf(prior).level === "domain_verified") return c.json({ error: "that publisher already proved a domain" }, 409);
-    const reg: Registration = { publisherId: body.publisherId!, domain: host.domain, manifest: host.manifest, fetchedAt: host.fetchedAt, registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE,
+    const reg: Registration = { publisherId: body.publisherId!, domain: host.domain, ...(mh ? { manifestHost: mh } : {}), manifest: host.manifest, fetchedAt: host.fetchedAt, registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE,
       trust: { level: "host_vouched", host: host.publisherId, method: body.method!, ...(body.nmlsId ? { nmlsId: body.nmlsId } : {}), checkedAt: body.checkedAt! } };
     await put(c.env, K.publisher(body.publisherId!), reg);
-    return c.json({ publisherId: reg.publisherId, trust: reg.trust, license: LICENSE }, prior ? 200 : 201);
+    return c.json({ publisherId: reg.publisherId, trust: reg.trust, manifestHost: reg.manifestHost ?? null, license: LICENSE }, prior ? 200 : 201);
   })
 
   /** Every registered publisher: its id, domain, manifest host, and when it registered. */

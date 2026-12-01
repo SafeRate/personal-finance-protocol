@@ -3,11 +3,14 @@
  * proved its own domain (a shopping service like Safe Rate) vouches that it checked the party (for example its NMLS
  * record, and a manual review of its claim), signing the vouch with a key its domain lists. The party is registered in
  * the host's namespace, its records are signed by the host on its behalf, and every view shows the lower trust level
- * ("host_vouched", with the host and how it checked) beside domain-verified publishers.
+ * ("host_vouched", with the host and how it checked) beside domain-verified publishers. A host can also give the party
+ * its own address under the host's domain (manifestHost), where the party's manifest, poppy.json and endpoints live.
  */
+/** Whether a vouched party's address is under the host's verified domain: a strict subdomain of it. */
+export const underHostDomain = (manifestHost: string, hostDomain: string) => manifestHost.endsWith(`.${hostDomain}`);
 import { z } from "zod";
 import type { KeyObject } from "node:crypto";
-import { IsoDateTime, RecordId, zodIssues } from "../core/primitives";
+import { IsoDateTime, RecordId, Hostname, zodIssues } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import type { SigningKey } from "./registry";
 import { checkJws, signJws, windowIssue } from "./signatures";
@@ -21,6 +24,12 @@ export const Vouch = z.object({
   nmlsId: z.string().regex(/^\d{1,12}$/).optional(),
   checkedAt: IsoDateTime,
   acceptLicense: z.literal("CC-BY-4.0"),
+  /**
+   * Where the party's own manifest is served: a subdomain of the host's verified domain, such as
+   * acme.hosted.host.example. The registry checks it's under the host's domain and that the manifest there names the
+   * party and the host as its managed host. Optional: without it, the party is served from the host's own manifest.
+   */
+  manifestHost: Hostname.optional(),
 }).refine((v) => v.method === "in_person" || v.method === "state_license_verified" || !!v.nmlsId, { path: ["nmlsId"], message: "an NMLS check names the NMLS id" });
 export type VouchT = z.infer<typeof Vouch>;
 

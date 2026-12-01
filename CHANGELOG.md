@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.0 — hosted addresses for vouched providers
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.56.0. Adds an optional field; every 0.55 record stays valid. Migration: none.
+
+- **A vouched provider can have its own address under its host's domain**, such as `acme.hosted.host.example`. The host's signed vouch names it as `manifestHost`. The provider's manifest, `poppy.json` and endpoints are served there, so agents and the integration checker reach it like any other provider.
+- **The registry checks the address when it registers the vouch.** It must be a subdomain of the host's verified domain, and the manifest there must name the provider and name the host as its managed host. The registration shows the address.
+- **Trust doesn't change.** The provider stays `host_vouched`, in the host's namespace. The address shows where it's served, not that it proved a domain of its own.
+- The integration checker can't check the project's own domain from the project's API, since a Worker can't fetch its own zone; `bun run check` can.
+
 ## 0.55.1 — the integration checker
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.55.1. No schema changes.

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.55.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.56.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -1058,6 +1058,8 @@ The protocol defines the role, and any party can run one. A provider can publish
   - The host signs a vouch saying how it checked them. For example, an NMLS check, a manual review of the claim, a state license, or in person.
   - The party is registered in the host's namespace with trust `host_vouched`. The host signs its records on its behalf.
   - Registrations and discovery results show each publisher's trust level. That is `domain_verified`, or `host_vouched` with the host and method.
+  - The vouch can give the party its own address under the host's domain, `manifestHost`, such as `acme.hosted.host.example`. The party's manifest, `poppy.json` and endpoints are served there, so agents and the integration checker can reach it like any provider.
+  - The address must be a subdomain of the host's verified domain. The manifest there must name the party, and name the host as its managed host. Trust stays `host_vouched`: the address shows where the party is served, not that it proved a domain of its own.
 - **Owned by the publisher.** A record's id is in the publisher's namespace. A record that names an institution names the publisher.
   - A licence is its holder's: an institution's own, or a person's in the institution's namespace.
   - Some records have no id of their own: provider profiles and licences. They are filed under an id derived from them, never one added to them.
