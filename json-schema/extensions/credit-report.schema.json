@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.56.0/credit-report.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.56.1/credit-report.schema.json",
   "title": "Credit report",
   "description": "Experimental. A credit report a provider pulled: whose, soft or hard, which bureaus, the vendor's reference for reissue, when, the scores, and each borrower's credit authorization it rests on.",
   "x-stability": "experimental",
@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.56.0",
+      "default": "0.56.1",
       "type": "string",
       "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
     },

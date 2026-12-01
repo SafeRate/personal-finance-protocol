@@ -41,7 +41,7 @@ const consent = (k: K, ids: string[], over: object = {}) => signMandate({ id: `e
 const idOf = (m: { token: string }) => JSON.parse(Buffer.from(m.token.split(".")[1], "base64url").toString()).id as string;
 
 // ---- 1. the documents the borrowers keep with the holder
-const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.56.0", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
+const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.56.1", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
   storageRef: `vault://${id}`, sensitivity: "sensitive", contentType: "application/pdf", ...over });
 const urla = doc("example:doc-urla", { kind: "loan_application", people: [PAT, SAM], sha256: sha("1"), contentType: "application/xml" });
 const stub = doc("example:doc-stub-pat", { subject: { personId: PAT }, sha256: sha("2") });

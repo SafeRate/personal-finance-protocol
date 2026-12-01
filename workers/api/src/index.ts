@@ -306,6 +306,12 @@ const api = new Hono<{ Bindings: Env }>()
     if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" })).success) {
       c.header("retry-after", "60"); return c.json({ error: "too many checks from this address; try again in a minute" }, 429);
     }
+    // and per base domain, whoever asks: a.example.com, b.example.com and so on share one budget. The last two labels
+    // stand in for the registrable domain; for names like example.co.uk that groups more widely, which only limits more.
+    const base = domain.split(".").slice(-2).join(".");
+    if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: `domain:${base}` })).success) {
+      c.header("retry-after", "60"); return c.json({ error: `too many checks of ${base} right now; try again in a minute` }, 429);
+    }
     const r = await checkIntegration(domain, (url, init) => fetch(url, { ...init, headers: { ...(init?.headers ?? {}), "user-agent": "pfp-integration-check/1 (+https://personalfinanceprotocol.org/check/)" } }));
     const res = c.json(r, 200, { "cache-control": "public, max-age=60" });
     await cache?.put(cacheKey, res.clone());

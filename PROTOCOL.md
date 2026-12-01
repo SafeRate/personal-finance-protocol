@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.56.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.56.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -1453,7 +1453,8 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 **Checking a live integration.** The integration checker reads what a provider's domain serves and reports each check as passed, failed, a warning, or skipped, with the reason.
 - It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, and Poppy with the mandate extension.
 - It only reads, apart from that one unsigned request. It follows no redirects.
-- Run it with `bun run check <domain>`, or on the website's check page, which calls `GET /v1/check?domain=` on the project's API. The API limits checks per address and keeps each domain's result for a minute.
+- It contacts only the checked domain and its subdomains. An endpoint a manifest names elsewhere isn't contacted, and the check says so.
+- Run it with `bun run check <domain>`, or on the website's check page, which calls `GET /v1/check?domain=` on the project's API. The API limits checks per address and per base domain, and keeps each domain's result for a minute.
 - The code is `src/check/integration.ts`.
 
 ## Open items

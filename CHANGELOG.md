@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.56.1 — the checker stays on the domain it checks
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.56.1. No schema changes. From saferate-ops' review of 0.55.1.
+
+- **The integration checker contacts only the checked domain and its subdomains.** A manifest could name REST, MCP or UCP endpoints on someone else's server, and the checker would have sent requests there, including its one unsigned POST. Now an endpoint off the domain isn't contacted, and its check warns, saying why.
+- **Checks are limited per base domain too.** On the project's API, `a.example.com`, `b.example.com` and so on share one budget of 10 checks a minute, whoever asks, besides the per-address limit.
+
 ## 0.56.0 — hosted addresses for vouched providers
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.56.0. Adds an optional field; every 0.55 record stays valid. Migration: none.

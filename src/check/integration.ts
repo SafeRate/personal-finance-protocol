@@ -45,6 +45,9 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   const done = (): IntegrationReport => ({ domain, checkedAt: now, checks,
     summary: { pass: checks.filter((c) => c.status === "pass").length, fail: checks.filter((c) => c.status === "fail").length, warn: checks.filter((c) => c.status === "warn").length, skip: checks.filter((c) => c.status === "skip").length } });
   if (!Hostname.safeParse(domain).success) { add("domain", "A domain to check", "fail", `${domainInput} isn't a domain name, such as lender.example`); return done(); }
+  // Only the checked domain and its subdomains are contacted: a manifest can't point the checker at someone else's server.
+  const onDomain = (url: string) => { try { const u = new URL(url); return u.protocol === "https:" && (u.hostname === domain || u.hostname.endsWith(`.${domain}`)); } catch { return false; } };
+  const offDomain = (url: string) => `${url} isn't on ${domain} or a subdomain of it over https, so it wasn't contacted`;
 
   // 1. the manifest
   const m = await get(f, `https://${domain}/.well-known/personal-finance.json`);
@@ -98,6 +101,7 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   const credentialed = (Object.entries(OPERATIONS) as [keyof typeof OPERATIONS, { capability: string; rest: string }][])
     .find(([name, o]) => listed.has(o.capability) && !OPERATION_ACCESS[name].open && !o.rest.includes("{"));
   if (!rest || !credentialed) add("signing", "Unsigned calls refused", "skip", !rest ? "no REST binding" : "no credentialed operation without a path parameter to try");
+  else if (!onDomain(rest.endpoint)) add("signing", "Unsigned calls refused", "warn", offDomain(rest.endpoint));
   else {
     const [method, path] = credentialed[1].rest.split(" ");
     const r = await get(f, `${rest.endpoint.replace(/\/$/, "")}${path}`, { method, headers: { "content-type": "application/json" }, body: "{}" });
@@ -109,6 +113,7 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   // 6. MCP
   const mcp = man.bindings.find((b) => b.transport === "mcp");
   if (!mcp) add("mcp", "MCP endpoint", "skip", "no MCP binding in the manifest");
+  else if (!onDomain(mcp.endpoint)) add("mcp", "MCP endpoint", "warn", offDomain(mcp.endpoint));
   else {
     const rpc = (id: number, method: string, params: object) => get(f, mcp.endpoint, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) });
     const init = await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "pfp-integration-check", version: "1" } });
@@ -121,8 +126,9 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
 
   // 7. UCP
   const ucpUrl = man.ucp ?? `https://${domain}/.well-known/ucp`;
-  const u = await get(f, ucpUrl);
-  if (!man.ucp && (u.status === 404 || u.error)) add("ucp", "UCP profile", "skip", "no UCP profile: the manifest names none and /.well-known/ucp isn't served");
+  const u = onDomain(ucpUrl) ? await get(f, ucpUrl) : { status: 0, text: "", error: offDomain(ucpUrl), json: undefined };
+  if (!onDomain(ucpUrl)) add("ucp", "UCP profile", "warn", offDomain(ucpUrl));
+  else if (!man.ucp && (u.status === 404 || u.error)) add("ucp", "UCP profile", "skip", "no UCP profile: the manifest names none and /.well-known/ucp isn't served");
   else if (u.error || u.status !== 200 || !u.json) add("ucp", "UCP profile", "fail", u.error ?? `${ucpUrl} returned HTTP ${u.status}`);
   else {
     const issues = ucpProfileIssues(u.json as never);

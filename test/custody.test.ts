@@ -14,7 +14,7 @@ const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : fa
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 
 const product = {
-  id: "example:brokerage", schemaVersion: "0.56.0", institutionId: "example:inst_app_broker", programName: "Example Brokerage", effectiveDate: "2026-11-01",
+  id: "example:brokerage", schemaVersion: "0.56.1", institutionId: "example:inst_app_broker", programName: "Example Brokerage", effectiveDate: "2026-11-01",
   meta: { version: 1, recordedAt: "2026-11-17T12:00:00Z", status: "active", sources: [{ kind: "lender_api", ref: "example", retrievedAt: "2026-11-17T11:00:00Z" }], freshness: { expected: "monthly", staleAfterHours: 800 } },
   wrappers: ["taxable", "roth_ira"], kind: "self_directed", eligibleAssetClasses: ["equity", "etf", "treasury"], sipcMember: true, fractionalShares: true, treasuryAuctions: true,
   custody: { model: "introducing_broker", clearingFirmId: "example:inst_clearing", holdingMethods: ["street_name", "book_entry_fed"], sipcMemberId: "example:inst_clearing",
@@ -25,7 +25,7 @@ report(parsed.success, "custody: an app that's an introducing broker names its c
 report(!InvestmentProduct.safeParse({ ...product, custody: { ...product.custody, clearingFirmId: undefined } }).success, "custody: an introducing broker must name its clearing firm");
 report(!InvestmentProduct.safeParse({ ...product, custody: { ...product.custody, sipcMemberId: undefined } }).success, "custody: a SIPC member says which member carries the accounts");
 report(!InvestmentProduct.safeParse({ ...product, custody: { model: "treasurydirect", holdingMethods: ["street_name"] } }).success, "custody: TreasuryDirect holds directly with the Treasury, not in street name");
-const rel = Relationship.parse({ id: "example:rel-clearing", schemaVersion: "0.56.0", principalId: "example:inst_clearing", agentId: "example:inst_app_broker", kind: "clearing_agreement", scope: {}, status: "active",
+const rel = Relationship.parse({ id: "example:rel-clearing", schemaVersion: "0.56.1", principalId: "example:inst_clearing", agentId: "example:inst_app_broker", kind: "clearing_agreement", scope: {}, status: "active",
   effectiveFrom: "2026-01-01", source: "agreement_on_file", verifiedAt: "2026-11-17T12:00:00Z" });
 report(custodyIssues(parsed.data!, [rel], "2026-11-17").length === 0, "custody: the clearing agreement backs it");
 report(custodyIssues(parsed.data!, [{ ...rel, status: "terminated" }], "2026-11-17").some((x) => x.includes("no active clearing agreement")), "custody: without an active clearing agreement, it's flagged");

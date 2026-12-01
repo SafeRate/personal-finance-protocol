@@ -61,5 +61,15 @@ report(status(noExt, "poppy-mandate") === (baseManifest.mandates ? "warn" : "ski
 const redirect = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(null, { status: 302, headers: { location: "https://evil.example/" } }) });
 report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("redirects"), "a manifest that redirects fails, and the redirect isn't followed");
 
+{
+  // a manifest pointing its endpoints at someone else's server: nothing is sent there
+  const contacted: string[] = [];
+  const base = fetcherFor(good(manifest({ bindings: [{ transport: "rest", endpoint: "https://victim.example/api" }, { transport: "mcp", endpoint: "https://victim.example/mcp" }], ucp: "https://victim.example/ucp" })));
+  const spy = (async (url: string, init?: RequestInit) => { contacted.push(url); return (base as (u: string, i?: RequestInit) => Promise<Response>)(url, init); }) as never;
+  const rr = await checkIntegration(D, spy, NOW);
+  report(!contacted.some((u) => u.includes("victim.example")) && ["signing", "mcp", "ucp"].every((id) => status(rr, id) === "warn"),
+    "endpoints off the checked domain aren't contacted, and say so", JSON.stringify(contacted));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
