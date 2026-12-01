@@ -28,6 +28,7 @@ import { RateWatch, RateObservation } from "./protocol/watches";
 import { PersonKeyBinding } from "./protocol/keyBindings";
 import { PublicRecord } from "./protocol/publicRecord";
 import { PersonProfile } from "./protocol/people";
+import { PoppyMandateContent } from "./protocol/poppy";
 import { DeidentifiedApplication } from "./protocol/deidentified";
 import { CompetingOfferRequest, CompetingOfferResponse } from "./protocol/competing";
 import { AuditEntry, ExamPackage } from "./protocol/audit";
@@ -100,6 +101,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "person-key-binding": { schema: PersonKeyBinding, stability: "experimental" },
   "public-record": { schema: PublicRecord, stability: "experimental" },
   "person-profile": { schema: PersonProfile, stability: "experimental" },
+  "poppy-mandate": { schema: PoppyMandateContent, stability: "experimental" },
   "deidentified-application": { schema: DeidentifiedApplication, stability: "stable" },
   "competing-offer-request": { schema: CompetingOfferRequest, stability: "experimental" },
   "competing-offer-response": { schema: CompetingOfferResponse, stability: "experimental" },

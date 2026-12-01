@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.0 — mandates over Poppy
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.55.0. Adds a schema; every 0.54 record stays valid. Migration: none.
+
+- **A Poppy extension for mandates:** `personalfinanceprotocol.org/mandate`, version 1. Poppy 1.0 approvals aren't signed, so a provider that needs the person's own signature over Poppy offers the mandate claims in its Poppy operation's `terms`, and the agent returns the signed mandate with the approval: as a member of the approval over MCP and in conversations, or in the `PFP-Mandate` header on API calls. The provider checks that the approval answers its operation and revision, came from the person and not the agent, arrived before the operation expired, and that the mandate signs exactly the claims offered. Poppy is maintained by others; the extension uses only Poppy's extension points, as of Poppy 1.0 (published 2026-11-14), checked 2026-12-01.
+- **Its content has a schema**, `poppy-mandate`, as Poppy requires of extensions. The code is `src/protocol/poppy.ts`.
+- **`Agent-Id` for a Poppy agent is its `client_id`**, the https URL of its client metadata. The spec said "Poppy agent id", which in Poppy 1.0 is optional and differs per company.
+
 ## 0.54.0 — signatures that travel
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.54.0. Every 0.53 record stays valid. Migration: new signatures use the new format names; nothing else changes.

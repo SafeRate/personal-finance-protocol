@@ -1,0 +1,86 @@
+{
+  "valid": [
+    {
+      "name": "claimsInTerms",
+      "record": {
+        "claims": {
+          "id": "example:m-1",
+          "subject": "example:hh_pat_sam",
+          "personId": "example:pat",
+          "issuedAt": "2026-11-17T15:00:00Z",
+          "expiresAt": "2026-12-31T00:00:00Z",
+          "humanPresent": true,
+          "type": "data_sharing_consent",
+          "providerId": "example:inst_chicago_broker",
+          "applicationId": "example:app_1",
+          "fields": [
+            "income",
+            "assets"
+          ],
+          "ssn": false
+        }
+      }
+    },
+    {
+      "name": "mandateWithApproval",
+      "record": {
+        "mandate": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLW1hbmRhdGUrand0Iiwia2lkIjoiZXhhbXBsZS1wZXJzb24ta2V5In0.eyJpZCI6ImV4YW1wbGU6bS0xIiwic3ViamVjdCI6ImV4YW1wbGU6aGhfcGF0X3NhbSIsInBlcnNvbklkIjoiZXhhbXBsZTpwYXQiLCJpc3N1ZWRBdCI6IjIwMjYtMTEtMTdUMTU6MDA6MDBaIiwiZXhwaXJlc0F0IjoiMjAyNi0xMi0zMVQwMDowMDowMFoiLCJodW1hblByZXNlbnQiOnRydWUsInR5cGUiOiJkYXRhX3NoYXJpbmdfY29uc2VudCIsInByb3ZpZGVySWQiOiJleGFtcGxlOmluc3RfY2hpY2Fnb19icm9rZXIiLCJhcHBsaWNhdGlvbklkIjoiZXhhbXBsZTphcHBfMSIsImZpZWxkcyI6WyJpbmNvbWUiLCJhc3NldHMiXSwic3NuIjpmYWxzZX0.8VqpZsYz0YgvUzrMx1mZuzBfYKvAx4MBv5tmGBSMBQBEeq8vZNbxn-bmaqAGWJAh7jLrKVKZHeAW1Os8PD4VXg"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "badBoth",
+      "record": {
+        "claims": {
+          "id": "example:m-1",
+          "subject": "example:hh_pat_sam",
+          "personId": "example:pat",
+          "issuedAt": "2026-11-17T15:00:00Z",
+          "expiresAt": "2026-12-31T00:00:00Z",
+          "humanPresent": true,
+          "type": "data_sharing_consent",
+          "providerId": "example:inst_chicago_broker",
+          "applicationId": "example:app_1",
+          "fields": [
+            "income",
+            "assets"
+          ],
+          "ssn": false
+        },
+        "mandate": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6InBmLW1hbmRhdGUrand0Iiwia2lkIjoiZXhhbXBsZS1wZXJzb24ta2V5In0.eyJpZCI6ImV4YW1wbGU6bS0xIiwic3ViamVjdCI6ImV4YW1wbGU6aGhfcGF0X3NhbSIsInBlcnNvbklkIjoiZXhhbXBsZTpwYXQiLCJpc3N1ZWRBdCI6IjIwMjYtMTEtMTdUMTU6MDA6MDBaIiwiZXhwaXJlc0F0IjoiMjAyNi0xMi0zMVQwMDowMDowMFoiLCJodW1hblByZXNlbnQiOnRydWUsInR5cGUiOiJkYXRhX3NoYXJpbmdfY29uc2VudCIsInByb3ZpZGVySWQiOiJleGFtcGxlOmluc3RfY2hpY2Fnb19icm9rZXIiLCJhcHBsaWNhdGlvbklkIjoiZXhhbXBsZTphcHBfMSIsImZpZWxkcyI6WyJpbmNvbWUiLCJhc3NldHMiXSwic3NuIjpmYWxzZX0.8VqpZsYz0YgvUzrMx1mZuzBfYKvAx4MBv5tmGBSMBQBEeq8vZNbxn-bmaqAGWJAh7jLrKVKZHeAW1Os8PD4VXg"
+        }
+      }
+    },
+    {
+      "name": "badNeither",
+      "record": {}
+    },
+    {
+      "name": "badUnsignedAsMandate",
+      "record": {
+        "mandate": {
+          "id": "example:m-1",
+          "subject": "example:hh_pat_sam",
+          "personId": "example:pat",
+          "issuedAt": "2026-11-17T15:00:00Z",
+          "expiresAt": "2026-12-31T00:00:00Z",
+          "humanPresent": true,
+          "type": "data_sharing_consent",
+          "providerId": "example:inst_chicago_broker",
+          "applicationId": "example:app_1",
+          "fields": [
+            "income",
+            "assets"
+          ],
+          "ssn": false
+        }
+      }
+    }
+  ]
+}

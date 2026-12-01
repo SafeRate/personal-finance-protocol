@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.54.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.55.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -197,7 +197,7 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 
 | Header | Rule |
 | --- | --- |
-| `Agent-Id` | Required. The calling agent; for personal agents, its Poppy agent id. |
+| `Agent-Id` | Required. The calling agent; for a personal agent that speaks Poppy, its Poppy `client_id`, the https URL of its client metadata. |
 | `Signature-Input`, `Signature` | Required. RFC 9421 HTTP Message Signatures (`ecdsa-p256-sha256`) covering `@method`, `@path`, `content-digest`, `agent-id`, and `idempotency-key` when present, with `created` and `keyid`. Rejected when stale (over 5 minutes), unsigned for a covered component, signed by an unknown key, or signed by a key registered to a different agent. |
 | `Content-Digest` | Required with a body. RFC 9530 SHA-256 of the body; a changed body fails the signature. |
 | `Authorization` | OAuth bearer token: the caller's role, subject, and scopes. |
@@ -417,9 +417,19 @@ A binding links a person to a household, so it isn't published to a public regis
 
 Every new or revoked binding is announced to the person at once, on every channel they have. So a key bound by a dishonest or breached enroller is loud. The manifest's `mandates.keyDiscovery` says how a publisher's verifiers get bindings.
 
-Other protocols can carry a mandate. Take an agent asking a person to approve something through Poppy's operations extension, or any other approval flow. The approval collects the person's signature on the PFP mandate and carries it.
+Other protocols can carry a mandate. Providers verify the mandate, not the carrier, so one format works with every agent.
 
-Providers verify the mandate, not the carrier, so one format works with every agent.
+**Over Poppy.** Poppy 1.0 approvals say who approved and when, but they aren't signed. So a provider that needs the person's own signature over Poppy uses this protocol's Poppy extension, `personalfinanceprotocol.org/mandate`, version 1. Poppy maintains its own spec; the extension uses only Poppy's extension points.
+
+- The provider lists the extension in its `poppy.json`, with the mandate formats it takes and its PFP manifest.
+- The agent declares it in `Poppy-Extensions`, as `"personalfinanceprotocol.org/mandate";v="1"`.
+- The provider's Poppy operation carries the mandate claims to sign in its `terms`, under the extension's name. Approving that revision approves those claims.
+- The person signs the claims in any mandate format, and the agent sends the signed mandate with the Poppy approval.
+  - Over MCP and in conversations, it's a member of the approval object under the extension's name. Poppy ignores members it doesn't know.
+  - On an API call, it's in the `PFP-Mandate` header beside `Poppy-Approval`, as base64url of the mandate's JSON.
+- The provider checks four things. The approval answers its operation and revision. The person approved it, not the agent. It came before the operation expired. And the mandate verifies and signs exactly the claims the operation offered.
+
+The extension's content has a JSON Schema, `poppy-mandate`, as Poppy requires. The code is `src/protocol/poppy.ts`, and `test/poppy.test.ts` runs the exchange. If Poppy adds signed approvals, a later version of the extension can carry the mandate inside them.
 
 Every mandate is checked for signature, type, household, person, expiry, and scope. A lock acceptance for a different version of the quote is rejected with `mandate.scope_mismatch`. An intent mandate permits:
 

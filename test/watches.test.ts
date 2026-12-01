@@ -29,7 +29,7 @@ const mortgage = { id: "example:sc-watch", asOf: "2026-11-17", family: "financin
   creditScore: { score: 742, pull: "soft" }, dti: 36, occupancy: "primary", collateral: [{ kind: "property", propertyType: "sfr", purchasePriceCents: 50000000 }] };
 const cd = { id: "example:sc-cd-watch", asOf: "2026-11-17", family: "deposit", vertical: "cd", geo: { state: "IL" }, amountCents: 1000000, termMonths: 12, residency: "us_citizen" };
 const channels = [{ kind: "email", to: "pat@home.example" }, { kind: "sms", to: "+13125550111", textConsentAt: clock }];
-const watch = (id: string, over: object = {}) => ({ id, schemaVersion: "0.54.0", scenario: mortgage, watch: { kind: "threshold", metric: "note_rate", direction: "below", threshold: 6.0, program: "30-year fixed" },
+const watch = (id: string, over: object = {}) => ({ id, schemaVersion: "0.55.0", scenario: mortgage, watch: { kind: "threshold", metric: "note_rate", direction: "below", threshold: 6.0, program: "30-year fixed" },
   channels, createdAt: clock, expiresAt: "2027-02-15T00:00:00Z", ...over });
 
 // ---- 1. the records
