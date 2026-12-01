@@ -58,9 +58,10 @@ const HAND: { src: string; path: string }[] = [
   { src: "site/pages/home.md", path: "/" },
   { src: "site/pages/licence.md", path: "/licence/" },
   { src: "site/pages/quickstart.md", path: "/quickstart/" },
+  { src: "site/pages/check.md", path: "/check/" },
 ];
 // [label, href, shown at phone width]
-const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false]];
+const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false], ["Check", "/check/", false]];
 const BY_SRC = new Map(DOCS.map((d) => [d.src, d.path]));
 
 // ---------------------------------------------------------------- markdown
@@ -409,6 +410,7 @@ for (const [from, to] of [[`${sansDir}/ibm-plex-sans-latin-400-normal.woff2`, "p
 cpSync("node_modules/@fontsource/ibm-plex-sans/LICENSE", `${OUT}/fonts/LICENSE.txt`);
 cpSync("site/style.css", `${OUT}/style.css`);
 cpSync("site/theme.js", `${OUT}/theme.js`);
+cpSync("site/check.js", `${OUT}/check.js`);
 
 for (const p of pages) {
   const file = p.path === "/" ? `${OUT}/index.html` : `${OUT}${p.path}index.html`;

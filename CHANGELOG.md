@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.55.1 — the integration checker
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.55.1. No schema changes.
+
+- **An integration checker.** Given a provider's domain, it reports check by check whether agents, routers and registries can work with it: the manifest, signing keys, the hosted profile and records with their signatures, that an unsigned credentialed call is refused, MCP (`initialize` and `tools/list`), UCP, and Poppy with the mandate extension. Each check passes, fails, warns or is skipped, with the reason. It only reads, apart from that one unsigned request, and follows no redirects.
+- **Three ways to run it:** `bun run check <domain>` from the repository; `GET /v1/check?domain=` on the project's API, limited to 10 a minute per address (`CHECK_LIMITER`) with each domain's result cached for a minute; and a check page on the website, `/check/`.
+
 ## 0.55.0 — mandates over Poppy
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.55.0. Adds a schema; every 0.54 record stays valid. Migration: none.

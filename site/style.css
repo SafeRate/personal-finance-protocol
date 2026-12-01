@@ -185,3 +185,25 @@ footer.site .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin
   .built, .start { grid-template-columns: 1fr; gap: 1rem; }
   article h1 { font-size: 1.875rem; }
 }
+
+/* The integration check page: a domain field, then one row per check. Status uses the stability colours. */
+.check-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 1.5rem 0; }
+.check-form label { font-weight: 600; width: 100%; }
+.check-form input { flex: 1 1 16rem; min-width: 0; font: inherit; font-family: var(--mono); padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.check-form input:focus-visible, .check-form button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check-form button { font: inherit; font-weight: 600; padding: .55rem 1.1rem; border: 0; border-radius: 6px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.check-summary { font-weight: 600; }
+.check-wait, .check-error { color: var(--ink-2); }
+.check-list { list-style: none; padding: 0; margin: 1rem 0 2rem; border-top: 1px solid var(--line); }
+.check-item { display: grid; grid-template-columns: 6.5rem 1fr; gap: .15rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.check-item .check-detail { grid-column: 2; color: var(--ink-2); overflow-wrap: anywhere; }
+.check-status { grid-row: span 2; align-self: start; font-size: .8125rem; font-weight: 600; text-align: center; border-radius: 4px; padding: .15rem .4rem; }
+.check-pass .check-status { background: var(--stable-bg); color: var(--stable); }
+.check-warn .check-status { background: var(--experimental-bg); color: var(--experimental); }
+.check-fail .check-status { background: var(--review-bg); color: var(--review); }
+.check-skip .check-status { background: var(--soft); color: var(--ink-2); }
+@media (max-width: 760px) {
+  .check-item { grid-template-columns: 1fr; }
+  .check-item .check-detail { grid-column: 1; }
+  .check-status { grid-row: auto; justify-self: start; }
+}

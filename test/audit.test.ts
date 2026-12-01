@@ -104,7 +104,7 @@ report(t3b.deletionConfirmedAt === clock && !t3b.warnings.some((w) => w.includes
 const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }), pq = generateMlDsa("ML-DSA-65"), other = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const ring = { "bank-ec": ec.publicKey }, hybridRing = { "bank-ec": ec.publicKey, "bank-pq": { key: pq.publicKey, required: true } };
 clock = "2027-01-12T15:00:00Z";
-const meta = (id: string, over: object = {}) => ({ id, schemaVersion: "0.55.0", providerId: A, by: "example:person-compliance",
+const meta = (id: string, over: object = {}) => ({ id, schemaVersion: "0.55.1", providerId: A, by: "example:person-compliance",
   request: { authority: "Example State Department of Financial Regulation", reference: "EX-2027-014", requestedAt: "2027-01-10T15:00:00Z" },
   period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP, APP2], ...over });
 const pkg = router.exportExamPackage(meta("example:exam-1"), ec.privateKey, "bank-ec");

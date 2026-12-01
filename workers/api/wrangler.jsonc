@@ -24,7 +24,9 @@
 		{ "name": "MCP_LIMITER", "namespace_id": "8105", "simple": { "limit": 120, "period": 60 } },
 		// The registry reads that scan a kind (providers, product search, facts, record listings, the snapshot), per
 		// client IP: 8107 production, 8108 staging.
-		{ "name": "SEARCH_LIMITER", "namespace_id": "8107", "simple": { "limit": 60, "period": 60 } }],
+		{ "name": "SEARCH_LIMITER", "namespace_id": "8107", "simple": { "limit": 60, "period": 60 } },
+		// GET /v1/check, the integration checker, per client IP: 8109 production, 8110 staging.
+		{ "name": "CHECK_LIMITER", "namespace_id": "8109", "simple": { "limit": 10, "period": 60 } }],
 	// The website, built into out/site by scripts/build-site.ts (deploy-data.ts builds it first). The Worker runs first on
 	// every request, so only the bare domain serves it, behind SITE_PASSWORD (a secret) until SITE_PUBLIC is "true".
 	"assets": { "directory": "../../out/site", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" },
@@ -45,7 +47,8 @@
 			"ratelimits": [{ "name": "COMPARE_LIMITER", "namespace_id": "8102", "simple": { "limit": 30, "period": 60 } },
 				{ "name": "PUBLISH_LIMITER", "namespace_id": "8104", "simple": { "limit": 60, "period": 60 } },
 				{ "name": "MCP_LIMITER", "namespace_id": "8106", "simple": { "limit": 120, "period": 60 } },
-				{ "name": "SEARCH_LIMITER", "namespace_id": "8108", "simple": { "limit": 60, "period": 60 } }],
+				{ "name": "SEARCH_LIMITER", "namespace_id": "8108", "simple": { "limit": 60, "period": 60 } },
+				{ "name": "CHECK_LIMITER", "namespace_id": "8110", "simple": { "limit": 10, "period": 60 } }],
 			"vars": { "APP_ENV": "staging", "SITE_PUBLIC": "false" },
 			"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-staging" }],
 			"routes": [

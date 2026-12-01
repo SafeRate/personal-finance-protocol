@@ -27,9 +27,11 @@ import { registry } from "./registry";
 import { mcpApp } from "./mcp";
 import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp";
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
+import { checkIntegration } from "../../../src/check/integration";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
-type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit;
+/** CHECK_LIMITER: integration checks, per client IP (namespace 8109 production, 8110 staging). */
+type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit; CHECK_LIMITER?: RateLimit;
   REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string;   // publisher approvals (registry.ts); secrets from Doppler
   // The website (out/site, built by scripts/build-site.ts). Until launch it's behind SITE_PASSWORD (any user name);
   // SITE_PUBLIC "true" opens it. With neither, the bare domain serves only its JSON, as before the site existed.
@@ -289,6 +291,26 @@ const api = new Hono<{ Bindings: Env }>()
     return c.json({ guideline: g.id, version: g.version, product: p.data.id, terms: compareToGuideline(p.data, g),
       cellsCompared: cells.cellsCompared, regions: cells.regions, ...(c.req.query("cells") === "true" ? { cells: cells.differences } : {}) });
   })
+  /**
+   * The integration checker (src/check/integration.ts) run against a provider's domain, for the website's check page.
+   * Limited per client IP, 10 a minute, and each domain's report is served from the edge cache for a minute, so the
+   * checker can't be used to send a lender a stream of requests.
+   */
+  .get("/v1/check", async (c) => {
+    const domain = (c.req.query("domain") ?? "").trim().toLowerCase();
+    if (!domain) return c.json({ error: "give a domain: /v1/check?domain=lender.example" }, 400);
+    const cacheKey = new Request(`https://api.personalfinanceprotocol.org/v1/check?domain=${encodeURIComponent(domain)}`);
+    const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+    const hit = await cache?.match(cacheKey);
+    if (hit) return new Response(hit.body, hit);
+    if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" })).success) {
+      c.header("retry-after", "60"); return c.json({ error: "too many checks from this address; try again in a minute" }, 429);
+    }
+    const r = await checkIntegration(domain, (url, init) => fetch(url, { ...init, headers: { ...(init?.headers ?? {}), "user-agent": "pfp-integration-check/1 (+https://personalfinanceprotocol.org/check/)" } }));
+    const res = c.json(r, 200, { "cache-control": "public, max-age=60" });
+    await cache?.put(cacheKey, res.clone());
+    return res;
+  })
   .route("/v1/registry", registry)
   .notFound((c) => c.json({ error: "not found" }, 404))
   // The cause goes to the Worker's logs, not to the caller.
@@ -308,7 +330,7 @@ const PROJECT_MANIFEST = {
   ucp: "https://personalfinanceprotocol.org/.well-known/ucp",
 } as const;
 // ---- the website on the bare domain: static files, nothing loaded from another origin
-const SITE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const SITE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.personalfinanceprotocol.org https://api-staging.personalfinanceprotocol.org; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 /** RFC 9116. The Policy line points at /security/, so it's listed only once the website is open to everyone. */
 const securityTxt = (env: Env) => [
   "Contact: mailto:maintainers@personalfinanceprotocol.org",

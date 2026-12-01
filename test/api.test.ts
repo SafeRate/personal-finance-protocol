@@ -197,9 +197,18 @@ let txt = await r.text();
 report(r.status === 200 && /^Contact: mailto:maintainers@personalfinanceprotocol\.org$/m.test(txt) && !txt.includes("Policy:"), "site: security.txt is open even with the website closed (RFC 9116), without a Policy link to a closed page");
 txt = await (await siteCall("/.well-known/security.txt", { SITE_PUBLIC: "true" })).text();
 report(txt.includes("Policy: https://personalfinanceprotocol.org/security/"), "site: at launch security.txt links its policy page");
-report((await siteCall("/schema/v0.55.0/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
+report((await siteCall("/schema/v0.55.1/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
 r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
 report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
+{
+  // the integration checker, behind its rate limit; a value that isn't a domain fails without fetching anything
+  const noDomain = await call("https://api.personalfinanceprotocol.org/v1/check");
+  const notOne = await call("https://api.personalfinanceprotocol.org/v1/check?domain=not%20a%20domain");
+  const nb = (await notOne.json()) as { checks: { id: string; status: string }[] };
+  report(noDomain.status === 400 && notOne.status === 200 && nb.checks[0].id === "domain" && nb.checks[0].status === "fail", "check: needs a domain, and refuses a value that isn't one");
+  const limited = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/v1/check?domain=lender.example"), { ...(env as object), CHECK_LIMITER: { limit: async () => ({ success: false }) } } as never, {} as never);
+  report(limited.status === 429, "check: limited per address");
+}
 report((await worker.fetch(new Request("https://api.personalfinanceprotocol.org/spec/"), { DATA, APP_ENV: "test", ASSETS, SITE_PUBLIC: "true" } as never, {} as never)).status === 404,
   "site: only the bare domain serves it, not api.");
 

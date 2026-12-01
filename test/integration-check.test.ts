@@ -1,0 +1,65 @@
+/**
+ * The integration checker against a fake lender that serves everything correctly, then against broken variants.
+ */
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import { checkIntegration, type IntegrationReport } from "../src/check/integration";
+import { signRecord } from "../src/protocol/registry";
+import { ucpProfile } from "../src/protocol/ucp";
+
+let passes = 0, failures = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
+
+const NOW = "2026-12-01T12:00:00Z", INST = "example:inst_first_bank", D = "lender.example";
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const jwk = publicKey.export({ format: "jwk" }) as { x: string; y: string };
+const baseManifest = load("protocol-manifest.json").valid[0].record;
+const manifest = (over: object = {}) => ({ ...baseManifest, publisher: { name: "Example Bank", url: `https://${D}`, institutionId: INST },
+  bindings: [{ transport: "rest", endpoint: `https://api.${D}/pfp` }, { transport: "mcp", endpoint: `https://api.${D}/mcp` }],
+  recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }],
+  profile: `https://${D}/pfp/profile.json`, records: `https://${D}/pfp/records.json`, ...over });
+const profile = signRecord({ kind: "provider-profile", record: load("provider-profile.json").valid[0].record, publisherId: INST, publishedAt: NOW } as never, privateKey, "rk-1");
+const product = signRecord({ kind: "financing-product", record: { ...load("financing-product.json").valid[0].record, id: "example:p-hosted", institutionId: INST }, publisherId: INST, publishedAt: NOW } as never, privateKey, "rk-1");
+
+type Site = Record<string, (init?: RequestInit) => Response>;
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+const good = (m = manifest()): Site => ({
+  [`https://${D}/.well-known/personal-finance.json`]: () => json(m),
+  [`https://${D}/pfp/profile.json`]: () => json(profile),
+  [`https://${D}/pfp/records.json`]: () => json([product]),
+  [`https://${D}/.well-known/ucp`]: () => json(ucpProfile(m as never)),
+  [`https://${D}/.well-known/poppy.json`]: () => json({ protocol_version: "1.0", organization: { name: "Example Bank", domain: D },
+    extensions: { "personalfinanceprotocol.org/mandate": [{ version: "1", formats: ["jws"], manifest: `https://${D}/.well-known/personal-finance.json` }] } }),
+  [`https://api.${D}/mcp`]: (init) => { const b = JSON.parse(String(init?.body)); return json({ jsonrpc: "2.0", id: b.id, result: b.method === "tools/list" ? { tools: [{ name: "search_products" }] } : { protocolVersion: "2025-06-18" } }); },
+});
+const fetcherFor = (site: Site) => (async (url: string, init?: RequestInit) => {
+  const h = site[url];
+  if (h) return h(init);
+  if (url.startsWith(`https://api.${D}/pfp/`)) return json({ error: "protocol.missing_header" }, 400);
+  return new Response("not found", { status: 404 });
+}) as never;
+const status = (r: IntegrationReport, id: string) => r.checks.find((c) => c.id === id)?.status;
+
+const r = await checkIntegration(`https://${D}/`, fetcherFor(good()), NOW);
+report(r.summary.fail === 0 && ["manifest", "keys", "profile", "records", "signing", "mcp", "ucp", "poppy", "poppy-mandate"].every((id) => status(r, id) === "pass"),
+  "a lender that serves everything correctly passes every check", JSON.stringify(r.checks.filter((c) => c.status !== "pass")));
+
+report(status(await checkIntegration("not a domain", fetcherFor(good()), NOW), "domain") === "fail", "a value that isn't a domain fails at once");
+report(status(await checkIntegration(D, fetcherFor({}), NOW), "manifest") === "fail", "no manifest fails, and nothing else is tried");
+
+const tampered = { ...product, record: { ...product.record, programName: "changed after signing" } };
+report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/pfp/records.json`]: () => json([tampered]) }), NOW), "records") === "fail", "a hosted record changed after signing fails");
+report(status(await checkIntegration(D, fetcherFor(good(manifest({ profile: "https://cdn.elsewhere.example/p.json" }))), NOW), "profile") === "fail", "a profile hosted off the lender's domain fails");
+const acceptsUnsigned = fetcherFor({ ...good(), [`https://api.${D}/pfp/applications`]: () => json({ ok: true }, 201) });
+report(status(await checkIntegration(D, acceptsUnsigned, NOW), "signing") === "fail", "an API that accepts an unsigned credentialed call fails");
+const site = good(); delete (site as Record<string, unknown>)[`https://${D}/.well-known/poppy.json`];
+const noPoppy = await checkIntegration(D, fetcherFor(site), NOW);
+report(status(noPoppy, "poppy") === "skip" && !noPoppy.checks.some((c) => c.id === "poppy-mandate"), "no poppy.json is skipped, not failed");
+const noExt = await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: () => json({ protocol_version: "1.0", organization: { domain: D } }) }), NOW);
+report(status(noExt, "poppy-mandate") === (baseManifest.mandates ? "warn" : "skip"), "poppy.json without the mandate extension warns when the lender takes mandates");
+const redirect = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(null, { status: 302, headers: { location: "https://evil.example/" } }) });
+report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("redirects"), "a manifest that redirects fails, and the redirect isn't followed");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

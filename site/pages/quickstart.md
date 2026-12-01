@@ -63,3 +63,4 @@ bun check.ts
 - Read [the spec](/spec/) for how requests, responses and applications flow.
 - Browse [the schemas](/schemas/) for every record and its stability.
 - Run [the conformance suite](/conformance/) against your own implementation.
+- [Check a live integration](/check/): manifest, keys, records, request signing, MCP, UCP and Poppy.
