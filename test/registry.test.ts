@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
-import { ReferenceRegistry, signRecord, verifyRecord, verifyPublished, keysFromManifest, hostFromManifest, RecordKey, type PublishedRecordT } from "../src/protocol/registry";
+import { ReferenceRegistry, signRecord, verifyRecord, verifyPublished, keysFromManifest, hostFromManifest, RecordKey, hostedRecordsUrl, MAX_HOSTED_RECORDS, type PublishedRecordT } from "../src/protocol/registry";
 import { Manifest } from "../src/protocol/protocol";
 import { accessIssue } from "../src/protocol/security";
 
@@ -23,7 +23,7 @@ const { privateKey: otherKey, publicKey: otherPub } = generateKeyPairSync("ec", 
 const jwk = lenderPub.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string };
 const recordKeys = [RecordKey.parse({ kid: "records-2026", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } })];
 const lenderManifest = Manifest.safeParse({
-  protocol: "personal-finance", schemaVersion: "0.51.4", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
+  protocol: "personal-finance", schemaVersion: "0.52.0", publisher: { name: "Example Wholesale", url: "https://wholesale.example", institutionId: LENDER },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/personal-finance" }], auth: { scopes: ["finance:publish"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -209,6 +209,20 @@ report(!forgedLic.ok && forgedLic.issues.some((i) => i.includes("isn't its own")
   "licence: an added id doesn't let another namespace publish a licence held by someone else", forgedLic.ok ? "accepted" : forgedLic.issues.join("; "));
 const ownNsOtherHolder = lreg.publish(licAt({ ...licRec("approved"), holder: { institutionId: "attacker:inst_other" }, state: "CA", number: "CA-2" }, lclock, EVIL, evilKey, "e1"));
 report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("belongs to attacker:inst_other")), "licence: even in its own namespace, a publisher can't publish another institution's licence");
+
+// ---- hosted records: a lender's own list, pulled
+{
+  const pr = new ReferenceRegistry({ now: () => NOW, hosts: ["financing-product"] });
+  pr.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true });
+  report("error" in hostedRecordsUrl("https://cdn.elsewhere.example/r.json", "wholesale.example") && "error" in hostedRecordsUrl("http://wholesale.example/r.json", "wholesale.example")
+    && "url" in hostedRecordsUrl("https://pfp.wholesale.example/r.json", "wholesale.example"), "hosted: records are fetched only over https from the lender's domain or a subdomain");
+  const hostedOne = { ...product, id: "example:hosted-1", applyUrl: "https://wholesale.example/apply" };
+  const res = pr.pull(LENDER, [sign(hostedOne), sign({ ...product, id: "acme:x" }, OTHER, otherKey, "acme-1"), 42]);
+  report(!("error" in res) && res.added[0] === "example:hosted-1" && res.refused.length === 2, "hosted: a pull publishes the lender's own records and refuses others'", JSON.stringify(res));
+  const again = pr.pull(LENDER, [sign(hostedOne)]);
+  report(!("error" in again) && again.unchanged[0] === "example:hosted-1" && pr.history("example:hosted-1").length === 1, "hosted: pulling the same list again adds nothing");
+  report("error" in pr.pull(LENDER, { records: [] }) && "error" in pr.pull(LENDER, new Array(MAX_HOSTED_RECORDS + 1).fill(0)), "hosted: the list is a JSON array, and a bounded one");
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -52,6 +52,8 @@ export const RecordId = z.string().regex(/^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-
 export const Months = z.number().int().min(0);
 /** A lowercase DNS hostname, e.g. bank.example. */
 export const Hostname = z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "a lowercase hostname, e.g. bank.example");
+/** An https URL, for a link a person follows (a website, an application page). */
+export const HttpsUrl = z.url({ protocol: /^https$/, hostname: /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i, error: "an https URL on a named host" });
 export const IsoDate = z.iso.date();
 /** A US state, territory or DC as its two-letter USPS code in capitals, e.g. IL. Matching is exact, so case matters. */
 export const UsState = z.string().regex(/^[A-Z]{2}$/, "a two-letter state code in capitals, e.g. IL");
@@ -63,7 +65,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.51.4" as const;
+export const SCHEMA_VERSION = "0.52.0" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a

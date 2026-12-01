@@ -145,6 +145,32 @@ export function recordIdOf(kind: string, r: Record<string, unknown>): string {
   return "";
 }
 
+/** The most records a publisher's hosted list may hold; a registry reads no more than this from one pull. */
+export const MAX_HOSTED_RECORDS = 1000;
+
+/**
+ * Where a publisher hosts its own records (`records` in its manifest), if it's allowed: https, on the publisher's
+ * registered domain or a subdomain of it, so a registry never fetches from an address the domain doesn't control.
+ */
+export function hostedRecordsUrl(records: string | undefined, domain: string): { url: string } | { error: string } {
+  if (!records) return { error: "the manifest doesn't say where its records are hosted (records)" };
+  let u: URL;
+  try { u = new URL(records); } catch { return { error: `${records} isn't a URL` }; }
+  if (u.protocol !== "https:") return { error: `${records} isn't https` };
+  if (u.hostname !== domain && !u.hostname.endsWith(`.${domain}`)) return { error: `the records are hosted on ${u.hostname}, not ${domain}` };
+  return { url: u.toString() };
+}
+
+/** A hosted record list as fetched: a JSON array of published records, no more than MAX_HOSTED_RECORDS. Each is then checked as a pushed one is. */
+export function hostedRecordList(body: unknown): { ok: true; records: unknown[] } | { ok: false; issues: string[] } {
+  if (!Array.isArray(body)) return { ok: false, issues: ["the hosted records aren't a JSON array of published records"] };
+  if (body.length > MAX_HOSTED_RECORDS) return { ok: false, issues: [`the hosted list has ${body.length} records; a registry reads at most ${MAX_HOSTED_RECORDS}`] };
+  return { ok: true, records: body };
+}
+
+/** What a pull did with each record in a publisher's hosted list. */
+export type PullResult = { added: string[]; unchanged: string[]; refused: { index: number; id?: string; issues: string[] }[] };
+
 /** A record id's namespace: the part before the colon. */
 export const namespaceOf = (id: string) => id.split(":")[0];
 
@@ -166,6 +192,26 @@ export class ReferenceRegistry {
     if (!next.ok) return next;
     if (next.added) this.entries.set(id, [...(this.entries.get(id) ?? []), next.entry]);
     return { ok: true, entry: next.entry };
+  }
+
+  /**
+   * Reads a publisher's hosted record list (fetched from the URL hostedRecordsUrl allows) and publishes each record in
+   * it, with the same checks as a push. A record for another publisher is refused. Records missing from the list stay:
+   * history is append-only, and a publisher withdraws a product by publishing a new version of it.
+   */
+  pull(publisherId: string, body: unknown): PullResult | { error: string } {
+    const list = hostedRecordList(body);
+    if (!list.ok) return { error: list.issues[0] };
+    const out: PullResult = { added: [], unchanged: [], refused: [] };
+    list.records.forEach((r, index) => {
+      const pub = (r as { publisherId?: unknown })?.publisherId;
+      if (pub !== publisherId) { out.refused.push({ index, issues: [`the record is ${String(pub)}'s, not ${publisherId}'s`] }); return; }
+      const before = this.snapshot().length, res = this.publish(r);
+      if (!res.ok) { out.refused.push({ index, issues: res.issues }); return; }
+      const id = recordIdOf(res.entry.published.kind, res.entry.published.record);
+      (this.snapshot().length > before ? out.added : out.unchanged).push(id);
+    });
+    return out;
   }
 
   /** The latest revision of a record, or a given one. */

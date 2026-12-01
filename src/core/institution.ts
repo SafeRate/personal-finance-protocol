@@ -4,7 +4,7 @@
  */
 import { writtenFor, SINCE_0_50 } from "./primitives";
 import { z } from "zod";
-import { UsState, Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId } from "./primitives";
+import { UsState, Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId, HttpsUrl } from "./primitives";
 
 export const Charter = z.object({
   type: z.enum([
@@ -82,6 +82,8 @@ export const Institution = z.object({
    * points at a managed host. Only the institution's own DNS can create it, so it proves the domain the same way.
    */
   manifestHost: Hostname.optional(),
+  /** Its website, for people: where a shopper the protocol sends it lands. */
+  website: HttpsUrl.optional(),
 }).superRefine((i, ctx) => {
   if (writtenFor(i.schemaVersion, SINCE_0_50)) {   // 0.50.0: an NMLS id is its digits (records written for an earlier version keep its rules)
     i.identifiers.forEach((x, n) => { if (x.scheme === "nmls" && !/^\d{1,12}$/.test(x.value)) ctx.addIssue({ code: "custom", path: ["identifiers", n, "value"], message: "an NMLS id is digits" }); });

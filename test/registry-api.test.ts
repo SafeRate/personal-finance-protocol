@@ -55,19 +55,23 @@ const approve = (publisherId: string, domain: string, over: Record<string, unkno
 
 // ---- lenders' manifests, served from their own domains
 const manifests = new Map<string, unknown>();
+/** Record lists lenders host on their own sites (manifest `records`), by URL, and how often the registry fetched one. */
+const hosted = new Map<string, unknown>();
+let hostedFetches = 0;
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL) => {
   const url = String(input instanceof Request ? input.url : input), m = url.match(/^https:\/\/([^/]+)\/\.well-known\/personal-finance\.json$/);
   if (m && manifests.get(m[1]) === "REDIRECT") return new Response(null, { status: 302, headers: { location: "https://evil.example/.well-known/personal-finance.json" } });
   if (m && manifests.has(m[1])) return new Response(JSON.stringify(manifests.get(m[1])), { status: 200 });
   if (m) return new Response("not found", { status: 404 });
+  if (hosted.has(url)) { hostedFetches++; const h = hosted.get(url); return h === "REDIRECT" ? new Response(null, { status: 302, headers: { location: "https://evil.example/r.json" } }) : new Response(JSON.stringify(h), { status: 200 }); }
   return realFetch(input as never);
 }) as typeof fetch;
 
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.51.4", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.52.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -150,7 +154,7 @@ report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFro
 {
   // records keep the version they were written for: one from 0.49.0, or from a later minor, is published and searched like any other
   const old = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0490`, schemaVersion: "0.49.0" }));
-  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.51.4" }));
+  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.52.0" }));
   const before = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0480`, schemaVersion: "0.48.0" }));
   const found = ((await call("POST", "/v1/registry/products/search", { scenario: load("scenario.json").valid[0].record })).body.results as { productId: string }[]).map((r) => r.productId);
   report(old.status === 201 && ahead.status === 201 && found.includes(`${product.id}-v0490`) && found.includes(`${product.id}-v0502`),
@@ -209,7 +213,7 @@ await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmls
   report(again.status === 409, "approval: once approved, the namespace is the approved domain's");
 }
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.51.4", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.52.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -263,7 +267,7 @@ report((janeReg.body.trust as { level: string; host: string }).level === "host_v
 const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
 report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
   "vouched: discovery shows each provider's trust level beside it");
-const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.51.4", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.52.0", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
@@ -387,6 +391,35 @@ const slowed = await Promise.all(["/v1/registry/providers?requestType=quote_requ
 const slowedPost = await call("POST", "/v1/registry/products/search", { scenario: scenarioRec });
 delete searchEnv.SEARCH_LIMITER;
 report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: searches, listings, facts and the snapshot are limited per address", [...slowed, slowedPost].map((r) => r.status).join());
+
+// ---- 10b. pulling a lender's hosted records
+{
+  const cur = manifest(LENDER, { recordKeys: [{ kid: "records-2", jwk: k2.jwk }] }), kid = "records-2", kk = k2;
+  const pullOf = (id = LENDER) => call("POST", `/v1/registry/publishers/${encodeURIComponent(id)}/pull`);
+  const reRegister = (records: string) => { manifests.set("wholesale.example", { ...cur, records }); return call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", acceptLicense: "CC-BY-4.0" }); };
+  await reRegister("https://elsewhere.example/records.json");
+  const off = await pullOf();
+  report(off.status === 422 && String(off.body.error).includes("not wholesale.example") && hostedFetches === 0, "pull: records hosted off the lender's domain aren't fetched", JSON.stringify(off.body));
+  const URL1 = "https://wholesale.example/pfp/records.json";
+  await reRegister(URL1);
+  const mine = sign({ ...product, id: "example:hosted-30", meta: { ...product.meta, version: 1 }, applyUrl: "https://wholesale.example/apply/hosted-30" }, kk, kid);
+  const someoneElses = signRecord({ kind: "financing-product", record: { ...product, id: "acme:p9", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() } as never, stranger.privateKey, "x");
+  hosted.set(URL1, [mine, someoneElses, { not: "a record" }]);
+  const first = await pullOf();
+  report(first.status === 200 && (first.body.added as string[])[0] === "example:hosted-30" && (first.body.refused as unknown[]).length === 2 && first.body.next === null,
+    "pull: the lender's own signed records are published from its site; another's, and junk, are refused", JSON.stringify(first.body).slice(0, 400));
+  const got = await call("GET", `/v1/registry/records/${encodeURIComponent("example:hosted-30")}`);
+  report(got.status === 200 && JSON.stringify(got.body).includes("/apply/hosted-30"), "pull: a pulled record reads like a pushed one, apply link and all");
+  const second = await pullOf();
+  report(second.status === 200 && hostedFetches === 1 && (second.body.unchanged as string[]).includes("example:hosted-30"), "pull: within five minutes the stored copy is used, so a lender's site is fetched at most that often, whoever asks");
+  store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+  hosted.set(URL1, "REDIRECT");
+  const redirected = await pullOf();
+  report(redirected.status === 422 && String(redirected.body.error).includes("redirects"), "pull: a list that redirects isn't followed");
+  hosted.set(URL1, { records: "not an array" });
+  report((await pullOf()).status === 422 && hostedFetches === 2, "pull: a failed fetch counts too, so failures can't be used to hammer a lender");
+  report((await pullOf("example:inst_nobody")).status === 404, "pull: only a registered publisher");
+}
 
 // ---- 11. rate limits
 limitAt = publishes;

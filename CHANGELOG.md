@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.52.0 — lenders host their own records
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.52.0. Adds optional fields only, so every 0.51 record stays valid. Migration: none.
+
+- **A publisher can host its own records** (`records` in its manifest): a JSON array of its signed published records, on its own domain or a subdomain of it. A registry or agent fetches the list and checks each record as it would a pushed one. Records for another publisher are refused; one missing from the list stays, since history is append-only.
+- **The project's registry pulls them**: `POST /v1/registry/publishers/{id}/pull`, open to anyone, for an approved, domain-verified publisher. It fetches over https from the registered domain only, follows no redirects, and reads at most 8 MB. It fetches each publisher's list at most once every five minutes, whoever asks, failures included, so it can't be turned into traffic at a lender's site. It publishes 100 records per call and says where to resume (`next`, `?from=`). The reference registry has the same as `pull()`.
+- **Links for people.** An institution can name its `website`. Financing, deposit and insurance products can name an `applyUrl`, where a person applies, opens the account or starts a quote. Both are https URLs on a named host.
+- **The spec's status is draft**, not experimental. The per-record stability labels are unchanged.
+- **`security.txt` lists its Policy page only once the website is open to everyone**, so it never links a closed page.
+
 ## 0.51.4 — governance and security
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.51.4. No schema changes.

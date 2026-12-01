@@ -4,7 +4,7 @@
       "name": "examplePublisher",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"
@@ -69,6 +69,77 @@
         },
         "policies": {}
       }
+    },
+    {
+      "name": "withHostedRecords",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.52.0",
+        "publisher": {
+          "name": "Example Publisher",
+          "url": "https://publisher.example"
+        },
+        "capabilities": [
+          {
+            "name": "org.personalfinanceprotocol.products",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/products"
+          },
+          {
+            "name": "org.personalfinanceprotocol.estimates",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/estimates"
+          },
+          {
+            "name": "org.personalfinanceprotocol.applications",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/applications"
+          },
+          {
+            "name": "org.personalfinanceprotocol.quotes",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/quotes"
+          },
+          {
+            "name": "org.personalfinanceprotocol.locks",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/locks"
+          }
+        ],
+        "bindings": [
+          {
+            "transport": "rest",
+            "endpoint": "https://publisher.example/personal-finance"
+          },
+          {
+            "transport": "mcp",
+            "endpoint": "https://publisher.example/mcp"
+          }
+        ],
+        "auth": {
+          "poppy": "https://publisher.example/.well-known/poppy.json",
+          "scopes": [
+            "finance:read",
+            "finance:apply",
+            "finance:lock"
+          ]
+        },
+        "mandates": {
+          "formats": [
+            "jws-es256"
+          ],
+          "keyDiscovery": "Person keys are registered at sign-in and listed per household."
+        },
+        "requestSigning": {
+          "standard": "rfc9421",
+          "algorithms": [
+            "ecdsa-p256-sha256",
+            "ed25519"
+          ]
+        },
+        "policies": {},
+        "records": "https://lender.example/pfp/records.json"
+      }
     }
   ],
   "invalid": [
@@ -76,7 +147,7 @@
       "name": "noCapabilities",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"
@@ -116,6 +187,78 @@
         "policies": {}
       },
       "expectIssue": "capabilities"
+    },
+    {
+      "name": "badRecordsUrl",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.52.0",
+        "publisher": {
+          "name": "Example Publisher",
+          "url": "https://publisher.example"
+        },
+        "capabilities": [
+          {
+            "name": "org.personalfinanceprotocol.products",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/products"
+          },
+          {
+            "name": "org.personalfinanceprotocol.estimates",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/estimates"
+          },
+          {
+            "name": "org.personalfinanceprotocol.applications",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/applications"
+          },
+          {
+            "name": "org.personalfinanceprotocol.quotes",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/quotes"
+          },
+          {
+            "name": "org.personalfinanceprotocol.locks",
+            "version": "2026-11-18",
+            "spec": "https://personalfinanceprotocol.org/spec/2026-11-18/locks"
+          }
+        ],
+        "bindings": [
+          {
+            "transport": "rest",
+            "endpoint": "https://publisher.example/personal-finance"
+          },
+          {
+            "transport": "mcp",
+            "endpoint": "https://publisher.example/mcp"
+          }
+        ],
+        "auth": {
+          "poppy": "https://publisher.example/.well-known/poppy.json",
+          "scopes": [
+            "finance:read",
+            "finance:apply",
+            "finance:lock"
+          ]
+        },
+        "mandates": {
+          "formats": [
+            "jws-es256"
+          ],
+          "keyDiscovery": "Person keys are registered at sign-in and listed per household."
+        },
+        "requestSigning": {
+          "standard": "rfc9421",
+          "algorithms": [
+            "ecdsa-p256-sha256",
+            "ed25519"
+          ]
+        },
+        "policies": {},
+        "records": "not a url"
+      },
+      "expectIssue": "records"
     }
   ]
 }

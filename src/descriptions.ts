@@ -32,6 +32,7 @@ function pick(o: Record<string, string>, ...keys: string[]): Record<string, stri
 }
 const productCommon = pick(common, "id", "schemaVersion", "institutionId", "programName", "country", "currency", "languagesSupported",
   "effectiveDate", "meta", "geo", "fees", "disclosures", "rules", "pricing");
+productCommon.applyUrl = "Where a person applies, opens the account or starts a quote: an https page on the provider's own site.";
 
 export const ROOT_DOCS: Record<string, RootDoc> = {
   "financing-product": {
@@ -79,7 +80,8 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       charter: "Charter type, chartering authority, primary federal regulator.", depositInsurance: "Deposit insurer, status, source.",
       exemptions: "Licensing exemptions, e.g. federally chartered depositories.", parentId: "Holding company record id.",
       domain: "The domain whose /.well-known/personal-finance.json is its manifest, and where it may host its signed provider profile.",
-      manifestHost: "Where its manifest is served when not at the domain itself: the domain or a subdomain of it, such as one pointed at a managed host." },
+      manifestHost: "Where its manifest is served when not at the domain itself: the domain or a subdomain of it, such as one pointed at a managed host.",
+      website: "Its website for people, as an https URL." },
   },
   license: {
     title: "License", description: "A state license held by an institution or a person.",

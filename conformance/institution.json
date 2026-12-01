@@ -203,6 +203,20 @@
           "charteringAuthority": "State LLC"
         }
       }
+    },
+    {
+      "name": "withWebsite",
+      "record": {
+        "id": "example:inst_mga",
+        "legalName": "mga",
+        "kind": "managing_general_agent",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        },
+        "website": "https://www.bank.example"
+      }
     }
   ],
   "invalid": [
@@ -292,6 +306,20 @@
           "charteringAuthority": "State LLC"
         },
         "manifestHost": "pfp.broker.example"
+      }
+    },
+    {
+      "name": "badWebsiteNotHttps",
+      "record": {
+        "id": "example:inst_mga",
+        "legalName": "mga",
+        "kind": "managing_general_agent",
+        "identifiers": [],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        },
+        "website": "http://www.bank.example"
       }
     }
   ]

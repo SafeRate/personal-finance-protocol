@@ -3,7 +3,7 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered, Occupancy } from "./primitives";
+import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
@@ -627,6 +627,8 @@ export const FinancingProduct = z
       turnTimeDays: Range.optional(),
       languages: z.array(z.string()).optional(),
     }).optional(),
+    /** Where a person starts an application for this product: a page on the provider's own site. */
+    applyUrl: HttpsUrl.optional(),
     rules: z.array(ProductRule).optional(),
     questionnaire: Questionnaire.optional(),   // lender overlays beyond the typed fields
     /** The guideline these terms follow. The product still states every term; compareToGuideline shows where it differs. */

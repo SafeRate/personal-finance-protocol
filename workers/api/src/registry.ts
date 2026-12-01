@@ -8,6 +8,7 @@
  *   published/by-publisher/<publisher>/<id>  an empty marker, to list a publisher's records
  *   published/publishers/<publisher>.json    a publisher's registration: its domain, and the keys and host from its manifest
  *   published/namespaces/<namespace>.json    which domain a namespace is bound to
+ *   published/pulls/<publisher>.json         a publisher's hosted record list as last fetched, so it's fetched at most every 5 minutes
  *
  * A publisher registers by naming its institution id and domain (and the subdomain serving its manifest, if any). The
  * registry fetches the manifest from there, which proves the domain, and keeps its keys and managed host. A namespace is
@@ -19,7 +20,7 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, type PublisherRegistration } from "../../../src/protocol/registry";
+import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, type PublisherRegistration, type PullResult } from "../../../src/protocol/registry";
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
@@ -76,6 +77,8 @@ const K = {
   namespace: (ns: string) => `published/namespaces/${enc(ns)}.json`,
   /** An empty object per record id, under its kind, whose metadata names the latest revision: what searches list. */
   latest: (kind: string, id?: string) => `published/latest/${kind}/${id ? enc(id) : ""}`,
+  /** A publisher's hosted record list as last fetched (or why the fetch failed), so it's fetched at most once per PULL_COOLDOWN_MS. */
+  pull: (pub: string) => `published/pulls/${enc(pub)}.json`,
 };
 /** Stores only when nothing is at the key yet; R2 checks this atomically, so of two racing creates one gets null. */
 const absent = () => new Headers({ "if-none-match": "*" });
@@ -216,11 +219,61 @@ async function entryOf(env: RegistryEnv, e: History["entries"][number]): Promise
   return rec && { revision: e.revision, receivedAt: e.receivedAt, published: rec };
 }
 
+/**
+ * Publishes one signed record, pushed or pulled: the publisher is registered and approved, the record passes every
+ * check (checkPublish), and it becomes the next revision of its id, or nothing new if it's the same as the latest.
+ */
+async function ingest(env: RegistryEnv, body: unknown): Promise<{ json: Record<string, unknown>; status: 200 | 201 | 409 | 422 }> {
+  const publisherId = (body as { publisherId?: unknown })?.publisherId;
+  const reg = typeof publisherId === "string" ? await currentRegistration(env, publisherId) : undefined;
+  if (reg && !(await approved(env, reg))) return { json: { error: "refused", issues: [`${String(publisherId)} is awaiting this registry's approval`] }, status: 422 };
+  const at = nowIso();
+  const checked = checkPublish(body, () => (reg ? toRegistration(reg) : undefined), at, HOSTED);
+  if (!checked.ok) return { json: { error: "refused", issues: checked.issues }, status: 422 };
+  const p = checked.published, id = recordIdOf(p.kind, p.record);
+  // append to the history, retrying if another publish of the same id lands first
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cur = await readJson<History>(env, K.history(id));
+    const lastRef = cur?.value.entries.at(-1);
+    const last = lastRef ? await entryOf(env, lastRef) : undefined;
+    const next = nextRevision(last, cur?.value.entries.length ?? 0, p, at);
+    if (!next.ok) return { json: { error: "refused", issues: next.issues }, status: 409 };
+    if (!next.added) { if (lastRef) await markLatest(env, p.kind, p.publisherId, id, lastRef); return { json: { entry: next.entry, added: false }, status: 200 }; }
+    const hash = canonicalHash(p);
+    await put(env, K.record(hash), p);
+    const updated: History = { id, kind: p.kind, publisherId: p.publisherId, entries: [...(cur?.value.entries ?? []), { revision: next.entry.revision, receivedAt: at, hash }] };
+    // the first revision is written only if no other publish created the history meanwhile, a later one only over
+    // the history it read: the loser reads again and becomes the next revision rather than overwriting
+    const ok = await put(env, K.history(id), updated, cur ? { etagMatches: cur.etag } : absent());
+    if (!ok) continue;
+    if (!cur) await env.DATA.put(K.byPublisher(p.publisherId, id), "");
+    await markLatest(env, p.kind, p.publisherId, id, updated.entries.at(-1)!);
+    return { json: { entry: next.entry, added: true }, status: 201 };
+  }
+  return { json: { error: "the record changed while publishing; try again" }, status: 409 };
+}
+
+/** The most a hosted record list may weigh. */
+const MAX_HOSTED_LIST = 8 * 1024 * 1024, PULL_BATCH = 100, PULL_COOLDOWN_MS = 5 * 60_000;
+/** Fetches a publisher's hosted record list: no redirects (it must be served where the manifest says), JSON, size-capped. */
+async function fetchHosted(url: string): Promise<{ body: unknown } | { error: string }> {
+  let res: Response;
+  try { res = await fetch(url, { headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10000) }); }
+  catch (e) { return { error: `couldn't fetch ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
+  if (res.status >= 300 && res.status < 400) return { error: `${url} redirects; the records must be served where the manifest says` };
+  if (!res.ok) return { error: `${url} returned HTTP ${res.status}` };
+  const declared = Number(res.headers.get("content-length") ?? 0);
+  if (declared > MAX_HOSTED_LIST) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
+  const text = await res.text();
+  if (text.length > MAX_HOSTED_LIST) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
+  try { return { body: JSON.parse(text) }; } catch { return { error: `${url} isn't JSON` }; }
+}
+
 export const registry = new Hono<{ Bindings: RegistryEnv }>()
   /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its licence. */
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
-    endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
+    endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
       "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts"] }))
 
@@ -343,33 +396,57 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
     const b = await bodyJson(c, MAX_RECORD);
     if ("error" in b) return c.json({ error: b.error }, b.status);
-    const publisherId = (b.body as { publisherId?: unknown })?.publisherId;
-    const reg = typeof publisherId === "string" ? await currentRegistration(c.env, publisherId) : undefined;
-    if (reg && !(await approved(c.env, reg))) return c.json({ error: "refused", issues: [`${String(publisherId)} is awaiting this registry's approval`] }, 422);
-    const at = nowIso();
-    const checked = checkPublish(b.body, () => (reg ? toRegistration(reg) : undefined), at, HOSTED);
-    if (!checked.ok) return c.json({ error: "refused", issues: checked.issues }, 422);
-    const p = checked.published, id = recordIdOf(p.kind, p.record);
-    // append to the history, retrying if another publish of the same id lands first
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const cur = await readJson<History>(c.env, K.history(id));
-      const lastRef = cur?.value.entries.at(-1);
-      const last = lastRef ? await entryOf(c.env, lastRef) : undefined;
-      const next = nextRevision(last, cur?.value.entries.length ?? 0, p, at);
-      if (!next.ok) return c.json({ error: "refused", issues: next.issues }, 409);
-      if (!next.added) { if (lastRef) await markLatest(c.env, p.kind, p.publisherId, id, lastRef); return c.json({ entry: next.entry, added: false }, 200); }
-      const hash = canonicalHash(p);
-      await put(c.env, K.record(hash), p);
-      const updated: History = { id, kind: p.kind, publisherId: p.publisherId, entries: [...(cur?.value.entries ?? []), { revision: next.entry.revision, receivedAt: at, hash }] };
-      // the first revision is written only if no other publish created the history meanwhile, a later one only over
-      // the history it read: the loser reads again and becomes the next revision rather than overwriting
-      const ok = await put(c.env, K.history(id), updated, cur ? { etagMatches: cur.etag } : absent());
-      if (!ok) continue;
-      if (!cur) await c.env.DATA.put(K.byPublisher(p.publisherId, id), "");
-      await markLatest(c.env, p.kind, p.publisherId, id, updated.entries.at(-1)!);
-      return c.json({ entry: next.entry, added: true }, 201);
+    const r = await ingest(c.env, b.body);
+    return c.json(r.json, r.status);
+  })
+
+  /**
+   * Fetches a publisher's own record list from where its manifest says it hosts it (records: https, on its domain or a
+   * subdomain of it) and publishes each record with the same checks as a push. Anyone may ask: every record must be
+   * signed by the publisher, so a pull adds only what the publisher published. Records missing from the list stay.
+   */
+  .post("/publishers/:id/pull", async (c) => {
+    if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
+    const publisherId = c.req.param("id");
+    const reg = await currentRegistration(c.env, publisherId);
+    if (!reg) return c.json({ error: `${publisherId} isn't registered` }, 404);
+    if (trustOf(reg).level !== "domain_verified") return c.json({ error: "a host-vouched publisher's records are pushed by its host" }, 422);
+    if (!(await approved(c.env, reg))) return c.json({ error: `${publisherId} is awaiting this registry's approval` }, 422);
+    const where = hostedRecordsUrl(reg.manifest.records, reg.domain);
+    if ("error" in where) return c.json({ error: where.error }, 422);
+    // Fetched from the lender at most once per PULL_COOLDOWN_MS whoever asks, failures included, so calls from many
+    // addresses can't turn this registry into traffic at a lender's site. Calls in between use the stored copy.
+    type Pulled = { url: string; fetchedAt: string; body?: unknown; error?: string };
+    const prev = (await readJson<Pulled>(c.env, K.pull(publisherId)))?.value;
+    let pulled: Pulled;
+    if (prev && prev.url === where.url && Date.now() - Date.parse(prev.fetchedAt) < PULL_COOLDOWN_MS) pulled = prev;
+    else {
+      const got = await fetchHosted(where.url);
+      pulled = { url: where.url, fetchedAt: nowIso(), ...("error" in got ? { error: got.error } : { body: got.body }) };
+      await put(c.env, K.pull(publisherId), pulled);
     }
-    return c.json({ error: "the record changed while publishing; try again" }, 409);
+    if (pulled.error) {
+      c.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(pulled.fetchedAt) + PULL_COOLDOWN_MS - Date.now()) / 1000))));
+      return c.json({ error: pulled.error, fetchedAt: pulled.fetchedAt }, 422);
+    }
+    const list = hostedRecordList(pulled.body);
+    if (!list.ok) return c.json({ error: list.issues[0] }, 422);
+    // At most PULL_BATCH records per call, from the offset `from`, so one call stays within a Worker's subrequests; `next` says where to resume.
+    const from = Math.max(0, Number(c.req.query("from") ?? 0) | 0), batch = list.records.slice(from, from + PULL_BATCH);
+    const out: PullResult = { added: [], unchanged: [], refused: [] };
+    for (const [i, rec] of batch.entries()) {
+      const index = from + i;
+      const pub = (rec as { publisherId?: unknown })?.publisherId;
+      if (pub !== publisherId) { out.refused.push({ index, issues: [`the record is ${String(pub)}'s, not ${publisherId}'s`] }); continue; }
+      if (new TextEncoder().encode(JSON.stringify(rec)).length > MAX_RECORD) { out.refused.push({ index, issues: [`the record is over ${MAX_RECORD} bytes`] }); continue; }
+      const r = await ingest(c.env, rec);
+      const id = (r.json.entry as RegistryEntryT | undefined) ? recordIdOf((r.json.entry as RegistryEntryT).published.kind, (r.json.entry as RegistryEntryT).published.record) : undefined;
+      if (r.status === 201) out.added.push(id!);
+      else if (r.status === 200) out.unchanged.push(id!);
+      else out.refused.push({ index, issues: (r.json.issues as string[] | undefined) ?? [String(r.json.error)] });
+    }
+    const next = from + PULL_BATCH < list.records.length ? from + PULL_BATCH : null;
+    return c.json({ publisherId, source: where.url, fetchedAt: pulled.fetchedAt, total: list.records.length, ...out, next });
   })
 
   .get("/records", async (c) => {

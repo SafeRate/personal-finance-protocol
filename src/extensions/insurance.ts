@@ -1,5 +1,5 @@
 /** InsuranceProduct, including annuities. Experimental extension. */
-import { writtenFor, SINCE_0_50 } from "../core/primitives";
+import { writtenFor, SINCE_0_50, HttpsUrl } from "../core/primitives";
 import { z } from "zod";
 import {
   Range, CentsRange, Months, IsoDate, GeoEligibility, RecordMeta, Disclosure,
@@ -27,6 +27,8 @@ export const Annuity = z.object({
 export const InsuranceProduct = z.object({
   id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: z.string(), ...LocaleFields,
   effectiveDate: IsoDate, meta: RecordMeta, geo: GeoEligibility,
+  /** Where a person starts a quote or an application for this policy: a page on the insurer's own site. */
+  applyUrl: HttpsUrl.optional(),
   line: z.enum(["homeowners", "condo", "renters", "landlord", "flood", "earthquake", "umbrella", "auto", "boat", "title", "annuity"]),
   form: z.enum(["HO-3", "HO-5", "HO-6", "HO-4", "DP-3"]).optional(),
   market: z.enum(["admitted", "surplus_lines", "fair_plan", "nfip"]),

@@ -4,7 +4,7 @@
       "name": "homeowners",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -90,7 +90,7 @@
       "name": "myga",
       "record": {
         "id": "example:heartland-life-myga5",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -172,7 +172,7 @@
       "name": "listedRila",
       "record": {
         "id": "example:rila_bad",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -254,7 +254,7 @@
       "name": "homeownersWithQuestions",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -432,7 +432,7 @@
       "name": "autoPolicy",
       "record": {
         "id": "example:prairie-mutual-auto",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -558,7 +558,7 @@
       "name": "illinoisAuto",
       "record": {
         "id": "example:prairie-mutual-auto-il",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -688,7 +688,7 @@
       "name": "michiganAuto",
       "record": {
         "id": "example:prairie-mutual-auto-mi",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -818,7 +818,7 @@
       "name": "homeownersOnSet",
       "record": {
         "id": "example:homeowners-on-set",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -962,7 +962,7 @@
       "name": "autoOnSet",
       "record": {
         "id": "example:auto-on-set",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1069,6 +1069,89 @@
           "listed": true
         }
       }
+    },
+    {
+      "name": "withApplyUrl",
+      "record": {
+        "id": "example:rila_bad",
+        "schemaVersion": "0.52.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_heartland_life",
+        "programName": "Secure 5",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "exclude": [
+            {
+              "kind": "state",
+              "code": "NY"
+            }
+          ]
+        },
+        "line": "annuity",
+        "market": "admitted",
+        "annuity": {
+          "kind": "rila",
+          "registeredSecurity": true,
+          "premium": {
+            "type": "single",
+            "amountCents": {
+              "min": 1000000,
+              "max": 100000000
+            }
+          },
+          "issueAges": {
+            "min": 18,
+            "max": 90
+          },
+          "guaranteedRate": {
+            "rate": 4.6,
+            "years": 5
+          },
+          "surrender": {
+            "schedulePct": [
+              8,
+              7,
+              6,
+              5,
+              4
+            ],
+            "freeWithdrawalPct": 10,
+            "marketValueAdjustment": true
+          },
+          "allowedWrappers": [
+            "taxable",
+            "traditional_ira",
+            "roth_ira"
+          ]
+        },
+        "listing": {
+          "listed": true
+        },
+        "disclosures": [
+          {
+            "code": "not_a_deposit"
+          },
+          {
+            "code": "guaranty_association"
+          }
+        ],
+        "applyUrl": "https://www.insurer.example/quote/home"
+      }
     }
   ],
   "invalid": [
@@ -1076,7 +1159,7 @@
       "name": "omitting from a set it doesn't follow",
       "record": {
         "id": "example:bad-omit",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1216,7 +1299,7 @@
       "name": "a questionnaire with no set and no questions",
       "record": {
         "id": "example:bad-empty-q",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1342,6 +1425,89 @@
             "key": "has-pool-ineligible"
           }
         ]
+      }
+    },
+    {
+      "name": "badApplyUrlNoHost",
+      "record": {
+        "id": "example:rila_bad",
+        "schemaVersion": "0.52.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_heartland_life",
+        "programName": "Secure 5",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "exclude": [
+            {
+              "kind": "state",
+              "code": "NY"
+            }
+          ]
+        },
+        "line": "annuity",
+        "market": "admitted",
+        "annuity": {
+          "kind": "rila",
+          "registeredSecurity": true,
+          "premium": {
+            "type": "single",
+            "amountCents": {
+              "min": 1000000,
+              "max": 100000000
+            }
+          },
+          "issueAges": {
+            "min": 18,
+            "max": 90
+          },
+          "guaranteedRate": {
+            "rate": 4.6,
+            "years": 5
+          },
+          "surrender": {
+            "schedulePct": [
+              8,
+              7,
+              6,
+              5,
+              4
+            ],
+            "freeWithdrawalPct": 10,
+            "marketValueAdjustment": true
+          },
+          "allowedWrappers": [
+            "taxable",
+            "traditional_ira",
+            "roth_ira"
+          ]
+        },
+        "listing": {
+          "listed": true
+        },
+        "disclosures": [
+          {
+            "code": "not_a_deposit"
+          },
+          {
+            "code": "guaranty_association"
+          }
+        ],
+        "applyUrl": "https:/no-host"
       }
     }
   ]

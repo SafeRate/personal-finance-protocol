@@ -1,5 +1,5 @@
 /** DepositProduct: checking, savings, money market, and CDs a bank or credit union offers. Stable (core). */
-import { writtenFor, SINCE_0_50, referenceShapeIssues } from "./primitives";
+import { writtenFor, SINCE_0_50, referenceShapeIssues, HttpsUrl } from "./primitives";
 import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
@@ -58,6 +58,8 @@ export const DepositProduct = z.object({
     residencies: z.array(Residency).min(1), qualifiers: BorrowerQualifiers.optional(),
   }),
   taxTreatment: TaxTreatment.default({ federal: "taxable", state: "taxable" }),
+  /** Where a person opens this account: a page on the provider's own site. */
+  applyUrl: HttpsUrl.optional(),
   disclosures: z.array(Disclosure).optional(),
   rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),

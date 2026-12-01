@@ -90,6 +90,12 @@ export const Manifest = z.object({
   host: ManagedHost.optional(),
   /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. */
   profile: z.url().optional(),
+  /**
+   * A publisher: where it hosts its own signed records, as a JSON array of published records (schema: published-record),
+   * on its own domain or a subdomain of it. A registry or agent can fetch them from there instead of waiting for them to
+   * be pushed; each is checked against the keys in this manifest, as a pushed one is.
+   */
+  records: z.url().optional(),
   /** A router or publisher: keys it signs webhook deliveries with (RFC 9421), so providers can verify them without a shared secret. */
   deliveryKeys: z.array(RecordKey).optional(),
   /** Where this publisher's Universal Commerce Protocol profile is, when it also speaks UCP (it declares PFP there too). */

@@ -4,7 +4,7 @@
       "name": "sweepSavings",
       "record": {
         "id": "example:fintech-hysa",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -69,7 +69,7 @@
       "name": "bankCd",
       "record": {
         "id": "example:lakeshore-cu-12m-cert",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -156,7 +156,7 @@
       "name": "privateCuSavings",
       "record": {
         "id": "example:prairie-cu-cert",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -248,7 +248,7 @@
       "name": "bonusChecking",
       "record": {
         "id": "example:lakeshore-checking-bonus",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -340,6 +340,72 @@
           }
         ]
       }
+    },
+    {
+      "name": "withApplyUrl",
+      "record": {
+        "id": "example:fintech-hysa",
+        "schemaVersion": "0.52.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_fintech_app",
+        "programName": "High-Yield Savings",
+        "effectiveDate": "2026-11-01",
+        "geo": {},
+        "accountType": "savings",
+        "audience": "consumer",
+        "insurance": {
+          "insurer": "fdic",
+          "structure": "pass_through_sweep",
+          "programBanks": [
+            "example:inst_partner_bank_a",
+            "example:inst_partner_bank_b"
+          ],
+          "coverageLimitCents": 200000000
+        },
+        "rate": {
+          "type": "variable",
+          "tiers": [
+            {
+              "balanceCents": {
+                "min": 0
+              },
+              "apy": 4.1
+            }
+          ],
+          "compounding": "daily",
+          "crediting": "monthly"
+        },
+        "access": {
+          "debitCard": false,
+          "checks": false,
+          "mobileDeposit": false,
+          "earlyDirectDeposit": false
+        },
+        "opening": {
+          "minDepositCents": 0,
+          "chexSystemsScreen": false,
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ]
+        },
+        "applyUrl": "https://www.bank.example/open/savings"
+      }
     }
   ],
   "invalid": [
@@ -347,7 +413,7 @@
       "name": "badSweepNoBanks",
       "record": {
         "id": "example:dep_bad",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -407,7 +473,7 @@
       "name": "badPrivateCuNoDisclosure",
       "record": {
         "id": "example:dep_bad_private",
-        "schemaVersion": "0.51.4",
+        "schemaVersion": "0.52.0",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -489,6 +555,72 @@
           }
         },
         "disclosures": []
+      }
+    },
+    {
+      "name": "badApplyUrlNotHttps",
+      "record": {
+        "id": "example:fintech-hysa",
+        "schemaVersion": "0.52.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_fintech_app",
+        "programName": "High-Yield Savings",
+        "effectiveDate": "2026-11-01",
+        "geo": {},
+        "accountType": "savings",
+        "audience": "consumer",
+        "insurance": {
+          "insurer": "fdic",
+          "structure": "pass_through_sweep",
+          "programBanks": [
+            "example:inst_partner_bank_a",
+            "example:inst_partner_bank_b"
+          ],
+          "coverageLimitCents": 200000000
+        },
+        "rate": {
+          "type": "variable",
+          "tiers": [
+            {
+              "balanceCents": {
+                "min": 0
+              },
+              "apy": 4.1
+            }
+          ],
+          "compounding": "daily",
+          "crediting": "monthly"
+        },
+        "access": {
+          "debitCard": false,
+          "checks": false,
+          "mobileDeposit": false,
+          "earlyDirectDeposit": false
+        },
+        "opening": {
+          "minDepositCents": 0,
+          "chexSystemsScreen": false,
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ]
+        },
+        "applyUrl": "http://www.bank.example/open"
       }
     }
   ]
