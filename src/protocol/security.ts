@@ -37,6 +37,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   submit_quote_response: { roles: ["provider"], scope: "finance:respond" },
   confirm_quote_response: { roles: ["provider"], scope: "finance:respond" },
   release_contact: { roles: ["shopper"], scope: "finance:apply" },
+  get_released_contact: { roles: ["provider"], scope: "finance:respond" },
   open_conditions: { roles: ["provider"], scope: "finance:underwrite" },
   fulfil_request: { roles: ["shopper"], scope: "finance:apply" },
   review_request: { roles: ["provider"], scope: "finance:underwrite" },

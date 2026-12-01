@@ -35,6 +35,21 @@ export const AUDIT_ACTIONS = [...OBSERVED_ACTIONS, ...LENDER_ACTIONS] as const;
 const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 export const GENESIS = "0".repeat(64);
 
+/**
+ * A ref's text holds no personal data: record ids (one, or several separated by spaces), dates, sha256 hashes and short
+ * codes ("electronic", "esign"). Only `authority` and `reference`, a regulator's name and its examination reference,
+ * are text, and even they can't hold an email address, an SSN or a phone number.
+ */
+const REF_TEXT_KEYS = new Set(["authority", "reference"]);
+const PERSONAL = /@|\b\d{3}-?\d{2}-?\d{4}\b|\+?\d[\d\s().-]{8,}\d/;
+const RECORD_IDS = /^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*( [a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*)*$/;
+function refIssue(key: string, v: string | number | boolean): string | null {
+  if (typeof v !== "string") return null;
+  if (REF_TEXT_KEYS.has(key)) return PERSONAL.test(v) ? "holds what looks like an email address, an SSN or a phone number" : null;
+  const ok = RECORD_IDS.test(v) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z)?$/.test(v) || /^(sha256:)?[0-9a-f]{64}$/.test(v) || /^[a-z][a-z0-9_]{0,39}$/.test(v);
+  return ok ? null : "is an id, a date, a hash or a short code, never free text (names, contact details)";
+}
+
 export const AuditEntry = z.object({
   seq: z.number().int().nonnegative(),                  // 0, 1, 2, … in the lender's trail
   at: IsoDateTime,                                      // when it was recorded
@@ -42,12 +57,13 @@ export const AuditEntry = z.object({
   providerId: RecordId,                                 // whose trail
   applicationId: RecordId.optional(),
   action: z.enum(AUDIT_ACTIONS),
-  actor: z.object({ role: z.enum(["shopper", "provider", "participant", "router"]), id: z.string().min(1).optional() }).strict(),
+  actor: z.object({ role: z.enum(["shopper", "provider", "participant", "router"]), id: RecordId.optional() }).strict(),   // a record id, never a name
   /** Ids, hashes, statuses and dates: never names, contact details, or figures from the application. */
   refs: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   prevHash: Sha256,
   hash: Sha256,
 }).strict().superRefine((e, ctx) => {
+  for (const [k, v] of Object.entries(e.refs)) { const why = refIssue(k, v); if (why) ctx.addIssue({ code: "custom", path: ["refs", k], message: `${k} ${why}` }); }
   if ((LENDER_ACTIONS as readonly string[]).includes(e.action) && (e.actor.role !== "provider" || !e.occurredAt)) ctx.addIssue({ code: "custom", path: ["occurredAt"], message: "a lender's own action is recorded by the lender, with when it happened" });
 });
 export type AuditEntryT = z.infer<typeof AuditEntry>;

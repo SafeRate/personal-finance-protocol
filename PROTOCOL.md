@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: experimental, capability version `2026-11-18`, schema `0.49.15`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: experimental, capability version `2026-11-18`, schema `0.49.16`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf: find products a scenario qualifies for, understand why, get estimates, apply under consent, receive provider quotes, and accept a rate lock, with every commitment backed by the person's signed authorization.
 
@@ -74,6 +74,7 @@ Each operation has one request and response schema, bound to REST and to an MCP 
 | `submit_quote_response` | `POST /quote-requests/{id}/responses` | yes | the provider was sent the request |
 | `confirm_quote_response` | `POST /quote-requests/{id}/responses/{responseId}/confirm` | yes | a draft parsed from email or a document |
 | `release_contact` | `POST /quote-requests/{id}/responses/{responseId}/release-contact` | yes | data-sharing consent naming the provider and request, including contact |
+| `get_released_contact` | `GET /quote-requests/{id}/contact` | no | — (the provider chosen, while the consent stands) |
 | `open_conditions` | `POST /applications/{id}/conditions` | yes | the provider |
 | `fulfil_request` | `POST /applications/{id}/conditions/{key}/fulfil` | yes | data-sharing consent for documents or values; attestation for explanations |
 | `review_request` | `POST /applications/{id}/conditions/{key}/review` | yes | the provider |
@@ -250,7 +251,7 @@ Indicative quotes are non-binding; honoring means deviations are visible and mea
 
 ### Choosing a provider
 
-The shopper picks a response and calls `release_contact` with a data-sharing consent that names that provider and the request and includes `contact`, with the person present. Only that provider receives `contact.released`, carrying the contact details and the scenario. Providers that didn't respond can't be chosen.
+The shopper picks a response and calls `release_contact` with a data-sharing consent from each person whose details are released (each releases only their own), naming that provider and the request and including `contact`, with the person present, along with the household and the details themselves. Only that provider receives `contact.released`, carrying the contact details and the scenario. Providers that didn't respond can't be chosen.
 
 ### Requests and conditions
 
@@ -462,11 +463,11 @@ Parties other than the shopper and providers are **participants**. A buyer grant
 
 Events (`quote_request.created`, `response.quoted`, `response.overdue`, `contact.released`, …) are delivered at least once and signed using the Standard Webhooks conventions: `webhook-id`, `webhook-timestamp`, and `webhook-signature` (`v1,` plus a base64 HMAC-SHA256 of `id.timestamp.body`). Receivers verify the signature, reject stale timestamps, and deduplicate by `webhook-id`.
 
-A 2xx response is the provider's acknowledgment of receipt; the answer comes back as a quote response. Providers reached by fallback acknowledge by acting. Request events carry the anonymous scenario only.
+A 2xx response is the provider's acknowledgment of receipt; the answer comes back as a quote response. Providers reached by fallback acknowledge by acting. Request events carry the anonymous scenario only. `contact.released` carries the contact details to the provider the shopper chose, in its webhook and nowhere else: the router's own log and pull queues keep a reference (`fetchContact`), a provider that pulls fetches the details, and the router deletes its copy when the consent is withdrawn.
 
 ## 13. Email responses
 
-A request email carries a signed reply address bound to one request, one provider, and an expiry. A reply, or an attached Loan Estimate, becomes a **draft** quote response with `entry: "extracted"`. It is shown to the shopper only after the provider confirms it, so a parsing mistake never becomes a quote.
+A request email carries a reply address bound to one request, one provider, and an expiry: `respond+` and a 32-character lower-case code, so it fits SMTP's 64 octets and survives a change of case. A reply is accepted only from one of that provider's own addresses and kept with what it seems to state (it acknowledges the request). The reply, or an attached Loan Estimate, becomes a **draft** quote response with `entry: "extracted"`, linked to the reply it came from; text replies work the same way. It is shown to the shopper only after the provider confirms it, so a parsing mistake never becomes a quote.
 
 ## 13a. The shopper's side
 

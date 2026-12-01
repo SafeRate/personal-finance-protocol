@@ -136,6 +136,45 @@
         "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
         "hash": "f6a5e8dd62acdc7fe00a40fdd6c44da3b3f91b45ec3f4ec2e1b7c304d7901580"
       }
+    },
+    {
+      "name": "nameInRefs",
+      "record": {
+        "at": "2026-12-03T16:00:00Z",
+        "occurredAt": "2026-12-03T14:30:00Z",
+        "providerId": "example:inst_first_bank",
+        "applicationId": "example:app-1",
+        "action": "loan_estimate_delivered",
+        "actor": {
+          "role": "provider",
+          "id": "example:inst_first_bank"
+        },
+        "refs": {
+          "quoteId": "example:le-1",
+          "method": "electronic",
+          "borrower": "Pat Example"
+        },
+        "seq": 1,
+        "prevHash": "f6a5e8dd62acdc7fe00a40fdd6c44da3b3f91b45ec3f4ec2e1b7c304d7901580",
+        "hash": "277b2d4c1877d7dd02a98924ba097b963c517739c9bd27b3b02dfc992c2cf0d3"
+      }
+    },
+    {
+      "name": "actorByName",
+      "record": {
+        "at": "2026-12-04T09:00:00Z",
+        "providerId": "example:inst_first_bank",
+        "applicationId": "example:app-1",
+        "action": "audit_read",
+        "actor": {
+          "role": "provider",
+          "id": "Jane Officer"
+        },
+        "refs": {},
+        "seq": 2,
+        "prevHash": "277b2d4c1877d7dd02a98924ba097b963c517739c9bd27b3b02dfc992c2cf0d3",
+        "hash": "7319f09c64eaeb89754c76909ab6b7ad57cc85e069ae00db7c2e790e99c1112b"
+      }
     }
   ]
 }

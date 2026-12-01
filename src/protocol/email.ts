@@ -9,20 +9,29 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const enc = (s: string) => Buffer.from(s).toString("base64url");
 const dec = (s: string) => Buffer.from(s, "base64url").toString();
 
-/** respond+<payload>.<sig>@domain, binding the reply to one request, one provider, and an expiry. */
+/** Lower-case base32 (RFC 4648 alphabet, lower-cased, no padding): survives mail systems that change a local part's case. */
+const base32 = (b: Buffer) => { let bits = 0, v = 0, out = ""; for (const x of b) { v = (v << 8) | x; bits += 8; while (bits >= 5) { out += "abcdefghijklmnopqrstuvwxyz234567"[(v >>> (bits - 5)) & 31]; bits -= 5; } } return bits ? out + "abcdefghijklmnopqrstuvwxyz234567"[(v << (5 - bits)) & 31] : out; };
+const replyCodeFor = (secret: string, requestId: string, providerId: string, expiresAt: string) =>
+  base32(createHmac("sha256", `respond:${secret}`).update(JSON.stringify([requestId, providerId, expiresAt])).digest().subarray(0, 20));
+
+/**
+ * respond+<code>@domain, binding a reply to one request, one provider, and an expiry. The code is 32 lower-case
+ * characters, so the local part fits SMTP's 64 octets (RFC 5321 section 4.5.3.1.1) and still matches after a mail
+ * system changes its case; it carries nothing readable, and the router that issued it checks it against those it gave out.
+ */
 export function replyAddress(secret: string, domain: string, requestId: string, providerId: string, expiresAt: string): string {
-  const payload = enc(JSON.stringify({ r: requestId, p: providerId, e: expiresAt }));
-  const sig = createHmac("sha256", secret).update(payload).digest("base64url").slice(0, 22);
-  return `respond+${payload}.${sig}@${domain}`;
+  return `respond+${replyCodeFor(secret, requestId, providerId, expiresAt)}@${domain}`;
 }
 
-export function verifyReplyAddress(secret: string, address: string, now: string): { requestId: string; providerId: string } | null {
-  const m = address.match(/^respond\+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)@/);
-  if (!m) return null;
-  const expected = createHmac("sha256", secret).update(m[1]).digest("base64url").slice(0, 22);
-  if (expected.length !== m[2].length || !timingSafeEqual(Buffer.from(expected), Buffer.from(m[2]))) return null;
-  const p = JSON.parse(dec(m[1])) as { r: string; p: string; e: string };
-  return p.e > now ? { requestId: p.r, providerId: p.p } : null;
+/** The request and provider a reply address was issued for, among those given, if it's one of them and hasn't expired. */
+export function verifyReplyAddress(secret: string, address: string, now: string, issued: Iterable<{ requestId: string; providerId: string; expiresAt: string }>): { requestId: string; providerId: string } | null {
+  const code = address.toLowerCase().match(/^respond\+([a-z2-7]{32})@/)?.[1];
+  if (!code) return null;
+  for (const i of issued) {
+    const want = replyCodeFor(secret, i.requestId, i.providerId, i.expiresAt);
+    if (want.length === code.length && timingSafeEqual(Buffer.from(want), Buffer.from(code))) return i.expiresAt > now ? { requestId: i.requestId, providerId: i.providerId } : null;
+  }
+  return null;
 }
 
 /** Pulls rate, APR, points, and lock days out of a reply. Anything missing stays missing; the provider confirms. */

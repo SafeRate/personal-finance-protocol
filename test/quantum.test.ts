@@ -45,26 +45,28 @@ const P = "example:inst_first_bank";
 const rec = { kind: "financing-product" as const, record: { id: "example:p-pq", institutionId: P }, publisherId: P, publishedAt: NOW };
 const manifest = (pqOver: object = {}) => keysFromManifest([RecordKey.parse({ kid: "ec-1", jwk: ecJwk(ec) }), RecordKey.parse({ kid: "pq-1", jwk: pq.jwk, ...pqOver })]);
 const esOnly = signRecord(rec, ec.privateKey, "ec-1");
-report(verifyRecord(esOnly, manifest()).length === 0 && esOnly.signature.format === "jws-es256" && !esOnly.cosignatures, "records: an ES256 record is exactly as before");
+// as a registry would: each record judged by when it was received, here the moment it was published
+const receivedAtPublication = (p: Parameters<typeof verifyRecord>[0], keys: Parameters<typeof verifyRecord>[1]) => verifyRecord(p, keys, p.publishedAt);
+report(receivedAtPublication(esOnly, manifest()).length === 0 && esOnly.signature.format === "jws-es256" && !esOnly.cosignatures, "records: an ES256 record is exactly as before");
 const pqOnly = signRecord(rec, pq.secretKey, "pq-1");
-report(pqOnly.signature.format === "jws" && JSON.parse(Buffer.from(pqOnly.signature.token.split(".")[0], "base64url").toString()).alg === "ML-DSA-65" && verifyRecord(pqOnly, manifest()).length === 0,
+report(pqOnly.signature.format === "jws" && JSON.parse(Buffer.from(pqOnly.signature.token.split(".")[0], "base64url").toString()).alg === "ML-DSA-65" && receivedAtPublication(pqOnly, manifest()).length === 0,
   "records: one signed with ML-DSA alone names its algorithm and verifies");
 const hybrid = signRecord(rec, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
-report(verifyRecord(hybrid, manifest()).length === 0 && hybrid.cosignatures?.length === 1, "records: a hybrid record carries both signatures over the same claims, and verifies");
+report(receivedAtPublication(hybrid, manifest()).length === 0 && hybrid.cosignatures?.length === 1, "records: a hybrid record carries both signatures over the same claims, and verifies");
 const [ch, cp] = hybrid.cosignatures![0].token.split(".");
 const badSig = signWith(`${ch}.${cp}`, pq2.secretKey).sig.toString("base64url");
-report(verifyRecord({ ...hybrid, cosignatures: [{ format: "jws", token: `${ch}.${cp}.${badSig}` }] }, manifest()).includes("the signature doesn't verify"), "records: every signature must verify, not just one");
+report(receivedAtPublication({ ...hybrid, cosignatures: [{ format: "jws", token: `${ch}.${cp}.${badSig}` }] }, manifest()).includes("the signature doesn't verify"), "records: every signature must verify, not just one");
 const other = signRecord({ ...rec, record: { ...rec.record, id: "example:p-other" } }, pq.secretKey, "pq-1");
-report(verifyRecord({ ...hybrid, cosignatures: [other.signature] }, manifest()).some((x) => x.includes("same claims")), "records: a cosignature lifted from another record is refused");
-report(verifyRecord(esOnly, manifest({ required: true })).some((x) => x.includes("require an ML-DSA-65 signature")), "records: once the publisher's ML-DSA key is required, an ES256-only record fails: no downgrade");
-report(verifyRecord(esOnly, manifest({ required: true, validFrom: "2026-12-01T00:00:00Z" })).length === 0, "records: records from before the requirement still verify");
-report(verifyRecord({ ...hybrid, cosignatures: undefined }, manifest({ required: true })).length > 0 && verifyRecord(hybrid, manifest({ required: true })).length === 0,
+report(receivedAtPublication({ ...hybrid, cosignatures: [other.signature] }, manifest()).some((x) => x.includes("same claims")), "records: a cosignature lifted from another record is refused");
+report(receivedAtPublication(esOnly, manifest({ required: true })).some((x) => x.includes("require an ML-DSA-65 signature")), "records: once the publisher's ML-DSA key is required, an ES256-only record fails: no downgrade");
+report(receivedAtPublication(esOnly, manifest({ required: true, validFrom: "2026-12-01T00:00:00Z" })).length === 0, "records: records from before the requirement still verify");
+report(receivedAtPublication({ ...hybrid, cosignatures: undefined }, manifest({ required: true })).length > 0 && receivedAtPublication(hybrid, manifest({ required: true })).length === 0,
   "records: stripping the ML-DSA signature from a hybrid record is caught");
-report(verifyRecord({ ...pqOnly, signature: { format: "jws-es256", token: pqOnly.signature.token } }, manifest()).length > 0, "records: jws-es256 still means ES256 only");
+report(receivedAtPublication({ ...pqOnly, signature: { format: "jws-es256", token: pqOnly.signature.token } }, manifest()).length > 0, "records: jws-es256 still means ES256 only");
 
 // ---- 3. letters and wire instructions
 const L = "example:letter-pq", B = "example:inst_chicago_broker";
-const letter = { id: L, schemaVersion: "0.49.15", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+const letter = { id: L, schemaVersion: "0.49.16", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
   loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }],
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: [], issuedAt: NOW, expiresAt: "2026-12-29T00:00:00Z" };
@@ -73,7 +75,7 @@ const hl = signLetter(letter as never, ec.privateKey, "ec-1", [{ key: pq.secretK
 report(verifyLetter(hl, bk, undefined, NOW).length === 0 && verifyLetter(hl, bkReq, undefined, NOW).length === 0, "letters: a hybrid letter verifies");
 report(verifyLetter({ ...hl, purchasePriceCents: 60000000 }, bk, undefined, NOW).some((x) => x.includes("changed")), "letters: an edited price is still caught");
 report(verifyLetter({ ...hl, cosignatures: undefined }, bkReq, undefined, NOW).some((x) => x.includes("ML-DSA")), "letters: without its ML-DSA signature, a letter from a lender that requires one fails");
-const wire = { id: "example:wire-pq", schemaVersion: "0.49.15", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
+const wire = { id: "example:wire-pq", schemaVersion: "0.49.16", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
   beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
   amountCents: 11000000, issuedAt: NOW, validUntil: "2026-12-31T00:00:00Z" };
 const hw = signWireInstructions(wire, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);

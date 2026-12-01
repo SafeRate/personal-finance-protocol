@@ -31,7 +31,7 @@ const enrollerKeys = keysFromManifest([RecordKey.parse({ kid: "enroll-1", jwk: j
 const RP = "publisher.example", ORIGIN = "https://publisher.example";
 
 // ---- 1. the binding
-const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.15", enroller: { domain: "publisher.example", name: "Example Publisher" },
+const binding = (over: object = {}, key = passkey, kid = "cred-pat-1") => signKeyBinding({ id: `example:bind-${kid}`, schemaVersion: "0.49.16", enroller: { domain: "publisher.example", name: "Example Publisher" },
   personId: PAT, householdRef: HH, key: { format: "webauthn-es256", kid, jwk: jwk(key), rpId: RP }, identityCheck: { level: "document_and_selfie", at: clock }, issuedAt: clock, ...over } as never, enroller.privateKey, "enroll-1");
 const b1 = binding();
 report(PersonKeyBinding.safeParse(b1).success && verifyKeyBinding(b1, enrollerKeys, clock).length === 0, "binding: the enroller vouches, with its signature, that this passkey is Pat's, and on what identity check");
@@ -137,6 +137,12 @@ report(callIssues("create_quote_request", "mcp", { principal: shopper, idempoten
 report(callIssues("create_quote_request", "rest", { principal: shopper, idempotencyKey: "idem-0001", mutating: true }).some((x) => x.includes("RFC 9421")), "REST: a credentialed call still needs a request signature");
 report(callIssues("create_quote_request", "mcp", { principal: shopper, mutating: true }).some((x) => x.includes("idempotency key")), "MCP: state changes still need an idempotency key");
 report(callIssues("create_quote_request", "mcp", { principal: null, idempotencyKey: "idem-0001", mutating: true }).some((x) => x.includes("credentials")), "MCP: and credentials");
+{
+  const { canonicalHash: ch } = await import("../src/protocol/mandates");
+  const refuses = (v: unknown) => { try { ch(v); return false; } catch { return true; } };
+  report(refuses({ at: new Date(0) }) && refuses({ m: new Map() }) && refuses({ x: NaN }) && refuses({ x: Infinity }) && refuses({ n: 1n }) && ch({ b: 1, a: [1, null] }) === ch({ a: [1, null], b: 1 }),
+    "canonical hash: values JSON can't hold (a Date, a Map, NaN, Infinity, a BigInt) are refused, not hashed as {} or null");
+}
 const tools = mcpTools();
 const ownRequestId = tools.find((t) => t.name === "list_quote_responses")!.inputSchema as { properties: Record<string, { description?: string }>; required?: string[] };
 report(!!ownRequestId.required?.includes("requestId") && ownRequestId.properties.requestId.description !== "Echoed in the result.", "mcp: an operation's own requestId (the quote request) isn't overwritten by the echoed call id");
@@ -144,7 +150,7 @@ const create = tools.find((t) => t.name === "create_quote_request")!.inputSchema
 report(!!create.required?.includes("idempotencyKey") && !search.required?.includes("idempotencyKey"), "MCP: state-changing tools take an idempotency key argument; read-only ones don't");
 
 // ---- 5. minimal manifests
-const minimal = { protocol: "personal-finance", schemaVersion: "0.49.15", publisher: { name: "Example Publisher", url: "https://publisher.example" },
+const minimal = { protocol: "personal-finance", schemaVersion: "0.49.16", publisher: { name: "Example Publisher", url: "https://publisher.example" },
   capabilities: [{ name: "org.personalfinanceprotocol.products", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/products" },
     { name: "org.personalfinanceprotocol.estimates", version: "2026-11-18", spec: "https://personalfinanceprotocol.org/spec/2026-11-18/estimates" }],
   bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp" }, { transport: "rest", endpoint: "https://publisher.example/pfp" }] };

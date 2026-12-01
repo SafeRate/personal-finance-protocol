@@ -18,7 +18,7 @@ import { InfoRequest, Fulfilment, ThreadMessage } from "../core/infoRequests";
 import { Document } from "../core/primitives";
 import { Prequalification, PrequalLetter } from "./prequal";
 import { SignatureRequest, SignatureEvidence } from "./signing";
-import { ShopperNotifications } from "./shopper";
+import { ContactRelease, ShopperNotifications } from "./shopper";
 import { PurchaseTransaction, MILESTONES } from "./transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./underwriting";
 import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } from "./closing";
@@ -206,7 +206,11 @@ export const OPERATIONS = {
   confirm_quote_response: { capability: "org.personalfinanceprotocol.responses", rest: "POST /quote-requests/{id}/responses/{responseId}/confirm", mutating: true,
     request: z.object({ requestId: RecordId, responseId: RecordId }), response: z.object({ responseId: RecordId, visible: z.boolean() }) },
   release_contact: { capability: "org.personalfinanceprotocol.requests", rest: "POST /quote-requests/{id}/responses/{responseId}/release-contact", mutating: true, mandate: "data_sharing_consent",
-    request: z.object({ requestId: RecordId, providerId: RecordId, consent: SignedMandate }), response: z.object({ released: z.boolean() }) },
+    /** The consent of each person whose details are released (each releases only their own), their household, and the details. */
+    request: z.object({ requestId: RecordId, providerId: RecordId, householdRef: RecordId, consents: z.array(SignedMandate).min(1), contact: ContactRelease }), response: z.object({ released: z.boolean() }) },
+  get_released_contact: { capability: "org.personalfinanceprotocol.requests", rest: "GET /quote-requests/{id}/contact", mutating: false,
+    /** For the provider the shopper chose: the contact details released to it, while the consent behind them stands. */
+    request: z.object({ requestId: RecordId }), response: z.object({ contact: ContactRelease }) },
   open_conditions: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/conditions", mutating: true,
     request: z.object({ applicationId: RecordId, conditions: z.array(InfoRequest).min(1) }), response: z.object({ conditions: z.array(InfoRequest) }) },
   fulfil_request: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{id}/conditions/{key}/fulfil", mutating: true, mandate: "data_sharing_consent | attestation",

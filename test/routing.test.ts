@@ -117,8 +117,11 @@ const cLink = cNote?.body.match(/https:\/\/publisher\.example\/lenders\/r\/\S+/)
 report(!!cNote && verifySignedLink("reply-secret", cLink, clock)?.requestId === req.id && !cNote.body.includes("40000000") && !cNote.body.includes("742"),
   "fallback: Email Broker gets a signed link to the request, never the request data");
 const replyTo = cNote.to.split("|reply-to:")[1];
-report(verifyReplyAddress("reply-secret", replyTo, clock)?.requestId === req.id && verifyReplyAddress("reply-secret", replyTo.replace("respond+", "respond+x"), clock) === null,
+const issuedTo = [{ requestId: req.id, providerId: C, expiresAt: req.respondBy }];
+report(verifyReplyAddress("reply-secret", replyTo, clock, issuedTo)?.requestId === req.id && verifyReplyAddress("reply-secret", replyTo.replace(/respond\+./, (m) => `respond+${m.at(-1) === "a" ? "b" : "a"}`), clock, issuedTo) === null,
   "email: the reply address is signed to this request and provider");
+report(replyTo.split("@")[0].length <= 64 && verifyReplyAddress("reply-secret", replyTo.toUpperCase(), clock, issuedTo)?.providerId === C,
+  "email: the reply address fits SMTP's 64 octets and survives a change of case", `${replyTo.split("@")[0].length} characters`);
 for (const m of [1, 6, 21]) { at(m); router.tick(); }
 const bAttempts = router.deliveries.filter((d) => d.providerId === B && d.via === "webhook").length;
 report(bAttempts === 4 && notes.some((n) => n.to === "team@broker.example") && notes.some((n) => n.channel === "sms"),
@@ -151,12 +154,18 @@ report(router.receive(rB as never).length === 0, "portal: a manual quote priced 
 
 at(120);
 const email = "Hi! For this one we can do a rate of 5.990% (APR 6.080%) with 0.5 points, 45-day lock. Thanks, Sam";
+report(router.receiveEmailReply({ to: replyTo, from: "someone@else.example", text: "rate 5.99% APR 6.08%" }).some((x) => x.includes("isn't one of")),
+  "email: a reply from an address that isn't the broker's is refused");
+report(router.receiveEmailReply({ to: replyTo, from: "Email Broker <QUOTES@inst-email-broker.example>", text: "We can do a rate of 5.990% (APR 6.080%), 45-day lock" }).length === 0
+  && router.replies.at(-1)!.via === "email" && router.replies.at(-1)!.extracted.noteRate === 5.99, "email: the broker's reply is bound to the request and kept with what it states");
 const parsed = parseEmailReply(email);
 report(parsed.noteRate === 5.99 && parsed.apr === 6.08 && parsed.discountPoints === 0.5 && parsed.lockDays === 45, "email: rate, APR, points, and lock read from the reply", JSON.stringify(parsed));
 const rC = { id: "example:resp-c", requestId: req.id, providerId: C, respondedBy: { kind: "person", personId: "example:lo_carl", role: "loan_officer", nmlsId: "1000003" }, onBehalfOf: W, status: "draft", channel: "email", entry: "extracted",
   respondedAt: clock, quotes: [indicative("example:q-c1", broker(C, "0000003"), parsed.noteRate!, parsed.apr!, { lenderOfRecordId: "example:inst_wholesale",
     detail: { family: "financing", noteRate: parsed.noteRate, apr: parsed.apr, aprMethod: "reg_z_actuarial", discountPoints: parsed.discountPoints } })] };
-report(router.receive(rC as never).length === 0 && !router.visibleResponses(req.id).some((r) => r.providerId === C), "email: the parsed reply is a hidden draft");
+report(router.draftFromReply(router.replies.at(-1)!.id, { ...rC, status: "quoted" } as never).some((x) => x.includes("draft")), "email: a reply becomes a draft, not a quote, until the broker confirms it");
+report(router.draftFromReply(router.replies.at(-1)!.id, rC as never).length === 0 && !router.visibleResponses(req.id).some((r) => r.providerId === C) && router.replies.at(-1)!.responseId === rC.id,
+  "email: the parsed reply is a hidden draft, linked to the reply it came from");
 at(125);
 report(router.confirm(req.id, "example:resp-c", "sam@email_broker.example").length === 0 && router.visibleResponses(req.id).some((r) => r.providerId === C && r.status === "quoted"),
   "email: shown only after the broker confirms it");
@@ -259,6 +268,14 @@ report(router.releaseContact(req.id, A, [consentFor(A)], "example:hh_flow", cont
 const released = sent.slice(before).find((x) => x.url.includes("bank.example"));
 report(!!released && JSON.parse(released.body).type === "contact.released" && JSON.parse(released.body).data.contact.people[0].contacts[0].value === "pat@example.com"
   && !sent.slice(before).some((x) => x.url.includes("broker.example")), "choosing: only Example Bank receives the contact details");
+report(!JSON.stringify(router.events.filter((e) => e.type === "contact.released")).includes("pat@example.com") && router.releasedContact(req.id, A)?.people[0].personId === "example:pat"
+  && router.releasedContact(req.id, B) === undefined, "choosing: the router's own event log keeps a reference, not the contact details; the provider fetches them, and only its own");
+{
+  const { OPERATIONS: OPS } = await import("../src/protocol/protocol");
+  report(OPS.release_contact.request.safeParse({ requestId: req.id, providerId: A, householdRef: "example:hh_flow", consents: [consentFor(A)], contact }).success
+    && !OPS.release_contact.request.safeParse({ requestId: req.id, providerId: A, consent: consentFor(A) }).success,
+    "operations: release_contact takes what releasing needs: each person's consent, the household, and the details");
+}
 
 const qBase = rA.quotes[0] as never as Parameters<typeof quoteVariance>[0];
 const le = (rate: number, apr: number, reasons?: string[], fees = 0) => ({ ...(rA.quotes[0] as object), id: `example:le-${rate}`, kind: "provider_quote", applicationId: "example:app-x",
@@ -480,7 +497,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.15", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.49.16", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws-es256"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -622,7 +639,7 @@ report(janeIssues.length === 0, "assignment: the assigned loan officer answers d
 loRouter.withdraw(loReq.id);
 report(loRouter.assign(loReq.id, A, "example:lo_jane").some((x) => x.includes("withdrawn")), "assignment: not once the request is withdrawn");
 
-// ---- delivery, closing, and the smaller router checks (v0.49.15), each on a fresh router
+// ---- delivery, closing, and the smaller router checks (v0.49.16), each on a fresh router
 const fresh = (over: { profiles?: object[]; status?: (url: string) => number } = {}) => {
   const out = { sent: [] as string[], notes: [] as { to: string; subject: string; body: string }[] };
   const r = new ReferenceRouter({ personKeys: { "person-key-1": personPub }, profiles: (over.profiles ?? profiles) as never, institutions, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,
@@ -697,6 +714,9 @@ const brokerQuote = (id: string, requestId: string, quoteId: string, providerId 
   report(r.events.filter((e) => e.type === "response.quoted" && e.subject.requestId === "example:qr-s1").length === 1, "responses: the same response delivered twice counts once");
   const stale = bankQuote("example:resp-s1b", "example:qr-s1", "example:q-s1b", { quotes: [{ ...indicative("example:q-s1b", bankProvider, 5.5, 5.6), createdAt: "2026-01-01T00:00:00Z", expiresAt: "2026-01-02T00:00:00Z" }] });
   report(r.receive(stale as never).some((x) => x.includes("expired")), "responses: a quote whose price validity has ended is refused");
+  r.receive(bankQuote("example:resp-s1c", "example:qr-s1", "example:q-s1c", { quotes: [indicative("example:q-s1c", bankProvider, 6.5, 6.6)] }) as never);
+  report(r.visibleResponses("example:qr-s1").filter((x) => x.providerId === A).map((x) => x.id).join() === "example:resp-s1c",
+    "responses: the shopper sees only a provider's latest, even when it doesn't name the one it replaces");
 }
 {
   at(0);

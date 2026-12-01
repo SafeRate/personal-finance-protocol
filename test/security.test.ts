@@ -66,6 +66,15 @@ report(mine.httpStatus === 200 && theirs.httpStatus === 403, "idempotency: anoth
 report(p.handle("constructor", H("shopper"), {}).httpStatus === 404, "operations: a name like 'constructor' isn't an operation");
 const consent = sign({ id: "example:m-consent", type: "data_sharing_consent", providerId: LENDER, applicationId: appId, fields: ["documents"], ssn: false, documents: { kinds: ["pay_stub"] } });
 p.handle("submit_application", H("shopper", { "idempotency-key": "s1" }), { applicationId: appId, consent });
+{
+  // the same bare key, now signing for another household's application: refused, since it already signs for this one
+  const theirs = p.handle("create_application", H("other-shopper", { "idempotency-key": "c-other" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: OTHER_HH });
+  const theirApp = ((theirs.body.data ?? {}) as { application?: { id: string } }).application?.id;
+  const crossed = signMandate({ id: "example:m-cross", subject: OTHER_HH, personId: "example:person-1", issuedAt: NOW, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
+    type: "data_sharing_consent", providerId: LENDER, applicationId: theirApp, fields: ["income"], ssn: true } as MandateClaimsT, personKey, "person-1");
+  const r = p.handle("submit_application", H("other-shopper", { "idempotency-key": "s-cross" }), { applicationId: theirApp, consent: crossed });
+  report(!!theirApp && JSON.stringify(r.body).includes("another person or household"), "keys: a bare key that signed for one household can't sign another's SSN consent", JSON.stringify(r.body).slice(0, 200));
+}
 const cond = { key: "pay-stubs", stage: "prior_to_approval", kind: "document", document: { kind: "pay_stub", count: 2 }, reason: "Income", requestedOf: "borrower", status: "open", history: [{ status: "open", at: NOW, by: "underwriter" }] };
 report(p.handle("open_conditions", H("shopper", { "idempotency-key": "o0" }), { applicationId: appId, conditions: [cond] }).httpStatus === 403, "roles: a shopper's agent can't open underwriting conditions");
 report(p.handle("open_conditions", H("lender", { "idempotency-key": "o1" }), { applicationId: appId, conditions: [cond] }).httpStatus === 200, "roles: the lender opens a condition");

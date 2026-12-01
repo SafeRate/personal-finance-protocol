@@ -27,7 +27,7 @@ export const Event = z.object({
   type: z.enum(EVENT_TYPES),
   occurredAt: IsoDateTime,
   subject: z.object({ requestId: RecordId.optional(), applicationId: RecordId.optional(), responseId: RecordId.optional(), providerId: RecordId.optional() }),
-  data: z.record(z.string(), z.unknown()).default({}),  // minimal: an anonymous scenario for requests, never contact details
+  data: z.record(z.string(), z.unknown()).default({}),  // minimal: an anonymous scenario for requests; contact details only in a contact.released webhook to its provider
 });
 
 const b64 = (b: Buffer) => b.toString("base64");

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.49.16 — what the router keeps, and who it believes
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.49.16. `AuditEntry` refs and actor ids are checked for personal data (the audit entry is under review); `release_contact` takes what releasing needs, and `get_released_contact` is new; otherwise the reference code changes. No stable schema changes.
+
+- **Contact details.** `contact.released` carries the details to the provider the shopper chose, in its webhook only: the router's event log and pull queues keep a reference (`fetchContact`), a provider that pulls fetches them (`get_released_contact`, `releasedContact`), and the router deletes its copy when the consent is withdrawn. `release_contact` now takes each person's consent, the household and the details, as releasing them needs.
+- **Audit entries hold no personal data.** A ref's text is a record id, a date, a hash or a short code; only a regulator's name and its examination reference are text, and neither may hold an email address, an SSN or a phone number. The actor is a record id. The router checks every entry it writes, and a lender's compliance event carrying a name or an email is refused. A participant's entries use a record id of their own (`participant:<transaction>:<party>`).
+- **Replies.** A provider's email reply has an intake (`receiveEmailReply`): the reply address binds it to one request and provider, it's accepted only from that provider's own addresses, and it acknowledges the request. Reply addresses are `respond+` and a 32-character lower-case code, within SMTP's 64 octets and unchanged by a change of case. Email and text replies carry ids, and `draftFromReply` turns one into the draft the provider confirms.
+- **Trusted time.** `verifyRecord` and `verifyPublished` take the time to judge a record at, with no default: the record's own `publishedAt` is what a thief with a leaked key would backdate. A snapshot's receipt time in the future, or before the record says it was published, isn't believed.
+- **Keys and hashes.** The reference provider takes person keys bound to a person and household; a bare key is bound to whoever it first signs for and refused for anyone else, so one household's key can't sign another's SSN consent. `canonicalHash` and `canonicalJson` (one implementation now) refuse what JSON can't hold, a Date, a Map, NaN, Infinity or a BigInt, instead of hashing it as `{}` or `null`; hashes of JSON are unchanged.
+- **The shopper's view.** The shopper sees each provider's latest response, whether or not the provider named the one it replaces. An E-SIGN withdrawal that arrives as a signing-service decline is in the lender's audit trail, as a direct one is.
+- Not changed yet: request signing by default, a person's alert channels, first-come namespaces, the version pin, and the reference provider's 60 unimplemented operations.
+
 ## 0.49.15 — the evaluator's answers
 
 Published 2026-11-30. Patch; records name `schemaVersion` 0.49.15. No record schema changes: `search_products`' deposit terms may leave out `earningsCents` (a loosening), the vehicle fields read the household's asset, and the evaluator's answers change.

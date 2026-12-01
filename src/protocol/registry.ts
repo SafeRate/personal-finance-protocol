@@ -37,9 +37,10 @@ const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
 /**
  * Problems with a published record's signature, or [] when it verifies against the publisher's keys and matches the
  * record. `at` is the trusted time the record is judged at: when a registry first received it, or now for a record
- * fetched fresh. The key must have been valid then; it defaults to the record's own publishedAt.
+ * fetched fresh. The key must have been valid then. There's no default: the record's own publishedAt is what a thief
+ * holding a leaked key would backdate (section 11a).
  */
-export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string = p.publishedAt): string[] {
+export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string): string[] {
   const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's");
   if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the signature doesn't verify" : r.issue];
    // (each key's validity window at `at` is checked by checkSigned)
@@ -64,7 +65,7 @@ export function hostFromManifest(host: ManagedHostT | undefined): HostGrant | un
  * Problems with a published record's signature, or []: a record without a host must verify against the publisher's
  * own keys; one naming a host must name the publisher's managed host, be a kind it may sign, and verify against its keys.
  */
-export function verifyPublished(p: PublishedRecordT, keys: Record<string, SigningKey>, host?: HostGrant, at: string = p.publishedAt): string[] {
+export function verifyPublished(p: PublishedRecordT, keys: Record<string, SigningKey>, host: HostGrant | undefined, at: string): string[] {
   if (p.host == null) return verifyRecord(p, keys, at);
   if (!host || host.domain !== p.host) return [`${p.host} isn't ${p.publisherId}'s managed host`];
   if (!host.kinds.includes(p.kind)) return [`${p.publisherId}'s managed host can't sign ${p.kind} records`];
@@ -180,10 +181,16 @@ export class ReferenceRegistry {
   }
   /**
    * Problems with every revision in a snapshot, judged by when the registry received each one: a key retired or found
-   * compromised later doesn't undo what was received while it was valid.
+   * compromised later doesn't undo what was received while it was valid. The receipt time is the registry's own word;
+   * one in the future (by `now`), or earlier than the record says it was published, isn't believed.
    */
-  static verifySnapshot(entries: RegistryEntryT[], keys: Record<string, SigningKey>, host?: HostGrant): string[] {
-    return entries.flatMap((e) => verifyPublished(e.published, keys, host, e.receivedAt).map((i) => `${e.published.record.id} revision ${e.revision}: ${i}`));
+  static verifySnapshot(entries: RegistryEntryT[], keys: Record<string, SigningKey>, host?: HostGrant, now: string = new Date().toISOString()): string[] {
+    return entries.flatMap((e) => {
+      const where = `${e.published.record.id} revision ${e.revision}`;
+      if (Date.parse(e.receivedAt) > Date.parse(now) + 5 * 60_000) return [`${where}: received at ${e.receivedAt}, in the future`];
+      if (Date.parse(e.published.publishedAt) > Date.parse(e.receivedAt) + 5 * 60_000) return [`${where}: received at ${e.receivedAt}, before it says it was published (${e.published.publishedAt})`];
+      return verifyPublished(e.published, keys, host, e.receivedAt).map((i) => `${where}: ${i}`);
+    });
   }
   /** Everything, every revision: what a mirror copies. */
   snapshot(): RegistryEntryT[] { return [...this.entries.values()].flat(); }

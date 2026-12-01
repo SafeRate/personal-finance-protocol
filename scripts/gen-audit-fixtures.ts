@@ -15,6 +15,8 @@ const audit = {
     { name: "lenderActionByShopper", record: { ...e1, actor: { role: "shopper" } } },
     { name: "badHash", record: { ...e0, hash: "not-a-hash" } },
     { name: "unknownAction", record: { ...e0, action: "rate_changed" } },
+    { name: "nameInRefs", record: { ...e1, refs: { ...e1.refs, borrower: "Pat Example" } } },
+    { name: "actorByName", record: { ...e2, actor: { role: "provider", id: "Jane Officer" } } },
   ],
 };
 const pkg = { id: "example:exam-1", schemaVersion: SCHEMA_VERSION, providerId: B,

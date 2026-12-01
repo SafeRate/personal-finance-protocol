@@ -14,11 +14,7 @@ import { msg, type MessageT } from "../core/messages";
 
 /** sha256 over canonical JSON (sorted keys, no whitespace). Binds a mandate to exactly what the person saw. */
 export function canonicalHash(value: unknown): string {
-  const canon = (v: unknown): unknown =>
-    Array.isArray(v) ? v.map(canon) : v && typeof v === "object"
-      ? Object.fromEntries(Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => [k, canon((v as Record<string, unknown>)[k])]))
-      : v;
-  return "sha256:" + createHash("sha256").update(JSON.stringify(canon(value))).digest("hex");
+  return "sha256:" + createHash("sha256").update(canonicalJson(value)).digest("hex");
 }
 
 const Base = {
@@ -195,11 +191,19 @@ const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
 /** Canonical JSON (sorted keys, no whitespace, undefined dropped): what hashes and challenges are taken over. */
 export function canonicalJson(value: unknown): string {
-  const canon = (v: unknown): unknown =>
-    Array.isArray(v) ? v.map(canon) : v && typeof v === "object"
-      ? Object.fromEntries(Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => [k, canon((v as Record<string, unknown>)[k])]))
-      : v;
-  return JSON.stringify(canon(value));
+  // only what JSON holds: a Date or Map would hash as {}, and NaN, Infinity and null alike, so two different values could share a hash
+  const canon = (v: unknown, at: string): unknown => {
+    if (v === null || typeof v === "string" || typeof v === "boolean") return v;
+    if (typeof v === "number") { if (!Number.isFinite(v)) throw new TypeError(`${at || "the value"} is ${v}, which JSON can't hold`); return v; }
+    if (Array.isArray(v)) return v.map((x, i) => canon(x === undefined ? null : x, `${at}[${i}]`));
+    if (typeof v === "object") {
+      const proto = Object.getPrototypeOf(v);
+      if (proto !== Object.prototype && proto !== null) throw new TypeError(`${at || "the value"} is a ${(v as object).constructor?.name ?? "non-plain object"}, not plain JSON`);
+      return Object.fromEntries(Object.keys(v).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => [k, canon((v as Record<string, unknown>)[k], at ? `${at}.${k}` : k)]));
+    }
+    throw new TypeError(`${at || "the value"} is a ${typeof v}, which JSON can't hold`);
+  };
+  return JSON.stringify(canon(value, ""));
 }
 
 /** The WebAuthn challenge for a mandate: base64url of sha256 over its canonical claims. */

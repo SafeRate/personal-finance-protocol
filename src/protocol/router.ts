@@ -17,7 +17,7 @@ import { FIELDS, type FieldDef } from "../core/fields";
 import { fieldValueIssue } from "../engine/ruleCheck";
 import { ProviderProfile } from "./providers";
 import { Event, signWebhook } from "./events";
-import { replyAddress, replyCode, signedLink, parseEmailReply } from "./email";
+import { replyAddress, verifyReplyAddress, replyCode, signedLink, parseEmailReply } from "./email";
 import { PublishedRecord } from "./registryRecords";
 import { Manifest as ManifestSchema } from "./protocol";
 import { Application } from "../core/shopper";
@@ -57,7 +57,7 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { Relationship, findRelationship, chainIssues, type RelationshipT } from "./relationships";
-import { chainEntry, complianceTimeline, buildExamPackage, LENDER_ACTIONS, type AuditEntryT, type ExamPackageT } from "./audit";
+import { AuditEntry, chainEntry, complianceTimeline, buildExamPackage, LENDER_ACTIONS, type AuditEntryT, type ExamPackageT } from "./audit";
 import { unsignedFields, windowIssue, type SignKey, type Signer } from "./signatures";
 import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferRequestT, type CompetingOfferResponseT } from "./competing";
 
@@ -120,7 +120,15 @@ export class ReferenceRouter {
   private queues = new Map<string, z.infer<typeof Event>[]>();   // events waiting for providers that pull
   private smsCodes = new Map<string, { requestId: string; providerId: string; numbers: Set<string> }>();
   /** Text replies captured and tied to a request; shown to the shopper only once the provider confirms them in the portal. */
-  textReplies: { requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string }[] = [];
+  /** Replies by email or text, bound to a request and provider, with what they seem to state: each becomes a draft the provider confirms (draftFromReply, then confirm). */
+  replies: { id: string; via: "email" | "sms"; requestId: string; providerId: string; from: string; text: string; extracted: ReturnType<typeof parseEmailReply>; receivedAt: string; responseId?: string }[] = [];
+  /** The replies that came by text. */
+  get textReplies() { return this.replies.filter((x) => x.via === "sms"); }
+  private replyAddresses = new Map<string, { requestId: string; providerId: string; expiresAt: string }>();
+  private issueReplyAddress(requestId: string, providerId: string, expiresAt: string) {
+    this.replyAddresses.set(`${requestId}|${providerId}|${expiresAt}`, { requestId, providerId, expiresAt });
+    return replyAddress(this.o.replySecret, this.o.replyDomain, requestId, providerId, expiresAt);
+  }
   private shared = new Map<string, { application: z.infer<typeof Application>; expiresAt: string; consentIds: string[]; revokedAt?: string }>();   // application|provider
   /** Each request submitted: a hash of what was sent and the result, so a retry is answered without delivering twice. */
   /** One-time mandates already acted on (a paid lock change): presented again, they're refused. */
@@ -513,7 +521,7 @@ export class ReferenceRouter {
     const id = this.subjectOf(ev), expires = this.expiryOf(ev, p.institutionId);
     const link = signedLink(this.o.replySecret, this.o.portalUrl, id, p.institutionId, expires);
     const { subject } = this.describe(ev);
-    const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? replyAddress(this.o.replySecret, this.o.replyDomain, id, p.institutionId, expires) : undefined;
+    const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? this.issueReplyAddress(id, p.institutionId, expires) : undefined;
     const body = `${why}\nView and respond: ${link}${reply ? `\nOr reply to this email with your rate, APR, points, and lock period.` : ""}`;   // no request data in the message
     for (const to of p.delivery.fallback.email) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, body);
     if (p.delivery.fallback.sms.length) for (const to of p.delivery.fallback.sms) if (!this.textOptOuts.has(to)) this.o.notify("sms", to, subject, this.textFor(p, ev, p.delivery.fallback.sms, subject, link));
@@ -525,7 +533,7 @@ export class ReferenceRouter {
     if (!p.delivery.webhook) return this.fallback(p, ev, why);
     // no shared secret to sign with: the webhook can't be used, so the provider is reached by its fallback
     if (!this.o.webhookSecrets[p.institutionId]) { this.deliveries.push({ providerId: p.institutionId, requestId, via: "webhook", status: "no shared secret", at: this.o.now() }); return this.fallback(p, ev, why); }
-    const body = JSON.stringify(ev);
+    const body = JSON.stringify(this.forProvider(ev, p.institutionId));
     const headers = { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, Math.floor(Date.parse(this.o.now()) / 1000), body) };
     const status = this.o.transport(p.delivery.webhook.url, headers, body);
     const ok = status >= 200 && status < 300;
@@ -566,7 +574,7 @@ export class ReferenceRouter {
     const { subject } = this.describe(ev);
     if (c.kind === "webhook") {
       if (!(c.signing === "rfc9421" && this.o.deliveryKey) && !this.o.webhookSecrets[p.institutionId]) { log("webhook", "no shared secret"); return this.sendRoute(p, ev, route, channel + 1, 0); }
-      const body = JSON.stringify(ev), created = Math.floor(Date.parse(this.o.now()) / 1000);
+      const body = JSON.stringify(this.forProvider(ev, p.institutionId)), created = Math.floor(Date.parse(this.o.now()) / 1000);
       const headers = c.signing === "rfc9421" && this.o.deliveryKey
         ? signRequest({ method: "POST", path: new URL(c.url).pathname, headers: { "content-type": "application/json", "agent-id": this.o.deliveryKey.agentId, "idempotency-key": ev.id }, body }, this.o.deliveryKey.key, this.o.deliveryKey.kid, created)
         : { "content-type": "application/json", ...signWebhook(this.o.webhookSecrets[p.institutionId], ev.id, created, body) };
@@ -582,7 +590,7 @@ export class ReferenceRouter {
       // Anonymous details only for quote requests, and only when the provider opted in; otherwise a link.
       const details = c.details === "anonymous_details" && ev.type.startsWith("quote_request.") && s
         ? `\n${[s.vertical, s.purpose, s.geo.state, s.amountCents != null ? `$${(s.amountCents / 100).toLocaleString("en-US")}` : undefined, s.termMonths ? `${s.termMonths} months` : undefined].filter(Boolean).join(", ")}` : "";
-      const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? replyAddress(this.o.replySecret, this.o.replyDomain, requestId, p.institutionId, expires) : undefined;
+      const reply = p.responseChannels.includes("email") && ev.type === "quote_request.created" ? this.issueReplyAddress(requestId, p.institutionId, expires) : undefined;
       for (const to of c.to) this.o.notify("email", reply ? `${to}|reply-to:${reply}` : to, subject, `${subject}.${details}\nView and respond: ${link}`);
       log("email", "notified");
     } else if (c.kind === "sms") {
@@ -792,6 +800,7 @@ export class ReferenceRouter {
     }
     // contact details already released under it: the provider is told to stop using them and delete them
     for (const { requestId, providerId } of released) {
+      this.contacts.delete(`${requestId}|${providerId}`);   // the router's own copy goes now
       const p = this.profiles.get(providerId), dueBy = addSeconds(this.o.now(), deletionDays * 86400);
       const ev = this.event("consent.revoked", { requestId, providerId }, { consentId: c.revokesMandateId, kind: "contact", revokedAt: this.o.now(), deletionDueBy: dueBy });
       if (p) this.dispatch(p, ev);
@@ -840,10 +849,55 @@ export class ReferenceRouter {
     if (!b.numbers.has(from)) return ["the reply didn't come from a number the request was sent to"];
     const r = this.requests.get(b.requestId);
     if (!r || r.status === "expired" || r.status === "withdrawn") return [`the request is ${r?.status ?? "unknown"}`];
-    this.textReplies.push({ requestId: b.requestId, providerId: b.providerId, from, text, extracted: parseEmailReply(text), receivedAt: this.o.now() });
+    this.replies.push({ id: `reply_${String(++this.seq).padStart(6, "0")}`, via: "sms", requestId: b.requestId, providerId: b.providerId, from, text, extracted: parseEmailReply(text), receivedAt: this.o.now() });
     const p = this.profiles.get(b.providerId);
     if (p) this.acknowledge(p, { type: "quote_request.created", subject: { requestId: b.requestId } } as z.infer<typeof Event>, "sms");
     return [];
+  }
+
+  /**
+   * A provider's reply to a request email, at the reply address it carried. The address binds it to one request and
+   * one provider until it expires; the reply is accepted only from one of that provider's own addresses (its fallback
+   * or a route's), and kept with what it seems to state. It counts as acknowledging the request.
+   */
+  receiveEmailReply(input: { to: string; from: string; text: string }): string[] {
+    const bound = verifyReplyAddress(this.o.replySecret, input.to, this.o.now(), this.replyAddresses.values());
+    if (!bound) return ["not a reply address this router issued, or it has expired"];
+    const p = this.profiles.get(bound.providerId), r = this.requests.get(bound.requestId);
+    if (!r || r.status === "expired" || r.status === "withdrawn") return [`the request is ${r?.status ?? "unknown"}`];
+    const sender = input.from.trim().toLowerCase().replace(/^.*<([^>]+)>.*$/, "$1");
+    const theirs = [...(p?.delivery.fallback.email ?? []), ...(p?.routes ?? []).flatMap((x) => x.channels.flatMap((c) => (c.kind === "email" ? c.to : [])))].map((x) => x.toLowerCase());
+    if (!theirs.includes(sender)) return [`${sender} isn't one of ${bound.providerId}'s addresses`];
+    this.replies.push({ id: `reply_${String(++this.seq).padStart(6, "0")}`, via: "email", requestId: bound.requestId, providerId: bound.providerId, from: sender, text: input.text, extracted: parseEmailReply(input.text), receivedAt: this.o.now() });
+    if (p) this.acknowledge(p, { type: "quote_request.created", subject: { requestId: bound.requestId } } as z.infer<typeof Event>, "email");
+    return [];
+  }
+
+  /**
+   * Turns a reply into the draft the provider confirms: the response its portal built from what the reply states,
+   * `entry: "extracted"`, still a draft, for that reply's request and provider. Shown to the shopper only after confirm().
+   */
+  draftFromReply(replyId: string, draft: z.input<typeof QuoteResponse>): string[] {
+    const reply = this.replies.find((x) => x.id === replyId);
+    if (!reply) return ["unknown reply"];
+    if (reply.responseId) return [`that reply is already draft ${reply.responseId}`];
+    if (draft.requestId !== reply.requestId || draft.providerId !== reply.providerId) return ["the draft is for a different request or provider from the reply"];
+    if (draft.status !== "draft" || draft.entry !== "extracted") return ["a draft from a reply is status draft, entry extracted, until the provider confirms it"];
+    const issues = this.receive(draft);
+    if (!issues.length) reply.responseId = draft.id;
+    return issues;
+  }
+
+  /** The contact details released to a provider for a request, while the consent behind them stands; undefined otherwise. */
+  releasedContact(requestId: string, providerId: string): z.infer<typeof ContactRelease> | undefined {
+    return this.contacts.get(`${requestId}|${providerId}`);
+  }
+  private contacts = new Map<string, z.infer<typeof ContactRelease>>();
+  /** An event as sent to one provider: a contact release carries the details to that provider only, never in the router's own log. */
+  private forProvider(ev: z.infer<typeof Event>, providerId: string) {
+    if (ev.type !== "contact.released" || ev.subject.providerId !== providerId) return ev;
+    const contact = this.contacts.get(`${ev.subject.requestId}|${providerId}`);
+    return contact ? { ...ev, data: { ...ev.data, contact } } : ev;
   }
 
   // ---------------------------------------------------------------- the shopper's side
@@ -1652,7 +1706,9 @@ export class ReferenceRouter {
     const expiresAt = grants.map((g) => g.expiresAt).sort()[0];
     this.participantGrants.set(key, { transactionId: t.id, participantId: pid, scopes: new Set([...(prev && !prev.revokedAt ? prev.scopes : []), ...grants.flatMap((g) => g.scopes)]),
       documentIds: new Set([...(prev && !prev.revokedAt ? prev.documentIds : []), ...docIds]), mandateIds: [...(prev && !prev.revokedAt ? prev.mandateIds : []), ...grants.map((g) => g.id)], expiresAt });
-    for (const id of docIds) this.documentGrants.set(`participant:${key}|${id}`, { providerId: `participant:${key}`, documentId: id, consentIds: grants.filter((g) => g.documentIds?.includes(id)).map((g) => g.id), expiresAt, updates: "none" });
+    // a participant is recorded under a record id of its own, participant:<transaction>:<party>, in grants and the audit trail
+    const holder = `participant:${t.id}:${pid}`;
+    for (const id of docIds) this.documentGrants.set(`${holder}|${id}`, { providerId: holder, documentId: id, consentIds: grants.filter((g) => g.documentIds?.includes(id)).map((g) => g.id), expiresAt, updates: "none" });
     if (party.email) this.o.notify("email", party.email, "You've been given access to a transaction", `The buyers gave you access to their ${t.kind}. See it: ${participantLink(this.o.replySecret, this.o.portalUrl, t.id, pid, expiresAt)}`);
     return [];
   }
@@ -1675,7 +1731,7 @@ export class ReferenceRouter {
   participantFetchDocument(transactionId: string, participantId: string, documentId: string) {
     const g = this.participantGrants.get(`${transactionId}|${participantId}`);
     if (!g || g.revokedAt || !g.scopes.has("documents") || !g.documentIds.has(documentId)) return undefined;
-    return this.fetchDocument(`participant:${transactionId}|${participantId}`, documentId);
+    return this.fetchDocument(`participant:${transactionId}:${participantId}`, documentId);
   }
 
   // ---------------------------------------------------------------- shared documents
@@ -1938,6 +1994,9 @@ export class ReferenceRouter {
       for (const c of ended) { this.esignConsents.delete(c.id); this.revokedMandates.add(c.id); }
       const rev = this.event("consent.revoked", { providerId: r.providerId }, { kind: "esign", personId, revokedAt: esignWithdrawnAt, source: "signing_service", signatureRequestId: r.id, consentIds: ended.map((c) => c.id) });
       if (p) this.dispatch(p, rev);
+      // recorded in the lender's trail as a withdrawal made directly is: E-SIGN consent ended, and how
+      this.audit(r.providerId, "consent_revoked", { ...(r.applicationId ? { applicationId: r.applicationId } : {}), actor: { role: "shopper" },
+        refs: { kind: "esign", source: "signing_service", signatureRequestId: r.id, ...(ended.length ? { consentId: ended.map((c) => c.id).join(" ") } : {}) } });
     }
     if (!endsAll) this.completeIfNativeDone(r);
   }
@@ -2048,7 +2107,7 @@ export class ReferenceRouter {
 
   private audit(providerId: string, action: AuditEntryT["action"], f: { applicationId?: string; actor: AuditEntryT["actor"]; refs?: AuditEntryT["refs"]; occurredAt?: string }) {
     const trail = this.trails.get(providerId) ?? [];
-    trail.push(chainEntry(trail.at(-1), { at: this.o.now(), providerId, action, ...f }));
+    trail.push(AuditEntry.parse(chainEntry(trail.at(-1), { at: this.o.now(), providerId, action, ...f })));   // checked: no personal data in refs
     this.trails.set(providerId, trail);
     return trail.at(-1)!;
   }
@@ -2062,6 +2121,9 @@ export class ReferenceRouter {
     if (!(LENDER_ACTIONS as readonly string[]).includes(action)) return [`${action} isn't something a lender records`];
     if (!this.trails.get(providerId)?.some((e) => e.applicationId === applicationId && e.action === "application_shared")) return [`${applicationId} wasn't shared with ${providerId}`];
     if (Date.parse(occurredAt) > Date.parse(this.o.now())) return ["that hasn't happened yet"];
+    const trail = this.trails.get(providerId) ?? [];
+    const candidate = AuditEntry.safeParse(chainEntry(trail.at(-1), { at: this.o.now(), providerId, action, applicationId, actor: { role: "provider", id: providerId }, occurredAt, refs }));
+    if (!candidate.success) return candidate.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     this.audit(providerId, action, { applicationId, actor: { role: "provider", id: providerId }, occurredAt, refs });
     return [];
   }
@@ -2358,10 +2420,12 @@ export class ReferenceRouter {
   }
 
   /** What the shopper sees: confirmed responses only, the latest from each provider, with any pricing differences attached. */
+  /** What the shopper sees: each provider's latest response (one it names in supersedes, or simply an earlier one, is replaced), never a draft. */
   visibleResponses(requestId: string) {
-    const all = this.responses.get(requestId) ?? [];
-    const replaced = new Set(all.filter((x) => x.status !== "draft").map((x) => x.supersedes).filter(Boolean));
-    return all.filter((x) => x.status !== "draft" && !replaced.has(x.id));
+    const all = (this.responses.get(requestId) ?? []).filter((x) => x.status !== "draft");
+    const latest = new Map<string, Resp>();
+    for (const x of all) latest.set(x.providerId, x);   // in the order received: the last one stands
+    return all.filter((x) => latest.get(x.providerId) === x);
   }
 
   /**
@@ -2414,7 +2478,9 @@ export class ReferenceRouter {
     const contact = rel.data;
     const p = this.profiles.get(providerId)!;
     const req = this.requests.get(requestId)!;
-    const ev = this.event("contact.released", { requestId, providerId }, { contact, scenario: anonymous(req.scenario),
+    // the router's log and pull queues keep a reference; the details go only to this provider (webhooks add them, a pull fetches them)
+    this.contacts.set(`${requestId}|${providerId}`, contact);
+    const ev = this.event("contact.released", { requestId, providerId }, { contactReleased: true, fetchContact: `${this.o.portalUrl}/quote-requests/${encodeURIComponent(requestId)}/contact`, scenario: anonymous(req.scenario),
       ...(req.attribution ? { referralId: req.attribution.referralId, engagement: { basis: "shopper_selected", placement: req.attribution.placements.find((x) => x.providerId === providerId) } } : {}) });
     this.dispatch(p, ev);
     for (const c of signed) this.contactReleases.set(c.id, [...(this.contactReleases.get(c.id) ?? []), { requestId, providerId }]);

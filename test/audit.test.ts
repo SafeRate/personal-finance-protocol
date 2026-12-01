@@ -51,6 +51,11 @@ report(router.shareApplication(app(APP), A, consents(APP)).length === 0, "trail:
 router.shareApplication(app(APP2), A, consents(APP2));
 report(router.recordComplianceEvent(A, APP, "loan_estimate_delivered", "2026-12-10T12:00:00Z").some((x) => x.includes("hasn't happened")), "lender: can't record what hasn't happened yet");
 report(router.recordComplianceEvent(A, "example:app-nope", "loan_estimate_delivered", clock).some((x) => x.includes("wasn't shared")), "lender: only on applications shared with it");
+report(router.recordComplianceEvent(A, APP, "loan_estimate_delivered", clock, { quoteId: "example:le-1", borrower: "Pat Example", email: "pat@home.example" }).some((x) => x.includes("never free text"))
+  && router.recordComplianceEvent(A, APP, "loan_estimate_delivered", clock, { ssn: "123-45-6789" }).length > 0,
+  "lender: a compliance event can't carry a name, an email address or an SSN in its refs");
+report(!AuditEntry.safeParse({ seq: 0, at: clock, providerId: A, action: "audit_read", actor: { role: "provider", id: "Jane Officer" }, refs: {}, prevHash: "0".repeat(64), hash: "0".repeat(64) }).success,
+  "entries: the actor is a record id, never a name");
 clock = "2026-12-04T18:00:00Z";
 report(router.recordComplianceEvent(A, APP, "loan_estimate_delivered", "2026-12-04T14:00:00Z", { quoteId: "example:le-1", method: "electronic" }).length === 0,
   "lender: records the Loan Estimate it sent on Friday the 4th, the third weekday, with when it went out");
@@ -99,7 +104,7 @@ report(t3b.deletionConfirmedAt === clock && !t3b.warnings.some((w) => w.includes
 const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }), pq = generateMlDsa("ML-DSA-65"), other = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const ring = { "bank-ec": ec.publicKey }, hybridRing = { "bank-ec": ec.publicKey, "bank-pq": { key: pq.publicKey, required: true } };
 clock = "2027-01-12T15:00:00Z";
-const meta = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.15", providerId: A, by: "example:person-compliance",
+const meta = (id: string, over: object = {}) => ({ id, schemaVersion: "0.49.16", providerId: A, by: "example:person-compliance",
   request: { authority: "Example State Department of Financial Regulation", reference: "EX-2027-014", requestedAt: "2027-01-10T15:00:00Z" },
   period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP, APP2], ...over });
 const pkg = router.exportExamPackage(meta("example:exam-1"), ec.privateKey, "bank-ec");

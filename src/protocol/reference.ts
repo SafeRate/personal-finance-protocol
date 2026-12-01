@@ -4,7 +4,7 @@
  */
 import type { LimitTableT } from "../core/limits";
 import type { z } from "zod";
-import type { KeyObject } from "node:crypto";
+import { KeyObject } from "node:crypto";
 import { FinancingProduct, type FinancingProductT } from "../core/financingProduct";
 import { Household, Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
@@ -13,7 +13,7 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
-import { canonicalHash, quoteTermsHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT } from "./mandates";
+import { canonicalHash, quoteTermsHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT, type PersonKey } from "./mandates";
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
 import { accessIssue, verifyRequest, type Principal } from "./security";
 
@@ -25,7 +25,11 @@ type QuoteT = z.infer<typeof Quote>;
 export type ProviderOptions = {
   products: FinancingProductT[];
   households: z.input<typeof Household>[];
-  personKeys: Record<string, KeyObject>;                     // keys that sign mandates for the people we serve
+  /**
+   * Keys that sign mandates for the people we serve: bound to a person and household (PersonKey), which every mandate
+   * must then name, or bare, which are bound to the person and household of the first mandate they sign.
+   */
+  personKeys: Record<string, KeyObject | PersonKey>;
   now: () => string;
   estimate?: (scenario: z.infer<typeof Scenario>, product: FinancingProductT) => z.input<typeof Quote> | undefined;
   identityVerificationRequired?: boolean;                    // send the person to verify identity before delivery
@@ -37,6 +41,13 @@ export type ProviderOptions = {
   limits?: LimitTableT[];                                    // published loan limits, for products whose amounts refer to them
   depositProducts?: z.input<typeof DepositProduct>[];        // checking, savings, money market, and CDs, searched for deposit scenarios
 };
+
+/** The key id a mandate names: its JWS header's kid, or a passkey's credential id. */
+function keyIdOf(m: unknown): string | undefined {
+  const x = m as { format?: string; token?: string; credentialId?: string };
+  if (x?.format === "webauthn-es256") return x.credentialId;
+  try { return x?.token ? (JSON.parse(Buffer.from(x.token.split(".")[0], "base64url").toString()) as { kid?: string }).kid : undefined; } catch { return undefined; }
+}
 
 export class ReferenceProvider {
   products = new Map<string, FinancingProductT>();
@@ -146,6 +157,8 @@ export class ReferenceProvider {
     app.status = status; app.events.push({ status, at: this.o.now(), by });
   }
 
+  private bareKeyOwners = new Map<string, { personId: string; householdRef: string }>();
+
   private ctxFor(scenario: z.infer<typeof Scenario>) {
     return { scenario, household: scenario.householdRef ? this.households.get(scenario.householdRef) : undefined, asOf: scenario.asOf, limits: this.o.limits };
   }
@@ -153,6 +166,14 @@ export class ReferenceProvider {
   private verify(m: unknown, types: MandateClaimsT["type"][], subject: string): { claims?: MandateClaimsT; messages: MessageT[] } {
     const v = verifyMandate(m as never, this.o.personKeys);
     if (!v.ok) return { messages: [v.message] };
+    // a bare key isn't tied to anyone until it signs: from then on it signs only for that person and household
+    const kid = keyIdOf(m), entry = kid && Object.hasOwn(this.o.personKeys, kid) ? this.o.personKeys[kid] : undefined;
+    if (kid && entry instanceof KeyObject) {
+      const seen = this.bareKeyOwners.get(kid);
+      if (seen && (seen.personId !== v.claims.personId || seen.householdRef !== v.claims.subject))
+        return { messages: [msg("mandate.scope_mismatch", { content: "This key already signs for another person or household." })] };
+      if (!seen) this.bareKeyOwners.set(kid, { personId: v.claims.personId, householdRef: v.claims.subject });
+    }
     if (v.claims.subject === subject) this.signers.set(subject, (this.signers.get(subject) ?? new Set()).add(v.claims.personId));
     // withdrawn mandates are the household's own: another household's mandate with the same id isn't touched
     if (this.revokedMandates.has(`${subject}|${v.claims.id}`)) return { claims: v.claims, messages: [msg("mandate.revoked")] };
