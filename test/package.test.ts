@@ -27,6 +27,36 @@ report(typeof pkg.exports["./reference"] === "object" && conditions("./reference
   "package: personal-finance-protocol/reference is an export, with the main entry's conditions in the same order", JSON.stringify(pkg.exports["./reference"]));
 const ref = await import("../src/reference");
 report(typeof ref.ReferenceRouter === "function" && typeof ref.ReferenceProvider === "function", "package: the reference entry exports ReferenceRouter and ReferenceProvider");
+// the WebMCP entry: its own export, the same conditions, bundled for a browser with nothing from node (no externals at
+// all, so a node: import would fail the build), and its tools the connector's own definitions
+{
+  report(typeof pkg.exports["./webmcp"] === "object" && conditions("./webmcp") === conditions(".") && (pkg.exports["./webmcp"] as Record<string, string>).source === "./src/webmcp.ts",
+    "package: personal-finance-protocol/webmcp is an export, with the main entry's conditions in the same order", JSON.stringify(pkg.exports["./webmcp"]));
+  const b = await Bun.build({ entrypoints: ["src/webmcp.ts"], target: "browser", minify: true });
+  const wcode = b.success ? await b.outputs[0].text() : "";
+  report(b.success && !wcode.includes("node:") && !wcode.includes("zod") && wcode.length < 20_000, "webmcp: bundles for a browser with no dependencies and nothing from node", b.success ? `${wcode.length} bytes` : b.logs.map(String).join("; "));
+  const { webMcpToolDefinitions, CONNECTOR_TOOLS, PUBLISHER_TOOLS, toolInputSchema } = await import("../src/protocol/connector");
+  const { WEBMCP_TOOL_DEFINITIONS } = await import("../src/webmcp.data");
+  report(JSON.stringify(WEBMCP_TOOL_DEFINITIONS) === JSON.stringify(webMcpToolDefinitions()), "webmcp: the generated definitions match the connector's (run bun run build after changing a tool)");
+  const w = await import("../src/webmcp");
+  const calls: [string, unknown][] = [];
+  const tools = w.webMcpTools(async (op, input) => { calls.push([op, input]); return { ok: op }; });
+  const same = tools.every((t) => { const c = [...CONNECTOR_TOOLS, ...PUBLISHER_TOOLS].find((x) => x.name === t.name)!; const { $schema: _s, ...s } = toolInputSchema(c); return c.description === t.description && JSON.stringify(s) === JSON.stringify(t.inputSchema); });
+  report(tools.map((t) => t.name).join() === "discover_products,search_products,estimate,verify_letter,find_providers" && same && tools.every((t) => t.annotations.readOnlyHint && /^[A-Za-z0-9_.-]{1,128}$/.test(t.name)),
+    "webmcp: the five browser-friendly operations, each named and described exactly as MCP describes it, read-only, with names the draft allows");
+  const res = await tools.find((t) => t.name === "verify_letter")!.execute({ letter: {} });
+  report(JSON.stringify(res) === JSON.stringify({ ok: "verify_letter" }) && calls[0][0] === "verify_letter", "webmcp: execute hands the operation and its input to the page's executor");
+  let threw = false; try { w.webMcpTools(async () => null, ["authorize_credit" as never]); } catch { threw = true; }
+  report(threw && w.webMcpTools(async () => null, ["estimate"]).length === 1, "webmcp: only the five are offered (no credit authorization, SSN or signing), and a page can offer fewer");
+  const registered = new Map<string, AbortSignal | undefined>();
+  const mc = { registerTool: async (t: { name: string }, o?: { signal?: AbortSignal }) => { registered.set(t.name, o?.signal); } };
+  const ctl = await w.registerWebMcpTools(async () => null, { modelContext: mc });
+  report(registered.size === 5 && [...registered.values()].every((s) => s && !s.aborted), "webmcp: registerWebMcpTools registers each tool with the model context, with a signal");
+  ctl.abort();
+  report([...registered.values()].every((s) => s?.aborted), "webmcp: aborting the returned controller unregisters them all, as the draft's signal does");
+  let noMc = false; try { await w.registerWebMcpTools(async () => null); } catch (e) { noMc = String(e).includes("document.modelContext"); }
+  report(noMc, "webmcp: a browser without document.modelContext gets a clear error");
+}
 const main = await import("../src/index");
 report(!("ReferenceRouter" in main.protocol) && !("ReferenceProvider" in main.protocol), "package: the main entry's protocol namespace no longer has them");
 // dead exports removed: nothing used them (a watch is protocol/watches' RateWatch; sensitivity is x-sensitivity in descriptions)

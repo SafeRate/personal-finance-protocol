@@ -5,7 +5,7 @@
       "kind": "attributes",
       "id": "pfp:attributes",
       "file": "attributes.json",
-      "hash": "sha256:846f70c75612ecec0d06d9734c66e48c6527c0d7fcb424d00c11d515c5070f5b"
+      "hash": "sha256:d5a229430c60e43262f25a5cb565010ac3bddd0221a796ca94a1d86f29079894"
     },
     {
       "kind": "question-set",
@@ -13,6 +13,27 @@
       "file": "question-sets/auto.json",
       "version": "2026-11",
       "hash": "sha256:2f88b67666e454dfe970bd30891bcbc1fe808271dfb34fea249965516dce09cc"
+    },
+    {
+      "kind": "question-set",
+      "id": "pfp:homeowners-ca",
+      "file": "question-sets/homeowners-ca.json",
+      "version": "2026-12",
+      "hash": "sha256:771c27071f1060072674e6a6b5d8a2fa88bcad6b2a84c30765ae6a3c6b056e50"
+    },
+    {
+      "kind": "question-set",
+      "id": "pfp:homeowners-fl",
+      "file": "question-sets/homeowners-fl.json",
+      "version": "2026-12",
+      "hash": "sha256:c1039304d7923522d895f53f994135df4d7828f3971e9e357946e483508d5aaf"
+    },
+    {
+      "kind": "question-set",
+      "id": "pfp:homeowners-tx",
+      "file": "question-sets/homeowners-tx.json",
+      "version": "2026-12",
+      "hash": "sha256:9ae640e136fbd95cab47c53bd96b78bfcdb3d8e40523f10c23834acc85c7f7c6"
     },
     {
       "kind": "question-set",
@@ -41,6 +62,20 @@
       "file": "guidelines/fha-streamline.json",
       "version": "4000.1-update-18",
       "hash": "sha256:cf89d89f7cedab9fda473660f841f2ea17f6b11f8d5c2d8d9bc1e6670be7485b"
+    },
+    {
+      "kind": "guideline",
+      "id": "pfp:sba-504",
+      "file": "guidelines/sba-504.json",
+      "version": "ecfr-2026-11-30",
+      "hash": "sha256:507c3301c84a81b27863fcba07c21335db678888d0b929f01554e8b018397ea5"
+    },
+    {
+      "kind": "guideline",
+      "id": "pfp:sba-7a",
+      "file": "guidelines/sba-7a.json",
+      "version": "ecfr-2026-11-30",
+      "hash": "sha256:c7a2800e8730144e10f9ff665572ed1b7ae8b64f5f0d32e52e1417f7f07b7629"
     },
     {
       "kind": "guideline",

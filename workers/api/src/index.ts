@@ -26,6 +26,7 @@ import { evaluateRules } from "../../../src/engine/evaluate";
 import { registry } from "./registry";
 import { mcpApp } from "./mcp";
 import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp";
+import { a2aAgentCard } from "../../../src/protocol/a2a";
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
 import { checkIntegration, checkedDomain } from "../../../src/check/integration";
 import { getDomain } from "tldts";
@@ -338,7 +339,17 @@ const PROJECT_MANIFEST = {
   // a REST operation is the endpoint plus its path: /v1 + GET /registry/providers
   bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp", auth: "none" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1", auth: "none" }],
   ucp: "https://personalfinanceprotocol.org/.well-known/ucp",
+  a2a: "https://personalfinanceprotocol.org/.well-known/agent-card.json",
 } as const;
+/**
+ * The registry's A2A Agent Card: what the manifest lists, and nothing more. The registry has no A2A endpoint, so its
+ * interfaces are its MCP and REST bindings under PFP's binding URIs (an A2A client that doesn't know them skips them),
+ * and its one skill is product discovery, open and read-only. No streaming, push notifications or extended card.
+ * Web Bot Auth: the project signs no outgoing requests, so it has no key directory to publish and serves none.
+ */
+const AGENT_CARD = a2aAgentCard(PROJECT_MANIFEST as never, {
+  description: "The Personal Finance Protocol's public registry: finds providers by what they accept, and screens an anonymous scenario against the products providers have published. Read-only and open; it holds no borrower data and takes no applications.",
+});
 // ---- the website on the bare domain: static files, nothing loaded from another origin
 const SITE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.personalfinanceprotocol.org https://api-staging.personalfinanceprotocol.org; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 /** RFC 9116. The Policy line points at /security/, so it's listed only once the website is open to everyone. */
@@ -379,6 +390,7 @@ const site = new Hono<{ Bindings: Env }>()
   .use("*", secure)
   .get("/.well-known/personal-finance.json", (c) => c.json(PROJECT_MANIFEST, 200, { "cache-control": "public, max-age=300" }))
   .get("/.well-known/ucp", (c) => c.json(ucpProfile(PROJECT_MANIFEST as never), 200, { "cache-control": "public, max-age=300" }))
+  .get("/.well-known/agent-card.json", (c) => c.json(AGENT_CARD, 200, { "cache-control": "public, max-age=300" }))
   // RFC 9116. Open before launch too, so a vulnerability can always be reported. Expires must be renewed by the date it names.
   .get("/.well-known/security.txt", (c) => c.text(securityTxt(c.env), 200, { "cache-control": "public, max-age=86400" }))
   .get(`/ucp/${UCP_VERSION}/*`, (c) => {
@@ -386,7 +398,7 @@ const site = new Hono<{ Bindings: Env }>()
     return doc ? c.json(doc, 200, { "cache-control": "public, max-age=3600" }) : c.json({ error: "not found" }, 404);
   })
   .get("/", (c) => siteOn(c.env) && /text\/html/.test(c.req.header("accept") ?? "") ? website(c)
-    : c.json({ name: "Personal Finance Protocol", manifest: "/.well-known/personal-finance.json", ucp: "/.well-known/ucp", registry: "https://api.personalfinanceprotocol.org/v1/registry", connector: "https://api.personalfinanceprotocol.org/mcp" }))
+    : c.json({ name: "Personal Finance Protocol", manifest: "/.well-known/personal-finance.json", ucp: "/.well-known/ucp", agentCard: "/.well-known/agent-card.json", registry: "https://api.personalfinanceprotocol.org/v1/registry", connector: "https://api.personalfinanceprotocol.org/mcp" }))
   .on(["GET", "HEAD"], "*", (c) => (siteOn(c.env) ? website(c) : c.json({ error: "not found" }, 404)))
   .notFound((c) => c.json({ error: "not found" }, 404));
 

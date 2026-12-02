@@ -15,11 +15,10 @@
  *
  * PFP's own manifest stays the authority for PFP; the UCP profile points UCP-speaking agents at it.
  */
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Manifest, OPERATIONS, CAPABILITIES, CAPABILITY_VERSION, Envelope, ProtocolError, type Capability, type OperationName } from "./protocol";
 import { CONNECTOR_TOOLS, toolInputSchema, toolOutputSchema } from "./connector";
-import { OPERATION_ACCESS } from "./security";
+import { OPERATION_ACCESS, jwkThumbprint } from "./security";
 
 export const UCP_VERSION = "2026-08-25";
 export const UCP_SERVICE = "org.personalfinanceprotocol.finance";
@@ -29,10 +28,8 @@ const SPEC_BASE = "https://personalfinanceprotocol.org/spec";
 /** org.personalfinanceprotocol.products → org.personalfinanceprotocol.finance.products */
 export const ucpCapabilityName = (c: Capability) => `${UCP_SERVICE}.${c.split(".").at(-1)}`;
 
-/** A JWK's RFC 7638 thumbprint: base64url sha256 of its required members, sorted, without whitespace. */
-export function jwkThumbprint(jwk: { kty: string; crv: string; x: string; y: string }): string {
-  return createHash("sha256").update(JSON.stringify({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y })).digest("base64url");
-}
+/** A JWK's RFC 7638 thumbprint, from security.ts, where Web Bot Auth's directory uses it too. */
+export { jwkThumbprint };
 
 export const UCP_IDENTITY_LINKING = "dev.ucp.common.identity_linking";
 
@@ -65,8 +62,14 @@ export function ucpScopes(m: z.infer<typeof Manifest>): Record<string, { descrip
  * actually lists takes sign-in: signing in for an endpoint that ignores it would do nothing. Platforms sign in by
  * discovering the business's own authorization server (RFC 9728 protected-resource metadata, then RFC 8414), so the
  * publisher serves those at its domain; the profile lists no providers.
+ *
+ * `openRpc` is the publisher's own OpenRPC document for its MCP endpoint, when it serves one (describing tools beyond
+ * the protocol's, say). UCP gives each transport's schema in its service entry's `schema`, and an MCP transport's is
+ * OpenRPC ("MCP: OpenRPC (JSON format)", UCP 2026-08-25 overview, Services, read 2026-12-02), so it goes there, in
+ * place of the project's document. Without it, the entry names the project's.
  */
-export function ucpProfile(input: z.input<typeof Manifest>, now: string = new Date().toISOString()) {
+export function ucpProfile(input: z.input<typeof Manifest>, now: string = new Date().toISOString(), opts: { openRpc?: string } = {}) {
+  if (opts.openRpc !== undefined && !/^https:\/\/[^\s]+$/.test(opts.openRpc)) throw new Error("openRpc is an https URL");
   const m = Manifest.parse(input);
   const authOf = (b: (typeof m.bindings)[number]) => b.auth ?? (m.auth ? "optional" : "none");
   const rank = (a: string) => ({ optional: 0, none: 1, required: 2 } as Record<string, number>)[a];
@@ -75,7 +78,7 @@ export function ucpProfile(input: z.input<typeof Manifest>, now: string = new Da
   const scopes = signIn ? ucpScopes(m) : {};
   const transports = chosen.map((b) => ({
     version: UCP_VERSION, spec: `${SPEC_BASE}/${CAPABILITY_VERSION}/`, transport: b.transport, endpoint: b.endpoint,
-    ...(b.transport === "rest" ? { schema: `${UCP_SCHEMA_BASE}/services/finance/rest.openapi.json` } : b.transport === "mcp" ? { schema: `${UCP_SCHEMA_BASE}/services/finance/mcp.openrpc.json` } : {}),
+    ...(b.transport === "rest" ? { schema: `${UCP_SCHEMA_BASE}/services/finance/rest.openapi.json` } : b.transport === "mcp" ? { schema: opts.openRpc ?? `${UCP_SCHEMA_BASE}/services/finance/mcp.openrpc.json` } : {}),
   }));
   const capabilities: Record<string, { version: string; spec: string; schema: string; config?: unknown }[]> = Object.fromEntries(m.capabilities.map((c) => [ucpCapabilityName(c.name), [{
     version: c.version, spec: c.spec, schema: `${UCP_SCHEMA_BASE}/schemas/${c.name.split(".").at(-1)}.json`,

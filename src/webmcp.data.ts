@@ -1,0 +1,297 @@
+// Generated from src/protocol/connector.ts by scripts/build-webmcp.ts. Don't edit: change the connector's tools and run bun run build.
+export const WEBMCP_TOOL_DEFINITIONS = [
+  {
+    "name": "discover_products",
+    "title": "Discover products",
+    "description": "Screens an anonymous scenario against every loan, deposit account or insurance policy providers have published, eligible first, each with the reasons (what fits, what doesn't, what's needed to decide). By default it searches the scenario's family: financing products for loans, deposit products for savings, insurance products for insurance and annuities (give the line, e.g. homeowners or auto, as the vertical). Investment products aren't searched. Not approval, a quote, a premium, or a rate.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scenario": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "asOf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "family": {
+              "type": "string",
+              "enum": [
+                "financing",
+                "insurance",
+                "deposit",
+                "annuity",
+                "equity_share"
+              ]
+            },
+            "vertical": {
+              "type": "string",
+              "minLength": 1
+            },
+            "geo": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                }
+              },
+              "required": [
+                "state"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "id",
+            "asOf",
+            "family",
+            "geo"
+          ],
+          "additionalProperties": {},
+          "description": "An anonymous scenario, as the protocol defines it (json-schema/core/scenario.schema.json): family, vertical, purpose, geo.state, amountCents, termMonths, creditScore, occupancy, collateral... No names or contact details."
+        },
+        "kinds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "financing-product",
+              "deposit-product",
+              "insurance-product"
+            ]
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "scenario"
+      ]
+    }
+  },
+  {
+    "name": "search_products",
+    "title": "Search products",
+    "description": "The protocol's search_products operation: screens an anonymous scenario against this publisher's products, each with the reasons it fits or doesn't and what's needed to decide. Optionally only the products named. Not approval, a quote, or a rate.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scenario": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "asOf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "family": {
+              "type": "string",
+              "enum": [
+                "financing",
+                "insurance",
+                "deposit",
+                "annuity",
+                "equity_share"
+              ]
+            },
+            "vertical": {
+              "type": "string",
+              "minLength": 1
+            },
+            "geo": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                }
+              },
+              "required": [
+                "state"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "id",
+            "asOf",
+            "family",
+            "geo"
+          ],
+          "additionalProperties": {},
+          "description": "An anonymous scenario, as the protocol defines it (json-schema/core/scenario.schema.json): family, vertical, purpose, geo.state, amountCents, termMonths, creditScore, occupancy, collateral... No names or contact details."
+        },
+        "productIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+          }
+        }
+      },
+      "required": [
+        "scenario"
+      ]
+    }
+  },
+  {
+    "name": "estimate",
+    "title": "Estimate",
+    "description": "The protocol's estimate operation: screens an anonymous scenario against one of this publisher's products and, when it fits, gives the publisher's estimate of its terms. An estimate is never a quote and can't be locked; only a provider's quote, after an application, can be.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scenario": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "asOf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "family": {
+              "type": "string",
+              "enum": [
+                "financing",
+                "insurance",
+                "deposit",
+                "annuity",
+                "equity_share"
+              ]
+            },
+            "vertical": {
+              "type": "string",
+              "minLength": 1
+            },
+            "geo": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                }
+              },
+              "required": [
+                "state"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "id",
+            "asOf",
+            "family",
+            "geo"
+          ],
+          "additionalProperties": {},
+          "description": "An anonymous scenario, as the protocol defines it (json-schema/core/scenario.schema.json): family, vertical, purpose, geo.state, amountCents, termMonths, creditScore, occupancy, collateral... No names or contact details."
+        },
+        "productId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+        }
+      },
+      "required": [
+        "scenario",
+        "productId"
+      ]
+    }
+  },
+  {
+    "name": "verify_letter",
+    "title": "Verify a prequalification letter",
+    "description": "Checks a prequalification or preapproval letter: signed by a key the lender's registered domain lists (or its managed host, if allowed), unaltered, and unexpired. For listing agents and sellers. Figures are echoed only for a valid letter.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "letter": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": {},
+          "description": "The letter record (schema prequal-letter), as the buyer shared it."
+        }
+      },
+      "required": [
+        "letter"
+      ]
+    }
+  },
+  {
+    "name": "find_providers",
+    "title": "Find providers",
+    "description": "The protocol's find_providers operation (find_lenders is the same tool). Lenders and other providers that accept a kind of request (anonymous quote requests, applications, prequalification, preapproval) for a vertical in a state, optionally for an amount, a credit score, a purpose, or with a feature (letters, native signatures, shared documents, participants). From their own published profiles.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "requestType": {
+          "type": "string",
+          "enum": [
+            "quote_request",
+            "application",
+            "prequalification",
+            "preapproval",
+            "competing_offer"
+          ]
+        },
+        "vertical": {
+          "type": "string",
+          "minLength": 1,
+          "description": "e.g. mortgage, heloc, auto, cd, savings"
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "description": "Two-letter state"
+        },
+        "amountCents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "creditScore": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature": {
+          "type": "string",
+          "enum": [
+            "letters",
+            "native_signatures",
+            "shared_documents",
+            "participants"
+          ]
+        }
+      },
+      "required": [
+        "requestType",
+        "vertical",
+        "state"
+      ]
+    }
+  }
+] as const;

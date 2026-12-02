@@ -2,16 +2,18 @@
  * Who may call what, proof of who called, withdrawing consent, and business hours.
  */
 import { readFileSync } from "node:fs";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, createPublicKey, createPrivateKey, sign as nodeSign } from "node:crypto";
 import { ReferenceProvider } from "../src/protocol/reference";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate, type MandateClaimsT } from "../src/protocol/mandates";
-import { signRequest, verifyRequest, OPERATION_ACCESS, type Principal } from "../src/protocol/security";
+import { signRequest, verifyRequest, verifyHttpSignature, signWebBotAuth, webBotAuthIssues, signatureAgentUrl, httpMessageSignaturesDirectory, httpMessageSignaturesDirectoryIssues, requestJwk, jwkThumbprint, WEB_BOT_AUTH_TAG, HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE, HTTP_SIGNATURES_DIRECTORY_PATH, OPERATION_ACCESS, type Principal } from "../src/protocol/security";
+import { keyObjectAlg } from "../src/protocol/signatures";
 import { CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
 import { addBusinessMinutes, businessMinutesBetween, hoursIssues, isOpen } from "../src/engine/businessTime";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+const throws = (f: () => unknown) => { try { f(); return false; } catch { return true; } };
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 const NOW = "2026-11-17T15:00:00Z", HH = "example:hh_sec", OTHER_HH = "example:hh_other";
 const conforming = load("financing-product.json").valid.find((c: { name: string }) => c.name === "wholesaleConforming").record;
@@ -170,7 +172,85 @@ report(sp.handle("get_application", overTemplate, "").httpStatus === 400 && err(
     "signature: covers the query, so ?revision= can't be changed in transit");
   report(v(`${appPath}?revision=1`, q, "other.example").some((x) => x.includes("doesn't verify")), "signature: covers the host, so it can't be replayed to another");
   const otherAlg = { ...q, "signature-input": q["signature-input"].replace('alg="ecdsa-p256-sha256"', 'alg="hmac-sha256"') };
-  report(v(`${appPath}?revision=1`, otherAlg, "lender.example").some((x) => x.includes("isn't accepted")), "signature: an alg other than ecdsa-p256-sha256 is refused");
+  report(v(`${appPath}?revision=1`, otherAlg, "lender.example").some((x) => x.includes("isn't accepted")), "signature: an alg other than ecdsa-p256-sha256 or ed25519 is refused");
+}
+
+// ---- 4b. Ed25519 request signatures, and Web Bot Auth (draft-ietf-webbotauth-httpsig-protocol-01)
+{
+  // RFC 9421 appendix B.2.6: test-key-ed25519 (B.1.4) over test-request (B.2). Ed25519 is deterministic, so signing the
+  // same base must give the RFC's bytes, and the RFC's signature must verify.
+  const rfcPub = createPublicKey("-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAJrQLj5P/89iXES9+vFgrIy29clF9CC/oPPsw3c5D0bs=\n-----END PUBLIC KEY-----\n");
+  const rfcPriv = createPrivateKey("-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIJ+DYvh6SEqVTm50DFtMDoQikTmiCqirVv9mWG9qfSnF\n-----END PRIVATE KEY-----\n");
+  const rfcSig = "wqcAqbmYJ2ji2glfAMaRy4gruYYnx2nEFN2HN6jrnDnQCK1u02Gb04v9EDgwUPiu4A0w6vuQv5lIp5WPpBKRCw==";
+  const params = `("date" "@method" "@path" "@authority" "content-type" "content-length");created=1618884473;keyid="test-key-ed25519"`;
+  const rfcReq = { method: "POST", path: "/foo?param=Value&Pet=dog", authority: "example.com", body: `{"hello": "world"}`,
+    headers: { date: "Tue, 20 Apr 2021 02:07:55 GMT", "content-type": "application/json", "content-length": "18", "signature-input": `sig-b26=${params}`, signature: `sig-b26=:${rfcSig}:` } };
+  report(verifyHttpSignature(rfcReq, rfcPub).length === 0, "rfc 9421 B.2.6: the RFC's ed25519 signature verifies over the base built here", verifyHttpSignature(rfcReq, rfcPub).join("; "));
+  const rfcBase = `"date": Tue, 20 Apr 2021 02:07:55 GMT\n"@method": POST\n"@path": /foo\n"@authority": example.com\n"content-type": application/json\n"content-length": 18\n"@signature-params": ${params}`;
+  report(nodeSign(null, Buffer.from(rfcBase), rfcPriv).toString("base64") === rfcSig, "rfc 9421 B.2.6: signing the RFC's base with its key gives its signature");
+  report(verifyHttpSignature({ ...rfcReq, authority: "example.org" }, rfcPub).some((x) => x.includes("doesn't verify")), "rfc 9421 B.2.6: another authority doesn't verify");
+
+  // an Ed25519 agent key signs protocol requests; the key's type decides the algorithm, and a label can't lie about it
+  const ed = generateKeyPairSync("ed25519");
+  const edKeys = { "agent-ed": { key: ed.publicKey, agentId: base["agent-id"] } };
+  const req = { method: "POST", path: "/applications", authority: "lender.example", headers: base, body: JSON.stringify(body) };
+  const edSigned = signRequest(req, ed.privateKey, "agent-ed", created_s);
+  report(edSigned["signature-input"].includes('alg="ed25519"') && verifyRequest({ ...req, headers: edSigned }, edKeys, created_s).length === 0, "ed25519: an Ed25519 agent key signs a request, and it verifies");
+  report(keyObjectAlg(ed.publicKey) === undefined && keyObjectAlg(ed.privateKey) === undefined, "ed25519: an Ed25519 key is still never ES256, so it can't sign a mandate or a record");
+  const relabelled = { ...edSigned, "signature-input": edSigned["signature-input"].replace('alg="ed25519"', 'alg="ecdsa-p256-sha256"') };
+  report(verifyRequest({ ...req, headers: relabelled }, edKeys, created_s).some((x) => x.includes("but the key is ed25519")), "ed25519: a signature labelled ecdsa for an Ed25519 key is refused");
+  report(verifyRequest({ ...req, headers: edSigned }, { "agent-ed": { key: agentPub, agentId: base["agent-id"] } }, created_s).some((x) => x.includes("but the key is ecdsa-p256-sha256")), "ed25519: an Ed25519 signature never verifies with a P-256 key");
+  const ecSigned = signRequest(req, agentKey, "agent-ed", created_s);
+  report(verifyRequest({ ...req, headers: ecSigned }, edKeys, created_s).some((x) => x.includes("ecdsa-p256-sha256, but the key is ed25519")), "ed25519: nor a P-256 signature with an Ed25519 key");
+  const expiring = signRequest(req, ed.privateKey, "agent-ed", created_s, { expiresSeconds: created_s + 60 });
+  report(verifyRequest({ ...req, headers: expiring }, edKeys, created_s + 30).length === 0 && verifyRequest({ ...req, headers: expiring }, edKeys, created_s + 90).some((x) => x.includes("expired")), "signature: an expires parameter is honoured");
+
+  // Web Bot Auth: tag, Signature-Agent as a covered dictionary member, keyid the JWK thumbprint, keys from the directory
+  const AGENT_DIR = "https://operator.example/.well-known/http-message-signatures-directory";
+  const wbaReq = { method: "GET", path: "/rates?state=IL", authority: "lender.example", headers: {}, body: "" };
+  const wba = signWebBotAuth(wbaReq, ed.privateKey, { signatureAgent: AGENT_DIR, createdSeconds: created_s });
+  const directory = httpMessageSignaturesDirectory([{ jwk: requestJwk(ed.publicKey) }], NOW);
+  report(wba["signature-agent"] === `sig1="${AGENT_DIR}"` && wba["signature-input"].includes(`"signature-agent";key="sig1"`) && wba["signature-input"].includes(`tag="${WEB_BOT_AUTH_TAG}"`)
+    && wba["signature-input"].includes(`;expires=${created_s + 300}`) && wba["signature-input"].includes(`keyid="${jwkThumbprint(requestJwk(ed.publicKey))}"`),
+    "web bot auth: the signature is tagged, expires, names its key by thumbprint, and covers Signature-Agent as a dictionary member", wba["signature-input"]);
+  report(signatureAgentUrl(wba) === AGENT_DIR && webBotAuthIssues({ ...wbaReq, headers: wba }, directory, created_s).length === 0,
+    "web bot auth: it verifies against the directory Signature-Agent names", webBotAuthIssues({ ...wbaReq, headers: wba }, directory, created_s).join("; "));
+  report(webBotAuthIssues({ ...wbaReq, headers: { ...wba, "signature-agent": `sig1="https://elsewhere.example/dir"` } }, directory, created_s).some((x) => x.includes("doesn't verify")),
+    "web bot auth: a changed Signature-Agent breaks the signature");
+  report(webBotAuthIssues({ ...wbaReq, headers: wba }, directory, created_s + 600).some((x) => x.includes("expired")), "web bot auth: refused after it expires");
+  report(webBotAuthIssues({ ...wbaReq, headers: wba }, httpMessageSignaturesDirectory([{ jwk: requestJwk(generateKeyPairSync("ed25519").publicKey) }]), created_s).some((x) => x.includes("no key whose thumbprint")),
+    "web bot auth: a key the directory doesn't list is refused");
+  report(webBotAuthIssues({ ...wbaReq, headers: wba }, { keys: directory.keys.map((k) => ({ ...k, exp: created_s - 1 })) }, created_s).some((x) => x.includes("isn't valid now")), "web bot auth: a directory key past its exp is refused");
+  const plain = signRequest(wbaReq, ed.privateKey, jwkThumbprint(requestJwk(ed.publicKey)), created_s);
+  const plainIssues = webBotAuthIssues({ ...wbaReq, headers: plain }, directory, created_s);
+  report(plainIssues.some((x) => x.includes("tag")) && plainIssues.some((x) => x.includes("expires")) && plainIssues.some((x) => x.includes("Signature-Agent")), "web bot auth: an untagged signature without expires or Signature-Agent isn't one", plainIssues.join("; "));
+  report(webBotAuthIssues({ ...wbaReq, authority: undefined, headers: wba }, directory, created_s).some((x) => x.includes("authority")), "web bot auth: the authority must be known to check it");
+  report(signatureAgentUrl({ ...wba, "signature-agent": `"${AGENT_DIR}"` }) === AGENT_DIR && signatureAgentUrl({ ...wba, "signature-agent": `sig1="${AGENT_DIR}";type="directory"` }) === undefined,
+    "web bot auth: the earlier bare-string Signature-Agent is read, and a member with parameters is ignored, as the draft says");
+  // a P-256 key works too, and a PFP agent can send a Web Bot Auth signature that the protocol's verifier also accepts
+  const both = signRequest(req, agentKey, "agent-key-1", created_s, { signatureAgent: AGENT_DIR, tag: WEB_BOT_AUTH_TAG, expiresSeconds: created_s + 300 });
+  report(verifyRequest({ ...req, headers: both }, { "agent-key-1": { key: agentPub, agentId: base["agent-id"] } }, created_s).length === 0
+    && webBotAuthIssues({ ...req, headers: both }, httpMessageSignaturesDirectory([{ jwk: requestJwk(agentPub) }]), created_s).some((x) => x.includes("thumbprint")),
+    "web bot auth: one signature can satisfy the protocol and carry Web Bot Auth's parameters (its keyid must then be the thumbprint)");
+  report(throws(() => signWebBotAuth({ ...wbaReq, authority: undefined }, ed.privateKey, { signatureAgent: AGENT_DIR, createdSeconds: created_s })) && throws(() => signRequest(wbaReq, ed.privateKey, "k", created_s, { signatureAgent: "http://operator.example/dir" }))
+    && throws(() => signRequest(wbaReq, generateKeyPairSync("ec", { namedCurve: "P-384" }).privateKey, "k", created_s)), "web bot auth: no authority, a non-https agent, or a P-384 key is refused");
+
+  // the directory: only keys that can sign now, Ed25519 or P-256, each kid its thumbprint, with nbf and exp
+  const ecJwk = requestJwk(agentPub), edJwk = requestJwk(ed.publicKey), later = requestJwk(generateKeyPairSync("ed25519").publicKey);
+  const d = httpMessageSignaturesDirectory([
+    { jwk: edJwk, validFrom: "2026-01-01T00:00:00Z", validUntil: "2027-01-01T00:00:00Z" }, { jwk: ecJwk }, { jwk: ecJwk },
+    { jwk: later, validFrom: "2027-06-01T00:00:00Z" }, { jwk: requestJwk(strangerKey), validUntil: "2026-01-01T00:00:00Z", compromised: true },
+    { jwk: { kty: "AKP", alg: "ML-DSA-65", pub: "x" } as { kty: string } }, { jwk: requestJwk(generateKeyPairSync("ed25519").publicKey), validUntil: "2026-06-01T00:00:00Z" },
+  ], NOW);
+  report(d.keys.length === 2 && d.keys.every((k) => k.kid === jwkThumbprint(k) && k.use === "sig") && d.keys[0].nbf === Date.parse("2026-01-01T00:00:00Z") / 1000 && d.keys[0].exp === Date.parse("2027-01-01T00:00:00Z") / 1000,
+    "directory: lists only keys valid now (not future, retired, compromised or ML-DSA), once each, kid the thumbprint, with nbf and exp", JSON.stringify(d.keys.map((k) => k.kty)));
+  const fromManifest = httpMessageSignaturesDirectory({ recordKeys: [{ kid: "records", jwk: requestJwk(strangerKey) }], deliveryKeys: [{ kid: "deliveries", jwk: ecJwk }] } as never, NOW);
+  report(fromManifest.keys.length === 1 && fromManifest.keys[0].kid === jwkThumbprint(ecJwk), "directory: from a manifest, its delivery keys (which sign requests), not its record keys");
+  report(httpMessageSignaturesDirectoryIssues(d, created_s).length === 0 && httpMessageSignaturesDirectoryIssues({ keys: [{ ...d.keys[0], kid: "wrong" }] }, created_s).some((x) => x.includes("thumbprint"))
+    && httpMessageSignaturesDirectoryIssues([], created_s).length === 1 && httpMessageSignaturesDirectoryIssues({ keys: [{ kty: "RSA", n: "x", e: "AQAB" }] }, created_s).length === 1
+    && httpMessageSignaturesDirectoryIssues({ keys: [{ ...d.keys[1], exp: created_s - 1 }] }, created_s).some((x) => x.includes("valid now")),
+    "directory: the checker accepts a good one, and catches a wrong kid, a non-JWKS, an unsupported key, and keys none valid now");
+  report(HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE === "application/http-message-signatures-directory+json" && HTTP_SIGNATURES_DIRECTORY_PATH === "/.well-known/http-message-signatures-directory", "directory: the draft's path and media type");
 }
 
 // ---- 5. business hours

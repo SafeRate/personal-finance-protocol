@@ -14,7 +14,23 @@ import { BorrowerQualifiers } from "./financingProduct";
  * A condition in rule form, for bonus requirements and fee waivers: met when `when` holds. The effect is optional and
  * ignored; records written for 0.60.0 or later leave it out.
  */
-export const ConditionRule = EligibilityRule.extend({ effect: EligibilityRule.shape.effect.optional() });
+/** Compounding periods in a year. Daily uses the 365-day year of Regulation DD's APY formula (12 CFR 1030, Appendix A). */
+export const COMPOUNDING_PERIODS = { daily: 365, monthly: 12, quarterly: 4, semiannual: 2, annual: 1 } as const;
+export type Compounding = keyof typeof COMPOUNDING_PERIODS;
+
+/**
+ * The APY, percent, of a nominal annual rate compounded `compounding` over a 365-day year, unrounded: Appendix A's
+ * APY = 100 [(1 + Interest/Principal)^(365/Days in term) − 1], with a year's interest of (1 + rate/n)^n − 1 per dollar.
+ */
+export function apyFromRate(ratePct: number, compounding: Compounding): number {
+  const n = COMPOUNDING_PERIODS[compounding];
+  return 100 * ((1 + ratePct / 100 / n) ** n - 1);
+}
+
+/** How far a stated APY may be from the one Appendix A gives: 0.05 percentage points (12 CFR 1030.3(f)(2)). */
+export const APY_TOLERANCE = 0.05;
+
+export const ConditionRule =EligibilityRule.extend({ effect: EligibilityRule.shape.effect.optional() });
 
 export const DepositProduct = z.object({
   id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: z.string(), ...LocaleFields,
@@ -29,9 +45,21 @@ export const DepositProduct = z.object({
   }),
   rate: z.object({
     type: z.enum(["fixed", "variable"]),
-    tiers: z.array(z.object({ balanceCents: CentsRange, apy: z.number() })).min(1),
-    promo: z.object({ apy: z.number(), months: Months, newMoneyOnly: z.boolean() }).optional(),
-    compounding: z.enum(["daily", "monthly"]),
+    /**
+     * Each tier's rate and the APY it gives. interestRate is the nominal annual rate behind the APY (Regulation DD
+     * discloses both, 12 CFR 1030.4(b)(1)(i)); under tierMethod blended every tier states it, since the APY of a
+     * balance is worked out from the rates of the bands it spans. A tier's apy is the APY of its own rate.
+     */
+    tiers: z.array(z.object({ balanceCents: CentsRange, apy: z.number(), interestRate: z.number().min(0).max(100).optional() })).min(1),
+    /**
+     * How tiers apply (12 CFR 1030, Appendix A, Part I.D). whole_balance (the default; Tiering Method A): the rate of the
+     * tier the balance falls in is paid on the whole balance. blended (Method B, also called progressive): each tier's
+     * rate is paid only on the part of the balance within it, so the APY rises through a range within each tier.
+     */
+    tierMethod: z.enum(["whole_balance", "blended"]).optional(),
+    promo: z.object({ apy: z.number(), interestRate: z.number().min(0).max(100).optional(), months: Months, newMoneyOnly: z.boolean() }).optional(),
+    /** How often interest compounds. Regulation DD's APY formula works for each; continuous compounding isn't modelled. */
+    compounding: z.enum(["daily", "monthly", "quarterly", "semiannual", "annual"]),
     crediting: z.enum(["monthly", "quarterly", "at_maturity"]),
   }),
   cd: z.object({
@@ -109,6 +137,20 @@ export const DepositProduct = z.object({
       const [a0, a1] = span(a), [b0, b1] = span(b);
       if (a0 <= b1 && b0 <= a1) issue(["rate", "tiers", j], `this tier's balances overlap tier ${i}'s`);
     }));
+  }
+  // a stated interest rate gives its APY at the product's compounding, within Regulation DD's tolerance (new fields: no gate)
+  const near = (apy: number, rate: number) => Math.abs(apy - apyFromRate(rate, d.rate.compounding)) <= APY_TOLERANCE + 1e-9;
+  d.rate.tiers.forEach((t, i) => { if (t.interestRate != null && !near(t.apy, t.interestRate))
+    ctx.addIssue({ code: "custom", path: ["rate", "tiers", i, "apy"], message: `a ${t.interestRate}% rate compounded ${d.rate.compounding} is a ${apyFromRate(t.interestRate, d.rate.compounding).toFixed(2)}% APY, not ${t.apy}%` }); });
+  const pr = d.rate.promo;
+  if (pr?.interestRate != null && !near(pr.apy, pr.interestRate))
+    ctx.addIssue({ code: "custom", path: ["rate", "promo", "apy"], message: `a ${pr.interestRate}% rate compounded ${d.rate.compounding} is a ${apyFromRate(pr.interestRate, d.rate.compounding).toFixed(2)}% APY, not ${pr.apy}%` });
+  if (d.rate.tierMethod === "blended") {   // bands run back to back from $0, each with the rate paid on the part of the balance in it
+    d.rate.tiers.forEach((t, i) => {
+      if (t.interestRate == null) ctx.addIssue({ code: "custom", path: ["rate", "tiers", i, "interestRate"], message: "a blended tier states its interest rate: the APY of a balance comes from the rates of the bands it spans" });
+      const lo = t.balanceCents.min ?? 0, prev = d.rate.tiers[i - 1]?.balanceCents.max;
+      if (i === 0 ? lo !== 0 : prev == null || lo !== prev + 1) ctx.addIssue({ code: "custom", path: ["rate", "tiers", i, "balanceCents"], message: "blended tiers run back to back from $0, in order: each starts a cent above the one before" });
+    });
   }
   if (d.insurance.structure === "pass_through_sweep" && !d.insurance.programBanks?.length)
     ctx.addIssue({ code: "custom", path: ["insurance", "programBanks"], message: "sweep products must name the program banks" });

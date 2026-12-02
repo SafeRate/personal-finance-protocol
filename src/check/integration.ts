@@ -1,8 +1,8 @@
 /**
  * The integration checker: given a provider's domain, it reads what the provider serves and says, check by check,
  * whether an agent, a router and a registry could work with it. It covers the PFP manifest, signing keys, the hosted
- * profile and records, request signing on credentialed calls, MCP, UCP, and Poppy with this protocol's mandate
- * extension. Every check passes, fails, warns, or is skipped with the reason, in plain words.
+ * profile and records, request signing on credentialed calls, MCP, UCP, an A2A Agent Card, Poppy with this protocol's
+ * mandate extension, and, for information, a Web Bot Auth key directory. Every check passes, fails, warns, or is skipped with the reason, in plain words.
  *
  * It only reads, except for one deliberate unsigned request to a credentialed operation, to see it refused. It follows
  * no redirects, caps every response, and times out. `fetch` is passed in, so the same code runs from the command line
@@ -14,6 +14,8 @@ import { PublishedRecord, keysFromManifest, hostFromManifest, hostedRecordList, 
 import { windowIssue } from "../protocol/signatures";
 import { ProviderProfile } from "../protocol/providers";
 import { ucpProfileIssues, UCP_SERVICE } from "../protocol/ucp";
+import { a2aAgentCardIssues } from "../protocol/a2a";
+import { httpMessageSignaturesDirectoryIssues, HTTP_SIGNATURES_DIRECTORY_PATH, HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE } from "../protocol/security";
 import { PoppyMandateExtensionEntry, POPPY_MANDATE_EXTENSION } from "../protocol/poppy";
 import { Hostname } from "../core/primitives";
 
@@ -46,7 +48,7 @@ async function readCapped(res: Response, max: number): Promise<string | undefine
 }
 
 /** Fetches with no redirects, a timeout and a size cap in bytes; JSON parsed when it parses. A GET or HEAD carries no body. */
-async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ status: number; json?: unknown; text: string; error?: string }> {
+async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ status: number; json?: unknown; text: string; error?: string; contentType?: string }> {
   let res: Response;
   const method = (init.method ?? "GET").toUpperCase(), { body, ...rest } = init;
   try { res = await f(url, { ...rest, ...(method === "GET" || method === "HEAD" ? {} : { body }), method, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "application/json", ...(init.headers ?? {}) } }); }
@@ -59,7 +61,7 @@ async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ s
   if (text === undefined) return { status: res.status, text: "", error: `${url} is over ${MAX_BYTES} bytes` };
   let json: unknown;
   try { json = JSON.parse(text); } catch { /* not JSON */ }
-  return { status: res.status, json, text };
+  return { status: res.status, json, text, contentType: res.headers.get("content-type") ?? undefined };
 }
 
 /** Runs every check against a domain. */
@@ -197,6 +199,32 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
     const services = (u.json as { ucp?: { services?: unknown } }).ucp?.services;
     const declares = !!services && typeof services === "object" && Object.hasOwn(services, UCP_SERVICE);
     add("ucp", "UCP profile", issues.length ? "fail" : declares ? "pass" : "warn", issues.length ? issues.slice(0, 3).join("; ") : declares ? `valid, and declares ${UCP_SERVICE}` : `valid, but doesn't declare the PFP service ${UCP_SERVICE}`);
+  }
+
+  // 7b. A2A: the Agent Card the manifest names, checked against A2A 1.0's required members
+  if (!man.a2a) add("a2a", "A2A Agent Card", "skip", "the manifest names no A2A Agent Card");
+  else if (!onDomain(man.a2a)) add("a2a", "A2A Agent Card", "warn", offDomain(man.a2a));
+  else {
+    const a = await get(f, man.a2a);
+    const issues = a.error || a.status !== 200 || a.json === undefined ? undefined : a2aAgentCardIssues(a.json);
+    if (!issues) add("a2a", "A2A Agent Card", "fail", a.error ?? (a.status !== 200 ? `${man.a2a} returned HTTP ${a.status}` : `${man.a2a} isn't JSON`));
+    else {
+      const skills = (a.json as { skills?: { id?: string }[] }).skills ?? [];
+      add("a2a", "A2A Agent Card", issues.length ? "fail" : "pass", issues.length ? issues.slice(0, 3).join("; ") : `valid for A2A 1.0, with ${skills.length} skill${skills.length === 1 ? "" : "s"}${skills.length ? `: ${skills.slice(0, 6).map((s) => s.id).join(", ")}` : ""}`);
+    }
+  }
+
+  // 7c. Web Bot Auth, for information: a key directory, if the domain publishes one, is a JWK Set its bots sign with
+  const dirUrl = `https://${domain}${HTTP_SIGNATURES_DIRECTORY_PATH}`;
+  const wd = await get(f, dirUrl, { headers: { accept: `${HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE}, application/json` } });
+  if (wd.status === 404 || (wd.error && wd.status === 0)) add("web-bot-auth", "Web Bot Auth key directory", "skip", `no ${HTTP_SIGNATURES_DIRECTORY_PATH}: only needed by a domain whose agents sign requests to websites`);
+  else if (wd.error || wd.status !== 200 || wd.json === undefined) add("web-bot-auth", "Web Bot Auth key directory", "warn", wd.error ?? (wd.status !== 200 ? `${dirUrl} returned HTTP ${wd.status}` : `${dirUrl} isn't JSON`));
+  else {
+    const issues = httpMessageSignaturesDirectoryIssues(wd.json, Math.floor(Date.parse(now) / 1000));
+    const type = (wd.contentType ?? "").split(";")[0].trim().toLowerCase();
+    if (type !== HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE) issues.push(`it's served as ${type || "no media type"}, not ${HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE}`);
+    const n = ((wd.json as { keys?: unknown[] }).keys ?? []).length;
+    add("web-bot-auth", "Web Bot Auth key directory", issues.length ? "warn" : "pass", issues.length ? issues.slice(0, 3).join("; ") : `a JWK Set of ${n} key${n === 1 ? "" : "s"}, each kid its thumbprint, served as ${HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE}`);
   }
 
   // 8. Poppy, and this protocol's mandate extension

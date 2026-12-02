@@ -90,7 +90,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.62.0" as const;
+export const SCHEMA_VERSION = "0.63.0" as const;
 /** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
 export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
 /** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
@@ -131,7 +131,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62 } from "./fields";
+export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
@@ -534,6 +534,8 @@ export const Document = z.object({
     "loan_application",                       // the uniform residential loan application (1003), as a PDF or MISMO file
     "loan_estimate", "closing_disclosure", "rate_lock_confirmation", "bank_statement", "pay_stub", "tax_return",
     "w2", "1099", "profit_loss", "hoa_questionnaire", "appraisal", "policy_quote", "policy_declarations",
+    "evidence_of_insurance",                  // an insurer's or agent's evidence of property insurance for a lender (EOI)
+    "insurance_binder",                       // temporary coverage bound before the policy issues
     "annuity_illustration", "order_confirmation", "account_statement", "identity_document", "other",
   ]),
   issuedBy: z.string().optional(),            // institution id

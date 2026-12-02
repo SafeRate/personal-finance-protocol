@@ -76,6 +76,41 @@ export const CONNECTOR_TOOLS: ConnectorTool[] = [
     annotations: ro },
 ];
 
+/**
+ * Tools a publisher's own site or connector serves over its own products, beside the registry's: search_products and
+ * estimate screen a scenario against that publisher's products and price it. The project's connector doesn't serve
+ * them (the registry has no products of its own to estimate), but a publisher's MCP server and its web pages (WebMCP)
+ * describe them with these definitions, so the two stay identical.
+ */
+export const PUBLISHER_TOOLS: ConnectorTool[] = [
+  { name: "search_products", title: "Search products",
+    description: "The protocol's search_products operation: screens an anonymous scenario against this publisher's products, each with the reasons it fits or doesn't and what's needed to decide. Optionally only the products named. Not approval, a quote, or a rate.",
+    args: z.object({ scenario: ScenarioArg, productIds: z.array(RecordId).min(1).optional() }),
+    result: open({ results: z.array(open({})) }),
+    annotations: ro },
+  { name: "estimate", title: "Estimate",
+    description: "The protocol's estimate operation: screens an anonymous scenario against one of this publisher's products and, when it fits, gives the publisher's estimate of its terms. An estimate is never a quote and can't be locked; only a provider's quote, after an application, can be.",
+    args: z.object({ scenario: ScenarioArg, productId: RecordId }),
+    result: open({ screening: open({}), estimate: open({}).optional() }),
+    annotations: ro },
+];
+
+/**
+ * The operations a web page can offer an agent in the browser (WebMCP): anonymous and read-only, so nothing they do
+ * commits the person. Entering an SSN, authorizing a credit pull and signing stay with the person, present and using
+ * their passkey, and are never tools.
+ */
+export const WEBMCP_OPERATIONS = ["discover_products", "search_products", "estimate", "verify_letter", "find_providers"] as const;
+export type WebMcpOperation = (typeof WEBMCP_OPERATIONS)[number];
+/** The WebMCP tool definitions (name, title, description, inputSchema), from the same definitions MCP serves. */
+export function webMcpToolDefinitions(): { name: WebMcpOperation; title: string; description: string; inputSchema: { type: "object"; [k: string]: unknown } }[] {
+  return WEBMCP_OPERATIONS.map((name) => {
+    const t = [...CONNECTOR_TOOLS, ...PUBLISHER_TOOLS].find((x) => x.name === name)!;
+    const { $schema: _s, ...inputSchema } = toolInputSchema(t);
+    return { name, title: t.title, description: t.description, inputSchema: inputSchema as { type: "object"; [k: string]: unknown } };
+  });
+}
+
 /** A tool's argument schema as JSON Schema 2020-12 (an object at the root, as MCP requires). */
 export const toolInputSchema = (t: ConnectorTool) => z.toJSONSchema(t.args, { io: "input", unrepresentable: "any" }) as { type: "object"; [k: string]: unknown };
 /** A tool's structured result as JSON Schema 2020-12: what MCP calls its outputSchema. */

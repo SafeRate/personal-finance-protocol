@@ -456,6 +456,40 @@
           }
         ]
       }
+    },
+    {
+      "name": "an added question with an unknown reason",
+      "record": {
+        "id": "pfp:homeowners-ca",
+        "schemaVersion": "0.63.0",
+        "version": "2026-12",
+        "title": "Homeowners: California differences",
+        "line": "homeowners",
+        "maintainer": "Personal Finance Protocol",
+        "scope": "state",
+        "state": "CA",
+        "basedOn": {
+          "setId": "pfp:homeowners",
+          "version": "2026-11"
+        },
+        "adds": [
+          {
+            "item": {
+              "attributeId": "earthquake_coverage_offer",
+              "required": true
+            },
+            "reason": "because",
+            "source": {
+              "document": "California Insurance Code",
+              "section": "Sec. 10081: an insurer offers earthquake coverage to the named insured before issuing or delivering a residential property policy, in the policy by endorsement or as a separate policy; Sec. 10086: coverage accepted continues for the policy term, and the insured may cancel it at any time",
+              "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=INS&sectionNum=10081"
+            },
+            "checkedAt": "2026-12-02",
+            "reviewStatus": "needs_counsel_review"
+          }
+        ]
+      },
+      "expectIssue": "adds.0.reason"
     }
   ]
 }

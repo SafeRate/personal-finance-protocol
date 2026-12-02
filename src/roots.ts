@@ -59,9 +59,9 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "condo-project": { schema: CondoProject, stability: "stable" },
   "quote": { schema: Quote, stability: "stable" },
   "document": { schema: Document, stability: "stable" },
-  "metric": { schema: Metric, stability: "stable" },
-  "change-event": { schema: ChangeEvent, stability: "stable" },
-  "publication-event": { schema: PublicationEvent, stability: "stable" },
+  "metric": { schema: Metric, stability: "experimental" },   // experimental from 0.63 (owner decision, 2026-12-02)
+  "change-event": { schema: ChangeEvent, stability: "experimental" },
+  "publication-event": { schema: PublicationEvent, stability: "experimental" },
   "attribute": { schema: Attribute, stability: "experimental" },
   "insurance-product": { schema: InsuranceProduct, stability: "experimental" },
   "investment-product": { schema: InvestmentProduct, stability: "experimental" },

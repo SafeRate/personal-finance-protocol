@@ -457,5 +457,80 @@
     ],
     "status": "core",
     "version": 1
+  },
+  {
+    "id": "hurricane_deductible_option",
+    "label": "Hurricane deductible chosen",
+    "subject": "property",
+    "type": "enum",
+    "values": [
+      "usd_500",
+      "pct_2",
+      "pct_3",
+      "pct_5",
+      "pct_10",
+      "other"
+    ],
+    "preferredSources": [
+      "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "twia_catastrophe_area",
+    "label": "In a windstorm catastrophe area (Texas)",
+    "subject": "property",
+    "type": "boolean",
+    "preferredSources": [
+      "publisher_derived",
+      "public_record",
+      "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "windstorm_certificate_of_compliance",
+    "label": "Windstorm certificate of compliance on file",
+    "subject": "property",
+    "type": "boolean",
+    "preferredSources": [
+      "document",
+      "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "earthquake_coverage_offer",
+    "label": "Earthquake coverage offer accepted or declined",
+    "subject": "property",
+    "type": "enum",
+    "values": [
+      "accepted",
+      "declined"
+    ],
+    "preferredSources": [
+      "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
   }
 ]

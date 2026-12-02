@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/relationship.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/relationship.schema.json",
   "title": "Relationship",
   "description": "Experimental. Who may act for whom: a wholesale lender's approved brokers, a carrier's appointed agents, a franchise brand's franchisees, a company's loan officers and agents. Scoped by vertical, product, and state; backs responses made on someone's behalf.",
   "x-stability": "experimental",

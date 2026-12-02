@@ -9,7 +9,7 @@
  * product's compounding, on the whole amount; caps some banks place on a penalty (such as interest earned) aren't modelled.
  */
 import type { z } from "zod";
-import type { DepositProduct } from "../core/depositProduct";
+import { apyFromRate, COMPOUNDING_PERIODS, type DepositProduct } from "../core/depositProduct";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
 import { msg, type MessageT } from "../core/messages";
 import { evaluateRules, getField, type Evaluation, type FieldUse, decide } from "./evaluate";
@@ -23,6 +23,8 @@ type Deposit = z.infer<typeof DepositProduct>;
 /** What a deposit product pays for a scenario, beside its screening. */
 export type DepositTerms = {
   apy: number;                      // for the amount, after any promotion ends
+  interestRate?: number;            // the nominal rate behind it, when the product states its rates (blended: the balance-weighted rate)
+  tierMethod?: "whole_balance" | "blended";   // stated by the product
   promo?: { apy: number; months: number };
   minDepositCents: number;          // to open the account
   minBalanceForApyCents?: number;   // to earn the APY
@@ -33,18 +35,94 @@ export type DepositTerms = {
 };
 
 /** The rate tier covering a balance, if any. */
-export function apyFor(p: Deposit, balanceCents: number): number | undefined {
-  return p.rate.tiers.find((t) => (t.balanceCents.min == null || balanceCents >= t.balanceCents.min) && (t.balanceCents.max == null || balanceCents <= t.balanceCents.max))?.apy;
+const tierFor = (p: Deposit, balanceCents: number) =>
+  p.rate.tiers.find((t) => (t.balanceCents.min == null || balanceCents >= t.balanceCents.min) && (t.balanceCents.max == null || balanceCents <= t.balanceCents.max));
+
+/**
+ * The parts of a balance in each band of a blended (Tiering Method B) product, with each band's rate: the first band
+ * from $0 to its max, each next one from the previous max to its own. Undefined when the balance is above the last band.
+ */
+export function blendedPortions(p: Deposit, balanceCents: number): { cents: number; interestRate: number }[] | undefined {
+  const out: { cents: number; interestRate: number }[] = [];
+  let from = 0;
+  for (const t of p.rate.tiers) {
+    const to = t.balanceCents.max ?? Infinity;
+    if (balanceCents > from) out.push({ cents: Math.min(balanceCents, to) - from, interestRate: t.interestRate ?? 0 });
+    if (balanceCents <= to) return out;
+    from = to;
+  }
+  return undefined;
 }
 
-/** Interest in cents on a balance held for `months`, at the promotional APY for its months and then the tier's APY. */
+/**
+ * A year's interest in cents on a balance, under the product's tier method (12 CFR 1030, Appendix A, Part I.D), unrounded.
+ * whole_balance: the tier's rate on the whole balance, from its nominal rate when stated, else from its APY. blended:
+ * each band's part of the balance at that band's rate, compounded at the product's frequency; interest credited during
+ * the year isn't moved into a higher band, as in Appendix A's own examples.
+ */
+export function annualInterest(p: Deposit, balanceCents: number): number | undefined {
+  if (p.rate.tierMethod === "blended")
+    return blendedPortions(p, balanceCents)?.reduce((s, b) => s + b.cents * apyFromRate(b.interestRate, p.rate.compounding) / 100, 0);
+  const t = tierFor(p, balanceCents);
+  if (!t) return undefined;
+  return balanceCents * (t.interestRate != null ? apyFromRate(t.interestRate, p.rate.compounding) : t.apy) / 100;
+}
+
+/**
+ * The APY for a balance, percent. whole_balance: its tier's stated APY. blended: Appendix A's formula on the year's
+ * interest from each band (Interest / Principal over a 365-day term), rounded to two decimals (12 CFR 1030.3(f)(1)).
+ */
+export function apyFor(p: Deposit, balanceCents: number): number | undefined {
+  if (p.rate.tierMethod !== "blended") return tierFor(p, balanceCents)?.apy;
+  if (balanceCents <= 0) return p.rate.tiers[0] && Math.round(apyFromRate(p.rate.tiers[0].interestRate ?? 0, p.rate.compounding) * 100) / 100;
+  const i = annualInterest(p, balanceCents);
+  return i === undefined ? undefined : Math.round(i / balanceCents * 1e4) / 100;
+}
+
+/**
+ * The range of APYs a blended (Tiering Method B) tier discloses, percent, rounded to two decimals: from the APY at the
+ * bottom of the band to the APY at its top, or at `assumedMaxCents` for an open-ended top band (Appendix A, Part I.D
+ * assumes a maximum balance, such as $100,000, for it).
+ */
+export function blendedApyRange(p: Deposit, tierIndex: number, assumedMaxCents?: number): { low: number; high: number } | undefined {
+  const t = p.rate.tiers[tierIndex];
+  if (!t || p.rate.tierMethod !== "blended") return undefined;
+  const top = t.balanceCents.max ?? assumedMaxCents;
+  if (top == null) return undefined;
+  const low = apyFor(p, tierIndex === 0 ? 0 : t.balanceCents.min ?? 0), high = apyFor(p, top);
+  return low === undefined || high === undefined ? undefined : { low, high };
+}
+
+/** Interest in cents on a balance held for `months`, at the promotional APY for its months and then the tier's rate. */
 export function depositEarningsCents(p: Deposit, balanceCents: number, months: number): number | undefined {
   const apy = apyFor(p, balanceCents);
   if (apy === undefined) return undefined;
   if (p.opening.minBalanceForApyCents != null && balanceCents < p.opening.minBalanceForApyCents) return undefined;   // the APY needs more than this
   const promoMonths = Math.min(p.rate.promo?.months ?? 0, months);
-  const grown = balanceCents * (1 + (p.rate.promo?.apy ?? 0) / 100) ** (promoMonths / 12) * (1 + apy / 100) ** ((months - promoMonths) / 12);
+  const promoGrowth = (1 + (p.rate.promo?.apy ?? 0) / 100) ** (promoMonths / 12), rest = (months - promoMonths) / 12;
+  // after a promotion, each band (or the whole balance) grows at its own effective rate; blended bands are the opening balance's
+  const parts = p.rate.tierMethod === "blended"
+    ? blendedPortions(p, balanceCents)!.map((b) => ({ cents: b.cents, apy: apyFromRate(b.interestRate, p.rate.compounding) }))
+    : [{ cents: balanceCents, apy: annualInterest(p, balanceCents)! / balanceCents * 100 || apy }];
+  const grown = parts.reduce((s, b) => s + b.cents * promoGrowth * (1 + b.apy / 100) ** rest, 0);
   return Math.round(grown - balanceCents);
+}
+
+/**
+ * The nominal annual rate on a balance, percent: the tier's stated interestRate, else the rate whose APY at the
+ * product's compounding is the tier's APY. For a blended product, the balance-weighted rate of the bands it spans.
+ */
+export function nominalRateFor(p: Deposit, balanceCents: number): number | undefined {
+  if (p.rate.tierMethod === "blended") {
+    const parts = blendedPortions(p, balanceCents);
+    if (!parts) return undefined;
+    return balanceCents > 0 ? parts.reduce((s, b) => s + b.cents * b.interestRate, 0) / balanceCents : p.rate.tiers[0]?.interestRate;
+  }
+  const t = tierFor(p, balanceCents);
+  if (!t) return undefined;
+  if (t.interestRate != null) return t.interestRate;
+  const n = COMPOUNDING_PERIODS[p.rate.compounding];
+  return 100 * n * ((1 + t.apy / 100) ** (1 / n) - 1);
 }
 
 /** What withdrawing the whole balance early from a CD costs, in cents. */
@@ -54,9 +132,7 @@ export function earlyWithdrawalPenaltyCents(p: Deposit, balanceCents: number): n
   if (ew.kind === "none") return 0;
   if (ew.value == null) return undefined;   // a kind of penalty without its size: unknown, not free
   if (ew.kind === "pct_of_principal") return Math.round(balanceCents * ew.value / 100);
-  const n = p.rate.compounding === "daily" ? 365 : 12;
-  const nominal = n * ((1 + apy / 100) ** (1 / n) - 1);
-  return Math.round(balanceCents * nominal * ew.value / 365);
+  return Math.round(balanceCents * nominalRateFor(p, balanceCents)! / 100 * ew.value / 365);
 }
 
 /** A fee waiver's condition, against the scenario: met, not met, or unknown until a value it tests is given. Information, not eligibility. */
@@ -178,7 +254,10 @@ export function screenDepositProduct(p: Deposit, ctx: Context): Evaluation & { d
     else if (apy === undefined) block("eligibility.amount_out_of_range", amount, `No rate tier covers ${money(a)}.`);
     if (apy !== undefined) {
       const months = p.cd?.termMonths ?? 12;
-      deposit = { apy, ...(p.rate.promo ? { promo: { apy: p.rate.promo.apy, months: p.rate.promo.months } } : {}), minDepositCents: p.opening.minDepositCents,
+      const stated = p.rate.tierMethod === "blended" || tierFor(p, a)?.interestRate != null;
+      const rate = stated ? nominalRateFor(p, a) : undefined;
+      deposit = { apy, ...(rate !== undefined ? { interestRate: Math.round(rate * 1e4) / 1e4 } : {}), ...(p.rate.tierMethod ? { tierMethod: p.rate.tierMethod } : {}),
+        ...(p.rate.promo ? { promo: { apy: p.rate.promo.apy, months: p.rate.promo.months } } : {}), minDepositCents: p.opening.minDepositCents,
         ...(p.opening.minBalanceForApyCents != null ? { minBalanceForApyCents: p.opening.minBalanceForApyCents } : {}),
         ...(p.cd ? { termMonths: p.cd.termMonths, earlyWithdrawalPenaltyCents: earlyWithdrawalPenaltyCents(p, a) } : {}),
         earningsMonths: months, ...(() => { const e = depositEarningsCents(p, a, months); return e === undefined ? {} : { earningsCents: e }; })() };

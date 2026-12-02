@@ -1,0 +1,24 @@
+{
+  "id": "pfp:homeowners-fl",
+  "schemaVersion": "0.63.0",
+  "version": "2026-12",
+  "title": "Homeowners: Florida differences",
+  "line": "homeowners",
+  "maintainer": "Personal Finance Protocol",
+  "scope": "state",
+  "state": "FL",
+  "basedOn": { "setId": "pfp:homeowners", "version": "2026-11" },
+  "adds": [
+    {
+      "item": { "attributeId": "hurricane_deductible_option", "required": false },
+      "reason": "material",
+      "source": {
+        "document": "Florida Statutes (2026), s. 627.701",
+        "section": "(3)(a), with (3)(d): before issuing a personal lines residential policy, the insurer offers hurricane deductibles of $500, 2%, 5% and 10% of the dwelling limit, and says which applies if none is chosen; the $500 offer isn't required at dwelling limits of $250,000 or more, 3% may replace 2% from $1 million to under $3 million, and the 2% offer isn't required from $3 million",
+        "url": "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0600-0699/0627/Sections/0627.701.html"
+      },
+      "checkedAt": "2026-12-02",
+      "reviewStatus": "needs_counsel_review"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "pfp:homeowners-tx",
+  "schemaVersion": "0.63.0",
+  "version": "2026-12",
+  "title": "Homeowners: Texas differences",
+  "line": "homeowners",
+  "maintainer": "Personal Finance Protocol",
+  "scope": "state",
+  "state": "TX",
+  "basedOn": { "setId": "pfp:homeowners", "version": "2026-11" },
+  "adds": [
+    {
+      "item": { "attributeId": "twia_catastrophe_area", "required": true },
+      "reason": "material",
+      "source": {
+        "document": "Texas Insurance Code, Chapter 2210",
+        "section": "Secs. 2210.005 and 2210.202(a): the commissioner designates catastrophe areas on the seacoast, and the association offers windstorm and hail coverage on insurable property there to applicants who can't get it in the voluntary market",
+        "url": "https://statutes.capitol.texas.gov/Docs/IN/htm/IN.2210.htm"
+      },
+      "checkedAt": "2026-12-02",
+      "reviewStatus": "needs_counsel_review"
+    },
+    {
+      "item": { "attributeId": "windstorm_certificate_of_compliance", "required": true, "when": { "field": "attr:twia_catastrophe_area", "checks": [{ "op": "eq", "value": true }] } },
+      "reason": "material",
+      "source": {
+        "document": "Texas Insurance Code, Chapter 2210",
+        "section": "Sec. 2210.251(a) and (g): a structure built, altered, repaired or added to on or after January 1, 1988 must meet the association's building requirements to be insurable by it, and the department's certificate of compliance is evidence that it does",
+        "url": "https://statutes.capitol.texas.gov/Docs/IN/htm/IN.2210.htm"
+      },
+      "checkedAt": "2026-12-02",
+      "reviewStatus": "needs_counsel_review"
+    }
+  ]
+}

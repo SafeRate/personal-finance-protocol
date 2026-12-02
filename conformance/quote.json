@@ -1342,6 +1342,373 @@
           "expiresAt": "2027-01-01T23:59:00Z"
         }
       }
+    },
+    {
+      "name": "fhaFinancedUpfrontMip",
+      "record": {
+        "id": "example:q_fha_ufmip",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.25,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.25,
+          "termMonths": 360,
+          "baseLoanAmountCents": 30000000,
+          "financedFee": {
+            "kind": "fha_ufmip",
+            "pct": 1.75,
+            "amountCents": 525000
+          },
+          "loanAmountCents": 30525000,
+          "mortgageInsurance": {
+            "program": "fha_annual_mip",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "annualRatePct": 0.55,
+            "termination": {
+              "rule": "life_of_loan"
+            }
+          },
+          "ltv": 96.5,
+          "housingDti": 31,
+          "dti": 43
+        }
+      }
+    },
+    {
+      "name": "armSevenSix",
+      "record": {
+        "id": "example:q_arm_7_6",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 40000000,
+          "arm": {
+            "indexId": "sofr_30d_avg",
+            "indexValue": 4.3,
+            "margin": 2.75,
+            "firstResetMonths": 84,
+            "resetMonths": 6,
+            "limits": {
+              "initial": {
+                "up": 5
+              },
+              "periodic": {
+                "up": 1
+              },
+              "ceiling": {
+                "basis": "relative_to_initial",
+                "value": 5
+              },
+              "floor": {
+                "basis": "margin"
+              }
+            },
+            "qualifyingRate": 7.05
+          },
+          "ltv": 80,
+          "housingDti": 28,
+          "dti": 38
+        }
+      }
+    },
+    {
+      "name": "conventionalPmiHpa",
+      "record": {
+        "id": "example:q_conv_pmi",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 38000000,
+          "mortgageInsurance": {
+            "program": "private",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "termination": {
+              "rule": "hpa",
+              "requestAtLtv": 80,
+              "automaticAtLtv": 78,
+              "originalValueCents": 40000000,
+              "requestMonth": 124,
+              "automaticMonth": 135,
+              "midpointMonth": 180
+            }
+          },
+          "ltv": 95,
+          "housingDti": 30,
+          "dti": 40
+        }
+      }
+    },
+    {
+      "name": "brokerRefiKeepsHeloc",
+      "record": {
+        "id": "example:q_broker_refi",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.375,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.375,
+          "termMonths": 360,
+          "loanAmountCents": 35000000,
+          "brokerCompensation": {
+            "type": "lender_paid",
+            "pct": 2
+          },
+          "subordinateLiens": [
+            {
+              "lienPosition": 2,
+              "kind": "heloc",
+              "balanceCents": 2500000,
+              "creditLimitCents": 5000000,
+              "resubordinated": true
+            }
+          ],
+          "ltv": 70,
+          "cltv": 75
+        },
+        "lenderOfRecordId": "example:inst_wholesale"
+      }
+    },
+    {
+      "name": "homeQuotePerilDeductibles",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 820000
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "mortgagees": [
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "isaoaAtima": true,
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              "loanNumber": "EX-0000001"
+            }
+          ],
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      }
     }
   ],
   "invalid": [
@@ -3657,6 +4024,1683 @@
           "expiresAt": "2027-01-01T23:59:00Z"
         }
       }
+    },
+    {
+      "name": "loanAmountNotBasePlusFee",
+      "expectIssue": "the loan amount is the base loan plus the financed fee: 30525000 cents, not 30000000",
+      "record": {
+        "id": "example:q_fha_ufmip",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.25,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.25,
+          "termMonths": 360,
+          "baseLoanAmountCents": 30000000,
+          "financedFee": {
+            "kind": "fha_ufmip",
+            "pct": 1.75,
+            "amountCents": 525000
+          },
+          "loanAmountCents": 30000000,
+          "mortgageInsurance": {
+            "program": "fha_annual_mip",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "annualRatePct": 0.55,
+            "termination": {
+              "rule": "life_of_loan"
+            }
+          },
+          "ltv": 96.5,
+          "housingDti": 31,
+          "dti": 43
+        }
+      }
+    },
+    {
+      "name": "financedFeeWithoutBase",
+      "expectIssue": "a financed fee is figured on the base loan amount",
+      "record": {
+        "id": "example:q_fha_ufmip",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.25,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.25,
+          "termMonths": 360,
+          "financedFee": {
+            "kind": "fha_ufmip",
+            "pct": 1.75,
+            "amountCents": 525000
+          },
+          "loanAmountCents": 30525000,
+          "mortgageInsurance": {
+            "program": "fha_annual_mip",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "annualRatePct": 0.55,
+            "termination": {
+              "rule": "life_of_loan"
+            }
+          },
+          "ltv": 96.5,
+          "housingDti": 31,
+          "dti": 43
+        }
+      }
+    },
+    {
+      "name": "upfrontFeeOffItsPercent",
+      "expectIssue": "a 1.75% fee on a 30000000-cent base loan is about 525000 cents",
+      "record": {
+        "id": "example:q_fha_ufmip",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.25,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.25,
+          "termMonths": 360,
+          "baseLoanAmountCents": 30000000,
+          "financedFee": {
+            "kind": "fha_ufmip",
+            "pct": 1.75,
+            "amountCents": 600000
+          },
+          "loanAmountCents": 30600000,
+          "mortgageInsurance": {
+            "program": "fha_annual_mip",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "annualRatePct": 0.55,
+            "termination": {
+              "rule": "life_of_loan"
+            }
+          },
+          "ltv": 96.5,
+          "housingDti": 31,
+          "dti": 43
+        }
+      }
+    },
+    {
+      "name": "armWithoutLifetimeCap",
+      "expectIssue": "an ARM quote states its initial, periodic and lifetime caps",
+      "record": {
+        "id": "example:q_arm_7_6",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 40000000,
+          "arm": {
+            "indexId": "sofr_30d_avg",
+            "indexValue": 4.3,
+            "margin": 2.75,
+            "firstResetMonths": 84,
+            "resetMonths": 6,
+            "limits": {
+              "initial": {
+                "up": 5
+              },
+              "periodic": {
+                "up": 1
+              },
+              "floor": {
+                "basis": "margin"
+              }
+            },
+            "qualifyingRate": 7.05
+          },
+          "ltv": 80,
+          "housingDti": 28,
+          "dti": 38
+        }
+      }
+    },
+    {
+      "name": "armQualifiesBelowNoteRate",
+      "expectIssue": "the qualifying rate is at least the note rate",
+      "record": {
+        "id": "example:q_arm_7_6",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 40000000,
+          "arm": {
+            "indexId": "sofr_30d_avg",
+            "indexValue": 4.3,
+            "margin": 2.75,
+            "firstResetMonths": 84,
+            "resetMonths": 6,
+            "limits": {
+              "initial": {
+                "up": 5
+              },
+              "periodic": {
+                "up": 1
+              },
+              "ceiling": {
+                "basis": "relative_to_initial",
+                "value": 5
+              },
+              "floor": {
+                "basis": "margin"
+              }
+            },
+            "qualifyingRate": 6
+          },
+          "ltv": 80,
+          "housingDti": 28,
+          "dti": 38
+        }
+      }
+    },
+    {
+      "name": "housingDtiAboveDti",
+      "expectIssue": "the housing (front-end) DTI is no more than the back-end DTI",
+      "record": {
+        "id": "example:q_arm_7_6",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 40000000,
+          "arm": {
+            "indexId": "sofr_30d_avg",
+            "indexValue": 4.3,
+            "margin": 2.75,
+            "firstResetMonths": 84,
+            "resetMonths": 6,
+            "limits": {
+              "initial": {
+                "up": 5
+              },
+              "periodic": {
+                "up": 1
+              },
+              "ceiling": {
+                "basis": "relative_to_initial",
+                "value": 5
+              },
+              "floor": {
+                "basis": "margin"
+              }
+            },
+            "qualifyingRate": 7.05
+          },
+          "ltv": 80,
+          "housingDti": 45,
+          "dti": 38
+        }
+      }
+    },
+    {
+      "name": "hpaMonthOffSchedule",
+      "expectIssue": "on the initial amortization schedule, requestMonth is 124",
+      "record": {
+        "id": "example:q_conv_pmi",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 38000000,
+          "mortgageInsurance": {
+            "program": "private",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "termination": {
+              "rule": "hpa",
+              "requestAtLtv": 80,
+              "automaticAtLtv": 78,
+              "originalValueCents": 40000000,
+              "requestMonth": 112,
+              "automaticMonth": 135,
+              "midpointMonth": 180
+            }
+          },
+          "ltv": 95,
+          "housingDti": 30,
+          "dti": 40
+        }
+      }
+    },
+    {
+      "name": "privateMiForLife",
+      "expectIssue": "borrower-paid private mortgage insurance ends under the Homeowners Protection Act",
+      "record": {
+        "id": "example:q_conv_pmi",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 38000000,
+          "mortgageInsurance": {
+            "program": "private",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "termination": {
+              "rule": "life_of_loan"
+            }
+          },
+          "ltv": 95,
+          "housingDti": 30,
+          "dti": 40
+        }
+      }
+    },
+    {
+      "name": "borrowerPaidMiWithoutEnd",
+      "expectIssue": "borrower-paid mortgage insurance says when it ends",
+      "record": {
+        "id": "example:q_conv_pmi",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 38000000,
+          "mortgageInsurance": {
+            "program": "private",
+            "paidBy": "borrower",
+            "premium": "monthly"
+          },
+          "ltv": 95,
+          "housingDti": 30,
+          "dti": 40
+        }
+      }
+    },
+    {
+      "name": "fhaMipUnderHpa",
+      "expectIssue": "the Homeowners Protection Act's termination is for borrower-paid private mortgage insurance",
+      "record": {
+        "id": "example:q_fha_ufmip",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.25,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.25,
+          "termMonths": 360,
+          "baseLoanAmountCents": 30000000,
+          "financedFee": {
+            "kind": "fha_ufmip",
+            "pct": 1.75,
+            "amountCents": 525000
+          },
+          "loanAmountCents": 30525000,
+          "mortgageInsurance": {
+            "program": "fha_annual_mip",
+            "paidBy": "borrower",
+            "premium": "monthly",
+            "annualRatePct": 0.55,
+            "termination": {
+              "rule": "hpa",
+              "requestAtLtv": 80,
+              "automaticAtLtv": 78
+            }
+          },
+          "ltv": 96.5,
+          "housingDti": 31,
+          "dti": 43
+        }
+      }
+    },
+    {
+      "name": "brokerCompensationOnLenderQuote",
+      "expectIssue": "broker compensation is stated on a broker's quote",
+      "record": {
+        "id": "example:q_arm_7_6",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_prairie_lending",
+          "kindAtQuote": "independent_mortgage_bank",
+          "role": "lender",
+          "channel": "direct",
+          "affiliated": false,
+          "nmlsId": "000000099"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.5,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.5,
+          "termMonths": 360,
+          "loanAmountCents": 40000000,
+          "arm": {
+            "indexId": "sofr_30d_avg",
+            "indexValue": 4.3,
+            "margin": 2.75,
+            "firstResetMonths": 84,
+            "resetMonths": 6,
+            "limits": {
+              "initial": {
+                "up": 5
+              },
+              "periodic": {
+                "up": 1
+              },
+              "ceiling": {
+                "basis": "relative_to_initial",
+                "value": 5
+              },
+              "floor": {
+                "basis": "margin"
+              }
+            },
+            "qualifyingRate": 7.05
+          },
+          "ltv": 80,
+          "housingDti": 28,
+          "dti": 38,
+          "brokerCompensation": {
+            "type": "borrower_paid",
+            "amountCents": 400000
+          }
+        }
+      }
+    },
+    {
+      "name": "twoSecondLiens",
+      "expectIssue": "two liens in position 2",
+      "record": {
+        "id": "example:q_broker_refi",
+        "schemaVersion": "0.63.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.375,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.375,
+          "termMonths": 360,
+          "loanAmountCents": 35000000,
+          "brokerCompensation": {
+            "type": "lender_paid",
+            "pct": 2
+          },
+          "subordinateLiens": [
+            {
+              "lienPosition": 2,
+              "kind": "heloc",
+              "balanceCents": 2500000,
+              "creditLimitCents": 5000000,
+              "resubordinated": true
+            },
+            {
+              "lienPosition": 2,
+              "balanceCents": 1000000,
+              "resubordinated": false
+            }
+          ],
+          "ltv": 70,
+          "cltv": 75
+        },
+        "lenderOfRecordId": "example:inst_wholesale"
+      }
+    },
+    {
+      "name": "percentageDeductibleMiscomputed",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 800000
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "mortgagees": [
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "isaoaAtima": true,
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              "loanNumber": "EX-0000001"
+            }
+          ],
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      },
+      "expectIssue": "2% of the dwelling limit comes to 820000 cents, not 800000"
+    },
+    {
+      "name": "appliedAmountOnFlatDeductible",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000,
+              "appliedCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 820000
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "mortgagees": [
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "isaoaAtima": true,
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              "loanNumber": "EX-0000001"
+            }
+          ],
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      },
+      "expectIssue": "only a percentage deductible states what it comes to"
+    },
+    {
+      "name": "twoDeductiblesForOnePeril",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 820000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 5
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "mortgagees": [
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "isaoaAtima": true,
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              "loanNumber": "EX-0000001"
+            }
+          ],
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      },
+      "expectIssue": "one deductible per peril: hurricane is listed twice"
+    },
+    {
+      "name": "escrowBilledWithoutMortgagee",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 820000
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      },
+      "expectIssue": "escrow billing goes to a mortgagee"
+    },
+    {
+      "name": "twoMortgageesInOnePosition",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 820000
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "mortgagees": [
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "isaoaAtima": true,
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              "loanNumber": "EX-0000001"
+            },
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "isaoaAtima": true,
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              "loanNumber": "EX-0000001"
+            }
+          ],
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      },
+      "expectIssue": "one mortgagee per lien position"
+    },
+    {
+      "name": "mortgageeWithoutIsaoaFlag",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 820000
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "mortgagees": [
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "62701"
+              },
+              "loanNumber": "EX-0000001"
+            }
+          ],
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      },
+      "expectIssue": "isaoaAtima"
+    },
+    {
+      "name": "mortgageeBadPostalCode",
+      "record": {
+        "id": "example:q_home_fl",
+        "kind": "provider_quote",
+        "productId": "example:gulfbreeze-ho3-fl",
+        "productVersion": 1,
+        "scenarioId": "example:sc_home",
+        "provider": {
+          "institutionId": "example:inst_lakeside_agency",
+          "kindAtQuote": "independent_agency",
+          "role": "agent",
+          "channel": "retail",
+          "affiliated": false,
+          "npn": "00000001"
+        },
+        "carrierId": "example:inst_gulfbreeze_mutual",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-12-17T12:00:00Z",
+        "status": "active",
+        "headline": {
+          "value": 158500,
+          "unit": "cents",
+          "basis": "annual_premium"
+        },
+        "lines": [
+          {
+            "subjectRef": "example:home",
+            "role": "dwelling",
+            "premiumCents": 170000,
+            "coverages": [
+              {
+                "kind": "dwelling",
+                "limitCents": 41000000,
+                "deductibleCents": 100000,
+                "key": "dwelling"
+              },
+              {
+                "kind": "liability",
+                "limitCents": 30000000,
+                "key": "liability"
+              }
+            ]
+          }
+        ],
+        "discounts": [
+          {
+            "kind": "multi_policy",
+            "amountCents": 11500
+          }
+        ],
+        "bundleId": "example:bundle_hh2",
+        "detail": {
+          "family": "insurance",
+          "premiumAnnualCents": 158500,
+          "coverages": [
+            {
+              "key": "dwelling",
+              "kind": "dwelling",
+              "limitCents": 41000000,
+              "deductibleCents": 100000
+            },
+            {
+              "key": "liability",
+              "kind": "liability",
+              "limitCents": 30000000
+            }
+          ],
+          "endorsements": [
+            {
+              "code": "water_backup",
+              "name": "Water backup and sump overflow",
+              "limitCents": 1000000
+            }
+          ],
+          "exclusions": [
+            {
+              "code": "flood",
+              "name": "Flood"
+            }
+          ],
+          "deductibles": [
+            {
+              "peril": "all_other_perils",
+              "amountCents": 100000
+            },
+            {
+              "peril": "hurricane",
+              "pctOfDwelling": 2,
+              "minCents": 50000,
+              "appliedCents": 820000
+            }
+          ],
+          "valuation": {
+            "dwelling": "extended_rcv",
+            "extendedRcvPct": 125,
+            "roof": {
+              "basis": "schedule",
+              "schedule": [
+                {
+                  "fromAgeYears": 0,
+                  "pctOfReplacement": 100
+                },
+                {
+                  "fromAgeYears": 10,
+                  "pctOfReplacement": 80
+                }
+              ]
+            }
+          },
+          "mortgagees": [
+            {
+              "position": 1,
+              "name": "Example Home Loans, Inc.",
+              "isaoaAtima": true,
+              "address": {
+                "lines": [
+                  "PO Box 0000"
+                ],
+                "city": "Springfield",
+                "state": "IL",
+                "postalCode": "6270"
+              },
+              "loanNumber": "EX-0000001"
+            }
+          ],
+          "escrowBilled": true,
+          "financialStrength": [
+            {
+              "agency": "demotech",
+              "rating": "A",
+              "asOf": "2026-11-01"
+            }
+          ]
+        },
+        "schemaVersion": "0.63.0"
+      },
+      "expectIssue": "postalCode"
     }
   ]
 }

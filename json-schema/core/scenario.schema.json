@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -296,6 +296,34 @@
         ]
       },
       "description": "Insurance coverages wanted, by kind, each with a limit and deductible in cents. Screening checks each against the policy's coverages."
+    },
+    "maxDeductibles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "peril": {
+            "type": "string",
+            "enum": [
+              "all_other_perils",
+              "wind_hail",
+              "named_storm",
+              "hurricane",
+              "earthquake"
+            ]
+          },
+          "maxCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "peril",
+          "maxCents"
+        ]
+      },
+      "description": "Insurance: the most the shopper will pay as a deductible for a peril (all other perils, wind and hail, named storm, hurricane, earthquake), in cents, one per peril. A policy's percentage deductible is converted against the dwelling limit wanted before comparing."
     },
     "incomeDocType": {
       "type": "string",
@@ -947,6 +975,51 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        "employees": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "meetsSizeStandard": {
+          "type": "boolean"
+        },
+        "tangibleNetWorthCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "avgNetIncomeCents": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "occupancyPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "newConstruction": {
+          "type": "boolean"
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": [
+            "office",
+            "retail",
+            "industrial",
+            "warehouse",
+            "restaurant",
+            "hospitality",
+            "medical",
+            "fuel_station",
+            "mixed_use",
+            "land",
+            "other"
+          ]
+        },
+        "specialPurposeProperty": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -954,7 +1027,7 @@
         "ageMonths",
         "annualRevenueCents"
       ],
-      "description": "Business NAICS, age, revenue and income in cents."
+      "description": "Business NAICS, age, revenue and income in cents; for SBA, employees, size (the caller's lookup, or tangible net worth and net income), and the share of a financed building it will occupy, new construction or not, the kind of property, and whether it is special purpose."
     },
     "borrower": {
       "type": "object",

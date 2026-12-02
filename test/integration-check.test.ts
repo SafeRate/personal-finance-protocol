@@ -6,6 +6,8 @@ import { generateKeyPairSync } from "node:crypto";
 import { checkIntegration, type IntegrationReport } from "../src/check/integration";
 import { signRecord } from "../src/protocol/registry";
 import { ucpProfile } from "../src/protocol/ucp";
+import { a2aAgentCard } from "../src/protocol/a2a";
+import { httpMessageSignaturesDirectory, requestJwk, HTTP_SIGNATURES_DIRECTORY_PATH, HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE } from "../src/protocol/security";
 
 let passes = 0, failures = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -113,6 +115,25 @@ report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("red
   const stalls = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("{")); c.error(new Error("connection reset")); } }), { status: 200 }) });
   const broken = await checkIntegration(D, stalls, NOW);
   report(broken.checks[0].status === "fail" && broken.checks[0].detail.includes("couldn't read"), "a body that breaks mid-stream is a failed check, not an exception");
+}
+
+{
+  // A2A: checked when the manifest names a card; Web Bot Auth: informational, when the domain publishes a directory
+  report(status(r, "a2a") === "skip" && status(r, "web-bot-auth") === "skip", "a2a and web bot auth: skipped when there's no card or directory");
+  const CARD = `https://${D}/.well-known/agent-card.json`;
+  const withCard = manifest({ bindings: [...manifest().bindings, { transport: "a2a", endpoint: `https://api.${D}/a2a` }], a2a: CARD });
+  const cardOk = await checkIntegration(D, fetcherFor({ ...good(withCard), [CARD]: () => json(a2aAgentCard(withCard as never)) }), NOW);
+  report(status(cardOk, "a2a") === "pass", "a2a: the card the manifest names, generated from it, passes", JSON.stringify(cardOk.checks.find((c) => c.id === "a2a")));
+  const { skills: _s, ...noSkills } = a2aAgentCard(withCard as never);
+  report(status(await checkIntegration(D, fetcherFor({ ...good(withCard), [CARD]: () => json(noSkills) }), NOW), "a2a") === "fail"
+    && status(await checkIntegration(D, fetcherFor(good(withCard)), NOW), "a2a") === "fail", "a2a: a card without skills, or none served where the manifest says, fails");
+  report(status(await checkIntegration(D, fetcherFor(good(manifest({ a2a: "https://elsewhere.example/card.json" }))), NOW), "a2a") === "warn", "a2a: a card off the domain isn't fetched");
+  const ed = generateKeyPairSync("ed25519");
+  const dir = httpMessageSignaturesDirectory([{ jwk: requestJwk(ed.publicKey) }], NOW);
+  const served = (body: unknown, type = HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE) => ({ ...good(), [`https://${D}${HTTP_SIGNATURES_DIRECTORY_PATH}`]: () => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": type } }) });
+  report(status(await checkIntegration(D, fetcherFor(served(dir)), NOW), "web-bot-auth") === "pass", "web bot auth: a directory of current keys, served with the draft's media type, passes");
+  const plainJson = await checkIntegration(D, fetcherFor(served(dir, "application/json")), NOW), badKid = await checkIntegration(D, fetcherFor(served({ keys: [{ ...dir.keys[0], kid: "k1" }] })), NOW);
+  report(status(plainJson, "web-bot-auth") === "warn" && status(badKid, "web-bot-auth") === "warn" && plainJson.summary.fail === 0, "web bot auth: the wrong media type or a kid that isn't the thumbprint warns, and never fails the check");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

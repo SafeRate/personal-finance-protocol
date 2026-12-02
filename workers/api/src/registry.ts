@@ -118,6 +118,12 @@ const sha256Hex = async (s: string) => [...new Uint8Array(await crypto.subtle.di
  * it, or asks GET /erasures?id=<id>.
  */
 export const erasureIdHash = async (id: string) => `sha256:${await sha256Hex(id)}`;
+/**
+ * How GET /erasures names an erased record's publisher: hashed the way erasureIdHash hashes the id ("sha256:" and the
+ * hex SHA-256 of its UTF-8 bytes; that function uses no domain-separation input, so neither does this). A vouched
+ * publisherId can carry a person's name; a mirror hashes the publishers it holds, or asks GET /erasures?publisher=<id>.
+ */
+export const erasurePublisherHash = async (publisherId: string) => `sha256:${await sha256Hex(publisherId)}`;
 const identifierHash = (publisherId: string, i: { scheme: string; value: string }) => sha256Hex(`${publisherId}\n${i.scheme}:${i.value}`);
 /** Stores only when nothing is at the key yet; R2 checks this atomically, so of two racing creates one gets null. */
 const absent = () => new Headers({ "if-none-match": "*" });
@@ -459,7 +465,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
       "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
-      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>", "GET /v1/registry/erasures"] }))
+      "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>", "GET /v1/registry/erasures[?id=|?publisher=]"] }))
 
   .post("/publishers", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
@@ -696,20 +702,22 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   })
 
   /**
-   * What has been erased, for mirrors: each record's id as a hash (erasureIdHash), its kind, publisher, when and why,
-   * and no content. A mirror hashes the ids it holds to find them, or asks about one with ?id=<id>.
+   * What has been erased, for mirrors: each record's id and publisher as hashes (erasureIdHash, erasurePublisherHash),
+   * its kind, when and why, and no content. A mirror hashes the ids or publishers it holds to find them, or asks about
+   * one with ?id=<id> or ?publisher=<publisherId>. The publisher filter applies to each page of the list, so a page can
+   * be empty with a cursor to the next.
    */
   .get("/erasures", async (c) => {
     type Note = Erasure & { hashes?: string[]; idHash?: string };
-    const shown = async (v: Note) => ({ idHash: v.idHash ?? await erasureIdHash(v.id), kind: v.kind, publisherId: v.publisherId, erasedAt: v.erasedAt, reason: v.reason, revisions: v.revisions });
-    const id = c.req.query("id");
+    const shown = async (v: Note) => ({ idHash: v.idHash ?? await erasureIdHash(v.id), kind: v.kind, publisherIdHash: await erasurePublisherHash(v.publisherId), erasedAt: v.erasedAt, reason: v.reason, revisions: v.revisions });
+    const id = c.req.query("id"), publisher = c.req.query("publisher");
     if (id !== undefined) {
       const v = (await readJson<Note>(c.env, K.erasure(id)))?.value;
-      return c.json({ erasures: v ? [await shown(v)] : [], cursor: null });
+      return c.json({ erasures: v && (publisher === undefined || v.publisherId === publisher) ? [await shown(v)] : [], cursor: null });
     }
     const cursor = c.req.query("cursor");
     const listed = await c.env.DATA.list({ prefix: K.erasure(), limit: 1000, ...(cursor ? { cursor } : {}) });
-    const notes = await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => { const v = (await readJson<Note>(c.env, o.key))?.value; return v ? shown(v) : undefined; });
+    const notes = await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => { const v = (await readJson<Note>(c.env, o.key))?.value; return v && (publisher === undefined || v.publisherId === publisher) ? shown(v) : undefined; });
     return c.json({ erasures: notes.filter(Boolean), cursor: listed.truncated ? listed.cursor : null });
   })
 

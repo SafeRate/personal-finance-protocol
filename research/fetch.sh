@@ -90,6 +90,9 @@ if [ "$MODE" = manual ]; then
 	manual usda-3555-ch10.pdf https://www.rd.usda.gov/files/3555-1chapter10.pdf
 	manual usda-3555-ch11.pdf https://www.rd.usda.gov/files/3555-1chapter11.pdf
 	manual usda-3555-ch12-draft.pdf https://www.rd.usda.gov/media/file/download/usda-rd-chapter-12-draft-11072024.pdf
+	# SBA's document files refuse scripts (a 404 to curl). Neither was read for registry/guidelines/sba-*.json: see their notes.
+	manual sba-sop-50-10-8.1.docx https://www.sba.gov/document/sop-50-10-lender-development-company-loan-programs
+	manual sba-7a-fees-fy2027.pdf https://www.sba.gov/document/information-notice-5000-881797-fy-2027-7a-program-fees
 	manual va-26-7-ch04.html https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825
 	[ "$failed" -gt 0 ] && exit 1
 	exit 0
@@ -150,6 +153,18 @@ guide fannie-sel-b3-4.1-02 https://selling-guide.fanniemae.com/sel/b3-4.1-02/int
 # The source of registry/guidelines/fha-203b.json: HUD Handbook 4000.1. Its file name carries the update number, so a
 # new update shows here as a failed download: find the new file on hud.gov, recheck the guideline, and update this line.
 get hud-4000-1.pdf https://www.hud.gov/sites/default/files/Housing/documents/40001-hsgh-Update-18.pdf
+
+# The sources of registry/guidelines/sba-7a.json and sba-504.json: the cited sections of 13 CFR parts 120 and 121 as
+# eCFR had them on the date checked, and SBA's 504 job creation notice. To recheck, set ECFR_DATE to eCFR's latest date
+# for title 13 (https://www.ecfr.gov/api/versioner/v1/titles.json): a changed receipt is a section to reread.
+ECFR_DATE=2026-11-30
+for s in 120.131 120.151 120.160 120.210 120.220 120.801 120.861 120.862 120.870 120.910 120.931; do
+	get "ecfr-13-$s.xml" "https://www.ecfr.gov/api/versioner/v1/full/$ECFR_DATE/title-13.xml?part=120&section=$s" --compressed
+done
+for s in 121.104 121.106 121.201 121.301; do
+	get "ecfr-13-$s.xml" "https://www.ecfr.gov/api/versioner/v1/full/$ECFR_DATE/title-13.xml?part=121&section=$s" --compressed
+done
+get fr-2025-19072.html https://www.federalregister.gov/documents/full_text/html/2025/09/30/2025-19072.html
 
 # FFIEC's census flat file and HUD USER's income limits refuse scripted downloads (a CAPTCHA, an empty response).
 # Download them in a browser into research/raw/: see research/README.md.

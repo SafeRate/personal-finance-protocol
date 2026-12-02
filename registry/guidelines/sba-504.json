@@ -1,0 +1,219 @@
+{
+  "id": "pfp:sba-504",
+  "schemaVersion": "0.63.0",
+  "version": "ecfr-2026-11-30",
+  "title": "SBA 504 loan program terms from 13 CFR parts 120 and 121",
+  "vertical": "sba",
+  "maintainer": "pfp",
+  "effectiveDate": "2026-11-30",
+  "terms": [
+    {
+      "key": "debenture-share",
+      "path": "extension.sba504.cdcDebenturePct",
+      "value": 40,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.801(c)(2), How a 504 Project is financed",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.801"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "The CDC's debenture-funded loan is generally up to 40% of the project cost (plus certain administrative costs), on a second lien. A third-party lender's loan on a first lien makes up the balance (120.801(c)(3)); the regulation sets no fixed share for it, so this guideline has no term for thirdPartyLenderPct."
+    },
+    {
+      "key": "contribution",
+      "path": "extension.sba504.borrowerContributionPct",
+      "value": 10,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.910(a)(4), Borrower contributions; 120.801(c)(1)",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.910"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "At least 10% of the project cost, excluding administrative costs, in cash, property bought with cash, or land that is part of the project. It may come from a CDC or any other source except an SBA business loan program (120.910(b))."
+    },
+    {
+      "key": "contribution-new-business",
+      "path": "extension.sba504.contributionNewBusinessPct",
+      "value": 15,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.910(a)(1), Borrower contributions",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.910"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "At least 15% when the borrower (or its Operating Company) has operated two years or less."
+    },
+    {
+      "key": "contribution-special-purpose",
+      "path": "extension.sba504.contributionSpecialPurposePct",
+      "value": 15,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.910(a)(2), Borrower contributions",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.910"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "At least 15% when the project acquires, builds, converts or expands a limited or single purpose building or structure. SBA SOP 50 10 lists which properties count (not modelled)."
+    },
+    {
+      "key": "contribution-both",
+      "path": "extension.sba504.contributionBothPct",
+      "value": 20,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.910(a)(3), Borrower contributions",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.910"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "At least 20% when both conditions apply."
+    },
+    {
+      "key": "max-debenture",
+      "path": "extension.sba504.maxDebentureCents",
+      "value": 500000000,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.931(a) and (b), 504 Lending limits",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.931"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "An outstanding balance of $5,000,000 for each borrower and its affiliates, with or without a public policy goal. The limit is on the borrower's outstanding 504 balance, so a product's maximum is an upper bound, not a screen of one loan."
+    },
+    {
+      "key": "max-debenture-manufacturing-energy",
+      "path": "extension.sba504.maxDebentureManufacturingEnergyCents",
+      "value": 550000000,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.931(c), 504 Lending limits",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.931"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "$5,500,000 for each project of a small manufacturer (NAICS 31 to 33) with all production in the United States, a project cutting energy use by at least 10%, or a renewable energy upgrade."
+    },
+    {
+      "key": "job-creation",
+      "path": "extension.sba504.jobCreation.centsPerJob",
+      "value": 9500000,
+      "direction": "max",
+      "source": {
+        "document": "SBA notice, Development Company Loan Program: Job Creation and Retention Requirements; Additional Areas for Higher Portfolio Average, 90 FR 47117 (2025-09-30), under 13 CFR 120.861",
+        "section": "the modified job opportunity requirements, item (1)",
+        "url": "https://www.federalregister.gov/documents/2025/09/30/2025-19072/development-company-loan-program-job-creation-and-retention-requirements-additional-areas-for-higher"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "One job created or retained per $95,000 that SBA guarantees (up from $90,000 set in 2023). 120.861 leaves the figure to Federal Register notices; a search of the Federal Register on 2026-12-02 found no later notice. The notice's effective date was not confirmed from its text. A project that meets a community development or public policy goal instead is judged by the CDC's portfolio average (120.862)."
+    },
+    {
+      "key": "job-creation-manufacturing-energy",
+      "path": "extension.sba504.jobCreation.centsPerJobManufacturingEnergy",
+      "value": 15000000,
+      "direction": "max",
+      "source": {
+        "document": "SBA notice, Development Company Loan Program: Job Creation and Retention Requirements; Additional Areas for Higher Portfolio Average, 90 FR 47117 (2025-09-30), under 13 CFR 120.861",
+        "section": "the modified job opportunity requirements, item (1)",
+        "url": "https://www.federalregister.gov/documents/2025/09/30/2025-19072/development-company-loan-program-job-creation-and-retention-requirements-additional-areas-for-higher"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "One job per $150,000 for a small manufacturer's project or one meeting an energy public policy goal."
+    },
+    {
+      "key": "goals",
+      "path": "extension.sba504.goals",
+      "value": ["job_creation_retention", "local_economy", "business_development", "new_income", "manufacturing", "labor_surplus_area", "business_district_revitalization", "exports", "women_owned", "veteran_owned", "minority_enterprise", "rural_development", "productivity_competitiveness", "health_safety_environment", "federal_budget_reduction_area", "unemployment_reduction", "energy_reduction", "sustainable_design", "renewable_energy"],
+      "direction": "subset",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.861, Job creation or retention; 120.862(a) and (b), Other economic development objectives",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.862"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Job creation or retention, the five community development goals of 120.862(a) and the thirteen public policy goals of 120.862(b), named in our own words. A CDC financing fewer goals is stricter."
+    },
+    {
+      "key": "occupancy-existing",
+      "path": "extension.realEstate.minOccupancyPct.existing",
+      "value": 51,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.131(b), Leasing part of new construction or existing building to another business",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.131"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Applies to 7(a) and 504 alike: at least 51% of an existing building's rentable property."
+    },
+    {
+      "key": "occupancy-new-construction",
+      "path": "extension.realEstate.minOccupancyPct.newConstruction",
+      "value": 60,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.870(b), Leasing Project Property; 120.131(a)",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.870"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "New construction: at least 60% now, up to 20% leased long term, and plans to occupy the rest within three and ten years (not modelled)."
+    },
+    {
+      "key": "owner-guaranty",
+      "path": "extension.ownerGuarantyMinPct",
+      "value": 20,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.160(a), Loan conditions: personal guarantees",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.160"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Owners of at least 20% generally guarantee the loan; others may be required whatever their share."
+    },
+    {
+      "key": "size-tests",
+      "path": "extension.sizeStandard.tests",
+      "value": ["industry", "alternative"],
+      "direction": "subset",
+      "source": {
+        "document": "13 CFR Part 121, Small Business Size Regulations (eCFR, current to 2026-11-30)",
+        "section": "121.301(b), size standards for 7(a) Business Loans and Development Company programs",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-121/section-121.301"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "The industry's size standard in 121.201, or the alternative test."
+    },
+    {
+      "key": "size-alternative-net-worth",
+      "path": "extension.sizeStandard.alternative.maxTangibleNetWorthCents",
+      "value": 2000000000,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 121, Small Business Size Regulations (eCFR, current to 2026-11-30)",
+        "section": "121.301(b)(2)",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-121/section-121.301"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Tangible net worth, with affiliates, of at most $20 million."
+    },
+    {
+      "key": "size-alternative-net-income",
+      "path": "extension.sizeStandard.alternative.maxAvgNetIncomeCents",
+      "value": 650000000,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 121, Small Business Size Regulations (eCFR, current to 2026-11-30)",
+        "section": "121.301(b)(2)",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-121/section-121.301"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Average net income after federal income taxes over the last two completed fiscal years, with affiliates, of at most $6.5 million."
+    }
+  ]
+}

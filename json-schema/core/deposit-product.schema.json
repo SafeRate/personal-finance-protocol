@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/deposit-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/deposit-product.schema.json",
   "title": "Deposit product",
   "description": "A checking, savings, money market, or CD account a bank or credit union offers.",
   "x-stability": "stable",
@@ -620,6 +620,11 @@
               },
               "apy": {
                 "type": "number"
+              },
+              "interestRate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
               }
             },
             "required": [
@@ -628,11 +633,23 @@
             ]
           }
         },
+        "tierMethod": {
+          "type": "string",
+          "enum": [
+            "whole_balance",
+            "blended"
+          ]
+        },
         "promo": {
           "type": "object",
           "properties": {
             "apy": {
               "type": "number"
+            },
+            "interestRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
             },
             "months": {
               "type": "integer",
@@ -653,7 +670,10 @@
           "type": "string",
           "enum": [
             "daily",
-            "monthly"
+            "monthly",
+            "quarterly",
+            "semiannual",
+            "annual"
           ]
         },
         "crediting": {
@@ -671,7 +691,7 @@
         "compounding",
         "crediting"
       ],
-      "description": "APY tiers by balance (cents), promo, compounding, crediting."
+      "description": "Tiers by balance (cents), each with its APY and nominal interest rate; how tiers apply (whole balance or blended); promo, compounding, crediting."
     },
     "cd": {
       "type": "object",
@@ -968,6 +988,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",
@@ -1466,6 +1494,14 @@
                                 "businessAgeMonths",
                                 "naics",
                                 "annualRevenueCents",
+                                "businessEmployees",
+                                "businessMeetsSizeStandard",
+                                "businessTangibleNetWorthCents",
+                                "businessNetIncomeCents",
+                                "businessOccupancyPct",
+                                "businessNewConstruction",
+                                "businessPropertyType",
+                                "businessSpecialPurposeProperty",
                                 "quoteNoteRate",
                                 "quoteApr",
                                 "quoteDiscountPoints",
@@ -2426,6 +2462,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",
@@ -2973,6 +3017,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",

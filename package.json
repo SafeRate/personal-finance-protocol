@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.62.0",
+  "version": "0.63.0",
   "description": "The Personal Finance Protocol: an open schema and agentic protocol for shopping loans, savings, insurance, and investments with AI agents.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -27,7 +27,7 @@
     "SECURITY.md"
   ],
   "scripts": {
-    "build": "bun run scripts/build-attributes.ts && tsc -p tsconfig.json && bun run scripts/build-json-schema.ts && bun run scripts/build-docs.ts && bun run scripts/build-registry-index.ts",
+    "build": "bun run scripts/build-attributes.ts && bun run scripts/build-webmcp.ts && tsc -p tsconfig.json && bun run scripts/build-json-schema.ts && bun run scripts/build-docs.ts && bun run scripts/build-registry-index.ts",
     "test": "bun run scripts/fetch-registry.ts --if-missing && bun run scripts/run-tests.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p workers/api/tsconfig.json && tsc -p tsconfig.check.json",
     "check": "bun run scripts/check-integration.ts"
@@ -93,6 +93,13 @@
       "workerd": "./src/reference.ts",
       "types": "./dist/reference.d.ts",
       "default": "./dist/reference.js"
+    },
+    "./webmcp": {
+      "source": "./src/webmcp.ts",
+      "bun": "./src/webmcp.ts",
+      "workerd": "./src/webmcp.ts",
+      "types": "./dist/webmcp.d.ts",
+      "default": "./dist/webmcp.js"
     },
     "./json-schema/*": "./json-schema/*",
     "./conformance/*": "./conformance/*",

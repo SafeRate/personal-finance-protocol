@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/document.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/document.schema.json",
   "title": "Document",
   "description": "A referenced document. Bytes live elsewhere; this records kind, issuer, date, hash, storage pointer, sensitivity.",
   "x-stability": "stable",
@@ -33,13 +33,15 @@
         "appraisal",
         "policy_quote",
         "policy_declarations",
+        "evidence_of_insurance",
+        "insurance_binder",
         "annuity_illustration",
         "order_confirmation",
         "account_statement",
         "identity_document",
         "other"
       ],
-      "description": "Document kind."
+      "description": "Document kind, such as a Loan Estimate, a policy's declarations, an evidence of insurance (EOI) for a lender, or an insurance binder."
     },
     "issuedBy": {
       "type": "string",

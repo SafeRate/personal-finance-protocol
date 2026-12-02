@@ -6,6 +6,8 @@
 import { writtenFor, SINCE_0_50, SINCE_0_59, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey } from "./primitives";
+import { RateLimits } from "./referenceIndex";
+import { EndorsementEntry, PolicyTerm, QuotedDeductible, QuotedValuation, Mortgagees, FinancialStrengthRatings, deductibleCents, repeatedPerils } from "./propertyInsurance";
 
 export const Lock = z.object({
   kind: z.literal("lock"),
@@ -35,6 +37,90 @@ export const RateGuarantee = z.object({
 
 export const Commitment = z.discriminatedUnion("kind", [Lock, Bind, RateGuarantee]);
 
+/**
+ * An upfront guarantee or insurance fee added to the loan. kind: FHA's upfront mortgage insurance premium, the VA
+ * funding fee, or USDA's upfront guarantee fee. amountCents is the whole fee; financedCents the part added to the
+ * loan (omitted: all of it), the rest paid in cash at closing.
+ */
+export const FinancedFee = z.object({
+  kind: z.enum(["fha_ufmip", "va_funding_fee", "usda_guarantee_fee"]),
+  /** The fee as a percent of the base loan amount (1.75 = 1.75%). */
+  pct: z.number().min(0).max(100).optional(),
+  amountCents: Cents.nonnegative(),
+  financedCents: Cents.nonnegative().optional(),
+});
+
+/**
+ * An ARM quote's terms. The caps reuse a product's RateLimits: initial and periodic adjustment caps, and the lifetime
+ * cap as a ceiling (relative_to_initial for "5 over the start rate"). A 5/1 ARM with 2/2/5 caps is firstResetMonths
+ * 60, resetMonths 12, initial up 2, periodic up 2, ceiling relative_to_initial 5.
+ */
+export const QuoteArm = z.object({
+  /** The reference index, by its stable id (a ReferenceIndex id, e.g. "sofr_30d_avg"). */
+  indexId: z.string().regex(/^[a-z0-9_]+$/),
+  /** The note's own words for the index. */
+  indexAsWritten: z.string().optional(),
+  /** The index value the quote used, percent. */
+  indexValue: z.number().optional(),
+  /** Added to the index at each reset, percentage points. */
+  margin: z.number().min(0),
+  /** Months at the start rate before the first reset. */
+  firstResetMonths: z.number().int().positive(),
+  /** Months between resets after the first. */
+  resetMonths: z.number().int().positive(),
+  limits: RateLimits,
+  /** The rate the borrower's payment is qualified at, percent. */
+  qualifyingRate: z.number(),
+});
+
+/**
+ * When mortgage insurance ends. hpa: borrower-paid private MI under the Homeowners Protection Act: cancelled on the
+ * borrower's request when the balance is first scheduled to reach requestAtLtv (80) percent of the original value,
+ * ended automatically at automaticAtLtv (78), and in any case after the midpoint of the amortization period (12 USC
+ * 4901(2), (7), (18) and 4902(a)-(c)); the months are payments on the initial schedule. fixed_years: a premium charged
+ * for a set number of years (FHA's annual MIP is 11 years at an LTV of 90% or less). life_of_loan: for the whole term.
+ */
+export const MiTermination = z.discriminatedUnion("rule", [
+  z.object({
+    rule: z.literal("hpa"),
+    requestAtLtv: z.number().positive().max(100),
+    automaticAtLtv: z.number().positive().max(100),
+    /** The original value the LTVs are measured against, in cents: for a purchase, the lesser of price and appraised value. */
+    originalValueCents: Cents.positive().optional(),
+    requestMonth: z.number().int().positive().optional(),
+    automaticMonth: z.number().int().positive().optional(),
+    midpointMonth: z.number().int().positive().optional(),
+  }),
+  z.object({ rule: z.literal("fixed_years"), years: z.number().int().positive() }),
+  z.object({ rule: z.literal("life_of_loan") }),
+]);
+
+/** Mortgage insurance on a quote. program: private MI, FHA's annual MIP, or USDA's annual fee (VA loans carry none). */
+export const MortgageInsurance = z.object({
+  program: z.enum(["private", "fha_annual_mip", "usda_annual_fee"]),
+  paidBy: z.enum(["borrower", "lender"]),
+  /** monthly, single (one upfront premium) or split (part upfront, part monthly); FHA's and USDA's annual premiums are monthly. */
+  premium: z.enum(["monthly", "single", "split"]),
+  /** The annual premium as a percent of the balance (0.55 = 0.55%). */
+  annualRatePct: z.number().min(0).max(100).optional(),
+  /** The upfront premium of a single or split premium, as a percent of the loan amount. */
+  upfrontRatePct: z.number().min(0).max(100).optional(),
+  monthlyCents: Cents.nonnegative().optional(),
+  /** When it ends. Required when the borrower pays; lender-paid MI is in the rate and has no premium to end. */
+  termination: MiTermination.optional(),
+});
+
+/** A lien that stays behind a refinanced first: its position, balance, and whether its holder has resubordinated. */
+export const SubordinateLien = z.object({
+  lienPosition: z.number().int().min(2),
+  kind: z.enum(["heloc", "closed_end", "pace", "other"]).optional(),
+  balanceCents: Cents.nonnegative(),
+  /** A line's credit limit, in cents. */
+  creditLimitCents: Cents.nonnegative().optional(),
+  /** Whether the holder has agreed to stay behind the new loan. */
+  resubordinated: z.boolean(),
+});
+
 export const FinancingQuoteDetail = z.object({
   family: z.literal("financing"),
   loanOfficerNmls: z.string().optional(),
@@ -59,7 +145,131 @@ export const FinancingQuoteDetail = z.object({
   interestOnlyMonths: z.number().int().optional(),
   totalLoanCostsCents: Cents.optional(),
   cashToCloseCents: Cents.optional(),
+  /** The loan term in months (Loan Estimate "Loan Term"). */
+  termMonths: z.number().int().positive().optional(),
+  /** The loan amount before any financed upfront fee, in cents: what LTV and the fee itself are figured on. */
+  baseLoanAmountCents: Cents.positive().optional(),
+  /** An upfront guarantee or insurance fee added to the loan: FHA's upfront MIP, the VA funding fee or USDA's guarantee fee. */
+  financedFee: FinancedFee.optional(),
+  /** The note amount, in cents (Loan Estimate "Loan Amount"): baseLoanAmountCents plus the financed part of financedFee. */
+  loanAmountCents: Cents.positive().optional(),
+  /** An adjustable rate's terms: index, margin, caps, reset period and the qualifying rate. Absent on a fixed rate. */
+  arm: QuoteArm.optional(),
+  /** Mortgage insurance: program, who pays, the premium, and when it ends, as data. */
+  mortgageInsurance: MortgageInsurance.optional(),
+  /** Loan-to-value, percent: the base loan amount over the property's value (FHA leaves the financed upfront MIP out). */
+  ltv: z.number().min(0).max(200).optional(),
+  /** Combined loan-to-value, percent: this loan plus the subordinate liens that stay, over the value. */
+  cltv: z.number().min(0).max(200).optional(),
+  /** Front-end (housing) debt-to-income ratio, percent: the housing payment over monthly income. */
+  housingDti: z.number().min(0).max(100).optional(),
+  /** Back-end debt-to-income ratio, percent: the housing payment plus other monthly debts over monthly income. */
+  dti: z.number().min(0).max(100).optional(),
+  /**
+   * How a mortgage broker on the quote is paid: by the borrower or by the creditor. One or the other, never both:
+   * Regulation Z, 12 CFR 1026.36(d)(2)(i), bars anyone else from paying an originator the consumer pays directly.
+   */
+  brokerCompensation: z.object({
+    type: z.enum(["borrower_paid", "lender_paid"]),
+    amountCents: Cents.nonnegative().optional(),
+    /** Percent of the loan amount (1 = 1%). */
+    pct: z.number().min(0).max(100).optional(),
+  }).optional(),
+  /** On a refinance: the liens behind this one that stay in place, each by position, with its balance and whether its holder has resubordinated. */
+  subordinateLiens: z.array(SubordinateLien).min(1).optional(),
 });
+
+/** Months of a fully amortizing schedule, at the note rate, until the balance first reaches `targetCents`. */
+function scheduledMonthAtOrBelow(loanCents: number, ratePct: number, termMonths: number, targetCents: number): number {
+  const r = ratePct / 100 / 12;
+  const pmt = r === 0 ? loanCents / termMonths : (loanCents * r) / (1 - (1 + r) ** -termMonths);
+  for (let m = 1; m <= termMonths; m++) {
+    const bal = r === 0 ? loanCents - pmt * m : loanCents * (1 + r) ** m - pmt * (((1 + r) ** m - 1) / r);
+    if (bal <= targetCents + 1e-6) return m;
+  }
+  return termMonths;
+}
+
+/**
+ * The Homeowners Protection Act dates for a fixed-rate loan on its initial amortization schedule (12 USC 4901(2), (7)
+ * and (18); 4902(a)-(c)): the payment after which the balance is first scheduled to reach `requestAtLtv` percent of the
+ * original value (cancellation on request), `automaticAtLtv` percent (automatic termination), and the midpoint of the
+ * amortization period. Months count payments from the first.
+ */
+export function hpaMonths(loanAmountCents: number, noteRate: number, termMonths: number, originalValueCents: number, requestAtLtv = 80, automaticAtLtv = 78) {
+  return {
+    requestMonth: scheduledMonthAtOrBelow(loanAmountCents, noteRate, termMonths, originalValueCents * requestAtLtv / 100),
+    automaticMonth: scheduledMonthAtOrBelow(loanAmountCents, noteRate, termMonths, originalValueCents * automaticAtLtv / 100),
+    midpointMonth: Math.ceil(termMonths / 2),
+  };
+}
+
+type FinDetail = z.infer<typeof FinancingQuoteDetail>;
+
+/** Problems with a financing quote's mortgage terms: amounts, ARM caps, mortgage insurance, ratios and liens. [] when consistent. */
+export function mortgageTermIssues(d: FinDetail, providerRole?: string): { path: (string | number)[]; message: string }[] {
+  const out: { path: (string | number)[]; message: string }[] = [];
+  const add = (path: (string | number)[], message: string) => out.push({ path: ["detail", ...path], message });
+  // amounts: the note amount is the base loan plus the financed part of the upfront fee
+  const f = d.financedFee, financed = f ? f.financedCents ?? f.amountCents : 0;
+  if (f) {
+    if (d.baseLoanAmountCents == null) add(["baseLoanAmountCents"], "a financed fee is figured on the base loan amount: state baseLoanAmountCents");
+    if (f.financedCents != null && f.financedCents > f.amountCents) add(["financedFee", "financedCents"], "no more of the fee is financed than the fee itself");
+    if (f.pct != null && d.baseLoanAmountCents != null && Math.abs(f.amountCents - d.baseLoanAmountCents * f.pct / 100) > 100)
+      add(["financedFee", "amountCents"], `a ${f.pct}% fee on a ${d.baseLoanAmountCents}-cent base loan is about ${Math.round(d.baseLoanAmountCents * f.pct / 100)} cents, not ${f.amountCents}`);
+  }
+  if (d.loanAmountCents != null && d.baseLoanAmountCents != null && d.loanAmountCents !== d.baseLoanAmountCents + financed)
+    add(["loanAmountCents"], `the loan amount is the base loan plus the financed fee: ${d.baseLoanAmountCents + financed} cents, not ${d.loanAmountCents}`);
+  // an ARM states its caps, and qualifies at no less than the note rate
+  if (d.arm) {
+    const lim = d.arm.limits;
+    if (!lim.initial || !lim.periodic || !lim.ceiling) add(["arm", "limits"], "an ARM quote states its initial, periodic and lifetime caps");
+    if (d.arm.qualifyingRate < d.noteRate) add(["arm", "qualifyingRate"], "the qualifying rate is at least the note rate");
+    const ceiling = lim.ceiling && (lim.ceiling.basis === "absolute" ? lim.ceiling.value : d.noteRate + lim.ceiling.value);
+    if (ceiling != null && ceiling < d.noteRate) add(["arm", "limits", "ceiling"], "the lifetime cap is no lower than the note rate");
+  }
+  // mortgage insurance: the end it states fits the program
+  const mi = d.mortgageInsurance;
+  if (mi) {
+    const t = mi.termination;
+    if (mi.paidBy === "borrower" && !t) add(["mortgageInsurance", "termination"], "borrower-paid mortgage insurance says when it ends");
+    if (t?.rule === "hpa" && !(mi.program === "private" && mi.paidBy === "borrower")) add(["mortgageInsurance", "termination", "rule"], "the Homeowners Protection Act's termination is for borrower-paid private mortgage insurance");
+    if (mi.program === "private" && mi.paidBy === "borrower" && t && t.rule !== "hpa") add(["mortgageInsurance", "termination", "rule"], "borrower-paid private mortgage insurance ends under the Homeowners Protection Act (rule hpa)");
+    if (mi.program === "fha_annual_mip" && t && !["fixed_years", "life_of_loan"].includes(t.rule)) add(["mortgageInsurance", "termination", "rule"], "FHA's annual MIP runs a fixed number of years or the life of the loan");
+    if (mi.program === "usda_annual_fee" && t && t.rule !== "life_of_loan") add(["mortgageInsurance", "termination", "rule"], "USDA's annual fee runs the life of the loan");
+    if (mi.program !== "private" && mi.paidBy === "lender") add(["mortgageInsurance", "paidBy"], "only private mortgage insurance is lender-paid");
+    if (mi.premium !== "monthly" && mi.program !== "private") add(["mortgageInsurance", "premium"], "FHA's annual MIP and USDA's annual fee are paid monthly");
+    if (t?.rule === "fixed_years" && d.termMonths != null && t.years * 12 > d.termMonths) add(["mortgageInsurance", "termination", "years"], "mortgage insurance doesn't outlast the loan term");
+    if (t?.rule === "hpa") {
+      if (t.automaticAtLtv >= t.requestAtLtv) add(["mortgageInsurance", "termination", "automaticAtLtv"], "automatic termination comes at a lower LTV than cancellation on request");
+      const months = [t.requestMonth, t.automaticMonth, t.midpointMonth];
+      for (let i = 1; i < 3; i++) if (months[i] != null && months[i - 1] != null && months[i]! < months[i - 1]!)
+        add(["mortgageInsurance", "termination"], "cancellation on request comes no later than automatic termination, which comes no later than the midpoint");
+      // on a fixed rate with no interest-only period, the months follow from the initial amortization schedule
+      if (!d.arm && !d.interestOnlyMonths && d.loanAmountCents != null && d.termMonths != null && t.originalValueCents != null) {
+        const want = hpaMonths(d.loanAmountCents, d.noteRate, d.termMonths, t.originalValueCents, t.requestAtLtv, t.automaticAtLtv);
+        for (const k of ["requestMonth", "automaticMonth", "midpointMonth"] as const)
+          if (t[k] != null && t[k] !== want[k]) add(["mortgageInsurance", "termination", k], `on the initial amortization schedule, ${k} is ${want[k]}, not ${t[k]}`);
+      }
+    }
+  }
+  // ratios
+  if (d.housingDti != null && d.dti != null && d.housingDti > d.dti) add(["housingDti"], "the housing (front-end) DTI is no more than the back-end DTI, which includes it");
+  if (d.ltv != null && d.cltv != null && d.cltv < d.ltv) add(["cltv"], "combined LTV is no less than LTV");
+  // broker compensation is a broker's
+  if (d.brokerCompensation && providerRole !== "broker") add(["brokerCompensation"], "broker compensation is stated on a broker's quote");
+  if (d.brokerCompensation && d.brokerCompensation.amountCents != null && d.brokerCompensation.pct != null && d.loanAmountCents != null
+    && Math.abs(d.brokerCompensation.amountCents - d.loanAmountCents * d.brokerCompensation.pct / 100) > 100)
+    add(["brokerCompensation", "amountCents"], "the compensation's amount and percent of the loan amount agree");
+  // subordinate liens: one per position, behind this one
+  const seen = new Set<number>();
+  (d.subordinateLiens ?? []).forEach((l, i) => {
+    if (seen.has(l.lienPosition)) add(["subordinateLiens", i, "lienPosition"], `two liens in position ${l.lienPosition}`);
+    seen.add(l.lienPosition);
+    if (l.creditLimitCents != null && l.balanceCents > l.creditLimitCents) add(["subordinateLiens", i, "balanceCents"], "a line's balance is within its credit limit");
+  });
+  return out;
+}
 
 /** The steps a standard schedule implies: 2-1 on 6.25% is 4.25% for months 1–12, then 5.25% for 13–24. */
 export function buydownSteps(schedule: string, noteRate: number): { fromMonth: number; toMonth: number; rate: number }[] {
@@ -104,13 +314,39 @@ export const InsuranceQuoteDetail = z.object({
   premiumAnnualCents: Cents,
   policyFeesCents: Cents.default(0),
   coverages: z.array(z.object({ key: TermKey.optional(), kind: z.string(), limitCents: Cents, deductibleCents: Cents.optional() })).default([]),   // key: the product coverage it prices  // policy-level; per-subject in lines
-  endorsements: z.array(z.string()).default([]),
+  /** Endorsements priced: a name, or a code, a name, and a limit in cents. */
+  endorsements: z.array(EndorsementEntry).default([]),
+  /** What the quoted policy excludes. */
+  exclusions: z.array(PolicyTerm).optional(),
   discountsApplied: z.array(z.string()).default([]),
+  /** The deductible priced for each peril, flat or a percentage of the dwelling limit, one per peril. */
+  deductibles: z.array(QuotedDeductible).optional(),
+  /** How the quoted policy values the dwelling and the roof. */
+  valuation: QuotedValuation.optional(),
+  /** The lenders to name on the policy, by lien position. */
+  mortgagees: Mortgagees.optional(),
+  /** Whether the premium is billed to the mortgage servicer's escrow account rather than to the insured. */
+  escrowBilled: z.boolean().optional(),
+  /** The carrier's financial-strength ratings when quoted, one per agency. */
+  financialStrength: FinancialStrengthRatings.optional(),
+}).superRefine((d, ctx) => {
+  for (const p of repeatedPerils(d.deductibles ?? [])) ctx.addIssue({ code: "custom", path: ["deductibles"], message: `one deductible per peril: ${p} is listed twice` });
+  // what a percentage deductible comes to is checked against the quoted dwelling limit, when the quote states one
+  const dwelling = d.coverages.find((c) => c.kind === "dwelling")?.limitCents;
+  (d.deductibles ?? []).forEach((x, i) => {
+    const want = deductibleCents(x, dwelling);
+    if (x.appliedCents != null && x.pctOfDwelling == null) ctx.addIssue({ code: "custom", path: ["deductibles", i, "appliedCents"], message: "only a percentage deductible states what it comes to" });
+    else if (x.appliedCents != null && want != null && x.appliedCents !== want)
+      ctx.addIssue({ code: "custom", path: ["deductibles", i, "appliedCents"], message: `${x.pctOfDwelling}% of the dwelling limit comes to ${want} cents, not ${x.appliedCents}` });
+  });
+  if (d.escrowBilled && !d.mortgagees?.length) ctx.addIssue({ code: "custom", path: ["mortgagees"], message: "escrow billing goes to a mortgagee: name one" });
 });
 
 export const DepositQuoteDetail = z.object({
   family: z.literal("deposit"),
   apy: z.number(),
+  /** The nominal annual interest rate behind the APY, percent: Regulation DD discloses both (12 CFR 1030.4(b)(1)(i)). */
+  interestRate: z.number().min(0).max(100).optional(),
   termMonths: z.number().int().optional(),
   minDepositCents: Cents,                 // to open the account
   minBalanceCents: Cents.optional(),      // to earn the APY or avoid fees
@@ -234,6 +470,7 @@ export const Quote = z.object({
   }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   for (const m of buydownIssues(q as never)) issue(["detail", "buydown"], m);
+  if (q.detail.family === "financing") for (const m of mortgageTermIssues(q.detail, q.provider.role)) ctx.addIssue({ code: "custom", path: m.path, message: m.message });
   if (q.kind !== "estimate" && (!q.productId || q.productVersion == null)) issue(["productId"], "indicative and provider quotes name the product and its version");
   if (q.kind !== "estimate" && q.basis) issue(["basis"], "only an estimate can rest on a market basis");
   if (q.kind === "estimate" && !q.productId && !q.basis) issue(["productId"], "an estimate names a product or a market basis");

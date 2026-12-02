@@ -3,7 +3,8 @@
  *
  *  - A national set (scope "national") lists the questions most carriers ask for a line: homeowners, auto, and so on.
  *  - A state set (scope "state") is based on a national set and version, and lists only the state's differences:
- *    questions it removes (prohibited there, or not applicable) and questions it adds (required there). Every
+ *    questions it removes (prohibited there, or not applicable) and questions it adds (required there, or made
+ *    material by its law, such as an offer every insurer there must make). Every
  *    difference cites its source and the date it was checked, and says whether counsel has reviewed it.
  *  - A product's questionnaire points to a set (basedOn), omits the set's questions it doesn't use, and adds its own.
  *
@@ -33,8 +34,13 @@ export const QuestionSet = z.object({
   items: z.array(QuestionnaireItem).default([]),
   /** A state set: questions it removes, and why. */
   removes: z.array(z.object({ attributeId: z.string(), reason: z.enum(["prohibited", "not_applicable"]), ...Citation })).default([]),
-  /** A state set: questions it adds because the state requires them. */
-  adds: z.array(z.object({ item: QuestionnaireItem, ...Citation })).default([]),
+  /**
+   * A state set: questions it adds, and why. required (the default): the state requires asking it. material: the
+   * state's law makes the answer decide the coverage or who may write it (a coverage every insurer must offer, which
+   * the shopper accepts or declines; a choice of deductible the insurer must offer; a residual market's conditions),
+   * though no statute says to ask it.
+   */
+  adds: z.array(z.object({ item: QuestionnaireItem, reason: z.enum(["required", "material"]).optional(), ...Citation })).default([]),
 }).superRefine((s, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (s.scope === "national") {

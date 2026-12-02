@@ -2,7 +2,8 @@
  * The checks screening runs beyond the basics (state, residency, credit, DTI, property, amount): purpose for every
  * vertical, borrower qualifiers, revolving limits, income documentation, and an equity investment's first lien; and,
  * in collateralChecks, the terms of one kind of collateral (real property, vehicles, vessels, manufactured homes,
- * fixtures, business assets, deposits). Student loans check degree, enrollment, and who borrows. A value a check needs
+ * fixtures, business assets, deposits). Student loans check degree, enrollment, and who borrows. SBA loans check size,
+ * commercial real estate and owner occupancy, and a 504 borrower's contribution (sbaChecks). A value a check needs
  * and doesn't have asks for it (needs_info); it never passes or fails silently.
  *
  * Declared but not screened, for want of a field a scenario can carry: StudentExtension.refinance (the kinds of loan
@@ -20,6 +21,7 @@ import { lookupLimit } from "./limits";
 import { DERIVATIONS, pctUp } from "./derivations";
 import type { Context } from "./resolve";
 import { dollars } from "../core/primitives";
+import { sba504Contribution } from "./sba";
 
 type Product = z.infer<typeof FinancingProduct>;
 type Code = Parameters<typeof msg>[0];
@@ -213,6 +215,8 @@ export function productChecks(p: Product, k: CheckKit) {
     if (q.membershipRequired) k.note("eligibility.membership_required", `Membership required: ${q.membershipRequired}.`);
   }
 
+  if (e.vertical === "sba") sbaChecks(e, k);
+
   // ---- revolving lines: the line asked for must be within the product's limits (a HELOC needs it; a card may leave it to the issuer)
   if (p.terms.structure === "revolving") {
     const r = p.terms.creditLimitCents, amt = get("loanAmountCents");
@@ -275,6 +279,92 @@ export function productChecks(p: Product, k: CheckKit) {
 }
 
 type CollateralT = Product["collateral"][number];
+/**
+ * Facts that decide together: each unknown is asked for only if it could change the answer. `pass` is tried on every
+ * combination of the unknown booleans; if all pass or all fail, the answer stands without them.
+ */
+function decideWith(unknowns: FieldUse[], pass: (vals: Record<string, boolean>) => boolean, need: (u: FieldUse) => void): boolean | undefined {
+  const outcomes = new Set<boolean>();
+  for (let m = 0; m < 1 << unknowns.length; m++) outcomes.add(pass(Object.fromEntries(unknowns.map((u, i) => [u.field, !!(m & (1 << i))]))));
+  if (outcomes.size === 1) return [...outcomes][0];
+  unknowns.forEach(need);
+  return undefined;
+}
+
+/**
+ * SBA: the size standard (SBA's table for the industry, as the caller's lookup, or the alternative test on tangible net
+ * worth and net income), commercial real estate for the business's own use (property type and the share it occupies),
+ * a 504 borrower's contribution (own funds as a share of the project), and the owner guaranty, shown as a condition.
+ */
+function sbaChecks(e: Extract<Product["extension"], { vertical: "sba" }>, k: CheckKit) {
+  const { get, need, block } = k;
+  const { oneOf } = kitHelpers(k);
+
+  const s = e.sizeStandard;
+  if (s) {
+    const ind = s.tests.includes("industry") ? get("businessMeetsSizeStandard") : undefined;
+    const tnw = s.alternative ? get("businessTangibleNetWorthCents") : undefined, ni = s.alternative ? get("businessNetIncomeCents") : undefined;
+    const alt = s.alternative && tnw!.value !== undefined && ni!.value !== undefined
+      ? (tnw!.value as number) <= s.alternative.maxTangibleNetWorthCents && (ni!.value as number) <= s.alternative.maxAvgNetIncomeCents : undefined;
+    if (ind?.value === true || alt === true) { /* small by one test: enough */ }
+    else if ((!ind || ind.value === false) && (!s.alternative || alt === false)) {
+      const why = [ind ? "isn't within SBA's size standard for its industry" : "", s.alternative
+        ? `has tangible net worth of ${dollars(tnw!.value as number)} and net income of ${dollars(ni!.value as number)} (the alternative test allows ${dollars(s.alternative.maxTangibleNetWorthCents)} and ${dollars(s.alternative.maxAvgNetIncomeCents)})` : ""].filter(Boolean).join(", and ");
+      block("eligibility.qualifier_not_met", ind ?? tnw!, `The business ${why}.`);
+    } else {
+      if (ind && ind.value === undefined) need(ind);
+      if (s.alternative && alt === undefined) for (const u of [tnw!, ni!]) if (u.value === undefined) need(u);
+    }
+  }
+
+  // Real estate: only for a scenario financing real estate.
+  const re = e.realEstate;
+  if (re && get("purpose").value === "real_estate") {
+    oneOf("businessPropertyType", re.propertyTypes, "eligibility.property_type_not_allowed", "property type");
+    const occ = re.minOccupancyPct;
+    if (occ) {
+      const pct = get("businessOccupancyPct");
+      if (pct.value === undefined) need(pct);
+      else {
+        const nc = get("businessNewConstruction");
+        const unknowns = nc.value === undefined ? [nc] : [];
+        const ok = decideWith(unknowns, (v) => (pct.value as number) >= ((v.businessNewConstruction ?? nc.value) ? occ.newConstruction : occ.existing), need);
+        if (ok === false) {
+          const min = nc.value === true ? occ.newConstruction : nc.value === false ? occ.existing : Math.min(occ.existing, occ.newConstruction);
+          block("eligibility.occupancy_not_allowed", pct, `The business would occupy ${pct.value}% of the building; the product needs ${min}%${nc.value === true ? " for new construction" : nc.value === false ? " of an existing building" : ""}.`);
+        }
+      }
+    }
+  }
+
+  // 504: the borrower's own funds as a share of the project, against the contribution its conditions call for.
+  const s504 = e.sba504;
+  if (s504) {
+    const own = get("ownFundsPct");
+    if (own.value === undefined) need(own);
+    else {
+      const age = get("businessAgeMonths"), sp = get("businessSpecialPurposeProperty");
+      const unknowns: FieldUse[] = [];
+      if (age.value === undefined) unknowns.push(age);   // unknown age: whether it's a new business (two years or less)
+      if (sp.value === undefined) unknowns.push(sp);
+      const facts = (v: Record<string, boolean>) => ({ newBusiness: age.value === undefined ? v.businessAgeMonths : (age.value as number) <= 24, specialPurpose: sp.value === undefined ? v.businessSpecialPurposeProperty : sp.value === true });
+      const ok = decideWith(unknowns, (v) => (own.value as number) >= sba504Contribution(s504, facts(v)), need);
+      if (ok === false) {
+        const f = facts({ businessAgeMonths: false, businessSpecialPurposeProperty: false }), min = sba504Contribution(s504, f);
+        const why = [f.newBusiness ? "a business operating two years or less" : "", f.specialPurpose ? "a limited or single purpose building" : ""].filter(Boolean).join(" and ");
+        block("eligibility.qualifier_not_met", own, `A contribution of ${own.value}% of the project is below the ${min}% the product needs${why ? ` for ${why}` : ""}.`);
+      }
+    }
+  }
+
+  // The owner guaranty is a condition of the loan, not a screen: shown when the borrower's share reaches it, or isn't known.
+  if (e.ownerGuarantyMinPct != null) {
+    const own = get("businessOwnershipPct").value as number | undefined;
+    if (own === undefined || own >= e.ownerGuarantyMinPct)
+      k.note("eligibility.not_checked", `Owners of ${e.ownerGuarantyMinPct}% or more of the business personally guarantee the loan${own !== undefined ? ` (the borrower owns ${own}%)` : ""}.`);
+  }
+}
+
 /** The LTV field for a kind of collateral: the loan over the value of what secures it. None for collateral with no LTV. */
 export const ltvFieldFor = (c: CollateralT | undefined): FieldId | undefined => !c ? undefined : ({ real_property: "ltv", vehicle: "vehicleLtv", vessel: "vesselLtv",
   manufactured_home: "homeLtv", deposit: "depositLtv" } as Record<string, FieldId>)[c.kind];

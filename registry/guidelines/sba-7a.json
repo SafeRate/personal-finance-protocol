@@ -1,0 +1,128 @@
+{
+  "id": "pfp:sba-7a",
+  "schemaVersion": "0.63.0",
+  "version": "ecfr-2026-11-30",
+  "title": "SBA 7(a) loan program terms from 13 CFR parts 120 and 121",
+  "vertical": "sba",
+  "maintainer": "pfp",
+  "effectiveDate": "2026-11-30",
+  "terms": [
+    {
+      "key": "max-amount",
+      "path": "terms.amountCents.max",
+      "value": 500000000,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.151, What is the statutory limit for total loans to a Borrower?",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.151"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "One 7(a) loan is at most $5,000,000. SBA's share of all loans to one borrower and its affiliates is at most $3,750,000 (not modelled: it depends on the borrower's other SBA loans). SBA's 7(a) terms page also gives $500,000 for SBA Express and $350,000 for 7(a) Small (checked 2026-12-02, not from the regulation)."
+    },
+    {
+      "key": "guaranty-up-to-150k",
+      "path": "extension.guarantyTiers[maxAmountCents=15000000].pct",
+      "value": 85,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.210, What percentage of a loan may SBA guarantee?",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.210"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Loans of $150,000 or less: a guaranty of at most 85%. SBA Express loans get 50% and Export Express, export working capital and International Trade loans 90%, per SBA's 7(a) terms page (checked 2026-12-02); those aren't in this guideline."
+    },
+    {
+      "key": "guaranty-above-150k",
+      "path": "extension.guarantyTiers[maxAmountCents=_].pct",
+      "value": 75,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.210, What percentage of a loan may SBA guarantee?",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.210"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Loans above $150,000: at most 75%, unless a law provides otherwise. The upfront guaranty fee is set each fiscal year by SBA information notice within the ceilings of 13 CFR 120.220(a)(1) (for maturities over 12 months, at most 2% of the guaranteed portion up to a $150,000 loan, 3% to $700,000, 3.5% above, plus 0.25% above $1,000,000; 0.25% for 12 months or less). This guideline carries no fiscal year's fees: the FY 2027 notice (5000-881797) could not be retrieved from sba.gov on 2026-12-02."
+    },
+    {
+      "key": "size-tests",
+      "path": "extension.sizeStandard.tests",
+      "value": ["industry", "alternative"],
+      "direction": "subset",
+      "source": {
+        "document": "13 CFR Part 121, Small Business Size Regulations (eCFR, current to 2026-11-30)",
+        "section": "121.301(b), size standards for 7(a) Business Loans and Development Company programs",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-121/section-121.301"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "An applicant meets either its industry's size standard in 121.201 (annual receipts or employees, with affiliates) or the alternative test. Receipts for business loans average the last 3 or 5 completed fiscal years, at the applicant's choice (121.104(c)(4)); employees average the last 24 months of pay periods (121.106(b)(1)). The industry table itself is not in the registry: the caller looks the NAICS code up (businessMeetsSizeStandard)."
+    },
+    {
+      "key": "size-alternative-net-worth",
+      "path": "extension.sizeStandard.alternative.maxTangibleNetWorthCents",
+      "value": 2000000000,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 121, Small Business Size Regulations (eCFR, current to 2026-11-30)",
+        "section": "121.301(b)(2)",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-121/section-121.301"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Tangible net worth, with affiliates, of at most $20 million."
+    },
+    {
+      "key": "size-alternative-net-income",
+      "path": "extension.sizeStandard.alternative.maxAvgNetIncomeCents",
+      "value": 650000000,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 121, Small Business Size Regulations (eCFR, current to 2026-11-30)",
+        "section": "121.301(b)(2)",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-121/section-121.301"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Average net income after federal income taxes, excluding carry-over losses, over the two completed fiscal years before the application, with affiliates, of at most $6.5 million. A business that doesn't pay entity-level income tax deducts the taxes it would owe as a corporation, as 121.301(b)(2)(i) to (iii) set out."
+    },
+    {
+      "key": "occupancy-existing",
+      "path": "extension.realEstate.minOccupancyPct.existing",
+      "value": 51,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.131(b), Leasing part of new construction or existing building to another business",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.131"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Buying, renovating or rebuilding an existing building: the borrower permanently occupies and uses at least 51% of the rentable property and may lease out the rest. For an Eligible Passive Company, its Operating Companies together."
+    },
+    {
+      "key": "occupancy-new-construction",
+      "path": "extension.realEstate.minOccupancyPct.newConstruction",
+      "value": 60,
+      "direction": "min",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.131(a), Leasing part of new construction or existing building to another business",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.131"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "A new building: the borrower occupies at least 60% now, may permanently lease up to 20%, and plans to occupy some of the rest within three years and all of it within ten (the plans are not modelled)."
+    },
+    {
+      "key": "owner-guaranty",
+      "path": "extension.ownerGuarantyMinPct",
+      "value": 20,
+      "direction": "max",
+      "source": {
+        "document": "13 CFR Part 120, Business Loans (eCFR, current to 2026-11-30)",
+        "section": "120.160(a), Loan conditions: personal guarantees",
+        "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.160"
+      },
+      "checkedAt": "2026-12-02",
+      "note": "Owners of at least 20% generally guarantee the loan; SBA or a delegated lender may require others, whatever their share. A lower threshold is stricter."
+    }
+  ]
+}

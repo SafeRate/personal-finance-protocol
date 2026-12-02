@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -3551,6 +3551,16 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "feeCents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "feePercent": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
                     "fee": {
                       "type": "number"
                     },
@@ -3802,11 +3812,106 @@
               "minimum": 0,
               "maximum": 100
             },
+            "guarantyTiers": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "maxAmountCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "pct"
+                ],
+                "additionalProperties": false
+              }
+            },
             "maxSpreadOverPrime": {
               "type": "number"
             },
             "guarantyFeePct": {
               "type": "number"
+            },
+            "guarantyFees": {
+              "type": "object",
+              "properties": {
+                "fiscalYear": {
+                  "type": "integer",
+                  "minimum": 1990,
+                  "maximum": 2100
+                },
+                "notice": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "upfront": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "maxMaturityMonths": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "maxAmountCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "pctOfGuaranteed": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "above": {
+                        "type": "object",
+                        "properties": {
+                          "guaranteedCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pctOfGuaranteed": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "guaranteedCents",
+                          "pctOfGuaranteed"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "pctOfGuaranteed"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "lenderAnnualServicePct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "fiscalYear",
+                "upfront"
+              ],
+              "additionalProperties": false
             },
             "useOfProceeds": {
               "minItems": 1,
@@ -3822,6 +3927,195 @@
                   "startup"
                 ]
               }
+            },
+            "sba504": {
+              "type": "object",
+              "properties": {
+                "thirdPartyLenderPct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "cdcDebenturePct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "borrowerContributionPct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "contributionNewBusinessPct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "contributionSpecialPurposePct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "contributionBothPct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "goals": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "job_creation_retention",
+                      "local_economy",
+                      "business_development",
+                      "new_income",
+                      "manufacturing",
+                      "labor_surplus_area",
+                      "business_district_revitalization",
+                      "exports",
+                      "women_owned",
+                      "veteran_owned",
+                      "minority_enterprise",
+                      "rural_development",
+                      "productivity_competitiveness",
+                      "health_safety_environment",
+                      "federal_budget_reduction_area",
+                      "unemployment_reduction",
+                      "energy_reduction",
+                      "sustainable_design",
+                      "renewable_energy"
+                    ]
+                  }
+                },
+                "jobCreation": {
+                  "type": "object",
+                  "properties": {
+                    "centsPerJob": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "centsPerJobManufacturingEnergy": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "centsPerJob"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxDebentureCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "maxDebentureManufacturingEnergyCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "thirdPartyLenderPct",
+                "cdcDebenturePct",
+                "borrowerContributionPct"
+              ],
+              "additionalProperties": false
+            },
+            "sizeStandard": {
+              "type": "object",
+              "properties": {
+                "tests": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "industry",
+                      "alternative"
+                    ]
+                  }
+                },
+                "alternative": {
+                  "type": "object",
+                  "properties": {
+                    "maxTangibleNetWorthCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "maxAvgNetIncomeCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "maxTangibleNetWorthCents",
+                    "maxAvgNetIncomeCents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "tests"
+              ],
+              "additionalProperties": false
+            },
+            "realEstate": {
+              "type": "object",
+              "properties": {
+                "propertyTypes": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "office",
+                      "retail",
+                      "industrial",
+                      "warehouse",
+                      "restaurant",
+                      "hospitality",
+                      "medical",
+                      "fuel_station",
+                      "mixed_use",
+                      "land",
+                      "other"
+                    ]
+                  }
+                },
+                "minOccupancyPct": {
+                  "type": "object",
+                  "properties": {
+                    "existing": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "newConstruction": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "existing",
+                    "newConstruction"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "ownerGuarantyMinPct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
             }
           },
           "required": [
@@ -5023,6 +5317,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",
@@ -5536,6 +5838,14 @@
                               "businessAgeMonths",
                               "naics",
                               "annualRevenueCents",
+                              "businessEmployees",
+                              "businessMeetsSizeStandard",
+                              "businessTangibleNetWorthCents",
+                              "businessNetIncomeCents",
+                              "businessOccupancyPct",
+                              "businessNewConstruction",
+                              "businessPropertyType",
+                              "businessSpecialPurposeProperty",
                               "quoteNoteRate",
                               "quoteApr",
                               "quoteDiscountPoints",
@@ -5881,6 +6191,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",

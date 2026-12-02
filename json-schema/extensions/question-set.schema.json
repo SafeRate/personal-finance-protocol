@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/question-set.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/question-set.schema.json",
   "title": "Question set",
   "description": "Experimental. Shared insurance risk questions for a line. A national set lists the questions most carriers ask; a state set, based on a national set, lists only the state's differences (questions it removes as prohibited or not applicable, and questions it requires), each with its source, the date checked, and whether counsel has reviewed it. Products point to a set in their questionnaire and add or omit questions.",
   "x-stability": "experimental",
@@ -242,6 +242,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",
@@ -571,6 +579,14 @@
                               "businessAgeMonths",
                               "naics",
                               "annualRevenueCents",
+                              "businessEmployees",
+                              "businessMeetsSizeStandard",
+                              "businessTangibleNetWorthCents",
+                              "businessNetIncomeCents",
+                              "businessOccupancyPct",
+                              "businessNewConstruction",
+                              "businessPropertyType",
+                              "businessSpecialPurposeProperty",
                               "quoteNoteRate",
                               "quoteApr",
                               "quoteDiscountPoints",
@@ -667,6 +683,13 @@
               "required"
             ]
           },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "required",
+              "material"
+            ]
+          },
           "source": {
             "type": "object",
             "properties": {
@@ -709,7 +732,7 @@
         ]
       },
       "default": [],
-      "description": "A state set: questions it adds because the state requires them, cited the same way."
+      "description": "A state set: questions it adds, cited the same way, and why: required (the state requires asking it; the default) or material (the state's law makes the answer decide the coverage or who may write it, such as a coverage every insurer must offer)."
     }
   },
   "required": [
@@ -890,6 +913,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",

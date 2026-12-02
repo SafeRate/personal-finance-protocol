@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/quote-request.schema.json",
   "title": "Quote request",
   "description": "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.",
   "x-stability": "stable",
@@ -289,6 +289,33 @@
             },
             "required": [
               "kind"
+            ]
+          }
+        },
+        "maxDeductibles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "peril": {
+                "type": "string",
+                "enum": [
+                  "all_other_perils",
+                  "wind_hail",
+                  "named_storm",
+                  "hurricane",
+                  "earthquake"
+                ]
+              },
+              "maxCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "peril",
+              "maxCents"
             ]
           }
         },
@@ -918,6 +945,51 @@
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
+            },
+            "employees": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "meetsSizeStandard": {
+              "type": "boolean"
+            },
+            "tangibleNetWorthCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "avgNetIncomeCents": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "occupancyPct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "newConstruction": {
+              "type": "boolean"
+            },
+            "propertyType": {
+              "type": "string",
+              "enum": [
+                "office",
+                "retail",
+                "industrial",
+                "warehouse",
+                "restaurant",
+                "hospitality",
+                "medical",
+                "fuel_station",
+                "mixed_use",
+                "land",
+                "other"
+              ]
+            },
+            "specialPurposeProperty": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -1778,6 +1850,33 @@
               ]
             }
           },
+          "maxDeductibles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "peril": {
+                  "type": "string",
+                  "enum": [
+                    "all_other_perils",
+                    "wind_hail",
+                    "named_storm",
+                    "hurricane",
+                    "earthquake"
+                  ]
+                },
+                "maxCents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "peril",
+                "maxCents"
+              ]
+            }
+          },
           "incomeDocType": {
             "type": "string"
           },
@@ -2404,6 +2503,51 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "employees": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "meetsSizeStandard": {
+                "type": "boolean"
+              },
+              "tangibleNetWorthCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "avgNetIncomeCents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "occupancyPct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "newConstruction": {
+                "type": "boolean"
+              },
+              "propertyType": {
+                "type": "string",
+                "enum": [
+                  "office",
+                  "retail",
+                  "industrial",
+                  "warehouse",
+                  "restaurant",
+                  "hospitality",
+                  "medical",
+                  "fuel_station",
+                  "mixed_use",
+                  "land",
+                  "other"
+                ]
+              },
+              "specialPurposeProperty": {
+                "type": "boolean"
               }
             },
             "required": [

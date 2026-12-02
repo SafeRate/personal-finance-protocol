@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.63.0 — Phase 2, wave 2: homeowners, SBA, mortgage quotes, deposits, and agent standards
+
+Published 2026-12-02. Minor; records name `schemaVersion` 0.63.0. Every record written for an earlier version stays valid. Migration:
+- mirrors that read `publisherId` from `GET /erasures` read `publisherIdHash` instead, or ask with `?publisher=`;
+- a HELOC's `fixedRateConversion` states `feeCents` or `feePercent` instead of `fee`;
+- a 504 product states `sba504`;
+- an insurance form fits its line.
+
+- **Homeowners insurance goes deeper** (still an early preview).
+  - **Deductibles by peril:** products and quotes can state deductibles for all other perils, wind and hail, named storms, hurricanes and earthquakes. Each is a flat amount, or a percentage of the dwelling limit (Coverage A) with an optional minimum.
+  - **Screening against a maximum:** a scenario can give the most the shopper will pay for each peril (`maxDeductibles`). Screening converts a percentage deductible against the dwelling limit wanted, in whole cents (`deductibleCents`), and asks for that limit only when it needs it.
+  - **Valuation:** products and quotes can say how the dwelling is valued: replacement cost, actual cash value, extended replacement cost (with the share above the limit it pays) or guaranteed replacement cost. They can also say how the roof is valued: replacement cost, actual cash value, or a schedule by roof age.
+  - **Endorsements and exclusions:** each can be a code, a name and an optional limit in cents. Plain endorsement names still work.
+  - **Mortgagees and documents:** a quote can name its mortgagees by lien position, with the lender, the ISAOA/ATIMA clause, its address and the loan number. It can also say whether the premium is billed to escrow. Documents gain `evidence_of_insurance` and `insurance_binder`.
+  - **Carrier ratings:** products and quotes can carry the carrier's financial-strength ratings, checked against AM Best's scale (A++ to D) or Demotech's (A'' to L).
+  - **Forms:** HO-2, HO-8, DP-1 and DP-2 are new. For records written for 0.63.0, a form must fit the product's line; HO-6 is for condos, for example.
+  - **State question sets:** new homeowners sets for Florida (the hurricane deductible chosen, Fla. Stat. §627.701), Texas (whether the home is in a windstorm catastrophe area, and its certificate of compliance, Tex. Ins. Code ch. 2210) and California (whether the shopper accepts the earthquake coverage insurers must offer, Cal. Ins. Code §10081). Each awaits counsel review. A state set can mark a question it adds as `material`: state law makes the answer matter, though no statute says to ask it.
+- **SBA** (still an early preview).
+  - **504 structure:** a 504 product states its structure (`sba504`): the lender's first-lien share, the CDC debenture and the borrower's contribution, as percentages of the project that sum to 100. It can also state the higher contributions for a new business or a limited or single purpose building, the public-policy goals it finances, debenture dollars per job, and its debenture limits. From 0.63.0, a 504 product must state it.
+  - **7(a) guaranty:** guaranty tiers by loan amount (`guarantyTiers`), and an upfront guaranty fee schedule for one fiscal year (`guarantyFees`), with the lender's annual service fee.
+  - **Helpers:** `sbaUpfrontFee` prices only loans approved in the schedule's own fiscal year, so a schedule is never taken as current. `sbaGuaranty`, `sbaFiscalYear` and `sba504Contribution` are new.
+  - **Products** can state:
+    - their size standard tests (`sizeStandard`: the industry standard, or the alternative test on tangible net worth and net income);
+    - the commercial property types they finance and the share of the building the business must occupy (`realEstate`);
+    - the ownership share at which owners guarantee (`ownerGuarantyMinPct`).
+  - **Scenarios** can carry eight new facts about the business, each in the field dictionary:
+    - its employees;
+    - whether it meets its industry size standard;
+    - its tangible net worth and net income;
+    - the share of the building it occupies;
+    - whether it is new construction;
+    - the commercial property type;
+    - whether the property is special purpose.
+  - **Screening** checks the size standard, the property type, owner occupancy (51% of an existing building, 60% of a new one), and a 504 borrower's own funds against the contribution required. The owner guaranty is shown, not decided.
+  - **Registry:** new guidelines `pfp:sba-7a` and `pfp:sba-504`, from 13 CFR parts 120 and 121 and SBA's 2025 job creation notice (90 FR 47117), checked 2026-12-02.
+    - SBA SOP 50 10 and the fiscal year 2027 guaranty fee notice couldn't be retrieved. So no SOP-only rule and no fee figure is published.
+    - Reference rules cover the 7(a) maximum and guaranty, the 504 structure, and owner occupancy.
+- **Mortgage quotes state their terms as data.**
+  - **Loan amount:** a financing quote can carry `termMonths`, `baseLoanAmountCents` and `financedFee` (FHA's upfront MIP, the VA funding fee or USDA's guarantee fee), with its percent and how much is financed. `loanAmountCents` must be the base plus the financed part.
+  - **ARM terms:** `arm` carries the index, margin, first reset and reset period, the initial, periodic and lifetime caps, and the qualifying rate.
+  - **Mortgage insurance:** `mortgageInsurance` gives its program, who pays, the premium and when it ends.
+    - Ending under the Homeowners Protection Act states the 80% and 78% LTVs and their months. On a fixed-rate loan, the months are checked against the amortization schedule (`hpaMonths`).
+    - The other endings are a fixed number of years or the life of the loan.
+  - **Ratios, brokers and liens:** a quote can state `housingDti` beside `dti`, `ltv` beside `cltv`, `brokerCompensation` (`borrower_paid` or `lender_paid`, on broker quotes only), and on a refinance the `subordinateLiens` it keeps.
+  - **Rules from law:** `quoteRegulatoryIssues` runs opt-in, dated and sourced rules:
+    - the HPA's 80% and 78% (12 USC 4901 and 4902);
+    - FHA's annual MIP for 11 years or the loan term (Mortgagee Letter 2013-04);
+    - Regulation Z's bar on a lender-paid broker also taking the borrower's money (12 CFR 1026.36(d)(2)(i)).
+    The FHA and Regulation Z rules await counsel review.
+- **Deposits.**
+  - **Interest rate beside the APY:** deposit tiers and quotes state the interest rate beside the APY, as Regulation DD requires. A stated APY must be within 0.05 of the APY its rate gives (12 CFR 1030.3(f)(2)).
+  - **Blended tiers:** `rate.tierMethod` is `whole_balance` (the default) or `blended`, where each rate applies only to the part of the balance in its band. The engine's APY and earnings, and `blendedApyRange`, reproduce the example figures in 12 CFR 1030 Appendix A, Part I.D.
+  - **Compounding:** quarterly, semiannual and annual compounding are new.
+- **A HELOC's conversion fee has a unit.** `fixedRateConversion.feeCents` or `feePercent` (at most one) replaces `fee`, whose unit was never settled. Records written before 0.63.0 keep `fee`, and `conversionFee` reads 0 as no fee; a record written for 0.63.0 that uses it is refused.
+- **Web Bot Auth.**
+  - **Ed25519:** request signatures can use Ed25519 as well as P-256 (RFC 9421 §3.3.6). Mandates, attestations, records and letters stay ES256 or ML-DSA, and an Ed25519 key is never treated as ES256.
+  - **Stricter checks:** a signature's `alg` must match its key, and a signature is refused after its `expires`.
+  - **Signing and checking:** `signWebBotAuth` signs as draft-ietf-webbotauth-httpsig-protocol-01 describes, with `tag="web-bot-auth"`, a thumbprint `keyid` and a covered `Signature-Agent` header. `webBotAuthIssues` checks one the way a website's edge would.
+  - **Key directory:** `httpMessageSignaturesDirectory` builds the key directory for `/.well-known/http-message-signatures-directory`. The project signs no outgoing requests, so it publishes none.
+  - **Tested:** RFC 9421's own Ed25519 example is a test.
+- **A2A.**
+  - `a2aAgentCard` builds an A2A 1.0 Agent Card from a manifest. Product discovery, quote requests, prequalification, underwriting conditions, closing and published records become skills, and `a2aAgentCardIssues` checks a card. Manifests gain an optional `a2a` field.
+  - The registry serves its own card at `/.well-known/agent-card.json`, with one open, read-only skill.
+- **WebMCP.** A new entry with no dependencies, `personal-finance-protocol/webmcp`. It offers discover_products, search_products, estimate, verify_letter and find_providers to an agent in the page through `document.modelContext`, described exactly as the MCP connector describes them. Entering an SSN, authorizing credit and signing are never tools.
+- **Integration checker.** It validates a manifest's A2A card. When a domain publishes a Web Bot Auth key directory, the checker reports on it for information only: it can warn, never fail.
+- **Experimental:** `Metric`, `ChangeEvent` and `PublicationEvent` are now experimental. Their JSON Schemas move to `json-schema/extensions/`.
+- **UCP:** `ucpProfile` takes an `openRpc` option for a publisher's own OpenRPC document.
+- **Erasures:** `GET /erasures` lists each publisher as `publisherIdHash`, since a vouched publisher id can carry a person's name, and `?publisher=` asks about one.
+- **MISMO:** `Application.export.format` adds `mismo_3_6`. The format names MISMO versions only. Converters belong in implementers' own code, since MISMO's licence doesn't allow its derivative works in an Apache-2.0 repository.
+
 ## 0.62.0 — Phase 2, wave 1: packaging, documentation, connector and scope
 
 Published 2026-12-02. Minor; records name `schemaVersion` 0.62.0. Every record written for an earlier version stays valid. Migration:

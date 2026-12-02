@@ -26,6 +26,7 @@ export * from "./signatures";
 export * from "./signing";
 export * from "./transaction";
 export * from "./ucp";
+export * from "./a2a";
 export * from "./underwriting";
 export * from "./vouch";
 export * from "./watches";

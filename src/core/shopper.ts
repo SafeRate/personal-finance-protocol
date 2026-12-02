@@ -11,7 +11,8 @@ import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
 import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, RecordId, CREDIT_EVENTS } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
-import { CONDO_LITIGATION_TYPES } from "./fields";
+import { COMMERCIAL_PROPERTY_TYPES, CONDO_LITIGATION_TYPES } from "./fields";
+import { Peril } from "./propertyInsurance";
 
 // ---------------------------------------------------------------- valuations and assets
 
@@ -371,6 +372,12 @@ export const Scenario = z.object({
   residualIncomeCents: Cents.optional(),               // monthly residual income, for VA's guideline
   /** Insurance: the coverages wanted, by kind (dwelling, liability, collision...), with a limit and deductible in cents. */
   coverages: z.array(z.object({ kind: z.string(), limitCents: Cents.optional(), deductibleCents: Cents.optional() })).optional(),
+  /**
+   * Insurance: the most the shopper will pay as a deductible for a peril, in cents, one per peril. A policy's
+   * percentage deductible is converted against the dwelling limit wanted (coverages, kind dwelling) to compare.
+   */
+  maxDeductibles: z.array(z.object({ peril: Peril, maxCents: Cents.nonnegative() }))
+    .refine((ds) => new Set(ds.map((d) => d.peril)).size === ds.length, { message: "one maximum per peril" }).optional(),
   incomeDocType: z.string().optional(),
   incomeDocMonths: z.number().int().optional(),
   residency: Residency.optional(),
@@ -404,7 +411,13 @@ export const Scenario = z.object({
   occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
   firstLien: z.strictObject({ type: z.string(), balanceCents: Cents }).optional(),
   collateral: z.array(AssetDescription).optional(),
-  business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional() }).optional(),
+  business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional(),
+    // SBA size: employees, the caller's lookup in SBA's table for the NAICS code, and the alternative test's figures
+    employees: z.number().int().min(0).optional(), meetsSizeStandard: z.boolean().optional(),
+    tangibleNetWorthCents: z.number().int().optional(), avgNetIncomeCents: z.number().int().optional(),
+    // SBA real estate: the share the business occupies, new construction or an existing building, the kind of property
+    occupancyPct: z.number().min(0).max(100).optional(), newConstruction: z.boolean().optional(),
+    propertyType: z.enum(COMMERCIAL_PROPERTY_TYPES).optional(), specialPurposeProperty: z.boolean().optional() }).optional(),
   /** What qualifies the shopper for some products, without saying who they are. */
   borrower: z.strictObject({
     firstTimeBuyer: z.boolean().optional(), veteran: z.boolean().optional(),
@@ -512,7 +525,7 @@ export const Application = z.object({
     }).optional(),
   }).optional(),                                 // required once past draft
   governmentMonitoring: z.object({ collected: z.boolean() }).optional(),   // HMDA data: export only, never a quote field
-  export: z.object({ format: z.enum(["mismo_3_4", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered
+  export: z.object({ format: z.enum(["mismo_3_4", "mismo_3_6", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered; MISMO converters are implementers' own (MISMO's licence)
   deliveredAt: IsoDateTime.optional(),
   status: ApplicationStatus,
   conditions: z.array(InfoRequest).default([]),   // underwriting conditions: requests at prior_to_approval, _docs, _funding

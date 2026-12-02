@@ -10,7 +10,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The [registry](registry/README.md)** is reference data the protocol maintains, as versioned JSON: FHFA's and HUD's county loan limits, the attribute registry of risk questions, and shared insurance question sets, each citing its source and when it was checked.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes. Requests can go to chosen providers, the best matches, or every qualifying provider until a deadline. Providers say how each kind of event reaches them (webhook, email, text, portal, or a queue they pull) in a signed profile hosted on their own domain, and publish signed products to any registry that implements the protocol's registrar rules, themselves or through a managed host, and become findable by any AI assistant through the project's public MCP connector over the registry. Each borrower on a request hears about it by email, text, or their own agent, and can forward quotes from lenders who reached them directly; consents, contact releases, and joint applications need each person's own signature.
 
-**Status: draft v0.62** (every 0.62.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.63** (every 0.63.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 **Scope: United States.** Version 1.0 covers financial products offered in the US. Its checks follow US rules: state codes, NMLS ids, FIPS counties, federal disclosures.
 
@@ -28,14 +28,15 @@ It is designed for personal AI agents as much as for people. It is a companion t
 
 | Family | Record types | Stability |
 | --- | --- | --- |
-| Foundations | `Institution`, `License`, `ReferenceIndex`, `Observation`, `Document`, `Metric`, `ChangeEvent`, `PublicationEvent` | stable |
+| Foundations | `Institution`, `License`, `ReferenceIndex`, `Observation`, `Document` | stable |
+| Foundations | `Metric`, `ChangeEvent`, `PublicationEvent` (experimental from 0.63) | experimental |
 | Financing | `FinancingProduct` — mortgage vertical (conventional, government, jumbo, non-QM, construction, HELOC, HELOAN, reverse) | stable |
-| Financing | Other verticals: auto, boat, personal, SBA, card, student, energy, manufactured home, home equity investment. SBA is an early preview: no 504 program, size standards or guaranties yet. | experimental |
+| Financing | Other verticals: auto, boat, personal, SBA, card, student, energy, manufactured home, home equity investment. SBA is an early preview: 504 structure, 7(a) guaranty tiers and fee schedules, size standards and owner occupancy are modelled, but there is no NAICS size table, no fiscal year's fees in the registry, and no commercial property collateral. | experimental |
 | Deposits | `DepositProduct` — checking, savings, money market, CDs | stable |
 | Investments | `Instrument` — Treasuries (bills, notes, bonds, TIPS, FRNs), agency MBS, bonds, brokered CDs, funds, equities, digital assets | stable |
 | Shopper | `Scenario`, `Household`, `Holding`, `Transaction` (account activity), `Application`, `CondoProject` | stable |
 | Quotes | `Quote` — estimates and provider quotes, fees, payment schedules, locks | stable |
-| Extensions | `InsuranceProduct` (incl. annuities; homeowners is an early preview, with no percentage or peril deductibles, quote valuation or mortgagee clause yet), `InvestmentProduct`, `Attribute` registry, `Action` and `Order`, `IdentityCheck`, `Rating`, `RatingMethodology` | experimental |
+| Extensions | `InsuranceProduct` (incl. annuities; homeowners is an early preview: peril and percentage deductibles, dwelling and roof valuation, endorsements and exclusions, mortgagee clauses and carrier ratings, and state question sets for FL, TX and CA), `InvestmentProduct`, `Attribute` registry, `Action` and `Order`, `IdentityCheck`, `Rating`, `RatingMethodology` | experimental |
 | Reference data | `Guideline` (a program's standard terms, which products follow and overlay), `LimitTable` (loan limits and area median income by county or tract), `QuestionSet` (shared insurance risk questions, national and by state) | experimental |
 | Protocol | `QuoteRequest`, `QuoteResponse`, `ProviderProfile` (with routes), `DeidentifiedApplication`, `Message`, mandates (`MandateClaims`, `SignedMandate`), `InfoRequest` (requests and conditions), `Attribution` | stable |
 | Protocol | `Event`, `Relationship`, `PublishedRecord` (a signed record in a registry), `PersonProfile` (a loan officer or agent, published by the employer), manifest | experimental |
@@ -68,6 +69,8 @@ const product = FinancingProduct.parse(json);   // throws with field paths on in
 Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v<major>.<minor>/` (a patch release never changes a schema, so the address names the minor version). The website builds a copy of each minor version there, and keeps serving the full-version addresses (`/schema/v0.61.1/`) that earlier releases used; until the site is public, those URLs don't resolve.
 
 The reference simulator, an in-memory provider and router that run every operation (`ReferenceProvider`, `ReferenceRouter`), is its own entry, `personal-finance-protocol/reference`, so the main entry stays small enough for a Worker or a browser.
+
+A web page can offer the protocol's anonymous, read-only operations to an agent in the browser as WebMCP tools with `personal-finance-protocol/webmcp`, a small entry with no dependencies (PROTOCOL.md section 3, "In the browser: WebMCP").
 
 ## Screening with explanations
 

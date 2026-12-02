@@ -18,7 +18,8 @@ import { CondoProject } from "../src/core/shopper";
 import { Quote } from "../src/core/quote";
 import { VariableRate, rateAtReset } from "../src/core/referenceIndex";
 import { Institution, License, licenseIssues } from "../src/core/institution";
-import { FinancingProduct } from "../src/core/financingProduct";
+import { FinancingProduct, type FinancingProductT } from "../src/core/financingProduct";
+import { sba504Contribution, sbaFiscalYear, sbaUpfrontFee } from "../src/engine/sba";
 import { DepositProduct } from "../src/core/depositProduct";
 import { Instrument } from "../src/core/instrument";
 import { Household, Scenario } from "../src/core/shopper";
@@ -28,6 +29,7 @@ import { InsuranceProduct } from "../src/extensions/insurance";
 import { QuestionSet, resolveQuestionnaire, type QuestionSetT } from "../src/extensions/questionSets";
 import { GUIDELINES, QUESTION_SETS, REGISTRY_LIMITS } from "../src/registryData";
 import { screenInsuranceProduct } from "../src/engine/insurance";
+import { deductibleCents } from "../src/core/propertyInsurance";
 import { REGISTRY, checkAttributeValue, checkReferences, checkStateUse, planQuestions, NOT_COLLECTED, LENDING_PROHIBITED, type Subject } from "../src/extensions/attributeRegistry";
 import { regulatoryIssues } from "../src/rules/usRegulatory";
 import { referenceIssues } from "../src/checks/references";
@@ -173,6 +175,40 @@ const autoOnSet = InsuranceProduct.parse(ins.find((c: { name: string }) => c.nam
 const rZZ = resolveQuestionnaire(autoOnSet.questionnaire, SETS, "ZZ"), rAutoIL = resolveQuestionnaire(autoOnSet.questionnaire, SETS, "IL");
 report(rZZ.items.find((i) => i.attributeId === "anti_theft_device")?.required === true && rAutoIL.items.find((i) => i.attributeId === "anti_theft_device")?.required === false,
   "questionnaire: a state's added question replaces the national version (optional becomes required in ZZ)");
+const EV_INS_SCENARIO = load("evaluator.json").insuranceScenario;
+// The homeowners state sets (FL, TX, CA): each cites its statute, is awaiting counsel review, and adds its state's questions.
+{
+  const homeSets = QUESTION_SETS.filter((s) => s.scope === "state" && s.basedOn?.setId === "pfp:homeowners");
+  report(["CA", "FL", "TX"].every((st) => homeSets.some((s) => s.state === st)), "question sets: homeowners state sets for FL, TX and CA ship in the registry");
+  report(homeSets.every((s) => s.adds.every((a) => a.source.url && a.checkedAt === "2026-12-02" && a.reviewStatus === "needs_counsel_review" && a.reason === "material")),
+    "question sets: every homeowners state difference cites its statute with a URL, the date checked, and awaits counsel review");
+  const asked = (st: string) => resolveQuestionnaire(onSet.questionnaire, SETS, st).items;
+  report(asked("FL").some((i) => i.attributeId === "hurricane_deductible_option" && !i.required) && !asked("IL").some((i) => i.attributeId === "hurricane_deductible_option"),
+    "question sets: Florida offers a choice of hurricane deductible (s. 627.701(3)), optional to answer; Illinois doesn't ask it");
+  report(asked("TX").some((i) => i.attributeId === "twia_catastrophe_area" && i.required) && asked("TX").some((i) => i.attributeId === "windstorm_certificate_of_compliance" && !!i.when),
+    "question sets: Texas asks whether the home is in a windstorm catastrophe area, and then whether it has a certificate of compliance (ch. 2210)");
+  report(asked("CA").some((i) => i.attributeId === "earthquake_coverage_offer" && i.required) && resolveQuestionnaire(onSet.questionnaire, SETS, "CA").issues.length === 0,
+    "question sets: California asks whether the shopper accepts the earthquake coverage it must offer (s. 10081)");
+  // the certificate is asked only for a home in a catastrophe area
+  const txProduct = { ...structuredClone(onSet), geo: { include: [{ kind: "state" as const, code: "TX" }] } };
+  const txScreen = (inputs: Record<string, unknown>) => screenInsuranceProduct(txProduct, { scenario: Scenario.parse({ ...EV_INS_SCENARIO, geo: { state: "TX", county: "48167" } }), inputs }, SETS);
+  const needs = (r: ReturnType<typeof txScreen>) => r.messages.filter((m) => m.code === "eligibility.needs_field").map((m) => String(m.field));
+  report(needs(txScreen({ "attr:twia_catastrophe_area": true })).includes("attr:windstorm_certificate_of_compliance") && !needs(txScreen({ "attr:twia_catastrophe_area": false })).includes("attr:windstorm_certificate_of_compliance"),
+    "question sets: Texas asks for the certificate of compliance only in a catastrophe area");
+}
+// Percentage deductibles in whole cents: basis points, rounded half up to the cent, raised to the minimum.
+report(deductibleCents({ pctOfDwelling: 2 }, 33333333) === 666667 && deductibleCents({ pctOfDwelling: 2.5 }, 12345679) === 308642
+  && deductibleCents({ pctOfDwelling: 1 }, 50) === 1 && deductibleCents({ pctOfDwelling: 2, minCents: 50000 }, 1000000) === 50000
+  && deductibleCents({ amountCents: 100000 }) === 100000 && deductibleCents({ pctOfDwelling: 2 }) === undefined,
+  "deductibles: a percentage of the dwelling limit comes to whole cents (2% of $333,333.33 is $6,666.67), at least the minimum, and unknown without the limit");
+{
+  // a percentage whose minimum is above the shopper's maximum fails even without the dwelling limit
+  const fl = InsuranceProduct.parse(ins.find((c: { name: string }) => c.name === "floridaPerilDeductibles").record);
+  const onlyTwoPct = { ...fl, deductibles: fl.deductibles!.filter((d) => d.key === "hurricane-2pct" || d.peril !== "hurricane") };
+  const r = screenInsuranceProduct(onlyTwoPct, { scenario: Scenario.parse({ ...EV_INS_SCENARIO, geo: { state: "FL", county: "12086" }, maxDeductibles: [{ peril: "hurricane", maxCents: 40000 }] }) });
+  report(r.decision === "ineligible" && r.messages.some((m) => m.code === "eligibility.coverage_out_of_range" && m.content?.includes("$500")),
+    "deductibles: a 2% hurricane deductible with a $500 minimum is above a $400 maximum, whatever the dwelling limit", JSON.stringify(r.messages));
+}
 report(!rZZ.items.some((i) => i.attributeId === "marital_status") && rZZ.dropped.some((d) => d.attributeId === "marital_status")
   && rAutoIL.items.some((i) => i.attributeId === "marital_status"), "questionnaire: a carrier's own question is dropped where the state prohibits it, and kept elsewhere");
 report(resolveQuestionnaire({ ...autoOnSet.questionnaire!, basedOn: { setId: "pfp:auto", version: "2025-01" } }, SETS, "IL").issues.some((i) => i.includes("version")),
@@ -651,6 +687,28 @@ report(usdaEv({}).caps.maxDti === undefined && usdaEv({ underwritingMethod: "man
   && usdaEv({ usdaEligibleArea: false }).decision === "ineligible" && usdaEv({ usdaIncomeEligible: false }).decision === "ineligible"
   && usda.terms.find((t) => t.key === "min-score")!.value === null && usda.terms.find((t) => t.key === "max-ltv")!.value === 100,
   "USDA guideline: no score floor or DTI limit for a GUS accept, 44% manual with a waiver (41% below 680), eligible rural areas only");
+
+// SBA (13 CFR parts 120 and 121): the example 7(a) product states the guideline's terms exactly, tier selectors included;
+// the example CDC finances four of the 504 goals, its one overlay.
+for (const [name, gid, overlay] of [["sba7aTiered", "pfp:sba-7a", ""], ["sba504Cdc", "pfp:sba-504", "goals"]]) {
+  const d = compareToGuideline(FinancingProduct.parse(fin.find((f: { name: string }) => f.name === name).record), GUIDELINES.find((g) => g.id === gid)!);
+  report(d.length > 0 && d.every((x) => x.relation === (x.key === overlay ? "stricter" : "same")), `SBA guideline ${gid}: the example product ${name} matches every term${overlay ? ` but its ${overlay}` : ""}`, JSON.stringify(d.filter((x) => x.relation !== "same")));
+}
+{
+  const tiered = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "sba7aTiered").record).extension as Extract<FinancingProductT["extension"], { vertical: "sba" }>;
+  // Figures computed by hand: guaranteed portion = amount × tier; fee = guaranteed × the line's percentage.
+  const fee = (loanAmountCents: number, termMonths: number, approvedOn = "2026-12-02", e = tiered) => sbaUpfrontFee(e, { loanAmountCents, termMonths, approvedOn });
+  const f1 = fee(10000000, 120), f2 = fee(10000000, 12), f3 = fee(120000000, 300), f4 = fee(120000000, 300, "2027-10-01");
+  report("feeCents" in f1 && f1.guaranteedCents === 8500000 && f1.feeCents === 170000 && "feeCents" in f2 && f2.feeCents === 21250 && "feeCents" in f3 && f3.guaranteedCents === 90000000 && f3.feeCents === 3375000,
+    "SBA fee: $100,000 at 85% is $85,000 guaranteed, 2% = $1,700 (0.25% = $212.50 at 12 months); $1,200,000 at 75% is $900,000, 3.75% = $33,750", JSON.stringify([f1, f2, f3]));
+  report("unknown" in f4 && sbaFiscalYear("2026-09-30") === 2026 && sbaFiscalYear("2026-10-01") === 2027, "SBA fee: a schedule prices only loans approved in its own fiscal year (October 1 starts the next)", JSON.stringify(f4));
+  const above = { ...tiered, guarantyFees: { ...tiered.guarantyFees!, upfront: [{ pctOfGuaranteed: 3.5, above: { guaranteedCents: 100000000, pctOfGuaranteed: 3.75 } }] } };
+  const f5 = fee(200000000, 300, "2026-12-02", above);
+  report("feeCents" in f5 && f5.feeCents === 5375000, "SBA fee: $1,500,000 guaranteed at 3.5% to $1,000,000 and 3.75% above is $35,000 + $18,750 = $53,750", JSON.stringify(f5));
+  const cdc = (FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "sba504Cdc").record).extension as typeof tiered).sba504!;
+  report([[false, false], [true, false], [false, true], [true, true]].map(([newBusiness, specialPurpose]) => sba504Contribution(cdc, { newBusiness, specialPurpose })).join() === "10,15,15,20",
+    "SBA 504: 10% contribution, 15% for a new business or a special-purpose building, 20% for both");
+}
 
 // Credit history: housing lates and credit events as field-dictionary counts and waiting periods.
 const hist = (creditHistory: unknown) => (f: string) => getField({ scenario: { asOf: "2026-11-28", creditHistory } } as never, f).value;

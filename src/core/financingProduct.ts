@@ -3,7 +3,7 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_63, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, creditScoreScale, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
@@ -11,7 +11,7 @@ import {
 import { RateSpec } from "./referenceIndex";
 import { INCOME_LIMITS } from "./limits";
 import { ruleIssues } from "../engine/ruleCheck";
-import { NON_WARRANTABLE_REASONS, PROPERTY_STATUSES, PROPERTY_TYPES } from "./fields";
+import { COMMERCIAL_PROPERTY_TYPES, NON_WARRANTABLE_REASONS, PROPERTY_STATUSES, PROPERTY_TYPES } from "./fields";
 
 // ---------------------------------------------------------------- borrower
 
@@ -440,7 +440,14 @@ export const MortgageExtension = z.object({
       fixedRateConversion: z.object({
         maxActive: z.number().int(),
         minAmountCents: Cents.optional(),
-        /** The fee to convert a draw to a fixed rate. Its unit isn't settled: no Cents suffix, and the fixtures only write 0 (no fee). */
+        /** The fee to convert a draw to a fixed rate, in cents; 0 is no fee. At most one of feeCents and feePercent. */
+        feeCents: Cents.nonnegative().optional(),
+        /** The fee to convert a draw to a fixed rate, as a percent of the amount converted (0.25 = 0.25%). At most one of feeCents and feePercent. */
+        feePercent: z.number().min(0).max(100).optional(),
+        /**
+         * Deprecated: use feeCents or feePercent. Its unit was never settled, so only 0 (no fee) has a meaning, which
+         * conversionFee reads as feeCents 0. Accepted on records written before 0.63.0; refused from 0.63.0.
+         */
         fee: z.number().optional(),
         termMonths: z.array(Months).min(1),
       }).optional(),
@@ -476,14 +483,149 @@ export const PersonalExtension = z.object({
   directPayToCreditors: z.boolean().optional(),
 });
 
+/** The 7(a) delivery methods and programs that carry SBA's guaranty by loan amount (guarantyTiers) and its upfront fee. */
+export const SBA_7A_FAMILY = ["7a", "7a_small", "express", "caplines"] as const;
+
+/** One tier of SBA's guaranty: loans up to and including maxAmountCents get at most pct. The last tier has no maximum. */
+const SbaGuarantyTier = z.strictObject({ maxAmountCents: Cents.optional(), pct: Pct });
+
+/**
+ * One line of SBA's upfront guaranty fee schedule: loans with a maturity of at most maxMaturityMonths and a total amount of
+ * at most maxAmountCents (omitted: no bound) pay pctOfGuaranteed of the guaranteed portion; with `above`, the part of the
+ * guaranteed portion over its amount pays its own percentage instead.
+ */
+const SbaFeeTier = z.strictObject({
+  maxMaturityMonths: Months.optional(),
+  maxAmountCents: Cents.optional(),
+  pctOfGuaranteed: z.number().min(0).max(100),
+  above: z.strictObject({ guaranteedCents: Cents, pctOfGuaranteed: z.number().min(0).max(100) }).optional(),
+});
+
+/**
+ * SBA's guaranty fees for one fiscal year (October 1 of the year before to September 30). SBA sets them every fiscal
+ * year by information notice, so a schedule is data for its year and never taken as current: sbaUpfrontFee prices only
+ * loans approved in the schedule's own year. Lines are ordered by maturity, then amount, each maturity's last line open.
+ */
+export const SbaGuarantyFees = z.strictObject({
+  fiscalYear: z.number().int().min(1990).max(2100),
+  /** The SBA information notice that sets them, e.g. its number and title. */
+  notice: z.string().min(1).optional(),
+  upfront: z.array(SbaFeeTier).min(1),
+  /** The lender's annual service fee, percent of the guaranteed portion's outstanding balance. The lender pays it; it isn't charged to the borrower (13 CFR 120.220(f)). */
+  lenderAnnualServicePct: z.number().min(0).max(100).optional(),
+});
+
+/** The community development and public policy goals a 504 project can meet instead of its job count (13 CFR 120.862), in our own words. */
+export const SBA_504_GOALS = [
+  "job_creation_retention",
+  // community development
+  "local_economy", "business_development", "new_income", "manufacturing", "labor_surplus_area",
+  // public policy
+  "business_district_revitalization", "exports", "women_owned", "veteran_owned", "minority_enterprise", "rural_development",
+  "productivity_competitiveness", "health_safety_environment", "federal_budget_reduction_area", "unemployment_reduction",
+  "energy_reduction", "sustainable_design", "renewable_energy",
+] as const;
+
+/**
+ * A 504 project's financing, as percentages of the project cost: the third-party lender's first-lien loan, the CDC's
+ * debenture-funded loan (second lien), and the borrower's contribution, which sum to 100. A new business (operated two
+ * years or less) or a limited or single purpose building needs a higher contribution, and both together their own.
+ */
+export const Sba504Structure = z.strictObject({
+  thirdPartyLenderPct: Pct,
+  cdcDebenturePct: Pct,
+  borrowerContributionPct: Pct,
+  contributionNewBusinessPct: Pct.optional(),
+  contributionSpecialPurposePct: Pct.optional(),
+  contributionBothPct: Pct.optional(),
+  /** The goals the CDC finances projects under: job creation or retention, or a community development or public policy goal. */
+  goals: z.array(z.enum(SBA_504_GOALS)).min(1).optional(),
+  /** Debenture dollars per job the project must create or retain, and for a small manufacturer or an energy public policy project (set by SBA notice). */
+  jobCreation: z.strictObject({ centsPerJob: Cents, centsPerJobManufacturingEnergy: Cents.optional() }).optional(),
+  /** The largest debenture, and for a small manufacturer or an energy public policy project. */
+  maxDebentureCents: Cents.optional(),
+  maxDebentureManufacturingEnergyCents: Cents.optional(),
+}).superRefine((s, ctx) => {
+  const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  const sum = s.thirdPartyLenderPct + s.cdcDebenturePct + s.borrowerContributionPct;
+  if (Math.abs(sum - 100) > 0.001) issue("borrowerContributionPct", `the lender's share, the debenture and the borrower's contribution make up the whole project: they sum to ${sum}, not 100`);
+  for (const k of ["contributionNewBusinessPct", "contributionSpecialPurposePct", "contributionBothPct"] as const)
+    if (s[k] != null && s[k]! < s.borrowerContributionPct) issue(k, "a higher contribution isn't below the standard one");
+  for (const k of ["contributionNewBusinessPct", "contributionSpecialPurposePct"] as const)
+    if (s.contributionBothPct != null && s[k] != null && s.contributionBothPct < s[k]!) issue("contributionBothPct", "the contribution for both conditions isn't below either one alone");
+  if (s.goals && new Set(s.goals).size !== s.goals.length) issue("goals", "each goal once");
+  if (s.maxDebentureCents != null && s.maxDebentureManufacturingEnergyCents != null && s.maxDebentureManufacturingEnergyCents < s.maxDebentureCents)
+    issue("maxDebentureManufacturingEnergyCents", "the manufacturing and energy maximum isn't below the standard one");
+});
+
 export const SbaExtension = z.object({
   vertical: z.literal("sba"),
   /** caplines: SBA's 7(a) CAPLines working-capital lines. Express and CAPLines can be revolving lines of credit. */
   sbaProgram: z.enum(["7a", "7a_small", "express", "504", "micro", "caplines"]),
+  /** The guaranty on this product's loans; with guarantyTiers, one of the tiers' percentages (the one most loans get). */
   guarantyPct: Pct,
+  /** 7(a): the guaranty by loan amount, tiers in rising order, the last with no maximum (SBA: 85% up to $150,000, 75% above). */
+  guarantyTiers: z.array(SbaGuarantyTier).min(1).optional(),
   maxSpreadOverPrime: z.number().optional(),
   guarantyFeePct: z.number().optional(),
+  /** 7(a): the upfront guaranty fee schedule for a fiscal year, with the lender's annual service fee. */
+  guarantyFees: SbaGuarantyFees.optional(),
   useOfProceeds: z.array(z.enum(["working_capital", "equipment", "real_estate", "acquisition", "refinance", "startup"])).min(1),
+  /** 504: the project's financing structure. Required on a 504 product written for 0.63.0 or later. */
+  sba504: Sba504Structure.optional(),
+  /**
+   * How the applicant shows it's small: SBA's size standard for its primary NAICS industry (industry: receipts or
+   * employees, 13 CFR 121.201), or, for 7(a) and 504, the alternative test on tangible net worth and average net income
+   * (alternative, with its thresholds). Meeting any listed test is enough.
+   */
+  sizeStandard: z.strictObject({
+    tests: z.array(z.enum(["industry", "alternative"])).min(1),
+    alternative: z.strictObject({ maxTangibleNetWorthCents: Cents, maxAvgNetIncomeCents: Cents }).optional(),
+  }).optional(),
+  /**
+   * Commercial real estate for the business's own use: the property types financed and the share of the building the
+   * business must occupy, for an existing building and for new construction (SBA: 51% and 60%).
+   */
+  realEstate: z.strictObject({
+    propertyTypes: z.array(z.enum(COMMERCIAL_PROPERTY_TYPES)).min(1).optional(),
+    minOccupancyPct: z.strictObject({ existing: Pct, newConstruction: Pct }).optional(),
+  }).optional(),
+  /** Owners holding at least this share of the business personally guarantee the loan (SBA: 20%). A loan condition, shown, not screened. */
+  ownerGuarantyMinPct: Pct.optional(),
+}).superRefine((e, ctx) => {
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  const family7a = (SBA_7A_FAMILY as readonly string[]).includes(e.sbaProgram);
+  if (e.sba504 && e.sbaProgram !== "504") issue(["sba504"], "only a 504 product has a 504 structure");
+  if (e.guarantyTiers && !family7a) issue(["guarantyTiers"], "guaranty tiers are for 7(a) products");
+  if (e.guarantyFees && !family7a) issue(["guarantyFees"], "the guaranty fee schedule is for 7(a) products");
+  if (e.guarantyTiers) {
+    const t = e.guarantyTiers;
+    t.forEach((x, i) => {
+      if (i < t.length - 1 && x.maxAmountCents == null) issue(["guarantyTiers", i, "maxAmountCents"], "only the last tier has no maximum");
+      if (i > 0 && x.maxAmountCents != null && t[i - 1].maxAmountCents != null && x.maxAmountCents <= t[i - 1].maxAmountCents!) issue(["guarantyTiers", i, "maxAmountCents"], "tiers rise by amount");
+    });
+    if (t[t.length - 1].maxAmountCents != null) issue(["guarantyTiers"], "the last tier has no maximum, so every loan amount has a guaranty");
+    if (!t.some((x) => x.pct === e.guarantyPct)) issue(["guarantyPct"], "with guaranty tiers, guarantyPct is one of their percentages");
+  }
+  if (e.guarantyFees) {
+    // grouped by maturity: maturities rise, amounts rise within one, and each maturity's last line is open
+    const u = e.guarantyFees.upfront, key = (m: number | undefined) => m ?? Infinity;
+    u.forEach((x, i) => {
+      const prev = u[i - 1];
+      if (prev && key(x.maxMaturityMonths) < key(prev.maxMaturityMonths)) issue(["guarantyFees", "upfront", i], "lines are ordered by maturity");
+      if (prev && key(x.maxMaturityMonths) === key(prev.maxMaturityMonths) && key(x.maxAmountCents) <= key(prev.maxAmountCents)) issue(["guarantyFees", "upfront", i], "within a maturity, lines rise by amount");
+      const next = u[i + 1];
+      if ((!next || key(next.maxMaturityMonths) !== key(x.maxMaturityMonths)) && x.maxAmountCents != null) issue(["guarantyFees", "upfront", i], "each maturity's last line has no maximum amount");
+    });
+    if (u[u.length - 1].maxMaturityMonths != null) issue(["guarantyFees", "upfront"], "the last maturity has no maximum, so every loan has a fee");
+  }
+  const s = e.sizeStandard;
+  if (s) {
+    if (new Set(s.tests).size !== s.tests.length) issue(["sizeStandard", "tests"], "each test once");
+    if (s.tests.includes("alternative") !== (s.alternative != null)) issue(["sizeStandard", "alternative"], "the alternative test, and only it, states its thresholds");
+  }
+  const re = e.realEstate;
+  if (re?.propertyTypes && new Set(re.propertyTypes).size !== re.propertyTypes.length) issue(["realEstate", "propertyTypes"], "each property type once");
 });
 
 /** Shared spend taxonomy. Map to MCC ranges in mccCategories.ts. */
@@ -739,6 +881,13 @@ export const FinancingProduct = z
         issue(["extension"], "piggybacks are second liens closed simultaneously with the first");
       if (m.temporaryBuydowns && p.terms.structure !== "installment") issue(["extension", "temporaryBuydowns"], "temporary buydowns apply to closed-end loans");
       if (m.locks == null && p.terms.structure === "installment") issue(["extension", "locks"], "closed-end mortgages state their lock options");
+      const frc = m.homeEquity?.fixedRateConversion;
+      if (frc) {   // the conversion fee is cents or a percent, never both; the unitless fee is for records written before 0.63.0
+        const at = ["extension", "homeEquity", "fixedRateConversion"];
+        if (frc.feeCents != null && frc.feePercent != null) issue(at, "a conversion fee is feeCents or feePercent, not both");
+        if (frc.fee != null && (frc.feeCents != null || frc.feePercent != null)) issue([...at, "fee"], "fee is deprecated: state feeCents or feePercent alone");
+        else if (frc.fee != null && writtenFor(p.schemaVersion, SINCE_0_63)) issue([...at, "fee"], "fee is deprecated from 0.63.0: use feeCents or feePercent");
+      }
     }
 
     // product terms are keyed, and keys are unique in their list
@@ -752,12 +901,34 @@ export const FinancingProduct = z
     // an omitted version ("") is judged by the earliest rules
     for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50), p.schemaVersion ?? "")) issue(["rules"], m);
 
+    // SBA: a 504 product states its structure (0.63.0; records written for an earlier version keep its rules), and a fee
+    // schedule isn't for a fiscal year that ended before the product took effect (SBA's year ends September 30)
+    if (v === "sba") {
+      const sba = p.extension;
+      if (writtenFor(p.schemaVersion, SINCE_0_63) && sba.sbaProgram === "504" && !sba.sba504)
+        issue(["extension", "sba504"], "a 504 product states its structure: the lender's, debenture's and borrower's shares (sba504)");
+      if (sba.guarantyFees && `${sba.guarantyFees.fiscalYear}-09-30` < p.effectiveDate)
+        issue(["extension", "guarantyFees", "fiscalYear"], `the fee schedule is for fiscal year ${sba.guarantyFees.fiscalYear}, which ended before the product took effect`);
+    }
+
     // asset depletion needs eligible assets
     p.borrower.incomeDocs.forEach((d, i) => {
       if (d.type === "asset_utilization" && !d.assetDepletion && d.depletionMonths == null)
         issue(["borrower", "incomeDocs", i], "asset utilization needs assetDepletion terms");
     });
   });
+
+/**
+ * A fixed-rate conversion's fee, read the same way whatever version the record was written for: feeCents or
+ * feePercent as stated, or, from the deprecated unitless fee of a record written before 0.63.0, feeCents 0 when it was
+ * 0. Any other value of fee never had a settled unit, so it isn't converted: the result says so rather than guess.
+ */
+export function conversionFee(c: { feeCents?: number; feePercent?: number; fee?: number }): { feeCents?: number; feePercent?: number; unsettledFee?: number } {
+  if (c.feeCents != null) return { feeCents: c.feeCents };
+  if (c.feePercent != null) return { feePercent: c.feePercent };
+  if (c.fee === 0) return { feeCents: 0 };
+  return c.fee != null ? { unsettledFee: c.fee } : {};
+}
 
 // Rules that encode law (FHA residency, HECM, the 25D credit) live in src/rules/usRegulatory.ts:
 // dated, sourced, and opt-in, so the structural schema doesn't assert legal conclusions.

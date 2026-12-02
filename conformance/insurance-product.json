@@ -1152,6 +1152,339 @@
         ],
         "applyUrl": "https://www.insurer.example/quote/home"
       }
+    },
+    {
+      "name": "floridaPerilDeductibles",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dwellingFireLandlord",
+      "record": {
+        "id": "example:prairie-mutual-dp1",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Rental Dwelling Basic",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "landlord",
+        "form": "DP-1",
+        "market": "admitted",
+        "risk": {
+          "propertyTypes": [
+            "sfr",
+            "townhome"
+          ],
+          "maxRoofAgeYears": 20,
+          "maxClaims5y": 2
+        },
+        "coverages": [
+          {
+            "kind": "dwelling",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 100000,
+              "max": 500000
+            },
+            "valuation": "replacement",
+            "key": "dwelling"
+          },
+          {
+            "kind": "personal_property",
+            "limitCents": {
+              "ref": "pct_of_dwelling",
+              "pct": 50
+            },
+            "valuation": "acv",
+            "key": "personal-property"
+          },
+          {
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            },
+            "key": "liability"
+          }
+        ],
+        "endorsements": [
+          "water_backup"
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "valuation": {
+          "dwelling": [
+            "acv"
+          ],
+          "roof": {
+            "basis": "acv"
+          }
+        },
+        "financialStrength": [
+          {
+            "agency": "am_best",
+            "rating": "A-",
+            "asOf": "2026-10-15"
+          },
+          {
+            "agency": "demotech",
+            "rating": "A'"
+          }
+        ]
+      }
+    },
+    {
+      "name": "formNotFittingLineBefore0630",
+      "record": {
+        "id": "example:prairie-mutual-ho6-old",
+        "schemaVersion": "0.62.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Home Protector",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-6",
+        "market": "admitted",
+        "risk": {
+          "propertyTypes": [
+            "sfr",
+            "townhome"
+          ],
+          "maxRoofAgeYears": 20,
+          "maxClaims5y": 2
+        },
+        "coverages": [
+          {
+            "kind": "dwelling",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 100000,
+              "max": 500000
+            },
+            "valuation": "replacement",
+            "key": "dwelling"
+          },
+          {
+            "kind": "personal_property",
+            "limitCents": {
+              "ref": "pct_of_dwelling",
+              "pct": 50
+            },
+            "valuation": "acv",
+            "key": "personal-property"
+          },
+          {
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            },
+            "key": "liability"
+          }
+        ],
+        "endorsements": [
+          "water_backup"
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        }
+      }
     }
   ],
   "invalid": [
@@ -1512,6 +1845,1719 @@
         ],
         "applyUrl": "https:/no-host"
       }
+    },
+    {
+      "name": "formNotFittingLine",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-6",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "a HO-6 form is for condo policies, not homeowners"
+    },
+    {
+      "name": "deductibleBothBases",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          },
+          {
+            "key": "both",
+            "peril": "named_storm",
+            "amountCents": 100000,
+            "pctOfDwelling": 2
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "a flat amount or a percentage of the dwelling limit, not both"
+    },
+    {
+      "name": "minimumOnFlatDeductible",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          },
+          {
+            "key": "flat-min",
+            "peril": "wind_hail",
+            "amountCents": 100000,
+            "minCents": 50000
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "only a percentage deductible has a minimum"
+    },
+    {
+      "name": "duplicateDeductibleKey",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          },
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 500000
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "duplicate key aop-1000"
+    },
+    {
+      "name": "roofScheduleAgesFall",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              },
+              {
+                "fromAgeYears": 12,
+                "pctOfReplacement": 50
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "a roof schedule's ages rise"
+    },
+    {
+      "name": "roofScheduleWithoutSteps",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule"
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "a roof schedule, and only it, lists its steps"
+    },
+    {
+      "name": "extendedReplacementWithoutShare",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "extendedRcvPct"
+    },
+    {
+      "name": "amBestRatingOffScale",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "am_best",
+            "rating": "AAA"
+          }
+        ]
+      },
+      "expectIssue": "financialStrength.0.rating"
+    },
+    {
+      "name": "demotechRatingOnAmBestScale",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A++"
+          }
+        ]
+      },
+      "expectIssue": "financialStrength.0.rating"
+    },
+    {
+      "name": "twoRatingsFromOneAgency",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "name": "Water backup and sump overflow",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A"
+          },
+          {
+            "agency": "demotech",
+            "rating": "S"
+          }
+        ]
+      },
+      "expectIssue": "one rating per agency"
+    },
+    {
+      "name": "structuredEndorsementWithoutName",
+      "record": {
+        "id": "example:gulfbreeze-ho3-fl",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_gulfbreeze_mutual",
+        "programName": "Coastal Home",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "FL"
+            }
+          ]
+        },
+        "line": "homeowners",
+        "form": "HO-3",
+        "market": "admitted",
+        "coverages": [
+          {
+            "key": "dwelling",
+            "kind": "dwelling",
+            "limitCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "valuation": "replacement"
+          },
+          {
+            "key": "liability",
+            "kind": "liability",
+            "limitCents": {
+              "min": 30000000,
+              "max": 50000000
+            }
+          }
+        ],
+        "endorsements": [
+          "ordinance_or_law",
+          {
+            "code": "water_backup",
+            "limitCents": 1000000
+          }
+        ],
+        "discounts": [
+          "bundle",
+          "new_roof"
+        ],
+        "listing": {
+          "listed": true
+        },
+        "exclusions": [
+          {
+            "code": "mold",
+            "name": "Mold, fungi and bacteria, beyond a limited amount",
+            "limitCents": 1000000
+          },
+          {
+            "code": "flood",
+            "name": "Flood"
+          }
+        ],
+        "deductibles": [
+          {
+            "key": "aop-1000",
+            "peril": "all_other_perils",
+            "amountCents": 100000
+          },
+          {
+            "key": "aop-2500",
+            "peril": "all_other_perils",
+            "amountCents": 250000
+          },
+          {
+            "key": "hurricane-2pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 2,
+            "minCents": 50000
+          },
+          {
+            "key": "hurricane-5pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 5
+          },
+          {
+            "key": "hurricane-10pct",
+            "peril": "hurricane",
+            "pctOfDwelling": 10
+          }
+        ],
+        "valuation": {
+          "dwelling": [
+            "rcv",
+            "extended_rcv"
+          ],
+          "extendedRcvPct": 125,
+          "roof": {
+            "basis": "schedule",
+            "schedule": [
+              {
+                "fromAgeYears": 0,
+                "pctOfReplacement": 100
+              },
+              {
+                "fromAgeYears": 10,
+                "pctOfReplacement": 80
+              },
+              {
+                "fromAgeYears": 15,
+                "pctOfReplacement": 60
+              }
+            ]
+          }
+        },
+        "escrowBilling": true,
+        "financialStrength": [
+          {
+            "agency": "demotech",
+            "rating": "A",
+            "asOf": "2026-11-01"
+          }
+        ]
+      },
+      "expectIssue": "endorsements.1"
+    },
+    {
+      "name": "perilDeductiblesOnAuto",
+      "record": {
+        "id": "example:prairie-mutual-auto",
+        "schemaVersion": "0.61.1",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_prairie_mutual",
+        "programName": "Auto Advantage",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "line": "auto",
+        "market": "admitted",
+        "coverages": [
+          {
+            "kind": "bodily_injury_liability",
+            "limitCents": {
+              "min": 10000000,
+              "max": 50000000
+            },
+            "key": "bodily-injury-liability"
+          },
+          {
+            "kind": "property_damage_liability",
+            "limitCents": {
+              "min": 5000000,
+              "max": 25000000
+            },
+            "key": "property-damage-liability"
+          },
+          {
+            "kind": "collision",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 25000,
+              "max": 200000
+            },
+            "valuation": "acv",
+            "key": "collision"
+          },
+          {
+            "kind": "comprehensive",
+            "limitCents": {
+              "ref": "replacement_cost"
+            },
+            "deductibleCents": {
+              "min": 0,
+              "max": 200000
+            },
+            "valuation": "acv",
+            "key": "comprehensive"
+          }
+        ],
+        "discounts": [
+          "multi_vehicle",
+          "multi_policy",
+          "anti_theft"
+        ],
+        "subjectsPerPolicy": {
+          "vehicles": {
+            "min": 1,
+            "max": 4
+          },
+          "drivers": {
+            "min": 1,
+            "max": 6
+          }
+        },
+        "questionnaire": {
+          "items": [
+            {
+              "attributeId": "years_licensed",
+              "required": true
+            },
+            {
+              "attributeId": "violations_3y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "at_fault_accidents_5y",
+              "required": true,
+              "shopperMustAttest": true
+            },
+            {
+              "attributeId": "annual_mileage",
+              "required": true
+            },
+            {
+              "attributeId": "primary_use",
+              "required": true
+            },
+            {
+              "attributeId": "anti_theft_device",
+              "required": false
+            }
+          ]
+        },
+        "listing": {
+          "listed": true
+        },
+        "deductibles": [
+          {
+            "key": "aop",
+            "peril": "all_other_perils",
+            "amountCents": 50000
+          }
+        ]
+      },
+      "expectIssue": "peril deductibles are for property lines"
     }
   ]
 }

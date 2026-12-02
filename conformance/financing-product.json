@@ -1,5 +1,8 @@
 {
   "valid": [
+    {"name":"sba7aTiered","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":100000000,"pctOfGuaranteed":3.5},{"pctOfGuaranteed":3.75}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}}},
+    {"name":"sba504Cdc","record":{"id":"example:lakeshore-cdc-504","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_lakeshore_cdc","programName":"SBA 504","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["commercial_real_estate","equipment"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":120,"max":300},"rate":{"type":"fixed"}},"extension":{"vertical":"sba","sbaProgram":"504","guarantyPct":100,"useOfProceeds":["real_estate","equipment"],"sba504":{"thirdPartyLenderPct":50,"cdcDebenturePct":40,"borrowerContributionPct":10,"contributionNewBusinessPct":15,"contributionSpecialPurposePct":15,"contributionBothPct":20,"goals":["job_creation_retention","manufacturing","rural_development","energy_reduction"],"jobCreation":{"centsPerJob":9500000,"centsPerJobManufacturingEnergy":15000000},"maxDebentureCents":500000000,"maxDebentureManufacturingEnergyCents":550000000},"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-504","version":"ecfr-2026-11-30"}}},
+    {"name":"sba504Legacy","record":{"id":"example:lakeshore-cdc-504-legacy","schemaVersion":"0.62.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_lakeshore_cdc","programName":"SBA 504","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["commercial_real_estate","equipment"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":120,"max":300},"rate":{"type":"fixed"}},"extension":{"vertical":"sba","sbaProgram":"504","guarantyPct":100,"useOfProceeds":["real_estate","equipment"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20}}},
     {"name":"sba7aSbss","record":{"id":"example:firstbank-sba-7a-sbss","schemaVersion":"0.61.1","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_first_bank","programName":"SBA 7(a)","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"},{"kind":"state","code":"IN"}]},"borrower":{"credit":{"models":["fico_sbss","classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no","modelMinimums":[{"model":"fico_sbss","minScore":155}]},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}],"qualifiers":{"businessAgeMonths":{"min":24}}},"collateral":[{"kind":"business_assets","assetTypes":["equipment","receivables","blanket_lien"],"personalGuarantee":"required"},{"kind":"real_property","occupancies":["primary","investment"],"propertyTypes":["sfr","mixed_use"],"propertyStatuses":["existing"],"ltv":{"max":100}}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":84,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"useOfProceeds":["working_capital","equipment","acquisition"]}}},
     {
       "name": "wholesaleConforming",
@@ -9800,9 +9803,572 @@
           ]
         }
       }
+    },
+    {
+      "name": "helocConversionFeeCents",
+      "record": {
+        "id": "example:heloc-conversion-fee",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "termMonths": [
+                60,
+                120,
+                180
+              ],
+              "feeCents": 7500
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
+    },
+    {
+      "name": "helocConversionFeePercent",
+      "record": {
+        "id": "example:heloc-conversion-pct",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "termMonths": [
+                60,
+                120,
+                180
+              ],
+              "feePercent": 0.25
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
     }
   ],
   "invalid": [
+    {"name":"a 504 product (0.63.0) without its structure","record":{"id":"example:lakeshore-cdc-504","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_lakeshore_cdc","programName":"SBA 504","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["commercial_real_estate","equipment"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":120,"max":300},"rate":{"type":"fixed"}},"extension":{"vertical":"sba","sbaProgram":"504","guarantyPct":100,"useOfProceeds":["real_estate","equipment"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-504","version":"ecfr-2026-11-30"}},"expectIssue":"a 504 product states its structure"},
+    {"name":"504 shares that don't make up the project","record":{"id":"example:lakeshore-cdc-504","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_lakeshore_cdc","programName":"SBA 504","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["commercial_real_estate","equipment"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":120,"max":300},"rate":{"type":"fixed"}},"extension":{"vertical":"sba","sbaProgram":"504","guarantyPct":100,"useOfProceeds":["real_estate","equipment"],"sba504":{"thirdPartyLenderPct":45,"cdcDebenturePct":40,"borrowerContributionPct":10,"contributionNewBusinessPct":15,"contributionSpecialPurposePct":15,"contributionBothPct":20,"goals":["job_creation_retention","manufacturing","rural_development","energy_reduction"],"jobCreation":{"centsPerJob":9500000,"centsPerJobManufacturingEnergy":15000000},"maxDebentureCents":500000000,"maxDebentureManufacturingEnergyCents":550000000},"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-504","version":"ecfr-2026-11-30"}},"expectIssue":"they sum to 95, not 100"},
+    {"name":"a 504 new-business contribution below the standard one","record":{"id":"example:lakeshore-cdc-504","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_lakeshore_cdc","programName":"SBA 504","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["commercial_real_estate","equipment"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":120,"max":300},"rate":{"type":"fixed"}},"extension":{"vertical":"sba","sbaProgram":"504","guarantyPct":100,"useOfProceeds":["real_estate","equipment"],"sba504":{"thirdPartyLenderPct":50,"cdcDebenturePct":40,"borrowerContributionPct":10,"contributionNewBusinessPct":5,"contributionSpecialPurposePct":15,"contributionBothPct":20,"goals":["job_creation_retention","manufacturing","rural_development","energy_reduction"],"jobCreation":{"centsPerJob":9500000,"centsPerJobManufacturingEnergy":15000000},"maxDebentureCents":500000000,"maxDebentureManufacturingEnergyCents":550000000},"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-504","version":"ecfr-2026-11-30"}},"expectIssue":"a higher contribution isn't below the standard one"},
+    {"name":"a 504 contribution for both conditions below one of them","record":{"id":"example:lakeshore-cdc-504","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_lakeshore_cdc","programName":"SBA 504","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["commercial_real_estate","equipment"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":120,"max":300},"rate":{"type":"fixed"}},"extension":{"vertical":"sba","sbaProgram":"504","guarantyPct":100,"useOfProceeds":["real_estate","equipment"],"sba504":{"thirdPartyLenderPct":50,"cdcDebenturePct":40,"borrowerContributionPct":10,"contributionNewBusinessPct":15,"contributionSpecialPurposePct":15,"contributionBothPct":12,"goals":["job_creation_retention","manufacturing","rural_development","energy_reduction"],"jobCreation":{"centsPerJob":9500000,"centsPerJobManufacturingEnergy":15000000},"maxDebentureCents":500000000,"maxDebentureManufacturingEnergyCents":550000000},"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-504","version":"ecfr-2026-11-30"}},"expectIssue":"the contribution for both conditions isn't below either one alone"},
+    {"name":"a 504 structure on a 7(a) product","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":100000000,"pctOfGuaranteed":3.5},{"pctOfGuaranteed":3.75}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20,"sba504":{"thirdPartyLenderPct":50,"cdcDebenturePct":40,"borrowerContributionPct":10,"contributionNewBusinessPct":15,"contributionSpecialPurposePct":15,"contributionBothPct":20,"goals":["job_creation_retention","manufacturing","rural_development","energy_reduction"],"jobCreation":{"centsPerJob":9500000,"centsPerJobManufacturingEnergy":15000000},"maxDebentureCents":500000000,"maxDebentureManufacturingEnergyCents":550000000}},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"only a 504 product has a 504 structure"},
+    {"name":"guaranty tiers on a 504 product","record":{"id":"example:lakeshore-cdc-504","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_lakeshore_cdc","programName":"SBA 504","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["commercial_real_estate","equipment"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":120,"max":300},"rate":{"type":"fixed"}},"extension":{"vertical":"sba","sbaProgram":"504","guarantyPct":100,"useOfProceeds":["real_estate","equipment"],"sba504":{"thirdPartyLenderPct":50,"cdcDebenturePct":40,"borrowerContributionPct":10,"contributionNewBusinessPct":15,"contributionSpecialPurposePct":15,"contributionBothPct":20,"goals":["job_creation_retention","manufacturing","rural_development","energy_reduction"],"jobCreation":{"centsPerJob":9500000,"centsPerJobManufacturingEnergy":15000000},"maxDebentureCents":500000000,"maxDebentureManufacturingEnergyCents":550000000},"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20,"guarantyTiers":[{"pct":100}]},"basedOn":{"guidelineId":"pfp:sba-504","version":"ecfr-2026-11-30"}},"expectIssue":"guaranty tiers are for 7(a) products"},
+    {"name":"guaranty tiers out of order","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"maxAmountCents":10000000,"pct":80},{"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":100000000,"pctOfGuaranteed":3.5},{"pctOfGuaranteed":3.75}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"tiers rise by amount"},
+    {"name":"a last guaranty tier with a maximum","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"maxAmountCents":500000000,"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":100000000,"pctOfGuaranteed":3.5},{"pctOfGuaranteed":3.75}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"the last tier has no maximum"},
+    {"name":"a guarantyPct that isn't one of the tiers","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":80,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":100000000,"pctOfGuaranteed":3.5},{"pctOfGuaranteed":3.75}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"guarantyPct is one of their percentages"},
+    {"name":"a fee schedule for a fiscal year that ended before the product","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"pct":75}],"guarantyFees":{"fiscalYear":2026,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":100000000,"pctOfGuaranteed":3.5},{"pctOfGuaranteed":3.75}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"which ended before the product took effect"},
+    {"name":"fee lines out of amount order","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"pctOfGuaranteed":3.5}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"within a maturity, lines rise by amount"},
+    {"name":"a fee schedule whose longest maturity is bounded","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxMaturityMonths":300,"pctOfGuaranteed":3.5}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"],"alternative":{"maxTangibleNetWorthCents":2000000000,"maxAvgNetIncomeCents":650000000}},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"the last maturity has no maximum"},
+    {"name":"an alternative size test without its thresholds","record":{"id":"example:prairie-sba-7a-tiered","schemaVersion":"0.63.0","meta":{"version":1,"recordedAt":"2026-12-02T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-12-02T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_prairie_community_bank","programName":"SBA 7(a) Standard","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"}]},"borrower":{"credit":{"models":["classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}]},"collateral":[{"kind":"business_assets","assetTypes":["equipment","commercial_real_estate","blanket_lien"],"personalGuarantee":"required"}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":12,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"guarantyTiers":[{"maxAmountCents":15000000,"pct":85},{"pct":75}],"guarantyFees":{"fiscalYear":2027,"notice":"illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees","upfront":[{"maxMaturityMonths":12,"pctOfGuaranteed":0.25},{"maxAmountCents":15000000,"pctOfGuaranteed":2},{"maxAmountCents":70000000,"pctOfGuaranteed":3},{"maxAmountCents":100000000,"pctOfGuaranteed":3.5},{"pctOfGuaranteed":3.75}],"lenderAnnualServicePct":0.55},"useOfProceeds":["working_capital","equipment","real_estate","acquisition"],"sizeStandard":{"tests":["industry","alternative"]},"realEstate":{"propertyTypes":["office","retail","industrial","warehouse","restaurant","medical","mixed_use"],"minOccupancyPct":{"existing":51,"newConstruction":60}},"ownerGuarantyMinPct":20},"basedOn":{"guidelineId":"pfp:sba-7a","version":"ecfr-2026-11-30"}},"expectIssue":"the alternative test, and only it, states its thresholds"},
     {"name":"an SBSS minimum above the 300 maximum","record":{"id":"example:firstbank-sba-7a-sbss","schemaVersion":"0.61.1","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_first_bank","programName":"SBA 7(a)","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"},{"kind":"state","code":"IN"}]},"borrower":{"credit":{"models":["fico_sbss","classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no","modelMinimums":[{"model":"fico_sbss","minScore":650}]},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}],"qualifiers":{"businessAgeMonths":{"min":24}}},"collateral":[{"kind":"business_assets","assetTypes":["equipment","receivables","blanket_lien"],"personalGuarantee":"required"},{"kind":"real_property","occupancies":["primary","investment"],"propertyTypes":["sfr","mixed_use"],"propertyStatuses":["existing"],"ltv":{"max":100}}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":84,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"useOfProceeds":["working_capital","equipment","acquisition"]}},"expectIssue":"a FICO SBSS minimum is from 0 to 300"},
     {"name":"an SBSS model under a consumer-scale minimum it can't meet","record":{"id":"example:firstbank-sba-7a-sbss","schemaVersion":"0.61.1","meta":{"version":1,"recordedAt":"2026-11-17T12:00:00Z","status":"active","sources":[{"kind":"rate_sheet","ref":"illustrative","retrievedAt":"2026-11-17T11:00:00Z"}],"freshness":{"expected":"business_daily","staleAfterHours":36}},"instrument":"loan","institutionId":"example:inst_first_bank","programName":"SBA 7(a)","effectiveDate":"2026-10-01","geo":{"include":[{"kind":"state","code":"IL"},{"kind":"state","code":"IN"}]},"borrower":{"credit":{"models":["fico_sbss","classic_fico"],"borrowerScore":"middle","loanScore":{"eligibility":"lowest","pricing":"lowest"},"minScore":650,"noScoreAllowed":"no"},"residencies":["us_citizen","permanent_resident"],"incomeDocs":[{"type":"full_doc"}],"qualifiers":{"businessAgeMonths":{"min":24}}},"collateral":[{"kind":"business_assets","assetTypes":["equipment","receivables","blanket_lien"],"personalGuarantee":"required"},{"kind":"real_property","occupancies":["primary","investment"],"propertyTypes":["sfr","mixed_use"],"propertyStatuses":["existing"],"ltv":{"max":100}}],"terms":{"structure":"installment","amountCents":{"max":500000000},"termMonths":{"min":84,"max":300},"rate":{"type":"variable","variable":{"indexId":"prime","margin":{"max":3},"resetMonths":3}}},"extension":{"vertical":"sba","sbaProgram":"7a","guarantyPct":75,"useOfProceeds":["working_capital","equipment","acquisition"]}},"expectIssue":"give fico_sbss its own minimum"},
     {
@@ -21788,6 +22354,559 @@
             "equipment",
             "acquisition"
           ]
+        }
+      }
+    },
+    {
+      "name": "conversionFeeUnitlessFrom063",
+      "expectIssue": "fee is deprecated from 0.63.0: use feeCents or feePercent",
+      "record": {
+        "id": "example:heloc-conversion-fee",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "termMonths": [
+                60,
+                120,
+                180
+              ],
+              "fee": 0
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
+    },
+    {
+      "name": "conversionFeeCentsAndPercent",
+      "expectIssue": "a conversion fee is feeCents or feePercent, not both",
+      "record": {
+        "id": "example:heloc-conversion-fee",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "termMonths": [
+                60,
+                120,
+                180
+              ],
+              "feeCents": 7500,
+              "feePercent": 0.25
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
         }
       }
     }

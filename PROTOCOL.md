@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.62`.** A patch release (0.62.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.63`.** A patch release (0.63.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -53,6 +53,7 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 - **deliveryKeys**: for a router or publisher, the keys it signs webhook deliveries with.
 - **records**: for a publisher, where it hosts its own signed records. See section 11a.
 - **ucp**: its UCP profile, when it also speaks UCP. See below.
+- **a2a**: its A2A Agent Card, when it also describes itself to A2A agents. See below.
 - **registry**: for a registry, what it hosts and the terms its records are under. See section 11a.
 
 Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` are always required. Three more are required in these cases:
@@ -99,6 +100,20 @@ Platforms then sign in through the publisher's own authorization server. They fi
 The publisher serves that metadata, and the profile names no providers. Source: UCP identity linking, https://ucp.dev/2026-08-25/specification/common/identity-linking/, read 2026-11-29.
 
 `ucpProfile` in `src/protocol/ucp.ts` builds the profile from a PFP manifest, and `ucpProfileIssues` checks it. Both are written against UCP 2026-08-25, https://ucp.dev/2026-08-25/specification/overview/, read 2026-11-29. PFP's own manifest stays the authority for PFP.
+
+**Pointing at an OpenRPC document.** A publisher whose MCP endpoint serves its own OpenRPC document, describing tools beyond the protocol's, can name it with the `openRpc` option. UCP gives each transport's schema in its service entry's `schema`, and an MCP transport's schema is OpenRPC, so that's where it goes. Without it, the MCP entry names the project's document, `https://personalfinanceprotocol.org/ucp/<UCP version>/services/finance/mcp.openrpc.json`. Source: UCP 2026-08-25 overview, Services, read 2026-12-02. Not verified: whether UCP's rule that a schema's host match its namespace also applies to service schemas. If it does, a publisher's own document on its own host wouldn't pass.
+
+### Speaking A2A too
+
+A publisher can describe itself to A2A agents with an Agent Card at `/.well-known/agent-card.json`, and name the card in its manifest as `a2a`. `a2aAgentCard` in `src/protocol/a2a.ts` builds the card from a PFP manifest, and `a2aAgentCardIssues` checks one. Both are written against A2A 1.0.0, the latest released version, https://a2a-protocol.org/latest/specification/, read 2026-12-02.
+
+- **Interfaces.** The manifest's `a2a` bindings come first, in the binding the endpoint speaks, which is `JSONRPC` unless the publisher says `GRPC` or `HTTP+JSON`. Each has `protocolVersion` `1.0`. Its REST and MCP bindings follow under PFP's own binding URIs, `https://personalfinanceprotocol.org/spec/<capability version>/bindings/rest` and `.../mcp`. A2A allows a binding it doesn't define to be named by a URI, so an A2A client that doesn't know PFP skips them, and one that does finds the endpoints.
+- **Skills.** There is one skill per long-running workflow the manifest's capabilities support: product discovery, quote requests, prequalification, underwriting conditions, closing, and published records. Each has tags and examples, names the PFP operations behind it, and says whether they need sign-in. A workflow none of the listed capabilities supports isn't offered.
+- **Capabilities.** `streaming`, `pushNotifications` and `extendedAgentCard` are false unless the publisher's A2A endpoint really supports them. One entry in `extensions` names the PFP manifest, which stays the authority for PFP.
+- **Modes.** JSON in and out, `application/json`.
+- **Not done yet:** A2A's `securitySchemes` and `securityRequirements`, and card signatures. A skill that needs sign-in says so in its description, and the manifest's `auth` says how to get credentials.
+
+The project's registry serves its own card at `https://personalfinanceprotocol.org/.well-known/agent-card.json`. The registry has no A2A endpoint, so the card lists its MCP and REST endpoints under PFP's binding URIs. Its one skill is product discovery, which is open and read-only.
 
 | Capability | Purpose |
 | --- | --- |
@@ -211,7 +226,8 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | Header | Rule |
 | --- | --- |
 | `Agent-Id` | Required. The calling agent; for a personal agent that speaks Poppy, its Poppy `client_id`, the https URL of its client metadata. |
-| `Signature-Input`, `Signature` | Required. RFC 9421 HTTP Message Signatures (`ecdsa-p256-sha256`) covering `@method`, `@path`, `@query` ("?" when there's none), `content-digest`, `agent-id`, `@authority` when the receiver knows its host, and `idempotency-key` when present, with `created` and `keyid`. Rejected when stale (over 5 minutes), unsigned for a covered component, signed with another `alg`, signed by an unknown key, or signed by a key registered to a different agent. |
+| `Signature-Input`, `Signature` | Required. RFC 9421 HTTP Message Signatures (`ecdsa-p256-sha256`, or `ed25519` from an Ed25519 agent key) covering `@method`, `@path`, `@query` ("?" when there's none), `content-digest`, `agent-id`, `@authority` when the receiver knows its host, and `idempotency-key` when present, with `created` and `keyid`. Rejected when stale (over 5 minutes), past its `expires` when it has one, unsigned for a covered component, signed with an `alg` other than those two or other than the key's, signed by an unknown key, or signed by a key registered to a different agent. |
+| `Signature-Agent` | Optional. Web Bot Auth: the https URL of the agent operator's key directory, as a dictionary member keyed by the signature's label (`sig1="https://..."`), and covered by the signature as `"signature-agent";key="sig1"`. See below. |
 | `Content-Digest` | Required with a body. RFC 9530 SHA-256 of the body; a changed body fails the signature. |
 | `Authorization` | OAuth bearer token: the caller's role, subject, and scopes. |
 | `Idempotency-Key` | Required on every state-changing operation. A replay with the same key and body returns the original result; the same key with a different body is `409 protocol.idempotency_conflict`. Keys are scoped per agent. |
@@ -239,6 +255,48 @@ Open operations need no credentials on either transport. They are search, estima
 RFC 9421 stays required for credentialed REST calls, such as an autonomous agent calling a provider. See `callIssues` in `src/protocol/security.ts`. It's on by default.
 
 The reference provider refuses a credentialed call whose signature it can't verify. Only a deployment that authenticates calls another way turns it off, with `requestSigning: "off"`.
+
+### Web Bot Auth
+
+Websites and CDNs increasingly check which bots and agents call them with Web Bot Auth: RFC 9421 signatures whose keys the agent's operator publishes. A PFP agent can sign that way too, so the edge in front of a lender's site can recognize it.
+
+- **Ed25519 beside P-256.** A request may be signed with an Ed25519 key, `alg="ed25519"` (RFC 9421 section 3.3.6), as well as a P-256 key. This is for request signatures only: mandates, attestations, records and letters stay ES256, or ML-DSA, and an Ed25519 key is never treated as ES256.
+- **`signWebBotAuth`** signs with `tag="web-bot-auth"`, `created` and `expires` (five minutes by default; the draft recommends no more than 24 hours), the key's JWK SHA-256 thumbprint as `keyid`, and a `Signature-Agent` header naming the operator's directory, which the signature covers. One signature can satisfy both this protocol's `verifyRequest` and Web Bot Auth, if its `keyid` is the thumbprint and the agent registers its key under that id.
+- **`webBotAuthIssues`** checks a signature as an edge would: the tag, the dates, `@authority` or `@target-uri` covered, `Signature-Agent` covered, and a key in the operator's directory, found by thumbprint and valid now. `signatureAgentUrl` reads the directory URL. The caller fetches the directory. The earlier bare-string form of `Signature-Agent` is accepted, and a member with parameters is ignored, as the draft says.
+- **The directory.** `httpMessageSignaturesDirectory` builds the JWK Set an operator serves at `/.well-known/http-message-signatures-directory`, as `application/http-message-signatures-directory+json`. Given a manifest, it lists the manifest's `deliveryKeys`, the keys it signs RFC 9421 requests with; given keys, it lists those, Ed25519 or P-256. Only keys that can sign now are listed, as in the UCP profile: no retired, expired, not-yet-valid or compromised key. Each `kid` is the key's thumbprint, and `nbf` and `exp` carry its window. `httpMessageSignaturesDirectoryIssues` checks one.
+- **Not done:** signing the directory response itself, which the draft recommends, in its appendix B.
+
+The project signs no outgoing requests, so it publishes no directory.
+
+Written against draft-ietf-webbotauth-httpsig-protocol-01, 29 October 2026, read 2026-12-02 at https://www.ietf.org/archive/id/draft-ietf-webbotauth-httpsig-protocol-01.txt, sections 5.2, 5.2.1 and 5.5.1. That is the IETF webbotauth working group's draft, which replaces draft-meunier-web-bot-auth-architecture and draft-meunier-http-message-signatures-directory. It is still a moving draft. The later individual draft-meunier-webbotauth-httpsig-protocol-02 adds a `type` parameter to `Signature-Agent` members, which the working-group draft doesn't have, so it isn't used here. RFC 9421's own Ed25519 example, in appendix B.2.6, is one of the tests.
+
+### In the browser: WebMCP
+
+A publisher's or lender's web page can offer an agent working in the page the protocol's anonymous, read-only operations as tools, through WebMCP, instead of leaving the agent to read the page. The helper is `personal-finance-protocol/webmcp`. It has no dependencies and imports nothing from node.
+
+- `webMcpTools(executor, ops?)` returns a tool for each of `discover_products`, `search_products`, `estimate`, `verify_letter` and `find_providers`, or the ones given. Each has a name, title, description, `inputSchema` and `execute`. Names, descriptions and input schemas are the ones the MCP connector serves, generated from the same definitions in `src/protocol/connector.ts`, so MCP and WebMCP stay identical. `search_products` and `estimate` run over the publisher's own products, so the project's connector doesn't serve them, but a publisher's MCP server describes them the same way.
+- `execute` hands the operation and its input to the page's `executor`, usually a call to the publisher's own PFP REST endpoint. The server checks the input, as it does for any call.
+- Each tool is marked `readOnlyHint`, and `untrustedContentHint`, since results carry text providers published, which an agent shouldn't take as instructions.
+
+A site registers them like this:
+
+```js
+import { registerWebMcpTools } from "personal-finance-protocol/webmcp";
+
+const controller = await registerWebMcpTools(async (operation, input, { signal }) => {
+  const res = await fetch(`/pfp/${operation}`, { method: "POST", body: JSON.stringify(input), headers: { "content-type": "application/json" }, signal });
+  return res.json();
+});
+// later, to remove them all: controller.abort();
+```
+
+`registerWebMcpTools` calls `document.modelContext.registerTool(tool, { signal })` for each tool. Aborting the controller it returns unregisters them all. That is the API the WebMCP draft defines: it's on `document`, not `navigator`.
+
+The draft defines no declarative form. Its explainer says a declarative API built on HTML `<form>` elements is being explored separately, and isn't part of the specification, so this protocol defines none.
+
+**The boundary.** Only those five operations are offered, and an attempt to offer any other throws. They're anonymous and commit no one. Entering an SSN, authorizing a credit pull and signing still need the person present, as `humanPresent` with their passkey, under the mandates of section 6. They're never tools an agent can call in the page.
+
+Written against the WebMCP Draft Community Group Report of 1 December 2026, https://webmachinelearning.github.io/webmcp/, read 2026-12-02. It's a Community Group draft, not a W3C standard, and may change.
 
 ## 4. Responses
 
@@ -300,6 +358,8 @@ For example, `ltvValueBasisCents` resolves this way:
   - financed equipment;
   - the first liens a home equity investment accepts.
 
+SBA loans check the size standard: SBA's table for the business's industry, which the caller looks up (`businessMeetsSizeStandard`), or the alternative test on tangible net worth and net income; meeting either is enough. For real estate, they check the kind of commercial property and the share of the building the business will occupy, asking whether it's new construction only when that changes the answer (SBA: 51% of an existing building, 60% of a new one). A 504 loan checks the borrower's own funds against the contribution its structure calls for, higher for a business operating two years or less or a special-purpose building. The owner guaranty is shown, not decided. A 7(a) product's guaranty fees are data for one fiscal year: `sbaUpfrontFee` prices only loans approved in that year.
+
 Student loans check degree level, enrollment, and who borrows. Federal student loans don't check credit. A rule's LTV cap applies to the LTV of the collateral the product lends against.
 
 Membership requirements are shown, not decided. The scenario carries these facts without identifying anyone. It holds no VIN, hull number, parcel number, or address.
@@ -308,6 +368,7 @@ Membership requirements are shown, not decided. The scenario carries these facts
 
 - the line and state;
 - the carrier's risk appetite: property types, construction, roof age, and claims;
+- the deductibles the shopper will accept, by peril;
 - its rules;
 - its risk questions as asked in the shopper's state.
 
@@ -316,13 +377,31 @@ Questions come from a shared question set the product follows, in `registry/ques
 - national sets, such as `pfp:homeowners` and `pfp:auto`;
 - state sets, which remove questions a state prohibits or add ones it requires.
 
-Each set has its source and review status. A question the state prohibits is never asked, even when the carrier adds it. The result lists it in `questions.notPermitted`.
+A state set can also add a question its state's law makes material (`reason: "material"`), though no statute says to ask it. The homeowners state sets do this:
+
+- Florida (`pfp:homeowners-fl`) asks which hurricane deductible the shopper chooses. An insurer must offer a choice before it issues the policy (Fla. Stat. s. 627.701(3)). The question is optional, because the offer names the deductible that applies when none is chosen.
+- Texas (`pfp:homeowners-tx`) asks whether the home is in a windstorm catastrophe area. Those are the areas where the Texas Windstorm Insurance Association writes wind and hail coverage (Tex. Ins. Code secs. 2210.005, 2210.202). For a home there, it asks whether the home has a certificate of compliance (sec. 2210.251).
+- California (`pfp:homeowners-ca`) asks whether the shopper accepts or declines the earthquake coverage every residential property insurer must offer (Cal. Ins. Code sec. 10081).
+
+Each set has its source and review status. The three homeowners state sets await counsel review. A question the state prohibits is never asked, even when the carrier adds it. The result lists it in `questions.notPermitted`.
 
 Questions are asked of each subject they're about, from the household's answers. The subjects are each vehicle, the home, and the people the line is about: the drivers for auto and boat, the insured for every other line, unless a question names its roles. A missing answer names its subject, as in `attr:years_licensed@<driver>`.
 
 A rule about drivers or vehicles runs for each one. So one driver's record can decline the policy. A rule about the home and a person together runs for each person, with the home's answers. The caps a policy's rules set are enforced, and a scenario that doesn't say which line it wants (`vertical`) is asked.
 
 Screening also checks the number of drivers and vehicles against the policy's limits. It checks each coverage the scenario wants against the policy's coverages. Each wanted coverage, in `coverages`, has a kind, limit, and deductible. A limit set by reference must be that amount: a share of the dwelling limit wanted, the loan amount, or the replacement cost, given as the input `replacementCostCents`. Without the amount, it's asked for.
+
+**Homeowners terms** are an early preview. A property policy can state:
+
+- **Deductibles by peril** (`deductibles`): all other perils, wind and hail, named storm, hurricane, and earthquake. Each is a flat amount in cents or a percentage of the dwelling limit (Coverage A). A percentage can have a minimum. Several options for a peril are choices.
+- **Valuation** (`valuation`): the dwelling at replacement cost (`rcv`), actual cash value (`acv`), extended replacement cost (`extended_rcv`, with the share above the limit it pays), or guaranteed replacement cost (`guaranteed_rcv`). The roof has its own valuation: `rcv`, `acv`, or a schedule by roof age.
+- **Endorsements and exclusions**: each a code, a name, and an optional limit in cents. An endorsement can still be a plain name.
+- **Escrow billing** and the carrier's **financial-strength ratings**. A rating is on the agency's published scale: AM Best from A++ to D, or Demotech from A'' to L.
+- **Forms**: HO-2, HO-3, HO-5 and HO-8 for homeowners, HO-4 for renters, HO-6 for condos, and DP-1, DP-2 and DP-3 for dwelling fire. From 0.63.0, a form must fit the product's line.
+
+A scenario can give the most the shopper will pay as a deductible for each peril, in `maxDeductibles`. Screening converts a percentage deductible against the dwelling limit wanted. It works in basis points and whole cents, rounding half up to the cent, and raises the result to the option's minimum. The policy fits if any option for the peril is within the maximum. A windstorm peril the policy lists no deductible for takes its all-other-perils deductible. Earthquake never falls back, since a homeowners policy may not cover it at all. Without the dwelling limit, the limit is asked for, unless every option's minimum is already above the maximum.
+
+An insurance quote's detail states what was priced. That is one deductible per peril, with what a percentage comes to (`appliedCents`, checked against the quoted dwelling limit), and the dwelling and roof valuation. It also states the mortgagees to name on the policy, by lien position: the lender's name, whether the clause adds ISAOA/ATIMA (its successors and assigns, as their interests may appear), its address, and the loan number. Finally it says whether the premium is billed to the servicer's escrow account (`escrowBilled`, which needs a mortgagee) and gives the carrier's ratings. An evidence of insurance for the lender (`evidence_of_insurance`) and a binder (`insurance_binder`) are document kinds.
 
 Across several carriers, `planQuestions` asks each question once per home, vehicle, or driver.
 
@@ -332,12 +411,19 @@ Across several carriers, `planQuestions` asks each question once per home, vehic
 
 It screens deposit products for account type, term, state, residency, audience, qualifiers, the minimum to open, a rate tier for the amount, and the caps the product's rules set. A business account asks about the business, a student account for enrollment, and a teen account for the age. Each fee waiver is reported in `feeWaivers` as met, not met, or unknown, and never decides eligibility. Each result carries `deposit`, with:
 
-- the APY for the amount, and any promotional APY;
+- the APY for the amount, and any promotional APY, with the nominal `interestRate` behind it when the product states its rates;
 - the minimum to open, `minDepositCents`, and the minimum to earn the APY;
 - the interest over the term, or over 12 months for accounts without a term;
 - a CD's early-withdrawal penalty in cents.
 
-Deposit quotes state their minimum to open too. A deposit quote request goes only to banks insured by the FDIC and credit unions insured by the NCUA. These take deposits under their charter rather than a state license.
+**Tiers and the APY.** Regulation DD requires both the interest rate and the APY (12 CFR 1030.4(b)(1)(i)), so each tier can state its `interestRate` beside its `apy`. A stated APY must be within 0.05 of the APY its rate gives at the product's compounding (12 CFR 1030.3(f)(2)). Interest compounds `daily`, `monthly`, `quarterly`, `semiannual` or `annual`; continuous compounding isn't modelled. `rate.tierMethod` says how the tiers apply, following 12 CFR 1030, Appendix A, Part I.D:
+
+- `whole_balance`, the default (Tiering Method A): the rate of the tier the balance falls in is paid on the whole balance.
+- `blended` (Method B): each tier's rate is paid only on the part of the balance in its band. The bands run back to back from $0, and every tier states its rate.
+
+The APY of a blended balance comes from Appendix A's formula, using a year's interest from each band. `blendedApyRange` gives the range of APYs a blended tier discloses, and the engine reproduces Appendix A's own example figures.
+
+Deposit quotes state their minimum to open too, and may state the `interestRate` beside the APY. A deposit quote request goes only to banks insured by the FDIC and credit unions insured by the NCUA. These take deposits under their charter rather than a state license.
 
 Profiles filter a deposit quote request by `depositAmountCents`.
 
@@ -495,6 +581,7 @@ The agent sends the person there. Once the step is done, it retries the operatio
 - **Required disclosures reach the person intact.** Disclosures marked `mustPresent`, such as the Loan Estimate, APR, deposit disclosures, and not-FDIC-insured notices, must be shown as published. The acknowledgment mandate binds to their content hash, and agents must not summarize them away.
 - **Consent is per provider and per field,** and sharing an SSN needs the person present. Transactions are shared as derived facts: average deposits, direct deposit, NSF count. That holds unless the consent names the `transactions` field with a scope of months and accounts.
 - **Decisions belong to providers.** Denials carry reasons and an adverse action notice for the person.
+- **A delivered application names its export format**, in `export.format`: `mismo_3_4`, `mismo_3_6`, `openids` or `pdf`. The format names MISMO versions; the converters live in implementers' own code, and MISMO's schemas come from MISMO under its licence.
 - **Neutrality is inspectable.** Each result says how it was decided. A publisher's listing policy and rating methodology are published separately from the schema.
 
 ## 9. Quote requests and responses
@@ -547,6 +634,17 @@ A **quote response** is the same object whatever the channel: API, portal, email
   - The subsidy must fund the payment differences, within 1% or $50.
   - A headline shown on a note-rate basis is the permanent rate, never a step.
   - The comparison grid spells it out: "5.25% for months 1–12, then 6.25%."
+- **Mortgage quotes carry their terms as data.** Every field below is optional; a quote that states one is checked against the rest of the quote.
+  - **Amounts.** `baseLoanAmountCents` is the loan before any financed upfront fee, and `financedFee` is that fee: FHA's upfront MIP (`fha_ufmip`), the VA funding fee or USDA's guarantee fee, with its percent, its cents, and how much of it is financed. `loanAmountCents` must be the base loan plus the financed part. A fee's cents must match its percent of the base loan within $1.
+  - **ARMs.** `arm` gives the index (a reference index id), the margin, the months to the first reset and between resets, the caps, and the `qualifyingRate`. The caps use a product's rate limits: `initial`, `periodic`, and the lifetime cap as `ceiling`. An ARM quote states all three caps, and it qualifies the borrower at no less than the note rate.
+  - **Mortgage insurance.** `mortgageInsurance` gives the program (private MI, FHA's annual MIP, or USDA's annual fee), who pays, the premium type and rate, and `termination`, which says when it ends. Borrower-paid MI must say when it ends:
+    - `hpa`, for borrower-paid private MI under the Homeowners Protection Act. It is cancelled on request when the balance is scheduled to reach `requestAtLtv` of the original value, and ended automatically at `automaticAtLtv`. With the original value, the loan amount, and the term of a fixed-rate loan, the stated months must match the initial amortization schedule (`hpaMonths`).
+    - `fixed_years`, as FHA's 11 years.
+    - `life_of_loan`.
+  - **Ratios.** `housingDti` (front end) sits beside `dti` (back end) and is no more than it. `ltv` sits beside `cltv`, which is no less than it.
+  - **Brokers.** `brokerCompensation` says whether a broker is `borrower_paid` or `lender_paid`, never both, and only a broker's quote carries it.
+  - **Refinances.** `subordinateLiens` lists the liens that stay behind the new loan: position, balance, a line's limit, and whether its holder has resubordinated.
+  - **Rules from law.** The law behind these terms is in opt-in, dated, sourced rules, not the schema: `quoteRegulatoryIssues` runs them. They cover the Homeowners Protection Act's 80% and 78% (12 USC 4901 and 4902) and FHA's 11-year versus loan-term MIP at 90% LTV (Mortgagee Letter 2013-04). They also cover Regulation Z's bar on a lender-paid broker taking compensation from the borrower (12 CFR 1026.36(d)(2)(i)).
 - **Variants.** A quote request can carry up to three variants besides its base scenario.
   - A variant differs in down payment, amount, term, product type, or purchase price. It is for the same shopper, state, family, and vertical.
   - The router screens each variant and delivers once. It tells each provider which variants it can serve, in `eligibleScenarioIds`.
@@ -1133,6 +1231,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - When the employer asked, or the law required it, a record published after the erasure is new and is accepted.
   - When the person asked, the publisher's licence records for that person are erased with the profile. Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
   - The registry lists its erasures so mirrors can erase their copies. It can't make them. The list gives each record id as a hash, `sha256:` and the hex SHA-256 of the id, so it doesn't keep publishing a name. A mirror hashes the ids it holds, or asks `GET /erasures?id=` about one.
+  - The publisher is listed the same way, as `publisherIdHash`, `sha256:` and the hex SHA-256 of its publisher id, since a vouched publisher id can carry a person's name too. A mirror hashes the publishers it holds, or asks `GET /erasures?publisher=` about one.
   - Records about institutions, such as products, an institution's own licences and institution records, aren't erased.
 - **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under, as an SPDX id, and may offer snapshots.
   - A mirror checks each signature against the publisher's keys without trusting the registry.
@@ -1173,7 +1272,7 @@ Its endpoints work like this:
 - `GET /snapshot` returns every revision as NDJSON for mirrors. Erased records aren't in it. A large registry serves it in parts: a `Link` header with `rel="next"` points to the next, at `?after=`.
 - A search or listing that reaches the registry's read limit says `incomplete: true`, rather than presenting a partial list as complete.
 - `POST /records/{id}/erase` erases a person profile. It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.
-- `GET /erasures` lists what was erased, with no content and with record ids hashed. `?id=` checks one id.
+- `GET /erasures` lists what was erased, with no content and with record ids and publisher ids hashed. `?id=` checks one id, and `?publisher=` filters each page of the list to one publisher.
 - `GET /people?identifier=nmls:<digits>` or `npn:<digits>` returns every current or former profile carrying that identifier from an approved employer. Each comes with its employer's approval and the licences that employer published for the person. A bare number is refused.
 
 Each signed record is stored once in R2, named by the hash of its canonical JSON. Each record id keeps an append-only list of revisions. See `workers/api/src/registry.ts` and `test/registry-api.test.ts`.
@@ -1513,7 +1612,7 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 `test/registry.test.ts` publishes signed records to the reference registry. It checks what it refuses, its history, and that a mirror can verify every revision.
 
 **Checking a live integration.** The integration checker reads what a provider's domain serves and reports each check as passed, failed, a warning, or skipped, with the reason.
-- It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, and Poppy with the mandate extension.
+- It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension. For information, it also checks a Web Bot Auth key directory when the domain publishes one: a problem there warns, and never fails the check.
 - It only reads, apart from that one unsigned request. It follows no redirects.
 - It contacts only the checked domain and its subdomains, over https on the default port, with no credentials in the URL. An endpoint a manifest names otherwise isn't contacted, and the check says so.
 - It reads at most 2 MB of any response, counted in bytes.
@@ -1527,5 +1626,5 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 - **Order, deposit, and insurance application operations.**
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures, and tokens come from the OAuth 2.1 issuer the manifest names. How agent and person keys are registered belongs to the sign-in layer, such as Poppy or OAuth.
 - The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope. The closing records, in section 9, are under review.
-- **A2A binding** details.
+- **A2A binding** details: the Agent Card is defined (section 1), but how each operation maps to A2A messages and tasks over an A2A endpoint isn't yet.
 - **UCP:** UCP 2026-08-25 needs no central registration for a vendor namespace, so PFP is declared in UCP profiles as `org.personalfinanceprotocol.finance`, per section 1. Recognition by UCP's maintainers, or a UCP extension for finance, remains to be discussed with them.

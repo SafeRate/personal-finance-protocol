@@ -100,6 +100,8 @@ export const Manifest = z.object({
   deliveryKeys: z.array(RecordKey).optional(),
   /** Where this publisher's Universal Commerce Protocol profile is, when it also speaks UCP (it declares PFP there too). */
   ucp: z.url().optional(),
+  /** Where this publisher's A2A Agent Card is (usually /.well-known/agent-card.json), when it also describes itself to A2A agents. */
+  a2a: z.url().optional(),
   /** Registries this publisher publishes to. Its own manifest and records take precedence over their copies. */
   registries: z.array(z.url()).optional(),
   /** For a registry: what it hosts and the terms every record is under. */

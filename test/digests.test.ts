@@ -165,8 +165,9 @@ for (const [name, k] of others) {
   const att = { host: { domain: "publisher.example", name: "Example Publisher" }, sessionId: "s-1", verifiedBy: "email_verified" as const, at: NOW, personPresent: true, screenSha256: digestOf("screen") };
   const req = { method: "POST", path: "/applications", headers: { "agent-id": "agent:muse" }, body: "{}" };
   for (const [name, k] of others) {
-    report(throws(() => signMandate(lock, k.privateKey, "k")) && throws(() => signHostAttested(lock, att, k.privateKey, "k")) && throws(() => signRequest(req, k.privateKey, "k", 1_800_000_000)),
-      `keys: a ${name} key is refused for mandates, host attestations and request signatures`);
+    // Ed25519 signs RFC 9421 requests (Web Bot Auth interop, from 0.63), but never a mandate or an attestation
+    report(throws(() => signMandate(lock, k.privateKey, "k")) && throws(() => signHostAttested(lock, att, k.privateKey, "k")) && (name === "Ed25519" || throws(() => signRequest(req, k.privateKey, "k", 1_800_000_000))),
+      `keys: a ${name} key is refused for mandates and host attestations${name === "Ed25519" ? "" : ", and request signatures"}`);
   }
   // a P-384 key can produce an ECDSA-over-SHA-256 signature; labelled ES256, it must not verify as one
   const p384Sign = (data: string) => nodeSign("sha256", Buffer.from(data), { key: p384.privateKey, dsaEncoding: "ieee-p1363" });

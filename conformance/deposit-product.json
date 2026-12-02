@@ -501,6 +501,163 @@
           }
         ]
       }
+    },
+    {
+      "name": "blendedTiers",
+      "record": {
+        "id": "example:blended-savings",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_fintech_app",
+        "programName": "Tiered Savings",
+        "effectiveDate": "2026-11-01",
+        "geo": {},
+        "accountType": "savings",
+        "audience": "consumer",
+        "insurance": {
+          "insurer": "fdic",
+          "structure": "pass_through_sweep",
+          "programBanks": [
+            "example:inst_partner_bank_a",
+            "example:inst_partner_bank_b"
+          ],
+          "coverageLimitCents": 200000000
+        },
+        "rate": {
+          "type": "variable",
+          "tierMethod": "blended",
+          "compounding": "daily",
+          "crediting": "monthly",
+          "tiers": [
+            {
+              "balanceCents": {
+                "min": 0,
+                "max": 250000
+              },
+              "apy": 5.39,
+              "interestRate": 5.25
+            },
+            {
+              "balanceCents": {
+                "min": 250001,
+                "max": 1500000
+              },
+              "apy": 5.65,
+              "interestRate": 5.5
+            },
+            {
+              "balanceCents": {
+                "min": 1500001
+              },
+              "apy": 5.92,
+              "interestRate": 5.75
+            }
+          ]
+        },
+        "access": {
+          "debitCard": false,
+          "checks": false,
+          "mobileDeposit": false,
+          "earlyDirectDeposit": false
+        },
+        "opening": {
+          "minDepositCents": 0,
+          "chexSystemsScreen": false,
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ]
+        }
+      }
+    },
+    {
+      "name": "quarterlyWholeBalance",
+      "record": {
+        "id": "example:quarterly-savings",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_fintech_app",
+        "programName": "Quarterly Savings",
+        "effectiveDate": "2026-11-01",
+        "geo": {},
+        "accountType": "savings",
+        "audience": "consumer",
+        "insurance": {
+          "insurer": "fdic",
+          "structure": "pass_through_sweep",
+          "programBanks": [
+            "example:inst_partner_bank_a",
+            "example:inst_partner_bank_b"
+          ],
+          "coverageLimitCents": 200000000
+        },
+        "rate": {
+          "type": "variable",
+          "compounding": "quarterly",
+          "crediting": "quarterly",
+          "tiers": [
+            {
+              "balanceCents": {
+                "min": 0,
+                "max": 999999
+              },
+              "apy": 3.55,
+              "interestRate": 3.5
+            },
+            {
+              "balanceCents": {
+                "min": 1000000
+              },
+              "apy": 4.06,
+              "interestRate": 4
+            }
+          ]
+        },
+        "access": {
+          "debitCard": false,
+          "checks": false,
+          "mobileDeposit": false,
+          "earlyDirectDeposit": false
+        },
+        "opening": {
+          "minDepositCents": 0,
+          "chexSystemsScreen": false,
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ]
+        }
+      }
     }
   ],
   "invalid": [
@@ -817,6 +974,248 @@
             "key": "bonus-300"
           }
         ]
+      }
+    },
+    {
+      "name": "blendedTierWithoutRate",
+      "expectIssue": "a blended tier states its interest rate",
+      "record": {
+        "id": "example:blended-savings",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_fintech_app",
+        "programName": "Tiered Savings",
+        "effectiveDate": "2026-11-01",
+        "geo": {},
+        "accountType": "savings",
+        "audience": "consumer",
+        "insurance": {
+          "insurer": "fdic",
+          "structure": "pass_through_sweep",
+          "programBanks": [
+            "example:inst_partner_bank_a",
+            "example:inst_partner_bank_b"
+          ],
+          "coverageLimitCents": 200000000
+        },
+        "rate": {
+          "type": "variable",
+          "tierMethod": "blended",
+          "compounding": "daily",
+          "crediting": "monthly",
+          "tiers": [
+            {
+              "balanceCents": {
+                "min": 0,
+                "max": 250000
+              },
+              "apy": 5.39,
+              "interestRate": 5.25
+            },
+            {
+              "balanceCents": {
+                "min": 250001,
+                "max": 1500000
+              },
+              "apy": 5.65
+            },
+            {
+              "balanceCents": {
+                "min": 1500001
+              },
+              "apy": 5.92,
+              "interestRate": 5.75
+            }
+          ]
+        },
+        "access": {
+          "debitCard": false,
+          "checks": false,
+          "mobileDeposit": false,
+          "earlyDirectDeposit": false
+        },
+        "opening": {
+          "minDepositCents": 0,
+          "chexSystemsScreen": false,
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ]
+        }
+      }
+    },
+    {
+      "name": "blendedTiersWithGap",
+      "expectIssue": "blended tiers run back to back from $0",
+      "record": {
+        "id": "example:blended-savings",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_fintech_app",
+        "programName": "Tiered Savings",
+        "effectiveDate": "2026-11-01",
+        "geo": {},
+        "accountType": "savings",
+        "audience": "consumer",
+        "insurance": {
+          "insurer": "fdic",
+          "structure": "pass_through_sweep",
+          "programBanks": [
+            "example:inst_partner_bank_a",
+            "example:inst_partner_bank_b"
+          ],
+          "coverageLimitCents": 200000000
+        },
+        "rate": {
+          "type": "variable",
+          "tierMethod": "blended",
+          "compounding": "daily",
+          "crediting": "monthly",
+          "tiers": [
+            {
+              "balanceCents": {
+                "min": 0,
+                "max": 250000
+              },
+              "apy": 5.39,
+              "interestRate": 5.25
+            },
+            {
+              "balanceCents": {
+                "min": 300000,
+                "max": 1500000
+              },
+              "apy": 5.65,
+              "interestRate": 5.5
+            },
+            {
+              "balanceCents": {
+                "min": 1500001
+              },
+              "apy": 5.92,
+              "interestRate": 5.75
+            }
+          ]
+        },
+        "access": {
+          "debitCard": false,
+          "checks": false,
+          "mobileDeposit": false,
+          "earlyDirectDeposit": false
+        },
+        "opening": {
+          "minDepositCents": 0,
+          "chexSystemsScreen": false,
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ]
+        }
+      }
+    },
+    {
+      "name": "apyNotFromItsRate",
+      "expectIssue": "a 4% rate compounded daily is a 4.08% APY, not 4%",
+      "record": {
+        "id": "example:quarterly-savings",
+        "schemaVersion": "0.63.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "institutionId": "example:inst_fintech_app",
+        "programName": "Quarterly Savings",
+        "effectiveDate": "2026-11-01",
+        "geo": {},
+        "accountType": "savings",
+        "audience": "consumer",
+        "insurance": {
+          "insurer": "fdic",
+          "structure": "pass_through_sweep",
+          "programBanks": [
+            "example:inst_partner_bank_a",
+            "example:inst_partner_bank_b"
+          ],
+          "coverageLimitCents": 200000000
+        },
+        "rate": {
+          "type": "variable",
+          "compounding": "daily",
+          "crediting": "quarterly",
+          "tiers": [
+            {
+              "balanceCents": {
+                "min": 0,
+                "max": 999999
+              },
+              "apy": 3.55,
+              "interestRate": 3.5
+            },
+            {
+              "balanceCents": {
+                "min": 1000000
+              },
+              "apy": 4,
+              "interestRate": 4
+            }
+          ]
+        },
+        "access": {
+          "debitCard": false,
+          "checks": false,
+          "mobileDeposit": false,
+          "earlyDirectDeposit": false
+        },
+        "opening": {
+          "minDepositCents": 0,
+          "chexSystemsScreen": false,
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ]
+        }
       }
     }
   ]

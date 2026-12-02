@@ -880,5 +880,629 @@
         }
       }
     }
+  },
+  {
+    "name": "sba504OverLimits",
+    "asOf": "2026-12-02",
+    "expectRuleIds": [
+      "us.sba.504_structure",
+      "us.sba.occupancy"
+    ],
+    "record": {
+      "id": "example:lakeshore-cdc-504",
+      "schemaVersion": "0.63.0",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-12-02T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-12-02T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_lakeshore_cdc",
+      "programName": "SBA 504",
+      "effectiveDate": "2026-10-01",
+      "geo": {
+        "include": [
+          {
+            "kind": "state",
+            "code": "IL"
+          }
+        ]
+      },
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico"
+          ],
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
+          "minScore": 650,
+          "noScoreAllowed": "no"
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "business_assets",
+          "assetTypes": [
+            "commercial_real_estate",
+            "equipment"
+          ],
+          "personalGuarantee": "required"
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "max": 500000000
+        },
+        "termMonths": {
+          "min": 120,
+          "max": 300
+        },
+        "rate": {
+          "type": "fixed"
+        }
+      },
+      "extension": {
+        "vertical": "sba",
+        "sbaProgram": "504",
+        "guarantyPct": 100,
+        "useOfProceeds": [
+          "real_estate",
+          "equipment"
+        ],
+        "sba504": {
+          "thirdPartyLenderPct": 50,
+          "cdcDebenturePct": 45,
+          "borrowerContributionPct": 5,
+          "contributionNewBusinessPct": 10,
+          "contributionSpecialPurposePct": 10,
+          "contributionBothPct": 15,
+          "goals": [
+            "job_creation_retention",
+            "manufacturing",
+            "rural_development",
+            "energy_reduction"
+          ],
+          "jobCreation": {
+            "centsPerJob": 9500000,
+            "centsPerJobManufacturingEnergy": 15000000
+          },
+          "maxDebentureCents": 500000000,
+          "maxDebentureManufacturingEnergyCents": 550000000
+        },
+        "sizeStandard": {
+          "tests": [
+            "industry",
+            "alternative"
+          ],
+          "alternative": {
+            "maxTangibleNetWorthCents": 2000000000,
+            "maxAvgNetIncomeCents": 650000000
+          }
+        },
+        "realEstate": {
+          "propertyTypes": [
+            "office",
+            "retail",
+            "industrial",
+            "warehouse",
+            "restaurant",
+            "medical",
+            "mixed_use"
+          ],
+          "minOccupancyPct": {
+            "existing": 40,
+            "newConstruction": 60
+          }
+        },
+        "ownerGuarantyMinPct": 20
+      },
+      "basedOn": {
+        "guidelineId": "pfp:sba-504",
+        "version": "ecfr-2026-11-30"
+      }
+    }
+  },
+  {
+    "name": "sba7aOverLimits",
+    "asOf": "2026-12-02",
+    "expectRuleIds": [
+      "us.sba.7a_guaranty",
+      "us.sba.7a_max_amount"
+    ],
+    "record": {
+      "id": "example:prairie-sba-7a-tiered",
+      "schemaVersion": "0.63.0",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-12-02T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-12-02T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_prairie_community_bank",
+      "programName": "SBA 7(a) Standard",
+      "effectiveDate": "2026-10-01",
+      "geo": {
+        "include": [
+          {
+            "kind": "state",
+            "code": "IL"
+          }
+        ]
+      },
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico"
+          ],
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
+          "minScore": 650,
+          "noScoreAllowed": "no"
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "business_assets",
+          "assetTypes": [
+            "equipment",
+            "commercial_real_estate",
+            "blanket_lien"
+          ],
+          "personalGuarantee": "required"
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "max": 600000000
+        },
+        "termMonths": {
+          "min": 12,
+          "max": 300
+        },
+        "rate": {
+          "type": "variable",
+          "variable": {
+            "indexId": "prime",
+            "margin": {
+              "max": 3
+            },
+            "resetMonths": 3
+          }
+        }
+      },
+      "extension": {
+        "vertical": "sba",
+        "sbaProgram": "7a",
+        "guarantyPct": 75,
+        "guarantyTiers": [
+          {
+            "maxAmountCents": 35000000,
+            "pct": 85
+          },
+          {
+            "pct": 75
+          }
+        ],
+        "guarantyFees": {
+          "fiscalYear": 2027,
+          "notice": "illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees",
+          "upfront": [
+            {
+              "maxMaturityMonths": 12,
+              "pctOfGuaranteed": 0.25
+            },
+            {
+              "maxAmountCents": 15000000,
+              "pctOfGuaranteed": 2
+            },
+            {
+              "maxAmountCents": 70000000,
+              "pctOfGuaranteed": 3
+            },
+            {
+              "maxAmountCents": 100000000,
+              "pctOfGuaranteed": 3.5
+            },
+            {
+              "pctOfGuaranteed": 3.75
+            }
+          ],
+          "lenderAnnualServicePct": 0.55
+        },
+        "useOfProceeds": [
+          "working_capital",
+          "equipment",
+          "real_estate",
+          "acquisition"
+        ],
+        "sizeStandard": {
+          "tests": [
+            "industry",
+            "alternative"
+          ],
+          "alternative": {
+            "maxTangibleNetWorthCents": 2000000000,
+            "maxAvgNetIncomeCents": 650000000
+          }
+        },
+        "realEstate": {
+          "propertyTypes": [
+            "office",
+            "retail",
+            "industrial",
+            "warehouse",
+            "restaurant",
+            "medical",
+            "mixed_use"
+          ],
+          "minOccupancyPct": {
+            "existing": 51,
+            "newConstruction": 60
+          }
+        },
+        "ownerGuarantyMinPct": 20
+      },
+      "basedOn": {
+        "guidelineId": "pfp:sba-7a",
+        "version": "ecfr-2026-11-30"
+      }
+    }
+  },
+  {
+    "name": "sbaWithinLimits",
+    "asOf": "2026-12-02",
+    "expectRuleIds": [],
+    "record": {
+      "id": "example:prairie-sba-7a-tiered",
+      "schemaVersion": "0.63.0",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-12-02T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-12-02T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_prairie_community_bank",
+      "programName": "SBA 7(a) Standard",
+      "effectiveDate": "2026-10-01",
+      "geo": {
+        "include": [
+          {
+            "kind": "state",
+            "code": "IL"
+          }
+        ]
+      },
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico"
+          ],
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
+          "minScore": 650,
+          "noScoreAllowed": "no"
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "business_assets",
+          "assetTypes": [
+            "equipment",
+            "commercial_real_estate",
+            "blanket_lien"
+          ],
+          "personalGuarantee": "required"
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "max": 500000000
+        },
+        "termMonths": {
+          "min": 12,
+          "max": 300
+        },
+        "rate": {
+          "type": "variable",
+          "variable": {
+            "indexId": "prime",
+            "margin": {
+              "max": 3
+            },
+            "resetMonths": 3
+          }
+        }
+      },
+      "extension": {
+        "vertical": "sba",
+        "sbaProgram": "7a",
+        "guarantyPct": 75,
+        "guarantyTiers": [
+          {
+            "maxAmountCents": 15000000,
+            "pct": 85
+          },
+          {
+            "pct": 75
+          }
+        ],
+        "guarantyFees": {
+          "fiscalYear": 2027,
+          "notice": "illustrative: the 13 CFR 120.220(a)(1) ceilings, not a fiscal year's published fees",
+          "upfront": [
+            {
+              "maxMaturityMonths": 12,
+              "pctOfGuaranteed": 0.25
+            },
+            {
+              "maxAmountCents": 15000000,
+              "pctOfGuaranteed": 2
+            },
+            {
+              "maxAmountCents": 70000000,
+              "pctOfGuaranteed": 3
+            },
+            {
+              "maxAmountCents": 100000000,
+              "pctOfGuaranteed": 3.5
+            },
+            {
+              "pctOfGuaranteed": 3.75
+            }
+          ],
+          "lenderAnnualServicePct": 0.55
+        },
+        "useOfProceeds": [
+          "working_capital",
+          "equipment",
+          "real_estate",
+          "acquisition"
+        ],
+        "sizeStandard": {
+          "tests": [
+            "industry",
+            "alternative"
+          ],
+          "alternative": {
+            "maxTangibleNetWorthCents": 2000000000,
+            "maxAvgNetIncomeCents": 650000000
+          }
+        },
+        "realEstate": {
+          "propertyTypes": [
+            "office",
+            "retail",
+            "industrial",
+            "warehouse",
+            "restaurant",
+            "medical",
+            "mixed_use"
+          ],
+          "minOccupancyPct": {
+            "existing": 51,
+            "newConstruction": 60
+          }
+        },
+        "ownerGuarantyMinPct": 20
+      },
+      "basedOn": {
+        "guidelineId": "pfp:sba-7a",
+        "version": "ecfr-2026-11-30"
+      }
+    }
+  },
+  {
+    "name": "sba504WithinLimits",
+    "asOf": "2026-12-02",
+    "expectRuleIds": [],
+    "record": {
+      "id": "example:lakeshore-cdc-504",
+      "schemaVersion": "0.63.0",
+      "meta": {
+        "version": 1,
+        "recordedAt": "2026-12-02T12:00:00Z",
+        "status": "active",
+        "sources": [
+          {
+            "kind": "rate_sheet",
+            "ref": "illustrative",
+            "retrievedAt": "2026-12-02T11:00:00Z"
+          }
+        ],
+        "freshness": {
+          "expected": "business_daily",
+          "staleAfterHours": 36
+        }
+      },
+      "instrument": "loan",
+      "institutionId": "example:inst_lakeshore_cdc",
+      "programName": "SBA 504",
+      "effectiveDate": "2026-10-01",
+      "geo": {
+        "include": [
+          {
+            "kind": "state",
+            "code": "IL"
+          }
+        ]
+      },
+      "borrower": {
+        "credit": {
+          "models": [
+            "classic_fico"
+          ],
+          "borrowerScore": "middle",
+          "loanScore": {
+            "eligibility": "lowest",
+            "pricing": "lowest"
+          },
+          "minScore": 650,
+          "noScoreAllowed": "no"
+        },
+        "residencies": [
+          "us_citizen",
+          "permanent_resident"
+        ],
+        "incomeDocs": [
+          {
+            "type": "full_doc"
+          }
+        ]
+      },
+      "collateral": [
+        {
+          "kind": "business_assets",
+          "assetTypes": [
+            "commercial_real_estate",
+            "equipment"
+          ],
+          "personalGuarantee": "required"
+        }
+      ],
+      "terms": {
+        "structure": "installment",
+        "amountCents": {
+          "max": 500000000
+        },
+        "termMonths": {
+          "min": 120,
+          "max": 300
+        },
+        "rate": {
+          "type": "fixed"
+        }
+      },
+      "extension": {
+        "vertical": "sba",
+        "sbaProgram": "504",
+        "guarantyPct": 100,
+        "useOfProceeds": [
+          "real_estate",
+          "equipment"
+        ],
+        "sba504": {
+          "thirdPartyLenderPct": 50,
+          "cdcDebenturePct": 40,
+          "borrowerContributionPct": 10,
+          "contributionNewBusinessPct": 15,
+          "contributionSpecialPurposePct": 15,
+          "contributionBothPct": 20,
+          "goals": [
+            "job_creation_retention",
+            "manufacturing",
+            "rural_development",
+            "energy_reduction"
+          ],
+          "jobCreation": {
+            "centsPerJob": 9500000,
+            "centsPerJobManufacturingEnergy": 15000000
+          },
+          "maxDebentureCents": 500000000,
+          "maxDebentureManufacturingEnergyCents": 550000000
+        },
+        "sizeStandard": {
+          "tests": [
+            "industry",
+            "alternative"
+          ],
+          "alternative": {
+            "maxTangibleNetWorthCents": 2000000000,
+            "maxAvgNetIncomeCents": 650000000
+          }
+        },
+        "realEstate": {
+          "propertyTypes": [
+            "office",
+            "retail",
+            "industrial",
+            "warehouse",
+            "restaurant",
+            "medical",
+            "mixed_use"
+          ],
+          "minOccupancyPct": {
+            "existing": 51,
+            "newConstruction": 60
+          }
+        },
+        "ownerGuarantyMinPct": 20
+      },
+      "basedOn": {
+        "guidelineId": "pfp:sba-504",
+        "version": "ecfr-2026-11-30"
+      }
+    }
   }
 ]

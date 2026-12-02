@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.62/insurance-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.63/insurance-product.schema.json",
   "title": "Insurance product",
   "description": "Experimental. A policy or annuity an insurer offers: line, market, coverages (cents), risk questions, annuity terms.",
   "x-stability": "experimental",
@@ -539,13 +539,17 @@
     "form": {
       "type": "string",
       "enum": [
+        "HO-2",
         "HO-3",
         "HO-5",
+        "HO-8",
         "HO-6",
         "HO-4",
+        "DP-1",
+        "DP-2",
         "DP-3"
       ],
-      "description": "Standard policy form for property lines, e.g. HO-3, HO-6, DP-3."
+      "description": "Standard policy form for property lines: HO-2, HO-3, HO-5 or HO-8 (homeowners), HO-4 (renters), HO-6 (condo), DP-1, DP-2 or DP-3 (dwelling fire: landlord or homeowners). From 0.63.0 the form must fit the line."
     },
     "market": {
       "type": "string",
@@ -699,9 +703,246 @@
       "default": [],
       "type": "array",
       "items": {
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "limitCents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "code",
+              "name"
+            ]
+          }
+        ]
       },
-      "description": "Endorsements offered, by name."
+      "description": "Endorsements offered: a name, or a code, a name, and an optional limit in cents."
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limitCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "description": "What the policy excludes, each with a code, a name, and an optional limit in cents."
+    },
+    "deductibles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "peril": {
+            "type": "string",
+            "enum": [
+              "all_other_perils",
+              "wind_hail",
+              "named_storm",
+              "hurricane",
+              "earthquake"
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pctOfDwelling": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "minCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "key",
+          "peril"
+        ]
+      },
+      "description": "Property lines: deductibles offered by peril (all_other_perils, wind_hail, named_storm, hurricane, earthquake), each keyed, a flat amount in cents or a percentage of the dwelling limit (Coverage A) with an optional minimum. Several for a peril are choices."
+    },
+    "valuation": {
+      "type": "object",
+      "properties": {
+        "dwelling": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "rcv",
+              "acv",
+              "extended_rcv",
+              "guaranteed_rcv"
+            ]
+          }
+        },
+        "extendedRcvPct": {
+          "type": "number",
+          "exclusiveMinimum": 100,
+          "maximum": 200
+        },
+        "roof": {
+          "type": "object",
+          "properties": {
+            "basis": {
+              "type": "string",
+              "enum": [
+                "rcv",
+                "acv",
+                "schedule"
+              ]
+            },
+            "schedule": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "fromAgeYears": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "pctOfReplacement": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "fromAgeYears",
+                  "pctOfReplacement"
+                ]
+              }
+            }
+          },
+          "required": [
+            "basis"
+          ]
+        }
+      },
+      "required": [
+        "dwelling"
+      ],
+      "description": "Property lines: how the dwelling may be valued (rcv, acv, extended_rcv with the share above the limit it pays, guaranteed_rcv), and the roof (rcv, acv, or a schedule by roof age)."
+    },
+    "escrowBilling": {
+      "type": "boolean",
+      "description": "Whether the premium can be billed to the mortgage servicer's escrow account."
+    },
+    "financialStrength": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "agency": {
+                "type": "string",
+                "const": "am_best"
+              },
+              "rating": {
+                "type": "string",
+                "enum": [
+                  "A++",
+                  "A+",
+                  "A",
+                  "A-",
+                  "B++",
+                  "B+",
+                  "B",
+                  "B-",
+                  "C++",
+                  "C+",
+                  "C",
+                  "C-",
+                  "D"
+                ]
+              },
+              "asOf": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              }
+            },
+            "required": [
+              "agency",
+              "rating"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "agency": {
+                "type": "string",
+                "const": "demotech"
+              },
+              "rating": {
+                "type": "string",
+                "enum": [
+                  "A''",
+                  "A'",
+                  "A",
+                  "S",
+                  "M",
+                  "L"
+                ]
+              },
+              "asOf": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              }
+            },
+            "required": [
+              "agency",
+              "rating"
+            ]
+          }
+        ]
+      },
+      "description": "The carrier's financial-strength ratings, one per agency, on the agency's published scale: AM Best (A++ to D) or Demotech (A'' to L)."
     },
     "discounts": {
       "default": [],
@@ -1096,6 +1337,14 @@
                               "businessAgeMonths",
                               "naics",
                               "annualRevenueCents",
+                              "businessEmployees",
+                              "businessMeetsSizeStandard",
+                              "businessTangibleNetWorthCents",
+                              "businessNetIncomeCents",
+                              "businessOccupancyPct",
+                              "businessNewConstruction",
+                              "businessPropertyType",
+                              "businessSpecialPurposeProperty",
                               "quoteNoteRate",
                               "quoteApr",
                               "quoteDiscountPoints",
@@ -1469,6 +1718,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",
@@ -2013,6 +2270,14 @@
                           "businessAgeMonths",
                           "naics",
                           "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
                           "quoteNoteRate",
                           "quoteApr",
                           "quoteDiscountPoints",

@@ -622,6 +622,16 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const asked = await call("GET", `/v1/registry/erasures?id=${encodeURIComponent(person.id)}`);
   report((asked.body.erasures as { idHash: string }[]).length === 1 && (asked.body.erasures as { idHash: string }[])[0].idHash === personHash
     && ((await call("GET", "/v1/registry/erasures?id=example%3Anobody")).body.erasures as unknown[]).length === 0, "erase: a mirror that holds an id can ask whether it was erased");
+  // the publisher is listed as a hash too (a vouched publisherId can carry a person's name), and can be asked about
+  const lenderHash = `sha256:${createHash("sha256").update(LENDER).digest("hex")}`;
+  const listed = list.body.erasures as Record<string, unknown>[];
+  report(listed.length > 0 && listed.every((e) => !("publisherId" in e) && typeof e.publisherIdHash === "string") && listed.some((e) => e.publisherIdHash === lenderHash) && !list.text.includes(LENDER),
+    "erase: the list gives each publisher as a hash of its id, never the id", list.text.slice(0, 300));
+  const byPub = (await call("GET", `/v1/registry/erasures?publisher=${encodeURIComponent(LENDER)}`)).body.erasures as { idHash: string; publisherIdHash: string }[];
+  const byOther = (await call("GET", "/v1/registry/erasures?publisher=example%3Anobody")).body.erasures as unknown[];
+  const both = (await call("GET", `/v1/registry/erasures?id=${encodeURIComponent(person.id)}&publisher=example%3Anobody`)).body.erasures as unknown[];
+  report(byPub.some((e) => e.idHash === personHash) && byPub.every((e) => e.publisherIdHash === lenderHash) && byOther.length === 0 && both.length === 0,
+    "erase: a mirror can ask what was erased for a publisher it holds, with ?publisher=");
   // the licence the employer published for the person went with the profile
   report(!!licenceId && (await call("GET", `/v1/registry/records/${encodeURIComponent(licenceId)}`)).status === 410 && (er.body.alsoErased as { id: string }[] | undefined)?.[0]?.id === licenceId
     && ![...store.keys()].some((k) => k.startsWith("published/latest/license/") && k.includes(encodeURIComponent(licenceId))),

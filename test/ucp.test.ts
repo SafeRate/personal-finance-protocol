@@ -7,7 +7,8 @@
 import { readFileSync } from "node:fs";
 import worker from "../workers/api/src/index";
 import { ucpProfile, ucpProfileIssues, ucpCapabilityName, jwkThumbprint, ucpDocuments, ucpOpenApi, ucpOpenRpc, UCP_VERSION, UCP_SERVICE } from "../src/protocol/ucp";
-import { Manifest, OPERATIONS } from "../src/protocol/protocol";
+import { Manifest, OPERATIONS, CAPABILITIES } from "../src/protocol/protocol";
+import { a2aAgentCard, a2aAgentCardIssues, A2A_PROTOCOL_VERSION, A2A_PFP_BINDINGS, A2A_WORKFLOWS, type A2aAgentCard } from "../src/protocol/a2a";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -132,6 +133,49 @@ report((await get(`/ucp/${UCP_VERSION}/schemas/nothing.json`)).status === 404, "
   const p2 = ucpProfile({ ...manifest, recordKeys: [{ kid: "old", jwk, validUntil: "2026-01-01T00:00:00Z", compromised: true }] }, "2026-12-01T00:00:00Z");
   const p3 = ucpProfile({ ...manifest, recordKeys: [{ kid: "retired", jwk, validUntil: "2026-06-01T00:00:00Z" }] }, "2026-12-01T00:00:00Z");
   report(p2.keys.length === 0 && p3.keys.length === 0 && profile.keys.length === 1, "keys: a compromised or retired key isn't in the UCP profile");
+}
+
+{
+  // a publisher's own OpenRPC document goes where UCP puts an MCP transport's schema; without one, the project's
+  const own = ucpProfile(manifest, undefined, { openRpc: "https://publisher.example/mcp.openrpc.json" });
+  const mcpSchema = (p: typeof profile) => p.ucp.services[UCP_SERVICE].find((s) => s.transport === "mcp")?.schema;
+  report(mcpSchema(own) === "https://publisher.example/mcp.openrpc.json" && mcpSchema(profile)?.endsWith("/services/finance/mcp.openrpc.json") === true && ucpProfileIssues(own).length === 0,
+    "openRpc: a publisher's OpenRPC document is its MCP transport's schema");
+  let threw = false; try { ucpProfile(manifest, undefined, { openRpc: "http://publisher.example/x.json" }); } catch { threw = true; }
+  report(threw, "openRpc: it's an https URL");
+}
+
+// ---- 6. A2A Agent Card (A2A 1.0)
+{
+  const card = a2aAgentCard(manifest);
+  report(a2aAgentCardIssues(card).length === 0, "a2a: the example manifest's card has A2A 1.0's required members", a2aAgentCardIssues(card).join("; "));
+  report(card.supportedInterfaces.every((i) => i.protocolVersion === A2A_PROTOCOL_VERSION) && card.supportedInterfaces.some((i) => i.protocolBinding === A2A_PFP_BINDINGS.mcp),
+    "a2a: without an a2a binding, its REST and MCP bindings are listed under PFP's binding URIs");
+  const ids = card.skills.map((s) => s.id);
+  report(["product_discovery", "quote_requests"].every((id) => ids.includes(id)) && !ids.includes("closing") && card.skills.every((s) => s.tags.length > 0 && (s.examples?.length ?? 0) > 0),
+    "a2a: a skill per workflow its capabilities support, with tags and examples, and none it doesn't", ids.join());
+  const disc = card.skills.find((s) => s.id === "product_discovery")!;
+  report(disc.description.includes("search_products") && disc.description.includes("Open"), "a2a: a skill names its operations and whether they need sign-in", disc.description);
+  report(card.capabilities.streaming === false && card.capabilities.pushNotifications === false && card.capabilities.extendedAgentCard === false
+    && card.capabilities.extensions?.[0].params?.manifest === "https://publisher.example/.well-known/personal-finance.json", "a2a: nothing claimed it doesn't do, and the PFP extension names the manifest");
+  const withA2a = a2aAgentCard({ ...manifest, bindings: [...manifest.bindings, { transport: "a2a", endpoint: "https://publisher.example/a2a" }] }, { protocolBinding: "HTTP+JSON", streaming: true });
+  report(withA2a.supportedInterfaces[0].url === "https://publisher.example/a2a" && withA2a.supportedInterfaces[0].protocolBinding === "HTTP+JSON" && withA2a.capabilities.streaming === true,
+    "a2a: an a2a binding is the first (preferred) interface, in the binding it speaks");
+  const allCaps = Object.keys(CAPABILITIES).map((name) => ({ name, version: "2026-11-18", spec: `https://personalfinanceprotocol.org/spec/2026-11-18/${name.split(".").at(-1)}` }));
+  const full = a2aAgentCard({ ...manifest, capabilities: allCaps });
+  report(A2A_WORKFLOWS.every((w) => full.skills.some((s) => s.id === w.id)) && full.skills.find((s) => s.id === "closing")!.description.includes("sign-in"),
+    "a2a: every workflow (discovery, quote requests, prequalification, underwriting conditions, closing, records) maps to a skill");
+  report(a2aAgentCardIssues({ ...card, supportedInterfaces: [] }).length > 0 && a2aAgentCardIssues({ ...card, skills: [{ id: "x", name: "x", description: "x" }] }).some((x) => x.includes("tags"))
+    && a2aAgentCardIssues({ ...card, supportedInterfaces: [{ url: "http://x.example", protocolBinding: "JSONRPC", protocolVersion: "1.0.0" }] }).length === 2,
+    "a2a: the checker catches no interfaces, a skill without tags, and an http URL or a patch version");
+  const served = await get("/.well-known/agent-card.json");
+  const servedCard = await served.json() as A2aAgentCard;
+  const pfpManifest = await (await get("/.well-known/personal-finance.json")).json() as { a2a?: string };
+  report(served.status === 200 && a2aAgentCardIssues(servedCard).length === 0 && servedCard.skills.map((s) => s.id).join() === "product_discovery"
+    && servedCard.skills[0].description.includes("Open: no sign-in") && servedCard.supportedInterfaces.every((i) => i.url.startsWith("https://api.personalfinanceprotocol.org/"))
+    && pfpManifest.a2a === "https://personalfinanceprotocol.org/.well-known/agent-card.json",
+    "site: the registry's card is valid, offers only open product discovery on its own endpoints, and its manifest names it", JSON.stringify(servedCard.skills.map((s) => s.id)));
+  report((await get("/.well-known/http-message-signatures-directory")).status === 404, "site: no Web Bot Auth directory: the project signs no outgoing requests");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

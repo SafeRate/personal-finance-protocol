@@ -1,6 +1,7 @@
 /**
  * Screens an insurance product: the line and state, the carrier's risk appetite (property types, construction, roof
- * age, claims), how many drivers and vehicles it covers, the coverages wanted, its rules, and its risk questions as
+ * age, claims), how many drivers and vehicles it covers, the coverages wanted, the most the shopper will pay as a
+ * deductible for each peril (a percentage deductible converted against the dwelling limit), its rules, and its risk questions as
  * asked in the shopper's state (its question set, the state's differences, what it omits and adds).
  *
  * Questions are asked of each subject they're about: each driver, each vehicle, the home. Answers come from the
@@ -20,6 +21,10 @@ import { REGISTRY, questionConditionHolds } from "../extensions/attributeRegistr
 import { checkGeography } from "./geo";
 import { currencyMismatch, enforceCaps } from "./caps";
 import { dollars } from "../core/primitives";
+import { deductibleCents, type PerilT } from "../core/propertyInsurance";
+
+/** The windstorm perils: a policy that lists no deductible for one applies its all-other-perils deductible. */
+const WINDSTORM: PerilT[] = ["wind_hail", "named_storm", "hurricane"];
 
 type Product = z.infer<typeof InsuranceProduct>;
 type AttributeT = z.infer<typeof Attribute>;
@@ -81,7 +86,7 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
     return get(`attr:${attributeId}`);
   };
 
-  const sc = ctx.scenario as { vertical?: string; coverages?: { kind: string; limitCents?: number; deductibleCents?: number }[] } | undefined;
+  const sc = ctx.scenario as { vertical?: string; coverages?: { kind: string; limitCents?: number; deductibleCents?: number }[]; maxDeductibles?: { peril: PerilT; maxCents: number }[] } | undefined;
   // The line of insurance wanted: a scenario that doesn't say can't be matched to a line, so it's asked for.
   if (!sc?.vertical) need("vertical", "Need vertical: the line of insurance wanted.");
   else if (sc.vertical !== p.line) block("eligibility.line_not_offered", { field: "vertical", value: sc.vertical, from: "scenario.vertical" }, `This is a ${p.line} policy, not ${sc.vertical}.`);
@@ -152,6 +157,31 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
       block("eligibility.coverage_out_of_range", u, `A ${want.kind.replace(/_/g, " ")} limit of ${dollars(want.limitCents!)} is outside ${dollars(range!.min ?? 0)}–${range!.max != null ? dollars(range!.max) : "no maximum"}.`);
     if (out(want.deductibleCents, offer.deductibleCents))
       block("eligibility.coverage_out_of_range", u, `A ${want.kind.replace(/_/g, " ")} deductible of ${dollars(want.deductibleCents!)} is outside ${dollars(offer.deductibleCents!.min ?? 0)}–${offer.deductibleCents!.max != null ? dollars(offer.deductibleCents!.max) : "no maximum"}.`);
+  }
+
+  // ---- the most the shopper will pay as a deductible, by peril
+  // A percentage deductible is converted against the dwelling limit wanted, in whole cents (deductibleCents). The
+  // policy fits if any deductible it offers for the peril is within the maximum. A windstorm peril the policy lists no
+  // deductible for takes its all-other-perils deductible; a peril with neither isn't compared (earthquake, which a
+  // homeowners policy may not cover at all, never falls back).
+  const dwellingWanted = sc?.coverages?.find((c) => c.kind === "dwelling")?.limitCents;
+  for (const want of sc?.maxDeductibles ?? []) {
+    const own = (p.deductibles ?? []).filter((d) => d.peril === want.peril);
+    const options = own.length || !WINDSTORM.includes(want.peril) ? own : (p.deductibles ?? []).filter((d) => d.peril === "all_other_perils");
+    if (!options.length) continue;
+    const peril = want.peril.replace(/_/g, " ");
+    const u: FieldUse = { field: `deductible:${want.peril}`, value: want.maxCents, from: "scenario.maxDeductibles" };
+    used.push(u);
+    const amounts = options.map((o) => deductibleCents(o, dwellingWanted));
+    if (amounts.some((a) => a != null && a <= want.maxCents)) continue;
+    // a percentage the dwelling limit isn't known for may still fit, unless its minimum is already above the maximum
+    if (options.some((o, i) => amounts[i] == null && (o.minCents ?? 0) <= want.maxCents)) {
+      used.push({ field: "coverage:dwelling", value: undefined, from: "scenario.coverages" });
+      need("coverage:dwelling", `Need the dwelling limit: the ${peril} deductible is a percentage of it.`);
+      continue;
+    }
+    const lowest = Math.min(...options.map((o, i) => amounts[i] ?? o.minCents ?? 0));
+    block("eligibility.coverage_out_of_range", u, `The policy's lowest ${peril} deductible, ${dollars(lowest)}, is above the ${dollars(want.maxCents)} wanted.`);
   }
 
   // ---- the risk questions as asked in this state, of each subject they're about

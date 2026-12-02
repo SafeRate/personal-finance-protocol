@@ -1,4 +1,4 @@
-# Field dictionary (v0.62)
+# Field dictionary (v0.63)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -155,6 +155,14 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `businessAgeMonths` | integer | `scenario.business.ageMonths` | Business age. |
 | `naics` | string | `scenario.business.naics` | NAICS code. |
 | `annualRevenueCents` | cents | `scenario.business.annualRevenueCents` | Annual revenue. |
+| `businessEmployees` | integer | `scenario.business.employees` | The business's employees, with its affiliates' (SBA counts the average over the last 24 months, part-time and temporary staff included: 13 CFR 121.106). |
+| `businessMeetsSizeStandard` | boolean | `scenario.business.meetsSizeStandard` | Whether the business, with its affiliates, is within SBA's size standard (receipts or employees) for its primary NAICS industry in 13 CFR 121.201: the caller's lookup in SBA's table. |
+| `businessTangibleNetWorthCents` | cents | `scenario.business.tangibleNetWorthCents` | The business's tangible net worth, with its affiliates', for SBA's alternative size standard (13 CFR 121.301(b)(2)). |
+| `businessNetIncomeCents` | cents | `scenario.business.avgNetIncomeCents` | The business's average net income after federal income taxes (excluding carry-over losses) over its last two completed fiscal years, with its affiliates', for SBA's alternative size standard (13 CFR 121.301(b)(2)). |
+| `businessOccupancyPct` | pct | `scenario.business.occupancyPct` | The share of the financed building's rentable property the business itself will occupy and use, percent (SBA: at least 51 for an existing building, 60 for new construction, 13 CFR 120.131). |
+| `businessNewConstruction` | boolean | `scenario.business.newConstruction` | Whether the SBA financing builds a new building (true) rather than buying, renovating or rebuilding an existing one (false), which sets the owner-occupancy minimum. |
+| `businessPropertyType` | enum: office, retail, industrial, warehouse, restaurant, hospitality, medical, fuel_station, mixed_use, land, other | `scenario.business.propertyType` | The kind of commercial property the business is financing for its own use, as in an SBA product's realEstate.propertyTypes. |
+| `businessSpecialPurposeProperty` | boolean | `scenario.business.specialPurposeProperty` | Whether the project acquires, builds, converts or expands a limited or single purpose building, which raises a 504 borrower's contribution (13 CFR 120.910(a)(2)). |
 | `quoteNoteRate` | pct | `quote.detail.noteRate` | Quoted note rate. |
 | `quoteApr` | pct | `quote.detail.apr` | Quoted APR. |
 | `quoteDiscountPoints` | number | `quote.detail.discountPoints` | Quoted discount points. |
