@@ -45,7 +45,10 @@ export const Attribution = z.object({
   campaign: z.string().optional(),
   firstTouchAt: IsoDateTime,
   signature: z.object({ format: z.enum(["jws", "jws-es256"]), token: z.string() }).optional(),   // by the originating publisher; "jws-es256", from before 0.54, means ES256 only
+  /** More signatures by the originating publisher over the same claims, with other keys (a hybrid record: ES256 and ML-DSA). */
+  cosignatures: z.array(z.object({ format: z.literal("jws"), token: z.string() })).min(1).max(3).optional(),
 }).superRefine((a, ctx) => {
+  if (a.cosignatures && !a.signature) ctx.addIssue({ code: "custom", path: ["cosignatures"], message: "cosignatures go with a signature" });
   const ids = a.placements.map((p) => p.providerId);
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["placements"], message: "one placement per provider" });
   if (a.touches.some((t) => Date.parse(t.at) < Date.parse(a.firstTouchAt))) ctx.addIssue({ code: "custom", path: ["touches"], message: "no touch comes before firstTouchAt" });

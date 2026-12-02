@@ -13,7 +13,7 @@
  * Estimate. A lender answers with its own quote and its own Loan Estimate, never the one it was shown.
  */
 import { z } from "zod";
-import { Cents, IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { Cents, IsoDateTime, RecordId, SchemaVersion, Digest, sameDigest, digestsNameAlgorithm } from "../core/primitives";
 import { Quote } from "../core/quote";
 
 const C = Cents.nonnegative();
@@ -65,7 +65,7 @@ export const CompetingOfferRequest = z.object({
     /** Figures only: no document, and the issuing lender withheld. The lender is told it can't check them. */
     redacted: z.boolean().default(false),
     documentId: RecordId.optional(),                    // the Loan Estimate the holder keeps for the household
-    sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+    sha256: Digest.optional(),                          // the Loan Estimate's digest; the name is historical, the value names its algorithm
     issuer: Issuer.optional(),
     quoteId: RecordId.optional(),                       // the issuing lender's quote, when the Loan Estimate came with one
     figures: LoanEstimateFigures,
@@ -73,6 +73,7 @@ export const CompetingOfferRequest = z.object({
   createdAt: IsoDateTime,
   respondBy: IsoDateTime,
 }).superRefine((r, ctx) => {
+  digestsNameAlgorithm(r, ["offer.sha256"], ctx);   // 0.61.0: a digest names its algorithm
   const o = r.offer, issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (o.redacted && (o.documentId || o.sha256 || o.issuer || o.quoteId)) issue(["offer"], "figures only: no document, hash, issuer or quote");
   if (!o.redacted && (!o.documentId || !o.sha256 || !o.issuer)) issue(["offer"], "a whole Loan Estimate names its document, hash and issuer");
@@ -123,7 +124,7 @@ export function competingResponseIssues(req: CompetingOfferRequestT, res: Compet
   if (res.quote) {
     if (res.quote.provider.institutionId !== req.providerId) out.push("the quote must be the answering lender's own");
     if (res.quote.applicationId !== req.applicationId) out.push("the quote must be on the shopper's application");
-    if (leHashes.shared && leHashes.answer && leHashes.shared === leHashes.answer) out.push("the answer's Loan Estimate is the one it was shown: a lender answers with its own");
+    if (leHashes.shared && leHashes.answer && sameDigest(leHashes.shared, leHashes.answer)) out.push("the answer's Loan Estimate is the one it was shown: a lender answers with its own");
   }
   return out;
 }

@@ -3,7 +3,7 @@
  * their point-in-time observations, and how products reference them.
  * Products reference an index only by its stable id.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues } from "./primitives";
+import { writtenFor, SINCE_0_50, referenceShapeIssues, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
 import { IsoDate, IsoDateTime, Months, Range, SchemaVersion } from "./primitives";
 
@@ -51,8 +51,9 @@ export const Observation = z.object({
   retrievedAt: IsoDateTime,
   sourceRole: z.enum(["primary", "mirror"]),
   vintage: z.number().int().min(1).default(1),
+  /** The source file's digest. From 0.61.0 a digest naming its algorithm ("sha256:<hex>"); before, any text. */
   sourceHash: z.string().optional(),
-});
+}).superRefine((o, ctx) => digestsNameAlgorithm(o, ["sourceHash"], ctx));   // 0.61.0: a digest names its algorithm
 
 /** Caps and floors, per adjustment and over the life of the loan. Down defaults to up. */
 export const RateLimits = z.object({

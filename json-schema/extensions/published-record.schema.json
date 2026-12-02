@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/published-record.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/published-record.schema.json",
   "title": "Published record",
   "description": "Experimental. A record as a provider publishes it to a registry: its kind, the record, the publishing institution, when, and the publisher's ES256 signature over the record's hash, with a key listed in the manifest on its own domain, or by the managed host its manifest names (then carrying the host's domain). Registries list every valid signed record, keep every revision, and can't alter one unnoticed.",
   "x-stability": "experimental",

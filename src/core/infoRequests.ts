@@ -5,7 +5,7 @@
  */
 import { SchemaVersionTag } from "./primitives";
 import { z } from "zod";
-import { createHash } from "node:crypto";
+import { digestMatches, sameDigest, digestsNameAlgorithm } from "./primitives";
 import { IsoDate, IsoDateTime, RecordId, TermKey } from "./primitives";
 import { FIELDS } from "./fields";
 
@@ -56,6 +56,7 @@ export const InfoRequest = z.object({
   fulfilments: z.array(Fulfilment).default([]),
   thread: z.array(ThreadMessage).default([]),
 }).superRefine((r, ctx) => {
+  digestsNameAlgorithm(r, ["fulfilments[].explanation.textHash"], ctx);   // 0.61.0: a digest names its algorithm
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const needs: Record<string, unknown> = { field: r.field, document: r.document, explanation: r.explanation, verification: r.verification, signature: r.signature };
   if (needs[r.kind] === undefined) issue([r.kind], `a ${r.kind} request says which ${r.kind}`);
@@ -78,7 +79,7 @@ const legalFrom = (r: InfoRequestT) => (r.requestedOf === "third_party" && r.sta
  * documents or values, and, for explanations, an attestation mandate signed by the person over exactly this text.
  */
 /** The hash an attestation binds: the same as canonicalHash(text) in protocol/mandates.ts for a string. */
-const textHash = (text: string) => "sha256:" + createHash("sha256").update(JSON.stringify(text)).digest("hex");
+const textMatches = (text: string, hash: string) => digestMatches(hash, JSON.stringify(text));   // by the algorithm the hash names
 
 export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified: { consent?: boolean; attestationHash?: string }, at: string, by: string): string[] {
   const ful = Fulfilment.parse(f);
@@ -94,8 +95,8 @@ export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified:
   // An explanation, on any kind of request, is the person's statement: its hash is computed from the text sent (never
   // taken from the sender), and the person's attestation must be over that hash.
   if (ful.explanation) {
-    if (textHash(ful.explanation.text) !== ful.explanation.textHash) return ["the explanation's text doesn't match its hash"];
-    if (!verified.attestationHash || verified.attestationHash !== ful.explanation.textHash) return ["the person must attest to this exact explanation"];
+    if (!textMatches(ful.explanation.text, ful.explanation.textHash)) return ["the explanation's text doesn't match its hash"];
+    if (!verified.attestationHash || !sameDigest(verified.attestationHash, ful.explanation.textHash)) return ["the person must attest to this exact explanation"];
   }
   r.fulfilments.push(ful);
   r.status = "submitted";

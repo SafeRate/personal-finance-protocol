@@ -8,7 +8,7 @@
         "issuedBy": "example:inst_wholesale",
         "periodOrDate": "2026-11-17",
         "receivedAt": "2026-11-17T15:00:00Z",
-        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "storageRef": "r2://documents/doc_le_1.pdf",
         "sensitivity": "personal"
       }
@@ -21,7 +21,7 @@
         "issuedBy": "example:inst_wholesale",
         "periodOrDate": "2026-11-17",
         "receivedAt": "2026-11-17T15:00:00Z",
-        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "storageRef": "r2://documents/doc_le_1.pdf",
         "sensitivity": "personal",
         "people": [
@@ -31,6 +31,76 @@
         "contentType": "application/xml",
         "version": 2,
         "supersedes": "example:doc-urla"
+      }
+    },
+    {
+      "name": "digestSha384At0610",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "sha384:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.61.0"
+      }
+    },
+    {
+      "name": "digestSha256PrefixedAt0610",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.61.0"
+      }
+    },
+    {
+      "name": "digestSha3At0610",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "sha3-512:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.61.0"
+      }
+    },
+    {
+      "name": "digestBareHexAt0601",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.60.0"
+      }
+    },
+    {
+      "name": "digestSha512At0601",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "sha512:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.60.0"
       }
     }
   ],
@@ -43,7 +113,7 @@
         "issuedBy": "example:inst_wholesale",
         "periodOrDate": "2026-11-17",
         "receivedAt": "2026-11-17T15:00:00Z",
-        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "storageRef": "r2://documents/doc_le_1.pdf",
         "sensitivity": "personal",
         "people": [
@@ -63,7 +133,7 @@
         "issuedBy": "example:inst_wholesale",
         "periodOrDate": "2026-11-17",
         "receivedAt": "2026-11-17T15:00:00Z",
-        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "storageRef": "r2://documents/doc_le_1.pdf",
         "sensitivity": "personal",
         "people": [],
@@ -71,6 +141,81 @@
         "version": 2,
         "supersedes": "example:doc-urla"
       }
+    },
+    {
+      "name": "digestBareHexAt0610",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.61.0"
+      },
+      "expectIssue": "names its algorithm"
+    },
+    {
+      "name": "digestUnknownAlgorithm",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "md5:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.61.0"
+      },
+      "expectIssue": "sha256"
+    },
+    {
+      "name": "digestUnknownAlgorithmAt0601",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "blake9:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.60.0"
+      },
+      "expectIssue": "sha256"
+    },
+    {
+      "name": "digestWrongLength",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "sha384:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.61.0"
+      },
+      "expectIssue": "sha256"
+    },
+    {
+      "name": "digestUppercase",
+      "record": {
+        "id": "example:doc_digest",
+        "kind": "bank_statement",
+        "issuedBy": "example:inst_first_bank",
+        "periodOrDate": "2026-11-30",
+        "receivedAt": "2026-12-01T15:00:00Z",
+        "sha256": "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "storageRef": "r2://documents/doc_digest.pdf",
+        "sensitivity": "personal",
+        "schemaVersion": "0.61.0"
+      },
+      "expectIssue": "sha256"
     }
   ]
 }

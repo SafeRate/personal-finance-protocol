@@ -10,12 +10,15 @@
  *    and signed, the pre-signing and sealed hashes, how the document was prepared, and its audit trail's hash-chain head).
  *
  * A signer can only sign the pre-signing hash: the sealed document's hash exists only after everyone has signed.
+ *
+ * Every field named sha256 or ...Sha256 here is a digest whose name is historical: the value names its algorithm
+ * ("sha256:<hex>", "sha384:<hex>", ...). Records written for 0.61.0 or later must prefix it; earlier ones may hold
+ * bare 64-character hex, which means sha256, and the two forms of one sha256 compare equal.
  */
 import { z } from "zod";
-import { KeyObject } from "node:crypto";
-import { Hostname, IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256 } from "../core/primitives";
-import { canonicalHash } from "./mandates";
-import { checkJws, signJws, windowIssue } from "./signatures";
+import { Hostname, IsoDateTime, RecordId, SchemaVersion, Digest as Sha256, digestsNameAlgorithm, sameDigest } from "../core/primitives";
+import { canonicalHash, canonicalHashMatches } from "./mandates";
+import { checkSigned, signClaims, signedIssue, Cosignatures, type SignKey, type Signer } from "./signatures";
 import type { SigningKey } from "./registry";
 import { SignedMandate, JwsMandate } from "./mandates";
 
@@ -84,6 +87,7 @@ export const SignatureRequest = z.object({
   declines: z.array(z.object({ personId: RecordId, reason: z.string().min(1), at: IsoDateTime, esignWithdrawnAt: IsoDateTime.optional() })).default([]),
   voided: z.object({ reason: z.string().min(1), at: IsoDateTime }).optional(),
 }).superRefine((r, ctx) => {
+  digestsNameAlgorithm(r, ["documents[].sha256", "documents[].uploadedSha256", "esignDisclosure.sha256"], ctx);   // 0.61.0: a digest names its algorithm
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const people = new Set(r.signers.map((s) => s.personId)), docs = new Map(r.documents.map((d) => [d.id, d]));
   if (people.size !== r.signers.length) issue(["signers"], "each person signs once");
@@ -156,7 +160,14 @@ export const SignatureEvidence = z.object({
   auditTrail: z.object({ headSha256: Sha256, records: z.number().int().min(1), ref: z.url().optional() }),
   endedAt: IsoDateTime,                                 // when it completed, was declined, voided, or expired
   signature: JwsMandate,                             // the service's JWS over the evidence
+  /**
+   * More signatures by the service over the same claims, with other keys (a hybrid record: ES256 and ML-DSA). Every one
+   * must verify, and a service whose keyring requires ML-DSA must have signed with it here or in `signature`.
+   */
+  cosignatures: Cosignatures.optional(),
 }).superRefine((e, ctx) => {
+  digestsNameAlgorithm(e, ["documents[].uploadedSha256", "documents[].preSigningSha256", "documents[].sealedSha256", "signers[].consentDisclosure.sha256",
+    "signers[].attachments[].sha256", "auditTrail.headSha256"], ctx);   // 0.61.0: a digest names its algorithm
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   e.signers.forEach((s, i) => {
     if (!s.consentMandateId && (!s.consentedAt || !s.consentDisclosure) && (s.signedAt || s.esignWithdrawnAt)) issue(["signers", i], "a signer consents (here, or by a standing consent) before signing");
@@ -170,27 +181,29 @@ export const SignatureEvidence = z.object({
 });
 export type SignatureEvidenceT = z.infer<typeof SignatureEvidence>;
 
-const evidenceClaims = (e: Omit<SignatureEvidenceT, "signature">) =>
-  ({ typ: "pf-signature-evidence", signatureRequestId: e.signatureRequestId, envelopeId: e.envelopeId, evidenceHash: canonicalHash({ ...e, signature: undefined }) });
+/** The evidence as signed: everything but its signatures. */
+const evidenceBody = (e: Omit<SignatureEvidenceT, "signature" | "cosignatures">) => ({ ...e, signature: undefined, cosignatures: undefined });
+const evidenceClaims = (e: Omit<SignatureEvidenceT, "signature" | "cosignatures">) =>
+  ({ typ: "pf-signature-evidence", signatureRequestId: e.signatureRequestId, envelopeId: e.envelopeId, evidenceHash: canonicalHash(evidenceBody(e)) });
 
-/** The service signs its evidence with one of its keys. */
-export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input<typeof SignatureEvidence>, "signature">, key: KeyObject, kid: string): SignatureEvidenceT {
+/** The service signs its evidence with one of its keys (ES256 or ML-DSA); `also` cosigns it with more keys (a hybrid record). */
+export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input<typeof SignatureEvidence>, "signature">, key: SignKey, kid: string, also: Signer[] = []): SignatureEvidenceT {
   // hash the evidence as the schema reads it (defaults filled in), so the checker hashes the same thing
-  const normal = SignatureEvidence.parse({ ...e, signature: { format: "jws", token: "pending" } });
-  return { ...normal, signature: { format: "jws", token: signJws({ typ: "pf-evidence+jwt", kid }, JSON.stringify(evidenceClaims(normal)), key) } };
+  const { cosignatures: _, ...normal } = SignatureEvidence.parse({ ...e, signature: { format: "jws", token: "pending" }, cosignatures: undefined });
+  return { ...normal, ...signClaims("pf-evidence+jwt", evidenceClaims(normal), { key, kid }, also) };
 }
 
-/** Problems with the service's signature on evidence, against the keys that service lists at its domain. */
+/**
+ * Problems with the service's signatures on evidence, against the keys that service lists at its domain: each by one of
+ * its keys valid at `at`, over the same claims, covering every algorithm its keyring requires (checkSigned).
+ */
 export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Record<string, SigningKey> | undefined, at: string): string[] {
   if (!serviceKeys) return [`${e.service.domain} isn't a signing service this router knows the keys of`];
-  const sig = checkJws({ format: "jws", token: e.signature.token }, serviceKeys);
-  if (!sig.ok) return [sig.why === "unknown_key" ? `the evidence isn't signed with a key of ${e.service.domain}` : sig.why === "bad_signature" ? "the evidence signature doesn't verify" : "the evidence signature is malformed"];
-  if (sig.header.typ !== "pf-evidence+jwt") return [`the evidence signature is a ${String(sig.header.typ)} token, not signing evidence`];
   // judged at the verifier's time: a service key retired or reported compromised signs nothing more
-  const w = windowIssue(sig.entry, sig.kid, at);
-  if (w) return [`the signing service's ${w}`];
-  const got = sig.claims, want = evidenceClaims(e);
-  return got.evidenceHash === want.evidenceHash && got.signatureRequestId === want.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
+  const r = checkSigned({ format: "jws", token: e.signature.token }, e.cosignatures, serviceKeys, at, `${e.service.domain}'s`, "pf-evidence+jwt");
+  if (!r.ok) return [signedIssue(r.issue, "the evidence", e.service.domain, "the signing service's")];
+  const got = r.primary.claims;
+  return canonicalHashMatches(got.evidenceHash, evidenceBody(e)) && got.signatureRequestId === e.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
 }
 
 /**
@@ -205,14 +218,14 @@ export function evidenceIssues(req: SignatureRequestT, e: SignatureEvidenceT): s
   for (const d of req.documents) {
     const got = e.documents.find((x) => x.documentId === d.id);
     if (!got) out.push(`no evidence for ${d.id}`);
-    else if (got.preSigningSha256 !== d.sha256) out.push(`${d.id} was signed in a different version from the one requested`);
-    else if (got.uploadedSha256 && d.uploadedSha256 && got.uploadedSha256 !== d.uploadedSha256) out.push(`${d.id} was prepared from a different upload`);
+    else if (!sameDigest(got.preSigningSha256, d.sha256)) out.push(`${d.id} was signed in a different version from the one requested`);
+    else if (got.uploadedSha256 && d.uploadedSha256 && !sameDigest(got.uploadedSha256, d.uploadedSha256)) out.push(`${d.id} was prepared from a different upload`);
   }
   for (const d of e.documents) if (!req.documents.some((x) => x.id === d.documentId)) out.push(`${d.documentId} wasn't in the request`);
   const t = (x: string) => Date.parse(x), opened = t(req.createdAt), closed = Math.min(t(req.expiresAt), t(e.endedAt));
   for (const s of e.signers) {
     if (!req.signers.some((x) => x.personId === s.personId)) out.push(`${s.personId} isn't a signer`);
-    if (s.consentDisclosure && s.consentDisclosure.sha256 !== req.esignDisclosure.sha256) out.push(`${s.personId} consented to a different E-SIGN disclosure`);
+    if (s.consentDisclosure && !sameDigest(s.consentDisclosure.sha256, req.esignDisclosure.sha256)) out.push(`${s.personId} consented to a different E-SIGN disclosure`);
     for (const [what, at] of [["signed", s.signedAt], ["declined", s.declinedAt], ["consented", s.consentedAt]] as const)
       if (at && (t(at) < opened || t(at) > closed)) out.push(`${s.personId} ${what} at ${at}, outside the request (${req.createdAt} to ${t(req.expiresAt) < t(e.endedAt) ? req.expiresAt : e.endedAt})`);
     // what a signer filled in or attached goes on one of their own fields

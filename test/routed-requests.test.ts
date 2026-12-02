@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceProvider } from "../src/protocol/reference";
 import { ReferenceRouter } from "../src/protocol/router";
-import { ReferenceRegistry, keysFromManifest, RecordKey } from "../src/protocol/registry";
+import { ReferenceRegistry, keysFromManifest, signRecord, RecordKey } from "../src/protocol/registry";
 import { signMandate } from "../src/protocol/mandates";
 import { signLetter } from "../src/protocol/prequal";
 import { LoanEstimateFigures, totals } from "../src/protocol/competing";
@@ -283,6 +283,18 @@ const CO = "example:co-1", APP = "example:app_1";
   const dep = call("discover_products", null, { scenario, kinds: ["deposit-product"] });
   report(ok(dep) && dep.body.data.results.length === 1 && dep.body.data.results[0].productId === savings.id, "discover_products: deposit products when asked", show(dep));
   report(call("discover_products", null, { scenario, kinds: ["financing-product", "deposit-product"], limit: 1 }).body.data?.results.length === 1, "discover_products: up to the limit");
+  // insurance products: the registry's signed policies, screened as screenInsuranceProduct screens them
+  const policy = load("insurance-product.json").valid.find((c: { name: string }) => c.name === "homeowners").record, insurerK = kp();
+  registry.registerPublisher({ publisherId: policy.institutionId, domain: "insurer.example", keys: keysFromManifest([RecordKey.parse({ kid: "ins-1", jwk: jwk(insurerK) })]), domainVerified: true });
+  const pub = registry.publish(signRecord({ kind: "insurance-product", record: policy, publisherId: policy.institutionId, publishedAt: clock }, insurerK.privateKey, "ins-1"));
+  const home = { id: "example:sc_home", asOf: "2026-11-17", family: "insurance", vertical: "homeowners", geo: { state: "IL" } };
+  const ins = call("discover_products", null, { scenario: home });
+  report(pub.ok && ok(ins) && ins.body.data.results.length === 1 && ins.body.data.results[0].productId === policy.id && ins.body.data.results[0].decision === "needs_info",
+    "discover_products: an insurance scenario finds the registry's insurance products, screened", show(ins));
+  const auto = call("discover_products", null, { scenario: { ...home, vertical: "auto" }, kinds: ["insurance-product"] });
+  report(ok(auto) && auto.body.data.results[0]?.decision === "ineligible", "discover_products: a homeowners policy isn't for an auto scenario", show(auto));
+  report(!call("discover_products", null, { scenario }).body.data.results.some((x: any) => x.productId === policy.id), "discover_products: a loan scenario doesn't search policies unless asked");
+  report(call("discover_products", null, { scenario: home, kinds: ["investment-product"] }).httpStatus === 400, "discover_products: investment products have no screening engine, so they aren't searched");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

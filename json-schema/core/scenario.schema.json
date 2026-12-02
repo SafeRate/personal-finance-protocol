@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -129,7 +129,8 @@
                 "fico_10",
                 "fico_10t",
                 "vantage_3",
-                "vantage_4"
+                "vantage_4",
+                "fico_sbss"
               ]
             }
           },
@@ -179,6 +180,42 @@
           "required": [
             "range",
             "pull"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "pull": {
+              "type": "string",
+              "const": "self_reported"
+            },
+            "model": {
+              "type": "string",
+              "const": "fico_sbss"
+            }
+          },
+          "required": [
+            "range",
+            "pull",
+            "model"
           ]
         },
         {

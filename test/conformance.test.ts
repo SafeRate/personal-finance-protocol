@@ -1012,7 +1012,7 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
 
 }
 
-// 0.60.1's new rules, each applying only to records written for 0.60.1 or later: refused at 0.60.1, accepted as written for 0.58
+// 0.61.0's new rules, each applying only to records written for 0.61.0 or later: refused at 0.61.0, accepted as written for 0.58
 {
   const { FinancingProduct: FP } = await import("../src/core/financingProduct");
   const { DepositProduct: DP } = await import("../src/core/depositProduct");
@@ -1032,27 +1032,27 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
     ["a deposit product's rule uses listed values too", DP, rec("deposit-product.json", "bankCd"), (r) => { r.rules = [...(r.rules ?? []), rule("propertyType", "eq", "condominium")]; }, "propertyType"],
   ];
   for (const [label, schema, base, mutate, path] of cases) {
-    const now = structuredClone(base); now.schemaVersion = "0.60.1"; mutate(now);
+    const now = structuredClone(base); now.schemaVersion = "0.61.0"; mutate(now);
     const before = structuredClone(now); before.schemaVersion = "0.58.0";
     const r = schema.safeParse(now), b = schema.safeParse(before);
     const issues = r.success ? [] : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    report(!r.success && issues.some((x) => x.includes(path)) && b.success, `0.60.1: ${label}, for records written for 0.60.1 (not for 0.58)`,
+    report(!r.success && issues.some((x) => x.includes(path)) && b.success, `0.61.0: ${label}, for records written for 0.61.0 (not for 0.58)`,
       `${issues.join("; ").slice(0, 200)}${b.success ? "" : " | 0.58 record refused: " + b.error.issues.map((i) => i.message).join("; ").slice(0, 150)}`);
   }
   // equality stays allowed where the two ends are inclusive dates: a one-day period, a product good for one day
   const { Document: Doc } = await import("../src/core/primitives");
-  const doc = rec("document.json", load("document.json").valid[0].name); doc.schemaVersion = "0.60.1"; doc.periodOrDate = { from: "2026-11-01", to: "2026-11-01" };
-  const fp = rec("financing-product.json", "wholesaleConforming"); fp.schemaVersion = "0.60.1"; fp.expirationDate = fp.effectiveDate;
-  report(Doc.safeParse(doc).success && FP.safeParse(fp).success, "0.60.1: a one-day period and a product that expires the day it takes effect are accepted (inclusive dates may be equal)",
+  const doc = rec("document.json", load("document.json").valid[0].name); doc.schemaVersion = "0.61.0"; doc.periodOrDate = { from: "2026-11-01", to: "2026-11-01" };
+  const fp = rec("financing-product.json", "wholesaleConforming"); fp.schemaVersion = "0.61.0"; fp.expirationDate = fp.effectiveDate;
+  report(Doc.safeParse(doc).success && FP.safeParse(fp).success, "0.61.0: a one-day period and a product that expires the day it takes effect are accepted (inclusive dates may be equal)",
     JSON.stringify([Doc.safeParse(doc).error?.issues, FP.safeParse(fp).error?.issues]).slice(0, 200));
-  // the right values pass at 0.60.1, in a rule and for every listed value
-  const good = rec("financing-product.json", "wholesaleConforming"); good.schemaVersion = "0.60.1";
+  // the right values pass at 0.61.0, in a rule and for every listed value
+  const good = rec("financing-product.json", "wholesaleConforming"); good.schemaVersion = "0.61.0";
   good.rules.push(rule("propertyType", "in", [...(FIELDS.propertyType.values ?? [])]), { ...rule("condoReasons", "in", ["litigation"]), key: "typo-test-2" }, { ...rule("propertyStatus", "eq", "proposed"), key: "typo-test-3" }, { ...rule("condoLitigationType", "eq", "structural_safety"), key: "typo-test-4" });
-  report(FP.safeParse(good).success, "0.60.1: rules naming listed property types, statuses, condo reasons and litigation types are accepted", JSON.stringify(FP.safeParse(good).error?.issues ?? []).slice(0, 200));
+  report(FP.safeParse(good).success, "0.61.0: rules naming listed property types, statuses, condo reasons and litigation types are accepted", JSON.stringify(FP.safeParse(good).error?.issues ?? []).slice(0, 200));
   // ruleIssues with no version (a direct call) applies the newest rules; with an earlier version, the plain-string check
   report(ruleIssues([rule("propertyType", "eq", "condominium")]).length === 1 && ruleIssues([rule("propertyType", "eq", "condominium")], "rules", true, "0.58.0").length === 0
     && ruleIssues([rule("propertyType", "eq", 3)], "rules", true, "0.58.0").length === 1,
-    "0.60.1: ruleIssues enforces a field's values from its valuesSince; an earlier record keeps the string check (a number is still refused)");
+    "0.61.0: ruleIssues enforces a field's values from its valuesSince; an earlier record keeps the string check (a number is still refused)");
   // the field dictionary's values are the schemas' own enums
   const { NonWarrantableReason } = await import("../src/core/financingProduct");
   report(JSON.stringify(FIELDS.condoReasons.values) === JSON.stringify(NonWarrantableReason.options), "fields: condoReasons takes the schema's non-warrantable reasons");

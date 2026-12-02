@@ -1,5 +1,5 @@
 /** Instrument: something a person can own. Reference data, not a recommendation. Stable (core). */
-import { writtenFor, SINCE_0_50, SINCE_0_59, referenceShapeIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, referenceShapeIssues, ordered, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
 import {
   Cents, IsoDate, RecordMeta,
@@ -74,6 +74,7 @@ export const Instrument = z.object({
   }),
   detail: z.union([TreasuryDetail, MbsDetail, BondDetail, BrokeredCdDetail, FundDetail, EquityDetail, DigitalAssetDetail]),
 }).superRefine((i, ctx) => {
+  digestsNameAlgorithm(i, ["meta.sources[].hash"], ctx);   // 0.61.0: a digest names its algorithm
   // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
   if (writtenFor(i.schemaVersion, SINCE_0_50)) referenceShapeIssues(i, ["issuerId", "detail.issuingBankId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   if (writtenFor(i.schemaVersion, SINCE_0_50)) {   // 0.50.0: an instrument matures after it's dated

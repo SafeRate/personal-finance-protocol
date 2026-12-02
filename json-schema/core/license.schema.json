@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/license.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/license.schema.json",
   "title": "License",
   "description": "A state license held by an institution or a person.",
   "x-stability": "stable",

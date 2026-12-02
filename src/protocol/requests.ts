@@ -3,7 +3,7 @@
  * The shopper reveals contact details to a specific provider only by consent, after seeing responses.
  * Every response, whether it arrives by API, portal, email, or a pricing engine, is the same QuoteResponse.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues } from "../core/primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_61, referenceShapeIssues, digestProblem } from "../core/primitives";
 import { z } from "zod";
 import { DeidentifiedApplication } from "./deidentified";
 import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
@@ -100,7 +100,7 @@ export const QuoteResponse = z.object({
   entry: z.enum(["priced", "manual", "extracted"]),    // engine output, typed by a person, or parsed from an email or document
   pricing: z.object({
     engine: z.string().optional(), pricedAt: IsoDateTime,
-    scenarioHash: z.string().optional(),                 // one scenario
+    scenarioHash: z.string().optional(),                 // one scenario: canonicalHash of it (from 0.61.0 a digest naming its algorithm)
     scenarioHashes: z.record(z.string(), z.string()).optional(),   // or one per variant, by scenario id
   }).refine((p) => p.scenarioHash || p.scenarioHashes, { message: "say which scenario was priced" }).optional(),
   documents: z.array(RecordId).default([]),
@@ -108,6 +108,11 @@ export const QuoteResponse = z.object({
   confirmedAt: IsoDateTime.optional(),
   respondedAt: IsoDateTime,
 }).superRefine((r, ctx) => {
+  if (writtenFor(r.schemaVersion, SINCE_0_61) && r.pricing) {   // 0.61.0: a digest names its algorithm
+    const check = (path: (string | number)[], v: unknown) => { const why = v === undefined ? undefined : digestProblem(v, true); if (why) ctx.addIssue({ code: "custom", path, message: why }); };
+    check(["pricing", "scenarioHash"], r.pricing.scenarioHash);
+    for (const [k, v] of Object.entries(r.pricing.scenarioHashes ?? {})) check(["pricing", "scenarioHashes", k], v);
+  }
   if (writtenFor(r.schemaVersion, SINCE_0_50)) {   // 0.50.0: an NMLS id is its digits
     const by = r.respondedBy as { nmlsId?: string };
     if (by.nmlsId !== undefined && !/^\d{1,12}$/.test(by.nmlsId)) ctx.addIssue({ code: "custom", path: ["respondedBy", "nmlsId"], message: "an NMLS id is digits" });

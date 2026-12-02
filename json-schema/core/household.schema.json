@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/household.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/household.schema.json",
   "title": "Household",
   "description": "A shopper's private picture: people, income, assets, accounts, holdings, businesses. Values are Facts with as-of dates, sources, and verification.",
   "x-stability": "stable",
@@ -285,48 +285,89 @@
               "type": "object",
               "properties": {
                 "value": {
-                  "type": "object",
-                  "properties": {
-                    "score": {
-                      "type": "integer",
-                      "minimum": 300,
-                      "maximum": 900
-                    },
-                    "model": {
-                      "type": "string",
-                      "enum": [
-                        "classic_fico",
-                        "fico_8",
-                        "fico_9",
-                        "fico_10",
-                        "fico_10t",
-                        "vantage_3",
-                        "vantage_4"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "score": {
+                          "type": "integer",
+                          "minimum": 300,
+                          "maximum": 900
+                        },
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "classic_fico",
+                            "fico_8",
+                            "fico_9",
+                            "fico_10",
+                            "fico_10t",
+                            "vantage_3",
+                            "vantage_4"
+                          ]
+                        },
+                        "bureau": {
+                          "type": "string",
+                          "enum": [
+                            "equifax",
+                            "experian",
+                            "transunion"
+                          ]
+                        },
+                        "pull": {
+                          "type": "string",
+                          "enum": [
+                            "self_reported",
+                            "soft",
+                            "hard",
+                            "bi_merge",
+                            "tri_merge"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "score",
+                        "model",
+                        "pull"
                       ]
                     },
-                    "bureau": {
-                      "type": "string",
-                      "enum": [
-                        "equifax",
-                        "experian",
-                        "transunion"
-                      ]
-                    },
-                    "pull": {
-                      "type": "string",
-                      "enum": [
-                        "self_reported",
-                        "soft",
-                        "hard",
-                        "bi_merge",
-                        "tri_merge"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "score": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 300
+                        },
+                        "model": {
+                          "type": "string",
+                          "const": "fico_sbss"
+                        },
+                        "bureau": {
+                          "type": "string",
+                          "enum": [
+                            "equifax",
+                            "experian",
+                            "transunion"
+                          ]
+                        },
+                        "pull": {
+                          "type": "string",
+                          "enum": [
+                            "self_reported",
+                            "soft",
+                            "hard",
+                            "bi_merge",
+                            "tri_merge"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "score",
+                        "model",
+                        "pull"
                       ]
                     }
-                  },
-                  "required": [
-                    "score",
-                    "model",
-                    "pull"
                   ]
                 },
                 "asOf": {

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.60.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.61.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -875,7 +875,9 @@ A provider's manifest lists the capabilities it implements. These include `disco
 A registry can answer both questions across everyone it hosts. The project's registry offers two endpoints:
 
 - `GET /v1/registry/providers?requestType=&vertical=&state=` returns each matching provider's accepted terms, response channels, commitments, and features. `amountCents`, `creditScore`, `purpose`, and `feature` narrow it.
-- `POST /v1/registry/products/search` screens an anonymous scenario against every published financing or deposit product. It returns each product's decision, `eligible`, `needs_info`, or `ineligible`, with the reasons, eligible first. A scenario carrying identity is refused, and nothing is stored.
+- `POST /v1/registry/products/search` screens an anonymous scenario against every published financing, deposit, or insurance product. It returns each product's decision, `eligible`, `needs_info`, or `ineligible`, with the reasons, eligible first. A scenario carrying identity is refused, and nothing is stored.
+
+This is the `discover_products` operation. Its `kinds` are `financing-product`, `deposit-product`, and `insurance-product`. Without `kinds`, it searches the scenario's family: deposit products for `deposit`, insurance products for `insurance` and `annuity`, and financing products otherwise. An insurance product is screened as `screenInsuranceProduct` screens it. That covers the line (the scenario's `vertical`), the state, the coverages wanted, and the risk questions as asked in that state, using the question sets the registry has. An anonymous scenario carries no answers to those questions, so a policy that asks them comes back `needs_info`, naming each one. Investment products aren't searched: there is no screening engine for them yet.
 
 Provider profiles are filed under `<institutionId>/profile`, and licenses under their holder, state, type, and number. This is because neither has an id of its own. A changed profile needs a higher `version`.
 
@@ -1046,6 +1048,8 @@ The protocol defines the role, and any party can run one. A provider can publish
   - Keys are judged at the verifier's own time, never at a date the signed document states.
   - Signature formats don't name an algorithm: `jws`, `webauthn` and `host-attested`. The algorithm is in the signature, so a new one needs no new format name.
   - The names from before 0.54, ending in `-es256`, stay valid in signed mandates and attributions, which are stable. They mean ES256 only, as they always did.
+  - Every digest names its algorithm: `<alg>:<lowercase hex>`, with `sha256`, `sha384`, `sha512`, `sha3-256` or `sha3-512`. A stronger algorithm can be added later, and a verifier reads which was used from the value.
+  - Records written for 0.61.0 or later must prefix every digest. Earlier records may write bare hex, which means sha256, and comparisons treat the two forms of one sha256 as the same. Field names such as `sha256` and `preSigningSha256` are historical; the value says the algorithm.
   - Hashes are over canonical JSON: keys sorted by UTF-16 code units as in RFC 8785, no whitespace, and numbers as ECMAScript prints them. Integer-like keys such as county FIPS codes sort as strings, like any other key.
   - Published records, prequalification letters, wire instructions and the project's registry index may carry `cosignatures`. These are the same claims signed by the signer's other keys.
   - ES256 plus ML-DSA is a hybrid signature. It holds as long as either algorithm does. So a future quantum computer able to forge ES256 couldn't forge the record.
@@ -1136,7 +1140,7 @@ Each signed record is stored once in R2, named by the hash of its canonical JSON
 So any assistant that takes MCP connectors can use it.
 
 Its tools are:
-
+- `discover_products`, which screens an anonymous scenario against every published loan, deposit, or insurance product, with reasons. Investment products aren't searched.
 - `find_lenders`, by request type, vertical, state, amount, score, purpose or feature.
 - `discover_products`, which screens an anonymous scenario against every published product, with reasons.
 - `verify_letter`.
@@ -1445,6 +1449,13 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
   Alternatively, a host attests to what the person did in its session. It attests as itself, labelled `host_attested`.
 
   The enroller vouches for each person key with a signed, revocable binding. The person is told whenever their keys change or a host records a consent for them. See section 6.
+- **Confidentiality is in transit, and with each holder at rest.** In this draft, the protocol doesn't encrypt the data it carries. Every call and delivery goes over TLS, and personal data moves only under the person's consent, to the provider named, with the fields named.
+  - The protocol stores nothing itself. Each party that receives personal data holds it in its own systems and is responsible for protecting it at rest, under the law that applies to it.
+  - The shopping service or publisher that holds a household's data keeps it, and releases it only under the person's consents.
+  - A provider keeps what it fetches under a consent, and deletes it when the consent is withdrawn, as section 17 says.
+  - A router or managed host processes what passes through it only to deliver it, as section 11b says.
+  - The project's registry holds only providers' published records, never borrower data.
+- **What the draft doesn't do yet.** It has no application-layer encryption, so a party that recorded traffic today could read it if TLS were broken later. An algorithm-agile encryption envelope for personal data, with post-quantum key agreement, is planned before 1.0.
 
 ## 19. Conformance
 

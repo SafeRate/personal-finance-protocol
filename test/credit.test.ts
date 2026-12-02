@@ -4,6 +4,10 @@
  */
 import { loanCreditScore } from "../src/engine/credit";
 import { rateAtReset } from "../src/core/referenceIndex";
+import { readFileSync } from "node:fs";
+import { FinancingProduct } from "../src/core/financingProduct";
+import { Scenario } from "../src/core/shopper";
+import { screenFinancingProduct } from "../src/engine/evaluate";
 
 let passes = 0, failures = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -63,6 +67,29 @@ report(value(loan("highest_income")) === "missing", "highest income: no incomes 
   report(rateAtReset(note, 4.2, 2.75, 6, 6, false) === 7, "reset: a note's applyOrder is followed: capped at 7, then rounded");
   report(rateAtReset(arm({ limits: { periodic: { up: 0.9, down: 0.9 } }, applyOrder: ["per_adjustment_limit", "rounding"] }), 5, 2.75, 6, 6, false) === 7,
     "reset: capping first at 6.9, then rounding up to 7, as the note says, rather than rounding to 7.75 and capping at 6.9");
+}
+
+// ---- FICO SBSS: a business score on its own 0 to 300 scale, with its own minimum (an illustrative 155) beside a consumer 650
+{
+  const fx = (f: string, n: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8")).valid.find((c: { name: string }) => c.name === n).record;
+  const sba = FinancingProduct.parse(fx("financing-product.json", "sba7aSbss"));
+  const base = fx("scenario.json", "sbssScore");
+  const screen = (creditScore: object) => { const s = Scenario.safeParse({ ...base, creditScore }); return s.success ? screenFinancingProduct(sba, { scenario: s.data }) : undefined; };
+  const below = (e: ReturnType<typeof screen>) => !!e?.messages.some((m) => m.code === "eligibility.score_below_min");
+  const askedScore = (e: ReturnType<typeof screen>) => !!e?.messages.some((m) => m.code === "eligibility.needs_field" && m.field === "creditScore");
+  const at162 = screen({ score: 162, pull: "soft", model: "fico_sbss" });
+  report(!!at162 && !below(at162) && !askedScore(at162), "SBSS: a 162 SBSS score is recorded and meets the product's SBSS minimum of 155", JSON.stringify(at162?.messages.map((m) => m.code)));
+  const at150 = screen({ score: 150, pull: "soft", model: "fico_sbss" });
+  report(below(at150) && at150!.decision === "ineligible" && at150!.messages.some((m) => m.code === "eligibility.score_below_min" && /155 minimum for fico_sbss/.test(m.content)),
+    "SBSS: 150 is below the SBSS minimum of 155, judged against SBSS's own floor, not the consumer 650", JSON.stringify(at150?.messages.find((m) => m.code === "eligibility.score_below_min")));
+  const consumer = screen({ score: 640, pull: "soft", model: "classic_fico" });
+  report(below(consumer), "SBSS: a consumer score still faces the consumer minimum of 650");
+  const band = screen({ range: [150, 170], pull: "self_reported", model: "fico_sbss" });
+  report(!below(band) && askedScore(band), "SBSS: a self-reported SBSS band spanning 155 asks for the score");
+  const unknownModel = screen({ score: 400, pull: "self_reported" });
+  report(!below(unknownModel) && askedScore(unknownModel), "SBSS: 400 with no model meets the SBSS floor but not the consumer one: the model decides, so it's asked for");
+  report(screen({ score: 320, pull: "soft", model: "fico_sbss" }) === undefined && screen({ range: [250, 320], pull: "self_reported", model: "fico_sbss" }) === undefined,
+    "SBSS: a score or band above 300 isn't an SBSS score");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/attribution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/attribution.schema.json",
   "title": "Attribution",
   "description": "Which protocol source originated something, through which touches (agents, publishers), and how each provider was placed: recommended (with rank and methodology), shopper-selected, matched, agent-selected, exclusive, or provider-direct, and whether payment affected it. Signed by the originating publisher.",
   "x-stability": "stable",
@@ -192,6 +192,28 @@
         "token"
       ],
       "description": "The originating publisher's signature over the referral and every field that earns the credit."
+    },
+    "cosignatures": {
+      "minItems": 1,
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "jws"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "token"
+        ]
+      },
+      "description": "More signatures by the originating publisher over the same claims, with other keys (ES256 and ML-DSA, a hybrid record). Every one must verify; a publisher whose keys require ML-DSA must have signed with it."
     }
   },
   "required": [

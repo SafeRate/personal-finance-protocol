@@ -4,7 +4,7 @@
       "name": "wholeLoanEstimate",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -12,7 +12,7 @@
         "offer": {
           "redacted": false,
           "documentId": "example:doc-le-1",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "issuer": {
             "institutionId": "example:inst_first_bank",
             "name": "Example First Bank",
@@ -49,7 +49,7 @@
       "name": "figuresOnly",
       "record": {
         "id": "example:co-2",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -89,7 +89,7 @@
       "name": "figures only, but naming the issuer",
       "record": {
         "id": "example:co-2",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -132,7 +132,7 @@
       "name": "a whole Loan Estimate with no hash",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -176,7 +176,7 @@
       "name": "asking the issuer to beat its own",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_first_bank",
@@ -184,7 +184,7 @@
         "offer": {
           "redacted": false,
           "documentId": "example:doc-le-1",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "issuer": {
             "institutionId": "example:inst_first_bank",
             "name": "Example First Bank",
@@ -221,7 +221,7 @@
       "name": "a deadline more than seven days away",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -229,7 +229,7 @@
         "offer": {
           "redacted": false,
           "documentId": "example:doc-le-1",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "issuer": {
             "institutionId": "example:inst_first_bank",
             "name": "Example First Bank",
@@ -266,7 +266,7 @@
       "name": "section totals that don't add up",
       "record": {
         "id": "example:co-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "householdRef": "example:hh_1",
         "applicationId": "example:app_1",
         "providerId": "example:inst_chicago_broker",
@@ -274,7 +274,7 @@
         "offer": {
           "redacted": false,
           "documentId": "example:doc-le-1",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "issuer": {
             "institutionId": "example:inst_first_bank",
             "name": "Example First Bank",

@@ -7,6 +7,7 @@
  */
 import { Hono } from "hono";
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
+import { DISCOVERABLE_PRODUCTS } from "../../../src/protocol/protocol";
 
 type Env = { DATA: R2Bucket; APP_ENV: string; MCP_LIMITER?: RateLimit };
 type Call = (path: string, init?: RequestInit) => Promise<unknown>;
@@ -41,8 +42,8 @@ const TOOLS = [
       feature: { type: "string", enum: ["letters", "native_signatures", "shared_documents", "participants"] } }, required: ["requestType", "vertical", "state"] },
     annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "discover_products", title: "Discover products",
-    description: "Screens an anonymous scenario against every product lenders have published, eligible first, each with the reasons (what fits, what doesn't, what's needed to decide). Not approval, a quote, or a rate.",
-    inputSchema: { type: "object", properties: { scenario: scenarioSchema, kinds: { type: "array", items: { type: "string", enum: ["financing-product", "deposit-product"] } }, limit: { type: "integer", minimum: 1, maximum: 100 } }, required: ["scenario"] },
+    description: "Screens an anonymous scenario against every loan, deposit account or insurance policy providers have published, eligible first, each with the reasons (what fits, what doesn't, what's needed to decide). By default it searches the scenario's family: financing products for loans, deposit products for savings, insurance products for insurance and annuities (give the line, e.g. homeowners or auto, as the vertical). Investment products aren't searched. Not approval, a quote, a premium, or a rate.",
+    inputSchema: { type: "object", properties: { scenario: scenarioSchema, kinds: { type: "array", items: { type: "string", enum: [...DISCOVERABLE_PRODUCTS] } }, limit: { type: "integer", minimum: 1, maximum: 100 } }, required: ["scenario"] },
     annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "verify_letter", title: "Verify a prequalification letter",
     description: "Checks a prequalification or preapproval letter: signed by a key the lender's registered domain lists (or its managed host, if allowed), unaltered, and unexpired. For listing agents and sellers. Figures are echoed only for a valid letter.",

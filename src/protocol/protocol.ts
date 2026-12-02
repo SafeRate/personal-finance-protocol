@@ -177,6 +177,15 @@ const Screening = z.object({
   }).optional(),
 });
 
+/**
+ * The kinds of product discover_products screens: those with a screening engine. Investment products have none, so
+ * they aren't searched.
+ */
+export const DISCOVERABLE_PRODUCTS = ["financing-product", "deposit-product", "insurance-product"] as const;
+/** The kinds searched when a request names none: the scenario's family's (insurance and annuities are insurance products). */
+export const defaultDiscoveryKinds = (family: string): (typeof DISCOVERABLE_PRODUCTS)[number][] =>
+  family === "deposit" ? ["deposit-product"] : family === "insurance" || family === "annuity" ? ["insurance-product"] : ["financing-product"];
+
 export const OPERATIONS = {
   search_products: { capability: "org.personalfinanceprotocol.products", rest: "POST /products/search", mutating: false,
     request: z.object({ scenario: Scenario, productIds: z.array(RecordId).optional() }), response: z.object({ results: z.array(Screening) }) },
@@ -245,7 +254,7 @@ export const OPERATIONS = {
       amountCents: Cents.optional(), creditScore: z.number().int().optional(), purpose: z.string().optional(), feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }),
     response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(z.unknown()), responseChannels: z.array(z.string()), commitments: z.unknown(), features: z.unknown() })) }) },
   discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/products/search", mutating: false,
-    request: z.object({ scenario: Scenario, kinds: z.array(z.enum(["financing-product", "deposit-product"])).optional(), limit: z.number().int().min(1).max(100).default(25) }),
+    request: z.object({ scenario: Scenario, kinds: z.array(z.enum(DISCOVERABLE_PRODUCTS)).optional(), limit: z.number().int().min(1).max(100).default(25) }),
     response: z.object({ results: z.array(z.object({ productId: RecordId, institutionId: RecordId, decision: z.string(), messages: z.array(Message) })) }) },
   // notifications and forwarded quotes
   set_notifications: { capability: "org.personalfinanceprotocol.notifications", rest: "PUT /quote-requests/{notifications.requestId}/notifications", mutating: true,

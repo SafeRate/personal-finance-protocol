@@ -1,5 +1,5 @@
 /** DepositProduct: checking, savings, money market, and CDs a bank or credit union offers. Stable (core). */
-import { writtenFor, SINCE_0_50, SINCE_0_60, referenceShapeIssues, HttpsUrl } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_60, referenceShapeIssues, HttpsUrl, digestsNameAlgorithm } from "./primitives";
 import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
@@ -76,6 +76,7 @@ export const DepositProduct = z.object({
   rules: z.array(ProductRule).optional(),
   pricing: PricingRef.optional(),
 }).superRefine((d, ctx) => {
+  digestsNameAlgorithm(d, ["meta.sources[].hash"], ctx);   // 0.61.0: a digest names its algorithm
   // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
   if (writtenFor(d.schemaVersion, SINCE_0_50)) referenceShapeIssues(d, ["institutionId", "insurance.programBanks[]"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   if (writtenFor(d.schemaVersion, SINCE_0_50))   // 0.50.0: a bonus's requirements are keyed uniquely, like every keyed list

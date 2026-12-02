@@ -12,7 +12,7 @@
  * effective) stay with the provider.
  */
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, Bureau, CreditModel, HexSha256 as Sha256, CreditPull } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, Bureau, CreditModel, scoreOnModel, Digest as Sha256, digestsNameAlgorithm, CreditPull } from "../core/primitives";
 
 
 /** A credit report a provider pulled: whose, how, from which bureaus, under which authorizations, and the scores. */
@@ -29,7 +29,7 @@ export const CreditReport = z.object({
   referenceNumber: z.string().min(1),                   // the credit vendor's report reference, for reissue
   pulledAt: IsoDateTime,
   authorizationIds: z.array(z.string().min(1)).min(1),  // each borrower's credit_authorization mandate
-  scores: z.array(z.object({ personId: RecordId, bureau: Bureau, model: CreditModel, score: z.number().int().min(300).max(900) })).default([]),
+  scores: z.array(scoreOnModel({ personId: RecordId, bureau: Bureau })).default([]),   // each on its model's scale (CREDIT_SCORE_SCALES)
 }).superRefine((r, ctx) => {
   if (!r.applicationId && !r.prequalificationId) ctx.addIssue({ code: "custom", path: ["applicationId"], message: "a credit report is for an application or a prequalification" });
   const n = { single_bureau: 1, bi_merge: 2, tri_merge: 3 }[r.reportType];
@@ -94,6 +94,7 @@ export const Appraisal = z.object({
   /** The borrowers waived the timing of the copy (1002.14(a)(1)): when, and who. */
   timingWaiver: z.object({ at: IsoDateTime, personIds: z.array(RecordId).min(1) }).optional(),
 }).superRefine((a, ctx) => {
+  digestsNameAlgorithm(a, ["document.sha256"], ctx);   // 0.61.0: a digest names its algorithm
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (["received", "reviewed"].includes(a.status) && (!a.receivedAt || !a.appraisedValueCents)) issue(["receivedAt"], "a received appraisal says when, and the value");
   if ((a.kind === "waiver") !== (a.status === "waived")) issue(["status"], "a waiver's status is waived, and only a waiver's");

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/insurance-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/insurance-product.schema.json",
   "title": "Insurance product",
   "description": "Experimental. A policy or annuity an insurer offers: line, market, coverages (cents), risk questions, annuity terms.",
   "x-stability": "experimental",
@@ -1267,7 +1267,7 @@
           },
           "contentHash": {
             "type": "string",
-            "pattern": "^sha256:[0-9a-f]{64}$"
+            "pattern": "^(?:sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
           },
           "documentId": {
             "type": "string"

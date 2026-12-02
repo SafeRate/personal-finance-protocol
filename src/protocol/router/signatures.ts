@@ -11,7 +11,7 @@ import { SignatureRequest, SignatureEvidence, evidenceIssues, evidenceSignatureI
 import { unsignedFields } from "../signatures";
 import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferResponseT } from "../competing";
 import type { ReferenceRouter } from "../router";
-import { zodIssues } from "../../core/primitives";
+import { zodIssues, sameDigest } from "../../core/primitives";
 
 export const signatureMethods = {
 
@@ -88,7 +88,7 @@ export const signatureMethods = {
     if (!signer) return [`${c.personId} isn't a signer`];
     const doc = r.documents.find((d) => d.id === c.documentId);
     if (!doc) return ["no such document"];
-    if (c.preSigningSha256 !== doc.sha256) return ["signed a different version of the document from the one requested"];
+    if (!sameDigest(c.preSigningSha256, doc.sha256)) return ["signed a different version of the document from the one requested"];
     const mine = r.fields.filter((f) => f.signer === c.personId && f.documentId === doc.id);
     const stray = c.fieldKeys.filter((k) => !mine.some((f) => f.key === k));
     if (stray.length) return [`${stray.join(", ")} aren't this person's fields on this document`];
@@ -150,7 +150,7 @@ export const signatureMethods = {
         // refused here before it could be logged as an accepted consent
         const v = this.liveKeyring() ? verifyMandate(m, this.liveKeyring()!) : undefined;
         const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
-        if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || r.documents.find((d) => d.id === c.documentId)?.sha256 !== c.preSigningSha256) {
+        if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || !sameDigest(r.documents.find((d) => d.id === c.documentId)?.sha256, c.preSigningSha256)) {
           issues.push(`${s.personId}'s native signature doesn't verify for this request`); continue;
         }
         if (v!.ok && v!.assurance !== "person_key") { issues.push(`${s.personId}'s native signature isn't made with their own key`); continue; }
@@ -308,7 +308,7 @@ export const signatureMethods = {
     if (!c) return [`no request ${res.requestId}`];
     if (c.status === "expired" || Date.parse(this.o.now()) >= Date.parse(c.request.respondBy)) return ["the deadline has passed"];
     if (c.status === "answered") return ["already answered"];
-    const leHash = (q: NonNullable<CompetingOfferResponseT["quote"]>) => q.disclosures.find((d) => d.documentId === q.loanEstimate?.documentId)?.contentHash?.replace(/^sha256:/, "");
+    const leHash = (q: NonNullable<CompetingOfferResponseT["quote"]>) => q.disclosures.find((d) => d.documentId === q.loanEstimate?.documentId)?.contentHash;   // compared by sameDigest, which reads bare hex as sha256
     const issues = competingResponseIssues(c.request, res, { shared: c.request.offer.sha256, answer: res.quote ? leHash(res.quote) : undefined });
     if (issues.length) return issues;
     c.status = "answered"; c.response = res;

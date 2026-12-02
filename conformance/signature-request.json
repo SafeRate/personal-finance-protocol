@@ -4,14 +4,14 @@
       "name": "sequentialTwoSigners",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -20,8 +20,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -32,7 +32,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -123,14 +123,14 @@
       "name": "declinedByCoborrower",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -139,8 +139,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -151,7 +151,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -249,14 +249,14 @@
       "name": "declinedWantingPaper",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -265,8 +265,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -277,7 +277,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -376,14 +376,14 @@
       "name": "endsForSignerTest",
       "record": {
         "id": "example:sr-test",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -392,8 +392,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -404,7 +404,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -490,21 +490,19 @@
         "onDecline": "ends_for_signer",
         "test": true
       }
-    }
-  ],
-  "invalid": [
+    },
     {
-      "name": "fieldOffPage",
+      "name": "digestSha384At0610",
       "record": {
-        "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "id": "example:sr-digest",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -513,7 +511,126 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "sha384:111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+            "uploadedSha256": "sha384:999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+            "preparation": [
+              "removed scripts",
+              "flattened form fields"
+            ]
+          },
+          {
+            "id": "auth",
+            "title": "Borrower authorization",
+            "kind": "authorization",
+            "pages": 1,
+            "sha256": "sha384:111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "order": 1
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "order": 2
+          }
+        ],
+        "routing": "sequential",
+        "cc": [
+          {
+            "name": "Example Agent",
+            "email": "agent@realty.example"
+          }
+        ],
+        "fields": [
+          {
+            "key": "pat-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.8,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "pat-init-1",
+            "kind": "initials",
+            "documentId": "auth",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 1,
+              "x": 0.8,
+              "y": 0.9,
+              "width": 0.1,
+              "height": 0.04
+            }
+          },
+          {
+            "key": "sam-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.9,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "sam-attach",
+            "kind": "attachment",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": false,
+            "label": "Gift letter",
+            "placement": {
+              "page": 5,
+              "x": 0.1,
+              "y": 0.5,
+              "width": 0.5,
+              "height": 0.05
+            }
+          }
+        ],
+        "status": "sent",
+        "onDecline": "ends_for_all",
+        "test": false
+      }
+    },
+    {
+      "name": "digestBareHexAt0601",
+      "record": {
+        "id": "example:sr-digest",
+        "schemaVersion": "0.60.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-11-20T15:00:00Z",
+        "esignDisclosure": {
+          "version": "esign-2026-11",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "url": "https://broker.example/esign-2026-11.txt"
+        },
+        "documents": [
+          {
+            "id": "disclosures",
+            "title": "Initial disclosures",
+            "kind": "disclosure",
+            "pages": 6,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
             "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
@@ -525,7 +642,128 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "order": 1
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "order": 2
+          }
+        ],
+        "routing": "sequential",
+        "cc": [
+          {
+            "name": "Example Agent",
+            "email": "agent@realty.example"
+          }
+        ],
+        "fields": [
+          {
+            "key": "pat-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.8,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "pat-init-1",
+            "kind": "initials",
+            "documentId": "auth",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 1,
+              "x": 0.8,
+              "y": 0.9,
+              "width": 0.1,
+              "height": 0.04
+            }
+          },
+          {
+            "key": "sam-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.9,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "sam-attach",
+            "kind": "attachment",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": false,
+            "label": "Gift letter",
+            "placement": {
+              "page": 5,
+              "x": 0.1,
+              "y": 0.5,
+              "width": 0.5,
+              "height": 0.05
+            }
+          }
+        ],
+        "status": "sent",
+        "onDecline": "ends_for_all",
+        "test": false
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "fieldOffPage",
+      "record": {
+        "id": "example:sr-1",
+        "schemaVersion": "0.61.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-11-20T15:00:00Z",
+        "esignDisclosure": {
+          "version": "esign-2026-11",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "url": "https://broker.example/esign-2026-11.txt"
+        },
+        "documents": [
+          {
+            "id": "disclosures",
+            "title": "Initial disclosures",
+            "kind": "disclosure",
+            "pages": 6,
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+            "preparation": [
+              "removed scripts",
+              "flattened form fields"
+            ]
+          },
+          {
+            "id": "auth",
+            "title": "Borrower authorization",
+            "kind": "authorization",
+            "pages": 1,
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -616,14 +854,14 @@
       "name": "declinedWithoutReason",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -632,8 +870,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -644,7 +882,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -735,14 +973,14 @@
       "name": "sequentialWithoutOrder",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -751,8 +989,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -763,7 +1001,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -852,14 +1090,14 @@
       "name": "hashNotHex",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -959,14 +1197,14 @@
       "name": "noDeclinePolicy",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -975,8 +1213,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -987,7 +1225,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -1077,14 +1315,14 @@
       "name": "twoDeclinesWhenOneEndsAll",
       "record": {
         "id": "example:sr-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "createdAt": "2026-11-17T15:00:00Z",
         "expiresAt": "2026-11-20T15:00:00Z",
         "esignDisclosure": {
           "version": "esign-2026-11",
-          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "sha256": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
           "url": "https://broker.example/esign-2026-11.txt"
         },
         "documents": [
@@ -1093,8 +1331,8 @@
             "title": "Initial disclosures",
             "kind": "disclosure",
             "pages": 6,
-            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
             "preparation": [
               "removed scripts",
               "flattened form fields"
@@ -1105,7 +1343,7 @@
             "title": "Borrower authorization",
             "kind": "authorization",
             "pages": 1,
-            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "preparation": []
           }
         ],
@@ -1203,6 +1441,366 @@
           }
         ]
       }
+    },
+    {
+      "name": "digestBareHexAt0610",
+      "record": {
+        "id": "example:sr-digest",
+        "schemaVersion": "0.61.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-11-20T15:00:00Z",
+        "esignDisclosure": {
+          "version": "esign-2026-11",
+          "sha256": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "url": "https://broker.example/esign-2026-11.txt"
+        },
+        "documents": [
+          {
+            "id": "disclosures",
+            "title": "Initial disclosures",
+            "kind": "disclosure",
+            "pages": 6,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "uploadedSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "preparation": [
+              "removed scripts",
+              "flattened form fields"
+            ]
+          },
+          {
+            "id": "auth",
+            "title": "Borrower authorization",
+            "kind": "authorization",
+            "pages": 1,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "order": 1
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "order": 2
+          }
+        ],
+        "routing": "sequential",
+        "cc": [
+          {
+            "name": "Example Agent",
+            "email": "agent@realty.example"
+          }
+        ],
+        "fields": [
+          {
+            "key": "pat-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.8,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "pat-init-1",
+            "kind": "initials",
+            "documentId": "auth",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 1,
+              "x": 0.8,
+              "y": 0.9,
+              "width": 0.1,
+              "height": 0.04
+            }
+          },
+          {
+            "key": "sam-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.9,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "sam-attach",
+            "kind": "attachment",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": false,
+            "label": "Gift letter",
+            "placement": {
+              "page": 5,
+              "x": 0.1,
+              "y": 0.5,
+              "width": 0.5,
+              "height": 0.05
+            }
+          }
+        ],
+        "status": "sent",
+        "onDecline": "ends_for_all",
+        "test": false
+      },
+      "expectIssue": "documents.0.sha256"
+    },
+    {
+      "name": "digestBareDisclosureAt0610",
+      "record": {
+        "id": "example:sr-digest",
+        "schemaVersion": "0.61.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-11-20T15:00:00Z",
+        "esignDisclosure": {
+          "version": "esign-2026-11",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "url": "https://broker.example/esign-2026-11.txt"
+        },
+        "documents": [
+          {
+            "id": "disclosures",
+            "title": "Initial disclosures",
+            "kind": "disclosure",
+            "pages": 6,
+            "sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+            "preparation": [
+              "removed scripts",
+              "flattened form fields"
+            ]
+          },
+          {
+            "id": "auth",
+            "title": "Borrower authorization",
+            "kind": "authorization",
+            "pages": 1,
+            "sha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "order": 1
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "order": 2
+          }
+        ],
+        "routing": "sequential",
+        "cc": [
+          {
+            "name": "Example Agent",
+            "email": "agent@realty.example"
+          }
+        ],
+        "fields": [
+          {
+            "key": "pat-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.8,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "pat-init-1",
+            "kind": "initials",
+            "documentId": "auth",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 1,
+              "x": 0.8,
+              "y": 0.9,
+              "width": 0.1,
+              "height": 0.04
+            }
+          },
+          {
+            "key": "sam-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.9,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "sam-attach",
+            "kind": "attachment",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": false,
+            "label": "Gift letter",
+            "placement": {
+              "page": 5,
+              "x": 0.1,
+              "y": 0.5,
+              "width": 0.5,
+              "height": 0.05
+            }
+          }
+        ],
+        "status": "sent",
+        "onDecline": "ends_for_all",
+        "test": false
+      },
+      "expectIssue": "esignDisclosure.sha256"
+    },
+    {
+      "name": "digestUnknownAlgorithm",
+      "record": {
+        "id": "example:sr-digest",
+        "schemaVersion": "0.61.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "createdAt": "2026-11-17T15:00:00Z",
+        "expiresAt": "2026-11-20T15:00:00Z",
+        "esignDisclosure": {
+          "version": "esign-2026-11",
+          "sha256": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "url": "https://broker.example/esign-2026-11.txt"
+        },
+        "documents": [
+          {
+            "id": "disclosures",
+            "title": "Initial disclosures",
+            "kind": "disclosure",
+            "pages": 6,
+            "sha256": "sha1:1111111111111111111111111111111111111111",
+            "uploadedSha256": "sha9:9999999999999999999999999999999999999999",
+            "preparation": [
+              "removed scripts",
+              "flattened form fields"
+            ]
+          },
+          {
+            "id": "auth",
+            "title": "Borrower authorization",
+            "kind": "authorization",
+            "pages": 1,
+            "sha256": "sha1:1111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "order": 1
+          },
+          {
+            "personId": "example:sam",
+            "role": "coborrower",
+            "order": 2
+          }
+        ],
+        "routing": "sequential",
+        "cc": [
+          {
+            "name": "Example Agent",
+            "email": "agent@realty.example"
+          }
+        ],
+        "fields": [
+          {
+            "key": "pat-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.8,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "pat-init-1",
+            "kind": "initials",
+            "documentId": "auth",
+            "signer": "example:pat",
+            "required": true,
+            "placement": {
+              "page": 1,
+              "x": 0.8,
+              "y": 0.9,
+              "width": 0.1,
+              "height": 0.04
+            }
+          },
+          {
+            "key": "sam-sign-1",
+            "kind": "signature",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": true,
+            "placement": {
+              "page": 6,
+              "x": 0.1,
+              "y": 0.9,
+              "width": 0.3,
+              "height": 0.05
+            }
+          },
+          {
+            "key": "sam-attach",
+            "kind": "attachment",
+            "documentId": "disclosures",
+            "signer": "example:sam",
+            "required": false,
+            "label": "Gift letter",
+            "placement": {
+              "page": 5,
+              "x": 0.1,
+              "y": 0.5,
+              "width": 0.5,
+              "height": 0.05
+            }
+          }
+        ],
+        "status": "sent",
+        "onDecline": "ends_for_all",
+        "test": false
+      },
+      "expectIssue": "documents.0.sha256"
     }
   ]
 }

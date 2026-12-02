@@ -9,11 +9,10 @@
 /** Whether a vouched party's address is under the host's verified domain: a strict subdomain of it. */
 export const underHostDomain = (manifestHost: string, hostDomain: string) => manifestHost.endsWith(`.${hostDomain}`);
 import { z } from "zod";
-import type { KeyObject } from "node:crypto";
 import { IsoDateTime, RecordId, Hostname, zodIssues } from "../core/primitives";
 import { canonicalJson } from "./mandates";
 import type { SigningKey } from "./registry";
-import { checkJws, signJws, windowIssue, unsignedFields } from "./signatures";
+import { checkSigned, signJws, signedIssue, unsignedFields, Cosignatures, type JwsT, type SignKey, type Signer } from "./signatures";
 
 export const VOUCH_METHODS = ["nmls_verified", "nmls_and_manual_review", "state_license_verified", "in_person"] as const;
 
@@ -34,25 +33,35 @@ export const Vouch = z.object({
 export type VouchT = z.infer<typeof Vouch>;
 
 
-/** The host signs a vouch with one of its record keys: a JWS over the vouch's canonical JSON. */
-export function signVouch(v: z.input<typeof Vouch>, key: KeyObject, kid: string): VouchT & { signature: string } {
-  const vouch = Vouch.parse(v);
-  return { ...vouch, signature: signJws({ typ: "pf-vouch+jwt", kid }, canonicalJson(vouch), key) };
+/** A signed vouch: the vouch, the host's compact JWS over its canonical JSON, and any cosignatures over the same payload. */
+export type SignedVouch = VouchT & { signature: string; cosignatures?: JwsT[] };
+
+/**
+ * The host signs a vouch with one of its record keys (ES256 or ML-DSA): a JWS over the vouch's canonical JSON. `also`
+ * cosigns the same payload with more of its keys (a hybrid record), so a host whose keyring requires ML-DSA can vouch.
+ */
+export function signVouch(v: z.input<typeof Vouch>, key: SignKey, kid: string, also: Signer[] = []): SignedVouch {
+  const vouch = Vouch.parse(v), payload = canonicalJson(vouch);
+  const one = (s: Signer) => signJws({ typ: "pf-vouch+jwt", kid: s.kid }, payload, s.key);
+  return { ...vouch, signature: one({ key, kid }), ...(also.length ? { cosignatures: also.map((s) => ({ format: "jws" as const, token: one(s) })) } : {}) };
 }
 
-/** Problems with a signed vouch: well formed, signed by one of the host's keys, and over exactly this vouch. */
+/**
+ * Problems with a signed vouch: well formed, signed by the host's keys valid at `at` (every signature verifying, over
+ * the same payload, by different keys, and covering every algorithm the host's keyring requires), and over exactly
+ * this vouch.
+ */
 export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>, at: string = new Date().toISOString()): string[] {
-  const { signature, ...rest } = (input ?? {}) as { signature?: string };
+  const { signature, cosignatures, ...rest } = (input ?? {}) as { signature?: string; cosignatures?: unknown };
   const v = Vouch.safeParse(rest);
   if (!v.success) return zodIssues(v.error);
   if (typeof signature !== "string") return ["the vouch isn't signed"];
+  const co = Cosignatures.optional().safeParse(cosignatures);
+  if (!co.success) return zodIssues(co.error).map((m) => `cosignatures.${m}`);
   const extra = unsignedFields(rest, v.data);   // the schema drops unknown members: none can ride along unsigned
   if (extra.length) return [`the vouch carries fields the host's signature doesn't cover (${extra.join(", ")})`];
-  const c = checkJws({ format: "jws", token: signature }, hostKeys);
-  if (!c.ok) return [c.why === "unknown_key" ? "the vouch isn't signed with a key of the host" : c.why === "bad_signature" ? "the vouch's signature doesn't verify" : "the vouch's signature is malformed"];
-  if (c.header.typ !== "pf-vouch+jwt") return [`the vouch's signature is a ${String(c.header.typ)} token, not a vouch`];
-  const w = windowIssue(c.entry, c.kid, at);
-  if (w) return [`the host's ${w}`];
-  if (Buffer.from(c.payload, "base64url").toString() !== canonicalJson(v.data)) return ["the vouch changed after the host signed it"];
+  const r = checkSigned({ format: "jws", token: signature }, co.data, hostKeys, at, "the host's", "pf-vouch+jwt");
+  if (!r.ok) return [signedIssue(r.issue, "the vouch", "the host", "the host's")];
+  if (Buffer.from(r.primary.payload, "base64url").toString() !== canonicalJson(v.data)) return ["the vouch changed after the host signed it"];
   return [];
 }

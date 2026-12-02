@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/transaction.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/transaction.schema.json",
   "title": "Transaction",
   "description": "A bank, card, or investment transaction, aligned to FDX and the aggregators' formats. Always sensitive; lives in the household.",
   "x-stability": "stable",

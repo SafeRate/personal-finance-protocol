@@ -11,8 +11,8 @@
  * key its own domain lists, so a listing agent can check it's genuine, unaltered, and unexpired.
  */
 import { z } from "zod";
-import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy, zodIssues } from "../core/primitives";
-import { canonicalHash } from "./mandates";
+import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy, zodIssues, Digest, digestsNameAlgorithm } from "../core/primitives";
+import { canonicalHash, canonicalHashMatches } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
 
@@ -75,12 +75,13 @@ export const PrequalLetter = z.object({
   issuedAt: IsoDateTime,
   expiresAt: IsoDateTime,
   /** The printable letter, when there is one: its hash, so the PDF can be checked against this record. */
-  document: z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), contentType: z.string().min(1) }).optional(),
+  document: z.object({ sha256: Digest, contentType: z.string().min(1) }).optional(),   // sha256: the name is historical, the value names its algorithm
   /** Set when the provider's managed host signed it on the provider's behalf: the host's domain. */
   host: z.string().optional(),
   signature: Jws,                                    // the provider's JWS over the letter (ES256 or ML-DSA)
   cosignatures: Cosignatures.optional(),             // hybrid: the same claims signed by another of its keys
 }).superRefine((l, ctx) => {
+  digestsNameAlgorithm(l, ["document.sha256"], ctx);   // 0.61.0: a digest names its algorithm
   if (l.loanAmountCents > l.purchasePriceCents) ctx.addIssue({ code: "custom", path: ["loanAmountCents"], message: "the loan can't exceed the price" });
   if (Date.parse(l.expiresAt) <= Date.parse(l.issuedAt)) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's issued" });
 });
@@ -117,7 +118,7 @@ export function verifyLetter(input: unknown, keys: Record<string, SigningKey>, h
   const r = checkSigned(l.signature, l.cosignatures, ring, at, `${l.providerId}'s`, "pf-letter+jwt");   // judged now, not at the date the letter states
   if (!r.ok) return [r.issue.startsWith("signed with a key") ? `the letter isn't signed with a key of ${l.providerId}` : r.issue === "a signature doesn't verify" ? "the letter's signature doesn't verify" : r.issue.startsWith("a signature is malformed") ? "the letter's signature is malformed" : `the letter: ${r.issue}`];
   if (r.all.some((c) => { const w = windowOf(c.entry); return w.validUntil && Date.parse(l.issuedAt) >= Date.parse(w.validUntil); })) return [`the key had stopped being valid when the letter was issued`];
-  if (r.primary.claims.letterHash !== letterClaims(l).letterHash) return ["the letter changed after it was signed"];
+  if (!canonicalHashMatches(r.primary.claims.letterHash, { ...l, signature: undefined, cosignatures: undefined })) return ["the letter changed after it was signed"];
   if (Date.parse(l.expiresAt) <= Date.parse(at)) return [`the letter expired at ${l.expiresAt}`];
   return [];
 }

@@ -13,11 +13,11 @@ import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
 import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
-import { canonicalHash, quoteTermsHash, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT, type PersonKey } from "./mandates";
+import { canonicalHash, quoteTermsMatch, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT, type PersonKey } from "./mandates";
 import { InfoRequest, fulfil, review } from "../core/infoRequests";
 import { accessIssue, OPERATION_ACCESS, verifyRequest, type Principal } from "./security";
 import { ROUTED, type Routing } from "./routed";
-import { zodIssues } from "../core/primitives";
+import { zodIssues, sameDigest } from "../core/primitives";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -324,7 +324,7 @@ export class ReferenceProvider {
           const ack = b.disclosureAcknowledgment ? this.verify(b.disclosureAcknowledgment, ["disclosure_acknowledgment"], app.householdRef) : undefined;
           const a = ack?.claims as Extract<MandateClaimsT, { type: "disclosure_acknowledgment" }> | undefined;
           const covered = a && a.humanPresent && a.quoteId === quote.id && ack!.messages.length === 0
-            && required.every((d) => a.disclosures.some((x) => x.code === d.code && x.contentHash === d.contentHash));
+            && required.every((d) => a.disclosures.some((x) => x.code === d.code && sameDigest(x.contentHash, d.contentHash)));
           if (!covered) return this.env(op, requestId, "needs_human", undefined, [msg("disclosure.must_present", { content: `Show and acknowledge: ${required.map((d) => d.code).join(", ")}.` })], this.human("disclosure_acknowledgment"));
         }
         // 2. The person accepted this exact quote, or delegated within limits.
@@ -334,7 +334,7 @@ export class ReferenceProvider {
         if (c?.type === "lock_acceptance") {
           if (!c.humanPresent) issues.push(msg("mandate.human_required"));
           // the terms the person accepted: what the provider records on the quote later (intent to proceed) doesn't change them
-          if (c.quoteId !== quote.id || c.quoteHash !== quoteTermsHash(quote)) issues.push(msg("mandate.scope_mismatch", { content: "Accepted a different version of this quote." }));
+          if (c.quoteId !== quote.id || !quoteTermsMatch(c.quoteHash, quote)) issues.push(msg("mandate.scope_mismatch", { content: "Accepted a different version of this quote." }));
           if (c.lockDays !== b.lockDays) issues.push(msg("mandate.scope_mismatch", { content: `The person accepted a ${c.lockDays}-day lock, not ${b.lockDays} days.` }));
         } else if (c?.type === "intent") {
           const parties = [quote.provider.institutionId, quote.lenderOfRecordId].filter(Boolean) as string[];
@@ -448,7 +448,7 @@ export class ReferenceProvider {
         const c = v.claims as Extract<MandateClaimsT, { type: "intent_to_proceed" }> | undefined;
         const issues = [...v.messages];
         const leHash = quote.disclosures.find((d) => d.documentId === quote.loanEstimate!.documentId)?.contentHash;
-        if (c && (!c.humanPresent || c.quoteId !== quote.id || c.loanEstimateHash !== leHash)) issues.push(msg("mandate.scope_mismatch", { content: "The intent to proceed is for a different Loan Estimate, or the person wasn't present." }));
+        if (c && (!c.humanPresent || c.quoteId !== quote.id || !sameDigest(c.loanEstimateHash, leHash))) issues.push(msg("mandate.scope_mismatch", { content: "The intent to proceed is for a different Loan Estimate, or the person wasn't present." }));
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
         quote.loanEstimate.intentToProceedAt = this.o.now();
         return this.env(op, requestId, "ok", { quoteId: quote.id, intentToProceedAt: quote.loanEstimate.intentToProceedAt });

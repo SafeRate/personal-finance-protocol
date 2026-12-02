@@ -4,7 +4,7 @@
       "name": "offerLetter",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -42,7 +42,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         },
         "signature": {
@@ -55,7 +55,7 @@
       "name": "propertyToBeDetermined",
       "record": {
         "id": "example:letter-2",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -88,7 +88,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         },
         "signature": {
@@ -101,7 +101,7 @@
       "name": "hybridEs256AndMlDsa",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -139,7 +139,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         },
         "signature": {
@@ -160,7 +160,7 @@
       "name": "loanOverPrice",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -198,7 +198,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         },
         "signature": {
@@ -211,7 +211,7 @@
       "name": "unsigned",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -249,7 +249,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         }
       }
@@ -258,7 +258,7 @@
       "name": "badPostalCode",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -296,7 +296,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         },
         "signature": {
@@ -309,7 +309,7 @@
       "name": "an empty list of cosignatures",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -347,7 +347,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         },
         "signature": {
@@ -361,7 +361,7 @@
       "name": "a cosignature in a format the protocol doesn't define",
       "record": {
         "id": "example:letter-1",
-        "schemaVersion": "0.60.1",
+        "schemaVersion": "0.61.0",
         "prequalificationId": "example:pq-1",
         "providerId": "example:inst_chicago_broker",
         "lender": {
@@ -399,7 +399,7 @@
         "issuedAt": "2026-11-17T16:00:00Z",
         "expiresAt": "2026-12-17T00:00:00Z",
         "document": {
-          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "sha256": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
           "contentType": "application/pdf"
         },
         "signature": {

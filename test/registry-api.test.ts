@@ -72,7 +72,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
-const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.60.1", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
+const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.61.0", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws"], keyDiscovery: "n/a" },
   requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
@@ -155,7 +155,7 @@ report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFro
 {
   // records keep the version they were written for: one from 0.49.0, or from a later minor, is published and searched like any other
   const old = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0490`, schemaVersion: "0.49.0" }));
-  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.60.1" }));
+  const ahead = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0502`, schemaVersion: "0.61.0" }));
   const before = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0480`, schemaVersion: "0.48.0" }));
   const found = ((await call("POST", "/v1/registry/products/search", { scenario: load("scenario.json").valid[0].record })).body.results as { productId: string }[]).map((r) => r.productId);
   report(old.status === 201 && ahead.status === 201 && found.includes(`${product.id}-v0490`) && found.includes(`${product.id}-v0502`),
@@ -214,7 +214,7 @@ await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmls
   report(again.status === 409, "approval: once approved, the namespace is the approved domain's");
 }
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.60.1", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
+const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.61.0", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
   program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
@@ -249,6 +249,28 @@ const search = await call("POST", "/v1/registry/products/search", { scenario });
 const hit = (search.body.results as { productId: string; decision: string; messages: unknown[] }[] | undefined)?.find((r) => r.productId === "letters:conforming");
 report(search.status === 200 && !!hit && ["eligible", "needs_info", "ineligible"].includes(hit.decision) && Array.isArray(hit.messages), "products: a scenario is screened against every published product, with the reasons", JSON.stringify(search.body).slice(0, 200));
 report((await call("POST", "/v1/registry/products/search", { scenario: { ...scenario, name: "Pat" } })).status === 400, "products: a scenario carrying identity is refused; it stays anonymous");
+// insurance products are searched too, screened as screenInsuranceProduct screens them
+const homePolicy = { ...load("insurance-product.json").valid.find((c: { name: string }) => c.name === "homeowners").record, id: "letters:home-ho3", institutionId: LL };
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "insurance-product", record: homePolicy, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "insurance: the provider publishes a signed homeowners policy");
+type Found = { productId: string; kind: string; decision: string; messages: { code: string; field?: string }[] };
+const homeScenario = { id: "example:sc_home", asOf: "2026-11-17", family: "insurance", vertical: "homeowners", geo: { state: "IL" } };
+const insSearch = await call("POST", "/v1/registry/products/search", { scenario: homeScenario });
+const homeHit = (insSearch.body.results as Found[] | undefined)?.find((r) => r.productId === "letters:home-ho3");
+report(insSearch.status === 200 && homeHit?.kind === "insurance-product" && homeHit.decision === "needs_info" && homeHit.messages.some((m) => m.code === "eligibility.needs_field" && m.field === "propertyType")
+  && !(insSearch.body.results as Found[]).some((r) => r.kind !== "insurance-product"),
+  "insurance: an insurance scenario searches insurance products by default, and the policy asks for what its appetite needs (property type)", JSON.stringify(insSearch.body).slice(0, 300));
+const autoSearch = await call("POST", "/v1/registry/products/search", { scenario: { ...homeScenario, vertical: "auto" }, kinds: ["insurance-product"] });
+report((autoSearch.body.results as Found[]).find((r) => r.productId === "letters:home-ho3")?.messages.some((m) => m.code === "eligibility.line_not_offered") === true
+  && (autoSearch.body.results as Found[]).find((r) => r.productId === "letters:home-ho3")?.decision === "ineligible", "insurance: a homeowners policy is ineligible for an auto scenario, with the reason");
+const wiSearch = await call("POST", "/v1/registry/products/search", { scenario: { ...homeScenario, geo: { state: "WI" } } });
+report((wiSearch.body.results as Found[]).find((r) => r.productId === "letters:home-ho3")?.decision === "ineligible", "insurance: not in a state the policy isn't written in");
+const mixed = await call("POST", "/v1/registry/products/search", { scenario, kinds: ["financing-product", "insurance-product"] });
+const mixedResults = mixed.body.results as Found[], rankOf = (d: string) => ({ eligible: 0, needs_info: 1, ineligible: 2 } as Record<string, number>)[d];
+report(mixedResults.some((r) => r.productId === "letters:conforming") && mixedResults.some((r) => r.productId === "letters:home-ho3")
+  && mixedResults.every((r, i) => i === 0 || rankOf(mixedResults[i - 1].decision) <= rankOf(r.decision)),
+  "insurance: asked for both kinds, loans and policies are screened together, eligible first");
+report(!(search.body.results as Found[]).some((r) => r.kind === "insurance-product"), "insurance: a financing scenario doesn't search policies unless asked");
+report((await call("POST", "/v1/registry/products/search", { scenario: homeScenario, kinds: ["investment-product"] })).status === 400, "insurance: investment products have no screening engine, so they can't be searched");
 
 // ---- 9. host-vouched publishers, and facts stated about others
 const vouch = (over: object = {}) => signVouch({ publisherId: "letters:lo_jane", hostPublisherId: LL, method: "nmls_and_manual_review", nmlsId: "1000001", checkedAt: now(), acceptLicense: "CC-BY-4.0", ...over }, lk.privateKey, "letters-1");
@@ -281,7 +303,7 @@ report((janeReg.body.trust as { level: string; host: string }).level === "host_v
 const found = await find("requestType=quote_request&vertical=mortgage&state=IL");
 report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?: { level: string } }).trust?.level === "host_vouched") && found.some((x) => x.institutionId === LL && (x as { trust?: { level: string } }).trust?.level === "domain_verified"),
   "vouched: discovery shows each provider's trust level beside it");
-const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.60.1", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
+const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.61.0", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
 report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
@@ -305,6 +327,11 @@ const lenders = await tool("find_lenders", { requestType: "quote_request", verti
 report((lenders.structuredContent.providers as { institutionId: string }[]).some((x) => x.institutionId === LL), "MCP: find_lenders finds the lender taking anonymous mortgage quote requests in IL");
 const prods = await tool("discover_products", { scenario });
 report((prods.structuredContent.results as { productId: string }[]).some((x) => x.productId === "letters:conforming"), "MCP: discover_products screens the scenario against published products");
+const insTool = (tools as unknown as { name: string; inputSchema: { properties: { kinds: { items: { enum: string[] } } } } }[]).find((t) => t.name === "discover_products")!;
+const policies = await tool("discover_products", { scenario: homeScenario, kinds: ["insurance-product"] });
+report(insTool.inputSchema.properties.kinds.items.enum.includes("insurance-product") && !insTool.inputSchema.properties.kinds.items.enum.includes("investment-product")
+  && (policies.structuredContent.results as { productId: string; decision: string }[]).some((x) => x.productId === "letters:home-ho3" && x.decision === "needs_info"),
+  "MCP: discover_products takes insurance-product (not investment-product) and finds the published policy");
 const lv = await tool("verify_letter", { letter });
 report(lv.structuredContent.valid === true && !lv.isError, "MCP: verify_letter checks a letter against the lender's registered keys");
 const lender = await tool("get_lender", { institutionId: LL });

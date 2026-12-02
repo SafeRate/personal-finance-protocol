@@ -23,18 +23,20 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, erasureIssue, ERASABLE, type PublisherRegistration, type PullResult, type Erasure, type ErasureReason } from "../../../src/protocol/registry";
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
-import { Manifest } from "../../../src/protocol/protocol";
+import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { Hostname, IsoDate, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
 import { verifyVouch, underHostDomain } from "../../../src/protocol/vouch";
 import { ProviderProfile } from "../../../src/protocol/providers";
 import { parsePersonAddress, personActive, type PersonProfileT } from "../../../src/protocol/people";
-import { Scenario } from "../../../src/core/shopper";
 import { FinancingProduct } from "../../../src/core/financingProduct";
 import { DepositProduct } from "../../../src/core/depositProduct";
 import { screenFinancingProduct } from "../../../src/engine/evaluate";
 import { screenDepositProduct } from "../../../src/engine/deposits";
+import { InsuranceProduct } from "../../../src/extensions/insurance";
+import { QuestionSet, type QuestionSetT } from "../../../src/extensions/questionSets";
+import { screenInsuranceProduct } from "../../../src/engine/insurance";
 
 /**
  * REGISTRY_ADMIN_TOKEN authorizes approvals (held in Doppler, only by those who may approve); REGISTRY_APPROVERS lists
@@ -121,6 +123,24 @@ async function latestOfKind(env: RegistryEnv, kinds: readonly string[], keep: (p
     } while (cursor);
   }
   return out;
+}
+
+/**
+ * The project's question sets, from the distribution beside the registry (index.json and its gzipped files), which
+ * insurance products' questionnaires build on. None when the distribution can't be read: a product that builds on a
+ * set is then screened on its own questions, and its screening's `questions.issues` names the set it couldn't find.
+ */
+async function projectQuestionSets(env: RegistryEnv): Promise<QuestionSetT[]> {
+  try {
+    const index = await (await env.DATA.get("index.json"))?.json() as { entries?: { kind: string; files: { full: { path: string } } }[] } | undefined;
+    const sets = await Promise.all((index?.entries ?? []).filter((e) => e.kind === "question-set").map(async (e) => {
+      const obj = await env.DATA.get(e.files.full.path);
+      const raw = obj ? await new Response(obj.body.pipeThrough(new DecompressionStream("gzip"))).json() : undefined;
+      const s = QuestionSet.safeParse(raw);
+      return s.success ? s.data : undefined;
+    }));
+    return sets.filter((s): s is QuestionSetT => !!s);
+  } catch { return []; }
 }
 
 /**
@@ -407,7 +427,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    */
   .post("/publishers/vouched", async (c) => {
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
-    const b = await bodyJson(c, 4096);
+    const b = await bodyJson(c, 32 * 1024);   // room for ML-DSA cosignatures (an ML-DSA-87 signature is 4,627 bytes)
     if ("error" in b) return c.json({ error: b.error }, b.status);
     const body = b.body as { publisherId?: string; hostPublisherId?: string; method?: string; nmlsId?: string; checkedAt?: string };
     const host = typeof body?.hostPublisherId === "string" ? await currentRegistration(c.env, body.hostPublisherId) : undefined;
@@ -620,17 +640,20 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   })
 
   /**
-   * Products a scenario qualifies for: every hosted financing (or deposit) product, screened against the anonymous
-   * scenario, eligible first, each with the reasons. The scenario stays anonymous; nothing is stored.
+   * Products a scenario qualifies for: every hosted financing, deposit or insurance product (by default, those of the
+   * scenario's family), screened against the anonymous scenario, eligible first, each with the reasons. Insurance
+   * products are screened with the project's question sets. Investment products have no screening engine and aren't
+   * searched. The scenario stays anonymous; nothing is stored.
    */
   .post("/products/search", async (c) => {
     const slow = await searchLimited(c);
     if (slow) return slow;
     const b = await bodyJson(c, 64 * 1024);
     if ("error" in b) return c.json({ error: b.error }, b.status);
-    const q = z.object({ scenario: Scenario, kinds: z.array(z.enum(["financing-product", "deposit-product"])).optional(), limit: z.number().int().min(1).max(100).default(25) }).safeParse(b.body);
+    const q = OPERATIONS.discover_products.request.safeParse(b.body);
     if (!q.success) return c.json({ error: "invalid search", details: q.error.issues.slice(0, 20) }, 400);
-    const { scenario, limit } = q.data, kinds = q.data.kinds ?? (scenario.family === "deposit" ? ["deposit-product"] : ["financing-product"]);
+    const { scenario, limit } = q.data, kinds = q.data.kinds ?? defaultDiscoveryKinds(scenario.family);
+    const sets = kinds.includes("insurance-product") ? await projectQuestionSets(c.env) : [];
     const rank = { eligible: 0, needs_info: 1, ineligible: 2 } as Record<string, number>;
     const results = [];
     const approvals = new Map<string, boolean>();
@@ -638,7 +661,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     for (const e of await latestOfKind(c.env, kinds, isApproved)) {   // only publishers this registry approved
       const rec = e.published.record;
       const fp = e.published.kind === "financing-product" ? FinancingProduct.safeParse(rec) : undefined, dp = e.published.kind === "deposit-product" ? DepositProduct.safeParse(rec) : undefined;
-      const ev = fp?.success ? screenFinancingProduct(fp.data, { scenario }) : dp?.success ? screenDepositProduct(dp.data, { scenario }) : undefined;
+      const ip = e.published.kind === "insurance-product" ? InsuranceProduct.safeParse(rec) : undefined;
+      const ev = fp?.success ? screenFinancingProduct(fp.data, { scenario }) : dp?.success ? screenDepositProduct(dp.data, { scenario })
+        : ip?.success ? screenInsuranceProduct(ip.data, { scenario }, sets) : undefined;
       if (ev) results.push({ productId: recordIdOf(e.published.kind, rec), institutionId: String(rec.institutionId), kind: e.published.kind, decision: ev.decision, messages: ev.messages, revision: e.revision });
     }
     results.sort((a, b) => (rank[a.decision] ?? 3) - (rank[b.decision] ?? 3));

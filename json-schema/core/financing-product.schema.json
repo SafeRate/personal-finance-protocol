@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -559,7 +559,8 @@
                   "fico_10",
                   "fico_10t",
                   "vantage_3",
-                  "vantage_4"
+                  "vantage_4",
+                  "fico_sbss"
                 ]
               }
             },
@@ -655,7 +656,8 @@
                       "fico_10",
                       "fico_10t",
                       "vantage_3",
-                      "vantage_4"
+                      "vantage_4",
+                      "fico_sbss"
                     ]
                   },
                   "minScore": {
@@ -4794,7 +4796,7 @@
           },
           "contentHash": {
             "type": "string",
-            "pattern": "^sha256:[0-9a-f]{64}$"
+            "pattern": "^(?:sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
           },
           "documentId": {
             "type": "string"

@@ -3,10 +3,10 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl } from "./primitives";
+import { writtenFor, SINCE_0_50, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
 import {
-  Range, Cents, CentsRange, Pct, Months, CreditModel, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
+  Range, Cents, CentsRange, Pct, Months, CreditModel, creditScoreScale, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
   Fee, Disclosure, ProductRule, PricingRef, Questionnaire, LocaleFields, LocalizedText, RecordId, SchemaVersion, TermKey, duplicateKeys , CREDIT_EVENTS } from "./primitives";
 import { RateSpec } from "./referenceIndex";
 import { INCOME_LIMITS } from "./limits";
@@ -58,6 +58,13 @@ export const CreditPolicy = z.object({
   if (c.bureaus && new Set(c.bureaus).size !== c.bureaus.length) issue(["bureaus"], "each bureau once");
   const need = { tri: 3, bi: 2, single: 1 }[c.merge ?? "single"];
   if (c.merge && c.bureaus && c.bureaus.length < need) issue(["bureaus"], `a ${c.merge}-merge needs ${need} accepted bureaus`);
+  // a FICO SBSS score is on its own 0 to 300 scale, so its floor is on that scale too: its own modelMinimum, or a
+  // minScore it can meet (only records naming the new model are affected)
+  if (c.models.includes("fico_sbss")) {
+    const { min, max } = creditScoreScale("fico_sbss"), own = c.modelMinimums?.find((m) => m.model === "fico_sbss");
+    if (own && (own.minScore < min || own.minScore > max)) issue(["modelMinimums"], `a FICO SBSS minimum is from ${min} to ${max}`);
+    if (!own && c.minScore != null && c.minScore > max) issue(["minScore"], `a FICO SBSS score is ${min} to ${max}, so a ${c.minScore} minimum can't be met: give fico_sbss its own minimum in modelMinimums`);
+  }
 });
 
 export const IncomeDocOption = z.object({
@@ -631,6 +638,7 @@ export const FinancingProduct = z
     pricing: PricingRef.optional(),
   })
   .superRefine((p, ctx) => {
+  digestsNameAlgorithm(p, ["meta.sources[].hash"], ctx);   // 0.61.0: a digest names its algorithm
   // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
   if (writtenFor(p.schemaVersion, SINCE_0_50)) referenceShapeIssues(p, ["institutionId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   if (writtenFor(p.schemaVersion, SINCE_0_50)) {   // 0.50.0: no contradictions in dates and limits

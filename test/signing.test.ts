@@ -16,7 +16,7 @@ const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : fa
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 let clock = "2026-11-17T15:00:00Z";
 const at = (minutes: number) => { clock = new Date(Date.parse("2026-11-17T15:00:00Z") + minutes * 60000).toISOString().replace(/\.\d{3}Z$/, "Z"); };
-const sha = (c: string) => c.repeat(64).slice(0, 64);
+const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.0)
 
 const L = load("licenses.json");
 const B = "example:inst_chicago_broker", A = "example:inst_first_bank";
@@ -59,7 +59,7 @@ report(router.shareApplication(app, B, [share(keys.pat, SAM), share(keys.sam, PA
 // ---- 1. the signature request
 const DISCLOSURE = { version: "esign-2026-11", sha256: sha("e") };
 const request = (id: string, over: object = {}) => ({
-  id, schemaVersion: "0.60.1", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE, onDecline: "ends_for_all",
+  id, schemaVersion: "0.61.0", providerId: B, applicationId: app.id, requestId: qr.id, createdAt: clock, expiresAt: "2026-11-20T15:00:00Z", esignDisclosure: DISCLOSURE, onDecline: "ends_for_all",
   documents: [
     { id: "disclosures", title: "Initial disclosures", kind: "disclosure", pages: 6, sha256: sha("a"), uploadedSha256: sha("9"), preparation: ["removed scripts", "flattened form fields"] },
     { id: "auth", title: "Borrower authorization", kind: "authorization", pages: 1, sha256: sha("b") }],
@@ -119,7 +119,7 @@ report(router.signDocument(sign(keys.sam, r2.id, "disclosures", sha("a"), ["sam-
 const r3 = request("example:sr-3");
 router.requestSignatures(r3 as never);
 at(30);
-const evidence = (over: object = {}, key = svcKey) => signEvidence({ schemaVersion: "0.60.1", signatureRequestId: r3.id, outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
+const evidence = (over: object = {}, key = svcKey) => signEvidence({ schemaVersion: "0.61.0", signatureRequestId: r3.id, outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-123",
   documents: [{ documentId: "disclosures", uploadedSha256: sha("9"), preSigningSha256: sha("a"), sealedSha256: sha("f"), preparation: ["removed scripts"] }, { documentId: "auth", preSigningSha256: sha("b"), sealedSha256: sha("1") }],
   signers: [
     { personId: PAT, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T15:10:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T15:12:00Z" },
@@ -262,7 +262,7 @@ report(router.signDocument(sign(keys.pat, r13.id, "disclosures", sha("a"), ["pat
 // ---- 8. Loan Estimates
 const pq = load("quote.json").valid.find((c: { name: string }) => c.name === "providerQuote").record;
 const leDoc = { ...(pq.documents?.[0] ?? {}), kind: "loan_estimate", ref: "doc:le-1", issuedAt: "2026-11-17T15:00:00Z" };
-const withLe = (le: object) => ({ ...pq, documents: [...(pq.documents ?? []), leDoc], disclosures: [...pq.disclosures, { code: "tila", mustPresent: true, documentId: "doc:le-1", contentHash: `sha256:${sha("4")}` }],
+const withLe = (le: object) => ({ ...pq, documents: [...(pq.documents ?? []), leDoc], disclosures: [...pq.disclosures, { code: "tila", mustPresent: true, documentId: "doc:le-1", contentHash: sha("4") }],
   loanEstimate: { documentId: "doc:le-1", issuedAt: "2026-11-17T15:00:00Z", deliveredAt: "2026-11-17T15:05:00Z", ...le } });
 report(!Quote.safeParse(withLe({ delivery: "electronic" })).success, "Loan Estimate: delivered electronically only under E-SIGN consent, named on it");
 report(Quote.safeParse(withLe({ delivery: "electronic", esignConsentIds: [consentId] })).success && Quote.safeParse(withLe({ delivery: "mail" })).success, "Loan Estimate: electronic with the consent named, or by mail",

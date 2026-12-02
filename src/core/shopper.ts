@@ -5,11 +5,11 @@
  *   Application – what is shared with one provider, field by field, under consent.
  * Household and Business values are Facts (as-of date, source, verification).
  */
-import { writtenFor, SINCE_0_50, SINCE_0_51, SINCE_0_59,referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_51, SINCE_0_59, digestsNameAlgorithm, referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
-import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId, CREDIT_EVENTS } from "./primitives";
+import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId, CREDIT_EVENTS } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
 import { CONDO_LITIGATION_TYPES } from "./fields";
 
@@ -233,9 +233,8 @@ export const Transaction = z.object({
 
 // ---------------------------------------------------------------- household
 
-export const CreditScoreFact = fact(z.object({
-  score: z.number().int().min(300).max(900),
-  model: CreditModel,
+/** A score on its model's scale: 300 to 900 for consumer FICO and VantageScore, 0 to 300 for FICO SBSS (CREDIT_SCORE_SCALES). */
+export const CreditScoreFact = fact(scoreOnModel({
   bureau: Bureau.optional(),
   /** How the score was obtained: told by the shopper, a soft or hard single-bureau pull, or a merged report. */
   pull: z.enum(["self_reported", "soft", "hard", "bi_merge", "tri_merge"]),
@@ -254,7 +253,7 @@ export const ContactPoint = z.discriminatedUnion("kind", [
   z.object({ id: z.string().min(1), kind: z.literal("phone"), value: Phone,
     label: z.enum(["mobile", "home", "work", "other"]).optional(), preferred: z.boolean().default(false), verifiedAt: IsoDateTime.optional(),
     /** The person's express consent to texts at this number: when, the hash of the wording they agreed to, and any withdrawal. */
-    textConsent: z.object({ grantedAt: IsoDateTime, wordingHash: z.string().min(1), revokedAt: IsoDateTime.optional() }).optional() }),
+    textConsent: z.object({ grantedAt: IsoDateTime, wordingHash: z.string().min(1),   /* from 0.61.0 a digest naming its algorithm */ revokedAt: IsoDateTime.optional() }).optional() }),
 ]);
 
 export const Person = z.object({
@@ -290,6 +289,7 @@ export const Household = z.object({
 }).superRefine((h, ctx) => {
   // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
   if (writtenFor(h.schemaVersion, SINCE_0_50)) referenceShapeIssues(h, ["accounts[].institutionId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  digestsNameAlgorithm(h, ["people[].contacts[].textConsent.wordingHash"], ctx);   // 0.61.0: a digest names its algorithm
   if (writtenFor(h.schemaVersion, SINCE_0_50)) {   // 0.50.0: a digital asset's holding is one of this household's
     const holdingIds = new Set(h.holdings.map((x) => x.id));
     h.assets.forEach((a, i) => { const ref = (a as { kind: string; holdingRef?: string }).holdingRef;
@@ -352,11 +352,14 @@ export const Scenario = z.object({
   /**
    * The credit score: an exact score, or, when the shopper reports it, a band (`range`, e.g. [740, 759]) or that they
    * don't know (`unknown`). Screening decides from a band when the whole band is on one side of a rule, and asks
-   * otherwise. A band is never turned into a single number.
+   * otherwise. A band is never turned into a single number. A score or band is on its model's scale: 0 to 300 for a
+   * FICO SBSS score (model fico_sbss), the consumer scale otherwise (CREDIT_SCORE_SCALES).
    */
   creditScore: z.union([
     z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "bi_merge", "tri_merge"]), model: CreditModel.optional() }),
-    z.object({ range: z.tuple([z.number().int().min(300), z.number().int().max(900)]), pull: z.literal("self_reported"), model: CreditModel.optional() })
+    z.object({ range: z.tuple([z.number().int().min(300), z.number().int().max(900)]), pull: z.literal("self_reported"), model: CreditModel.exclude(["fico_sbss"]).optional() })
+      .refine((c) => c.range[0] <= c.range[1], { message: "a band runs low to high" }),
+    z.object({ range: z.tuple([z.number().int().min(0).max(300), z.number().int().min(0).max(300)]), pull: z.literal("self_reported"), model: z.literal("fico_sbss") })
       .refine((c) => c.range[0] <= c.range[1], { message: "a band runs low to high" }),
     z.object({ unknown: z.literal(true), pull: z.literal("self_reported") }),
     /** Confirmed: the borrower has no credit score. Not the same as not knowing it (unknown). */
@@ -426,8 +429,12 @@ export const Scenario = z.object({
 }).strict()                                        // no extra fields: identity can't slip in
   .superRefine((s, ctx) => {
     // 0.50.0: an exact score is on a scoring model's scale (industry FICO scores run 250 to 900); earlier records keep their rules
-    const sc = s.creditScore as { score?: number } | undefined;
-    if (writtenFor(s.schemaVersion, SINCE_0_50) && typeof sc?.score === "number" && !(sc.score >= 250 && sc.score <= 900)) ctx.addIssue({ code: "custom", path: ["creditScore", "score"], message: "a credit score is from 250 to 900" });
+    const sc = s.creditScore as { score?: number; model?: string } | undefined;
+    // a FICO SBSS score is on its own 0 to 300 scale, whatever version the record was written for (the model is new)
+    if (sc?.model === "fico_sbss" && typeof sc.score === "number") {
+      const { min, max } = creditScoreScale("fico_sbss");
+      if (!(sc.score >= min && sc.score <= max)) ctx.addIssue({ code: "custom", path: ["creditScore", "score"], message: `a FICO SBSS score is from ${min} to ${max}` });
+    } else if (writtenFor(s.schemaVersion, SINCE_0_50) && typeof sc?.score === "number" && !(sc.score >= 250 && sc.score <= 900)) ctx.addIssue({ code: "custom", path: ["creditScore", "score"], message: "a credit score is from 250 to 900" });
     const subjects = (s.collateral ?? []).filter((c) => (c.role ?? "subject") === "subject").map((c) => c.kind);
     const dup = subjects.filter((k, i) => subjects.indexOf(k) !== i);
     if (dup.length) ctx.addIssue({ code: "custom", path: ["collateral"], message: `more than one subject ${dup[0]}: mark the others additional or existing` });

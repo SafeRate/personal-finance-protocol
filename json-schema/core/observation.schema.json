@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/observation.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/observation.schema.json",
   "title": "Observation",
   "description": "One published value of a reference index, with when it was true and when it was known.",
   "x-stability": "stable",
@@ -54,7 +54,7 @@
     },
     "sourceHash": {
       "type": "string",
-      "description": "Hash of the source payload."
+      "description": "Digest of the source payload. From 0.61.0 it names its algorithm (sha256:<hex>, ...)."
     }
   },
   "required": [

@@ -26,9 +26,26 @@ export const Pct = z.number().min(0).max(100);
 
 /**
  * Credit score models. classic_fico is the mortgage trio (FICO 2, 4 and 5, one per bureau); fico_8 and
- * fico_9 are common for HELOCs and cards; vantage_3 and vantage_4 are VantageScore 3.0 and 4.0.
+ * fico_9 are common for HELOCs and cards; vantage_3 and vantage_4 are VantageScore 3.0 and 4.0. fico_sbss is the FICO
+ * Small Business Scoring Service score, a business score on its own 0 to 300 scale (CREDIT_SCORE_SCALES).
  */
-export const CreditModel = z.enum(["classic_fico", "fico_8", "fico_9", "fico_10", "fico_10t", "vantage_3", "vantage_4"]);
+export const CreditModel = z.enum(["classic_fico", "fico_8", "fico_9", "fico_10", "fico_10t", "vantage_3", "vantage_4", "fico_sbss"]);
+/**
+ * The scale a model's scores are on. Consumer FICO and VantageScore scores are recorded from 300 to 900 (the widest
+ * industry FICO scale; base scores run 300 to 850), as before. The SBSS score runs 0 to 300, as business-credit
+ * sources publish it (checked 2026-12-01); FICO's own SBSS pages couldn't be read to confirm it.
+ */
+export const CREDIT_SCORE_SCALES = { consumer: { min: 300, max: 900 }, fico_sbss: { min: 0, max: 300 } } as const;
+/** The scale for a model: SBSS's own, else the consumer scale. */
+export const creditScoreScale = (model: string | undefined) => model === "fico_sbss" ? CREDIT_SCORE_SCALES.fico_sbss : CREDIT_SCORE_SCALES.consumer;
+/**
+ * A score with its model, on that model's scale, plus the given fields. A union, so the published JSON Schema carries
+ * each scale too.
+ */
+export const scoreOnModel = <S extends z.ZodRawShape>(extra: S) => z.union([
+  z.object({ score: z.number().int().min(CREDIT_SCORE_SCALES.consumer.min).max(CREDIT_SCORE_SCALES.consumer.max), model: CreditModel.exclude(["fico_sbss"]), ...extra }),
+  z.object({ score: z.number().int().min(CREDIT_SCORE_SCALES.fico_sbss.min).max(CREDIT_SCORE_SCALES.fico_sbss.max), model: z.literal("fico_sbss"), ...extra }),
+]);
 export const Bureau = z.enum(["equifax", "experian", "transunion"]);
 
 /**
@@ -65,7 +82,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.60.1" as const;
+export const SCHEMA_VERSION = "0.61.0" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -97,7 +114,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59, SINCE_0_60 } from "./fields";
+export { SINCE_0_59, SINCE_0_60, SINCE_0_61 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
@@ -108,8 +125,26 @@ export const dollars = (cents: number, decimals: "auto" | "always" = "auto") =>
 export const Occupancy = z.enum(["primary", "second_home", "investment"]);
 /** A credit pull: a soft inquiry, or a hard one that lenders see. */
 export const CreditPull = z.enum(["soft", "hard"]);
-/** A SHA-256 digest as 64 lowercase hex characters (no "sha256:" prefix). */
-export const HexSha256 = z.string().regex(/^[0-9a-f]{64}$/, "a lowercase hex sha256");
+export { Digest, PrefixedDigest, DIGEST_ALGS, type DigestAlg, parseDigest, digestProblem, digestOf, digestMatches, sameDigest, normalDigest, digestAlgOf } from "./digest";
+import { Digest, PrefixedDigest, digestProblem } from "./digest";
+import { SINCE_0_61 } from "./fields";
+/**
+ * Deprecated name for Digest, kept so code importing it still builds: from 0.61.0 a digest names its algorithm
+ * ("sha256:<hex>", "sha384:<hex>", ...), and bare 64-character hex, which means sha256, is accepted only in records
+ * written for an earlier version.
+ */
+export const HexSha256 = Digest;
+/**
+ * Digests at paths (as valuesAt reads them) that don't name their algorithm, for a record written for 0.61.0 or later:
+ * from then on every digest is "<alg>:<hex>". Call it only for such records (writtenFor(record.schemaVersion, SINCE_0_61)).
+ */
+export function digestShapeIssues(record: unknown, paths: string[], addIssue: (path: (string | number)[], message: string) => void) {
+  for (const p of paths) for (const { at, v } of valuesAt(record, p)) { const why = digestProblem(v, true); if (why) addIssue(at, why); }
+}
+/** 0.61.0's rule, in a record's superRefine: when it's written for 0.61.0 or later, each digest at `paths` names its algorithm. */
+export function digestsNameAlgorithm(record: { schemaVersion?: string }, paths: string[], ctx: { addIssue: (i: { code: "custom"; path: (string | number)[]; message: string }) => void }) {
+  if (writtenFor(record.schemaVersion, SINCE_0_61)) digestShapeIssues(record, paths, (path, message) => ctx.addIssue({ code: "custom", path, message }));
+}
 
 const RECORD_ID_SHAPE = /^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/;
 /**
@@ -255,6 +290,7 @@ export const RecordMeta = z.object({
     kind: z.enum(["lender_api", "rate_sheet", "published_page", "regulator_file", "publisher_derived", "shopper_reported"]),
     ref: z.string(),
     retrievedAt: IsoDateTime,
+    /** The source's digest. From 0.61.0 a digest naming its algorithm ("sha256:<hex>"); before, any text. */
     hash: z.string().optional(),
   })).min(1),
   verifiedAt: IsoDateTime.optional(),
@@ -325,7 +361,8 @@ export const Disclosure = z.object({
   lang: LanguageTag.default("en-US"),
   /** Must reach the person intact (Loan Estimate, APR, Reg DD, not-FDIC-insured...). Agents may not summarize it away. */
   mustPresent: z.boolean().default(false),
-  contentHash: z.string().regex(/^sha256:[0-9a-f]{64}$/).optional(),   // what was presented, for acknowledgment mandates
+  /** What was presented, for acknowledgment mandates: a digest naming its algorithm ("sha256:<hex>"; from 0.61.0 any registered one). */
+  contentHash: PrefixedDigest.optional(),
   documentId: z.string().optional(),
   jurisdiction: z.string().optional(),
 });
@@ -498,7 +535,8 @@ export const Document = z.object({
   supersedes: RecordId.optional(),
   periodOrDate: z.union([z.object({ from: IsoDate, to: IsoDate }), IsoDate]),
   receivedAt: IsoDateTime,
-  sha256: z.string().length(64),
+  /** The bytes' digest. The name is historical: the value names its algorithm ("sha256:<hex>", "sha384:<hex>", ...); bare 64-character hex, meaning sha256, only in records written before 0.61.0. */
+  sha256: z.string().refine((s) => s.length === 64 || !digestProblem(s), { message: "a digest is <alg>:<lowercase hex>, or (before 0.61.0) 64 hex characters" }),
   storageRef: z.string(),                     // the holder's reference to where the bytes live; never inline. Providers fetch through the holder.
   sensitivity: Sensitivity,
   retainUntil: IsoDate.optional(),
@@ -506,9 +544,10 @@ export const Document = z.object({
   // 0.50.0: who issued it is a record id (records written for an earlier version keep its rules)
   if (writtenFor(d.schemaVersion, SINCE_0_50)) {
     referenceShapeIssues(d, ["issuedBy"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
-    if (!/^[0-9a-f]{64}$/.test(d.sha256)) ctx.addIssue({ code: "custom", path: ["sha256"], message: "a sha256 is 64 hex characters" });
+    if (digestProblem(d.sha256)) ctx.addIssue({ code: "custom", path: ["sha256"], message: "a sha256 is 64 hex characters, or a digest naming its algorithm" });
     if (typeof d.periodOrDate === "object" && !ordered(d.periodOrDate.from, d.periodOrDate.to)) ctx.addIssue({ code: "custom", path: ["periodOrDate"], message: "a period doesn't end before it starts" });
   }
+  if (writtenFor(d.schemaVersion, SINCE_0_61)) digestShapeIssues(d, ["sha256"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // 0.61.0: a digest names its algorithm
 });
 
 /** A computed number (APR, DSCR, tax-equivalent yield, HEI implied cost). Outputs, never inputs; always versioned. */

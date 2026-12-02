@@ -34,16 +34,37 @@ export function generateMlDsa(alg: MlDsaAlg = "ML-DSA-65"): MlDsaPair & { seed: 
   return { ...mlDsaFromSeed(alg, seed), seed };
 }
 
-/** Signs a JWS signing input with ES256 (a P-256 KeyObject) or ML-DSA (secret key bytes); returns the raw signature. */
+/** The names runtimes give P-256 (asymmetricKeyDetails.namedCurve is OpenSSL's: prime256v1). */
+const P256_NAMES = new Set(["prime256v1", "P-256", "secp256r1"]);
+/**
+ * The algorithm a node KeyObject signs with, read from the key itself. Only ES256 (an EC key on P-256) is supported
+ * as a KeyObject; any other (Ed25519, P-384, RSA, an ML-DSA KeyObject, a secret key) is undefined, so it's never
+ * signed or verified as if it were ES256. ML-DSA keys are passed as their bytes (MlDsaPublicKey, MlDsaSecretKey).
+ */
+export function keyObjectAlg(key: KeyObject): "ES256" | undefined {
+  if (key.type === "secret" || key.asymmetricKeyType !== "ec") return undefined;
+  let curve = key.asymmetricKeyDetails?.namedCurve;
+  if (curve === undefined) { try { curve = (key.export({ format: "jwk" }) as { crv?: string }).crv; } catch { return undefined; } }   // a runtime without asymmetricKeyDetails
+  return curve !== undefined && P256_NAMES.has(curve) ? "ES256" : undefined;
+}
+const describe = (key: KeyObject) => key.type === "secret" ? "a secret key" : `a ${key.asymmetricKeyType ?? "unknown"}${key.asymmetricKeyDetails?.namedCurve ? ` (${key.asymmetricKeyDetails.namedCurve})` : ""} key`;
+/** The algorithm of a KeyObject meant to sign or verify, or an error saying why it can't. */
+function es256Only(key: KeyObject): "ES256" {
+  const alg = keyObjectAlg(key);
+  if (!alg) throw new Error(`a KeyObject signs only as ES256 (an EC key on P-256); this is ${describe(key)}`);
+  return alg;
+}
+
+/** Signs a JWS signing input with ES256 (a P-256 KeyObject) or ML-DSA (secret key bytes); returns the raw signature. Any other KeyObject throws. */
 export function signWith(data: string, key: KeyObject | MlDsaSecretKey): { alg: SignatureAlg; sig: Buffer } {
-  if (key instanceof KeyObject) return { alg: "ES256", sig: signEs256(data, key) };
+  if (key instanceof KeyObject) return { alg: es256Only(key), sig: signEs256(data, key) };
   return { alg: key.alg, sig: Buffer.from(impl[key.alg].sign(new TextEncoder().encode(data), key.secretKey)) };
 }
 
 /** Whether a raw signature over a JWS signing input verifies, for the algorithm its header names and a key of that kind. */
 export function verifyWith(alg: string, data: string, sig: Uint8Array, key: KeyObject | MlDsaPublicKey): boolean {
   try {
-    if (alg === "ES256") return key instanceof KeyObject && verifyEs256(data, sig, key);
+    if (alg === "ES256") return key instanceof KeyObject && keyObjectAlg(key) === "ES256" && verifyEs256(data, sig, key);
     if ((ML_DSA as readonly string[]).includes(alg) && !(key instanceof KeyObject) && key.alg === alg) return impl[key.alg].verify(sig, new TextEncoder().encode(data), key.pub);
     return false;
   } catch { return false; }
@@ -52,7 +73,7 @@ export function verifyWith(alg: string, data: string, sig: Uint8Array, key: KeyO
 
 /** A compact JWS with whichever algorithm the key is. */
 export function signJws(header: Record<string, unknown>, payload: string, key: KeyObject | MlDsaSecretKey): string {
-  const alg = key instanceof KeyObject ? "ES256" : key.alg;
+  const alg = key instanceof KeyObject ? es256Only(key) : key.alg;
   const h = b64u(JSON.stringify({ ...header, alg })), p = b64u(payload);
   return `${h}.${p}.${b64u(signWith(`${h}.${p}`, key).sig)}`;
 }
@@ -71,8 +92,15 @@ function onP256(xs: string, ys: string): boolean {
   return (y * y - (x * x * x - 3n * x + b)) % p === 0n;
 }
 /** An ML-DSA public key as a JWK ("AKP", the IETF draft for ML-DSA in JOSE): its algorithm and raw public key, base64url. */
-export const AkpJwk = z.object({ kty: z.literal("AKP"), alg: z.enum(ML_DSA), pub: z.string() })
-  .refine((k) => Buffer.from(k.pub, "base64url").length === PUBLIC_KEY_BYTES[k.alg], { path: ["pub"], message: "the public key isn't the length its algorithm's is" });
+/**
+ * `pub` is strict base64url (RFC 4648 section 5, no padding, nothing else: Buffer.from would skip stray characters and
+ * read standard base64 too), and decodes to the public key size of its parameter set (FIPS 204 table 2: ML-DSA-44 1,312
+ * bytes, ML-DSA-65 1,952, ML-DSA-87 2,592, as @noble/post-quantum's `lengths.publicKey` gives them). The length is
+ * checked on the text too, so a non-canonical final character can't make two strings one key.
+ */
+export const AkpJwk = z.object({ kty: z.literal("AKP"), alg: z.enum(ML_DSA), pub: z.string().regex(/^[A-Za-z0-9_-]+$/, "the public key is base64url, with no padding") })
+  .refine((k) => k.pub.length === Math.ceil(PUBLIC_KEY_BYTES[k.alg] * 4 / 3) && Buffer.from(k.pub, "base64url").length === PUBLIC_KEY_BYTES[k.alg]
+    && Buffer.from(k.pub, "base64url").toString("base64url") === k.pub, { path: ["pub"], message: "the public key isn't the length its algorithm's is" });
 export const PublicJwk = z.union([EcJwk, AkpJwk]);
 export type PublicJwkT = z.infer<typeof PublicJwk>;
 const PUBLIC_KEY_BYTES: Record<MlDsaAlg, number> = { "ML-DSA-44": 1312, "ML-DSA-65": 1952, "ML-DSA-87": 2592 };
@@ -81,7 +109,8 @@ const PUBLIC_KEY_BYTES: Record<MlDsaAlg, number> = { "ML-DSA-44": 1312, "ML-DSA-
 export type VerifyKey = KeyObject | MlDsaPublicKey;
 /** A key that signs. */
 export type SignKey = KeyObject | MlDsaSecretKey;
-export const algOf = (k: VerifyKey | SignKey): SignatureAlg => (k instanceof KeyObject ? "ES256" : k.alg);
+/** A key's signature algorithm, read from the key: undefined for a KeyObject that isn't P-256 (keyObjectAlg), which nothing signs or verifies with. */
+export const algOf = (k: VerifyKey | SignKey): SignatureAlg | undefined => (k instanceof KeyObject ? keyObjectAlg(k) : k.alg);
 
 /** The verifying key a JWK describes. */
 export function keyFromJwk(jwk: PublicJwkT): VerifyKey {
@@ -118,7 +147,8 @@ export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck 
     const entry = typeof header.kid === "string" && Object.hasOwn(ring, header.kid) ? ring[header.kid] : undefined;   // own keys only: not "constructor"
     if (!entry || typeof header.alg !== "string") return { ok: false, why: "unknown_key" };
     const key = keyOf(entry);
-    if (algOf(key) !== header.alg) return { ok: false, why: "unknown_key" };
+    const keyAlg = algOf(key);
+    if (!keyAlg || keyAlg !== header.alg) return { ok: false, why: "unknown_key" };
     if (!verifyWith(header.alg, `${h}.${p}`, Buffer.from(s, "base64url"), key)) return { ok: false, why: "bad_signature" };
     return { ok: true, kid: header.kid, alg: header.alg, entry, header, claims: JSON.parse(Buffer.from(p, "base64url").toString()), payload: p };
   } catch { return { ok: false, why: "malformed" }; }
@@ -150,12 +180,12 @@ export function unsignedFields(received: unknown, parsed: unknown, path = ""): s
 }
 
 /** The algorithms a keyring requires at a time: those of its required keys valid then. */
-export function requiredAlgs(ring: Record<string, SigningKey>, at: string): SignatureAlg[] {
+export function requiredAlgs(ring: Record<string, SigningKey>, at: string): (SignatureAlg | "unsupported-key")[] {
   const t = Date.parse(at);
   return [...new Set(Object.values(ring).filter((e) => {
     const w = windowOf(e);
     return w.required && (!w.validFrom || Date.parse(w.validFrom) <= t) && (!w.validUntil || t < Date.parse(w.validUntil));
-  }).map((e) => algOf(keyOf(e))))];
+  }).map((e) => algOf(keyOf(e)) ?? "unsupported-key"))];   // a required key nothing can sign with fails closed
 }
 
 /** A key to sign with and its kid. */
@@ -165,7 +195,7 @@ export type Signer = { key: SignKey; kid: string };
 export function signClaims(typ: string, claims: unknown, primary: Signer, also: Signer[] = []): { signature: JwsT; cosignatures?: JwsT[] } {
   const p = b64u(JSON.stringify(claims));
   const one = ({ key, kid }: Signer): JwsT => {
-    const alg = algOf(key), h = b64u(JSON.stringify({ alg, typ, kid }));
+    const alg = key instanceof KeyObject ? es256Only(key) : key.alg, h = b64u(JSON.stringify({ alg, typ, kid }));
     return { format: "jws", token: `${h}.${p}.${b64u(signWith(`${h}.${p}`, key).sig)}` };
   };
   return { signature: one(primary), ...(also.length ? { cosignatures: also.map(one) } : {}) };
@@ -197,4 +227,16 @@ export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, r
   const missing = requiredAlgs(ring, at).filter((a) => !all.some((c) => c.alg === a));
   if (missing.length) return { ok: false, issue: `${whose} keys require an ${missing.join(" and an ")} signature, and this has none` };
   return { ok: true, primary: all[0], all };
+}
+
+/**
+ * A checkSigned problem in the words a record's verifier uses: `what` is the record ("the binding"), `domain` whose
+ * keys it should be signed with, and `whose` names that party's key in a window problem ("the enroller's").
+ */
+export function signedIssue(issue: string, what: string, domain: string, whose: string): string {
+  if (issue.startsWith("signed with a key")) return `${what} isn't signed with a key of ${domain}`;
+  if (issue === "a signature doesn't verify") return `${what}'s signature doesn't verify`;
+  if (issue === "a signature is malformed") return `${what}'s signature is malformed`;
+  if (/^key .* (wasn't valid yet|stopped being valid)/.test(issue)) return `${whose} ${issue}`;
+  return `${what}: ${issue}`;
 }

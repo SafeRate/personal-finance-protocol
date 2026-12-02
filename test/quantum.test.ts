@@ -14,6 +14,11 @@ import { signLetter, verifyLetter } from "../src/protocol/prequal";
 import { signWireInstructions, verifyWireInstructions } from "../src/protocol/closing";
 import { buildDistribution, indexSigners, signIndex } from "../scripts/build-distribution";
 import { verifyRegistryIndex } from "../src/protocol/registryIndex";
+import { SignatureEvidence, signEvidence, evidenceSignatureIssues } from "../src/protocol/signing";
+import { PersonKeyBinding, signKeyBinding, verifyKeyBinding } from "../src/protocol/keyBindings";
+import { signVouch, verifyVouch } from "../src/protocol/vouch";
+import { Attribution } from "../src/core/attribution";
+import { signAttribution, verifyAttribution } from "../src/protocol/attribution";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -71,7 +76,7 @@ report(receivedAtPublication({ ...hybrid, cosignatures: undefined }, manifest({ 
 
 // ---- 3. letters and wire instructions
 const L = "example:letter-pq", B = "example:inst_chicago_broker";
-const letter = { id: L, schemaVersion: "0.60.1", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
+const letter = { id: L, schemaVersion: "0.61.0", prequalificationId: "example:pq-1", providerId: B, lender: { name: "Example Mortgage Brokers LLC", nmlsId: "0000001" },
   loanOfficer: { name: "Example Officer", nmlsId: "0000101" }, level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }],
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: [], issuedAt: NOW, expiresAt: "2026-12-29T00:00:00Z" };
@@ -80,7 +85,7 @@ const hl = signLetter(letter as never, ec.privateKey, "ec-1", [{ key: pq.secretK
 report(verifyLetter(hl, bk, undefined, NOW).length === 0 && verifyLetter(hl, bkReq, undefined, NOW).length === 0, "letters: a hybrid letter verifies");
 report(verifyLetter({ ...hl, purchasePriceCents: 60000000 }, bk, undefined, NOW).some((x) => x.includes("changed")), "letters: an edited price is still caught");
 report(verifyLetter({ ...hl, cosignatures: undefined }, bkReq, undefined, NOW).some((x) => x.includes("ML-DSA")), "letters: without its ML-DSA signature, a letter from a lender that requires one fails");
-const wire = { id: "example:wire-pq", schemaVersion: "0.60.1", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
+const wire = { id: "example:wire-pq", schemaVersion: "0.61.0", transactionId: "example:tx-pq", version: 1, issuedBy: { institutionId: P, name: "Example Title Co", partyId: "title" },
   beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
   amountCents: 11000000, issuedAt: NOW, validUntil: "2026-12-31T00:00:00Z" };
 const hw = signWireInstructions(wire, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
@@ -117,6 +122,53 @@ report(wrong, "index: a seed that isn't keys.json's ML-DSA key is refused before
   const asRecord = signClaims("pf-record+jwt", { recordHash: "sha256:x" }, { key: ec.privateKey, kid: "es-1" });
   const r = checkSigned(asRecord.signature, undefined, { "es-1": ec.publicKey }, "2026-12-01T00:00:00Z", "the lender's", "pf-letter+jwt");
   report(!r.ok && r.issue.includes("not pf-letter+jwt"), "typ: a record's signature can't be used as a letter's");
+}
+
+// ---- 5. long-lived signed records: signature evidence, person-key bindings, vouches and attribution take cosignatures
+{
+  const svcRing = manifest(), svcReq = manifest({ required: true });
+  const sha = (c: string) => `sha256:${c.repeat(64)}`;
+  const ev = { schemaVersion: "0.61.0", signatureRequestId: "example:sr-pq", outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-pq",
+    documents: [{ documentId: "auth", preSigningSha256: sha("b"), sealedSha256: sha("1") }],
+    signers: [{ personId: "example:pat", authenticatedBy: ["email_code"], consentedAt: NOW, consentDisclosure: { version: "esign-1", sha256: sha("e") }, signedAt: NOW }],
+    auditTrail: { headSha256: sha("3"), records: 4 }, endedAt: NOW };
+  const esEv = signEvidence(ev as never, ec.privateKey, "ec-1"), hyEv = signEvidence(ev as never, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+  report(evidenceSignatureIssues(esEv, svcRing, NOW).length === 0 && !esEv.cosignatures, "evidence: ES256 evidence is exactly as before");
+  report(SignatureEvidence.safeParse(hyEv).success && hyEv.cosignatures?.length === 1 && evidenceSignatureIssues(hyEv, svcReq, NOW).length === 0, "evidence: hybrid evidence carries an ML-DSA cosignature, and verifies where ML-DSA is required");
+  report(evidenceSignatureIssues(esEv, svcReq, NOW).some((x) => x.includes("ML-DSA")), "evidence: a service whose keys require ML-DSA can't send ES256-only evidence");
+  report(evidenceSignatureIssues({ ...hyEv, cosignatures: undefined }, svcReq, NOW).some((x) => x.includes("ML-DSA")), "evidence: stripping the ML-DSA cosignature is caught");
+  report(evidenceSignatureIssues({ ...hyEv, envelopeId: "env-other" }, svcReq, NOW).some((x) => x.includes("changed")), "evidence: an edit after signing is still caught");
+  const otherEv = signEvidence({ ...ev, envelopeId: "env-2" } as never, pq.secretKey, "pq-1");
+  report(evidenceSignatureIssues({ ...hyEv, cosignatures: [otherEv.signature as never] }, svcRing, NOW).some((x) => x.includes("same claims")), "evidence: a cosignature lifted from other evidence is refused");
+  report(evidenceSignatureIssues(signEvidence(ev as never, pq.secretKey, "pq-1"), svcReq, NOW).length === 0, "evidence: ML-DSA alone verifies too");
+
+  const bind = { id: "example:bind-pq", schemaVersion: "0.61.0", enroller: { domain: "publisher.example", name: "Example Publisher" }, personId: "example:pat", householdRef: "example:hh_pat",
+    key: { format: "jws", kid: "pat-key-1", jwk: ecJwk(ec) }, identityCheck: { level: "email_verified" }, issuedAt: NOW };
+  const esB = signKeyBinding(bind as never, ec.privateKey, "ec-1"), hyB = signKeyBinding(bind as never, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+  report(verifyKeyBinding(esB, svcRing, NOW).length === 0 && verifyKeyBinding(hyB, svcReq, NOW).length === 0 && PersonKeyBinding.safeParse(hyB).success, "binding: a hybrid binding verifies, as does an ES256 one where ML-DSA isn't required");
+  report(verifyKeyBinding(esB, svcReq, NOW).some((x) => x.includes("ML-DSA")) && verifyKeyBinding({ ...hyB, cosignatures: undefined }, svcReq, NOW).some((x) => x.includes("ML-DSA")),
+    "binding: an enroller that requires ML-DSA must have cosigned with it");
+  report(verifyKeyBinding({ ...hyB, personId: "example:sam" }, svcReq, NOW).some((x) => x.includes("changed")), "binding: rebinding the key after signing is caught");
+  const [bh, bp] = hyB.cosignatures![0].token.split(".");
+  report(verifyKeyBinding({ ...hyB, cosignatures: [{ format: "jws", token: `${bh}.${bp}.${signWith(`${bh}.${bp}`, pq2.secretKey).sig.toString("base64url")}` }] }, svcReq, NOW).some((x) => x.includes("doesn't verify")),
+    "binding: every cosignature must verify");
+
+  const v = { publisherId: "example:lo_pq", hostPublisherId: P, method: "nmls_verified", nmlsId: "1000001", checkedAt: NOW, acceptLicense: "CC-BY-4.0" } as const;
+  const esV = signVouch(v, ec.privateKey, "ec-1"), hyV = signVouch(v, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+  report(verifyVouch(esV, svcRing, NOW).length === 0 && verifyVouch(hyV, svcReq, NOW).length === 0, "vouch: a hybrid vouch verifies");
+  report(verifyVouch(esV, svcReq, NOW).some((x) => x.includes("ML-DSA")) && verifyVouch({ ...hyV, cosignatures: undefined }, svcReq, NOW).some((x) => x.includes("ML-DSA")),
+    "vouch: a host that requires ML-DSA must have cosigned with it");
+  report(verifyVouch({ ...hyV, nmlsId: "1000009" }, svcReq, NOW).some((x) => x.includes("changed")), "vouch: an edit after signing is still caught");
+  report(verifyVouch({ ...hyV, cosignatures: [{ format: "jws", token: hyV.signature }] }, svcRing, NOW).some((x) => x.includes("different key")), "vouch: the same key can't count twice");
+  report(verifyVouch({ ...hyV, cosignatures: "nope" }, svcRing, NOW).length > 0, "vouch: malformed cosignatures are refused");
+
+  const attr = Attribution.parse({ referralId: "ref_pq_0000001", originator: { publisherId: P, kind: "publisher" }, firstTouchAt: NOW, touches: [{ kind: "publisher", id: P, channel: "web", at: NOW }], placements: [] });
+  const esA = signAttribution(attr, "example:qr-pq", ec.privateKey, "ec-1"), hyA = signAttribution(attr, "example:qr-pq", ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+  report(Attribution.safeParse(hyA).success && verifyAttribution(esA, "example:qr-pq", svcRing, NOW).length === 0 && verifyAttribution(hyA, "example:qr-pq", svcReq, NOW).length === 0, "attribution: a hybrid attribution verifies");
+  report(verifyAttribution(esA, "example:qr-pq", svcReq, NOW).some((x) => x.includes("ML-DSA")) && verifyAttribution({ ...hyA, cosignatures: undefined }, "example:qr-pq", svcReq, NOW).some((x) => x.includes("ML-DSA")),
+    "attribution: a publisher that requires ML-DSA must have cosigned with it");
+  report(verifyAttribution(hyA, "example:qr-other", svcReq, NOW).some((x) => x.includes("subject")), "attribution: moved to another subject, refused");
+  report(verifyAttribution(hyA, "example:qr-pq", svcReq, NOW, { ...hyA, extra: 1 }).some((x) => x.includes("doesn't cover")), "attribution: a field the signatures don't cover is refused");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

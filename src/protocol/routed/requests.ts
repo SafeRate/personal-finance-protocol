@@ -16,6 +16,10 @@ import { verifyLetter, letterFitsIssues, PrequalLetter } from "../prequal";
 import { recordIdOf } from "../registry";
 import { screenFinancingProduct } from "../../engine/evaluate";
 import { screenDepositProduct } from "../../engine/deposits";
+import { screenInsuranceProduct } from "../../engine/insurance";
+import { InsuranceProduct } from "../../extensions/insurance";
+import { QuestionSet } from "../../extensions/questionSets";
+import { defaultDiscoveryKinds } from "../protocol";
 import type { SignedMandate } from "../mandates";
 import { done, type Adapters, type RoutedCtx, type RoutedResult } from "./types";
 
@@ -223,22 +227,29 @@ export const REQUESTS: Adapters = {
     return { ok: { providers } };
   },
 
-  /** Products a scenario qualifies for, eligible first: the router's products, then the registry's signed ones it lacks. */
+  /**
+   * Products a scenario qualifies for, eligible first: the router's products, then the registry's signed ones it lacks.
+   * Insurance products come from the registry, screened with the question sets it hosts.
+   */
   discover_products: (ctx) => {
     const { scenario, limit } = ctx.body as Body;
-    const kinds: string[] = (ctx.body as Body).kinds ?? (scenario.family === "deposit" ? ["deposit-product"] : ["financing-product"]);
+    const kinds: string[] = (ctx.body as Body).kinds ?? defaultDiscoveryKinds(scenario.family);
     const v = ctx.router.catalog();
     const financing = new Map(kinds.includes("financing-product") ? v.financing.map((p) => [p.id, p]) : []);
     const deposit = new Map(kinds.includes("deposit-product") ? v.deposit.map((p) => [p.id, p]) : []);
+    const insurance = new Map<string, z.infer<typeof InsuranceProduct>>();
     for (const kind of kinds) for (const e of ctx.registry?.list({ kind }) ?? []) {
       const id = recordIdOf(kind, e.published.record);
       if (kind === "financing-product" && !financing.has(id)) { const x = FinancingProduct.safeParse(e.published.record); if (x.success) financing.set(id, x.data); }
       if (kind === "deposit-product" && !deposit.has(id)) { const x = DepositProduct.safeParse(e.published.record); if (x.success) deposit.set(id, x.data); }
+      if (kind === "insurance-product" && !insurance.has(id)) { const x = InsuranceProduct.safeParse(e.published.record); if (x.success) insurance.set(id, x.data); }
     }
+    const sets = insurance.size ? (ctx.registry?.list({ kind: "question-set" }) ?? []).flatMap((e) => { const s = QuestionSet.safeParse(e.published.record); return s.success ? [s.data] : []; }) : [];
     const rank: Record<string, number> = { eligible: 0, needs_info: 1, ineligible: 2 };
     const results = [
       ...[...financing.values()].map((p) => ({ p, ev: screenFinancingProduct(p, { scenario }) })),
       ...[...deposit.values()].map((p) => ({ p, ev: screenDepositProduct(p, { scenario }) })),
+      ...[...insurance.values()].map((p) => ({ p, ev: screenInsuranceProduct(p, { scenario }, sets) })),
     ].map(({ p, ev }) => ({ productId: p.id, institutionId: p.institutionId, decision: ev.decision, messages: ev.messages }))
       .sort((a, b) => (rank[a.decision] ?? 3) - (rank[b.decision] ?? 3));
     return { ok: { results: results.slice(0, limit) } };

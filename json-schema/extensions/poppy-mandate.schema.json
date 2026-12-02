@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/poppy-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/poppy-mandate.schema.json",
   "title": "Poppy mandate extension content",
   "description": "Experimental. The content of the Poppy extension personalfinanceprotocol.org/mandate, version 1: in a Poppy operation's terms, the PFP mandate claims to sign; with the approval, the signed mandate. One or the other.",
   "x-stability": "experimental",
@@ -857,7 +857,7 @@
                     },
                     "sha256": {
                       "type": "string",
-                      "pattern": "^[0-9a-f]{64}$"
+                      "pattern": "^(?:[0-9a-f]{64}|sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
                     }
                   },
                   "required": [
@@ -997,7 +997,7 @@
                 },
                 "preSigningSha256": {
                   "type": "string",
-                  "pattern": "^[0-9a-f]{64}$"
+                  "pattern": "^(?:[0-9a-f]{64}|sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
                 },
                 "fieldKeys": {
                   "minItems": 1,

@@ -5,7 +5,7 @@
  * Wire format: a compact JWS signed with ES256 (ECDSA P-256), typ "pf-mandate+jwt", key id in the header.
  * This is a strict subset of SD-JWT VC: an issuer can later add selective disclosure without changing the claims.
  */
-import { SchemaVersionTag, CreditPull } from "../core/primitives";
+import { SchemaVersionTag, CreditPull, Digest, digestOf, digestMatches, digestsNameAlgorithm, digestProblem, writtenFor, SINCE_0_61, type DigestAlg } from "../core/primitives";
 import { z } from "zod";
 import { signEs256, verifyEs256, b64u } from "./es256";
 import { createHash, createVerify, type KeyObject } from "node:crypto";
@@ -14,9 +14,19 @@ import { evaluateRules } from "../engine/evaluate";
 import { msg, type MessageT } from "../core/messages";
 import { PARTICIPANT_SCOPES } from "./transaction";
 
-/** sha256 over canonical JSON (sorted keys, no whitespace). Binds a mandate to exactly what the person saw. */
-export function canonicalHash(value: unknown): string {
-  return "sha256:" + createHash("sha256").update(canonicalJson(value)).digest("hex");
+/**
+ * A digest over canonical JSON (sorted keys, no whitespace), "<alg>:<hex>", sha256 unless asked otherwise. Binds a
+ * mandate to exactly what the person saw.
+ */
+export function canonicalHash(value: unknown, alg: DigestAlg = "sha256"): string {
+  return digestOf(canonicalJson(value), alg);
+}
+/**
+ * Whether a value's canonical JSON hashes to a digest, by the algorithm the digest names (bare hex is sha256). A
+ * verifier uses this, never canonicalHash(value) === digest, so a signer may have used any registered algorithm.
+ */
+export function canonicalHashMatches(digest: unknown, value: unknown): boolean {
+  return digestMatches(digest, canonicalJson(value));
 }
 
 const Base = {
@@ -73,7 +83,8 @@ export const DisclosureAcknowledgment = z.object({ ...Base, type: z.literal("dis
  */
 export const EsignConsent = z.object({ ...Base, type: z.literal("esign_consent"),
   providerId: RecordId,
-  disclosure: z.object({ version: z.string().min(1), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+  /** `sha256` is the disclosure text's digest: the name is historical, the value names its algorithm (bare hex, sha256, only before 0.61.0). */
+  disclosure: z.object({ version: z.string().min(1), sha256: Digest }),
   accessDemonstrated: z.literal(true),                // 7001(c)(1)(C)(ii): consent given in a way that shows the person can access the records
   /** What it covers: one signature request, one application, or everything with this provider until withdrawn. */
   scope: z.discriminatedUnion("kind", [
@@ -90,7 +101,7 @@ export const EsignConsent = z.object({ ...Base, type: z.literal("esign_consent")
  */
 export const DocumentSignature = z.object({ ...Base, type: z.literal("document_signature"),
   signatureRequestId: RecordId, documentId: z.string().min(1),
-  preSigningSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  preSigningSha256: Digest,                           // the name is historical: the value names its algorithm (bare hex, sha256, only before 0.61.0)
   fieldKeys: z.array(z.string().min(1)).min(1),
   values: z.record(z.string(), z.union([z.string(), z.boolean()])).default({}),   // what the person entered in text, date, and checkbox fields
 });
@@ -144,7 +155,10 @@ export const Revocation = z.object({ ...Base, type: z.literal("revocation"),
   revokesMandateId: z.string(), applicationId: RecordId.optional(), providerId: RecordId.optional(), reason: z.string().optional(),
 });
 
-export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization, ParticipantAccess, LockChange]);
+/** Every digest a mandate can carry: from 0.61.0 each names its algorithm ("sha256:<hex>"). */
+const MANDATE_DIGESTS = ["disclosures[].contentHash", "disclosure.sha256", "preSigningSha256", "quoteHash", "textHash", "loanEstimateHash"];
+export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization, ParticipantAccess, LockChange])
+  .superRefine((c, ctx) => digestsNameAlgorithm(c, MANDATE_DIGESTS, ctx));
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
 /** What travels in a request: the signed token. Claims are read only after verification. */
@@ -183,7 +197,7 @@ export const HostAttestation = z.object({
   verifiedBy: z.enum(ATTESTED_VERIFICATION),
   at: IsoDateTime,
   personPresent: z.boolean(),
-  screenSha256: z.string().regex(/^[0-9a-f]{64}$/),   // the exact screen and disclosure text the person agreed to
+  screenSha256: Digest,   // the exact screen and disclosure text the person agreed to; the name is historical, the value names its algorithm
   /**
    * A fresh authentication at the moment of consenting ("confirm it's you"): how, and when. The sign-in itself counts
    * when it falls within the window, so a shopper who signs in and shares straight away isn't asked again.
@@ -230,11 +244,17 @@ export function mandateChallenge(claims: unknown): string {
  * to proceed records a time on the quote's Loan Estimate afterwards; that isn't a change to the terms, so it's left out
  * and an acceptance signed before it still holds. (A lock needs the quote active and unlocked, as it was shown.)
  */
-export function quoteTermsHash(quote: { loanEstimate?: { intentToProceedAt?: unknown } & Record<string, unknown> } & Record<string, unknown>): string {
-  if (!quote.loanEstimate?.intentToProceedAt) return canonicalHash(quote);
+type QuoteForHash = { loanEstimate?: { intentToProceedAt?: unknown } & Record<string, unknown> } & Record<string, unknown>;
+const quoteTerms = (quote: QuoteForHash): unknown => {
+  if (!quote.loanEstimate?.intentToProceedAt) return quote;
   const { intentToProceedAt: _i, ...le } = quote.loanEstimate;
-  return canonicalHash({ ...quote, loanEstimate: le });
+  return { ...quote, loanEstimate: le };
+};
+export function quoteTermsHash(quote: QuoteForHash, alg: DigestAlg = "sha256"): string {
+  return canonicalHash(quoteTerms(quote), alg);
 }
+/** Whether a lock acceptance's `quoteHash` covers this quote, by the algorithm the hash names. */
+export const quoteTermsMatch = (quoteHash: unknown, quote: QuoteForHash): boolean => canonicalHashMatches(quoteHash, quoteTerms(quote));
 
 export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: string): z.infer<typeof JwsMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-mandate+jwt", kid }));
@@ -300,6 +320,8 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       const body = JSON.parse(Buffer.from(p, "base64url").toString());
       const claims = MandateClaims.safeParse(body.claims), att = HostAttestation.safeParse(body.attestation);
       if (!claims.success || !att.success) return bad("Attested consent is malformed.");
+      // 0.61.0: an attestation of a consent written for 0.61.0 or later names its screen digest's algorithm
+      if (writtenFor(claims.data.schemaVersion, SINCE_0_61) && digestProblem(att.data.screenSha256, true)) return bad("The attestation's screen digest doesn't name its algorithm.");
       if (att.data.host.domain !== entry.host) return bad("The attestation names a different host from the key that signed it.");
       const issue = attestationIssue(claims.data, att.data);
       if (issue) return { ok: false, message: msg("mandate.scope_mismatch", { content: issue }) };

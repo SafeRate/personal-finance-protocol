@@ -8,8 +8,8 @@
  * judgement on changed circumstances and tolerances. Pending legal review, they may change in any version.
  */
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, HexSha256 as Sha256, zodIssues } from "../core/primitives";
-import { canonicalHash } from "./mandates";
+import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, Digest as Sha256, digestsNameAlgorithm, zodIssues } from "../core/primitives";
+import { canonicalHash, canonicalHashMatches } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey } from "./registry";
 
@@ -45,6 +45,7 @@ export const ClosingDisclosure = z.object({
   /** For a revised Closing Disclosure: why. APR inaccuracy, a product change, or an added prepayment penalty restart the wait (1026.19(f)(2)(ii)). */
   revision: z.object({ reasons: z.array(z.enum(["apr_inaccurate", "product_changed", "prepayment_penalty_added", "other"])).min(1), note: z.string().optional() }).optional(),
 }).superRefine((c, ctx) => {
+  digestsNameAlgorithm(c, ["document.sha256"], ctx);   // 0.61.0: a digest names its algorithm
   if (c.version > 1 && !c.revision) ctx.addIssue({ code: "custom", path: ["revision"], message: "a revised Closing Disclosure says why" });
 });
 export type ClosingDisclosureT = z.infer<typeof ClosingDisclosure>;
@@ -253,7 +254,7 @@ export function verifyWireInstructions(input: unknown, keys: Record<string, Sign
   // judged now: a key the institution has retired or reported compromised signs nothing, whatever date it puts on it
   const r = checkSigned(w.signature, w.cosignatures, keys, at, `${w.issuedBy.institutionId}'s`, "pf-wire+jwt");
   if (!r.ok) return [r.issue.startsWith("signed with a key") ? `not signed with a key of ${w.issuedBy.institutionId}: don't send money` : r.issue === "a signature doesn't verify" ? "the signature doesn't verify: don't send money" : r.issue === "a signature is malformed" ? "the signature is malformed: don't send money" : `${r.issue}: don't send money`];
-  if (r.primary.claims.hash !== wireClaims(w).hash) return ["the instructions changed after they were signed: don't send money"];
+  if (!canonicalHashMatches(r.primary.claims.hash, { ...w, signature: undefined, cosignatures: undefined })) return ["the instructions changed after they were signed: don't send money"];
   if (Date.parse(w.validUntil) <= Date.parse(at)) return ["these instructions have expired"];
   return [];
 }

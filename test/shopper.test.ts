@@ -69,10 +69,10 @@ report(!ShopperNotifications.safeParse({ ...prefs, recipients: [prefs.recipients
 report(!ShopperNotifications.safeParse({ ...prefs, quietHours: { from: "21:00", to: "08:00", timeZone: "Mars/Olympus" } }).success, "notifications: quiet hours need a real time zone");
 report(!ShopperNotifications.safeParse({ ...prefs, recipients: [{ personId: PAT, channels: [{ kind: "sms", to: "312-555-0111", textConsentAt: clock }] }] }).success, "notifications: phone numbers are E.164");
 
-const household = { id: HH, schemaVersion: "0.60.1", people: [
+const household = { id: HH, schemaVersion: "0.61.0", people: [
   { id: PAT, roles: ["borrower"], name: { given: "Pat", family: "Shopper" }, contacts: [
     { id: "e1", kind: "email", value: "pat@home.example", preferred: true, verifiedAt: clock }, { id: "e2", kind: "email", value: "pat@work.example", label: "work" },
-    { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: "sha256:abc" } }] },
+    { id: "p1", kind: "phone", value: "+13125550111", label: "mobile", textConsent: { grantedAt: clock, wordingHash: `sha256:${"a".repeat(64)}` } }] },
   { id: SAM, roles: ["coborrower"], name: { given: "Sam", family: "Shopper" }, contacts: [{ id: "e1", kind: "email", value: "sam@home.example" }] }],
   income: [], assets: [], accounts: [] };
 report(Household.safeParse(household).success, "household: people have names and several emails and phones, with text consent per number", Household.safeParse(household).error?.message ?? "");

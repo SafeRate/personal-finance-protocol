@@ -35,7 +35,7 @@ export const personKeyMethods = {
     const prev = this.keyBindings.get(b.id);
     if (b.revokedAt) {
       // A revocation is the same binding with revokedAt added, from the same enroller: it can't carry another key or household.
-      const same = (x: PersonKeyBindingT) => canonicalHash({ ...x, revokedAt: undefined, signature: undefined });
+      const same = (x: PersonKeyBindingT) => canonicalHash({ ...x, revokedAt: undefined, signature: undefined, cosignatures: undefined });
       if (!prev || same(prev) !== same(b) || prev.enroller.domain !== b.enroller.domain) return ["no such binding to revoke"];
       if (Date.parse(b.revokedAt) > Date.parse(this.o.now()) + 5 * 60_000) return ["a revocation takes effect when it's sent: revokedAt can't be in the future"];
       this.keyBindings.set(b.id, b);

@@ -1,5 +1,5 @@
 /** InvestmentProduct: accounts a provider offers for holding instruments. Experimental extension. */
-import { duplicateKeys, writtenFor, SINCE_0_50 } from "../core/primitives";
+import { duplicateKeys, writtenFor, SINCE_0_50, digestsNameAlgorithm } from "../core/primitives";
 import { z } from "zod";
 import {
   Cents, IsoDate, RecordMeta, Fee,
@@ -40,6 +40,7 @@ export const InvestmentProduct = z.object({
     securitiesLending: z.enum(["none", "fully_paid_opt_in", "fully_paid_default_on"]).default("none"),
   }).optional(),
 }).superRefine((p, ctx) => {
+  digestsNameAlgorithm(p, ["meta.sources[].hash"], ctx);   // 0.61.0: a digest names its algorithm
   if (writtenFor(p.schemaVersion, SINCE_0_50))   // 0.50.0: fees keyed uniquely, like every keyed list
     for (const k of duplicateKeys(p.fees)) ctx.addIssue({ code: "custom", path: ["fees"], message: `duplicate key ${k}` });
   const c = p.custody;

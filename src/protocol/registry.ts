@@ -16,7 +16,7 @@
 import { z } from "zod";
 import { checkSigned, keyFromJwk, signClaims, type SignKey, type Signer, type SigningKey } from "./signatures";
 import { ROOTS } from "../roots";
-import { canonicalHash } from "./mandates";
+import { canonicalHash, canonicalHashMatches } from "./mandates";
 
 export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
 export { ManagedHost, type ManagedHostT } from "./registryRecords";
@@ -46,7 +46,8 @@ export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKe
   if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the signature doesn't verify" : r.issue];
    // (each key's validity window at `at` is checked by checkSigned)
   const got = r.primary.claims, want = claims(p);
-  return (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
+  // the record's hash is checked by the algorithm the signed claim names (sha256 unless the publisher chose another)
+  return (Object.keys(want) as (keyof typeof want)[]).filter((k) => k === "recordHash" ? !canonicalHashMatches(got[k], p.record) : got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
 }
 
 /** The publisher's record keys, from the record keys in its manifest. */

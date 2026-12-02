@@ -12,7 +12,7 @@
  * that signed it. The states a person may serve come from their published licence records, never from the profile.
  */
 import { z } from "zod";
-import { RecordId, SchemaVersion, LanguageTag, IsoDate, HttpsUrl, RecordMeta } from "../core/primitives";
+import { RecordId, SchemaVersion, LanguageTag, IsoDate, HttpsUrl, RecordMeta, digestsNameAlgorithm } from "../core/primitives";
 import { Phone } from "../core/shopper";
 
 /** A person's public identifier: an NMLS unique identifier or a National Producer Number, as digits. */
@@ -55,6 +55,7 @@ export const PersonProfile = z.object({
   activeUntil: IsoDate.optional(),
   meta: RecordMeta,
 }).superRefine((p, ctx) => {
+  digestsNameAlgorithm(p, ["meta.sources[].hash"], ctx);   // 0.61.0: a digest names its algorithm
   const schemes = p.identifiers.map((i) => i.scheme);
   if (new Set(schemes).size !== schemes.length) ctx.addIssue({ code: "custom", path: ["identifiers"], message: "at most one identifier per scheme" });
   if (p.activeUntil && p.activeUntil < p.activeFrom) ctx.addIssue({ code: "custom", path: ["activeUntil"], message: "activeUntil is before activeFrom" });

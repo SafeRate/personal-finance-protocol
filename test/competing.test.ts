@@ -15,7 +15,7 @@ let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 let clock = "2026-11-17T15:00:00Z";
-const sha = (c: string) => c.repeat(64).slice(0, 64);
+const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.0)
 
 // ---- figures, computed: payments from the amortization formula, APRs by solving for the rate that makes the payments
 // worth the amount financed (here the loan less sections A and B, a simplification: which charges are finance charges
@@ -63,7 +63,7 @@ router.setAlertChannels(PAT, HH, [{ kind: "email", to: "pat@home.example" }] as 
 const app = { ...load("application.json").valid.find((c: { name: string }) => c.name === "deniedApplication").record, householdRef: HH, providerId: A,
   applicants: [{ personId: PAT, role: "primary" }, { personId: SAM, role: "coborrower" }] };
 const LE = "example:doc-le-firstbank";
-router.holdDocument({ id: LE, schemaVersion: "0.60.1", kind: "loan_estimate", issuedBy: A, people: [PAT, SAM], periodOrDate: "2026-11-16", receivedAt: clock, sha256: sha("e"),
+router.holdDocument({ id: LE, schemaVersion: "0.61.0", kind: "loan_estimate", issuedBy: A, people: [PAT, SAM], periodOrDate: "2026-11-16", receivedAt: clock, sha256: sha("e"),
   storageRef: `vault://${LE}`, sensitivity: "sensitive", contentType: "application/pdf" }, HH);
 let n = 0;
 const consent = (who: "pat" | "sam", over: object = {}) => signMandate({ id: `example:m-cmp-${++n}`, subject: HH, personId: who === "pat" ? PAT : SAM, issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: true,
@@ -71,7 +71,7 @@ const consent = (who: "pat" | "sam", over: object = {}) => signMandate({ id: `ex
   who === "pat" ? pk.privateKey : sk.privateKey, `${who}-key`);
 const both = (over: object = {}) => [consent("pat", over), consent("sam", over)];
 let r = 0;
-const ask = (over: object = {}, offer: object = {}) => ({ id: `example:co-${++r}`, schemaVersion: "0.60.1", householdRef: HH, applicationId: APP, providerId: B, createdAt: clock, respondBy: "2026-11-19T15:00:00Z",
+const ask = (over: object = {}, offer: object = {}) => ({ id: `example:co-${++r}`, schemaVersion: "0.61.0", householdRef: HH, applicationId: APP, providerId: B, createdAt: clock, respondBy: "2026-11-19T15:00:00Z",
   offer: { documentId: LE, sha256: sha("e"), issuer: { institutionId: A, name: "First Bank", nmlsId: "0000002" }, figures: firstBank, ...offer }, ...over });
 
 // ---- 1. the request's shape
@@ -121,7 +121,7 @@ const quote = (f: LoanEstimateFiguresT, leHash = sha("b"), over: object = {}) =>
   // the quote's own figures
   detail: { ...base.detail, noteRate: f.noteRate, apr: f.apr, buydown: undefined, totalLoanCostsCents: f.sections.A + f.sections.B + f.sections.C, cashToCloseCents: f.cashToCloseCents },
   paymentSchedule: undefined, headline: { ...base.headline, value: f.apr },
-  disclosures: base.disclosures.map((d: { documentId?: string }) => d.documentId === base.loanEstimate.documentId ? { ...d, contentHash: `sha256:${leHash}` } : d), ...over });
+  disclosures: base.disclosures.map((d: { documentId?: string }) => d.documentId === base.loanEstimate.documentId ? { ...d, contentHash: leHash } : d), ...over });
 const answer = (over: object = {}) => ({ requestId: first.id, providerId: B, outcome: "loan_estimate", quote: quote(brokerFigures), figures: brokerFigures, respondedAt: clock, ...over });
 const wrongLender = router.respondToBeat(answer({ providerId: A }));
 report(wrongLender.some((x) => x.includes("only the lender asked")), "answer: only from the lender asked", wrongLender.join("; "));

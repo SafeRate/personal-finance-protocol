@@ -3,8 +3,8 @@
  * ML-DSA too once the protocol cosigns) against the protocol's public keys (keys.json), and each file a consumer downloads against the sha256 the index lists.
  * A mirror can serve the files; this is how anyone checks they're the protocol's.
  */
-import { createHash } from "node:crypto";
-import { canonicalHash } from "./mandates";
+import { digestMatches } from "../core/digest";
+import { canonicalHashMatches } from "./mandates";
 import { checkSigned, keyFromJwk, PublicJwk, type JwsT, type SigningKey } from "./signatures";
 
 type IndexSignature = { format: string; kid: string; token: string };
@@ -27,9 +27,10 @@ export function verifyRegistryIndex(index: SignedIndex, keys: { keys: IndexKey[]
     const jws = (s: IndexSignature): JwsT => ({ format: "jws", token: s.token });
     const r = checkSigned(jws(index.signature), index.cosignatures?.map(jws), ring, at, "keys.json's", "pf-registry-index+jwt");
     if (!r.ok) return [r.issue.startsWith("signed with a key") ? "the index is signed with a key keys.json doesn't list" : r.issue === "a signature doesn't verify" ? "the index signature doesn't verify" : `the index: ${r.issue}`];
-    return r.primary.claims.indexHash === canonicalHash({ ...index, signature: undefined, cosignatures: undefined }) ? [] : ["the index was changed after it was signed"];
+    return canonicalHashMatches(r.primary.claims.indexHash, { ...index, signature: undefined, cosignatures: undefined }) ? [] : ["the index was changed after it was signed"];
   } catch { return ["the index signature is malformed"]; }
 }
 
 /** Whether downloaded bytes are the file the index lists. */
-export const fileMatches = (bytes: Uint8Array, ref: { sha256: string }) => createHash("sha256").update(bytes).digest("hex") === ref.sha256;
+/** By the algorithm the listed digest names: bare hex is sha256; an unknown algorithm never matches. */
+export const fileMatches = (bytes: Uint8Array, ref: { sha256: string }) => digestMatches(ref.sha256, bytes);

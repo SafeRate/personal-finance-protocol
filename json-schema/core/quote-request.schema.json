@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.60.1/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.61.0/quote-request.schema.json",
   "title": "Quote request",
   "description": "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.",
   "x-stability": "stable",
@@ -130,7 +130,8 @@
                     "fico_10",
                     "fico_10t",
                     "vantage_3",
-                    "vantage_4"
+                    "vantage_4",
+                    "fico_sbss"
                   ]
                 }
               },
@@ -180,6 +181,42 @@
               "required": [
                 "range",
                 "pull"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "range": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 300
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 300
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "pull": {
+                  "type": "string",
+                  "const": "self_reported"
+                },
+                "model": {
+                  "type": "string",
+                  "const": "fico_sbss"
+                }
+              },
+              "required": [
+                "range",
+                "pull",
+                "model"
               ]
             },
             {
@@ -1553,7 +1590,8 @@
                       "fico_10",
                       "fico_10t",
                       "vantage_3",
-                      "vantage_4"
+                      "vantage_4",
+                      "fico_sbss"
                     ]
                   }
                 },
@@ -1603,6 +1641,42 @@
                 "required": [
                   "range",
                   "pull"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "range": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 300
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "pull": {
+                    "type": "string",
+                    "const": "self_reported"
+                  },
+                  "model": {
+                    "type": "string",
+                    "const": "fico_sbss"
+                  }
+                },
+                "required": [
+                  "range",
+                  "pull",
+                  "model"
                 ]
               },
               {
@@ -2683,6 +2757,27 @@
             "format",
             "token"
           ]
+        },
+        "cosignatures": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "const": "jws"
+              },
+              "token": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "format",
+              "token"
+            ]
+          }
         }
       },
       "required": [

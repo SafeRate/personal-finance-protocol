@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.61.0 — closing Phase 1: digests, keys, search and confidentiality
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.61.0. Every record written for an earlier version stays valid. Migration: write every digest as `<alg>:<hex>`, for example `sha256:…`, in records written for 0.61.0.
+
+- **Digests name their algorithm.**
+  - **The format:** a digest is `<alg>:<lowercase hex>`, with `sha256`, `sha384`, `sha512`, `sha3-256` or `sha3-512`, each of its own length. An unknown algorithm is refused at every version.
+  - **Which records must use it:** records written for 0.61.0 must prefix every digest. Earlier ones may keep bare hex, read as sha256.
+  - **Comparing old and new:** comparisons treat bare and prefixed sha256 as the same, so links between old and new records hold.
+  - **Field names stay:** `sha256` and `preSigningSha256`, for example, are now documented as historical.
+  - **The audit trail** has no schema version and keeps either form.
+  - **The code:** `canonicalHash` takes an algorithm, and `src/core/digest.ts` holds the helpers.
+- **Signing keys are identified by what they are.** A key object counts as ES256 only when it's an elliptic-curve P-256 key. Ed25519, P-384, RSA and other keys are refused, never signed or checked as ES256.
+- **Post-quantum public keys are checked strictly:** canonical base64url, at the exact size for ML-DSA-44, 65 or 87.
+- **Long-lived records can carry backup signatures.** Signing evidence, key bindings, vouches and attributions take optional `cosignatures`, such as an ML-DSA signature beside the ES256 one. They're checked like published records': the algorithms a signer requires, the token type, key validity, and the same claims.
+- **Product search covers insurance.** `discover_products`, the registry's product search and the public connector's tool now include insurance products, screened with their question sets. With no kinds named, an insurance or annuity scenario searches insurance. Investment products aren't searched, since they have no screening engine.
+- **FICO SBSS scores.** A new `fico_sbss` credit model has its own 0–300 scale: in household scores, scenarios, credit reports and product minimums. The range is from secondary sources; FICO's own pages couldn't be read on 2026-12-01.
+- **Confidentiality, stated plainly** (section 18).
+  - **In transit, not encrypted:** in this draft, data is protected in transit by TLS and by consent, not by application-layer encryption.
+  - **At rest, with each holder:** the protocol stores nothing itself; each party holds what it receives in its own systems and protects it at rest.
+  - **Planned:** an encryption envelope with post-quantum key agreement, before 1.0.
+- **Early previews named.** The README marks SBA and homeowners insurance as early previews, with what's missing. Mortgage and deposits are the mature core.
+
 ## 0.60.1 — an omitted version, everywhere
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.60.1. No schema changes. From the outside audit's retest of 0.60.0.

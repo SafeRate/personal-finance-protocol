@@ -32,7 +32,7 @@ import { signRequest } from "./security";
 import { evaluateRules } from "../engine/evaluate";
 import { verifyPublished, keysFromManifest, hostFromManifest, type PublishedRecordT } from "./registry";
 import type { Manifest } from "./protocol";
-import { canonicalHash, verifyMandate, mandateBasics, STEP_UP_WINDOW_MINUTES, type PersonKey, type HostKey, type MandateClaimsT, type HostAttestationT } from "./mandates";
+import { canonicalHash, canonicalHashMatches, verifyMandate, mandateBasics, STEP_UP_WINDOW_MINUTES, type PersonKey, type HostKey, type MandateClaimsT, type HostAttestationT } from "./mandates";
 import { ContactRelease, shopperLink, shopperMessage, quietUntil, TEXT_STOP, TEXT_START, type ShopperEvent, type ShopperNotificationsT, type ForwardedQuoteT } from "./shopper";
 import { type SignatureRequestT } from "./signing";
 import type { SigningKey, HostGrant } from "./registry";
@@ -1269,7 +1269,7 @@ export class ReferenceRouter {
       for (const id of new Set(resp.quotes.map((q) => q.scenarioId))) {
         const stated = resp.pricing!.scenarioHashes?.[id] ?? (all.size === 1 ? resp.pricing!.scenarioHash : undefined);
         const declared = resp.assumptions.some((a) => !a.scenarioId || a.scenarioId === id);
-        if (stated !== canonicalHash(all.get(id)) && !declared) return [`priced ${id} differently from the request: declare the differences as assumptions`];
+        if (!canonicalHashMatches(stated, all.get(id)) && !declared) return [`priced ${id} differently from the request: declare the differences as assumptions`];
       }
     }
     if (taken && taken.providerId !== resp.providerId) return [`the response id ${resp.id} belongs to another provider`];

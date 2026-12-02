@@ -37,6 +37,7 @@ const SUITES = [
   "test/findings.test.ts",
   "test/custody.test.ts",
   "test/quantum.test.ts",
+  "test/digests.test.ts",
   "test/competing.test.ts",
   "test/audit.test.ts",
   "test/screening.test.ts",
