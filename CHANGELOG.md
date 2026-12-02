@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.2 — types from the source
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.58.2. No schema changes.
+
+- **TypeScript finds the types in a tag install.** `types` came first and pointed at `dist/`, which a GitHub-tag install doesn't have, and tsc stops at the first condition it recognises. The `source`, `bun` and `workerd` conditions now come first, so a consumer that sets `customConditions: ["source"]` in its tsconfig typechecks against `src/` directly. `types` and `default` still serve a published build.
+
 ## 0.58.1 — installable from a release tag
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.58.1. No schema changes.

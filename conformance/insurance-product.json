@@ -4,7 +4,7 @@
       "name": "homeowners",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -90,7 +90,7 @@
       "name": "myga",
       "record": {
         "id": "example:heartland-life-myga5",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -172,7 +172,7 @@
       "name": "listedRila",
       "record": {
         "id": "example:rila_bad",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -254,7 +254,7 @@
       "name": "homeownersWithQuestions",
       "record": {
         "id": "example:prairie-mutual-ho3",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -432,7 +432,7 @@
       "name": "autoPolicy",
       "record": {
         "id": "example:prairie-mutual-auto",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -558,7 +558,7 @@
       "name": "illinoisAuto",
       "record": {
         "id": "example:prairie-mutual-auto-il",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -688,7 +688,7 @@
       "name": "michiganAuto",
       "record": {
         "id": "example:prairie-mutual-auto-mi",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -818,7 +818,7 @@
       "name": "homeownersOnSet",
       "record": {
         "id": "example:homeowners-on-set",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -962,7 +962,7 @@
       "name": "autoOnSet",
       "record": {
         "id": "example:auto-on-set",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1074,7 +1074,7 @@
       "name": "withApplyUrl",
       "record": {
         "id": "example:rila_bad",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1159,7 +1159,7 @@
       "name": "omitting from a set it doesn't follow",
       "record": {
         "id": "example:bad-omit",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1299,7 +1299,7 @@
       "name": "a questionnaire with no set and no questions",
       "record": {
         "id": "example:bad-empty-q",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
@@ -1431,7 +1431,7 @@
       "name": "badApplyUrlNoHost",
       "record": {
         "id": "example:rila_bad",
-        "schemaVersion": "0.58.1",
+        "schemaVersion": "0.58.2",
         "meta": {
           "version": 1,
           "recordedAt": "2026-11-17T12:00:00Z",
