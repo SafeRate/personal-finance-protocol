@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.57.4 — launch housekeeping
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.57.4. No schema changes. From the outside audit's status review.
+
+- **The project's manifest points where it should.** Its REST binding was `/v1/registry`, so `find_providers` at `GET /registry/providers` resolved to a path that doesn't exist; it's now `/v1`. The public MCP connector adds `find_providers`, named as the operation is; `find_lenders` stays as the same tool.
+- **The UCP profile offers only keys that can sign now.** A retired, expired or compromised key isn't listed. ML-DSA keys stay in the PFP manifest only, since UCP's keys are ES256 JWKs named by thumbprint.
+- **The registry's admin actions share one constant-time check.** Erasing is resumable: called again after a partial failure, it finishes deleting what's left instead of answering 404, and it drops the snapshot from the edge cache.
+- **Housekeeping:**
+  - Example NMLS ids and names in the spec and fixtures are obviously fictional.
+  - The attribute fixtures have valid examples.
+  - The watches capability no longer says its operations are to come.
+  - The README doesn't state a suite count.
+  - The November Poppy sketch in `docs/` is marked superseded.
+  - The npm package lists NOTICE, GOVERNANCE.md and SECURITY.md, and names its repository and issue tracker.
+
 ## 0.57.3 — UUIDs in the audit trail
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.57.3. No schema changes. From the outside audit's third retest, which found the integration checker's items closed.

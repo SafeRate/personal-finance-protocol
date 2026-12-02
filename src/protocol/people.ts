@@ -22,9 +22,9 @@ export const PersonIdentifier = z.object({
 });
 export type PersonIdentifierT = z.infer<typeof PersonIdentifier>;
 
-/** An identifier written as one string: nmls:1234567 or npn:1234567. */
+/** An identifier written as one string: nmls:0000001 or npn:0000001. */
 export const personAddress = (i: PersonIdentifierT) => `${i.scheme}:${i.value}`;
-/** Reads nmls:1234567 or npn:1234567; undefined for anything else, including a bare number. */
+/** Reads nmls:0000001 or npn:0000001; undefined for anything else, including a bare number. */
 export function parsePersonAddress(s: string): PersonIdentifierT | undefined {
   const m = /^(nmls|npn):(\d{1,12})$/.exec(s.trim());
   return m ? { scheme: m[1] as "nmls" | "npn", value: m[2] } : undefined;

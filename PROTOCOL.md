@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.57.3`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.57.4`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -103,7 +103,7 @@ The publisher serves that metadata, and the profile names no providers. Source: 
 | `org.personalfinanceprotocol.applications` | Create, consent, submit, and track applications to one provider |
 | `org.personalfinanceprotocol.quotes` | Retrieve provider quotes for an application |
 | `org.personalfinanceprotocol.locks` | Accept a quote's rate lock under a signed mandate |
-| `org.personalfinanceprotocol.watches` | Alerts when products, quotes, or rates change (operations to follow) |
+| `org.personalfinanceprotocol.watches` | Alerts when products, quotes, or rates change |
 | `org.personalfinanceprotocol.requests` | Send anonymous quote requests and collect responses |
 | `org.personalfinanceprotocol.responses` | For providers: acknowledge, quote, ask for information, decline, or refer |
 | `org.personalfinanceprotocol.providers` | Publish a provider's public profile |
@@ -950,7 +950,7 @@ A response names up to three parties:
 
 | Party | Field | Examples |
 | --- | --- | --- |
-| Respondent | `respondedBy`: a person (`personId`, NMLS or NPN) or a system (`systemId`) | Jane Doe, NMLS 1000001; the broker's pricing engine |
+| Respondent | `respondedBy`: a person (`personId`, NMLS or NPN) or a system (`systemId`) | Jordan Lee, NMLS 0000101; the broker's pricing engine |
 | Provider | `providerId` | Example Mortgage Brokers; Example Insurance Agency |
 | Principal | `onBehalfOf` | The wholesale lender of record; the carrier or franchise brand |
 

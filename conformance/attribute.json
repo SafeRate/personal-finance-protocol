@@ -1,5 +1,73 @@
 {
-  "valid": [],
+  "valid": [
+    {
+      "name": "carrierTrampoline",
+      "record": {
+        "id": "x_examplemutual:trampoline",
+        "label": "Trampoline",
+        "subject": "property",
+        "type": "boolean",
+        "preferredSources": [
+          "self_reported"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "carrier_specific",
+        "version": 1,
+        "schemaVersion": "0.57.4"
+      }
+    },
+    {
+      "name": "registeredRoofAge",
+      "record": {
+        "schemaVersion": "0.57.4",
+        "id": "roof_age_years",
+        "label": "Roof age",
+        "subject": "property",
+        "type": "number",
+        "unit": "years",
+        "range": {
+          "min": 0,
+          "max": 100
+        },
+        "preferredSources": [
+          "self_reported"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "registered",
+        "version": 1
+      }
+    },
+    {
+      "name": "registeredConstruction",
+      "record": {
+        "schemaVersion": "0.57.4",
+        "id": "construction_type",
+        "label": "Construction type",
+        "subject": "property",
+        "type": "enum",
+        "values": [
+          "frame",
+          "masonry",
+          "fire_resistive"
+        ],
+        "preferredSources": [
+          "self_reported"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "registered",
+        "version": 1
+      }
+    }
+  ],
   "invalid": [
     {
       "name": "badCarrierAttrId",
@@ -16,6 +84,26 @@
           "insurance"
         ],
         "status": "carrier_specific",
+        "version": 1
+      }
+    },
+    {
+      "name": "badEnumWithoutValues",
+      "record": {
+        "schemaVersion": "0.57.4",
+        "id": "construction_type",
+        "label": "Construction type",
+        "subject": "property",
+        "type": "enum",
+        "values": [],
+        "preferredSources": [
+          "self_reported"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "registered",
         "version": 1
       }
     }

@@ -38,7 +38,7 @@ report(ucpProfileIssues({ ...profile, ucp: { ...profile.ucp, payment_handlers: u
 
 // ---- 3. sign-in: binding auth markers and UCP identity linking
 const caps = (names: string[]) => names.map((n) => ({ name: `org.personalfinanceprotocol.${n}`, version: "2026-11-18", spec: `https://personalfinanceprotocol.org/spec/2026-11-18/${n}` }));
-const base = { protocol: "personal-finance", schemaVersion: "0.57.3", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
+const base = { protocol: "personal-finance", schemaVersion: "0.57.4", publisher: { name: "Example Publisher", url: "https://publisher.example" }, capabilities: caps(["estimates", "applications"]),
   auth: { issuer: "https://publisher.example", scopes: ["finance:apply", "finance:read"] }, mandates: { formats: ["webauthn"], keyDiscovery: "person-key-binding" } };
 report(!Manifest.safeParse({ ...base, auth: undefined, capabilities: caps(["estimates"]), bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] }).success, "bindings: one that takes sign-in needs auth");
 const two = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] } as never);
@@ -89,6 +89,14 @@ for (const url of [...new Set(Object.values(served.ucp.capabilities).flat().map(
   report(r.status === 200 && r.headers.get("content-type")?.includes("application/json") === true, `site: ${new URL(url).pathname} is served directly, no redirect`);
 }
 report((await get(`/ucp/${UCP_VERSION}/schemas/nothing.json`)).status === 404, "site: unknown schemas are 404");
+
+{
+  // only keys that can sign now are offered to platforms
+  const jwk = { kty: "EC" as const, crv: "P-256" as const, x: "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU", y: "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0" };
+  const p2 = ucpProfile({ ...manifest, recordKeys: [{ kid: "old", jwk, validUntil: "2026-01-01T00:00:00Z", compromised: true }] }, "2026-12-01T00:00:00Z");
+  const p3 = ucpProfile({ ...manifest, recordKeys: [{ kid: "retired", jwk, validUntil: "2026-06-01T00:00:00Z" }] }, "2026-12-01T00:00:00Z");
+  report(p2.keys.length === 0 && p3.keys.length === 0 && profile.keys.length === 1, "keys: a compromised or retired key isn't in the UCP profile");
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

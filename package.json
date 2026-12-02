@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.57.3",
+  "version": "0.57.4",
   "description": "The Personal Finance Protocol: an open schema and agentic protocol for shopping loans, savings, insurance, and investments with AI agents.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -20,7 +20,10 @@
     "CONFORMANCE.md",
     "CONTRIBUTING.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE",
+    "GOVERNANCE.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && bun run scripts/build-json-schema.ts && bun run scripts/build-docs.ts && bun run scripts/build-registry-index.ts",
@@ -60,5 +63,12 @@
   "dependencies": {
     "@noble/post-quantum": "^0.7.1",
     "tldts": "7.0.19"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SafeRate/personal-finance-protocol.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SafeRate/personal-finance-protocol/issues"
   }
 }

@@ -1,5 +1,7 @@
 # Poppy extension: first sketch
 
+> **Superseded.** Don't build on this sketch. Mandates over Poppy are specified in PROTOCOL.md, section 6, "Over Poppy", as the Poppy extension `personalfinanceprotocol.org/mandate`, and implemented in `src/protocol/poppy.ts`. The JSON below predates the protocol's conventions: field names are camelCase, and money is integer cents.
+
 Draft, 2026-11-18. This is a sketch for discussion, not an adopted extension. It was
 written against version 1.1 of the Personal Agent Protocol ("Poppy") and leans on parts
 of the Personal Finance Protocol that are not settled yet (see [plan.md](plan.md)).

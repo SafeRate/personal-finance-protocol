@@ -335,7 +335,8 @@ const mcp = new Hono<{ Bindings: Env }>().use("*", secure).use("*", corsFor(["GE
 const PROJECT_MANIFEST = {
   protocol: "personal-finance", schemaVersion: SCHEMA_VERSION, publisher: { name: "Personal Finance Protocol registry", url: "https://personalfinanceprotocol.org" },
   capabilities: [{ name: "org.personalfinanceprotocol.discovery", version: CAPABILITY_VERSION, spec: `https://personalfinanceprotocol.org/spec/${CAPABILITY_VERSION}/discovery` }],
-  bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp", auth: "none" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1/registry", auth: "none" }],
+  // a REST operation is the endpoint plus its path: /v1 + GET /registry/providers
+  bindings: [{ transport: "mcp", endpoint: "https://api.personalfinanceprotocol.org/mcp", auth: "none" }, { transport: "rest", endpoint: "https://api.personalfinanceprotocol.org/v1", auth: "none" }],
   ucp: "https://personalfinanceprotocol.org/.well-known/ucp",
 } as const;
 // ---- the website on the bare domain: static files, nothing loaded from another origin

@@ -297,6 +297,22 @@ async function withoutErased(env: RegistryEnv, body: unknown): Promise<unknown> 
   });
 }
 
+/**
+ * Deletes what an erased record left behind: every revision's content, its index entries, the publisher's last pulled
+ * list, and the snapshot in this location's edge cache. Safe to run again; a retry finishes a partial erase. The note at
+ * published/erasures/ keeps the revisions' hashes, which aren't content, so a retry knows what to delete.
+ */
+async function finishErase(env: RegistryEnv, e: Erasure, hashes?: string[]): Promise<void> {
+  const known = hashes ?? (await readJson<Erasure & { hashes?: string[] }>(env, K.erasure(e.id)))?.value.hashes ?? [];
+  await Promise.all(known.map((h) => env.DATA.delete(K.record(h))));
+  await env.DATA.delete(K.latest(e.kind, e.id));
+  await env.DATA.delete(K.byPublisher(e.publisherId, e.id));
+  await env.DATA.delete(K.pull(e.publisherId));   // the publisher's hosted list as last pulled may hold a copy
+  const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  await cache?.delete(new Request("https://api.personalfinanceprotocol.org/v1/registry/snapshot"));
+  await cache?.delete(new Request("https://api-staging.personalfinanceprotocol.org/v1/registry/snapshot"));
+}
+
 /** Whether the registry's admin token was given: undefined when it was, else why not. Compared as SHA-256 digests. */
 async function adminDenied(env: RegistryEnv, authorization: string | undefined): Promise<{ error: string; status: 401 | 503 } | undefined> {
   if (!env.REGISTRY_ADMIN_TOKEN) return { error: "the registry's admin actions aren't set up here", status: 503 };
@@ -354,11 +370,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    * must be one the registry lists. Sending `revoke: true` withdraws an approval.
    */
   .post("/publishers/approve", async (c) => {
-    if (!c.env.REGISTRY_ADMIN_TOKEN) return c.json({ error: "approvals aren't set up on this registry" }, 503);
-    const given = c.req.header("authorization")?.replace(/^Bearer\s+/, "") ?? "";
-    const enc8 = (x: string) => new TextEncoder().encode(x);
-    const [a, b2] = [await crypto.subtle.digest("SHA-256", enc8(given)), await crypto.subtle.digest("SHA-256", enc8(c.env.REGISTRY_ADMIN_TOKEN))];
-    if (!new Uint8Array(a).every((x, i) => x === new Uint8Array(b2)[i])) return c.json({ error: "not authorized to approve" }, 401);
+    const denied = await adminDenied(c.env, c.req.header("authorization"));   // one constant-time check for every admin action
+    if (denied) return c.json({ error: denied.status === 401 ? "not authorized to approve" : "approvals aren't set up on this registry" }, denied.status);
     const b = await bodyJson(c, 4096);
     if ("error" in b) return c.json({ error: b.error }, b.status);
     const q = z.object({ publisherId: RecordId, domain: Hostname, approvedBy: z.string().min(1), revoke: z.literal(true).optional(),
@@ -535,6 +548,11 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const approvers = (c.env.REGISTRY_APPROVERS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
     if (!approvers.includes(q.data.approvedBy)) return c.json({ error: "that approver isn't one this registry lists" }, 403);
     const id = c.req.param("id"), cur = await readJson<History>(c.env, K.history(id));
+    // an erase that stopped partway (the note written, some content not yet deleted) finishes when called again
+    if (cur && !cur.value.entries.length && cur.value.erased) {
+      await finishErase(c.env, cur.value.erased);
+      return c.json({ erased: cur.value.erased, finished: true });
+    }
     if (!cur || !cur.value.entries.length) return c.json({ error: `${id} isn't held` }, 404);
     if (!(ERASABLE as readonly string[]).includes(cur.value.kind)) return c.json({ error: `${cur.value.kind} records aren't erased; they're about institutions, not people` }, 422);
     const h = cur.value;
@@ -542,12 +560,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     // the note first, then the content: if a step fails, calling again finishes the job
     if (!(await put(c.env, K.history(id), { id, kind: h.kind, publisherId: h.publisherId, entries: [], erased } satisfies History, { etagMatches: cur.etag })))
       return c.json({ error: "the record changed while erasing; try again" }, 409);
-    await put(c.env, K.erasure(id), erased);
-    await Promise.all(h.entries.map((e) => c.env.DATA.delete(K.record(e.hash))));
-    await c.env.DATA.delete(K.latest(h.kind, id));
-    await c.env.DATA.delete(K.byPublisher(h.publisherId, id));
-    // the publisher's hosted list as last pulled may hold a copy; dropping it means the next pull fetches afresh
-    await c.env.DATA.delete(K.pull(h.publisherId));
+    await put(c.env, K.erasure(id), { ...erased, hashes: h.entries.map((e) => e.hash) });
+    await finishErase(c.env, erased, h.entries.map((e) => e.hash));
     return c.json({ erased });
   })
 
@@ -555,7 +569,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   .get("/erasures", async (c) => {
     const cursor = c.req.query("cursor");
     const listed = await c.env.DATA.list({ prefix: K.erasure(), limit: 1000, ...(cursor ? { cursor } : {}) });
-    const out = (await Promise.all(listed.objects.map(async (o) => (await readJson<Erasure>(c.env, o.key))?.value))).filter(Boolean);
+    const out = (await Promise.all(listed.objects.map(async (o) => { const v = (await readJson<Erasure & { hashes?: string[] }>(c.env, o.key))?.value; if (!v) return undefined; const { hashes: _h, ...note } = v; return note; }))).filter(Boolean);
     return c.json({ erasures: out, cursor: listed.truncated ? listed.cursor : null });
   })
 

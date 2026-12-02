@@ -109,7 +109,7 @@
           "kind": "person",
           "personId": "example:lo_jane",
           "role": "loan_officer",
-          "nmlsId": "1000001"
+          "nmlsId": "0000101"
         },
         "status": "needs_info",
         "channel": "portal",
@@ -145,7 +145,7 @@
           "kind": "person",
           "personId": "example:lo_jane",
           "role": "loan_officer",
-          "nmlsId": "1000001"
+          "nmlsId": "0000101"
         },
         "status": "declined",
         "channel": "portal",
@@ -263,7 +263,7 @@
           "kind": "person",
           "personId": "example:lo_jane",
           "role": "loan_officer",
-          "nmlsId": "1000001"
+          "nmlsId": "0000101"
         },
         "status": "quoted",
         "channel": "portal",
@@ -492,7 +492,7 @@
           "kind": "person",
           "personId": "example:lo_jane",
           "role": "loan_officer",
-          "nmlsId": "1000001"
+          "nmlsId": "0000101"
         },
         "status": "needs_info",
         "channel": "portal",
@@ -528,7 +528,7 @@
           "kind": "person",
           "personId": "example:lo_jane",
           "role": "loan_officer",
-          "nmlsId": "1000001"
+          "nmlsId": "0000101"
         },
         "status": "declined",
         "channel": "portal",
@@ -735,7 +735,7 @@
           "kind": "person",
           "personId": "example:lo_jane",
           "role": "loan_officer",
-          "nmlsId": "1000001"
+          "nmlsId": "0000101"
         },
         "status": "quoted",
         "channel": "portal",
@@ -832,7 +832,7 @@
           "kind": "person",
           "personId": "example:lo_jane",
           "role": "loan_officer",
-          "nmlsId": "1000001"
+          "nmlsId": "0000101"
         },
         "status": "quoted",
         "channel": "portal",

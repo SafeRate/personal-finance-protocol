@@ -33,6 +33,13 @@ const TOOLS = [
       state: { type: "string", description: "Two-letter state" }, amountCents: { type: "integer" }, creditScore: { type: "integer" }, purpose: { type: "string" },
       feature: { type: "string", enum: ["letters", "native_signatures", "shared_documents", "participants"] } }, required: ["requestType", "vertical", "state"] },
     annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: "find_providers", title: "Find providers",
+    description: "The protocol's find_providers operation (find_lenders is the same tool). Lenders and other providers that accept a kind of request (anonymous quote requests, applications, prequalification, preapproval) for a vertical in a state, optionally for an amount, a credit score, a purpose, or with a feature (letters, native signatures, shared documents, participants). From their own published profiles.",
+    inputSchema: { type: "object", properties: {
+      requestType: { type: "string", enum: ["quote_request", "application", "prequalification", "preapproval", "competing_offer"] }, vertical: { type: "string", description: "e.g. mortgage, heloc, auto, cd, savings" },
+      state: { type: "string", description: "Two-letter state" }, amountCents: { type: "integer" }, creditScore: { type: "integer" }, purpose: { type: "string" },
+      feature: { type: "string", enum: ["letters", "native_signatures", "shared_documents", "participants"] } }, required: ["requestType", "vertical", "state"] },
+    annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "discover_products", title: "Discover products",
     description: "Screens an anonymous scenario against every product lenders have published, eligible first, each with the reasons (what fits, what doesn't, what's needed to decide). Not approval, a quote, or a rate.",
     inputSchema: { type: "object", properties: { scenario: scenarioSchema, kinds: { type: "array", items: { type: "string", enum: ["financing-product", "deposit-product"] } }, limit: { type: "integer", minimum: 1, maximum: 100 } }, required: ["scenario"] },
@@ -46,7 +53,7 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { institutionId: { type: "string", description: "e.g. acme:inst_acme" } }, required: ["institutionId"] },
     annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "find_person", title: "Find a loan officer or agent",
-    description: "The signed profiles of the person an NMLS id or NPN names, from each employer that publishes one, with whether each is current and the licences the employer published for them. Give the scheme with the number: nmls:1234567 or npn:1234567.",
+    description: "The signed profiles of the person an NMLS id or NPN names, from each employer that publishes one, with whether each is current and the licences the employer published for them. Give the scheme with the number: nmls:0000001 or npn:0000001.",
     inputSchema: { type: "object", properties: { identifier: { type: "string", pattern: "^(nmls|npn):\\d{1,12}$", description: "nmls:<digits> or npn:<digits>" } }, required: ["identifier"] },
     annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "get_record", title: "Get a record",
@@ -59,7 +66,7 @@ async function runTool(name: string, args: Record<string, unknown>, call: Call):
   const q = (o: Record<string, unknown>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)] as [string, string])).toString();
   const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   switch (name) {
-    case "find_lenders": return call(`/v1/registry/providers?${q(args)}`);
+    case "find_lenders": case "find_providers": return call(`/v1/registry/providers?${q(args)}`);
     case "discover_products": return call("/v1/registry/products/search", json(args));
     case "verify_letter": return call("/v1/registry/letters/verify", json(args.letter));
     case "get_lender": {

@@ -62,7 +62,7 @@ export function ucpScopes(m: z.infer<typeof Manifest>): Record<string, { descrip
  * business's own authorization server (RFC 9728 protected-resource metadata, then RFC 8414), so the publisher serves
  * those at its domain; the profile lists no providers.
  */
-export function ucpProfile(input: z.input<typeof Manifest>) {
+export function ucpProfile(input: z.input<typeof Manifest>, now: string = new Date().toISOString()) {
   const m = Manifest.parse(input);
   const rank = (a?: string) => ({ optional: 0, none: 1, undefined: 2, required: 3 } as Record<string, number>)[String(a)];
   const chosen = [...new Map([...m.bindings].sort((x, y) => rank(x.auth) - rank(y.auth)).reverse().map((b) => [b.transport, b])).values()];
@@ -77,7 +77,11 @@ export function ucpProfile(input: z.input<typeof Manifest>) {
   }]]));
   if (signIn && Object.keys(scopes).length) capabilities[UCP_IDENTITY_LINKING] = [{ version: UCP_VERSION, spec: `https://ucp.dev/${UCP_VERSION}/specification/common/identity-linking/`,
     schema: `https://ucp.dev/${UCP_VERSION}/schemas/common/identity_linking.json`, config: { scopes } }];
-  const keys = [...(m.recordKeys ?? []), ...(m.deliveryKeys ?? [])].flatMap((k) => (k.jwk.kty === "EC" ? [{ ...k, jwk: k.jwk }] : [])).map((k) => ({ kid: jwkThumbprint(k.jwk), kty: k.jwk.kty, crv: k.jwk.crv, x: k.jwk.x, y: k.jwk.y, use: "sig", alg: "ES256" }));
+  // only keys that can sign now: a retired, expired or compromised key isn't offered to platforms. UCP's keys are ES256
+  // JWKs whose kid is the RFC 7638 thumbprint, so ML-DSA keys stay in the PFP manifest only, where verifiers find them.
+  const t = Date.parse(now), current = (k: { validFrom?: string; validUntil?: string; compromised?: boolean }) =>
+    !k.compromised && !(k.validFrom && Date.parse(k.validFrom) > t) && !(k.validUntil && Date.parse(k.validUntil) <= t);
+  const keys = [...(m.recordKeys ?? []), ...(m.deliveryKeys ?? [])].filter(current).flatMap((k) => (k.jwk.kty === "EC" ? [{ ...k, jwk: k.jwk }] : [])).map((k) => ({ kid: jwkThumbprint(k.jwk), kty: k.jwk.kty, crv: k.jwk.crv, x: k.jwk.x, y: k.jwk.y, use: "sig", alg: "ES256" }));
   return { ucp: { version: UCP_VERSION, services: { [UCP_SERVICE]: transports }, capabilities, payment_handlers: {} }, keys: [...new Map(keys.map((k) => [k.kid, k])).values()] };
 }
 export type UcpProfile = ReturnType<typeof ucpProfile>;
