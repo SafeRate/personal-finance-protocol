@@ -10353,6 +10353,281 @@
           "privateRef": "firstbank/heloc"
         }
       }
+    },
+    {
+      "name": "helocConversionFeePct",
+      "record": {
+        "id": "example:heloc-conversion-pct-fee-pct",
+        "schemaVersion": "0.64.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "termMonths": [
+                60,
+                120,
+                180
+              ],
+              "feePct": 0.25
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      }
     }
   ],
   "invalid": [
@@ -22359,7 +22634,7 @@
     },
     {
       "name": "conversionFeeUnitlessFrom063",
-      "expectIssue": "fee is deprecated from 0.63.0: use feeCents or feePercent",
+      "expectIssue": "fee is deprecated from 0.63.0: use feeCents or feePct",
       "record": {
         "id": "example:heloc-conversion-fee",
         "schemaVersion": "0.63.0",
@@ -22635,7 +22910,7 @@
     },
     {
       "name": "conversionFeeCentsAndPercent",
-      "expectIssue": "a conversion fee is feeCents or feePercent, not both",
+      "expectIssue": "a conversion fee is feeCents or feePct, not both",
       "record": {
         "id": "example:heloc-conversion-fee",
         "schemaVersion": "0.63.0",
@@ -22909,6 +23184,282 @@
           "privateRef": "firstbank/heloc"
         }
       }
+    },
+    {
+      "name": "helocFeePercentAfterRename",
+      "record": {
+        "id": "example:heloc-conversion-pct-old-name",
+        "schemaVersion": "0.64.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "instrument": "loan",
+        "institutionId": "example:inst_first_bank",
+        "programName": "Home Equity Line",
+        "effectiveDate": "2026-11-01",
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            },
+            {
+              "kind": "state",
+              "code": "IN"
+            },
+            {
+              "kind": "state",
+              "code": "TX"
+            }
+          ]
+        },
+        "borrower": {
+          "credit": {
+            "models": [
+              "classic_fico",
+              "vantage_4"
+            ],
+            "merge": "tri",
+            "borrowerScore": "middle",
+            "loanScore": {
+              "eligibility": "lowest",
+              "pricing": "lowest"
+            },
+            "minScore": 680,
+            "noScoreAllowed": "no"
+          },
+          "dti": {
+            "max": 45
+          },
+          "residencies": [
+            "us_citizen",
+            "permanent_resident"
+          ],
+          "incomeDocs": [
+            {
+              "type": "full_doc"
+            }
+          ]
+        },
+        "collateral": [
+          {
+            "kind": "real_property",
+            "occupancies": [
+              "primary",
+              "second_home"
+            ],
+            "propertyTypes": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo"
+            ],
+            "propertyStatuses": [
+              "existing"
+            ],
+            "ltv": {
+              "max": 85
+            },
+            "cltv": {
+              "max": 85
+            },
+            "hcltv": {
+              "max": 85
+            }
+          }
+        ],
+        "terms": {
+          "structure": "revolving",
+          "creditLimitCents": {
+            "min": 1000000,
+            "max": 50000000
+          },
+          "rate": {
+            "type": "variable",
+            "variable": {
+              "indexId": "prime",
+              "margin": {
+                "min": -0.25,
+                "max": 2
+              },
+              "resetMonths": 0,
+              "limits": {
+                "ceiling": {
+                  "basis": "absolute",
+                  "value": 18
+                },
+                "floor": {
+                  "basis": "absolute",
+                  "value": 3.99
+                }
+              }
+            }
+          },
+          "drawMonths": 120,
+          "repaymentMonths": 240,
+          "fixedRateLockOption": true
+        },
+        "extension": {
+          "vertical": "mortgage",
+          "mortgageType": "conventional",
+          "conformingClass": "na",
+          "investorChannel": "portfolio",
+          "atrQmStatus": "not_applicable_open_end",
+          "lienPosition": "second",
+          "purposes": [
+            "home_equity"
+          ],
+          "miType": "none",
+          "homeEquity": {
+            "acceptedFirstLiens": [
+              "conventional_fixed",
+              "conventional_arm",
+              "fha",
+              "va",
+              "usda",
+              "free_and_clear"
+            ],
+            "valuation": [
+              "avm",
+              "full_appraisal"
+            ],
+            "draw": {
+              "months": 120,
+              "interestOnly": true,
+              "minInitialDrawCents": 1000000,
+              "accessMethods": [
+                "online_transfer",
+                "checks",
+                "card"
+              ]
+            },
+            "repayment": {
+              "months": 240,
+              "structure": "amortizing"
+            },
+            "introRate": {
+              "rate": 5.99,
+              "months": 6
+            },
+            "fixedRateConversion": {
+              "maxActive": 3,
+              "minAmountCents": 500000,
+              "termMonths": [
+                60,
+                120,
+                180
+              ],
+              "feePercent": 0.25
+            },
+            "fees": {
+              "annualCents": 5000,
+              "closingCostsPaidByLender": true,
+              "earlyClosure": {
+                "withinMonths": 36,
+                "recaptureClosingCosts": true
+              }
+            }
+          }
+        },
+        "rules": [
+          {
+            "when": {
+              "field": "state",
+              "checks": [
+                {
+                  "op": "eq",
+                  "value": "TX"
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "note": "Texas Constitution Art. XVI, Section 50(a)(6)",
+            "key": "texas-constitution-art-xvi-section-50"
+          },
+          {
+            "when": {
+              "join": "and",
+              "conditions": [
+                {
+                  "field": "state",
+                  "checks": [
+                    {
+                      "op": "eq",
+                      "value": "TX"
+                    }
+                  ]
+                },
+                {
+                  "field": "homeEquityLoansLast12mo",
+                  "checks": [
+                    {
+                      "op": "gte",
+                      "value": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "note": "Texas: one home equity loan per 12 months",
+            "key": "texas"
+          },
+          {
+            "when": {
+              "field": "creditScore",
+              "checks": [
+                {
+                  "op": "lt",
+                  "value": 720
+                }
+              ]
+            },
+            "effect": "cap",
+            "caps": {
+              "maxCltv": 80
+            },
+            "key": "creditscore-cap"
+          },
+          {
+            "when": {
+              "field": "firstLienType",
+              "checks": [
+                {
+                  "op": "in",
+                  "value": [
+                    "private",
+                    "reverse",
+                    "heloc"
+                  ]
+                }
+              ]
+            },
+            "effect": "ineligible",
+            "key": "firstlientype-ineligible"
+          }
+        ],
+        "pricing": {
+          "source": "rate_sheet",
+          "privateRef": "firstbank/heloc"
+        }
+      },
+      "expectIssue": "feePercent is renamed feePct from 0.64.0"
     }
   ]
 }

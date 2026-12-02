@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.63/financing-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.64/financing-product.schema.json",
   "title": "Financing product",
   "description": "A loan, line, card, reverse mortgage, or home equity investment a provider offers: who qualifies, what secures it, its terms, and the rules that cap or exclude scenarios. The mortgage vertical (including home equity and reverse) is stable; other verticals are experimental.",
   "x-stability": "stable",
@@ -3555,6 +3555,11 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "feePct": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
                     },
                     "feePercent": {
                       "type": "number",

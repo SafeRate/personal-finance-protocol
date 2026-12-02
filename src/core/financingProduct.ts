@@ -3,7 +3,7 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
-import { writtenFor, SINCE_0_50, SINCE_0_63, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_63, SINCE_0_64, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, creditScoreScale, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
@@ -440,12 +440,14 @@ export const MortgageExtension = z.object({
       fixedRateConversion: z.object({
         maxActive: z.number().int(),
         minAmountCents: Cents.optional(),
-        /** The fee to convert a draw to a fixed rate, in cents; 0 is no fee. At most one of feeCents and feePercent. */
+        /** The fee to convert a draw to a fixed rate, in cents; 0 is no fee. At most one of feeCents and feePct. */
         feeCents: Cents.nonnegative().optional(),
-        /** The fee to convert a draw to a fixed rate, as a percent of the amount converted (0.25 = 0.25%). At most one of feeCents and feePercent. */
+        /** The fee to convert a draw to a fixed rate, as a percent of the amount converted (0.25 = 0.25%). At most one of feeCents and feePct. */
+        feePct: z.number().min(0).max(100).optional(),
+        /** Deprecated: feePct under the name 0.63.x gave it. Accepted on records written for 0.63.x; refused from 0.64.0. */
         feePercent: z.number().min(0).max(100).optional(),
         /**
-         * Deprecated: use feeCents or feePercent. Its unit was never settled, so only 0 (no fee) has a meaning, which
+         * Deprecated: use feeCents or feePct. Its unit was never settled, so only 0 (no fee) has a meaning, which
          * conversionFee reads as feeCents 0. Accepted on records written before 0.63.0; refused from 0.63.0.
          */
         fee: z.number().optional(),
@@ -882,11 +884,12 @@ export const FinancingProduct = z
       if (m.temporaryBuydowns && p.terms.structure !== "installment") issue(["extension", "temporaryBuydowns"], "temporary buydowns apply to closed-end loans");
       if (m.locks == null && p.terms.structure === "installment") issue(["extension", "locks"], "closed-end mortgages state their lock options");
       const frc = m.homeEquity?.fixedRateConversion;
-      if (frc) {   // the conversion fee is cents or a percent, never both; the unitless fee is for records written before 0.63.0
+      if (frc) {   // the conversion fee is cents or a percent, never both; fee is for records written before 0.63.0, feePercent for 0.63.x
         const at = ["extension", "homeEquity", "fixedRateConversion"];
-        if (frc.feeCents != null && frc.feePercent != null) issue(at, "a conversion fee is feeCents or feePercent, not both");
-        if (frc.fee != null && (frc.feeCents != null || frc.feePercent != null)) issue([...at, "fee"], "fee is deprecated: state feeCents or feePercent alone");
-        else if (frc.fee != null && writtenFor(p.schemaVersion, SINCE_0_63)) issue([...at, "fee"], "fee is deprecated from 0.63.0: use feeCents or feePercent");
+        if ([frc.feeCents, frc.feePct, frc.feePercent].filter((v) => v != null).length > 1) issue(at, "a conversion fee is feeCents or feePct, not both");
+        if (frc.feePercent != null && writtenFor(p.schemaVersion, SINCE_0_64)) issue([...at, "feePercent"], "feePercent is renamed feePct from 0.64.0");
+        if (frc.fee != null && (frc.feeCents != null || frc.feePct != null || frc.feePercent != null)) issue([...at, "fee"], "fee is deprecated: state feeCents or feePct alone");
+        else if (frc.fee != null && writtenFor(p.schemaVersion, SINCE_0_63)) issue([...at, "fee"], "fee is deprecated from 0.63.0: use feeCents or feePct");
       }
     }
 
@@ -920,12 +923,13 @@ export const FinancingProduct = z
 
 /**
  * A fixed-rate conversion's fee, read the same way whatever version the record was written for: feeCents or
- * feePercent as stated, or, from the deprecated unitless fee of a record written before 0.63.0, feeCents 0 when it was
+ * feePct as stated (feePercent, its 0.63.x name, as feePct), or, from the deprecated unitless fee of a record written before 0.63.0, feeCents 0 when it was
  * 0. Any other value of fee never had a settled unit, so it isn't converted: the result says so rather than guess.
  */
-export function conversionFee(c: { feeCents?: number; feePercent?: number; fee?: number }): { feeCents?: number; feePercent?: number; unsettledFee?: number } {
+export function conversionFee(c: { feeCents?: number; feePct?: number; feePercent?: number; fee?: number }): { feeCents?: number; feePct?: number; unsettledFee?: number } {
   if (c.feeCents != null) return { feeCents: c.feeCents };
-  if (c.feePercent != null) return { feePercent: c.feePercent };
+  if (c.feePct != null) return { feePct: c.feePct };
+  if (c.feePercent != null) return { feePct: c.feePercent };
   if (c.fee === 0) return { feeCents: 0 };
   return c.fee != null ? { unsettledFee: c.fee } : {};
 }

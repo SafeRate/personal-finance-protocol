@@ -161,12 +161,13 @@ const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; 
   report(conv().fee === 0 && FinancingProduct.safeParse(heloc).success, "conversion fee: fee 0 on a record written before 0.63.0 is accepted");
   report(JSON.stringify(conversionFee(conv())) === JSON.stringify({ feeCents: 0 }), "conversion fee: fee 0 reads as feeCents 0");
   report(JSON.stringify(conversionFee({ fee: 50 })) === JSON.stringify({ unsettledFee: 50 }), "conversion fee: any other unitless fee isn't given a unit");
-  report(JSON.stringify(conversionFee({ feePercent: 0.25 })) === JSON.stringify({ feePercent: 0.25 }), "conversion fee: feePercent reads as stated");
+  report(JSON.stringify(conversionFee({ feePct: 0.25 })) === JSON.stringify({ feePct: 0.25 }), "conversion fee: feePct reads as stated");
+  report(JSON.stringify(conversionFee({ feePercent: 0.25 })) === JSON.stringify({ feePct: 0.25 }), "conversion fee: feePercent, its 0.63.x name, reads as feePct");
   const at = (v: string | undefined) => { const r = structuredClone(heloc); if (v === undefined) delete r.schemaVersion; else r.schemaVersion = v; return FinancingProduct.safeParse(r); };
   report(at("0.62.0").success && at(undefined).success, "conversion fee: fee accepted as written for 0.62.0, or with no version");
   report(issues(at("0.63.0")).some((i) => i.includes("fee is deprecated from 0.63.0")), "conversion fee: fee refused on a record written for 0.63.0", issues(at("0.63.0")).join("; "));
   const both = structuredClone(heloc); both.extension.homeEquity.fixedRateConversion.feeCents = 0;
-  report(issues(FinancingProduct.safeParse(both)).some((i) => i.includes("state feeCents or feePercent alone")), "conversion fee: fee beside feeCents is refused at any version");
+  report(issues(FinancingProduct.safeParse(both)).some((i) => i.includes("state feeCents or feePct alone")), "conversion fee: fee beside feeCents is refused at any version");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

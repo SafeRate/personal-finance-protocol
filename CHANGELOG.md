@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.64.0 — feePct
+
+Published 2026-12-02. Minor; records name `schemaVersion` 0.64.0. Every record written for an earlier version stays valid. Migration: a HELOC's `fixedRateConversion` states a percentage fee as `feePct`, not `feePercent`.
+
+- **`feePct`:** `fixedRateConversion.feePercent`, added in 0.63.0, is renamed `feePct`, matching every other percentage field in the schema.
+  - **Records written for 0.63.x** keep `feePercent`, and `conversionFee` reads it as `feePct`.
+  - **Records written for 0.64.0 or later** are refused if they use it.
+  - **At most one fee:** a conversion fee is still at most one of `feeCents` and `feePct`.
+
 ## 0.63.1 — Who sees personal data, and no application-layer encryption in 1.0
 
 Published 2026-12-02. Patch; no schema changes.

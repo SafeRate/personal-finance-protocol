@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.63/condo-project.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.64/condo-project.schema.json",
   "title": "Condo project",
   "description": "Facts about a condominium project shared by every unit, from the HOA questionnaire, and the non-warrantable reasons derived from them.",
   "x-stability": "stable",
