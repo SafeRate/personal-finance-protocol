@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.58.2/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.58.3/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -12,7 +12,7 @@
       "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
-      "default": "0.58.2",
+      "default": "0.58.3",
       "type": "string",
       "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
       "description": "Schema version this record follows."

@@ -4,8 +4,7 @@
  * which is data (versioned), not code.
  */
 import { z } from "zod";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { ATTRIBUTES_DATA } from "./attributes.data";
 import { Attribute, AttributeValue, Questionnaire, EligibilityRule, ConditionGroupT } from "../core/primitives";
 import { prohibitedIn, resolveQuestionnaire, type QuestionSetT } from "./questionSets";
 
@@ -14,10 +13,10 @@ type AttributeT = z.infer<typeof Attribute>;
 /**
  * The shared attribute registry: every question a product can ask, as data in registry/attributes.json (published and
  * versioned with the protocol). Carrier-specific attributes use the x_<carrier>: namespace. Which states prohibit an
- * attribute lives in state question sets (questionSets.ts), each with its source, not on the attribute.
+ * attribute lives in state question sets (questionSets.ts), each with its source, not on the attribute. It's compiled in
+ * (attributes.data.ts, generated from the JSON), so importing the package reads nothing from disk.
  */
-export const REGISTRY: AttributeT[] = (JSON.parse(readFileSync(join(__dirname, "..", "..", "registry", "attributes.json"), "utf8")) as unknown[])
-  .map((a) => Attribute.parse(a));
+export const REGISTRY: AttributeT[] = ATTRIBUTES_DATA.map((a) => Attribute.parse(a));
 
 const byId = (registry: AttributeT[]) => new Map(registry.map((a) => [a.id, a]));
 export type Issue = { path: string; message: string };

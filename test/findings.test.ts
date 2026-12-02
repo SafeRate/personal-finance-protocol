@@ -50,18 +50,18 @@ report(router.submit(req("example:qr-low", { range: [600, 619], pull: "self_repo
 report(router.submit(req("example:qr-span", { range: [610, 630], pull: "self_reported" }) as never).matched.length === 1, "routing: a band that could meet it is sent, and the lender can ask");
 
 // ---- 3. rating tiers
-const methodology = { id: "example:mortgage-tiers", schemaVersion: "0.58.2", publisher: "example", version: "1", vertical: "mortgage",
+const methodology = { id: "example:mortgage-tiers", schemaVersion: "0.58.3", publisher: "example", version: "1", vertical: "mortgage",
   dimensions: [{ id: "service", label: "Service", definition: "How lenders respond", inputs: ["response times"], tiers: [{ key: "top", label: "Top", definition: "Best band" }, { key: "strong", label: "Strong", definition: "Next band" }] }] };
 report(RatingMethodology.safeParse(methodology).success, "ratings: a methodology can rate in named tiers");
 report(!RatingMethodology.safeParse({ ...methodology, dimensions: [{ ...methodology.dimensions[0], scale: { min: 0, max: 100 } }] }).success, "ratings: a dimension has a scale or tiers, not both");
-const rating = { id: "example:rating-1", schemaVersion: "0.58.2", institutionId: "example:inst_first_bank", methodologyId: methodology.id, methodologyVersion: "1", vertical: "mortgage", market: "national",
+const rating = { id: "example:rating-1", schemaVersion: "0.58.3", institutionId: "example:inst_first_bank", methodologyId: methodology.id, methodologyVersion: "1", vertical: "mortgage", market: "national",
   dimension: "service", tier: "top", asOf: "2026-11-17", sampleSize: 40, inputsRef: "x", publishable: true, computedAt: "2026-11-17T15:00:00Z" };
 report(Rating.safeParse(rating).success && ratingIssues(Rating.parse(rating), [RatingMethodology.parse(methodology)]).length === 0, "ratings: a lender rated Top, with no number published");
 report(ratingIssues(Rating.parse({ ...rating, tier: "elite" }), [RatingMethodology.parse(methodology)]).some((x) => x.includes("tiers")), "ratings: only tiers the methodology defines");
 report(!Rating.safeParse({ ...rating, score: 90 }).success, "ratings: a score or a tier, not both");
 
 // ---- 4. the de-identified application
-const app = { schemaVersion: "0.58.2", scenarioId: "example:sc-deid",
+const app = { schemaVersion: "0.58.3", scenarioId: "example:sc-deid",
   borrowers: [{ role: "primary", employment: [{ kind: "salaried", monthsInLine: 60, monthlyIncomeCents: 950000, current: true }], otherIncome: [{ kind: "rental", monthlyIncomeCents: 120000 }], creditScore: { range: [740, 759] }, firstTimeBuyer: false },
     { role: "coborrower", employment: [{ kind: "self_employed", monthsInLine: 30, monthlyIncomeCents: 600000, current: true }] }],
   assets: [{ kind: "checking", balanceCents: 4500000 }, { kind: "retirement", balanceCents: 21000000 }],

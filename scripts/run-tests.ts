@@ -20,6 +20,7 @@ const SUITES = [
   "test/poppy.test.ts",
   "test/integration-check.test.ts",
   "test/credit.test.ts",
+  "test/package.test.ts",
   "test/shopper.test.ts",
   "test/signing.test.ts",
   "test/documents.test.ts",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.58.3 — a main entry that runs in a Worker
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.58.3. No schema changes.
+
+- **Importing the package reads nothing from disk.** The attribute registry read `registry/attributes.json` with `node:fs` and `__dirname` when its module loaded, and the main entry imports it, so a Worker importing the package threw at startup whatever it used. The registry is now compiled in, `src/extensions/attributes.data.ts`, generated from the JSON by `scripts/build-attributes.ts` as part of `bun run build`.
+- **A test bundles the main entry as a Worker would** and fails if it uses the file system, and another checks the compiled registry matches the JSON (`test/package.test.ts`).
+
 ## 0.58.2 — types from the source
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.58.2. No schema changes.

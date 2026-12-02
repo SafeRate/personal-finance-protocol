@@ -4,7 +4,7 @@
       "name": "examplePublisher",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.58.2",
+        "schemaVersion": "0.58.3",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"
@@ -74,7 +74,7 @@
       "name": "withHostedRecords",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.58.2",
+        "schemaVersion": "0.58.3",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"
@@ -147,7 +147,7 @@
       "name": "noCapabilities",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.58.2",
+        "schemaVersion": "0.58.3",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"
@@ -192,7 +192,7 @@
       "name": "badRecordsUrl",
       "record": {
         "protocol": "personal-finance",
-        "schemaVersion": "0.58.2",
+        "schemaVersion": "0.58.3",
         "publisher": {
           "name": "Example Publisher",
           "url": "https://publisher.example"
