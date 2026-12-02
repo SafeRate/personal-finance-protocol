@@ -16,7 +16,7 @@
  * bare 64-character hex, which means sha256, and the two forms of one sha256 compare equal.
  */
 import { z } from "zod";
-import { Hostname, IsoDateTime, RecordId, SchemaVersion, Digest as Sha256, digestsNameAlgorithm, sameDigest } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, SchemaVersion, Digest as Sha256, digestsNameAlgorithm, sameDigest, writtenFor, SINCE_0_67 } from "../core/primitives";
 import { canonicalHash, canonicalHashMatches } from "./mandates";
 import { checkSigned, signClaims, signedIssue, Cosignatures, type SignKey, type Signer } from "./signatures";
 import type { SigningKey } from "./registry";
@@ -153,7 +153,7 @@ export const SignatureEvidence = z.object({
     /** Native signatures, when the signer has a key: one document_signature mandate per document. */
     mandates: z.array(SignedMandate).default([]),
     attachments: z.array(z.object({ fieldKey: z.string(), sha256: Sha256 })).default([]),
-  })).min(1),
+  })),
   /** A seal over the completed file, e.g. a PAdES document signature with an RFC 3161 timestamp. */
   seal: z.object({ format: z.enum(["pades", "other"]), timestamped: z.boolean(), sealedAt: IsoDateTime.optional() }).optional(),
   /** The audit trail is a hash chain; its head commits to every record. */
@@ -169,6 +169,9 @@ export const SignatureEvidence = z.object({
   digestsNameAlgorithm(e, ["documents[].uploadedSha256", "documents[].preSigningSha256", "documents[].sealedSha256", "signers[].consentDisclosure.sha256",
     "signers[].attachments[].sha256", "auditTrail.headSha256"], ctx);   // 0.61.0: a digest names its algorithm
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  // the signers who took part; from 0.67.0 a voided or expired envelope no one took part in lists none
+  if (!e.signers.length && !(writtenFor(e.schemaVersion, SINCE_0_67) && (e.outcome === "voided" || e.outcome === "expired")))
+    issue(["signers"], writtenFor(e.schemaVersion, SINCE_0_67) ? "a completed or declined envelope lists the signers who took part" : "list the signers who took part");
   e.signers.forEach((s, i) => {
     if (!s.consentMandateId && (!s.consentedAt || !s.consentDisclosure) && (s.signedAt || s.esignWithdrawnAt)) issue(["signers", i], "a signer consents (here, or by a standing consent) before signing");
     if (s.signedAt && s.consentedAt && Date.parse(s.signedAt) < Date.parse(s.consentedAt)) issue(["signers", i, "signedAt"], "consent comes before signing");

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.66/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.67/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -37,7 +37,7 @@
       "description": "Who publishes this manifest: name, URL, and institution record id."
     },
     "capabilities": {
-      "minItems": 1,
+      "default": [],
       "type": "array",
       "items": {
         "type": "object",
@@ -84,7 +84,7 @@
       "description": "Capabilities offered, each with its version (a date) and spec URL."
     },
     "bindings": {
-      "minItems": 1,
+      "default": [],
       "type": "array",
       "items": {
         "type": "object",
@@ -601,8 +601,6 @@
   "required": [
     "protocol",
     "schemaVersion",
-    "publisher",
-    "capabilities",
-    "bindings"
+    "publisher"
   ]
 }

@@ -230,6 +230,45 @@
         },
         "endedAt": "2026-11-17T15:22:00Z"
       }
+    },
+    {
+      "name": "voidedNoOneTookPart",
+      "record": {
+        "schemaVersion": "0.67.0",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "preparation": []
+          }
+        ],
+        "signers": [],
+        "auditTrail": {
+          "headSha256": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "voided",
+        "test": false,
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
+      }
     }
   ],
   "invalid": [
@@ -654,6 +693,93 @@
         },
         "endedAt": "2026-11-17T15:21:00Z"
       }
+    },
+    {
+      "name": "noSignersBefore067",
+      "record": {
+        "schemaVersion": "0.66.3",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "preparation": []
+          }
+        ],
+        "signers": [],
+        "auditTrail": {
+          "headSha256": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "voided",
+        "test": false,
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
+      },
+      "expectIssue": "list the signers who took part"
+    },
+    {
+      "name": "completedNoSigners",
+      "record": {
+        "schemaVersion": "0.67.0",
+        "signatureRequestId": "example:sr-1",
+        "service": {
+          "name": "Example Sign",
+          "domain": "sign.example"
+        },
+        "envelopeId": "env-123",
+        "documents": [
+          {
+            "documentId": "disclosures",
+            "preSigningSha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedSha256": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "preparation": [
+              "removed scripts"
+            ],
+            "uploadedSha256": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          {
+            "documentId": "auth",
+            "preSigningSha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedSha256": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "preparation": []
+          }
+        ],
+        "signers": [],
+        "seal": {
+          "format": "pades",
+          "timestamped": true,
+          "sealedAt": "2026-11-17T15:22:00Z"
+        },
+        "auditTrail": {
+          "headSha256": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "records": 14
+        },
+        "outcome": "completed",
+        "test": false,
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "endedAt": "2026-11-17T15:22:00Z"
+      },
+      "expectIssue": "a completed or declined envelope lists the signers who took part"
     }
   ]
 }

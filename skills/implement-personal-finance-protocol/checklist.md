@@ -1,7 +1,7 @@
-# Requirements checklist (v0.66)
+# Requirements checklist (v0.67)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 245 statements:
-2 SHOULD NOT, 68 MUST NOT, 50 MUST, 7 SHOULD, 32 REFUSED, 49 ONLY, 37 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 247 statements:
+2 SHOULD NOT, 69 MUST NOT, 51 MUST, 7 SHOULD, 32 REFUSED, 49 ONLY, 37 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,13 +15,14 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-abf678`: A patch release (0.66.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-d63a74`: A patch release (0.67.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
 
 - [ ] **ONLY** `pfp-1-db4d69`: Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` are always required.
 - [ ] **REQUIRED** `pfp-1-df7f6e`: Three more are required in these cases:
+- [ ] **MUST** `pfp-1-0eeb4e`: From 0.67.0, a publisher that serves no operations lists no `capabilities` and no `bindings`, and must list `recordKeys`.
 
 ## [1. Discovery › Speaking UCP too](https://personalfinanceprotocol.org/spec/#speaking-ucp-too)
 
@@ -345,6 +346,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-13b-a8330a`: The router accepts that only while the consent is valid and covers the request.
 - [ ] **ONLY** `pfp-13b-dc47b6`: The sealed file's hash exists only after everyone has signed.
 - [ ] **MUST NOT** `pfp-13b-62d03a`: So whoever passes it on can't forge or alter it.
+- [ ] **MUST NOT** `pfp-13b-1ce0ef`: A requested signer who never acted, such as a cosigner who never opened the link before the envelope was voided, is left out.
 - [ ] **ONLY** `pfp-13b-1e77d1`: Only a native signature ties a signature to the person's own key.
 - [ ] **ONLY** `pfp-13b-ae60eb`: The router accepts it only if:
 - [ ] **REFUSED** `pfp-13b-3fcbb4`: When a profile lists any services, the router refuses evidence from a service the profile doesn't list.

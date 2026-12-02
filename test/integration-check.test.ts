@@ -156,5 +156,12 @@ report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("red
   report(status(plainJson, "web-bot-auth") === "warn" && status(badKid, "web-bot-auth") === "warn" && plainJson.summary.fail === 0, "web bot auth: the wrong media type or a kid that isn't the thumbprint warns, and never fails the check");
 }
 
+// 0.67.0: a signing service's manifest only publishes keys; the operation checks have nothing to try
+const keysOnly = { protocol: "personal-finance", schemaVersion: "0.67.0", publisher: { name: "Example Sign", url: `https://${D}` },
+  recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }] };
+const ko = await checkIntegration(D, fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => json(keysOnly) }), NOW);
+report(status(ko, "manifest") === "pass" && ko.checks[ko.checks.findIndex((c) => c.id === "manifest")].detail.includes("keys only") && status(ko, "keys") === "pass"
+  && status(ko, "signing") === "skip" && status(ko, "mcp") === "skip", "a manifest that only publishes keys passes, and the operation checks skip", JSON.stringify(ko.checks));
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

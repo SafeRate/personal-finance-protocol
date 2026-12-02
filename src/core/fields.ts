@@ -64,6 +64,8 @@ export const SINCE_0_63 = "0.63.0";
 export const SINCE_0_64 = "0.64.0";
 /** The rules 0.65.0 adds (fulfilments renamed fulfillments): each checks writtenFor(record.schemaVersion, SINCE_0_65). */
 export const SINCE_0_65 = "0.65.0";
+/** The rules 0.67.0 adds (keys-only manifests; evidence with no signers): each checks writtenFor(record.schemaVersion, SINCE_0_67). */
+export const SINCE_0_67 = "0.67.0";
 /**
  * Commercial real estate an SBA loan can finance as the business's own premises. SBA SOP 50 10 has the program's own
  * lists (not modeled here); whether a building is limited or single purpose, which raises a 504 borrower's

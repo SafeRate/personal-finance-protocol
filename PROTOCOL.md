@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.66`.** A patch release (0.66.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.67`.** A patch release (0.67.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -63,6 +63,8 @@ Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` ar
 - `requestSigning`, once one needs credentials and a REST binding is listed.
 
 A publisher listing only products and estimates needs none of the three. Those are open operations.
+
+**A manifest that only publishes keys.** From 0.67.0, a publisher that serves no operations lists no `capabilities` and no `bindings`, and must list `recordKeys`. A signing service is the usual case: it publishes the keys its evidence is signed with, at `/.well-known/personal-finance.json` on its own domain, so routers can verify that evidence. A manifest written for an earlier version still needs at least one capability and one binding.
 
 Example: `examples/well-known/personal-finance.json`.
 
@@ -1520,7 +1522,7 @@ A provider asks borrowers to sign documents with a **signature request**, using 
   An electronic signature is any electronic sound, symbol or process attached to or logically associated with a record and adopted with intent to sign. The definition is 15 U.S.C. 7006(5).
 
   Whether a given signature binds is for counsel. The protocol records the facts.
-- **Evidence from a signing service**, with the `signature-evidence` schema. The service signs it with a key it lists at its own domain. The signature is a JWS over the evidence's canonical hash.
+- **Evidence from a signing service**, with the `signature-evidence` schema. The service signs it with a key it lists at its own domain, in `recordKeys` in its manifest there, which may publish keys only (section 1). The signature is a JWS over the evidence's canonical hash.
 
   So whoever passes it on can't forge or alter it.
 
@@ -1532,6 +1534,8 @@ A provider asks borrowers to sign documents with a **signature request**, using 
   - when they signed or declined, with a reason and any E-SIGN withdrawal
   - any native signatures
   - attachment hashes
+
+  It lists the signers who took part. A requested signer who never acted, such as a cosigner who never opened the link before the envelope was voided, is left out. From 0.67.0, a voided or expired envelope that no one took part in lists no signers. A completed or declined envelope always lists at least one.
 
   A signer's `personId` is what the requester told the service. The service identified the signer its own way. Only a native signature ties a signature to the person's own key.
 

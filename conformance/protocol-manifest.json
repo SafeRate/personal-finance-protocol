@@ -215,6 +215,29 @@
         "policies": {},
         "a2a": "https://publisher.example/.well-known/agent-card.json"
       }
+    },
+    {
+      "name": "keysOnlySigningService",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.67.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -410,6 +433,72 @@
         "a2a": "not a url"
       },
       "expectIssue": "a2a"
+    },
+    {
+      "name": "keysOnlyBefore067",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.66.3",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ]
+      },
+      "expectIssue": "capabilities"
+    },
+    {
+      "name": "keysOnlyWithoutKeys",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.67.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        }
+      },
+      "expectIssue": "recordKeys"
+    },
+    {
+      "name": "keysOnlyWithBindings",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.67.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "bindings": [
+          {
+            "transport": "rest",
+            "endpoint": "https://sign.example/api"
+          }
+        ]
+      },
+      "expectIssue": "list no bindings"
     }
   ]
 }

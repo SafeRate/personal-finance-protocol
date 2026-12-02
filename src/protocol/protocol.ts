@@ -7,7 +7,7 @@
  */
 import { ManagedHost, PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId, CreditModel } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId, CreditModel, writtenFor, SINCE_0_67 } from "../core/primitives";
 import { Message } from "../core/messages";
 import { Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
@@ -66,12 +66,12 @@ export const Manifest = z.object({
     name: z.enum(Object.keys(CAPABILITIES) as [Capability, ...Capability[]]),
     version: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     spec: z.url(),
-  })).min(1),
+  })).default([]),
   /**
    * Where the protocol is served, and whether sign-in is needed there: none (open operations only), optional (open
    * operations for anyone, and credentialed ones for a signed-in caller), or required.
    */
-  bindings: z.array(z.object({ transport: z.enum(["rest", "mcp", "a2a"]), endpoint: z.url(), auth: z.enum(["none", "optional", "required"]).optional() })).min(1),
+  bindings: z.array(z.object({ transport: z.enum(["rest", "mcp", "a2a"]), endpoint: z.url(), auth: z.enum(["none", "optional", "required"]).optional() })).default([]),
   /** Required once a listed capability has an operation that needs credentials (see the manifest rules below). */
   auth: z.object({
     poppy: z.url().optional(),                  // /.well-known/poppy.json: how a personal agent signs a person in
@@ -113,6 +113,15 @@ export const Manifest = z.object({
     snapshots: z.url().optional(),                      // where a full copy can be downloaded, for mirrors
   }).optional(),
 }).superRefine((m, ctx) => {
+  // A manifest lists at least one capability and where it's served. From 0.67.0 a manifest may instead only publish
+  // keys, for a publisher that serves no operations, such as a signing service whose evidence routers verify.
+  if (!m.capabilities.length && writtenFor(m.schemaVersion, SINCE_0_67)) {
+    if (m.bindings.length) ctx.addIssue({ code: "custom", path: ["bindings"], message: "a manifest with no capabilities serves no operations: list no bindings" });
+    if (!m.recordKeys?.length) ctx.addIssue({ code: "custom", path: ["recordKeys"], message: "a manifest with no capabilities publishes keys: list recordKeys" });
+  } else {
+    if (!m.capabilities.length) ctx.addIssue({ code: "custom", path: ["capabilities"], message: "list at least one capability" + (writtenFor(m.schemaVersion, SINCE_0_67) ? "" : " (a manifest that only publishes keys is valid from 0.67.0)") });
+    if (!m.bindings.length) ctx.addIssue({ code: "custom", path: ["bindings"], message: "say where the listed capabilities are served (bindings)" });
+  }
   // what the listed capabilities need: credentials for any non-open operation, mandates for any that take one,
   // request signing for credentialed operations over REST (MCP clients use the OAuth bearer instead)
   const ops = Object.entries(OPERATIONS).filter(([, o]) => m.capabilities.some((c) => c.name === o.capability));

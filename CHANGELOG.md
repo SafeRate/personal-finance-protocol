@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.67.0 — Manifests that only publish keys, and evidence no one took part in
+
+Published 2026-12-02. Minor. Both changes loosen a rule, for records written for 0.67.0 or later. A record written for an earlier version is judged as before, and every record that was valid stays valid.
+
+- **A manifest may only publish keys.** A publisher that serves no operations, such as a signing service whose evidence routers verify, lists no `capabilities` and no `bindings`, and must list `recordKeys`. `capabilities` and `bindings` are no longer required fields; a manifest that lists capabilities still needs at least one binding. PROTOCOL section 1 describes it, and the signing section says where a service's keys are.
+  - The integration check reports such a manifest as publishing keys only, and skips the operation checks.
+  - Fixtures: `keysOnlySigningService` (valid), and `keysOnlyBefore067`, `keysOnlyWithoutKeys` and `keysOnlyWithBindings` (invalid).
+- **Evidence for a voided or expired envelope may list no signers.** Evidence lists the signers who took part. When no one did before the envelope was voided or expired, the service can now still report it. Completed and declined evidence still lists at least one signer.
+  - Fixtures: `voidedNoOneTookPart` (valid), and `noSignersBefore067` and `completedNoSigners` (invalid).
+- **`SINCE_0_67`** gates both.
+
 ## 0.66.3 — WebMCP on navigator too
 
 Published 2026-12-02. Patch; no schema changes.

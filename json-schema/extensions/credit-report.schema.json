@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.66/credit-report.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.67/credit-report.schema.json",
   "title": "Credit report",
   "description": "Experimental. A credit report a provider pulled: whose, soft or hard, which bureaus, the vendor's reference for reissue, when, the scores, and each borrower's credit authorization it rests on.",
   "x-stability": "experimental",

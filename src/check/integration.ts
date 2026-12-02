@@ -96,7 +96,8 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   if (!parsed.success) { add("manifest", "PFP manifest", "fail", `the manifest isn't valid: ${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ")}`); return done(); }
   const man = parsed.data;
   if (opts.allowDeep && !(await opts.allowDeep())) { add("limit", "Full check", "skip", `the manifest is valid, but ${domain} has been checked in full too often in the last minute; try again shortly`); return done(); }
-  add("manifest", "PFP manifest", "pass", `valid, with ${man.capabilities.length} capabilit${man.capabilities.length === 1 ? "y" : "ies"}: ${man.capabilities.map((c) => c.name.split(".").at(-1)).join(", ")}`);
+  if (!man.capabilities.length) add("manifest", "PFP manifest", "pass", "valid, and publishes keys only: no capabilities, as a signing service's manifest may");
+  else add("manifest", "PFP manifest", "pass", `valid, with ${man.capabilities.length} capabilit${man.capabilities.length === 1 ? "y" : "ies"}: ${man.capabilities.map((c) => c.name.split(".").at(-1)).join(", ")}`);
   add("institution", "Names its institution", man.publisher.institutionId ? "pass" : "warn",
     man.publisher.institutionId ? `publishes as ${man.publisher.institutionId}` : "the manifest names no publisher.institutionId, so a registry can't tie records to it");
 
