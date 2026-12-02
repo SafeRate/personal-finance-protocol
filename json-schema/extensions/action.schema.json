@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.57.4/action.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.58.0/action.schema.json",
   "title": "Action",
   "description": "Experimental. A state-changing request (order, application delivery, lock, bind, account opening, transfer, standing instruction) with authorization, idempotency key, status history.",
   "x-stability": "experimental",
@@ -11,7 +11,7 @@
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
     },
     "schemaVersion": {
-      "default": "0.57.4",
+      "default": "0.58.0",
       "type": "string",
       "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
     },

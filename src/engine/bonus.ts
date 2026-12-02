@@ -19,12 +19,18 @@ export function bonusProgress(product: z.infer<typeof DepositProduct>, bonusKey:
   const deadline = new Date(Date.parse(openedOn) + bonus.withinDays * 86400000).toISOString().slice(0, 10);
   const to = asOf.slice(0, 10) < deadline ? asOf.slice(0, 10) : deadline;
   const txs = ((ctx.household as { transactions?: Parameters<typeof directDepositsBetween>[0] } | undefined)?.transactions) ?? [];
-  const window = directDepositsBetween(txs, openedOn.slice(0, 10), to, accountIds);
-  // the rules see the window's figures, not the household's whole history
-  const inWindow: Context = { ...ctx, asOf, household: ctx.household ? { ...(ctx.household as object), transactions: [] } : undefined,
+  const from = openedOn.slice(0, 10);
+  const window = directDepositsBetween(txs, from, to, accountIds);
+  // the rules see the window's transactions (into the account, when given), not the household's whole history, so
+  // every requirement drawn from transactions is judged on what happened in the window, not only direct deposits
+  const windowTxs = txs.filter((t) => t.date.slice(0, 10) >= from && t.date.slice(0, 10) <= to && (!accountIds || accountIds.includes(t.accountId)));
+  const inWindow: Context = { ...ctx, asOf, household: ctx.household ? { ...(ctx.household as object), transactions: windowTxs } : undefined,
     inputs: { ...ctx.inputs, ...(txs.length ? { directDepositCents: window.totalCents } : {}) } };
   const ev = evaluateRules(bonus.requirements, inWindow);
-  const met = bonus.requirements.every((r) => ev.messages.some((m) => m.path === `rules[key=${r.key}]` && (m.code === "eligibility.rule_cap" || m.code === "eligibility.rule_ineligible")));
+  // A requirement is a rule whose condition is what has to happen; it's met when that condition holds, whatever effect
+  // the rule names (a triggered rule reports eligibility.rule_ineligible or eligibility.rule_cap, which covers adjust).
+  const fired = (key: string) => ev.messages.some((m) => m.path === `rules[key=${key}]` && (m.code === "eligibility.rule_cap" || m.code === "eligibility.rule_ineligible"));
+  const met = bonus.requirements.every((r) => fired(r.key));
   const unknown = ev.messages.some((m) => m.code === "eligibility.needs_field");
   return {
     status: met ? ("met" as const) : asOf.slice(0, 10) > deadline ? ("expired" as const) : unknown ? ("needs_data" as const) : ("in_progress" as const),

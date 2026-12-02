@@ -16,13 +16,13 @@
         ],
         "status": "carrier_specific",
         "version": 1,
-        "schemaVersion": "0.57.4"
+        "schemaVersion": "0.58.0"
       }
     },
     {
       "name": "registeredRoofAge",
       "record": {
-        "schemaVersion": "0.57.4",
+        "schemaVersion": "0.58.0",
         "id": "roof_age_years",
         "label": "Roof age",
         "subject": "property",
@@ -46,7 +46,7 @@
     {
       "name": "registeredConstruction",
       "record": {
-        "schemaVersion": "0.57.4",
+        "schemaVersion": "0.58.0",
         "id": "construction_type",
         "label": "Construction type",
         "subject": "property",
@@ -90,7 +90,7 @@
     {
       "name": "badEnumWithoutValues",
       "record": {
-        "schemaVersion": "0.57.4",
+        "schemaVersion": "0.58.0",
         "id": "construction_type",
         "label": "Construction type",
         "subject": "property",

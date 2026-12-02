@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.58.0 — a lighter package, and correct arithmetic
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.58.0. Every 0.57 record stays valid. Migration: import `REGISTRY_LIMITS`, `QUESTION_SETS` and `GUIDELINES` from `personal-finance-protocol/registry-data` instead of the package's main entry.
+
+- **The main entry no longer loads the registry.** It re-exported the module that reads and checks about 15 MB of limit tables from disk, so every import paid for it. That module is now its own entry, `personal-finance-protocol/registry-data`. The package declares its entries (`exports`): the main entry, `registry-data`, and the `json-schema/`, `conformance/` and `registry/` files.
+- **Deposit bonuses are judged on the window's transactions.** `bonusProgress` replaced the household's transactions with none, so a requirement drawn from transactions other than direct deposits could never be judged. It now keeps the transactions from the day the account opened to the deadline, into the account when given. A field whose lookback is longer than the window still needs data, rather than counting history from before the account opened.
+- **Two loan score methods work.** `primary_wage_earner` and `highest_income` asked for data even when every borrower's income was on file. They now take the score of the borrower with the most monthly income, and the lower score on a tie.
+- **ARM resets follow the note's order, and round exactly.** `rateAtReset` ignored `applyOrder`; it now applies rounding, the per-adjustment cap and the lifetime limits in the order the note gives. It also snaps the quotient before rounding, so an exact multiple such as 8.03 isn't rounded up to 8.04 by floating-point error.
+
 ## 0.57.4 — launch housekeeping
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.57.4. No schema changes. From the outside audit's status review.

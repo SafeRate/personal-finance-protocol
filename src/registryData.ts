@@ -1,5 +1,7 @@
 /**
- * The protocol's registry, read from registry/ on disk: published limit tables, question sets and guidelines. Node only: a Worker
+ * The protocol's registry, read from registry/ on disk: published limit tables, question sets and guidelines. Imported on
+ * its own, as `personal-finance-protocol/registry-data`, never from the package's main entry: reading and checking about
+ * 15 MB of limit tables is a cost only code that wants them should pay. Node only: a Worker
  * or browser reads the same data from the published distribution instead (see workers/api). The lookup code it feeds
  * (engine/limits.ts, extensions/questionSets.ts) touches no files, so it runs anywhere.
  */

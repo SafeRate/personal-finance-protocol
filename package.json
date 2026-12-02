@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.57.4",
+  "version": "0.58.0",
   "description": "The Personal Finance Protocol: an open schema and agentic protocol for shopping loans, savings, insurance, and investments with AI agents.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -70,5 +70,19 @@
   },
   "bugs": {
     "url": "https://github.com/SafeRate/personal-finance-protocol/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./registry-data": {
+      "types": "./dist/registryData.d.ts",
+      "default": "./dist/registryData.js"
+    },
+    "./json-schema/*": "./json-schema/*",
+    "./conformance/*": "./conformance/*",
+    "./registry/*": "./registry/*",
+    "./package.json": "./package.json"
   }
 }

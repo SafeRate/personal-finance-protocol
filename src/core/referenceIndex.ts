@@ -101,21 +101,30 @@ export function rateAtReset(
   isFirstReset: boolean,
 ): number {
   let r = indexValue + margin;
-  const inc = spec.rounding?.increment;
-  if (inc) {
+  const lim = spec.limits, inc = spec.rounding?.increment;
+  // Rates are decimals, so 7.125 / 0.125 can come out a hair above 57: snap the quotient before rounding it up or down,
+  // or an exact multiple would round up a whole increment.
+  const rounding = () => {
+    if (!inc) return;
     const f = spec.rounding!.method === "up" ? Math.ceil : spec.rounding!.method === "down" ? Math.floor : Math.round;
-    r = f(r / inc) * inc;
-  }
-  const lim = spec.limits;
-  if (priorRate != null && lim) {
+    r = Math.round(f(Math.round((r / inc) * 1e9) / 1e9) * inc * 1e9) / 1e9;
+  };
+  const perAdjustment = () => {
+    if (priorRate == null || !lim) return;
     const step = isFirstReset ? lim.initial ?? lim.periodic : lim.periodic;
     if (step) r = Math.min(priorRate + step.up, Math.max(priorRate - (step.down ?? step.up), r));
-  }
-  if (lim?.ceiling) r = Math.min(r, lim.ceiling.basis === "absolute" ? lim.ceiling.value : initialRate + lim.ceiling.value);
-  if (lim?.floor) {
-    const fl = lim.floor.basis === "absolute" ? lim.floor.value ?? 0
-      : lim.floor.basis === "margin" ? margin : initialRate - (lim.floor.value ?? 0);
-    r = Math.max(r, fl);
-  }
+  };
+  const lifetime = () => {
+    if (lim?.ceiling) r = Math.min(r, lim.ceiling.basis === "absolute" ? lim.ceiling.value : initialRate + lim.ceiling.value);
+    if (lim?.floor) {
+      const fl = lim.floor.basis === "absolute" ? lim.floor.value ?? 0
+        : lim.floor.basis === "margin" ? margin : initialRate - (lim.floor.value ?? 0);
+      r = Math.max(r, fl);
+    }
+  };
+  // the note's order when it states one (lookback and margin are already in indexValue and margin), else the usual one
+  const steps = { rounding, per_adjustment_limit: perAdjustment, lifetime_limit: lifetime } as const;
+  const order = (spec.applyOrder?.filter((s) => s in steps) ?? ["rounding", "per_adjustment_limit", "lifetime_limit"]) as (keyof typeof steps)[];
+  for (const s of new Set([...order, ...(["rounding", "per_adjustment_limit", "lifetime_limit"] as const).filter((x) => !order.includes(x))])) steps[s]();
   return Math.round(r * 1e6) / 1e6;
 }

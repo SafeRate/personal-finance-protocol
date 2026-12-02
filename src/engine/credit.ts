@@ -71,6 +71,16 @@ export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
     else if (method === "lowest") value = Math.min(...ss);
     else if (method === "highest") value = Math.max(...ss);
     else if (method === "average") value = ss.reduce((a, b) => a + b, 0) / ss.length;
+    else if (method === "primary_wage_earner" || method === "highest_income") {
+      // the score of the borrower with the most monthly income on file; every scoring borrower needs income to compare,
+      // and a tie takes the lower of the tied scores
+      const incomes = ((ctx.household as { income?: { personId: string; monthlyCents?: { value?: number } }[] } | undefined)?.income ?? []);
+      const earned = scoring.map((p) => { const own = incomes.filter((x) => x.personId === p.id); return own.length ? own.reduce((s, x) => s + (x.monthlyCents?.value ?? 0), 0) : undefined; });
+      if (earned.every((x) => x !== undefined)) {
+        const top = Math.max(...(earned as number[]));
+        value = Math.min(...ss.filter((_, i) => earned[i] === top));
+      }
+    }
     if (value === undefined)
       return { kind: "missing", content: `Need creditScore: the ${method} method needs each borrower's income to choose a score.` };
     const rounding = policy.loanScore.averageRounding, fractional = method === "average" && ss.length > 1 && !Number.isInteger(value);

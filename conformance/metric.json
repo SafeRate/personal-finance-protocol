@@ -20,7 +20,7 @@
         "methodVersion": "reg_z_actuarial@0.1",
         "inputsRef": "q_prov_1",
         "computedAt": "2026-11-17T15:00:00Z",
-        "schemaVersion": "0.57.5"
+        "schemaVersion": "0.58.1"
       }
     },
     {
@@ -32,7 +32,7 @@
         "methodVersion": "reg_z_actuarial@0.1",
         "inputsRef": "q_prov_1",
         "computedAt": "2026-11-17T15:00:00Z",
-        "schemaVersion": "0.58.0"
+        "schemaVersion": "0.59.0"
       }
     }
   ],
