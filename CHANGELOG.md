@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.57.3 — UUIDs in the audit trail
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.57.3. No schema changes. From the outside audit's third retest, which found the integration checker's items closed.
+
+- **A UUID is a valid audit ref.** Some UUIDs, such as `550e8400-e29b-41d4-a716-446655440000`, have a run of digits and hyphens that the check for phone numbers matched, so withdrawing a consent with such an id still threw. UUIDs are now accepted by their own pattern; other strings that look like an SSN, an email or a phone number still aren't.
+
 ## 0.57.2 — the checker says only what it checked
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.57.2. No schema changes. From the outside audit's second retest, which found every verification bypass closed.

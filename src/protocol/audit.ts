@@ -47,6 +47,7 @@ function refIssue(key: string, v: string | number | boolean): string | null {
   if (REF_TEXT_KEYS.has(key)) return PERSONAL.test(v) ? "holds what looks like an email address, an SSN or a phone number" : null;
   // also an opaque id, such as a mandate's UUID or "m-doc-1", which mandates may use; never one that looks like personal data
   const ok = RECORD_IDS.test(v) || /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z)?$/.test(v) || /^(sha256:)?[0-9a-f]{64}$/.test(v) || /^[a-z][a-z0-9_]{0,39}$/.test(v)
+    || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)   // a UUID, whose digit runs can look like a phone number
     || (/^[A-Za-z0-9_-]{1,64}$/.test(v) && !PERSONAL.test(v));
   return ok ? null : "is an id, a date, a hash or a short code, never free text (names, contact details)";
 }

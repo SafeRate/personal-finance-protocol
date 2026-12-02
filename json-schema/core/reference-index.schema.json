@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.57.2/reference-index.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.57.3/reference-index.schema.json",
   "title": "Reference index",
   "description": "A published rate or index (SOFR, prime, CMT, CPI-U, a publisher's own index). Products reference it by its well-known id.",
   "x-stability": "stable",
@@ -7,7 +7,7 @@
   "type": "object",
   "properties": {
     "schemaVersion": {
-      "default": "0.57.2",
+      "default": "0.57.3",
       "type": "string",
       "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
       "description": "Schema version this record follows."
