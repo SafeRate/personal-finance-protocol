@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.66.2 — WebMCP on the project's website
+
+Published 2026-12-02. Patch; no schema changes.
+
+- **The project's website offers WebMCP tools.** On a browser with `document.modelContext`, every page registers `find_providers`, `discover_products` and `verify_letter`, answered by the public MCP connector. Elsewhere the script does nothing.
+  - **Size:** about 7 KB, built from `scripts/browser/webmcp-site.ts` with the package's own WebMCP helper.
+  - **Privacy:** the tools are anonymous and read-only. Nothing about the visitor is sent, and no cookie or storage is used.
+
 ## 0.66.1 — File check polish
 
 Published 2026-12-02. Patch; no schema changes.

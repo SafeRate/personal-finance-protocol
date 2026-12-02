@@ -176,6 +176,7 @@ ${p.markdown ? `<link rel="alternate" type="text/markdown" href="${twinPath(p.pa
 <link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script src="/theme.js"></script>
+<script src="/webmcp.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -425,6 +426,12 @@ cpSync("site/theme.js", `${OUT}/theme.js`);
 cpSync("site/check.js", `${OUT}/check.js`);
 // the file check for the browser, which check.js loads only when someone checks files: it runs on the page
 writeFileSync(`${OUT}/check-files.js`, await buildCheckBundle());
+// the site's WebMCP tools (scripts/browser/webmcp-site.ts): a no-op on browsers without document.modelContext
+{
+  const w = await Bun.build({ entrypoints: [join(import.meta.dir, "browser/webmcp-site.ts")], target: "browser", format: "iife", minify: true });
+  if (!w.success) throw new Error(`the site's WebMCP script didn't build:\n${w.logs.map(String).join("\n")}`);
+  writeFileSync(`${OUT}/webmcp.js`, `// The Personal Finance Protocol website's WebMCP tools, from scripts/browser/webmcp-site.ts. Apache-2.0.\n${await w.outputs[0].text()}`);
+}
 
 for (const p of pages) {
   const file = p.path === "/" ? `${OUT}/index.html` : `${OUT}${p.path}index.html`;

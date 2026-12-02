@@ -37,6 +37,7 @@ const SUITES = [
   "test/insurance.test.ts",
   "test/mortgage-deposit.test.ts",
   "test/spelling.test.ts",
+  "test/webmcp-site.test.ts",
   "test/doc-examples.test.ts",
   "test/attested.test.ts",
   "test/findings.test.ts",
