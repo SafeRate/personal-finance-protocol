@@ -10,7 +10,8 @@
  */
 import { Manifest, OPERATIONS } from "../protocol/protocol";
 import { OPERATION_ACCESS } from "../protocol/security";
-import { PublishedRecord, keysFromManifest, hostFromManifest, verifyPublished, hostedRecordList, hostedRecordsUrl } from "../protocol/registry";
+import { PublishedRecord, keysFromManifest, hostFromManifest, hostedRecordList, hostedRecordsUrl, checkPublish } from "../protocol/registry";
+import { windowIssue } from "../protocol/signatures";
 import { ProviderProfile } from "../protocol/providers";
 import { ucpProfileIssues, UCP_SERVICE } from "../protocol/ucp";
 import { PoppyMandateExtensionEntry, POPPY_MANDATE_EXTENSION } from "../protocol/poppy";
@@ -51,7 +52,10 @@ async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ s
   try { res = await f(url, { ...rest, ...(method === "GET" || method === "HEAD" ? {} : { body }), method, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "application/json", ...(init.headers ?? {}) } }); }
   catch (e) { return { status: 0, text: "", error: `couldn't reach ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (res.status >= 300 && res.status < 400) { await res.body?.cancel(); return { status: res.status, text: "", error: `${url} redirects to ${res.headers.get("location") ?? "somewhere else"}; it must be served at that address` }; }
-  const text = await readCapped(res, MAX_BYTES);
+  // the body can stall or break after the headers, and the timeout fires mid-read: that's a failed check, not an exception
+  let text: string | undefined;
+  try { text = await readCapped(res, MAX_BYTES); }
+  catch (e) { return { status: 0, text: "", error: `couldn't read ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (text === undefined) return { status: res.status, text: "", error: `${url} is over ${MAX_BYTES} bytes` };
   let json: unknown;
   try { json = JSON.parse(text); } catch { /* not JSON */ }
@@ -94,8 +98,17 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
 
   // 2. keys
   const keys = keysFromManifest(man.recordKeys ?? []), host = hostFromManifest(man.host);
+  // keys that can sign now: inside their validity window (a compromised key's window ends when the leak may have started)
+  const usable = Object.entries(keys).filter(([kid, k]) => !windowIssue(k, kid, now)).length;
+  const hostUsable = !!host && (!host.validUntil || Date.parse(host.validUntil) > Date.parse(now)) && Object.entries(host.keys).some(([kid, k]) => !windowIssue(k, kid, now));
   if (!man.recordKeys?.length && !man.host) add("keys", "Signing keys", "warn", "no recordKeys and no managed host: it can't publish signed records");
-  else add("keys", "Signing keys", "pass", [man.recordKeys?.length ? `${man.recordKeys.length} record key${man.recordKeys.length === 1 ? "" : "s"}` : "", man.host ? `managed host ${man.host.domain}` : ""].filter(Boolean).join(", "));
+  else if (!usable && !hostUsable) add("keys", "Signing keys", "fail", "every record key and the managed host's keys are expired, retired or compromised: nothing new can be signed");
+  else add("keys", "Signing keys", usable < (man.recordKeys?.length ?? 0) ? "warn" : "pass",
+    [man.recordKeys?.length ? `${usable} of ${man.recordKeys.length} record key${man.recordKeys.length === 1 ? "" : "s"} valid now` : "", man.host ? `managed host ${man.host.domain}${hostUsable ? "" : ", not valid now"}` : ""].filter(Boolean).join(", "));
+  // what a registry would check before storing a record from this publisher: schema, namespace, owner, date, signature
+  const inst = man.publisher.institutionId;
+  const asRegistry = (x: unknown) => !inst ? ["the manifest names no institution, so its records can't be checked as its own"]
+    : (() => { const r = checkPublish(x, (id) => (id === inst ? { publisherId: inst, domain, keys, host, domainVerified: true } : undefined), now); return r.ok ? [] : r.issues; })();
 
   // 3. hosted profile
   if (!man.profile) add("profile", "Hosted provider profile", "skip", "the manifest doesn't point to a hosted profile");
@@ -106,8 +119,9 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
       const pub = PublishedRecord.safeParse(p.json);
       if (p.error || p.status !== 200 || !pub.success) add("profile", "Hosted provider profile", "fail", p.error ?? (p.status !== 200 ? `HTTP ${p.status}` : "it isn't a signed published record"));
       else {
-        const bad = [...verifyPublished(pub.data, keys, host, now), ...(ProviderProfile.safeParse(pub.data.record).success ? [] : ["the record isn't a valid provider profile"])];
-        add("profile", "Hosted provider profile", bad.length ? "fail" : "pass", bad.length ? bad.join("; ") : "signed with a listed key, and valid");
+        const bad = [...(pub.data.kind === "provider-profile" ? [] : [`it's a ${pub.data.kind} record, not a provider profile`]), ...asRegistry(p.json),
+          ...(ProviderProfile.safeParse(pub.data.record).success ? [] : ["the record isn't a valid provider profile"])];
+        add("profile", "Hosted provider profile", bad.length ? "fail" : "pass", bad.length ? bad.join("; ") : `${inst}'s own profile, signed with a listed key, and valid`);
       }
     }
   }
@@ -121,8 +135,8 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
       const r = await get(f, where.url), list = r.json === undefined ? undefined : hostedRecordList(r.json);
       if (r.error || r.status !== 200 || !list?.ok) add("records", "Hosted records", "fail", r.error ?? (r.status !== 200 ? `HTTP ${r.status}` : list && !list.ok ? list.issues[0] : "not JSON"));
       else {
-        const bad = list.records.map((x, i) => { const p = PublishedRecord.safeParse(x); return p.success ? verifyPublished(p.data, keys, host, now).map((e) => `#${i}: ${e}`) : [`#${i}: not a published record`]; }).flat();
-        add("records", "Hosted records", bad.length ? "fail" : "pass", bad.length ? `${bad.length} problem${bad.length === 1 ? "" : "s"}: ${bad.slice(0, 3).join("; ")}` : `${list.records.length} record${list.records.length === 1 ? "" : "s"}, every one signed with a listed key`);
+        const bad = list.records.map((x, i) => asRegistry(x).map((e) => `#${i}: ${e}`)).flat();
+        add("records", "Hosted records", bad.length ? "fail" : "pass", bad.length ? `${bad.length} problem${bad.length === 1 ? "" : "s"}: ${bad.slice(0, 3).join("; ")}` : `${list.records.length} record${list.records.length === 1 ? "" : "s"}, each ${inst}'s own, valid, and signed with a listed key`);
       }
     }
   }
@@ -155,10 +169,19 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   else if (!onDomain(mcp.endpoint)) add("mcp", "MCP endpoint", "warn", offDomain(mcp.endpoint));
   else {
     const rpc = (id: number, method: string, params: object) => get(f, mcp.endpoint, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) });
+    // a reply is JSON, or a text/event-stream whose data lines carry the JSON-RPC message (streamable HTTP)
+    const message = (r: { json?: unknown; text: string }): { result?: Record<string, unknown>; error?: { message?: string } } | undefined => {
+      if (r.json !== undefined) return r.json as never;
+      const data = r.text.split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).filter(Boolean);
+      for (const d of data.reverse()) { try { return JSON.parse(d); } catch { /* not JSON */ } }
+      return undefined;
+    };
     const init = await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "pfp-integration-check", version: "1" } });
-    const tools = init.error || init.status !== 200 ? undefined : await rpc(2, "tools/list", {});
-    const list = (tools?.json as { result?: { tools?: { name: string }[] } } | undefined)?.result?.tools;
+    const initMsg = init.error || init.status !== 200 ? undefined : message(init);
+    const tools = initMsg?.result ? await rpc(2, "tools/list", {}) : undefined;
+    const list = tools ? (message(tools)?.result as { tools?: { name: string }[] } | undefined)?.tools : undefined;
     if (init.error || init.status !== 200) add("mcp", "MCP endpoint", "fail", init.error ?? `initialize returned HTTP ${init.status}`);
+    else if (!initMsg?.result) add("mcp", "MCP endpoint", "fail", initMsg?.error ? `initialize returned an error: ${initMsg.error.message ?? "no message"}` : "initialize didn't return a JSON-RPC result");
     else if (!list) add("mcp", "MCP endpoint", "fail", "initialize answered, but tools/list didn't return a list of tools");
     else add("mcp", "MCP endpoint", "pass", `answers initialize and lists ${list.length} tool${list.length === 1 ? "" : "s"}${list.length ? `: ${list.slice(0, 6).map((t) => t.name).join(", ")}` : ""}`);
   }
@@ -171,7 +194,8 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   else if (u.error || u.status !== 200 || !u.json) add("ucp", "UCP profile", "fail", u.error ?? `${ucpUrl} returned HTTP ${u.status}`);
   else {
     const issues = ucpProfileIssues(u.json as never);
-    const declares = JSON.stringify((u.json as { ucp?: { services?: unknown } }).ucp?.services ?? {}).includes(UCP_SERVICE);
+    const services = (u.json as { ucp?: { services?: unknown } }).ucp?.services;
+    const declares = !!services && typeof services === "object" && Object.hasOwn(services, UCP_SERVICE);
     add("ucp", "UCP profile", issues.length ? "fail" : declares ? "pass" : "warn", issues.length ? issues.slice(0, 3).join("; ") : declares ? `valid, and declares ${UCP_SERVICE}` : `valid, but doesn't declare the PFP service ${UCP_SERVICE}`);
   }
 
@@ -190,8 +214,16 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
       takesMandates ? `the manifest takes mandates, but poppy.json doesn't list ${POPPY_MANDATE_EXTENSION}, so Poppy agents can't send them` : "the provider doesn't take mandates");
     else {
       const v1 = Array.isArray(entries) ? entries.find((e) => (e as { version?: string })?.version === "1") : undefined;
-      const ok = v1 && PoppyMandateExtensionEntry.safeParse(v1).success;
-      add("poppy-mandate", "Mandates over Poppy", ok ? "pass" : "fail", ok ? `lists ${POPPY_MANDATE_EXTENSION} version 1` : `${POPPY_MANDATE_EXTENSION} is listed, but without a valid version 1 entry (version, formats, manifest)`);
+      const parsedEntry = v1 ? PoppyMandateExtensionEntry.safeParse(v1) : undefined;
+      if (!parsedEntry?.success) add("poppy-mandate", "Mandates over Poppy", "fail", `${POPPY_MANDATE_EXTENSION} is listed, but without a valid version 1 entry (version, formats, manifest)`);
+      else {
+        const e = parsedEntry.data, taken = man.mandates?.formats.map((x) => x.replace(/-es256$/, "")) ?? [];
+        const problems = [
+          ...(onDomain(e.manifest) ? [] : [`its manifest, ${e.manifest}, isn't on ${domain}`]),
+          ...(!taken.length ? ["the PFP manifest doesn't take mandates"] : e.formats.filter((x) => !taken.includes(x)).map((x) => `it lists ${x}, which the PFP manifest doesn't take`)),
+        ];
+        add("poppy-mandate", "Mandates over Poppy", problems.length ? "fail" : "pass", problems.length ? problems.join("; ") : `lists ${POPPY_MANDATE_EXTENSION} version 1, with formats the PFP manifest takes`);
+      }
     }
   }
   return done();

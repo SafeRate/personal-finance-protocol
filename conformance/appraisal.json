@@ -4,7 +4,7 @@
       "name": "receivedWithElectronicCopy",
       "record": {
         "id": "example:appr-1",
-        "schemaVersion": "0.57.1",
+        "schemaVersion": "0.57.2",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "kind": "full_interior",
@@ -27,7 +27,7 @@
       "name": "appraisalWaiver",
       "record": {
         "id": "example:appr-2",
-        "schemaVersion": "0.57.1",
+        "schemaVersion": "0.57.2",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "kind": "waiver",
@@ -40,7 +40,7 @@
       "name": "electronicCopyWithoutConsent",
       "record": {
         "id": "example:appr-1",
-        "schemaVersion": "0.57.1",
+        "schemaVersion": "0.57.2",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "kind": "full_interior",
@@ -60,7 +60,7 @@
       "name": "receivedWithoutValue",
       "record": {
         "id": "example:appr-1",
-        "schemaVersion": "0.57.1",
+        "schemaVersion": "0.57.2",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "kind": "full_interior",
@@ -82,7 +82,7 @@
       "name": "waivedButFullInterior",
       "record": {
         "id": "example:appr-2",
-        "schemaVersion": "0.57.1",
+        "schemaVersion": "0.57.2",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "kind": "full_interior",

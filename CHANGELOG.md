@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.57.2 — the checker says only what it checked
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.57.2. No schema changes. From the outside audit's second retest, which found every verification bypass closed.
+
+- **The audit trail accepts opaque ids.** A mandate id can be any string, such as a UUID or `m-doc-1`, and withdrawing one logged it as an audit ref that only allowed namespaced ids, so revocation threw. An opaque id is now a valid ref; one that looks like an SSN, an email or a phone number still isn't.
+- **The integration checker:**
+  - **Broken responses:** a body that stalls or breaks after its headers is a failed check, not an exception and a 500 from the API.
+  - **Keys:** fail when every key is expired, retired or compromised, and warn when some are.
+  - **Profile and records:** checked as a registry checks them before storing a record: schema, namespace, owner, date and signature. A profile must be a provider profile, and the publisher's own.
+  - **UCP:** passes only when the PFP service is declared by name.
+  - **MCP:** fails on a JSON-RPC error, and reads streamable HTTP replies sent as `text/event-stream`.
+  - **Poppy:** the mandate entry must point to a manifest on the domain, and list only formats the PFP manifest takes.
+
 ## 0.57.1 — the retest's remaining gaps
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.57.1. No schema changes. From the outside audit's retest of 0.57.0.

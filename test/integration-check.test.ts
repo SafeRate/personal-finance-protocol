@@ -92,5 +92,28 @@ report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("red
   report(asked === 1 && status(limited, "limit") === "skip" && !limited.checks.some((c) => c.id === "records"), "a domain with no manifest costs nothing from its budget; a spent budget stops before the full check");
 }
 
+{
+  // every check passes only for what it says
+  const expired = manifest({ recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, validUntil: "2026-06-01T00:00:00Z", compromised: true }] });
+  report(status(await checkIntegration(D, fetcherFor(good(expired)), NOW), "keys") === "fail", "keys: every key expired or compromised fails");
+  const foreign = signRecord({ kind: "financing-product", record: { ...load("financing-product.json").valid[0].record, id: "acme:p-not-mine", institutionId: INST }, publisherId: INST, publishedAt: NOW } as never, privateKey, "rk-1");
+  report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/pfp/records.json`]: () => json([foreign]) }), NOW), "records") === "fail", "records: a record outside the publisher's namespace fails, as a registry would refuse it");
+  const future = signRecord({ kind: "financing-product", record: { ...load("financing-product.json").valid[0].record, id: "example:p-future", institutionId: INST }, publisherId: INST, publishedAt: "2027-01-01T00:00:00Z" } as never, privateKey, "rk-1");
+  report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/pfp/records.json`]: () => json([future]) }), NOW), "records") === "fail", "records: one dated in the future fails");
+  report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/pfp/profile.json`]: () => json(product) }), NOW), "profile") === "fail", "profile: a signed record that isn't a provider profile fails");
+  const looksLike = { ucp: { version: "2026-08-25", services: { "dev.example.other": [{ version: "2026-08-25", spec: "https://x.example/org.personalfinanceprotocol.finance", transport: "rest", endpoint: `https://${D}/x` }] }, capabilities: {} } };
+  report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/ucp`]: () => json(looksLike) }), NOW), "ucp") !== "pass", "ucp: another service whose URL mentions PFP's doesn't count as declaring it");
+  const rpcError = (init?: RequestInit) => { const b = JSON.parse(String(init?.body)); return json({ jsonrpc: "2.0", id: b.id, error: { code: -32600, message: "nope" } }); };
+  report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://api.${D}/mcp`]: rpcError }), NOW), "mcp") === "fail", "mcp: an initialize that returns a JSON-RPC error fails");
+  const sse = (init?: RequestInit) => { const b = JSON.parse(String(init?.body)); const msg = { jsonrpc: "2.0", id: b.id, result: b.method === "tools/list" ? { tools: [{ name: "x" }] } : { protocolVersion: "2025-06-18" } };
+    return new Response(`event: message\ndata: ${JSON.stringify(msg)}\n\n`, { status: 200, headers: { "content-type": "text/event-stream" } }); };
+  report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://api.${D}/mcp`]: sse }), NOW), "mcp") === "pass", "mcp: a streamable HTTP reply as text/event-stream passes");
+  const wrongFormats = { protocol_version: "1.0", organization: { domain: D }, extensions: { "personalfinanceprotocol.org/mandate": [{ version: "1", formats: ["host-attested"], manifest: "https://elsewhere.example/m.json" }] } };
+  report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: () => json(wrongFormats) }), NOW), "poppy-mandate") === "fail", "poppy: an entry pointing elsewhere, or listing formats the lender doesn't take, fails");
+  const stalls = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("{")); c.error(new Error("connection reset")); } }), { status: 200 }) });
+  const broken = await checkIntegration(D, stalls, NOW);
+  report(broken.checks[0].status === "fail" && broken.checks[0].detail.includes("couldn't read"), "a body that breaks mid-stream is a failed check, not an exception");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
