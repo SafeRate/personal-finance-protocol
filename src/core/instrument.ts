@@ -1,5 +1,5 @@
 /** Instrument: something a person can own. Reference data, not a recommendation. Stable (core). */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
 import {
   Cents, IsoDate, RecordMeta,
@@ -78,7 +78,8 @@ export const Instrument = z.object({
   if (writtenFor(i.schemaVersion, SINCE_0_50)) referenceShapeIssues(i, ["issuerId", "detail.issuingBankId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   if (writtenFor(i.schemaVersion, SINCE_0_50)) {   // 0.50.0: an instrument matures after it's dated
     const d = (i as { detail?: { datedDate?: string; maturityDate?: string } }).detail;
-    if (d && !ordered(d.datedDate, d.maturityDate)) ctx.addIssue({ code: "custom", path: ["detail", "maturityDate"], message: "an instrument matures after its dated date" });
+    // 0.59.0: strictly after (an earlier record keeps the 0.50.0 rule, which let the two be equal)
+    if (d && !ordered(d.datedDate, d.maturityDate, writtenFor(i.schemaVersion, SINCE_0_59))) ctx.addIssue({ code: "custom", path: ["detail", "maturityDate"], message: "an instrument matures after its dated date" });
   }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (!i.identifiers.figi && !i.identifiers.cusip && !i.identifiers.isin && i.detail.assetClass !== "digital_asset")

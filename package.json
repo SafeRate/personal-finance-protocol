@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.58.3",
+  "version": "0.59.0",
   "description": "The Personal Finance Protocol: an open schema and agentic protocol for shopping loans, savings, insurance, and investments with AI agents.",
   "license": "Apache-2.0",
   "main": "dist/index.js",

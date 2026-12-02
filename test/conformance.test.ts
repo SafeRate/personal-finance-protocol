@@ -35,7 +35,7 @@ import { financingToSchemaOrg, depositToSchemaOrg, instrumentToSchemaOrg } from 
 import { jsonSchemas } from "../scripts/build-json-schema";
 import { getField } from "../src/engine/evaluate";
 import { SCHEMA_VERSION } from "../src/core/primitives";
-import { estimateCardRewards, annualSpendByCategory, avgMonthlyDeposits, nsfCount, avgMonthlyRecurringDebt } from "../src/engine/transactions";
+import { estimateCardRewards, annualSpendByCategory, avgMonthlyDeposits, nsfCount, avgMonthlyRecurringDebt, lowBalance } from "../src/engine/transactions";
 import { ruleIssues } from "../src/engine/ruleCheck";
 import { Guideline } from "../src/core/guideline";
 import { LimitTable, type LimitTableT } from "../src/core/limits";
@@ -318,6 +318,31 @@ for (const c of EV.screening) {
     collateral: [{ kind: "property", propertyType: "2_4_unit", units: 2 }] });
   const r2 = screenFinancingProduct(conforming, { scenario: refi, household: Household.parse(otherHome), limits: LIMITS });
   report(r2.fieldsUsed.find((u) => u.field === "ltv")?.value === 70, "evaluator: with no value stated for the subject, the household's only property is the subject", JSON.stringify(r2.fieldsUsed.find((u) => u.field === "ltv")));
+}
+// A housing-history window the field dictionary has no field for (1x30x36): every message and field used names only
+// declared fields; the window is counted from the credit history, which is what's asked for when it's missing.
+{
+  const p36 = FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "wholesaleConforming").record, rules: [],
+    borrower: { ...fin.find((f: { name: string }) => f.name === "wholesaleConforming").record.borrower, housingHistoryMaxLates: { days30: 0, months: 36 } } });
+  const declared = (r: Evaluation) => r.messages.every((m) => m.field === undefined || m.field in FIELDS) && r.fieldsUsed.every((u) => u.field in FIELDS);
+  const none = screenFinancingProduct(p36, { scenario: Scenario.parse(EV.baseScenario), limits: LIMITS });
+  report(none.decision === "needs_info" && declared(none), "evaluator: 1x30x36 with no credit history needs it, naming no undeclared field",
+    JSON.stringify(none.messages.map((m) => [m.code, m.field])));
+  const late = screenFinancingProduct(p36, { scenario: Scenario.parse({ ...EV.baseScenario, creditHistory: { housingLates: [{ daysLate: 30, monthsAgo: 30, type: "rent" }] } }), limits: LIMITS });
+  report(late.decision === "ineligible" && late.messages.some((m) => m.code === "eligibility.housing_history_not_met") && declared(late),
+    "evaluator: a 30-day late rent payment 30 months ago fails 1x30x36, naming no undeclared field", JSON.stringify(late.messages.map((m) => [m.code, m.field])));
+  const clean = screenFinancingProduct(p36, { scenario: Scenario.parse({ ...EV.baseScenario, creditHistory: { housingLates: [{ daysLate: 30, monthsAgo: 40, type: "rent" }] } }), limits: LIMITS });
+  report(clean.decision === "eligible", "evaluator: a late payment 40 months ago is outside a 36-month window", JSON.stringify(clean.messages.map((m) => [m.code, m.field])));
+}
+// Deposit collateral: the pledged account's kind, and the line against its balance (a secured card on a share account).
+{
+  const card = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "securedCard").record);
+  const sc = (wrapper: string, balanceCents: number, amountCents: number) => screenFinancingProduct(card, { scenario: Scenario.parse({ ...EV.baseScenario, vertical: "card", purpose: undefined,
+    amountCents, collateral: [{ kind: "account", role: "additional", wrapper, balanceCents }] }), limits: LIMITS });
+  const codes = (r: Evaluation) => r.messages.filter((m) => m.type === "error").map((m) => m.code);
+  report(sc("share", 100000, 100000).decision === "eligible", "evaluator: a $1,000 line on a $1,000 share deposit is within 100%", JSON.stringify(sc("share", 100000, 100000).messages.map((m) => m.code)));
+  report(codes(sc("cd", 100000, 100000)).includes("eligibility.collateral_not_eligible"), "evaluator: a CD isn't the share account the card secures against");
+  report(codes(sc("share", 50000, 100000)).includes("eligibility.ltv_above_max"), "evaluator: a $1,000 line on a $500 deposit is 200%, above 100%");
 }
 
 // Deposit screening: decisions, and the APY, minimums, interest, and penalty expected for the amount.
@@ -787,8 +812,9 @@ const usdaOne = compareRules(FinancingProduct.parse({ ...ws, collateral: [{ ...w
   { key: "u", when: { field: "units", checks: [{ op: "gte", value: 1 }] }, effect: "cap", caps: { maxLtv: 100 } }] }), usda);
 report(!usdaOne.differences.some((d) => (d.cell.units as number) > 1), "compare rules: a guideline's own unit limit (USDA, one unit) is read, so 2 to 4 units aren't a product overlay");
 const lates36 = screenFinancingProduct(wsWith({ borrower: { ...ws.borrower, housingHistoryMaxLates: { days30: 0, months: 36 } } }),
-  { scenario: Scenario.parse(EV.baseScenario), inputs: { housingLates30In36: 0 }, limits: REGISTRY_LIMITS });
-report(!lates36.messages.some((m) => m.code === "eligibility.needs_field" && String(m.field).startsWith("housingLates")), "housing history: a 36-month count the caller supplies is used");
+  { scenario: Scenario.parse({ ...EV.baseScenario, creditHistory: { housingLates: [] } }), limits: REGISTRY_LIMITS });
+report(!lates36.messages.some((m) => m.code === "eligibility.needs_field" && /housing|creditHistory/.test(`${m.field} ${m.content}`)),
+  "housing history: a 36-month window (no field of its own) is counted from the credit history", JSON.stringify(lates36.messages.map((m) => m.content)));
 const noIpc = compareRules(FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record,
   collateral: [{ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record.collateral[0], maxConcessionPct: undefined }],
   rules: fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record.rules.filter((r: { key: string }) => !r.key.startsWith("concessions-")) }), fannie);
@@ -919,6 +945,123 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
   }
   const ok = structuredClone(base); ok.schemaVersion = "0.51.0"; ok.business = { naics: "311811", ageMonths: 36, annualRevenueCents: 50000000 };
   report(Sc.safeParse(ok).success, "0.51.0: a scenario with code-shaped strings and a NAICS code is accepted", JSON.stringify(Sc.safeParse(ok).error?.issues ?? []).slice(0, 200));
+}
+
+// 0.58 audit: transactions, FDX and Plaid mappings, and schema.org markup.
+{
+  const posted = (id: string, accountId: string, date: string, bal: number, extra: object = {}) => Transaction.parse({ id: `example:${id}`, accountId, amountCents: 1000, direction: "debit",
+    date, type: "purchase", description: id, runningBalanceCents: bal, source: { kind: "manual" }, ...extra });
+  report(lowBalance([posted("lb-1", "example:chk", "2026-10-20", 5000)], "2026-11-17").valueCents === undefined,
+    "low balance: one day of data in a 3-month window gives no value, like the other derivations");
+  const two = [posted("lb-0", "example:chk", "2026-07-30", 20000), posted("lb-s0", "example:sav", "2026-07-30", 5000000),
+    posted("lb-2", "example:chk", "2026-09-10", 10000), posted("lb-3", "example:chk", "2026-09-10", 9000), posted("lb-4", "example:sav", "2026-10-05", 4990000)];
+  report(lowBalance(two, "2026-11-17").valueCents === 9000 + 4990000 && lowBalance(two, "2026-11-17", 3, ["example:chk"]).valueCents === 9000,
+    "low balance: accounts are combined day by day, not mixed: $90 in checking beside $49,900 in savings is $49,990; checking alone is $90",
+    `${lowBalance(two, "2026-11-17").valueCents}, ${lowBalance(two, "2026-11-17", 3, ["example:chk"]).valueCents}`);
+  const card = { rewards: { currency: "points", baseMultiplier: 1, redemptions: [{ kind: "travel", centsPerUnit: 1 }],
+    earn: [{ key: "hotel-portal", category: "hotels", multiplier: 10, channel: "issuer_portal" }, { key: "dining-pick", category: "dining", multiplier: 3, choice: true },
+      { key: "groceries", category: "groceries", multiplier: 2 }] } };
+  const r = estimateCardRewards(card as never, { hotels: 100000, dining: 100000, groceries: 100000 });
+  report(r.byCategory.hotels === 1000 && r.byCategory.dining === 1000 && r.byCategory.groceries === 2000,
+    "card rewards: a portal-only or chosen-category rule doesn't pay on general spend; an unconditional one does", JSON.stringify(r.byCategory));
+
+  const fdxPay = fromFdxTransaction({ transactionId: "f-mtg", postedTimestamp: "2026-10-01T12:00:00Z", description: "EXAMPLE MORTGAGE SERVICING ACH", payee: "Example Mortgage Servicing", debitCreditMemo: "DEBIT", amount: 1800, transactionType: "PAYMENT" }, "example:acct");
+  report(Transaction.safeParse(fdxPay).success && fdxPay?.counterparty?.kind === "financial_institution", "fdx: a payment to a mortgage servicer is to a financial institution, so recurring debt counts it", JSON.stringify(fdxPay?.counterparty));
+  const fdxSsa = fromFdxTransaction({ transactionId: "f-ssa", postedTimestamp: "2026-10-03T12:00:00Z", description: "SSA TREAS 310 XXSOC SEC", debitCreditMemo: "CREDIT", amount: 1450, transactionType: "DEPOSIT" }, "example:acct");
+  report(fdxSsa?.counterparty?.kind === "government", "fdx: a Social Security deposit is from the government");
+  const fdxJpy = fromFdxTransaction({ transactionId: "f-jpy", postedTimestamp: "2026-10-03T12:00:00Z", description: "STORE", debitCreditMemo: "DEBIT", amount: 1500, runningBalance: 250000 }, "example:acct", "fdx", "JPY");
+  const fdxKwd = fromFdxTransaction({ transactionId: "f-kwd", postedTimestamp: "2026-10-03T12:00:00Z", description: "STORE", debitCreditMemo: "DEBIT", amount: 1.234 }, "example:acct", "fdx", "KWD");
+  report(fdxJpy?.amountCents === 1500 && fdxJpy.currency === "JPY" && fdxJpy.runningBalanceCents === 250000 && fdxKwd?.amountCents === 1234,
+    "fdx: amounts are in the account currency's minor units (yen have none, dinars three places)", `${fdxJpy?.amountCents} ${fdxKwd?.amountCents}`);
+  report(fromFdxTransaction({ transactionId: "f-0", postedTimestamp: "2026-10-03T12:00:00Z", debitCreditMemo: "DEBIT", amount: 0 }, "example:acct") === null
+    && fromFdxTransaction({ transactionId: "f-nodate", debitCreditMemo: "DEBIT", amount: 5 }, "example:acct") === null,
+    "fdx: a zero amount or an entry with no timestamp is skipped, not emitted as an invalid record");
+  report(fromFdxTransaction({ transactionId: "f-cat", postedTimestamp: "2026-10-03T12:00:00Z", debitCreditMemo: "DEBIT", amount: 5, category: "Groceries" }, "example:acct")?.category?.code === "Groceries",
+    "fdx: the FDX category is kept when there's no transaction type");
+
+  const plaid = (extra: object) => fromPlaidTransaction({ transaction_id: "p-x", account_id: "example:acct", amount: 60, date: "2026-10-03", name: "X", pending: false, ...extra } as never);
+  report(plaid({ personal_finance_category: { primary: "TRANSFER_OUT", detailed: "TRANSFER_OUT_WITHDRAWAL" } })?.type === "withdrawal", "plaid: TRANSFER_OUT_WITHDRAWAL is a withdrawal, not a transfer");
+  const ui = plaid({ amount: -450, name: "STATE UI BENEFIT", personal_finance_category: { primary: "INCOME", detailed: "INCOME_UNEMPLOYMENT" }, counterparties: [{ name: "State Workforce Agency", type: "income_source" }] });
+  report(ui?.counterparty?.kind === "government", "plaid: unemployment benefits are from the government");
+  report(plaid({ counterparties: [{ name: "Example Pay App", type: "payment_app" }], personal_finance_category: { primary: "GENERAL_MERCHANDISE", detailed: "GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE" } })?.counterparty?.kind === "other",
+    "plaid: a payment app isn't a merchant");
+  report(plaid({ amount: 1500, iso_currency_code: "JPY" })?.amountCents === 1500 && plaid({ amount: 0 }) === null, "plaid: amounts in the currency's minor units; a zero amount is skipped");
+
+  const at = (geo: object) => financingToSchemaOrg({ ...conf, geo } as never).areaServed as { name: string }[] | undefined;
+  const allButIl = at({ exclude: [{ kind: "state", code: "IL" }] });
+  report(!!allButIl && allButIl.length === 50 && !allButIl.some((a) => a.name === "US-IL") && allButIl.some((a) => a.name === "US-IN"),
+    "schema.org: nationwide less Illinois is the 50 other states and DC, never Illinois", JSON.stringify(allButIl?.length));
+  report(JSON.stringify(at({ include: [{ kind: "state", code: "IL" }, { kind: "state", code: "IN" }], exclude: [{ kind: "subdivision", code: "US-IN" }] })) === JSON.stringify([{ "@type": "State", name: "US-IL" }]),
+    "schema.org: an excluded state is dropped from the included ones");
+  report(at({ include: [{ kind: "state", code: "IL" }], exclude: [{ kind: "county", fips: "17031" }] }) === undefined, "schema.org: an exclusion schema.org can't write leaves areaServed out rather than advertising it");
+  const fine = JSON.stringify(at({ include: [{ kind: "zip", code: "60601" }, { kind: "census_tract", geoid: "17031010100", vintage: 2020 }, { kind: "designation", set: "usda_rural" }] }));
+  report(fine.includes("60601") && fine.includes("17031010100") && fine.includes("usda_rural"), "schema.org: a ZIP's code, a tract's GEOID and a designation's set are named", fine);
+  const yen = financingToSchemaOrg({ ...conf, currency: "JPY", fees: [{ key: "orig", type: "origination", amountCents: 50000, paidBy: "borrower", waivable: false, recurring: "once" }] } as never);
+  report(yen.feesAndCommissionsSpecification === "origination: 50000 JPY" && !String(yen.feesAndCommissionsSpecification).includes("$"), "schema.org: fees in the product's currency and its minor units", String(yen.feesAndCommissionsSpecification));
+  const hecm = financingToSchemaOrg(FinancingProduct.parse(fin.find((c: { name: string }) => c.name === "hecm").record));
+  const hei = financingToSchemaOrg(FinancingProduct.parse(fin.find((c: { name: string }) => c.name === "hei").record));
+  report(!!hecm.amount && !!hei.amount && !!hei.loanTerm, "schema.org: a reverse mortgage's and a home equity investment's amounts, and the investment's term, are marked up", JSON.stringify([hecm.amount, hei.amount, hei.loanTerm]));
+  const promoCd = depositToSchemaOrg({ ...cd, rate: { ...cd.rate, promo: { apy: 5.1, months: 6, newMoneyOnly: true } }, fees: [{ key: "close", type: "early_closure", amountCents: 2500, paidBy: "holder", waivable: false, recurring: "once" }] } as never);
+  const rates = promoCd.interestRate as { value: number; valueReference?: { minValue?: number }; description?: string }[];
+  report(rates.some((x) => x.value === 4.35 && x.valueReference?.minValue === 100000) && rates.some((x) => x.value === 5.1 && x.description?.includes("6 months"))
+    && String(promoCd.feesAndCommissionsSpecification).includes("25.00 USD"),
+    "schema.org: a deposit's top APY carries the balance it needs; the promotional APY and the fees' amounts are shown", JSON.stringify(promoCd.interestRate));
+  const bond = instrumentToSchemaOrg({ ...mmf, currency: "EUR", identifiers: { isin: "XS0000000009", cusip: "000000AA9" } } as never)!;
+  const ids = JSON.stringify(bond.identifier);
+  report(ids.includes("XS0000000009") && ids.includes("000000AA9") && (bond.amount as { currency: string }).currency === "EUR", "schema.org: an instrument's ISIN, CUSIP and currency are marked up", ids);
+
+}
+
+// 0.59.0's new rules, each applying only to records written for 0.59.0 or later: refused at 0.59.0, accepted as written for 0.58
+{
+  const { FinancingProduct: FP } = await import("../src/core/financingProduct");
+  const { DepositProduct: DP } = await import("../src/core/depositProduct");
+  const { Application: App } = await import("../src/core/shopper");
+  const rec = (file: string, name: string) => structuredClone((load(file).valid as { name: string; record: Record<string, any> }[]).find((c) => c.name === name)!.record);
+  const rule = (field: string, op: string, value: unknown) => ({ key: "typo-test", when: { field, checks: [{ op, value }] }, effect: "ineligible" });
+  const cases: [string, z.ZodType, Record<string, any>, (r: Record<string, any>) => void, string][] = [
+    ["a lock expires after it's taken, not at the same instant", Quote, rec("quote.json", "providerQuote"), (r) => { r.commitment.expiresAt = r.commitment.lockedAt; }, "commitment.expiresAt"],
+    ["a consent expires after it's given, not at the same instant", App, rec("application.json", "deniedApplication"), (r) => { r.consent.expiresAt = r.consent.grantedAt; }, "consent.expiresAt"],
+    ["an instrument matures after its dated date, not on it", Instrument, rec("instrument.json", "tips"), (r) => { r.detail.maturityDate = r.detail.datedDate; }, "detail.maturityDate"],
+    ["a quote's servicer is a record id", Quote, rec("quote.json", "providerQuote"), (r) => { r.servicerId = "Example Servicing"; }, "servicerId"],
+    ["Section A-C fees in cents don't exceed total loan costs", Quote, rec("quote.json", "providerQuote"), (r) => { r.fees.push({ type: "title_insurance", amountCents: 500000, leSection: "C" }); }, "detail.totalLoanCostsCents"],
+    ["a rule's propertyType is a listed value", FP, rec("financing-product.json", "wholesaleConforming"), (r) => { r.rules.push(rule("propertyType", "eq", "condominium")); }, "propertyType"],
+    ["a rule's propertyStatus is a listed value", FP, rec("financing-product.json", "wholesaleConforming"), (r) => { r.rules.push(rule("propertyStatus", "eq", "brand_new")); }, "propertyStatus"],
+    ["a rule's condoReasons are listed values", FP, rec("financing-product.json", "wholesaleConforming"), (r) => { r.rules.push(rule("condoReasons", "in", ["litigaton"])); }, "condoReasons"],
+    ["a rule's condoLitigationType is a listed value", FP, rec("financing-product.json", "wholesaleConforming"), (r) => { r.rules.push(rule("condoLitigationType", "eq", "structural")); }, "condoLitigationType"],
+    ["a deposit product's rule uses listed values too", DP, rec("deposit-product.json", "bankCd"), (r) => { r.rules = [...(r.rules ?? []), rule("propertyType", "eq", "condominium")]; }, "propertyType"],
+  ];
+  for (const [label, schema, base, mutate, path] of cases) {
+    const now = structuredClone(base); now.schemaVersion = "0.59.0"; mutate(now);
+    const before = structuredClone(now); before.schemaVersion = "0.58.0";
+    const r = schema.safeParse(now), b = schema.safeParse(before);
+    const issues = r.success ? [] : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    report(!r.success && issues.some((x) => x.includes(path)) && b.success, `0.59.0: ${label}, for records written for 0.59.0 (not for 0.58)`,
+      `${issues.join("; ").slice(0, 200)}${b.success ? "" : " | 0.58 record refused: " + b.error.issues.map((i) => i.message).join("; ").slice(0, 150)}`);
+  }
+  // equality stays allowed where the two ends are inclusive dates: a one-day period, a product good for one day
+  const { Document: Doc } = await import("../src/core/primitives");
+  const doc = rec("document.json", load("document.json").valid[0].name); doc.schemaVersion = "0.59.0"; doc.periodOrDate = { from: "2026-11-01", to: "2026-11-01" };
+  const fp = rec("financing-product.json", "wholesaleConforming"); fp.schemaVersion = "0.59.0"; fp.expirationDate = fp.effectiveDate;
+  report(Doc.safeParse(doc).success && FP.safeParse(fp).success, "0.59.0: a one-day period and a product that expires the day it takes effect are accepted (inclusive dates may be equal)",
+    JSON.stringify([Doc.safeParse(doc).error?.issues, FP.safeParse(fp).error?.issues]).slice(0, 200));
+  // the right values pass at 0.59.0, in a rule and for every listed value
+  const good = rec("financing-product.json", "wholesaleConforming"); good.schemaVersion = "0.59.0";
+  good.rules.push(rule("propertyType", "in", [...(FIELDS.propertyType.values ?? [])]), { ...rule("condoReasons", "in", ["litigation"]), key: "typo-test-2" }, { ...rule("propertyStatus", "eq", "proposed"), key: "typo-test-3" }, { ...rule("condoLitigationType", "eq", "structural_safety"), key: "typo-test-4" });
+  report(FP.safeParse(good).success, "0.59.0: rules naming listed property types, statuses, condo reasons and litigation types are accepted", JSON.stringify(FP.safeParse(good).error?.issues ?? []).slice(0, 200));
+  // ruleIssues with no version (a direct call) applies the newest rules; with an earlier version, the plain-string check
+  report(ruleIssues([rule("propertyType", "eq", "condominium")]).length === 1 && ruleIssues([rule("propertyType", "eq", "condominium")], "rules", true, "0.58.0").length === 0
+    && ruleIssues([rule("propertyType", "eq", 3)], "rules", true, "0.58.0").length === 1,
+    "0.59.0: ruleIssues enforces a field's values from its valuesSince; an earlier record keeps the string check (a number is still refused)");
+  // the field dictionary's values are the schemas' own enums
+  const { NonWarrantableReason } = await import("../src/core/financingProduct");
+  report(JSON.stringify(FIELDS.condoReasons.values) === JSON.stringify(NonWarrantableReason.options), "fields: condoReasons takes the schema's non-warrantable reasons");
+  // a backwards buydown step is named for what it is (it was already refused: no payment period runs backwards)
+  const { buydownIssues } = await import("../src/core/quote");
+  const bq = rec("quote.json", "customBuydownStated");
+  bq.detail.buydown.steps = [{ fromMonth: 1, toMonth: 12, rate: bq.detail.buydown.steps[0].rate }, { fromMonth: 13, toMonth: 6, rate: bq.detail.buydown.steps.at(-1).rate }];
+  const bIssues = buydownIssues(bq as never);
+  report(bIssues.some((m) => m.includes("ends no earlier than it starts: months 13–6")), "buydown: a step that ends before it starts is reported as such", bIssues.join("; "));
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

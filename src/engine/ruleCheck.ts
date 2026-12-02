@@ -1,7 +1,14 @@
 /** Static checks on rules: fields exist and check values match the field's type and unit. */
 import { FIELDS, type FieldDef } from "../core/fields";
+import { writtenFor } from "../core/primitives";
 
 const NUMERIC = ["cents", "pct", "ratio", "integer", "number"];
+
+/** A field that gained its values in a minor version (valuesSince), as it was before: an enum was a plain string, a set had no values. */
+const beforeValues = (def: FieldDef): FieldDef => ({ ...def, type: def.type === "enum" ? "string" : def.type, values: undefined });
+/** The field as a record written for `version` knows it. No version means the newest rules. */
+const asOf = (def: FieldDef, version: string | undefined): FieldDef =>
+  def.valuesSince && version !== undefined && !writtenFor(version, def.valuesSince) ? beforeValues(def) : def;
 
 function valueIssues(def: FieldDef, op: string, v: unknown, strict = true): string | null {
   const vals = Array.isArray(v) ? v : [v];
@@ -29,25 +36,31 @@ function valueIssues(def: FieldDef, op: string, v: unknown, strict = true): stri
 export function fieldValueIssue(def: FieldDef, v: unknown): string | null {
   if (v === undefined || v === null) return "a value is needed";
   if (Array.isArray(v) && def.type !== "enum_set") return "one value, not a list";
+  // an answer to a request carries no schemaVersion: a field that gained its values in a minor version takes any short
+  // code, as before (a value outside the list still fails the product check that reads it)
+  if (def.valuesSince) def = beforeValues(def);
   const issue = valueIssues(def, "eq", v);
   if (issue) return issue;
   if (def.type === "string" && !/^[A-Za-z0-9_.:-]{1,40}$/.test(String(v))) return "a short code, not free text";
   return null;
 }
 
-/** Returns "where: problem" strings for every rule condition that can't be right. */
 /**
+ * Returns "where: problem" strings for every rule condition that can't be right.
  * `strict` adds the checks from 0.50.0 (an operator that fits its value, an ineligible rule that carries no caps): a root
- * passes writtenFor(its schemaVersion, "0.50.0"), so records written for an earlier version keep its rules.
+ * passes writtenFor(its schemaVersion, "0.50.0"), so records written for an earlier version keep its rules. `version` is
+ * the root's schemaVersion: a field's values are enforced only on records written for its valuesSince or later, so an
+ * earlier record keeps the plain-string check it had (omitted: the newest rules).
  */
-export function ruleIssues(rules: unknown[] | undefined, at = "rules", strict = true): string[] {
+export function ruleIssues(rules: unknown[] | undefined, at = "rules", strict = true, version?: string): string[] {
   const out: string[] = [];
   const walk = (when: unknown, path: string) => {
     const w = when as { field?: string; checks?: { op: string; value: unknown }[]; conditions?: unknown[] };
     if (w.conditions) return w.conditions.forEach((c, i) => walk(c, `${path}.conditions[${i}]`));
     if (!w.field || w.field.startsWith("attr:")) return;   // attributes are checked against their registry
-    const def = (FIELDS as Record<string, FieldDef>)[w.field];
-    if (!def) return out.push(`${path}: unknown field ${w.field}`);
+    const known = (FIELDS as Record<string, FieldDef>)[w.field];
+    if (!known) return out.push(`${path}: unknown field ${w.field}`);
+    const def = asOf(known, version);
     if (def.type === "cents_map") return out.push(`${path}: ${w.field} is a map for calculators and can't be compared in a rule`);
     w.checks?.forEach((c, i) => { const p = valueIssues(def, c.op, c.value, strict); if (p) out.push(`${path}.checks[${i}] (${w.field}): ${p}`); });
   };

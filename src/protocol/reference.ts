@@ -124,21 +124,23 @@ export class ReferenceProvider {
     if (!def) return err(404, "protocol.unknown_operation", op);
     // an open operation (a registry read) needs no credentials: only the request id and version; a signature sent is still checked
     const open = !!OPERATION_ACCESS[op as OperationName]?.open, signed = !!(h["signature-input"] || h["signature"]);
-    for (const k of (open && !signed ? ["request-id", "protocol-version"] : ["agent-id", "signature-input", "signature", "request-id", "protocol-version"]) as (keyof typeof HEADERS)[])
+    const signing = this.o.requestSigning ?? "required";
+    // with signing off, an unsigned call needs no signature headers (one that's sent is still checked, as on an open operation)
+    const unsigned = open || signing === "off";
+    for (const k of (unsigned && !signed ? (open ? ["request-id", "protocol-version"] : ["agent-id", "request-id", "protocol-version"]) : ["agent-id", "signature-input", "signature", "request-id", "protocol-version"]) as (keyof typeof HEADERS)[])
       if (!h[k]) return err(400, "protocol.missing_header", k);
     if (def.mutating && !h["idempotency-key"]) return err(400, "protocol.missing_header", "idempotency-key");
     if (h["protocol-version"] !== CAPABILITY_VERSION) return err(400, "protocol.unsupported_version", `supported: ${CAPABILITY_VERSION}`);
     let body: unknown = rawBody;
     if (typeof rawBody === "string") { try { body = rawBody === "" ? {} : JSON.parse(rawBody); } catch { return err(400, "protocol.invalid_request", "the body isn't JSON"); } }
-    const signing = this.o.requestSigning ?? "required";
     if (signing === "required" && !open && !this.o.agentKeys && !this.o.verifyRequestSignature)
       return err(401, "protocol.invalid_signature", "request signing is required and no agent keys are configured to check it (requestSigning: \"off\" turns it off)");
-    if (this.o.agentKeys && (!open || signed)) {
+    if (this.o.agentKeys && (!unsigned || signed)) {
       if (!target && def.rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${def.rest} has an id in it)`);
       const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");
       const bad = verifyRequest({ method, path, ...(target?.authority ? { authority: target.authority } : {}), headers: h, body: typeof rawBody === "string" ? rawBody : JSON.stringify(rawBody) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
       if (bad.length) return err(401, "protocol.invalid_signature", bad.join("; "));
-    } else if (this.o.verifyRequestSignature && (!open || signed) && !this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
+    } else if (this.o.verifyRequestSignature && (!unsigned || signed) &&!this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
     let principal: Principal | undefined;
     if (this.o.authenticate) {
       const p = this.o.authenticate(h);
@@ -287,7 +289,13 @@ export class ReferenceProvider {
           return this.env(op, requestId, "needs_human", { application: app }, [msg("human.required", { type: "info", severity: "advisory", content: "The person must verify their identity with the provider." })], this.human("identity_verification"));
         app.deliveredAt = this.o.now(); app.export = { format: "mismo_3_4", documentRef: `provider:doc-${app.id}` };
         this.transition(app, "delivered", "publisher");
-        return this.env(op, requestId, "ok", { application: app });
+        // The router serving routed operations (underwriting, closing, e-signing) holds the application under the same
+        // consent, for this provider only, as revoke_consent already withdraws it there. Delivery has happened either way;
+        // a router that can't take it is reported, since routed operations then won't find the application.
+        const routed = this.o.routing?.router.shareApplication(app, app.providerId, b.consent as never) ?? [];
+        const notShared = routed.length ? [msg("operation.refused", { type: "warning", severity: "advisory",
+          content: `Delivered, but the router wasn't given the application, so routed operations can't see it: ${routed.join("; ")}` })] : [];
+        return this.env(op, requestId, "ok", { application: app }, notShared);
       }
       case "get_application": {
         const app = this.applications.get(b.applicationId as string);

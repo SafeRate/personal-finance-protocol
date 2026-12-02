@@ -23,6 +23,33 @@ report(value(loan("highest_income", income(700000, 700000))) === 660, "highest i
 report(value(loan("highest_income", income(900000))) === "missing", "highest income: a borrower with no income on file means it can't choose");
 report(value(loan("highest_income")) === "missing", "highest income: no incomes at all, it needs them");
 
+// ---- the pricing score, beside the eligibility score: the methods can differ
+{
+  const both = (eligibility: string, pricing: string, inc?: unknown[]) => loanCreditScore({ models: ["fico_8"], borrowerScore: "middle", loanScore: { eligibility, pricing }, minScore: 620 } as never,
+    { household: { people: [pat, sam], ...(inc ? { income: inc } : {}) } } as never);
+  const r = both("lowest", "average");
+  report(r.kind === "score" && r.value === 660 && "value" in r.pricing && r.pricing.value === 690, "pricing: eligibility on the lowest (660), pricing on the average (690)", JSON.stringify(r));
+  const h = both("lowest", "highest_income");
+  report(h.kind === "score" && h.value === 660 && "missing" in h.pricing, "pricing: a pricing method that needs incomes not on file says so, without blocking the eligibility score", JSON.stringify(h));
+  const i = both("lowest", "highest_income", income(900000, 500000));
+  report(i.kind === "score" && "value" in i.pricing && i.pricing.value === 720, "pricing: with incomes, the top earner's score prices the loan", JSON.stringify(i));
+  const avg = loanCreditScore({ models: ["fico_8"], borrowerScore: "middle", loanScore: { eligibility: "lowest", pricing: "average", averageRounding: "up" }, minScore: 620 } as never,
+    { household: { people: [pat, { ...sam, creditScores: scores(641, 661, 681) }] } } as never);
+  report(avg.kind === "score" && "value" in avg.pricing && avg.pricing.value === 691, "pricing: an average is rounded as the product says (690.5 up to 691)", JSON.stringify(avg));
+  const stated = loanCreditScore(policy("lowest"), { scenario: { creditScore: { score: 700 } } } as never);
+  report(stated.kind === "score" && "value" in stated.pricing && stated.pricing.value === 700, "pricing: a stated score is the pricing score too");
+}
+
+// ---- noScoreAllowed: with no score, a product that takes borrowers without one says so
+{
+  const noScore = (noScoreAllowed: string) => loanCreditScore({ models: ["fico_8"], borrowerScore: "middle", loanScore: { eligibility: "lowest", pricing: "lowest" }, minScore: 620, noScoreAllowed } as never,
+    { household: { people: [{ id: "example:pat", roles: ["borrower"] }] } } as never);
+  const alt = noScore("nontraditional_credit");
+  report(alt.kind === "missing" && alt.noScoreAllowed === "nontraditional_credit" && alt.content.includes("nontraditional credit"), "noScoreAllowed: no score, and the product takes nontraditional credit", JSON.stringify(alt));
+  const no = noScore("no");
+  report(no.kind === "missing" && no.noScoreAllowed === undefined, "noScoreAllowed: 'no' adds nothing");
+}
+
 // ---- ARM resets
 {
   const arm = (over: object = {}) => ({ indexId: "sofr_30d", margin: { min: 2.75, max: 2.75 }, rounding: { increment: 0.125, method: "up" }, ...over }) as never;

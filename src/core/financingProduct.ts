@@ -11,6 +11,7 @@ import {
 import { RateSpec } from "./referenceIndex";
 import { INCOME_LIMITS } from "./limits";
 import { ruleIssues } from "../engine/ruleCheck";
+import { NON_WARRANTABLE_REASONS, PROPERTY_STATUSES, PROPERTY_TYPES } from "./fields";
 
 // ---------------------------------------------------------------- borrower
 
@@ -185,12 +186,7 @@ export const BorrowerEligibility = z.object({
 
 // ---------------------------------------------------------------- collateral
 
-export const NonWarrantableReason = z.enum([
-  "single_entity_concentration", "commercial_space", "litigation", "hoa_delinquency",
-  "insufficient_reserves", "budget_shortfall", "incomplete_project", "presale_shortfall",
-  "investor_concentration", "condotel", "short_term_rental",
-  "critical_repairs", "deferred_maintenance", "special_assessment", "inadequate_insurance",
-]);
+export const NonWarrantableReason = z.enum(NON_WARRANTABLE_REASONS);
 
 /**
  * Published limits a loan amount can refer to. The county and national ones resolve through limit tables
@@ -218,11 +214,9 @@ export const AmountLimit = z
 export const RealPropertyCollateral = z.object({
   kind: z.literal("real_property"),
   occupancies: z.array(Occupancy).min(1),
-  propertyTypes: z.array(z.enum([
-    "sfr", "townhome", "pud", "condo", "coop", "two_to_four_unit", "manufactured", "mixed_use", "five_plus_unit", "land",
-  ])).min(1),
+  propertyTypes: z.array(z.enum(PROPERTY_TYPES)).min(1),
   units: Range.optional(),
-  propertyStatuses: z.array(z.enum(["existing", "new_complete", "proposed", "under_construction"])).min(1),
+  propertyStatuses: z.array(z.enum(PROPERTY_STATUSES)).min(1),
   condo: z.object({
     warrantable: z.boolean(),
     nonWarrantable: z.union([z.literal(false), z.array(NonWarrantableReason)]),
@@ -640,7 +634,7 @@ export const FinancingProduct = z
   if (writtenFor(p.schemaVersion, SINCE_0_50)) referenceShapeIssues(p, ["institutionId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   if (writtenFor(p.schemaVersion, SINCE_0_50)) {   // 0.50.0: no contradictions in dates and limits
     const iss = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
-    if (!ordered(p.effectiveDate, p.expirationDate)) iss(["expirationDate"], "a product expires after it takes effect");
+    if (!ordered(p.effectiveDate, p.expirationDate)) iss(["expirationDate"], "a product doesn't expire before it takes effect");
     numberIssues(p, ["terms.amountCents.min", "terms.amountCents.max", "terms.creditLimitCents.min", "terms.creditLimitCents.max", "borrower.credit.minScore",
       "borrower.dti.max", "collateral[].ltv.max", "collateral[].cltv.max"], (n) => n >= 0, "a limit isn't negative", iss);
     numberIssues(p, ["terms.termMonths.min", "terms.termMonths.max"], (n) => n >= 0 && Number.isInteger(n), "a term is a whole number of months, not negative", iss);
@@ -738,7 +732,7 @@ export const FinancingProduct = z
       for (const k of duplicateKeys(p.extension.rewards.earn)) issue(["extension", "rewards", "earn"], `duplicate key ${k}`);
 
     // rules must use real fields with values of the right type (integer cents, valid enum values...)
-    for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50))) issue(["rules"], m);
+    for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50), p.schemaVersion)) issue(["rules"], m);
 
     // asset depletion needs eligible assets
     p.borrower.incomeDocs.forEach((d, i) => {

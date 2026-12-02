@@ -110,16 +110,43 @@ export function avgMonthlyRecurringDebt(txs: Tx[], asOf: string, months = 3) {
   return { valueCents: covers(txs, ms) ? avg(total, months) : undefined, months: ms };
 }
 
-/** Lowest running balance in the last 3 whole months, when the source reports running balances. */
+/**
+ * Lowest combined balance in the last 3 whole months, when the source reports running balances. Accounts are not
+ * mixed: each account's balance on a day is its own lowest running balance that day, or, on a day it has no
+ * transactions, its last reported balance (from before the window if need be); the value is the lowest sum of those
+ * across the accounts, so $100 in checking beside $50,000 in savings is $50,100, not $100. One account: its lowest
+ * running balance. Transactions on the same date are taken in the order given. A day counts only once every account
+ * has a known balance, and a window the history doesn't reach back to gives no value, like the other derivations.
+ */
 export function lowBalance(txs: Tx[], asOf: string, months = 3, accountIds?: string[]) {
   const ms = monthsBefore(asOf, months);
-  const vals = txs.filter((t) => inMonths(t, ms) && t.runningBalanceCents != null && (!accountIds || accountIds.includes(t.accountId))).map((t) => t.runningBalanceCents!);
-  return { valueCents: vals.length ? Math.min(...vals) : undefined, months: ms };
+  if (!covers(txs, ms, accountIds)) return { valueCents: undefined, months: ms };
+  const end = ms[ms.length - 1];
+  const withBal = txs.map((t, i) => ({ t, i }))
+    .filter(({ t }) => t.status === "posted" && t.runningBalanceCents != null && t.date.slice(0, 7) <= end && (!accountIds || accountIds.includes(t.accountId)))
+    .sort((a, b) => a.t.date.slice(0, 10).localeCompare(b.t.date.slice(0, 10)) || a.i - b.i);
+  const accounts = new Set(withBal.map(({ t }) => t.accountId));
+  const last = new Map<string, number>();   // each account's balance at the end of the latest day seen
+  let low: number | undefined;
+  for (let k = 0; k < withBal.length; ) {
+    const day = withBal[k].t.date.slice(0, 10), dayLow = new Map<string, number>();
+    for (; k < withBal.length && withBal[k].t.date.slice(0, 10) === day; k++) {
+      const { accountId, runningBalanceCents: b } = withBal[k].t;
+      dayLow.set(accountId, Math.min(dayLow.get(accountId) ?? Infinity, b!));
+      last.set(accountId, b!);
+    }
+    if (!ms.includes(day.slice(0, 7)) || last.size < accounts.size) continue;
+    let sum = 0;
+    for (const a of accounts) sum += dayLow.get(a) ?? last.get(a)!;
+    low = low == null ? sum : Math.min(low, sum);
+  }
+  return { valueCents: low, months: ms };
 }
 
 /**
  * A card's estimated annual rewards for a spending pattern. Units = dollars × multiplier; value uses the issuer's
- * stated cents per unit (cash back is 1 cent per unit). Caps apply per period; rotating categories earn the base rate.
+ * stated cents per unit (cash back is 1 cent per unit). Caps apply per period; rotating and chosen categories, and
+ * rules earned only through a particular channel, earn the base rate.
  */
 export function estimateCardRewards(card: z.infer<typeof CardExtension>, annualSpendCents: Partial<Record<Cat, number>>) {
   const r = card.rewards;
@@ -129,7 +156,9 @@ export function estimateCardRewards(card: z.infer<typeof CardExtension>, annualS
   const byCategory: Record<string, number> = {};
   let units = 0;
   for (const [cat, cents] of Object.entries(annualSpendCents) as [Cat, number][]) {
-    const rule = r.earn.find((e) => e.category === cat && !e.rotating);
+    // general spend earns only what an unconditional rule pays: not a rotating or chosen category, nor one earned only
+    // through the issuer's portal or booking direct
+    const rule = r.earn.find((e) => e.category === cat && !e.rotating && !e.choice && (e.channel ?? "any") === "any");
     const dollars = cents / 100;
     let u: number;
     if (!rule) u = dollars * r.baseMultiplier;

@@ -35,5 +35,12 @@ export function bonusProgress(product: z.infer<typeof DepositProduct>, bonusKey:
   return {
     status: met ? ("met" as const) : asOf.slice(0, 10) > deadline ? ("expired" as const) : unknown ? ("needs_data" as const) : ("in_progress" as const),
     deadline, window: { from: openedOn.slice(0, 10), to }, amountCents: bonus.amountCents, paidAfterDays: bonus.paidAfterDays, fieldsUsed: ev.fieldsUsed,
+    // terms this function doesn't judge, returned so the caller can show them beside the status: whether the shopper is
+    // a new customer, and how long the account must stay open (and so until when) for the bonus to be kept
+    notChecked: {
+      newCustomersOnly: bonus.newCustomersOnly,
+      ...(bonus.mustRemainOpenDays != null ? { mustRemainOpenDays: bonus.mustRemainOpenDays,
+        mustRemainOpenUntil: new Date(Date.parse(openedOn) + bonus.mustRemainOpenDays * 86400000).toISOString().slice(0, 10) } : {}),
+    },
   };
 }

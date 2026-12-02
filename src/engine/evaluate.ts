@@ -4,14 +4,14 @@
  */
 import type { z } from "zod";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
-import { capExclusive, capValue, type EligibilityRule, type Range, dollars } from "../core/primitives";
+import { capExclusive, capValue, type EligibilityRule, dollars } from "../core/primitives";
 import type { FinancingProduct } from "../core/financingProduct";
 import { msg, type MessageT } from "../core/messages";
 import { resolvePath, type Context } from "./resolve";
 import { DERIVATIONS } from "./derivations";
 import { loanCreditScore, minimumRange } from "./credit";
 import { lookupLimit, TABLE_LIMITS } from "./limits";
-import { productChecks } from "./productChecks";
+import { productChecks, collateralChecks, ltvFieldFor, SCENARIO_KIND, type CheckKit } from "./productChecks";
 import { checkGeography } from "./geo";
 
 export type FieldUse = { field: string; value: unknown; from: string; estimate?: boolean };
@@ -191,44 +191,31 @@ function applyConcessions(p: z.infer<typeof FinancingProduct>, rp: Extract<z.inf
 export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, context: Context): Evaluation {
   // A mortgage product says which lien it would be, which decides what its CLTV adds up.
   const ctx: Context = p.extension.vertical === "mortgage" ? { ...context, lienPosition: p.extension.lienPosition } : context;
+  // Every amount in a product is in its currency, and every amount in a scenario in the scenario's: across two
+  // currencies no amount is compared, cent for cent or otherwise.
+  const scenarioCurrency = (ctx.scenario as { currency?: string } | undefined)?.currency;
+  if (p.currency && scenarioCurrency && p.currency !== scenarioCurrency) {
+    const messages = [msg("eligibility.currency_mismatch", { content: `The product is in ${p.currency} and the scenario in ${scenarioCurrency}: its amounts can't be compared.`, path: "scenario.currency" })];
+    return { decision: decide(messages), messages, fieldsUsed: [], caps: {} };
+  }
   const cache: Cache = new Map(), messages: MessageT[] = [], used: FieldUse[] = [];
   const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
-  const need = (u: FieldUse) => { for (const f of toAsk(ctx, u.field, cache)) messages.push(msg("eligibility.needs_field", { content: `Need ${f}.`, field: f, severity: "advisory", type: "warning" })); };
+  const needInto = (sink: MessageT[], u: FieldUse) => { for (const f of toAsk(ctx, u.field, cache)) sink.push(msg("eligibility.needs_field", { content: `Need ${f}.`, field: f, severity: "advisory", type: "warning" })); };
+  const need = (u: FieldUse) => needInto(messages, u);
   const block = (code: Parameters<typeof msg>[0], u: FieldUse, content: string) => messages.push(msg(code, { content, field: u.field, path: u.from }));
   /** False only when the product accepts every value the field can take, so the value can't change the decision. */
   const restricts = (f: FieldId, allowed: readonly string[]) => { const all = (FIELDS as Record<string, FieldDef>)[f].values; return !all || all.some((v) => !allowed.includes(v)); };
-  const rp = p.collateral.find((c) => c.kind === "real_property");
-  if (rp?.kind === "real_property") applyConcessions(p, rp, ctx, cache, messages);
-
-  const state = get("state");
-  if (state.value === undefined) need(state);
-  const geo = checkGeography(p.geo, get, ctx);
-  if (geo.blocked) block("eligibility.state_not_offered", geo.blocked.use, geo.blocked.content);
-  for (const u of geo.needs) need(u);
-  // Purpose for every vertical, qualifiers, revolving limits, and each kind of collateral: see productChecks.ts.
   const asOfDate = ctx.asOf ?? (resolvePath(ctx, "scenario.asOf") as string | undefined) ?? new Date().toISOString().slice(0, 10);
-  productChecks(p, { get, need, block, limits: ctx.limits ?? [], asOf: asOfDate, ctx,
-    note: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })),
-    flag: (code, content) => messages.push(msg(code, { content, type: "warning", severity: "advisory" })) });
-  if (rp?.kind === "real_property") {
-    const occ = get("occupancy");
-    if (occ.value === undefined) need(occ); else if (!rp.occupancies.includes(occ.value as never)) block("eligibility.occupancy_not_allowed", occ, `${occ.value} occupancy isn't allowed.`);
-    const pt = get("propertyType");
-    if (pt.value === undefined) { if (restricts("propertyType", rp.propertyTypes)) need(pt); }
-    else if (!(rp.propertyTypes as string[]).includes(String(pt.value))) block("eligibility.property_type_not_allowed", pt, `${pt.value} isn't an eligible property type.`);
-    const checkMax = (f: FieldId, r: z.infer<typeof Range> | undefined, code: Parameters<typeof msg>[0], label: string) => {
-      if (r?.max == null) return;
-      const u = get(f);
-      if (u.value === undefined) return need(u);
-      if ((u.value as number) > r.max) block(code, u, `${label} ${fmt(f, u.value)} is above the ${r.max}% maximum.`);
-      if (u.estimate) messages.push(msg("eligibility.value_is_estimate", { content: `${label} uses an estimated value; an appraisal may change it.`, field: f, type: "warning", severity: "advisory" }));
-    };
-    checkMax("ltv", rp.ltv, "eligibility.ltv_above_max", "LTV");
-    checkMax("cltv", rp.cltv, "eligibility.cltv_above_max", "CLTV");
-  }
-  const res = get("residency");
-  if (res.value === undefined) { if (restricts("residency", p.borrower.residencies)) need(res); }
-  else if (!p.borrower.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} borrowers aren't eligible.`);
+  /** The checks' kit, writing to a set of messages and fields used: the screening's own, or a trial's (one collateral). */
+  const kitFor = (sink: MessageT[], usedSink: FieldUse[]): CheckKit => ({
+    get: (f) => { const u = getField(ctx, f, cache); usedSink.push(u); return u; },
+    need: (u) => needInto(sink, u), block: (code, u, content) => sink.push(msg(code, { content, field: u.field, path: u.from })),
+    blockAt: (code, path, content) => sink.push(msg(code, { content, path })),
+    note: (code, content) => sink.push(msg(code, { content, type: "warning", severity: "advisory" })),
+    flag: (code, content) => sink.push(msg(code, { content, type: "warning", severity: "advisory" })),
+    estimate: (field, content) => sink.push(msg("eligibility.value_is_estimate", { content, field, type: "warning", severity: "advisory" })),
+    limits: ctx.limits ?? [], asOf: asOfDate, ctx });
+
   // The loan's score under this product's credit policy (models, bureaus, merge), which rules and caps then use too.
   const credit = p.borrower.credit;
   const noCreditCheck = p.extension.vertical === "student" && p.extension.source === "federal";   // federal student loans don't check credit
@@ -251,12 +238,13 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
   } else if (ls.kind === "score") {
     const score: FieldUse = { field: "creditScore", value: ls.value, from: ls.from };
     cache.set("creditScore", score); used.push(score);
-    checkFloor(score, ls.value, ls.value, ls.model, `Score ${ls.value}`);
-    // an average the product doesn't say how to round, just under the minimum: rounding would decide it, so say so
+    // An average the product doesn't say how to round, just under the minimum: rounding would decide it, so it's asked
+    // about (needs_info), never failed on the exact average.
     const floor = minimumRange(credit, ls.model).lowest;
     if (ls.unstatedRounding && floor != null && ls.value < floor && Math.ceil(ls.value) >= floor)
       messages.push(msg("eligibility.needs_field", { field: "creditScore", severity: "advisory", type: "warning",
-        content: `The borrowers' average score is ${ls.value}, just under the ${floor} minimum; rounded up or to the nearest point it would meet it. The product doesn't say how its average is rounded (loanScore.averageRounding), so it's judged exactly.` }));
+        content: `The borrowers' average score is ${ls.value}, just under the ${floor} minimum; rounded up it would meet it. The product doesn't say how its average is rounded (loanScore.averageRounding), so that decides it.` }));
+    else checkFloor(score, ls.value, ls.value, ls.model, `Score ${ls.value}`);
     for (const r of ls.roleChecks) if (r.minScore != null && r.score < r.minScore)
       block("eligibility.score_below_min", { field: "creditScore", value: r.score, from: `household.people[id=${r.personId}].creditScores` },
         `The ${r.role.replace(/_/g, " ")}'s score ${r.score} is below the ${r.minScore} minimum for that role.`);
@@ -271,6 +259,35 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
       messages.push(msg("eligibility.needs_field", { content: ls.content, field: "creditScore", severity: "advisory", type: "warning" }));
     }
   }
+
+  // The collateral that applies. A product's collateral list is a choice: it lends against any one of them. So the
+  // scenario's own collateral picks the entries to screen (plus any unsecured option); when it offers none of them, each
+  // is tried. With several to try, the first that passes is used, else the first that only needs information.
+  const offered = new Set(((ctx.scenario as { collateral?: { kind: string; role?: string }[] } | undefined)?.collateral ?? [])
+    .filter((c) => c.role !== "existing").map((c) => c.kind));
+  const matching = p.collateral.filter((c) => offered.has(SCENARIO_KIND[c.kind]));
+  const candidates = matching.length ? [...matching, ...p.collateral.filter((c) => c.kind === "none")] : p.collateral;
+  // Concessions reduce the value LTV is measured on, after the score is known (rules that set the limit may test it).
+  const rp = candidates.find((c) => c.kind === "real_property");
+  if (rp?.kind === "real_property") applyConcessions(p, rp, ctx, cache, messages);
+
+  const state = get("state");
+  if (state.value === undefined) need(state);
+  const geo = checkGeography(p.geo, get, ctx);
+  if (geo.blocked) block("eligibility.state_not_offered", geo.blocked.use, geo.blocked.content);
+  for (const u of geo.needs) need(u);
+  // Purpose for every vertical, qualifiers, revolving limits, and the collateral's own terms: see productChecks.ts.
+  productChecks(p, kitFor(messages, used));
+  let collateral = candidates[0];
+  if (candidates.length === 1) collateralChecks(p, collateral, kitFor(messages, used));
+  else {
+    const trials = candidates.map((c) => { const m: MessageT[] = [], u: FieldUse[] = []; collateralChecks(p, c, kitFor(m, u)); return { c, m, u, d: decide(m) }; });
+    const pick = trials.find((t) => t.d === "eligible") ?? trials.find((t) => t.d === "needs_info") ?? trials[0];
+    collateral = pick.c; messages.push(...pick.m); used.push(...pick.u);
+  }
+  const res = get("residency");
+  if (res.value === undefined) { if (restricts("residency", p.borrower.residencies)) need(res); }
+  else if (!p.borrower.residencies.includes(res.value as never)) block("eligibility.residency_not_allowed", res, `${res.value} borrowers aren't eligible.`);
   if (p.borrower.dti?.max != null) {
     const dti = get("dti");
     if (dti.value === undefined) need(dti);
@@ -300,11 +317,12 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
     if (lo !== null || hi !== null) {
       const amt = get("loanAmountCents");
       if (amt.value === undefined) need(amt);
-      else if (lo !== "unresolved" && hi !== "unresolved") {
+      else {
+        // Each end that resolved is checked on its own: an amount below a stated minimum fails whatever the maximum turns out to be.
         const a = amt.value as number;
-        if (lo && (lo.exclusive ? a <= lo.cents : a < lo.cents))
+        if (lo && lo !== "unresolved" && (lo.exclusive ? a <= lo.cents : a < lo.cents))
           block("eligibility.amount_out_of_range", amt, `Loan amount ${fmt("loanAmountCents", a)} is not ${lo.exclusive ? "above" : "at least"} ${lo.label}.`);
-        if (hi && (hi.exclusive ? a >= hi.cents : a > hi.cents))
+        if (hi && hi !== "unresolved" && (hi.exclusive ? a >= hi.cents : a > hi.cents))
           block("eligibility.amount_out_of_range", amt, `Loan amount ${fmt("loanAmountCents", a)} is above ${hi.label}.`);
       }
     }
@@ -312,7 +330,7 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
   const rules = evaluateRules(p.rules, ctx, cache);
   messages.push(...rules.messages); used.push(...rules.fieldsUsed);
   // An adjustment moves the limit that would otherwise apply: the tightest cap, or the product's own maximum.
-  const base = { maxLtv: rp?.ltv?.max, maxCltv: rp?.kind === "real_property" ? rp.cltv?.max : undefined } as Record<string, number | null | undefined>;
+  const base = { maxLtv: "ltv" in collateral ? collateral.ltv.max : undefined, maxCltv: collateral.kind === "real_property" ? collateral.cltv?.max : undefined } as Record<string, number | null | undefined>;
   for (const [cap, adj] of Object.entries(rules.adjustments ?? {})) {
     const rule = rules.caps[cap] ?? Infinity, own = base[cap] ?? Infinity, from = Math.min(rule, own);
     if (!Number.isFinite(from)) continue;
@@ -324,9 +342,8 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
     rules.caps[cap] = from + adj;
   }
   for (const [cap, limit] of Object.entries(rules.caps)) {
-    // An LTV cap applies to the LTV of the collateral the product lends against: a home, a vehicle, a vessel, a manufactured home.
-    const kinds = p.collateral.map((c) => c.kind);
-    const ltvField: FieldId = kinds.includes("real_property") ? "ltv" : kinds.includes("vehicle") ? "vehicleLtv" : kinds.includes("vessel") ? "vesselLtv" : kinds.includes("manufactured_home") ? "homeLtv" : "ltv";
+    // An LTV cap applies to the LTV of the collateral that applies: a home, a vehicle, a vessel, a manufactured home, a deposit.
+    const ltvField: FieldId = ltvFieldFor(collateral) ?? "ltv";
     const field = ({ maxLtv: ltvField, maxCltv: "cltv", maxDti: "dti", maxLoanAmountCents: "loanAmountCents", minCreditScore: "creditScore",
       minReservesMonths: "reservesMonths", maxCashOutCents: "cashOutCents" } as Record<string, FieldId>)[cap];
     const u = field && getField(ctx, field, cache);

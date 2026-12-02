@@ -4,7 +4,7 @@
       "name": "incomeByPayroll",
       "record": {
         "id": "example:ver-1",
-        "schemaVersion": "0.58.3",
+        "schemaVersion": "0.59.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "personId": "example:pat",
@@ -19,7 +19,7 @@
       "name": "assetDiscrepancy",
       "record": {
         "id": "example:ver-2",
-        "schemaVersion": "0.58.3",
+        "schemaVersion": "0.59.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "personId": "example:pat",
@@ -37,7 +37,7 @@
       "name": "unknownMethod",
       "record": {
         "id": "example:ver-1",
-        "schemaVersion": "0.58.3",
+        "schemaVersion": "0.59.0",
         "providerId": "example:inst_chicago_broker",
         "applicationId": "example:app-1",
         "personId": "example:pat",

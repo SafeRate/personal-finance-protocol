@@ -5,12 +5,13 @@
  *   Application – what is shared with one provider, field by field, under consent.
  * Household and Business values are Facts (as-of date, source, verification).
  */
-import { writtenFor, SINCE_0_50, SINCE_0_51, referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_51, SINCE_0_59,referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
 import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId, CREDIT_EVENTS } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
+import { CONDO_LITIGATION_TYPES } from "./fields";
 
 // ---------------------------------------------------------------- valuations and assets
 
@@ -515,7 +516,8 @@ export const Application = z.object({
   // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
   if (writtenFor(a.schemaVersion, SINCE_0_50)) referenceShapeIssues(a, ["providerId", "householdRef", "scenarioRef", "consent.mandateId", "outcome.adverseActionNoticeId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   if (writtenFor(a.schemaVersion, SINCE_0_50)) {   // 0.50.0: consent dates in order; the status is the latest event in time, not the last listed
-    if (a.consent && !ordered(a.consent.grantedAt, a.consent.expiresAt)) ctx.addIssue({ code: "custom", path: ["consent", "expiresAt"], message: "a consent expires after it's given" });
+    // 0.59.0: strictly after (an earlier record keeps the 0.50.0 rule, which let the two be equal)
+    if (a.consent && !ordered(a.consent.grantedAt, a.consent.expiresAt, writtenFor(a.schemaVersion, SINCE_0_59))) ctx.addIssue({ code: "custom", path: ["consent", "expiresAt"], message: "a consent expires after it's given" });
     const latest = [...a.events].sort((x, y) => Date.parse(x.at) - Date.parse(y.at)).at(-1);
     if (latest && latest.status !== a.status) ctx.addIssue({ code: "custom", path: ["status"], message: "status equals the latest event, by time" });
   }
@@ -572,7 +574,7 @@ export const CondoProject = z.object({
     commercialPct: fact(z.number()),
     hoaDelinquent60Pct: fact(z.number()),
     litigation: fact(z.array(z.object({
-      type: z.enum(["construction_defect", "structural_safety", "personal_injury", "collections", "other"]),
+      type: z.enum(CONDO_LITIGATION_TYPES),
       insuredAmountCents: Cents.optional(),
     }))),
     specialAssessments: fact(z.array(z.object({ purpose: z.string(), amountCents: Cents, dueBy: IsoDate }))),

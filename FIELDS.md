@@ -1,4 +1,4 @@
-# Field dictionary (v0.58.3)
+# Field dictionary (v0.59.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -110,15 +110,15 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `countyFips` | string | `scenario.geo.county`<br>`household.assets[id=$scenario.subjectAssetId].fips`<br>`household.assets[kind=property][only].fips` | Five-digit county FIPS code of the property or shopper, e.g. 17031. Resolves county loan limits. |
 | `geoDesignation` | string | provided by caller (lookup) | Geographic designation (LMI tract, USDA rural...). |
 | `occupancy` | enum: primary, second_home, investment | `scenario.occupancy` | Occupancy. |
-| `propertyType` | string | `scenario.collateral[kind=property][role=subject|_][only].propertyType`<br>`household.assets[id=$scenario.subjectAssetId].propertyType`<br>`household.assets[kind=property][only].propertyType` |
-| `propertyStatus` | string | provided by caller (household) | Existing, new, proposed, or under construction. |
+| `propertyType` | enum: sfr, townhome, pud, condo, coop, two_to_four_unit, manufactured, mixed_use, five_plus_unit, land | `scenario.collateral[kind=property][role=subject|_][only].propertyType`<br>`household.assets[id=$scenario.subjectAssetId].propertyType`<br>`household.assets[kind=property][only].propertyType` |
+| `propertyStatus` | enum: existing, new_complete, proposed, under_construction | provided by caller (household) | Existing, new (complete), proposed, or under construction, as in a product's collateral propertyStatuses. |
 | `squareFeet` | integer | `scenario.collateral[kind=property][role=subject|_][only].squareFeet` |
 | `acres` | number | `scenario.collateral[kind=property][role=subject|_][only].acres` |
 | `decliningMarket` | boolean | `scenario.collateral[kind=property][role=subject|_][only].decliningMarket` |
 | `units` | integer | `scenario.collateral[kind=property][role=subject|_][only].units`<br>`household.assets[id=$scenario.subjectAssetId].units`<br>`household.assets[kind=property][only].units` |
-| `condoReasons` | enum_set | `scenario.collateral[kind=property][role=subject|_][only].condo.reasons`<br>`condoProject.nonWarrantableReasons` |
+| `condoReasons` | enum_set: single_entity_concentration, commercial_space, litigation, hoa_delinquency, insufficient_reserves, budget_shortfall, incomplete_project, presale_shortfall, investor_concentration, condotel, short_term_rental, critical_repairs, deferred_maintenance, special_assessment, inadequate_insurance | `scenario.collateral[kind=property][role=subject|_][only].condo.reasons`<br>`condoProject.nonWarrantableReasons` |
 | `condoReserveBudgetPct` | pct | `scenario.collateral[kind=property][role=subject|_][only].condo.reserveBudgetPct`<br>`condoProject.facts.reserveBudgetPct.value` |
-| `condoLitigationType` | string | provided by caller (condo_project) | Most serious pending condo litigation type. |
+| `condoLitigationType` | enum: construction_defect, structural_safety, personal_injury, collections, other | provided by caller (condo_project) | Most serious pending condo litigation type. |
 | `condotelUnitSqft` | number | provided by caller (condo_project) | Condotel unit size. |
 | `condoSpecialAssessmentPct` | pct | provided by caller (condo_project) | Special assessments as percent of unit value. |
 | `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle][role=subject|_][only].year`, `household.assets[id=$scenario.subjectAssetId].year` |
@@ -146,6 +146,10 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `homeSaleType` | enum: new_from_retailer, used_retailer, used_private, in_place_refinance | `scenario.collateral[kind=manufactured_home][role=subject|_][only].saleType` |
 | `homeValueCents` | cents | `scenario.collateral[kind=manufactured_home][role=subject|_][only].valueCents` |
 | `homeLtv` | pct | derived from `loanAmountCents`, `homeValueCents` | Loan amount over the manufactured home's value. |
+| `businessAssetTypes` | enum_set: equipment, inventory, receivables, commercial_real_estate, intangible, blanket_lien | `scenario.collateral[kind=business_assets][role=subject|additional|
+| `pledgedAccountType` | enum: savings, cd, share, share_certificate | `scenario.collateral[kind=account][role=subject|additional|
+| `pledgedBalanceCents` | cents | `scenario.collateral[kind=account][role=subject|additional|
+| `depositLtv` | pct | derived from `loanAmountCents`, `pledgedBalanceCents` | Loan amount (or credit line) over the pledged deposit's balance. |
 | `installerId` | string | provided by caller (application) | Installer. |
 | `equipmentType` | string | provided by caller (application) | Financed equipment type. |
 | `businessAgeMonths` | integer | `scenario.business.ageMonths` | Business age. |
@@ -200,6 +204,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.membership_required` | Opening the product requires membership; the shopper should confirm they're eligible. |
 | `eligibility.rule_ineligible` | A product rule makes this scenario ineligible. |
 | `eligibility.rule_cap` | A product rule caps this scenario. |
+| `eligibility.currency_mismatch` | The product is in a different currency from the scenario, so amounts can't be compared. |
 | `eligibility.cap_exceeded` | The scenario exceeds a cap a product rule applies. |
 | `eligibility.needs_field` | A value needed to decide is missing. |
 | `eligibility.limit_unknown` | No published limit table covers this county, unit count, and date, so the amount can't be checked. |

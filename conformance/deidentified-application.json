@@ -3,7 +3,7 @@
     {
       "name": "oneBorrower",
       "record": {
-        "schemaVersion": "0.58.3",
+        "schemaVersion": "0.59.0",
         "scenarioId": "example:sc-deid",
         "borrowers": [
           {
@@ -54,7 +54,7 @@
     {
       "name": "nameRidesAlong",
       "record": {
-        "schemaVersion": "0.58.3",
+        "schemaVersion": "0.59.0",
         "scenarioId": "example:sc-deid",
         "borrowers": [
           {
@@ -104,7 +104,7 @@
     {
       "name": "exactIncome",
       "record": {
-        "schemaVersion": "0.58.3",
+        "schemaVersion": "0.59.0",
         "scenarioId": "example:sc-deid",
         "borrowers": [
           {
@@ -153,7 +153,7 @@
     {
       "name": "tractLevelLocation",
       "record": {
-        "schemaVersion": "0.58.3",
+        "schemaVersion": "0.59.0",
         "scenarioId": "example:sc-deid",
         "borrowers": [
           {

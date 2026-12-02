@@ -83,15 +83,37 @@ type Caps = Partial<Record<CapName, CellCap>>;
 type When = { field?: string; checks?: { op: string; value: unknown }[]; conditions?: When[] };
 type RuleLike = { when: unknown; effect: "ineligible" | "cap" | "adjust"; caps?: Partial<Record<CapName, CellCap>>; adjust?: Partial<Record<CapName, number>> };
 
-/** Where each cap's widest value sits, in a product and in a guideline's terms. */
-const CAP_PATHS: Record<CapName, string> = {
-  maxLtv: "collateral[kind=real_property].ltv.max", maxCltv: "collateral[kind=real_property].cltv.max",
-  maxDti: "borrower.dti.max", minCreditScore: "borrower.credit.minScore", maxLoanAmountCents: "terms.amountCents.max",
-  minReservesMonths: "borrower.reservesMonths", maxCashOutCents: "terms.maxCashOutCents",
-  maxConcessionPct: "collateral[kind=real_property].maxConcessionPct",
-};
-/** Residential mortgages finance one to four units; five or more is commercial lending. */
-const DOMAINS: Record<string, unknown[]> = { units: [1, 2, 3, 4] };
+/**
+ * What a comparison takes from the kind of lending: where each cap's widest value sits in a product and a guideline's
+ * terms, the field each cap limits, the fields with a fixed set of values, and a condition that always holds.
+ */
+type Profile = { capPaths: Partial<Record<CapName, string>>; capFields: Record<CapName, string>; domains: Record<string, unknown[]>; always: When };
+/** The LTV field for each kind of collateral with an LTV. */
+const LTV_FIELD: Record<string, string> = { real_property: "ltv", vehicle: "vehicleLtv", vessel: "vesselLtv", manufactured_home: "homeLtv", deposit: "ltv" };
+
+/**
+ * A mortgage guideline compares real-property limits (LTV, CLTV, concessions) over one to four units, residential
+ * mortgages' range (five or more is commercial lending). Any other vertical compares the LTV of the collateral the
+ * product lends against, with no unit dimension. A cash-out cap has no term in a product (only rules set one), so it's
+ * compared only where rules set it.
+ */
+function profileFor(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT): Profile {
+  const mortgage = guideline.vertical === "mortgage";
+  const kind = mortgage ? "real_property" : product.collateral.find((c) => c.kind in LTV_FIELD)?.kind;
+  const rp = kind === "real_property";
+  return {
+    capPaths: {
+      ...(kind ? { maxLtv: `collateral[kind=${kind}].ltv.max` } : {}),
+      ...(rp ? { maxCltv: "collateral[kind=real_property].cltv.max", maxConcessionPct: "collateral[kind=real_property].maxConcessionPct" } : {}),
+      maxDti: "borrower.dti.max", minCreditScore: "borrower.credit.minScore", maxLoanAmountCents: "terms.amountCents.max",
+      minReservesMonths: "borrower.reservesMonths",
+    },
+    capFields: { ...CAP_FIELDS, maxLtv: (kind && LTV_FIELD[kind]) || "ltv" },
+    domains: mortgage ? { units: [1, 2, 3, 4] } : {},
+    // units, always 1 to 4 in a mortgage comparison, stand in for "always" there (as they always have); elsewhere an empty "and"
+    always: mortgage ? { field: "units", checks: [{ op: "gte", value: 1 }] } : ({ join: "and", conditions: [] } as When),
+  };
+}
 
 export type CellComparison = {
   /** The values that pick out this cell, e.g. { occupancy: "primary", units: 2, purpose: "purchase", rateType: "fixed" }. */
@@ -125,8 +147,8 @@ function fieldsIn(w: When, out: Map<string, unknown[]>) {
 }
 
 /** The values to try for a field: its enum values, both booleans, or each number a check names and its neighbours. */
-function candidates(field: string, named: unknown[]): unknown[] {
-  if (DOMAINS[field]) return DOMAINS[field];
+function candidates(field: string, named: unknown[], domains: Profile["domains"]): unknown[] {
+  if (domains[field]) return domains[field];
   const def = (FIELDS as Record<string, FieldDef>)[field];
   if (def?.values) return [...def.values];
   if (def?.type === "boolean") return [true, false];
@@ -198,7 +220,7 @@ const SOFT_CAPS = new Set<CapName>(["maxConcessionPct"]);
  * when the cell's own value breaks a cap (a cell at 96% LTV under a 95% cap). So "ineligible above 95% unless a
  * first-time buyer" and "capped at 95% unless a first-time buyer" compare as the same.
  */
-function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, names: CapName[]): Caps | null {
+function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, names: CapName[], capFields: Profile["capFields"]): Caps | null {
   const ev = evaluateRules(rules as never, { inputs: cell } as never);
   if (ev.decision === "ineligible") return null;
   const caps: Caps = Object.fromEntries(names.map((n) => {
@@ -212,7 +234,7 @@ function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, na
   }));
   for (const n of names) {
     if (SOFT_CAPS.has(n)) continue;
-    const v = cell[CAP_FIELDS[n]], c = caps[n] ?? null;
+    const v = cell[capFields[n]], c = caps[n] ?? null;
     if (typeof v !== "number" || c === null) continue;
     const lim = val(c)!, x = excl(c);
     if (n.startsWith("min") ? (x ? v <= lim : v < lim) : (x ? v >= lim : v > lim)) return null;
@@ -225,8 +247,8 @@ function capsIn(base: Caps, rules: RuleLike[], cell: Record<string, unknown>, na
  * compare as the same rule. Applies to an ineligible rule with one condition on a capped field (ltv, cltv, dti,
  * creditScore, loanAmountCents) whose only check is a bound in the cap's direction; anything else is kept as it is.
  */
-function asCaps(rules: RuleLike[]): RuleLike[] {
-  const capOf = Object.fromEntries(Object.entries(CAP_FIELDS).filter(([cap]) => !SOFT_CAPS.has(cap as CapName)).map(([cap, f]) => [f, cap as CapName]));
+function asCaps(rules: RuleLike[], prof: Profile): RuleLike[] {
+  const capOf = Object.fromEntries(Object.entries(prof.capFields).filter(([cap]) => !SOFT_CAPS.has(cap as CapName)).map(([cap, f]) => [f, cap as CapName]));
   return rules.map((r) => {
     if (r.effect !== "ineligible") return r;
     const w = r.when as When, conds = w.conditions && (w as { join?: string }).join !== "or" ? w.conditions : w.field ? [w] : undefined;
@@ -238,8 +260,8 @@ function asCaps(rules: RuleLike[]): RuleLike[] {
     // Ineligible above X: the limit is X. Ineligible at or above X: the limit is just short of X.
     const limit: CellCap = op === "gt" || op === "lt" ? value : { value, exclusive: true };
     const rest = conds.filter((c) => c !== b);
-    // With no other condition the cap always applies: units, always 1 to 4 in a comparison, stand in for "always".
-    if (!rest.length) return { when: { field: "units", checks: [{ op: "gte", value: 1 }] }, effect: "cap", caps: { [cap]: limit } } as RuleLike;
+    // With no other condition the cap always applies.
+    if (!rest.length) return { when: prof.always, effect: "cap", caps: { [cap]: limit } } as RuleLike;
     return { when: rest.length === 1 ? rest[0] : { join: "and", conditions: rest }, effect: "cap", caps: { [cap]: limit } } as RuleLike;
   });
 }
@@ -248,9 +270,9 @@ const show = (c: unknown) => c === null ? "no limit" : typeof c === "object" && 
 
 /**
  * Values in a region, as a reader wants them. Numbers tried are sample points around each limit, so a run of them is a
- * range: "640 and up", "500 to 639". Units, always 1 to 4, read as themselves: "2 to 4".
+ * range: "640 and up", "500 to 639". Units, always 1 to 4 in a mortgage comparison, read as themselves: "2 to 4".
  */
-function describe(field: string, vs: unknown[], all: unknown[]): string {
+function describe(field: string, vs: unknown[], all: unknown[], domains: Profile["domains"]): string {
   if (vs.includes(OTHER)) {   // every value but the ones named elsewhere
     const named = all.filter((v) => v !== OTHER && !vs.includes(v)), listed = vs.filter((v) => v !== OTHER);
     return [...listed, named.length ? `anything but ${named.join(", ")}` : "any"].join(", ");
@@ -259,14 +281,14 @@ function describe(field: string, vs: unknown[], all: unknown[]): string {
   const idx = vs.map((v) => all.indexOf(v)).sort((a, b) => a - b);
   if (idx.some((x, i) => i > 0 && x !== idx[i - 1] + 1)) return vs.join(", ");
   const lo = all[idx[0]], hi = all[idx[idx.length - 1]];
-  if (DOMAINS[field]) return `${lo} to ${hi}`;
+  if (domains[field]) return `${lo} to ${hi}`;
   if (idx[idx.length - 1] === all.length - 1) return `${lo} and up`;
   if (idx[0] === 0) return `up to ${hi}`;
   return `${lo} to ${hi}`;
 }
 
 /** Groups cells that differ the same way into regions, merging along one dimension at a time. */
-function regionsOf(differences: CellComparison[], dims: (readonly [string, unknown[]])[], compared: Record<string, unknown>[] = []): Region[] {
+function regionsOf(differences: CellComparison[], dims: (readonly [string, unknown[]])[], compared: Record<string, unknown>[], domains: Profile["domains"]): Region[] {
   const lendsAtOther = (f: string) => compared.some((c) => c[f] === OTHER);   // some side lends at a value no rule names
   // Each difference is grouped on its own, so a cell where both LTV and DTI differ joins the DTI region and the LTV one.
   const groups = new Map<string, CellComparison[]>();
@@ -298,7 +320,7 @@ function regionsOf(differences: CellComparison[], dims: (readonly [string, unkno
       const span = (f: string, all: unknown[]) => all.filter((v) => v !== OTHER || lendsAtOther(f));
       const where = Object.fromEntries(dims.filter(([f, all]) => b[f].length < span(f, all).length).map(([f, all]) => [f, all.filter((v) => b[f].includes(v))]));
       const n = Object.values(b).reduce((x, v) => x * v.length, 1);
-      const place = Object.entries(where).map(([f, vs]) => `${f} ${describe(f, vs, dims.find(([g]) => g === f)![1])}`).join("; ") || "every case";
+      const place = Object.entries(where).map(([f, vs]) => `${f} ${describe(f, vs, dims.find(([g]) => g === f)![1], domains)}`).join("; ") || "every case";
       const what = first.differences.map((x) => x.cap === "offered"
         ? (x.relation === "stricter" ? "the product doesn't lend here" : "the guideline doesn't allow it")
         : `${x.cap} ${show(x.product)} (product) vs ${show(x.guideline)} (guideline), ${x.relation}`).join("; ");
@@ -324,7 +346,8 @@ export const MAX_COMPARISON_WORK = 250_000;
  * summary each. Caps compared are those either side's rules name.
  */
 export function compareRules(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT, opts: { maxWork?: number } = {}): { cellsCompared: number; differences: CellComparison[]; regions: Region[] } {
-  const prules = asCaps((product.rules ?? []) as RuleLike[]), grules = asCaps((guideline.rules ?? []) as RuleLike[]);
+  const prof = profileFor(product, guideline);
+  const prules = asCaps((product.rules ?? []) as RuleLike[], prof), grules = asCaps((guideline.rules ?? []) as RuleLike[], prof);
   // Rules that share no field and no cap can't affect each other, so each group is compared on its own: a waiting period
   // after foreclosure doesn't multiply the LTV matrix's combinations.
   const all = [...prules.map((r) => ({ r, side: "p" as const })), ...grules.map((r) => ({ r, side: "g" as const }))];
@@ -332,7 +355,7 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
   // a loan out are compared with the others that test the same fields. A shared field like purpose doesn't join a
   // waiting period to the LTV matrix: each is compared with everything else equal.
   const keysOf = (r: RuleLike) => {
-    if (r.effect === "cap" || r.effect === "adjust") return Object.keys({ ...r.caps, ...r.adjust }).flatMap((c) => [`cap:${c}`, `field:${CAP_FIELDS[c as CapName]}`]);
+    if (r.effect === "cap" || r.effect === "adjust") return Object.keys({ ...r.caps, ...r.adjust }).flatMap((c) => [`cap:${c}`, `field:${prof.capFields[c as CapName]}`]);
     const m = new Map<string, unknown[]>(); fieldsIn(r.when as When, m);
     return [...m.keys()].map((f) => `in:${f}`);
   };
@@ -349,7 +372,7 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
     const own = { p: g.filter((x) => x.side === "p").map((x) => x.r), g: g.filter((x) => x.side === "g").map((x) => x.r) };
     const dimFields = new Set([...own.p, ...own.g].flatMap(fieldsOf));
     const scoped = (rules: RuleLike[], mine: RuleLike[]) => [...mine, ...rules.filter((r) => r.effect === "ineligible" && !mine.includes(r) && fieldsOf(r).every((f) => dimFields.has(f)))];
-    return prepareGroup(product, guideline, scoped(prules, own.p), scoped(grules, own.g));
+    return prepareGroup(product, guideline, scoped(prules, own.p), scoped(grules, own.g), prof);
   });
   // Count before building anything: the cells multiply with every field a group's rules test.
   const maxWork = opts.maxWork ?? MAX_COMPARISON_WORK;
@@ -362,21 +385,22 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
 }
 
 /** One group of related rules: the combinations to try, and a function that compares them. */
-function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT, prules: RuleLike[], grules: RuleLike[]) {
+function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: GuidelineT, prules: RuleLike[], grules: RuleLike[], prof: Profile) {
   const named = new Map<string, unknown[]>();
   for (const r of [...prules, ...grules]) fieldsIn(r.when as When, named);
   // Caps either side's rules name, and any cap on a field the rules test (a score floor, when rules test the score).
   const names = [...new Set([...[...prules, ...grules].flatMap((r) => Object.keys({ ...r.caps, ...r.adjust })),
-    ...(Object.keys(CAP_FIELDS) as CapName[]).filter((n) => named.has(CAP_FIELDS[n]))])] as CapName[];
+    ...(Object.keys(prof.capFields) as CapName[]).filter((n) => named.has(prof.capFields[n]))])] as CapName[];
   const num = (v: unknown) => typeof v === "number" ? v : null;
-  const gBase: Caps = Object.fromEntries(names.map((n) => [n, num(guideline.terms.find((t) => t.path === CAP_PATHS[n])?.value)]));
+  const path = (n: CapName) => prof.capPaths[n];
+  const gBase: Caps = Object.fromEntries(names.map((n) => [n, num(path(n) && guideline.terms.find((t) => t.path === path(n))?.value)]));
   // A cap the guideline has no term for is unstated, not unlimited: compared only where its rules set it.
-  const gStates = new Set(names.filter((n) => guideline.terms.some((t) => t.path === CAP_PATHS[n])));
-  const pBase: Caps = Object.fromEntries(names.map((n) => [n, num(valueAt(product, CAP_PATHS[n]))]));
+  const gStates = new Set(names.filter((n) => path(n) && guideline.terms.some((t) => t.path === path(n))));
+  const pBase: Caps = Object.fromEntries(names.map((n) => [n, num(path(n) && valueAt(product, path(n)!))]));
   // Try each side's own limit on a field the rules test too (the product's 640 floor beside the rules' 580), where the
   // guideline states that limit: past a product's 97% CLTV, a guideline with no CLTV term has nothing to compare.
-  for (const n of names) if (named.has(CAP_FIELDS[n]) && gStates.has(n)) for (const b of [gBase[n], pBase[n]]) if (typeof b === "number") named.get(CAP_FIELDS[n])!.push(b);
-  const dims = [...named].map(([f, vals]) => [f, candidates(f, vals)] as const);
+  for (const n of names) if (named.has(prof.capFields[n]) && gStates.has(n)) for (const b of [gBase[n], pBase[n]]) if (typeof b === "number") named.get(prof.capFields[n])!.push(b);
+  const dims = [...named].map(([f, vals]) => [f, candidates(f, vals, prof.domains)] as const);
   const count = dims.reduce((n, [, vals]) => n * vals.length, 1), work = count * Math.max(1, prules.length + grules.length);
   const run = () => {
     let cells: Record<string, unknown>[] = [{}];
@@ -388,14 +412,14 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
       // is a value outside that side's scope (the term comparison reports scope), not a difference in the rules.
       if (dims.some(([f, vals]) => cell[f] === OTHER && (() => { const ps = [pred("product", f, vals), pred("guideline", f, vals)]; return ps.some((x) => !x) && ps.some((x) => x && !x(OTHER)); })())) continue;
       const inScope = (kind: "product" | "guideline") => dims.every(([f, vals]) => pred(kind, f, vals)?.(cell[f]) ?? true);
-      const g = inScope("guideline") ? capsIn(gBase, grules, cell, names) : null;
-      const p = inScope("product") ? capsIn(pBase, prules, cell, names) : null;
+      const g = inScope("guideline") ? capsIn(gBase, grules, cell, names, prof.capFields) : null;
+      const p = inScope("product") ? capsIn(pBase, prules, cell, names, prof.capFields) : null;
       if (!g && !p) continue;
       comparedCells.push(cell);   // a cell at least one side lends in
       const diffs: CellComparison["differences"] = [];
       if (!g || !p) diffs.push({ cap: "offered", relation: p ? "looser" : "stricter", guideline: !!g, product: !!p });
       else for (const n of names) {
-        if (CAP_FIELDS[n] in cell && !SOFT_CAPS.has(n)) continue;   // the cell names the value itself, and both sides allow it
+        if (prof.capFields[n] in cell && !SOFT_CAPS.has(n)) continue;   // the cell names the value itself, and both sides allow it
         const gv = g[n] ?? null, pv = p[n] ?? null;
         if (gv === null && !gStates.has(n)) continue;
         if (sameCap(gv, pv)) continue;
@@ -403,7 +427,7 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
       }
       if (diffs.length) differences.push({ cell, guideline: g ?? "ineligible", product: p ?? "not_offered", differences: diffs });
     }
-    return { differences, regions: regionsOf(differences, dims, comparedCells) };
+    return { differences, regions: regionsOf(differences, dims, comparedCells, prof.domains) };
   };
   return { count, work, run };
 }

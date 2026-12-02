@@ -13,11 +13,29 @@
       "name": "US-IL"
     }
   ],
-  "interestRate": {
-    "@type": "QuantitativeValue",
-    "value": 4.35,
-    "unitText": "APY"
-  },
+  "interestRate": [
+    {
+      "@type": "QuantitativeValue",
+      "value": 4.25,
+      "unitText": "APY",
+      "valueReference": {
+        "@type": "MonetaryAmount",
+        "currency": "USD",
+        "minValue": 1000,
+        "maxValue": 99999.99
+      }
+    },
+    {
+      "@type": "QuantitativeValue",
+      "value": 4.35,
+      "unitText": "APY",
+      "valueReference": {
+        "@type": "MonetaryAmount",
+        "currency": "USD",
+        "minValue": 100000
+      }
+    }
+  ],
   "amount": {
     "@type": "MonetaryAmount",
     "currency": "USD",

@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.59.0 — Phase 1: the engine's arithmetic and rules
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.59.0. Every record written for an earlier version stays valid: each new check on a stable record applies only to records written for 0.59.0 or later (`SINCE_0_59`). Migration: none for records. Code calling the changed functions should read the notes below. From the outside audit's Phase 1 list.
+
+- **Financing screening.**
+  - **Collateral:** a product's collateral list is read as "any of these", not "all of these", so a product taking business assets or real estate screens a working-capital loan against business assets. Business assets and deposit collateral have checks, through four new dictionary fields: `businessAssetTypes`, `pledgedAccountType`, `pledgedBalanceCents`, `depositLtv`.
+  - **Amount bounds:** each one that resolves is checked even when the other can't be.
+  - **Ratios:** LTV, CLTV and similar are rounded up to the thousandth with exact division, so 80.0004% no longer passes an 80% cap.
+  - **Concessions:** the credit score is worked out before concessions, so concession limits by score follow the credit policy.
+  - **Unstated rounding:** when it could carry an averaged score over the minimum, the result is `needs_info`, not `ineligible`.
+  - **LTV adjustments:** `adjust` rules use the LTV cap of the collateral that applies.
+  - **Late payments:** windows other than 12 or 24 months are counted from the credit history, not from an undeclared field.
+  - **Newly screened:** `hcltv` and the income-documentation options' months, account types, ownership share, DSCR and asset-depletion minimum.
+  - **Currency:** a product in another currency is refused with the new code `eligibility.currency_mismatch`.
+- **Credit scores.**
+  - **Pricing:** a loan score now carries its pricing score, by the product's pricing method, beside the eligibility score.
+  - **No score:** a product that allows a borrower with no score says so when none is on file.
+- **Deposit bonuses.** The result lists terms the engine doesn't check (`newCustomersOnly`, `mustRemainOpenDays`), so a caller can show them.
+- **Geography.**
+  - **Can't-decide entries:** a rule list that mixes states with designations or CBSAs the screener can't decide no longer blocks a scenario that might match. It asks, and a caller answers with `cbsa` or `designation:<set>` inputs.
+  - **Exclusions:** entries it can't decide are asked about, not assumed not to match.
+- **Deposits.**
+  - **Caps:** rule caps are enforced.
+  - **Who can open:** the audience and opening qualifiers are screened where the scenario carries the facts.
+  - **Fee waivers:** reported as met, not met or unknown.
+  - **Currency:** checked.
+- **Insurance.**
+  - **People:** people are matched by the line's roles, drivers for auto and boat and the insured otherwise.
+  - **Mixed rules:** a rule about the home and a person runs per person with the home's answers.
+  - **Caps:** policy caps are enforced.
+  - **Limits by reference:** replacement cost or loan amount are resolved, and percentage limits check their minimum.
+  - **Missing vertical:** asked for.
+  - **One evaluator:** questions and rules share one condition evaluator.
+  - **Currency:** checked.
+- **Guideline comparison.** The mortgage-only dimensions apply only to mortgage guidelines. Cash-out limits are compared where rules set them.
+- **Transactions.**
+  - **Lowest balance:** requires coverage of its window, and combines accounts day by day instead of mixing their running balances.
+  - **Card rewards:** don't count portal-only or chosen-category earn rules toward general spend.
+- **Quote variance.**
+  - **Which fees count:** only borrower-paid fees. Percentage fees are priced when the loan amount is given, and recurring fees are reported apart.
+  - **Tolerance:** fees are grouped by TRID tolerance, zero, 10% or none, inferred from the Loan Estimate section (12 CFR 1026.19(e)(3), checked 2026-12-01).
+- **Options.**
+  - **Bad terms:** a term of zero months or less is refused instead of producing Infinity.
+  - **Break-even:** counts origination differences.
+  - **Base option:** the one closest to par.
+- **Mappings.**
+  - **FDX:** infers counterparties so recurring debt is found, uses the account currency's minor units, and skips zero-amount or undated entries.
+  - **Plaid:** maps transfer-out withdrawals to withdrawals and unemployment income to government, uses minor units, and skips zero amounts.
+  - **schema.org:**
+    - Excluded areas are no longer advertised.
+    - ZIPs, tracts and designations map correctly.
+    - Amounts use the product's currency.
+    - Reverse mortgages and equity-share products carry amounts.
+    - Deposits list every APY tier with its balance and fees.
+    - Instruments carry their identifiers and currency.
+- **Schemas, for records written for 0.59.0.**
+  - **Rule values:** a rule on `propertyType`, `propertyStatus`, `condoReasons` or `condoLitigationType` must use a known value.
+  - **Strict ordering:** a lock's, a consent's and a bond's start and end must be strictly ordered.
+  - **Servicer:** a quote's `servicerId` is a record id.
+  - **Fee total:** a quote's section A to C fees can't exceed its total loan costs.
+  - **Inclusive dates:** a document's or product's dates may be equal, and the messages now say so.
+- **Reference provider.**
+  - **Signing off:** with request signing off, an unsigned call needs only `agent-id`, `request-id` and `protocol-version`.
+  - **Routing:** an application submitted through the provider is shared with the router it serves, so routed underwriting, closing and e-signing see it.
+
 ## 0.58.3 — a main entry that runs in a Worker
 
 Published 2026-12-01. Patch; records name `schemaVersion` 0.58.3. No schema changes.

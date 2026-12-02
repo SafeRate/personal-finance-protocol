@@ -1,17 +1,23 @@
 /**
  * The checks screening runs beyond the basics (state, residency, credit, DTI, property, amount): purpose for every
- * vertical, borrower qualifiers, revolving limits, and each kind of collateral a product names: vehicles, vessels,
- * manufactured homes, fixtures, and an equity investment's first lien. Student loans check degree, enrollment, and
- * who borrows. A value a check needs and doesn't have asks for it (needs_info); it never passes or fails silently.
+ * vertical, borrower qualifiers, revolving limits, income documentation, and an equity investment's first lien; and,
+ * in collateralChecks, the terms of one kind of collateral (real property, vehicles, vessels, manufactured homes,
+ * fixtures, business assets, deposits). Student loans check degree, enrollment, and who borrows. A value a check needs
+ * and doesn't have asks for it (needs_info); it never passes or fails silently.
+ *
+ * Declared but not screened, for want of a field a scenario can carry: StudentExtension.refinance (the kinds of loan
+ * being refinanced, a completed degree, a parent-to-student transfer), and IncomeDocOption.minSelfEmployedMonths.
+ * ReverseTerms.maxClaimAmountCents isn't an eligibility limit: a home worth more is lent on at the limit.
  */
 import type { z } from "zod";
+import type { Range } from "../core/primitives";
 import type { FinancingProduct } from "../core/financingProduct";
-import type { FieldId } from "../core/fields";
+import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
 import type { msg } from "../core/messages";
 import type { FieldUse } from "./evaluate";
 import type { LimitTableT } from "../core/limits";
 import { lookupLimit } from "./limits";
-import { DERIVATIONS } from "./derivations";
+import { DERIVATIONS, pctUp } from "./derivations";
 import type { Context } from "./resolve";
 import { dollars } from "../core/primitives";
 
@@ -23,6 +29,10 @@ export type CheckKit = {
   block: (code: Code, u: FieldUse, content: string) => void;
   note: (code: Code, content: string) => void;   // advisory, never changes the decision
   flag: (code: Code, content: string) => void;   // advisory, but the decision needs it resolved (needs_info)
+  /** A blocking finding about something no dictionary field holds (e.g. a credit-history window): reported by path. */
+  blockAt: (code: Code, path: string, content: string) => void;
+  /** An advisory that a figure rests on an estimated value. */
+  estimate: (f: FieldId, content: string) => void;
   limits: LimitTableT[];                          // published limits, for income limits as a share of AMI
   asOf: string;
   ctx: Context;                                   // for counts over windows the field dictionary doesn't name
@@ -34,7 +44,8 @@ const label = (v: unknown) => String(v).replace(/_/g, " ");
 export const creditEventField = (e: string): FieldId => (e === "major" ? "monthsSinceCreditEvent" : e === "bankruptcy" ? "monthsSinceBankruptcy"
   : "monthsSince" + e.split("_").map((w) => /^ch\d+$/.test(w) ? "Ch" + w.slice(2) : w[0].toUpperCase() + w.slice(1)).join("")) as FieldId;
 
-export function productChecks(p: Product, k: CheckKit) {
+/** The value must be one of a set, at most, or at least a limit; each asks for the value when it's missing. */
+function kitHelpers(k: CheckKit) {
   const { get, need, block } = k;
   /** The value must be one of `allowed`; asks for it when missing. */
   const oneOf = (f: FieldId, allowed: readonly string[] | undefined, code: Code, what: string) => {
@@ -55,6 +66,12 @@ export function productChecks(p: Product, k: CheckKit) {
     if (u.value === undefined) return need(u);
     if ((u.value as number) < min) block(code, u, `${what} ${u.value}${unit} is below the ${min}${unit} minimum.`);
   };
+  return { oneOf, atMost, atLeast };
+}
+
+export function productChecks(p: Product, k: CheckKit) {
+  const { get, need, block } = k;
+  const { oneOf, atMost, atLeast } = kitHelpers(k);
   const e = p.extension;
 
   // ---- purpose, for every vertical that has one (a personal loan for "any" purpose takes all)
@@ -71,26 +88,21 @@ export function productChecks(p: Product, k: CheckKit) {
   }
   if (b.housingHistoryMaxLates) {
     const { days30, months } = b.housingHistoryMaxLates;
-    const field = (`housingLates30In${months}`) as FieldId, known = ["housingLates30In12", "housingLates30In24"].includes(field);
-    // A window with no field of its own (1x30x36): derived from the credit history, or a count the caller supplies.
-    const given = k.ctx.inputs?.[field];
-    const u = known ? get(field) : given != null ? { field, value: given, from: "inputs" }
-      : { field, value: (DERIVATIONS.housingLates(() => ({ field: "", value: undefined, from: "" }), k.ctx, ["housing", "30", String(months)]))?.value, from: "derived" };
-    if (u.value === undefined) need(u as FieldUse);
-    else if ((u.value as number) > days30) block("eligibility.housing_history_not_met", u as FieldUse, `${u.value} late housing payment(s) in ${months} months; the product allows ${days30}.`);
+    if (months === 12 || months === 24) {
+      const u = get(months === 12 ? "housingLates30In12" : "housingLates30In24");
+      if (u.value === undefined) need(u);
+      else if ((u.value as number) > days30) block("eligibility.housing_history_not_met", u, `${u.value} late housing payment(s) in ${months} months; the product allows ${days30}.`);
+    } else {
+      // A window the field dictionary has no field for (1x30x36): counted from the scenario's credit history, which is
+      // what's asked for when it's missing; no undeclared field is named.
+      const count = DERIVATIONS.housingLates(() => ({ value: undefined }), k.ctx, ["housing", "30", String(months)])?.value as number | undefined;
+      if (count === undefined) k.flag("eligibility.needs_field", `Need the scenario's credit history (creditHistory.housingLates) to count 30-day late housing payments in the last ${months} months; no field covers that window.`);
+      else if (count > days30) k.blockAt("eligibility.housing_history_not_met", "scenario.creditHistory.housingLates", `${count} late housing payment(s) in ${months} months; the product allows ${days30}.`);
+    }
   }
   atLeast("reservesMonths", b.reservesMonths, "eligibility.reserves_below_min", "Reserves of", " months");
   const io = get("interestOnly");
   if (io.value === true && p.terms.structure === "installment" && !p.terms.interestOnly) block("eligibility.interest_only_not_offered", io, "The product has no interest-only option.");
-
-  // ---- units, where the product limits them (a fact about the property, so asked for when missing)
-  const rp = p.collateral.find((c) => c.kind === "real_property");
-  if (rp?.kind === "real_property" && rp.units && (rp.units.min != null || rp.units.max != null)) {
-    const u = get("units");
-    if (u.value === undefined) need(u);
-    else if ((rp.units.min != null && (u.value as number) < rp.units.min) || (rp.units.max != null && (u.value as number) > rp.units.max))
-      block("eligibility.units_out_of_range", u, `${u.value} unit(s) is outside the product's ${rp.units.min ?? 1} to ${rp.units.max ?? "any"}.`);
-  }
 
   // ---- rate type: a choice, not a fact about the shopper, so checked only when the scenario states one
   const rate = "rate" in p.terms ? (p.terms.rate as { type?: string } | undefined) : undefined;
@@ -141,7 +153,7 @@ export function productChecks(p: Product, k: CheckKit) {
           const why = size && (size.value as number) > 8 ? " (published for households of 1 to 8)" : basis === "area" && !sub ? " (in New England, give the town as countySubdivision)" : "";
           k.flag("eligibility.limit_unknown", `No ${who}${il.ref.replace(/_/g, " ")} table covers ${place}${size ? ` for ${size.value} people` : ""} on ${k.asOf}${why}.`);
         } else if (il.ref === "area_median_income") {
-          const pct = Math.round(((income.value as number) / lim.valueCents) * 100 * 1000) / 1000, r = il.pctOfAmi;
+          const pct = pctUp(income.value as number, lim.valueCents), r = il.pctOfAmi;
           const of = `${dollars(income.value as number)} is ${pct}% of the ${dollars(lim.valueCents)} area median income (${lim.key}, ${lim.tableId})`;
           if (r.max != null && pct > r.max) block("eligibility.qualifier_not_met", income, `${of}, above the ${r.max}% limit.`);
           if (r.min != null && pct < r.min) block("eligibility.qualifier_not_met", income, `${of}, below the ${r.min}% minimum.`);
@@ -209,42 +221,7 @@ export function productChecks(p: Product, k: CheckKit) {
       block("eligibility.amount_out_of_range", amt, `A line of ${dollars(amt.value as number)} is outside ${dollars(r.min ?? 0)}–${r.max != null ? dollars(r.max) : "no maximum"}.`);
   }
 
-  // ---- collateral
-  for (const c of p.collateral) {
-    if (c.kind === "vehicle") {
-      oneOf("vehicleType", c.vehicleTypes, "eligibility.collateral_not_eligible", "vehicle type");
-      oneOf("vehicleCondition", c.condition, "eligibility.collateral_not_eligible", "vehicle condition");
-      oneOf("vehicleTitleStatus", c.titleStatuses, "eligibility.collateral_not_eligible", "title status");
-      oneOf("vehicleOwnership", c.ownership, "eligibility.collateral_not_eligible", "ownership");
-      if (c.sellerTypes && get("purpose").value === "purchase") oneOf("vehicleSellerType", c.sellerTypes, "eligibility.collateral_not_eligible", "seller");
-      atMost("vehicleAgeYears", c.maxAgeYears, "eligibility.collateral_too_old", "Vehicle age", " years");
-      atMost("vehicleMileage", c.maxMileage, "eligibility.mileage_above_max", "Mileage");
-      atMost("vehicleLtv", c.ltv.max, "eligibility.ltv_above_max", "LTV", "%");
-    }
-    if (c.kind === "vessel") {
-      oneOf("vesselType", c.vesselTypes, "eligibility.collateral_not_eligible", "vessel type");
-      oneOf("vesselCondition", c.condition, "eligibility.collateral_not_eligible", "vessel condition");
-      oneOf("vesselRegistration", c.registrations, "eligibility.collateral_not_eligible", "registration");
-      if (c.sellerTypes && get("purpose").value === "purchase") oneOf("vesselSellerType", c.sellerTypes, "eligibility.collateral_not_eligible", "seller");
-      atLeast("vesselLengthFt", c.lengthFt?.min, "eligibility.collateral_not_eligible", "Length", " ft");
-      atMost("vesselLengthFt", c.lengthFt?.max, "eligibility.collateral_not_eligible", "Length", " ft");
-      atMost("vesselAgeYears", c.maxAgeYears, "eligibility.collateral_too_old", "Vessel age", " years");
-      atMost("vesselLtv", c.ltv.max, "eligibility.ltv_above_max", "LTV", "%");
-    }
-    if (c.kind === "manufactured_home") {
-      oneOf("titling", c.titling, "eligibility.collateral_not_eligible", "titling");
-      oneOf("landArrangement", c.landArrangements, "eligibility.collateral_not_eligible", "land arrangement");
-      oneOf("homeSections", c.sections, "eligibility.collateral_not_eligible", "home type");
-      oneOf("homeSaleType", c.saleTypes, "eligibility.collateral_not_eligible", "sale type");
-      oneOf("occupancy", c.occupancies, "eligibility.occupancy_not_allowed", "occupancy");
-      atMost("homeAgeYears", c.maxAgeYears, "eligibility.collateral_too_old", "Home age", " years");
-      atMost("homeLtv", c.ltv.max, "eligibility.ltv_above_max", "LTV", "%");
-    }
-    if (c.kind === "fixture") {
-      oneOf("equipmentType", c.equipmentTypes, "eligibility.collateral_not_eligible", "equipment type");
-      oneOf("occupancy", c.occupancies, "eligibility.occupancy_not_allowed", "occupancy");
-    }
-  }
+  // ---- collateral: see collateralChecks, run for the collateral that applies
   if (e.vertical === "home_equity_investment") oneOf("firstLienType", e.acceptedFirstLiens, "eligibility.collateral_not_eligible", "first lien");
   // A second-lien mortgage (HELOC, HELOAN) names the first liens it will sit behind.
   if (e.vertical === "mortgage" && e.lienPosition === "second" && e.homeEquity?.acceptedFirstLiens) oneOf("firstLienType", e.homeEquity.acceptedFirstLiens, "eligibility.collateral_not_eligible", "first lien");
@@ -260,29 +237,12 @@ export function productChecks(p: Product, k: CheckKit) {
   const doc = get("incomeDocType");
   if (doc.value !== undefined && !b.incomeDocs.some((d) => d.type === doc.value))
     block("eligibility.qualifier_not_met", doc, `${label(doc.value)} income documentation isn't accepted (${b.incomeDocs.map((d) => label(d.type)).join(", ")}).`);
+  else if (doc.value !== undefined) incomeDocChecks(b.incomeDocs.filter((d) => d.type === doc.value), k);
   atLeast("dti", b.dti?.min, "eligibility.qualifier_not_met", "DTI of", "%");
   // An investor program that excludes first-time investors: a fact about the borrower, asked for on an investment purchase.
   if (q?.firstTimeInvestor === "excluded" && get("occupancy").value === "investment") {
     const u = get("firstTimeInvestor");
     if (u.value === undefined) need(u); else if (u.value === true) block("eligibility.qualifier_not_met", u, "The program excludes first-time investors.");
-  }
-  if (rp?.kind === "real_property") {
-    atLeast("ltv", rp.ltv.min, "eligibility.amount_out_of_range", "LTV of", "%");
-    if (get("purpose").value === "cash_out_refi") atMost("ltv", rp.maxCashOutLtv, "eligibility.ltv_above_max", "Cash-out LTV of", "%");
-    atMost("acres", rp.maxAcres, "eligibility.collateral_not_eligible", "A lot of", " acres");
-    // The property's status (existing, new, under construction) is rarely known at screening: checked when it is.
-    const ps = get("propertyStatus");
-    if (ps.value !== undefined && !(rp.propertyStatuses as string[]).includes(String(ps.value)))
-      block("eligibility.collateral_not_eligible", ps, `${label(ps.value)} properties aren't eligible (${rp.propertyStatuses.map(label).join(", ")}).`);
-    // A condo's warrantability: its non-warrantable reasons (none means warrantable) must be ones the product accepts.
-    if (rp.condo && get("propertyType").value === "condo") {
-      const u = get("condoReasons"), reasons = Array.isArray(u.value) ? (u.value as string[]) : undefined;
-      const accepted = rp.condo.nonWarrantable === false ? [] : (rp.condo.nonWarrantable as string[]);
-      if (reasons === undefined) need(u);
-      else if (reasons.some((r) => !accepted.includes(r)))
-        block("eligibility.collateral_not_eligible", u, `A non-warrantable condo (${reasons.map(label).join(", ")}) isn't eligible${accepted.length ? `: the product accepts ${accepted.map(label).join(", ")}` : ""}.`);
-      else if (!reasons.length && !rp.condo.warrantable) block("eligibility.collateral_not_eligible", u, "The product is for non-warrantable condos.");
-    }
   }
   // An equity investment: the amount asked for, against the investment's limits in dollars and as a share of the home's value.
   if (p.terms.structure === "equity_share") {
@@ -294,7 +254,7 @@ export function productChecks(p: Product, k: CheckKit) {
         block("eligibility.amount_out_of_range", amt, `An investment of ${dollars(a)} is outside ${dollars(t.investmentCents.min ?? 0)}–${t.investmentCents.max != null ? dollars(t.investmentCents.max) : "no maximum"}.`);
       else if (basis.value === undefined) need(basis);
       else {
-        const pct = Math.round((a / (basis.value as number)) * 100 * 1000) / 1000, r = t.investmentPctOfValue;
+        const pct = pctUp(a, basis.value as number), r = t.investmentPctOfValue;
         if ((r.min != null && pct < r.min) || (r.max != null && pct > r.max))
           block("eligibility.amount_out_of_range", amt, `An investment of ${dollars(a)} is ${pct}% of the home's value, outside ${r.min ?? 0}% to ${r.max ?? 100}%.`);
       }
@@ -312,4 +272,155 @@ export function productChecks(p: Product, k: CheckKit) {
       else if ((rank[String(u.value)] ?? 0) < rank[e.enrollment]) block("eligibility.qualifier_not_met", u, `The loan needs ${label(e.enrollment)} enrollment; the student is ${label(u.value)}.`);
     }
   }
+}
+
+type CollateralT = Product["collateral"][number];
+/** The LTV field for a kind of collateral: the loan over the value of what secures it. None for collateral with no LTV. */
+export const ltvFieldFor = (c: CollateralT | undefined): FieldId | undefined => !c ? undefined : ({ real_property: "ltv", vehicle: "vehicleLtv", vessel: "vesselLtv",
+  manufactured_home: "homeLtv", deposit: "depositLtv" } as Record<string, FieldId>)[c.kind];
+/** The kind of Scenario collateral that offers each kind of product collateral. */
+export const SCENARIO_KIND: Record<string, string> = { real_property: "property", vehicle: "vehicle", vessel: "vessel", manufactured_home: "manufactured_home",
+  deposit: "account", business_assets: "business_assets" };
+
+/**
+ * The checks for one kind of collateral a product takes. A product's collateral list is a choice (it lends against any
+ * one of them), so screening runs these for the collateral the scenario offers, never for every entry at once.
+ */
+export function collateralChecks(p: Product, c: CollateralT, k: CheckKit) {
+  const { get, need, block } = k;
+  const { oneOf, atMost, atLeast } = kitHelpers(k);
+  if (c.kind === "vehicle") {
+    oneOf("vehicleType", c.vehicleTypes, "eligibility.collateral_not_eligible", "vehicle type");
+    oneOf("vehicleCondition", c.condition, "eligibility.collateral_not_eligible", "vehicle condition");
+    oneOf("vehicleTitleStatus", c.titleStatuses, "eligibility.collateral_not_eligible", "title status");
+    oneOf("vehicleOwnership", c.ownership, "eligibility.collateral_not_eligible", "ownership");
+    if (c.sellerTypes && get("purpose").value === "purchase") oneOf("vehicleSellerType", c.sellerTypes, "eligibility.collateral_not_eligible", "seller");
+    atMost("vehicleAgeYears", c.maxAgeYears, "eligibility.collateral_too_old", "Vehicle age", " years");
+    atMost("vehicleMileage", c.maxMileage, "eligibility.mileage_above_max", "Mileage");
+    atMost("vehicleLtv", c.ltv.max, "eligibility.ltv_above_max", "LTV", "%");
+  }
+  if (c.kind === "vessel") {
+    oneOf("vesselType", c.vesselTypes, "eligibility.collateral_not_eligible", "vessel type");
+    oneOf("vesselCondition", c.condition, "eligibility.collateral_not_eligible", "vessel condition");
+    oneOf("vesselRegistration", c.registrations, "eligibility.collateral_not_eligible", "registration");
+    if (c.sellerTypes && get("purpose").value === "purchase") oneOf("vesselSellerType", c.sellerTypes, "eligibility.collateral_not_eligible", "seller");
+    atLeast("vesselLengthFt", c.lengthFt?.min, "eligibility.collateral_not_eligible", "Length", " ft");
+    atMost("vesselLengthFt", c.lengthFt?.max, "eligibility.collateral_not_eligible", "Length", " ft");
+    atMost("vesselAgeYears", c.maxAgeYears, "eligibility.collateral_too_old", "Vessel age", " years");
+    atMost("vesselLtv", c.ltv.max, "eligibility.ltv_above_max", "LTV", "%");
+  }
+  if (c.kind === "manufactured_home") {
+    oneOf("titling", c.titling, "eligibility.collateral_not_eligible", "titling");
+    oneOf("landArrangement", c.landArrangements, "eligibility.collateral_not_eligible", "land arrangement");
+    oneOf("homeSections", c.sections, "eligibility.collateral_not_eligible", "home type");
+    oneOf("homeSaleType", c.saleTypes, "eligibility.collateral_not_eligible", "sale type");
+    oneOf("occupancy", c.occupancies, "eligibility.occupancy_not_allowed", "occupancy");
+    atMost("homeAgeYears", c.maxAgeYears, "eligibility.collateral_too_old", "Home age", " years");
+    atMost("homeLtv", c.ltv.max, "eligibility.ltv_above_max", "LTV", "%");
+  }
+  if (c.kind === "fixture") {
+    oneOf("equipmentType", c.equipmentTypes, "eligibility.collateral_not_eligible", "equipment type");
+    oneOf("occupancy", c.occupancies, "eligibility.occupancy_not_allowed", "occupancy");
+  }
+  if (c.kind === "business_assets") {
+    // The kinds of business assets offered: checked when the scenario names them; one the product takes is enough.
+    const u = get("businessAssetTypes"), offered = Array.isArray(u.value) ? (u.value as string[]) : undefined;
+    if (offered?.length && !offered.some((t) => (c.assetTypes as string[]).includes(t)))
+      block("eligibility.collateral_not_eligible", u, `${offered.map(label).join(", ")} isn't business collateral the product takes (${c.assetTypes.map(label).join(", ")}).`);
+  }
+  if (c.kind === "deposit") {
+    // The pledged account's kind is checked when it's stated; the loan (or line) against its balance is a limit, so asked for.
+    const t = get("pledgedAccountType");
+    if (t.value !== undefined && !(c.accountTypes as string[]).includes(String(t.value)))
+      block("eligibility.collateral_not_eligible", t, `A ${label(t.value)} account isn't a deposit the product secures against (${c.accountTypes.map(label).join(", ")}).`);
+    atMost("depositLtv", c.ltv.max, "eligibility.ltv_above_max", "The loan against the deposit,", "%");
+  }
+  if (c.kind === "real_property") realPropertyChecks(c, k, { oneOf, atMost, atLeast });
+}
+
+function realPropertyChecks(rp: Extract<CollateralT, { kind: "real_property" }>, k: CheckKit, h: ReturnType<typeof kitHelpers>) {
+  const { get, need, block } = k, { atMost, atLeast } = h;
+  /** False only when the product accepts every value the field can take, so the value can't change the decision. */
+  const restricts = (f: FieldId, allowed: readonly string[]) => { const all = (FIELDS as Record<string, FieldDef>)[f].values; return !all || all.some((v) => !allowed.includes(v)); };
+  const occ = get("occupancy");
+  if (occ.value === undefined) need(occ); else if (!rp.occupancies.includes(occ.value as never)) block("eligibility.occupancy_not_allowed", occ, `${occ.value} occupancy isn't allowed.`);
+  const pt = get("propertyType");
+  if (pt.value === undefined) { if (restricts("propertyType", rp.propertyTypes)) need(pt); }
+  else if (!(rp.propertyTypes as string[]).includes(String(pt.value))) block("eligibility.property_type_not_allowed", pt, `${pt.value} isn't an eligible property type.`);
+  const checkMax = (f: FieldId, r: z.infer<typeof Range> | undefined, code: Code, what: string) => {
+    if (r?.max == null) return;
+    const u = get(f);
+    if (u.value === undefined) return need(u);
+    if ((u.value as number) > r.max) block(code, u, `${what} ${u.value}% is above the ${r.max}% maximum.`);
+    if (u.estimate) k.estimate(f, `${what} uses an estimated value; an appraisal may change it.`);
+  };
+  checkMax("ltv", rp.ltv, "eligibility.ltv_above_max", "LTV");
+  checkMax("cltv", rp.cltv, "eligibility.cltv_above_max", "CLTV");
+  if (rp.hcltv?.max != null) {
+    // HCLTV counts every home equity line at its full limit. Given, it's used; otherwise it's the CLTV, which counts the
+    // line being screened at the amount asked for, except behind a first lien that is itself a line, whose limit isn't known.
+    const max = rp.hcltv.max, given = get("hcltv");
+    const behindLine = k.ctx.lienPosition === "second" && get("firstLienType").value === "heloc";
+    const u = given.value !== undefined ? given : get("cltv");
+    if (u.value === undefined) { if (rp.cltv?.max == null) need(u); }   // a CLTV maximum has asked for it already
+    else if ((u.value as number) > max) block("eligibility.cltv_above_max", u, `HCLTV ${u.value}% is above the ${max}% maximum${u.field === "cltv" ? " (counting the line at its full amount)" : ""}.`);
+    else if (behindLine && given.value === undefined) need(given);
+  }
+  // Units, where the product limits them (a fact about the property, so asked for when missing).
+  if (rp.units && (rp.units.min != null || rp.units.max != null)) {
+    const u = get("units");
+    if (u.value === undefined) need(u);
+    else if ((rp.units.min != null && (u.value as number) < rp.units.min) || (rp.units.max != null && (u.value as number) > rp.units.max))
+      block("eligibility.units_out_of_range", u, `${u.value} unit(s) is outside the product's ${rp.units.min ?? 1} to ${rp.units.max ?? "any"}.`);
+  }
+  atLeast("ltv", rp.ltv.min, "eligibility.amount_out_of_range", "LTV of", "%");
+  if (get("purpose").value === "cash_out_refi") atMost("ltv", rp.maxCashOutLtv, "eligibility.ltv_above_max", "Cash-out LTV of", "%");
+  atMost("acres", rp.maxAcres, "eligibility.collateral_not_eligible", "A lot of", " acres");
+  // The property's status (existing, new, under construction) is rarely known at screening: checked when it is.
+  const ps = get("propertyStatus");
+  if (ps.value !== undefined && !(rp.propertyStatuses as string[]).includes(String(ps.value)))
+    block("eligibility.collateral_not_eligible", ps, `${label(ps.value)} properties aren't eligible (${rp.propertyStatuses.map(label).join(", ")}).`);
+  // A condo's warrantability: its non-warrantable reasons (none means warrantable) must be ones the product accepts.
+  if (rp.condo && get("propertyType").value === "condo") {
+    const u = get("condoReasons"), reasons = Array.isArray(u.value) ? (u.value as string[]) : undefined;
+    const accepted = rp.condo.nonWarrantable === false ? [] : (rp.condo.nonWarrantable as string[]);
+    if (reasons === undefined) need(u);
+    else if (reasons.some((r) => !accepted.includes(r)))
+      block("eligibility.collateral_not_eligible", u, `A non-warrantable condo (${reasons.map(label).join(", ")}) isn't eligible${accepted.length ? `: the product accepts ${accepted.map(label).join(", ")}` : ""}.`);
+    else if (!reasons.length && !rp.condo.warrantable) block("eligibility.collateral_not_eligible", u, "The product is for non-warrantable condos.");
+  }
+}
+
+/**
+ * The terms of the income documentation the scenario chose, when the product states them. A product may list the same
+ * type more than once (personal statements over 12 months, business over 24): the scenario needs to meet one of them.
+ * Months and account type are choices, checked when stated; ownership, DSCR and eligible assets are facts, asked for.
+ * Not screened, for want of a field: minSelfEmployedMonths, assetDepletion's divisor, haircuts and seasoning (income
+ * calculation inputs, not limits), expenseFactor, depletionMonths and contractStartWithinDays.
+ */
+function incomeDocChecks(options: Product["borrower"]["incomeDocs"], k: CheckKit) {
+  type Finding = { u: FieldUse; content: string };
+  const results = options.map((o) => {
+    const fails: Finding[] = [], needs: FieldUse[] = [];
+    const months = k.get("incomeDocMonths");
+    if (o.months && months.value !== undefined && !o.months.includes(months.value as number))
+      fails.push({ u: months, content: `${months.value} months of ${label(o.type)} documentation isn't offered (${o.months.join(" or ")} months).` });
+    const acct = k.get("incomeAccountType");
+    if (o.accountTypes && acct.value !== undefined && !(o.accountTypes as string[]).includes(String(acct.value)))
+      fails.push({ u: acct, content: `${label(acct.value)} account statements aren't accepted (${o.accountTypes.map(label).join(", ")}).` });
+    const min = (f: FieldId, limit: number | undefined, what: (v: unknown) => string) => {
+      if (limit == null) return;
+      const u = k.get(f);
+      if (u.value === undefined) needs.push(u);
+      else if ((u.value as number) < limit) fails.push({ u, content: what(u.value) });
+    };
+    min("businessOwnershipPct", o.minOwnershipPct, (v) => `An ownership share of ${v}% is below the ${o.minOwnershipPct}% minimum for ${label(o.type)} income.`);
+    min("dscr", o.minDscr, (v) => `A DSCR of ${v} is below the ${o.minDscr} minimum.`);
+    min("eligibleDepletionAssetsCents", o.assetDepletion?.minEligibleAssetsCents, (v) => `Eligible assets of ${dollars(v as number)} are below the ${dollars(o.assetDepletion!.minEligibleAssetsCents!)} minimum for asset depletion.`);
+    return { fails, needs };
+  });
+  if (results.some((r) => !r.fails.length && !r.needs.length)) return;
+  const open = results.find((r) => !r.fails.length);
+  if (open) { for (const u of open.needs) k.need(u); return; }
+  for (const f of results[0].fails) k.block("eligibility.qualifier_not_met", f.u, f.content);
 }

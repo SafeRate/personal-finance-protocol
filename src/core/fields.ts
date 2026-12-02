@@ -21,7 +21,12 @@ export type FieldDef = {
   type: FieldType;
   description: string;
   values?: readonly string[];          // enum and enum_set
-  resolve?: string[];                  // ordered paths; first match wins
+  /**
+   * The version from which a rule's value must be one of `values`. Records written for an earlier version (writtenFor)
+   * had the field as a plain string, so their rules keep that check. Omitted: always.
+   */
+  valuesSince?: string;
+  resolve?: string[];                 // ordered paths; first match wins
   derive?: string;                     // name of a derivation in engine/derivations.ts
   inputs?: string[];                   // fields a derivation reads
   provided?: "household" | "application" | "condo_project" | "identity_check" | "quote" | "lookup";   // caller supplies in inputs
@@ -32,6 +37,22 @@ export type FieldDef = {
 
 const RESIDENCY = ["us_citizen", "permanent_resident", "non_permanent_resident", "daca", "itin", "foreign_national"] as const;
 const OCCUPANCY = ["primary", "second_home", "investment"] as const;
+/**
+ * Value lists the schemas share with the dictionary. The schemas build their enums from these (this module imports
+ * nothing, since primitives.ts imports it, so the lists live here rather than in the schemas).
+ */
+export const PROPERTY_TYPES = ["sfr", "townhome", "pud", "condo", "coop", "two_to_four_unit", "manufactured", "mixed_use", "five_plus_unit", "land"] as const;
+export const PROPERTY_STATUSES = ["existing", "new_complete", "proposed", "under_construction"] as const;
+export const NON_WARRANTABLE_REASONS = [
+  "single_entity_concentration", "commercial_space", "litigation", "hoa_delinquency",
+  "insufficient_reserves", "budget_shortfall", "incomplete_project", "presale_shortfall",
+  "investor_concentration", "condotel", "short_term_rental",
+  "critical_repairs", "deferred_maintenance", "special_assessment", "inadequate_insurance",
+] as const;
+export const CONDO_LITIGATION_TYPES = ["construction_defect", "structural_safety", "personal_injury", "collections", "other"] as const;
+/** The version whose rules apply from the next release (writtenFor(record.schemaVersion, SINCE_0_59)). Re-exported by primitives.ts. */
+export const SINCE_0_59 = "0.59.0";
+
 const APPRAISAL = "full_appraisal|desktop_appraisal|hybrid_appraisal|drive_by|field_review|desk_review";
 
 export const FIELDS = {
@@ -140,15 +161,15 @@ export const FIELDS = {
   countyFips: { type: "string", description: "Five-digit county FIPS code of the property or shopper, e.g. 17031. Resolves county loan limits.", resolve: ["scenario.geo.county", "household.assets[id=$scenario.subjectAssetId].fips", "household.assets[kind=property][only].fips"] },
   geoDesignation: { type: "string", description: "Geographic designation (LMI tract, USDA rural...).", provided: "lookup" },
   occupancy: { type: "enum", values: OCCUPANCY, description: "Occupancy.", resolve: ["scenario.occupancy"] },
-  propertyType: { type: "string", description: "Property type.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].propertyType", "household.assets[id=$scenario.subjectAssetId].propertyType", "household.assets[kind=property][only].propertyType"] },
-  propertyStatus: { type: "string", description: "Existing, new, proposed, or under construction.", provided: "household" },
+  propertyType: { type: "enum", values: PROPERTY_TYPES, valuesSince: SINCE_0_59, description: "Property type, as in a product's collateral propertyTypes.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].propertyType", "household.assets[id=$scenario.subjectAssetId].propertyType", "household.assets[kind=property][only].propertyType"] },
+  propertyStatus: { type: "enum", values: PROPERTY_STATUSES, valuesSince: SINCE_0_59, description: "Existing, new (complete), proposed, or under construction, as in a product's collateral propertyStatuses.", provided: "household" },
   squareFeet: { type: "integer", description: "Gross living area of the subject property, square feet.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].squareFeet"] },
   acres: { type: "number", description: "Lot size of the subject property, acres.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].acres"] },
   decliningMarket: { type: "boolean", description: "Whether the appraisal reports the subject property in a declining market.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].decliningMarket"], provided: "lookup" },
   units: { type: "integer", description: "Units.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].units", "household.assets[id=$scenario.subjectAssetId].units", "household.assets[kind=property][only].units"] },
-  condoReasons: { type: "enum_set", description: "Non-warrantable condo reasons.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].condo.reasons", "condoProject.nonWarrantableReasons"] },
+  condoReasons: { type: "enum_set", values: NON_WARRANTABLE_REASONS, valuesSince: SINCE_0_59, description: "Non-warrantable condo reasons.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].condo.reasons", "condoProject.nonWarrantableReasons"] },
   condoReserveBudgetPct: { type: "pct", description: "Condo reserves as percent of budget.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].condo.reserveBudgetPct", "condoProject.facts.reserveBudgetPct.value"] },
-  condoLitigationType: { type: "string", description: "Most serious pending condo litigation type.", provided: "condo_project" },
+  condoLitigationType: { type: "enum", values: CONDO_LITIGATION_TYPES, valuesSince: SINCE_0_59, description: "Most serious pending condo litigation type.", provided: "condo_project" },
   condotelUnitSqft: { type: "number", description: "Condotel unit size.", provided: "condo_project" },
   condoSpecialAssessmentPct: { type: "pct", description: "Special assessments as percent of unit value.", provided: "condo_project" },
   // ---- other collateral
@@ -177,6 +198,10 @@ export const FIELDS = {
   homeSaleType: { type: "enum", values: ["new_from_retailer", "used_retailer", "used_private", "in_place_refinance"], description: "How the manufactured home is being bought, or refinanced in place.", resolve: ["scenario.collateral[kind=manufactured_home][role=subject|_][only].saleType"] },
   homeValueCents: { type: "cents", description: "The manufactured home's value.", resolve: ["scenario.collateral[kind=manufactured_home][role=subject|_][only].valueCents"] },
   homeLtv: { type: "pct", description: "Loan amount over the manufactured home's value.", derive: "collateralLtv", inputs: ["loanAmountCents", "homeValueCents"] },
+  businessAssetTypes: { type: "enum_set", values: ["equipment", "inventory", "receivables", "commercial_real_estate", "intangible", "blanket_lien"], description: "The kinds of business assets offered as collateral.", resolve: ["scenario.collateral[kind=business_assets][role=subject|additional|_][only].types"] },
+  pledgedAccountType: { type: "enum", values: ["savings", "cd", "share", "share_certificate"], description: "The kind of deposit account pledged as collateral.", resolve: ["scenario.collateral[kind=account][role=subject|additional|_][only].wrapper"] },
+  pledgedBalanceCents: { type: "cents", description: "The balance of the deposit account pledged as collateral.", resolve: ["scenario.collateral[kind=account][role=subject|additional|_][only].balanceCents"] },
+  depositLtv: { type: "pct", description: "Loan amount (or credit line) over the pledged deposit's balance.", derive: "collateralLtv", inputs: ["loanAmountCents", "pledgedBalanceCents"] },
   installerId: { type: "string", description: "Installer.", provided: "application" },
   equipmentType: { type: "string", description: "Financed equipment type.", provided: "application" },
   // ---- business

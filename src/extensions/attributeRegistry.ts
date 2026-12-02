@@ -72,11 +72,16 @@ export function checkReferences(
 export type Subject = { ref: string; kind: AttributeT["subject"]; roles?: string[]; known: Map<string, unknown> };
 export type PlannedQuestion = { subjectRef: string; attributeId: string; action: "known" | "prefill" | "ask" | "not_permitted_in_state" };
 
-function holds(when: unknown, known: Map<string, unknown>): boolean {
+/**
+ * Whether a question's condition holds on what's known about a subject: the one evaluator for questionnaire conditions,
+ * used here and by insurance screening. `valueOf` gives a condition's field's value (undefined when unknown). An
+ * unknown value never satisfies eq, in or a comparison; it does satisfy ne and not_in (it isn't known to be the value),
+ * so a question asked "unless X" is asked until X is known.
+ */
+export function questionConditionHolds(when: unknown, valueOf: (field: string) => unknown): boolean {
   const w = when as { field?: string; join?: "and" | "or"; conditions?: unknown[]; checks?: { op: string; value: unknown }[] };
-  if (w.conditions) return w.join === "or" ? w.conditions.some((c) => holds(c, known)) : w.conditions.every((c) => holds(c, known));
-  // an attribute ("attr:roof_age_years") or a dictionary field ("occupancy"), as the subject knows it
-  const v = known.get(w.field!.startsWith("attr:") ? w.field!.slice(5) : w.field!);
+  if (w.conditions) return w.join === "or" ? w.conditions.some((c) => questionConditionHolds(c, valueOf)) : w.conditions.every((c) => questionConditionHolds(c, valueOf));
+  const raw = valueOf(w.field!), v = raw === null ? undefined : raw;
   return (w.checks ?? []).every((c) => {
     const list = Array.isArray(c.value) ? c.value : [c.value];
     if (c.op === "ne") return v !== c.value;
@@ -89,6 +94,8 @@ function holds(when: unknown, known: Map<string, unknown>): boolean {
       : c.op === "between" ? n >= lo && n <= hi : false;
   });
 }
+/** An attribute ("attr:roof_age_years") or a dictionary field ("occupancy"), as the subject knows it. */
+const holds = (when: unknown, known: Map<string, unknown>) => questionConditionHolds(when, (f) => known.get(f.startsWith("attr:") ? f.slice(5) : f));
 
 /**
  * Ask once, per subject: resolve every product's questionnaire for the shopper's state (its question set, the state's

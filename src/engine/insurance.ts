@@ -16,8 +16,9 @@ import type { Attribute } from "../core/primitives";
 import { evaluateRules, getField, type Evaluation, type FieldUse, decide } from "./evaluate";
 import type { Context } from "./resolve";
 import { resolveQuestionnaire, type QuestionSetT } from "../extensions/questionSets";
-import { REGISTRY } from "../extensions/attributeRegistry";
+import { REGISTRY, questionConditionHolds } from "../extensions/attributeRegistry";
 import { checkGeography } from "./geo";
+import { currencyMismatch, enforceCaps } from "./caps";
 import { dollars } from "../core/primitives";
 
 type Product = z.infer<typeof InsuranceProduct>;
@@ -25,25 +26,14 @@ type AttributeT = z.infer<typeof Attribute>;
 export type InsuranceScreening = Evaluation & { questions: { asked: string[]; notPermitted: { attributeId: string; source: string }[]; issues: string[] } };
 type Subject = { ref: string; kind: AttributeT["subject"]; roles: string[]; answers: Record<string, unknown> };
 
-/** Whether a question's condition holds on a subject's answers (attr: fields only). Unknown counts as not holding. */
-function holds(when: unknown, answers: Record<string, unknown>): boolean {
-  const w = when as { field?: string; join?: "and" | "or"; conditions?: unknown[]; checks?: { op: string; value: unknown }[] };
-  if (w.conditions) return w.join === "or" ? w.conditions.some((c) => holds(c, answers)) : w.conditions.every((c) => holds(c, answers));
-  const v = answers[w.field!];
-  if (v === undefined || v === null) return false;
-  return (w.checks ?? []).every((c) => {
-    const n = v as number, x = c.value as number, list = Array.isArray(c.value) ? c.value : [c.value];
-    switch (c.op) {
-      case "eq": return v === c.value;
-      case "ne": return v !== c.value;
-      case "gt": return n > x; case "gte": return n >= x; case "lt": return n < x; case "lte": return n <= x;
-      case "in": return list.includes(v);
-      case "not_in": return !list.includes(v);
-      case "between": { const [lo, hi] = c.value as number[]; return n >= lo && n <= hi; }
-      default: return false;   // an operator this doesn't know never makes a question apply
-    }
-  });
-}
+/** Whether a question's condition holds on a subject's answers (keyed attr:<id>), as planQuestions decides it. */
+const holds = (when: unknown, answers: Record<string, unknown>) => questionConditionHolds(when, (f) => answers[f]);
+
+/**
+ * The people a line's person questions and rules are about, when a question doesn't name roles: the drivers for auto
+ * and boat (whoever operates the vehicle), the insured for every other line (homeowners, renters, umbrella...).
+ */
+export const personRolesFor = (line: Product["line"]): string[] => line === "auto" || line === "boat" ? ["driver"] : ["insured"];
 
 /**
  * The household's people and assets as subjects, each with its answers keyed attr:<id>. A policy insures one property:
@@ -72,12 +62,16 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
   const reg = new Map(registry.map((a) => [a.id, a]));
   const inputs = Object.fromEntries(Object.entries(ctx.inputs ?? {}).filter(([k]) => k.startsWith("attr:")));
   const subjects = subjectsOf(ctx);
-  /** The subjects a question is about: of its attribute's kind, with the roles it names (drivers, for person questions). */
+  const personRoles = personRolesFor(p.line);
+  /** The subjects of a kind the policy is about: people in the line's roles (or the roles given), every asset of the kind. */
+  const subjectsOfKind = (kind: Subject["kind"] | undefined, roles?: string[]) => {
+    const want = roles ?? (kind === "person" ? personRoles : undefined);
+    return subjects.filter((s) => s.kind === kind && (!want || want.some((r) => s.roles.includes(r))));
+  };
+  /** The subjects a question is about: of its attribute's kind, with the roles it names (else the line's, for person questions). */
   const subjectsFor = (attributeId: string, roles?: string[]) => {
     const a = reg.get(attributeId);
-    if (!a) return [];
-    const want = roles ?? (a.subject === "person" ? ["driver"] : undefined);
-    return subjects.filter((s) => s.kind === a.subject && (!want || want.some((r) => s.roles.includes(r))));
+    return a ? subjectsOfKind(a.subject, roles) : [];
   };
   /** One answer for a question: from its subject when there's exactly one, else from the inputs. */
   const answer = (attributeId: string): FieldUse => {
@@ -88,7 +82,11 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
   };
 
   const sc = ctx.scenario as { vertical?: string; coverages?: { kind: string; limitCents?: number; deductibleCents?: number }[] } | undefined;
-  if (sc?.vertical && sc.vertical !== p.line) block("eligibility.line_not_offered", { field: "vertical", value: sc.vertical, from: "scenario.vertical" }, `This is a ${p.line} policy, not ${sc.vertical}.`);
+  // The line of insurance wanted: a scenario that doesn't say can't be matched to a line, so it's asked for.
+  if (!sc?.vertical) need("vertical", "Need vertical: the line of insurance wanted.");
+  else if (sc.vertical !== p.line) block("eligibility.line_not_offered", { field: "vertical", value: sc.vertical, from: "scenario.vertical" }, `This is a ${p.line} policy, not ${sc.vertical}.`);
+  const currency = currencyMismatch(p.currency, ctx);
+  if (currency) messages.push(currency);
 
   const state = get("state");
   if (state.value === undefined) need("state");
@@ -133,9 +131,18 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
     if (!offer) { block("eligibility.coverage_not_offered", u, `The policy doesn't offer ${want.kind.replace(/_/g, " ")} coverage.`); continue; }
     let range: { min?: number | null; max?: number | null } | undefined;
     if ("ref" in offer.limitCents) {
-      // A share of the dwelling limit resolves against the dwelling coverage wanted; replacement cost and loan amount aren't checked here.
-      const dwelling = sc?.coverages?.find((c) => c.kind === "dwelling")?.limitCents;
-      if (offer.limitCents.ref === "pct_of_dwelling" && offer.limitCents.pct != null && dwelling != null) range = { max: Math.round(dwelling * offer.limitCents.pct / 100) };
+      // A limit set by reference is that amount (times pct, else all of it), so the limit wanted must be it exactly: a
+      // share of the dwelling limit wanted, the home's replacement cost (an input, replacementCostCents, from the
+      // carrier's or an estimator's figure), or the loan amount. Without the amount, it's asked for.
+      const { ref, pct } = offer.limitCents;
+      if (want.limitCents != null) {
+        const base: FieldUse = ref === "pct_of_dwelling"
+          ? { field: "coverage:dwelling", value: sc?.coverages?.find((c) => c.kind === "dwelling")?.limitCents, from: "scenario.coverages" }
+          : ref === "loan_amount" ? get("loanAmountCents")
+          : { field: "replacementCostCents", value: ctx.inputs?.replacementCostCents ?? undefined, from: "inputs" };
+        if (typeof base.value !== "number") need(base.field, ref === "pct_of_dwelling" ? `Need the dwelling limit: the ${want.kind.replace(/_/g, " ")} limit is ${pct}% of it.` : `Need ${base.field}: the ${want.kind.replace(/_/g, " ")} limit is set by it.`);
+        else if (ref !== "pct_of_dwelling" || pct != null) { const v = Math.round(base.value * (pct ?? 100) / 100); range = { min: v, max: v }; }
+      }
     } else range = offer.limitCents;
     const out = (v: number | undefined, r?: { min?: number | null; max?: number | null }) => v != null && !!r && ((r.min != null && v < r.min) || (r.max != null && v > r.max));
     if (out(want.limitCents, range))
@@ -169,35 +176,45 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
     w.conditions?.forEach((c) => ruleAttrs(c, out));
     return out;
   };
-  /** The rules decided per subject, by path, with the subjects each runs for. */
-  const perSubject = new Map<string, Subject[]>();
+  /**
+   * The rules decided per subject, by path, with the combinations of subjects each runs for: one subject of each kind
+   * its attributes are about (each driver; the home and each insured person, for a rule about both). A kind with no
+   * subjects in the household is answered from the inputs.
+   */
+  const perSubject = new Map<string, Subject[][]>();
   for (const rule of p.rules ?? []) {
-    const kinds = new Set(ruleAttrs(rule.when).map((id) => reg.get(id)?.subject));
-    if (kinds.size !== 1) continue;
-    const ss = subjects.filter((s) => s.kind === [...kinds][0] && (s.kind !== "person" || s.roles.includes("driver")));
-    if (ss.length) perSubject.set(`rules[key=${rule.key}]`, ss);
+    const kinds = [...new Set(ruleAttrs(rule.when).map((id) => reg.get(id)?.subject).filter((k) => k !== undefined))];
+    let combos: Subject[][] = [[]];
+    for (const k of kinds) { const ss = subjectsOfKind(k); if (ss.length) combos = combos.flatMap((c) => ss.map((s) => [...c, s])); }
+    if (combos[0].length) perSubject.set(`rules[key=${rule.key}]`, combos);
   }
   // Run once for the policy: its caps, its ineligible matches, and what it needs. A rule decided per subject needs its
   // answers from each subject (below), so its policy-wide request for them is left out; nothing else is.
   const policyRules = evaluateRules(p.rules, ctx, cache);
   messages.push(...policyRules.messages.filter((m) => m.code !== "eligibility.needs_field" || !perSubject.has(String(m.path)))); used.push(...policyRules.fieldsUsed);
   for (const rule of p.rules ?? []) {
-    for (const s of perSubject.get(`rules[key=${rule.key}]`) ?? []) {
-      const res = evaluateRules([rule], { ...ctx, inputs: { ...ctx.inputs, ...s.answers } });
+    for (const combo of perSubject.get(`rules[key=${rule.key}]`) ?? []) {
+      const answers = Object.assign({}, ...combo.map((s) => s.answers)) as Record<string, unknown>;
+      const res = evaluateRules([rule], { ...ctx, inputs: { ...ctx.inputs, ...answers } });
+      const refs = combo.map((s) => s.ref).join(", ");
       for (const m of res.messages) {
-        if (m.code === "eligibility.rule_ineligible" && !messages.some((x) => x.code === m.code && x.content === `${m.content} (${s.ref})`))
-          messages.push({ ...m, content: `${m.content} (${s.ref})` });
+        if (m.code === "eligibility.rule_ineligible" && !messages.some((x) => x.code === m.code && x.content === `${m.content} (${refs})`))
+          messages.push({ ...m, content: `${m.content} (${refs})` });
         // one subject's missing answer leaves the rule undecided for that subject: ask for it, naming them
         if (m.code === "eligibility.needs_field" && m.field) {
-          const f = String(m.field);
-          if (f.startsWith("attr:")) need(`${f}@${s.ref}`, `Need ${f.slice(5)} for ${s.ref} to apply rule ${rule.key}.`); else need(f);
+          const f = String(m.field), s = f.startsWith("attr:") ? combo.find((x) => x.kind === reg.get(f.slice(5))?.subject) : undefined;
+          if (s) need(`${f}@${s.ref}`, `Need ${f.slice(5)} for ${s.ref} to apply rule ${rule.key}.`); else need(f);
         }
       }
     }
   }
+  // The caps the rules set are limits the scenario must be within.
+  const capped = enforceCaps(policyRules, ctx, cache);
+  for (const m of capped.messages) if (m.code === "eligibility.needs_field") need(String(m.field), m.content); else messages.push(m);
+  used.push(...capped.used);
 
   const decision = decide(messages);
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
-  return { decision, messages, fieldsUsed: dedup, caps: policyRules.caps,
+  return { decision, messages, fieldsUsed: dedup, caps: policyRules.caps, ...(policyRules.exclusiveCaps ? { exclusiveCaps: policyRules.exclusiveCaps } : {}),
     questions: { asked: r.items.map((i) => i.attributeId), notPermitted: r.dropped.map(({ attributeId, source }) => ({ attributeId, source })), issues: r.issues } };
 }

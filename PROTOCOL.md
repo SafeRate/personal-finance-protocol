@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.58.3`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.59.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -290,17 +290,19 @@ Questions come from a shared question set the product follows, in `registry/ques
 
 Each set has its source and review status. A question the state prohibits is never asked, even when the carrier adds it. The result lists it in `questions.notPermitted`.
 
-Questions are asked of each subject they're about, from the household's answers. The subjects are each driver, each vehicle, and the home. A missing answer names its subject, as in `attr:years_licensed@<driver>`.
+Questions are asked of each subject they're about, from the household's answers. The subjects are each vehicle, the home, and the people the line is about: the drivers for auto and boat, the insured for every other line, unless a question names its roles. A missing answer names its subject, as in `attr:years_licensed@<driver>`.
 
-A rule about drivers or vehicles runs for each one. So one driver's record can decline the policy.
+A rule about drivers or vehicles runs for each one. So one driver's record can decline the policy. A rule about the home and a person together runs for each person, with the home's answers. The caps a policy's rules set are enforced, and a scenario that doesn't say which line it wants (`vertical`) is asked.
 
-Screening also checks the number of drivers and vehicles against the policy's limits. It checks each coverage the scenario wants against the policy's coverages, resolving a share of the dwelling limit. Each wanted coverage, in `coverages`, has a kind, limit, and deductible.
+Screening also checks the number of drivers and vehicles against the policy's limits. It checks each coverage the scenario wants against the policy's coverages. Each wanted coverage, in `coverages`, has a kind, limit, and deductible. A limit set by reference must be that amount: a share of the dwelling limit wanted, the loan amount, or the replacement cost, given as the input `replacementCostCents`. Without the amount, it's asked for.
 
 Across several carriers, `planQuestions` asks each question once per home, vehicle, or driver.
 
+**Where a product is offered.** Financing, deposit and insurance screening check a product's `geo` the same way. CBSAs and designations, such as a USDA rural area or a FEMA disaster area, need a lookup the screener doesn't make. The caller gives the result as an input: `cbsa`, or `designation:<set>` (`designation:<set>:<ref>` for one with a ref) as true or false. Until then, an entry that could decide the result is asked for, in an include list or an exclude list.
+
 **Deposits.** A deposit scenario has `family: "deposit"`, and its `vertical` is the account type wanted. `amountCents` is the deposit, and a CD scenario also has `termMonths`.
 
-It screens deposit products for account type, term, state, residency, the minimum to open, and a rate tier for the amount. Each result carries `deposit`, with:
+It screens deposit products for account type, term, state, residency, audience, qualifiers, the minimum to open, a rate tier for the amount, and the caps the product's rules set. A business account asks about the business, a student account for enrollment, and a teen account for the age. Each fee waiver is reported in `feeWaivers` as met, not met, or unknown, and never decides eligibility. Each result carries `deposit`, with:
 
 - the APY for the amount, and any promotional APY;
 - the minimum to open, `minDepositCents`, and the minimum to earn the APY;

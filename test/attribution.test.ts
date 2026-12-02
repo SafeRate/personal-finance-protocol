@@ -119,6 +119,8 @@ const checking = DepositProduct.parse(load("deposit-product.json").valid.find((c
 const key = checking.bonuses[0].key;
 const p1 = bonusProgress(checking, key, { household: hh("example:hh_w2") }, "2026-09-01", "2026-11-17");
 report(p1.status === "met" && p1.fieldsUsed.some((u) => u.field === "directDepositCents"), "bonus: the W-2 earner's direct deposits meet the requirement", JSON.stringify({ status: p1.status }));
+report(p1.notChecked?.newCustomersOnly === true && p1.notChecked.mustRemainOpenDays === 180 && p1.notChecked.mustRemainOpenUntil === "2027-02-28",
+  "bonus: terms it doesn't judge (new customers only, stay open 180 days, until 2027-02-28) come back for the caller to show", JSON.stringify(p1.notChecked));
 const p2 = bonusProgress(checking, key, { household: hh("example:hh_card") }, "2026-11-01", "2026-11-17");
 report(p2.status === "in_progress", "bonus: a card-only household is still in progress", p2.status);
 const p3 = bonusProgress(checking, key, { household: hh("example:hh_card") }, "2026-01-01", "2026-11-17");

@@ -65,7 +65,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.58.3" as const;
+export const SCHEMA_VERSION = "0.59.0" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -92,6 +92,8 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 /** The version whose rules this release adds (each new rule checks writtenFor(record.schemaVersion, SINCE_0_50)). */
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
+/** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
+export { SINCE_0_59 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
@@ -132,9 +134,13 @@ export function valuesAt(record: unknown, path: string): { at: (string | number)
 export function numberIssues(record: unknown, paths: string[], ok: (n: number) => boolean, message: string, addIssue: (path: (string | number)[], message: string) => void) {
   for (const p of paths) for (const { at, v } of valuesAt(record, p)) if (typeof v === "number" && !ok(v)) addIssue(at, message);
 }
-const before = (a?: string, b?: string) => !a || !b || Date.parse(a) <= Date.parse(b);
-/** A pair of dates or times in order (either may be absent): the first no later than the second. */
-export const ordered = (first: string | undefined, second: string | undefined) => before(first, second);
+/**
+ * A pair of dates or times in order (either may be absent): the first no later than the second, or with `strictly`,
+ * earlier than it. Inclusive dates (a period's from and to, a product's effective and expiration dates) may be equal: a
+ * one-day period is a period. Instants that bound something (a lock, a consent) are strictly ordered.
+ */
+export const ordered = (first: string | undefined, second: string | undefined, strictly = false) =>
+  !first || !second || (strictly ? Date.parse(first) < Date.parse(second) : Date.parse(first) <= Date.parse(second));
 
 // ---------------------------------------------------------------- locale: country, language, currency
 
@@ -491,7 +497,7 @@ export const Document = z.object({
   if (writtenFor(d.schemaVersion, SINCE_0_50)) {
     referenceShapeIssues(d, ["issuedBy"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
     if (!/^[0-9a-f]{64}$/.test(d.sha256)) ctx.addIssue({ code: "custom", path: ["sha256"], message: "a sha256 is 64 hex characters" });
-    if (typeof d.periodOrDate === "object" && !ordered(d.periodOrDate.from, d.periodOrDate.to)) ctx.addIssue({ code: "custom", path: ["periodOrDate"], message: "a period ends after it starts" });
+    if (typeof d.periodOrDate === "object" && !ordered(d.periodOrDate.from, d.periodOrDate.to)) ctx.addIssue({ code: "custom", path: ["periodOrDate"], message: "a period doesn't end before it starts" });
   }
 });
 

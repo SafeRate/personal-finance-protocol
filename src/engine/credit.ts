@@ -11,10 +11,15 @@ type ScoreFact = { value: { score: number; model: string; bureau?: string }; asO
 type Person = { id: string; roles: string[]; creditScores?: ScoreFact[] };
 
 export type RoleCheck = { personId: string; role: string; score: number; minScore: number | null };
+/** The loan's score for pricing (loanScore.pricing), which can differ from the one for eligibility. */
+export type PricingScore =
+  | { value: number; unstatedRounding?: true }
+  | { missing: string };   // the method needs something not on file, e.g. each borrower's income
 export type LoanScore =
-  | { kind: "score"; value: number; model?: string; from: string; roleChecks: RoleCheck[]; unstatedRounding?: true }   // an average the product doesn't say how to round
+  | { kind: "score"; value: number; model?: string; from: string; roleChecks: RoleCheck[]; unstatedRounding?: true;   // an average the product doesn't say how to round
+      pricing: PricingScore }
   | { kind: "band"; low: number; high: number; model?: string; from: string }   // a self-reported band: never turned into one number
-  | { kind: "missing"; content: string }
+  | { kind: "missing"; content: string; noScoreAllowed?: "nontraditional_credit" | "foreign_credit_letters" }   // set when the product takes borrowers without a score
   | { kind: "model_not_accepted"; model: string; content: string };
 
 /** A household person's role in the product's terms: the household's borrower is the product's primary. */
@@ -47,47 +52,65 @@ export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
       return { kind: "model_not_accepted", model: stated.model, content: `A ${stated.model} score isn't accepted; the product takes ${policy.models.join(", ")}.` };
     return { kind: "band", low: stated.range[0], high: stated.range[1], ...(stated.model ? { model: stated.model } : {}), from: "scenario.creditScore.range (self-reported band)" };
   }
-  if (stated?.unknown) return { kind: "missing", content: "The shopper isn't sure of their score: need creditScore." };
+  if (stated?.unknown) return missing("The shopper isn't sure of their score: need creditScore.");
   if (stated?.score != null) {
     if (stated.model && !policy.models.includes(stated.model as never))
       return { kind: "model_not_accepted", model: stated.model, content: `A ${stated.model} score isn't accepted; the product takes ${policy.models.join(", ")}.` };
-    return { kind: "score", value: stated.score, model: stated.model, from: "scenario.creditScore.score", roleChecks: [] };
+    return { kind: "score", value: stated.score, model: stated.model, from: "scenario.creditScore.score", roleChecks: [], pricing: { value: stated.score } };
   }
   const household = ctx.household as { people?: Person[] } | undefined;   // the whole list: resolvePath would pick its first entry
   // A borrower whose role has its own floor (e.g. a non-QM coborrower at 400) is checked against that floor and
   // left out of the loan's score; the others make up the loan's score. Cosigners and guarantors count only when given a floor.
   const floorFor = (p: Person) => policy.roleMinimums?.find((m) => m.role === roleOf(p));
   const people = (household?.people ?? []).filter((p) => roleOf(p) === "primary" || roleOf(p) === "coborrower" || floorFor(p));
-  if (!people.length || people.every((p) => !p.creditScores?.length)) return { kind: "missing", content: "Need creditScore." };
+  if (!people.length || people.every((p) => !p.creditScores?.length)) return missing("Need creditScore.");
   const floored = people.filter((p) => floorFor(p));
   const scoring = people.length === floored.length ? people : people.filter((p) => !floorFor(p));
   for (const model of policy.models) {
     if (people.some((p) => borrowerScore(p, model, policy) === undefined)) continue;
     const ss = scoring.map((p) => borrowerScore(p, model, policy)!);
     const roleChecks = floored.map((p) => ({ personId: p.id, role: roleOf(p)!, score: borrowerScore(p, model, policy)!, minScore: floorFor(p)!.minScore }));
-    let value: number | undefined;
-    const method = policy.loanScore.eligibility;
-    if (ss.length === 1) value = ss[0];
-    else if (method === "lowest") value = Math.min(...ss);
-    else if (method === "highest") value = Math.max(...ss);
-    else if (method === "average") value = ss.reduce((a, b) => a + b, 0) / ss.length;
-    else if (method === "primary_wage_earner" || method === "highest_income") {
-      // the score of the borrower with the most monthly income on file; every scoring borrower needs income to compare,
-      // and a tie takes the lower of the tied scores
-      const incomes = ((ctx.household as { income?: { personId: string; monthlyCents?: { value?: number } }[] } | undefined)?.income ?? []);
-      const earned = scoring.map((p) => { const own = incomes.filter((x) => x.personId === p.id); return own.length ? own.reduce((s, x) => s + (x.monthlyCents?.value ?? 0), 0) : undefined; });
-      if (earned.every((x) => x !== undefined)) {
-        const top = Math.max(...(earned as number[]));
-        value = Math.min(...ss.filter((_, i) => earned[i] === top));
-      }
-    }
-    if (value === undefined)
-      return { kind: "missing", content: `Need creditScore: the ${method} method needs each borrower's income to choose a score.` };
-    const rounding = policy.loanScore.averageRounding, fractional = method === "average" && ss.length > 1 && !Number.isInteger(value);
-    if (fractional && rounding && rounding !== "none") value = rounding === "up" ? Math.ceil(value) : rounding === "down" ? Math.floor(value) : Math.round(value);
-    return { kind: "score", value, model, roleChecks, ...(fractional && !rounding ? { unstatedRounding: true as const } : {}), from: `household.people[roles~borrower].creditScores (${model}${policy.merge ? `, ${policy.merge}-merge` : ""}, ${policy.borrowerScore} per borrower, ${policy.loanScore.eligibility} across borrowers)` };
+    const eligibility = combine(policy.loanScore.eligibility, ss, scoring, policy, ctx);
+    if (eligibility.value === undefined)
+      return { kind: "missing", content: `Need creditScore: the ${policy.loanScore.eligibility} method needs each borrower's income to choose a score.` };
+    const pricing = combine(policy.loanScore.pricing, ss, scoring, policy, ctx);
+    return { kind: "score", value: eligibility.value, model, roleChecks, ...(eligibility.unstatedRounding ? { unstatedRounding: true as const } : {}),
+      pricing: pricing.value === undefined ? { missing: `the ${policy.loanScore.pricing} method needs each borrower's income to choose a score` }
+        : { value: pricing.value, ...(pricing.unstatedRounding ? { unstatedRounding: true as const } : {}) },
+      from: `household.people[roles~borrower].creditScores (${model}${policy.merge ? `, ${policy.merge}-merge` : ""}, ${policy.borrowerScore} per borrower, ${policy.loanScore.eligibility} across borrowers)` };
   }
-  return { kind: "missing", content: `Need creditScore from an accepted model (${policy.models.join(", ")})${policy.bureaus ? ` and bureau (${policy.bureaus.join(", ")})` : ""} for every borrower.` };
+  return missing(`Need creditScore from an accepted model (${policy.models.join(", ")})${policy.bureaus ? ` and bureau (${policy.bureaus.join(", ")})` : ""} for every borrower.`);
+
+  /** No score to judge: said with whether the product takes a borrower who has none (noScoreAllowed), so a caller can say so. */
+  function missing(content: string): LoanScore {
+    const alt = policy.noScoreAllowed;
+    if (!alt || alt === "no") return { kind: "missing", content };
+    const how = alt === "nontraditional_credit" ? "nontraditional credit" : "foreign credit letters";
+    return { kind: "missing", content: `${content} A borrower without a credit score may qualify on ${how}.`, noScoreAllowed: alt };
+  }
+}
+
+/** The loan's score from the scoring borrowers' scores by one method (eligibility or pricing), rounded as the product says. */
+function combine(method: Policy["loanScore"]["eligibility"], ss: number[], scoring: Person[], policy: Policy, ctx: Context): { value?: number; unstatedRounding?: true } {
+  let value: number | undefined;
+  if (ss.length === 1) value = ss[0];
+  else if (method === "lowest") value = Math.min(...ss);
+  else if (method === "highest") value = Math.max(...ss);
+  else if (method === "average") value = ss.reduce((a, b) => a + b, 0) / ss.length;
+  else if (method === "primary_wage_earner" || method === "highest_income") {
+    // the score of the borrower with the most monthly income on file; every scoring borrower needs income to compare,
+    // and a tie takes the lower of the tied scores
+    const incomes = ((ctx.household as { income?: { personId: string; monthlyCents?: { value?: number } }[] } | undefined)?.income ?? []);
+    const earned = scoring.map((p) => { const own = incomes.filter((x) => x.personId === p.id); return own.length ? own.reduce((s, x) => s + (x.monthlyCents?.value ?? 0), 0) : undefined; });
+    if (earned.every((x) => x !== undefined)) {
+      const top = Math.max(...(earned as number[]));
+      value = Math.min(...ss.filter((_, i) => earned[i] === top));
+    }
+  }
+  if (value === undefined) return {};
+  const rounding = policy.loanScore.averageRounding, fractional = method === "average" && ss.length > 1 && !Number.isInteger(value);
+  if (fractional && rounding && rounding !== "none") value = rounding === "up" ? Math.ceil(value) : rounding === "down" ? Math.floor(value) : Math.round(value);
+  return { value, ...(fractional && !rounding ? { unstatedRounding: true as const } : {}) };
 }
 
 /** The minimum that applies to a model: its own, or the product's general minimum. */

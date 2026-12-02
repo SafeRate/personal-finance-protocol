@@ -73,8 +73,9 @@ export const DepositProduct = z.object({
   d.fees.forEach((f, i) => { if (!f.key) ctx.addIssue({ code: "custom", path: ["fees", i, "key"], message: "a product's fees are keyed" }); });
   // each problem at the list it's in: rules, fee waivers, or a bonus's requirements
   const strict = writtenFor(d.schemaVersion, SINCE_0_50);
-  for (const [path, issues] of [[["rules"], ruleIssues(d.rules, "rules", strict)], [["feeWaivers"], ruleIssues(d.feeWaivers, "feeWaivers", strict)],
-    ...d.bonuses.map((b, i) => [["bonuses", i, "requirements"], ruleIssues(b.requirements, `bonuses[${i}].requirements`, strict)])] as [(string | number)[], string[]][])
+  const v = d.schemaVersion;
+  for (const [path, issues] of [[["rules"], ruleIssues(d.rules, "rules", strict, v)], [["feeWaivers"], ruleIssues(d.feeWaivers, "feeWaivers", strict, v)],
+    ...d.bonuses.map((b, i) => [["bonuses", i, "requirements"], ruleIssues(b.requirements, `bonuses[${i}].requirements`, strict, v)])] as [(string | number)[], string[]][])
     for (const m of issues) ctx.addIssue({ code: "custom", path, message: m });
   if ((d.accountType === "cd") !== (d.cd != null)) ctx.addIssue({ code: "custom", path: ["cd"], message: "CDs, and only CDs, carry cd terms" });
   if (writtenFor(d.schemaVersion, SINCE_0_50)) {   // 0.50.0 (records written for an earlier version keep its rules)

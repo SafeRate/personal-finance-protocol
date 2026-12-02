@@ -39,6 +39,7 @@ export const MESSAGE_CODES = {
   "eligibility.membership_required": "Opening the product requires membership; the shopper should confirm they're eligible.",
   "eligibility.rule_ineligible": "A product rule makes this scenario ineligible.",
   "eligibility.rule_cap": "A product rule caps this scenario.",
+  "eligibility.currency_mismatch": "The product is in a different currency from the scenario, so amounts can't be compared.",
   "eligibility.cap_exceeded": "The scenario exceeds a cap a product rule applies.",
   "eligibility.needs_field": "A value needed to decide is missing.",
   "eligibility.limit_unknown": "No published limit table covers this county, unit count, and date, so the amount can't be checked.",

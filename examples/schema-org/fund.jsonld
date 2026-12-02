@@ -7,5 +7,21 @@
     "@type": "FinancialService",
     "@id": "example:inst_fund_sponsor"
   },
+  "identifier": [
+    {
+      "@type": "PropertyValue",
+      "propertyID": "ticker",
+      "value": "TMMXX"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "FIGI",
+      "value": "BBG000000000"
+    }
+  ],
+  "amount": {
+    "@type": "MonetaryAmount",
+    "currency": "USD"
+  },
   "feesAndCommissionsSpecification": "Expense ratio 0.09%"
 }

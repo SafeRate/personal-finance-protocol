@@ -15,6 +15,13 @@ function txContext(ctx: Context): TxCtx | undefined {
 
 type Get = (field: string) => { value: unknown };
 
+/**
+ * A ratio of two amounts in cents, as a percentage to three decimals, rounded up. Rounding up means a ratio a hair over
+ * a limit is never shown, or compared, as at it: $320,001.60 on $400,000 is 80.001%, above an 80% maximum, not 80%.
+ * The division of whole numbers is exact whenever the quotient is whole, so a ratio exactly at a limit stays at it.
+ */
+export const pctUp = (part: number, whole: number) => Math.ceil((part * 100_000) / whole) / 1000;
+
 /** Whether a credit event is of a type, or in a class: "major", "bankruptcy", or "all". */
 const eventIs = (event: string, type: string) => type === "all" || event === type
   || (type === "bankruptcy" && event.startsWith("bankruptcy_")) || (type === "major" && (MAJOR_CREDIT_EVENTS as readonly string[]).includes(event));
@@ -35,7 +42,7 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
   },
   ltv(get) {
     const loan = get("loanAmountCents").value as number | undefined, basis = get("ltvValueBasisCents").value as number | undefined;
-    return loan != null && basis ? { value: Math.round((loan / basis) * 100 * 1000) / 1000 } : undefined;
+    return loan != null && basis ? { value: pctUp(loan, basis) } : undefined;
   },
   /**
    * The new loan plus the liens it sits behind. A second lien (home equity, or a piggyback closed with the purchase
@@ -50,7 +57,7 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
     const position = ctx.lienPosition ?? (purpose == null ? undefined : purpose === "home_equity" || purpose === "purchase_piggyback" ? "second" : "first");
     if (loan == null || !basis || position == null) return undefined;
     const behind = position === "second" ? get("firstLienBalanceCents").value as number | undefined : 0;
-    return behind == null ? undefined : { value: Math.round(((loan + behind) / basis) * 100 * 1000) / 1000 };
+    return behind == null ? undefined : { value: pctUp(loan + behind, basis) };
   },
   /** conforming, high_balance, or jumbo: the loan amount against the county's published baseline and limit on the as-of date. */
   loanLimitClass(get, ctx) {
@@ -111,7 +118,7 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
   /** Loan amount over a collateral value (vehicle, vessel, manufactured home): inputs are the loan and the value field. */
   collateralLtv(get, _ctx, inputs) {
     const loan = get(inputs[0]).value as number | undefined, value = get(inputs[1]).value as number | undefined;
-    return loan != null && value ? { value: Math.round((loan / value) * 100 * 1000) / 1000 } : undefined;
+    return loan != null && value ? { value: pctUp(loan, value) } : undefined;
   },
   avgMonthlyDeposits(get, ctx) {
     const t = txContext(ctx); if (!t) return undefined;

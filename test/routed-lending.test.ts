@@ -263,5 +263,25 @@ report(call("list_records", null, {}, mk({ routing: { router } })).httpStatus ==
 const rh = call("record_history", null, { recordId: product.id });
 report(ok(rh) && data(rh).entries.length === 1 && call("record_history", null, { recordId: "example:nope" }).httpStatus === 404, "record_history: every revision; an unknown record is not found", show(rh));
 
+// ---- an application submitted through the provider is shared with the router, under the same consent
+{
+  const submitting = (providerId: string) => {
+    const prov = new ReferenceProvider({ products: [], households: [], now: () => clock, requestSigning: "off", routing: { router, registry },
+      personKeys: { "pat-key": { key: patK.publicKey, personId: PAT, householdRef: HH } },
+      authenticate: (h: Record<string, string>) => tokens[(h.authorization ?? "").replace("Bearer ", "")] ?? null });
+    const created = call("create_application", "shopper", { householdRef: HH, scenarioId: "example:sc-lend", productId: "example:prod-lend", providerId }, prov);
+    const appId = data(created).application.id as string;
+    const consent = mandate(patK, "pat-key", PAT, { type: "data_sharing_consent", providerId, applicationId: appId, fields: ["income"], ssn: false });
+    return { appId, submitted: call("submit_application", "shopper", { applicationId: appId, consent }, prov) };
+  };
+  const { appId, submitted } = submitting(A);
+  report(ok(submitted) && data(submitted).application.status === "delivered" && router.applicationParties(appId).providers.includes(A) && router.getApplication(A, appId)?.id === appId,
+    "submit_application: the router serving routed operations holds the application for the provider it was submitted to", show(submitted));
+  report(router.applicationParties(appId).providers.length === 1, "submit_application: and for that provider only");
+  const unknown = submitting("example:inst_no_profile").submitted;
+  report(ok(unknown) && data(unknown).application.status === "delivered" && JSON.stringify(unknown.body.messages).includes("routed operations can't see it"),
+    "submit_application: delivered even when the router can't take it, with a warning that routed operations won't find it", show(unknown));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

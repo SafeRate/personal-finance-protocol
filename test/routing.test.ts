@@ -17,7 +17,7 @@ import { signRecord } from "../src/protocol/registry";
 import { Manifest } from "../src/protocol/protocol";
 import { canonicalHash, signMandate } from "../src/protocol/mandates";
 import { quoteVariance, quoteFidelity } from "../src/engine/variance";
-import { breakEvenMonths, monthlyPrincipalAndInterestCents } from "../src/engine/options";
+import { baseOption, breakEvenMonths, monthlyPrincipalAndInterestCents } from "../src/engine/options";
 import { generateKeyPairSync } from "node:crypto";
 import { Quote } from "../src/core/quote";
 import { ruleIssues } from "../src/engine/ruleCheck";
@@ -499,7 +499,7 @@ report(routed.pull(B, pulled.next).events.length === 0, "pull: after the last ev
 // a profile hosted on the provider's own domain, signed with a key from its manifest
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const bjwk = brokerPub.export({ format: "jwk" }) as { x: string; y: string };
-const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.58.3", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
+const brokerManifest = Manifest.parse({ protocol: "personal-finance", schemaVersion: "0.59.0", publisher: { name: "Example Mortgage Brokers", url: "https://broker.example", institutionId: B },
   capabilities: [{ name: "org.personalfinanceprotocol.responses", version: "2026-11-27", spec: "https://personalfinanceprotocol.org/spec/2026-11-27/responses" }],
   bindings: [{ transport: "rest", endpoint: "https://broker.example/pfp" }], auth: { scopes: ["finance:respond"] },
   mandates: { formats: ["jws"], keyDiscovery: "n/a" }, requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] },
@@ -753,6 +753,41 @@ const brokerQuote = (id: string, requestId: string, quoteId: string, providerId 
   const refused = r.receive(bad as never);
   report(refused.length > 0 && !(r.matched.get("example:qr-s5") ?? []).includes(C), "open: a late joiner whose response fails validation isn't made a recipient", refused.join("; "));
   report(r.receive({ ...bad, id: "example:resp-s5b", declinedScenarios: [] } as never).length === 0 && (r.matched.get("example:qr-s5") ?? []).includes(C), "open: one whose response holds up is");
+}
+
+// 0.58 audit: fee variance by TRID tolerance category, and comparing options.
+{
+  type VQ = Parameters<typeof quoteVariance>[0];
+  const q = (id: string, fees: object[], detail: object = {}) => ({ id: `example:${id}`, fees: fees.map((f) => ({ paidBy: "borrower", recurring: "once", waivable: false, ...f })),
+    detail: { family: "financing", noteRate: 6.25, apr: 6.4, discountPoints: 0, lenderCredit: 0, ...detail } }) as never as VQ;
+  const title = { type: "title_lender_policy", amountCents: 1000000, leSection: "C" };
+  const base = q("v-base", [{ type: "origination", amountCents: 100000, leSection: "A" }, title]);
+  const seller = quoteVariance(base, q("v-seller", [{ type: "origination", amountCents: 100000, leSection: "A" }, title, { type: "survey", amountCents: 200000, leSection: "C", paidBy: "seller" }]));
+  report(seller.deltas.feesCents === 0 && !seller.worseThanTolerance.includes("fees"), "variance: a fee the seller pays costs the borrower nothing", JSON.stringify(seller.deltas));
+  const zero = quoteVariance(base, q("v-zero", [{ type: "origination", amountCents: 110000, leSection: "A" }, title]));
+  report(zero.feeToleranceBreaches.includes("zero") && zero.worseThanTolerance.includes("fees"), "variance: $100 more in origination charges breaks zero tolerance (12 CFR 1026.19(e)(3)(i))");
+  const tenOk = quoteVariance(base, q("v-ten", [{ type: "origination", amountCents: 100000, leSection: "A" }, { ...title, amountCents: 1090000 }]));
+  const tenOver = quoteVariance(base, q("v-ten2", [{ type: "origination", amountCents: 100000, leSection: "A" }, { ...title, amountCents: 1110000 }]));
+  report(!tenOk.worseThanTolerance.includes("fees") && tenOk.deltas.feesByToleranceCents.ten_percent === 90000 && tenOver.feeToleranceBreaches.includes("ten_percent"),
+    "variance: shoppable services may rise 10% in aggregate ($900 on $10,000), not more (12 CFR 1026.19(e)(3)(ii))", JSON.stringify([tenOk.feeToleranceBreaches, tenOver.feeToleranceBreaches]));
+  const escrow = quoteVariance(base, q("v-f", [{ type: "origination", amountCents: 100000, leSection: "A" }, title, { type: "prepaid_interest", amountCents: 300000, leSection: "F" }]));
+  report(!escrow.worseThanTolerance.includes("fees") && escrow.deltas.feesByToleranceCents.unlimited === 300000, "variance: prepaid interest has no limit (12 CFR 1026.19(e)(3)(iii))");
+  const pct = quoteVariance(base, q("v-pct", [{ type: "origination", pct: 1, leSection: "A" }, title]), undefined, 40000000);
+  report(pct.deltas.feesBySectionCents.A === 300000 && pct.feeToleranceBreaches.includes("zero") && pct.unpricedPctFees === 0,
+    "variance: a 1% origination fee is priced against the loan amount ($4,000 on $400,000)", JSON.stringify(pct.deltas.feesBySectionCents));
+  const monthly = quoteVariance(base, q("v-mo", [{ type: "origination", amountCents: 100000, leSection: "A" }, title, { type: "servicing", amountCents: 60000, recurring: "monthly" }]));
+  report(monthly.deltas.feesCents === 0 && monthly.deltas.recurringFeesCents.monthly === 60000 && !monthly.worseThanTolerance.includes("fees"),
+    "variance: a monthly fee is reported apart, not added to one-time fees", JSON.stringify(monthly.deltas.recurringFeesCents));
+
+  let threw = false;
+  try { monthlyPrincipalAndInterestCents(40000000, 6.25, 0); } catch { threw = true; }
+  report(threw && breakEvenMonths(q("o-a", [], { noteRate: 6, discountPoints: 1 }), q("o-b", []), 40000000, 0) === null, "options: a zero-month term is refused, not Infinity");
+  const withOrig = breakEvenMonths(q("o-c", [{ type: "origination", amountCents: 100000, leSection: "A" }], { noteRate: 6, discountPoints: 1 }), q("o-d", []), 40000000, 360)!;
+  const pointsOnly = breakEvenMonths(q("o-e", [], { noteRate: 6, discountPoints: 1 }), q("o-d", []), 40000000, 360)!;
+  report(withOrig.extraCostCents === pointsOnly.extraCostCents + 100000 && withOrig.months > pointsOnly.months,
+    "options: an origination fee only one option charges counts toward its break-even", `${withOrig.months} vs ${pointsOnly.months} months`);
+  const credit2 = q("o-cr2", [], { noteRate: 6.75, lenderCredit: 2 }), pts = q("o-pts", [], { noteRate: 6.125, discountPoints: 0.5 }), cr = q("o-cr", [], { noteRate: 6.375, lenderCredit: 0.5 });
+  report(baseOption([credit2, pts, cr] as never) === cr, "options: the base is the option closest to par, a tie going to the lender credit, not the biggest credit");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

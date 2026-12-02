@@ -204,5 +204,16 @@ clock = "2026-11-23T15:00:00Z"; router.tick();
 report(!router.events.some((e) => e.type === "response.overdue" && e.data.missed === "acknowledge") && router.promptness("example:inst_first_bank").ackOnTimeRate === 1,
   "hours: acknowledging Monday 8:20 a.m. counts as on time");
 
+// ---- with request signing off, an unsigned call needs no signature headers; with it on, it still does
+{
+  const unsignedHeaders = (token: string) => ({ "agent-id": "agent:muse", "request-id": `r${++seq}`, "protocol-version": CAPABILITY_VERSION, authorization: `Bearer ${token}` });
+  const off = mk(false).handle("list_quotes", unsignedHeaders("shopper"), { applicationId: "example:app-none" });
+  report(off.httpStatus === 200, "signing off: an unsigned call isn't refused for missing signature headers", JSON.stringify(off.body).slice(0, 200));
+  const on = mk(true).handle("list_quotes", unsignedHeaders("shopper"), { applicationId: "example:app-none" });
+  report(on.httpStatus === 400 && JSON.stringify(on.body).includes("signature-input"), "signing on: an unsigned call is refused for its missing signature headers", JSON.stringify(on.body).slice(0, 200));
+  const noAgent = mk(false).handle("list_quotes", { "request-id": `r${++seq}`, "protocol-version": CAPABILITY_VERSION, authorization: "Bearer shopper" }, { applicationId: "example:app-none" });
+  report(noAgent.httpStatus === 400 && JSON.stringify(noAgent.body).includes("agent-id"), "signing off: a credentialed call still names its agent (Agent-Id)", JSON.stringify(noAgent.body).slice(0, 200));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

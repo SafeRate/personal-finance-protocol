@@ -38,6 +38,7 @@ const SUITES = [
   "test/quantum.test.ts",
   "test/competing.test.ts",
   "test/audit.test.ts",
+  "test/screening.test.ts",
   "test/slack-relay.test.ts",
   "test/api.test.ts",
   "test/registry-api.test.ts",

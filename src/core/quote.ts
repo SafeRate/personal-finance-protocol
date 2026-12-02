@@ -3,7 +3,7 @@
  * (lenders, carriers, banks, issuers) produce quotes and commitments.
  * Instruments have no quotes: prices are Observations.
  */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey } from "./primitives";
 
@@ -78,6 +78,8 @@ export function buydownIssues(q: { detail: { family: string; noteRate?: number; 
   if (b.schedule !== "custom" && b.steps && JSON.stringify(b.steps) !== JSON.stringify(implied))
     out.push(`a ${b.schedule} buydown on ${d.noteRate}% steps through ${implied.map((s) => `${s.rate}%`).join(", ")}`);
   steps.forEach((s, i) => {
+    // (a backwards step never matched a payment period, whose toMonth is at least its fromMonth, so this rejects nothing new)
+    if (s.toMonth < s.fromMonth) out.push(`a buydown step ends no earlier than it starts: months ${s.fromMonth}–${s.toMonth}`);
     if (s.fromMonth !== (i === 0 ? 1 : steps[i - 1].toMonth + 1)) out.push("buydown steps run back to back from month 1");
     if (s.rate >= d.noteRate!) out.push("each buydown step is below the note rate");
   });
@@ -223,9 +225,11 @@ export const Quote = z.object({
   }
   // 0.50.0: reference fields hold record ids (records written for an earlier version keep its rules)
   if (writtenFor(q.schemaVersion, SINCE_0_50)) referenceShapeIssues(q, ["applicationId", "basedOnQuoteId", "bundleId", "carrierId", "lenderOfRecordId", "productId", "provider.institutionId", "scenarioId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
-  if (writtenFor(q.schemaVersion, SINCE_0_50)) {   // 0.50.0: a lock expires after it's taken
+  // 0.59.0: the servicer is a record id too
+  if (writtenFor(q.schemaVersion, SINCE_0_59)) referenceShapeIssues(q, ["servicerId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
+  if (writtenFor(q.schemaVersion, SINCE_0_50)) {   // 0.50.0: a lock doesn't expire before it's taken; 0.59.0: it expires after
     const c = q.commitment as { kind?: string; lockedAt?: string; expiresAt?: string } | undefined;
-    if (c?.kind === "lock" && !ordered(c.lockedAt, c.expiresAt)) ctx.addIssue({ code: "custom", path: ["commitment", "expiresAt"], message: "a lock expires after it's taken" });
+    if (c?.kind === "lock" && !ordered(c.lockedAt, c.expiresAt, writtenFor(q.schemaVersion, SINCE_0_59))) ctx.addIssue({ code: "custom", path: ["commitment", "expiresAt"], message: "a lock expires after it's taken" });
   }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   for (const m of buydownIssues(q as never)) issue(["detail", "buydown"], m);
@@ -292,6 +296,13 @@ export const Quote = z.object({
     else if (want !== undefined && Math.abs(h.value - pct(want)) > 1e-9) issue(["headline", "value"], `the headline ${h.basis} is the detail's: ${want}%`);
     for (const [path, v] of [[["headline", "value"], d.family === "insurance" ? 0 : h.value], [["detail", "noteRate"], d.noteRate], [["detail", "apr"], d.apr], [["detail", "apy"], d.apy]] as [(string | number)[], number | undefined][])
       if (typeof v === "number" && v < 0) issue(path as string[], "a rate isn't negative");
+  }
+  // 0.59.0: total loan costs are Loan Estimate Sections A + B + C, so the fees listed there in cents can't add up to more.
+  // A quote may list only some of its fees, and a percentage fee has no amount here, so this is a ceiling, not a sum.
+  if (writtenFor(q.schemaVersion, SINCE_0_59) && q.detail.family === "financing" && q.detail.totalLoanCostsCents != null) {
+    const listed = q.fees.filter((f) => f.leSection && ["A", "B", "C"].includes(f.leSection) && f.recurring === "once").reduce((t, f) => t + (f.amountCents ?? 0), 0);
+    if (listed > q.detail.totalLoanCostsCents)
+      issue(["detail", "totalLoanCostsCents"], `total loan costs (Sections A + B + C) are at least the fees listed there: ${listed} cents, not ${q.detail.totalLoanCostsCents}`);
   }
   if (q.discounts.some((d) => d.kind === "multi_policy") && !q.bundleId) issue(["bundleId"], "multi-policy discounts reference their bundle");
   if (Date.parse(q.expiresAt) <= Date.parse(q.createdAt)) issue(["expiresAt"], "a quote expires after it is created");
