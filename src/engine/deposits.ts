@@ -6,7 +6,7 @@
  * Interest is estimated from the APY, which already includes compounding (Truth in Savings defines it over a 365-day
  * year): amount × ((1 + APY)^(months / 12) − 1), with any promotional APY for its months first. Actual interest
  * depends on crediting dates and day counts. A days-of-interest penalty uses the nominal rate behind the APY at the
- * product's compounding, on the whole amount; caps some banks place on a penalty (such as interest earned) aren't modelled.
+ * product's compounding, on the whole amount; caps some banks place on a penalty (such as interest earned) aren't modeled.
  */
 import type { z } from "zod";
 import { apyFromRate, COMPOUNDING_PERIODS, type DepositProduct } from "../core/depositProduct";
@@ -140,7 +140,7 @@ export type FeeWaiverStatus = { key: string; note?: string; met: boolean | "unkn
 
 /**
  * Who an audience is for, from what the scenario says: a business account needs a business (scenario.business), a
- * student account an enrolment, a teen account someone under 18. A senior account's age is the bank's own and isn't in
+ * student account an enrollment, a teen account someone under 18. A senior account's age is the bank's own and isn't in
  * the product, so it's noted rather than decided.
  */
 function checkAudience(p: Deposit, get: (f: FieldId) => FieldUse, need: (u: FieldUse, content?: string) => void, block: (code: Parameters<typeof msg>[0], u: FieldUse, content: string) => void, note: (content: string) => void) {

@@ -1,7 +1,7 @@
 /**
  * E-signature: a provider asks borrowers to sign documents, and gets back proof they did.
  *
- * The protocol doesn't sign documents itself or favour a signing service. A signature request binds each document by
+ * The protocol doesn't sign documents itself or favor a signing service. A signature request binds each document by
  * the hash of the exact file to be signed (the pre-signing hash) and says who signs which fields. Proof comes back in
  * one of two ways:
  *  - native: each signer signs a `document_signature` mandate over the pre-signing hash with their own key, after an
@@ -144,7 +144,7 @@ export const SignatureEvidence = z.object({
     /** Consent collected by the service for this envelope... */
     consentedAt: IsoDateTime.optional(),
     consentDisclosure: DisclosureRef.optional(),
-    /** ...or the person's standing PFP esign_consent mandate the service honoured instead. */
+    /** ...or the person's standing PFP esign_consent mandate the service honored instead. */
     consentMandateId: z.string().min(1).optional(),
     signedAt: IsoDateTime.optional(),
     declinedAt: IsoDateTime.optional(),

@@ -124,7 +124,7 @@ export const signatureMethods = {
   /**
    * Evidence from an e-signature service: signed by the service with a key it lists at its domain, checked against
    * the request, then applied. Completed goes to the provider as documents.signed; declined applies each decline (and
-   * any E-SIGN withdrawal); voided and expired end the request. A standing PFP consent the service honoured must be one
+   * any E-SIGN withdrawal); voided and expired end the request. A standing PFP consent the service honored must be one
    * the router holds, from that person, still valid, and covering the request.
    */
   receiveSignatureEvidence(this: ReferenceRouter, input: z.input<typeof SignatureEvidence>): string[] {

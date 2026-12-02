@@ -122,6 +122,46 @@
           }
         ]
       }
+    },
+    {
+      "name": "submittedWithFulfillment",
+      "record": {
+        "schemaVersion": "0.65.0",
+        "key": "pay-stubs-2",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "document": {
+          "kind": "pay_stub"
+        },
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "submitted",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          },
+          {
+            "status": "submitted",
+            "at": "2026-11-17T16:00:00Z",
+            "by": "borrower"
+          }
+        ],
+        "fulfillments": [
+          {
+            "at": "2026-11-17T16:00:00Z",
+            "by": {
+              "kind": "agent",
+              "id": "agent:muse"
+            },
+            "documentIds": [
+              "example:doc-1"
+            ],
+            "consentMandateId": "example:m-docs"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -261,6 +301,47 @@
         ]
       }
     },
-    {"name": "emptyHistory (refused, not a crash)", "expectIssue": "history", "record": {"key": "pay-stubs", "stage": "prior_to_approval", "kind": "document", "document": {"kind": "pay_stub", "count": 2}, "reason": "Income", "requestedOf": "borrower", "status": "open", "history": []}}
+    {"name": "emptyHistory (refused, not a crash)", "expectIssue": "history", "record": {"key": "pay-stubs", "stage": "prior_to_approval", "kind": "document", "document": {"kind": "pay_stub", "count": 2}, "reason": "Income", "requestedOf": "borrower", "status": "open", "history": []}},
+    {
+      "name": "oldFulfilmentsName",
+      "expectIssue": "fulfilments is renamed fulfillments from 0.65.0",
+      "record": {
+        "schemaVersion": "0.65.0",
+        "key": "pay-stubs-2",
+        "stage": "prior_to_approval",
+        "kind": "document",
+        "document": {
+          "kind": "pay_stub"
+        },
+        "reason": "Income",
+        "requestedOf": "borrower",
+        "status": "submitted",
+        "history": [
+          {
+            "status": "open",
+            "at": "2026-11-17T15:00:00Z",
+            "by": "underwriter"
+          },
+          {
+            "status": "submitted",
+            "at": "2026-11-17T16:00:00Z",
+            "by": "borrower"
+          }
+        ],
+        "fulfilments": [
+          {
+            "at": "2026-11-17T16:00:00Z",
+            "by": {
+              "kind": "agent",
+              "id": "agent:muse"
+            },
+            "documentIds": [
+              "example:doc-1"
+            ],
+            "consentMandateId": "example:m-docs"
+          }
+        ]
+      }
+    }
   ]
 }

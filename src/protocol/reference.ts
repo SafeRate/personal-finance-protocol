@@ -12,9 +12,9 @@ import { msg, type MessageT } from "../core/messages";
 import { screenFinancingProduct } from "../engine/evaluate";
 import { screenDepositProduct } from "../engine/deposits";
 import { DepositProduct, type DepositProductT } from "../core/depositProduct";
-import { OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
+import { OPERATIONS, DEPRECATED_OPERATIONS, CAPABILITY_VERSION, PROTOCOL_NAME, HEADERS, type OperationName } from "./protocol";
 import { canonicalHash, quoteTermsMatch, verifyMandate, mandateBasics, intentConstraintIssues, type MandateClaimsT, type PersonKey } from "./mandates";
-import { InfoRequest, fulfil, review } from "../core/infoRequests";
+import { InfoRequest, fulfill, review } from "../core/infoRequests";
 import { accessIssue, OPERATION_ACCESS, verifyRequest, type Principal } from "./security";
 import { ROUTED, type Routing } from "./routed";
 import { zodIssues, sameDigest } from "../core/primitives";
@@ -81,7 +81,7 @@ export class ReferenceProvider {
   /** People who have verified their identity, as "<householdRef> <personId>": each applicant verifies for themselves, not the household. */
   verifiedIdentity = new Set<string>();
   revokedMandates = new Set<string>();
-  /** Documents consents given in fulfil_request, by mandate id → the application they were given on, so they can be withdrawn. */
+  /** Documents consents given in fulfill_request, by mandate id → the application they were given on, so they can be withdrawn. */
   private documentConsents = new Map<string, string>();
   /** The people who have signed a verified mandate for each household: its borrowers, whatever the household record lists. */
   private signers = new Map<string, Set<string>>();
@@ -130,8 +130,12 @@ export class ReferenceProvider {
     const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
     const requestId = h["request-id"];
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
+    // an operation's old name, from before a rename, is answered as the operation it became, at its old route
+    const legacy = Object.hasOwn(DEPRECATED_OPERATIONS, op) ? DEPRECATED_OPERATIONS[op] : undefined;
+    if (legacy) op = legacy.now;
     const def = Object.hasOwn(OPERATIONS, op) ? OPERATIONS[op as OperationName] : undefined;   // own names only: not "constructor"
     if (!def) return err(404, "protocol.unknown_operation", op);
+    const rest = legacy?.rest ?? def.rest;
     // an open operation (a registry read) needs no credentials: only the request id and version; a signature sent is still checked
     const open = !!OPERATION_ACCESS[op as OperationName]?.open, signed = !!(h["signature-input"] || h["signature"]);
     const signing = this.o.requestSigning ?? "required";
@@ -147,8 +151,8 @@ export class ReferenceProvider {
       // the server's own setup, not the caller's signature: a 500, so a correct caller isn't told its signature is wrong
       return err(500, "protocol.internal", "request signing is required and no agent keys are configured to check it (requestSigning: \"off\" turns it off)");
     if (this.o.agentKeys && (!unsigned || signed)) {
-      if (!target && def.rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${def.rest} has an id in it)`);
-      const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");
+      if (!target && rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${rest} has an id in it)`);
+      const [method, path] = target ? [target.method, target.path] : rest.split(" ");
       const bad = verifyRequest({ method, path, ...(target?.authority ? { authority: target.authority } : {}), headers: h, body: typeof rawBody === "string" ? rawBody : JSON.stringify(rawBody) }, this.o.agentKeys, Math.floor(Date.parse(this.o.now()) / 1000));
       if (bad.length) return err(401, "protocol.invalid_signature", bad.join("; "));
     } else if (this.o.verifyRequestSignature && (!unsigned || signed) &&!this.o.verifyRequestSignature(h, body)) return err(401, "protocol.invalid_signature", "request signature");
@@ -161,15 +165,17 @@ export class ReferenceProvider {
     }
     this.principal = principal;
     this.callerAgent = h["agent-id"];
+    if (legacy && body && typeof body === "object")   // members renamed with the operation, checked under their new names (the signature covered the body as sent)
+      body = Object.fromEntries(Object.entries(body as Record<string, unknown>).map(([k, v]) => [legacy.renamed[k] ?? k, v]));
     const parsed = def.request.safeParse(body);
     if (!parsed.success) return err(400, "protocol.invalid_request", zodIssues(parsed.error).join("; "));
     this.rawBody = body;
     // an id in the path is the request field it names ({closing.id}): a body about something else is refused
     if (target) {
-      const names = [...def.rest.matchAll(/\{([A-Za-z.]+)\}/g)].map((m) => m[1]);
-      const re = new RegExp(`^${def.rest.split(" ")[1].replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\\{[A-Za-z.\\]+\\\}|\{[A-Za-z.]+\}/g, "([^/]+)")}$`);
+      const names = [...rest.matchAll(/\{([A-Za-z.]+)\}/g)].map((m) => m[1]);
+      const re = new RegExp(`^${rest.split(" ")[1].replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\\{[A-Za-z.\\]+\\\}|\{[A-Za-z.]+\}/g, "([^/]+)")}$`);
       const m = re.exec(target.path.split("?")[0]);
-      if (names.length && !m) return err(400, "protocol.invalid_request", `the path doesn't match ${def.rest}`);
+      if (names.length && !m) return err(400, "protocol.invalid_request", `the path doesn't match ${rest}`);
       for (const [i, name] of names.entries()) {
         const inBody = at(parsed.data, name), inPath = decodeURIComponent(m![i + 1]);
         if (inBody !== undefined && String(inBody) !== inPath) return err(400, "protocol.invalid_request", `the path's ${name} is ${inPath}, the body's is ${String(inBody)}`);
@@ -358,7 +364,7 @@ export class ReferenceProvider {
           issues.push(...intentConstraintIssues(c, "request_lock", { quote, scenario, inputs: { lockDays: b.lockDays } }));   // a limit may name the lock period asked for
         }
         if (issues.length) return this.env(op, requestId, "rejected", undefined, issues);
-        // One live lock per application: a loan closes on one rate. Switching quotes means cancelling the lock first (or
+        // One live lock per application: a loan closes on one rate. Switching quotes means canceling the lock first (or
         // letting it expire); another lender's application is a different application and keeps its own.
         const live = (this.quotesByApplication.get(app.id) ?? []).map((id) => this.quotes.get(id)).find((q) => q && q.id !== quote.id
           && q.commitment?.kind === "lock" && ["locked", "extended", "float_down"].includes(q.commitment.status) && (!q.commitment.expiresAt || q.commitment.expiresAt > this.o.now()));
@@ -373,7 +379,7 @@ export class ReferenceProvider {
         if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
         if (!app.deliveredAt) return this.env(op, requestId, "rejected", undefined, [msg("request.invalid_transition", { content: "Conditions follow delivery: this application hasn't been delivered." })]);
         // A condition starts open and empty, by the provider: nothing pre-filled in the borrower's name, no status skipped ahead.
-        const incoming = (b.conditions as unknown[]).map((c) => InfoRequest.parse({ ...(c as object), status: "open", fulfilments: [], thread: [], history: [{ status: "open", at: this.o.now(), by: "provider" }] }));
+        const incoming = (b.conditions as unknown[]).map((c) => InfoRequest.parse({ ...(c as object), status: "open", fulfillments: [], thread: [], history: [{ status: "open", at: this.o.now(), by: "provider" }] }));
         const issues: MessageT[] = [];
         const keys = incoming.map((c) => c.key);
         for (const k of new Set(keys.filter((k, i) => keys.indexOf(k) !== i))) issues.push(msg("request.invalid_transition", { content: `${k}: two conditions with this key` }));
@@ -385,12 +391,12 @@ export class ReferenceProvider {
         app.conditions.push(...incoming);
         return this.env(op, requestId, "ok", { conditions: app.conditions });
       }
-      case "fulfil_request": {
+      case "fulfill_request": {
         const app = this.applications.get(b.applicationId as string);
         const cond = app?.conditions.find((x) => x.key === b.key);
         if (!app || !cond) return notFound("condition");
         if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", { condition: cond }, [msg("consent.revoked")]);
-        const f = b.fulfilment as { documentIds?: string[]; values?: Record<string, unknown>; explanation?: { textHash: string } };
+        const f = b.fulfillment as { documentIds?: string[]; values?: Record<string, unknown>; explanation?: { textHash: string } };
         const issues: MessageT[] = [];
         let consentOk = false, attestationHash: string | undefined;
         if (b.consent) {
@@ -416,7 +422,7 @@ export class ReferenceProvider {
           else if (a) attestationHash = a.textHash;
         }
         if (issues.length) return this.env(op, requestId, "rejected", { condition: cond }, issues);
-        const problems = fulfil(cond, b.fulfilment as never, { consent: consentOk, attestationHash }, this.o.now(), "borrower");
+        const problems = fulfill(cond, b.fulfillment as never, { consent: consentOk, attestationHash }, this.o.now(), "borrower");
         if (problems.length) return this.env(op, requestId, "rejected", { condition: cond }, problems.map((p) =>
           msg(p.includes("attest") ? "request.attestation_required" : "request.not_fulfilled", { content: p })));
         return this.env(op, requestId, "ok", { condition: cond });
@@ -444,7 +450,7 @@ export class ReferenceProvider {
         if (cond.thread.some((x) => x.id === m.id)) return this.env(op, requestId, "rejected", undefined, [msg("request.invalid_transition", { content: `A message ${m.id} is already on this thread.` })]);
         if (m.documentIds?.length && p?.role !== "provider") {
           if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked")]);
-          if (!app.consent?.fields.includes("documents")) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Documents go to the lender under a consent that covers documents (fulfil_request)." })]);
+          if (!app.consent?.fields.includes("documents")) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Documents go to the lender under a consent that covers documents (fulfill_request)." })]);
         }
         cond.thread.push(b.message as never);
         return this.env(op, requestId, "ok", { condition: cond });
@@ -474,7 +480,7 @@ export class ReferenceProvider {
         const v = this.verify(b.revocation, ["revocation"], app.householdRef);
         const c = v.claims as Extract<MandateClaimsT, { type: "revocation" }> | undefined;
         const issues = [...v.messages];
-        // a documents consent given on this application (in fulfil_request): withdrawn, so it shares nothing more
+        // a documents consent given on this application (in fulfill_request): withdrawn, so it shares nothing more
         if (c && !issues.length && c.revokesMandateId !== app.consent.mandateId && this.documentConsents.get(c.revokesMandateId) === app.id) {
           this.revokedMandates.add(`${app.householdRef}|${c.revokesMandateId}`);
           // the router serving routed operations withdraws it too: what it shared under it ends, not only new uses

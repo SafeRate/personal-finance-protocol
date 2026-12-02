@@ -48,7 +48,7 @@ export const DERIVATIONS: Record<string, (get: Get, ctx: Context, inputs: string
    * The new loan plus the liens it sits behind. A second lien (home equity, or a piggyback closed with the purchase
    * first) sits behind the first lien, so its balance is needed: unknown is unknown, never zero. A new first lien sits
    * behind nothing: a purchase has no first lien before it, and a refinance pays the existing one off. (Other
-   * subordinate liens that stay in place aren't modelled.) The lien position is the screened product's when there is
+   * subordinate liens that stay in place aren't modeled.) The lien position is the screened product's when there is
    * one, and otherwise follows from the purpose.
    */
   cltv(get, ctx) {

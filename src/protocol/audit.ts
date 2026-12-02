@@ -14,7 +14,7 @@
  * Entries carry ids and hashes, never personal data: the loan files go to the examiner by the examination's own
  * process. Timelines are indicative, counted in weekdays, and not a compliance determination: whether an application
  * was complete, which days are the creditor's business days and whether a notice was adequate are the lender's
- * judgement and the examiner's.
+ * judgment and the examiner's.
  */
 import { z } from "zod";
 import { IsoDateTime, RecordId, SchemaVersion, Digest as Sha256, parseDigest, digestOf, digestMatches, sameDigest, writtenFor, SINCE_0_61, zodIssues, type DigestAlg } from "../core/primitives";

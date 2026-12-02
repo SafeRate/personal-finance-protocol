@@ -1,7 +1,7 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.64/person-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.65/person-profile.schema.json",
   "title": "Person profile",
-  "description": "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their licence records.",
+  "description": "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their license records.",
   "x-stability": "experimental",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
@@ -9,7 +9,7 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
-      "description": "The person's id in the employer's namespace, as their licences and preferredOriginators name it."
+      "description": "The person's id in the employer's namespace, as their licenses and preferredOriginators name it."
     },
     "schemaVersion": {
       "type": "string",

@@ -58,7 +58,7 @@ const DOCS: Doc[] = [
 ];
 const HAND: { src: string; path: string }[] = [
   { src: "site/pages/home.md", path: "/" },
-  { src: "site/pages/licence.md", path: "/licence/" },
+  { src: "site/pages/license.md", path: "/license/" },
   { src: "site/pages/quickstart.md", path: "/quickstart/" },
   { src: "site/pages/check.md", path: "/check/" },
 ];
@@ -174,13 +174,13 @@ ${p.markdown ? `<link rel="alternate" type="text/markdown" href="${twinPath(p.pa
 <header class="top"><div class="wrap">
 <a class="mark" href="/"><span class="full">${NAME}</span><span class="short">PFP</span></a>
 <nav aria-label="Main">${nav}<a href="${REPO}" rel="noopener">GitHub</a></nav>
-<button class="theme" id="theme" type="button" aria-label="Switch colour theme">Dark</button>
+<button class="theme" id="theme" type="button" aria-label="Switch color theme">Dark</button>
 </div></header>
 ${main}
 <footer class="site"><div class="wrap">
 <p>Code under Apache-2.0. Text under CC BY 4.0. <a href="${REPO}" rel="noopener">Source on GitHub</a>.</p>
 <p>This site sets no cookies and runs no analytics.</p>
-<p class="links"><span>Schema ${SCHEMA_VERSION}</span><a href="/licence/">Licence</a><a href="/versioning/">Versioning</a><a href="/contributing/">Contributing</a><a href="/governance/">Governance</a><a href="/security/">Security</a><a href="/overview/">Overview</a>${p.markdown ? `<a href="${twinPath(p.path)}">This page as markdown</a>` : ""}<a href="/llms.txt">llms.txt</a></p>
+<p class="links"><span>Schema ${SCHEMA_VERSION}</span><a href="/license/">License</a><a href="/versioning/">Versioning</a><a href="/contributing/">Contributing</a><a href="/governance/">Governance</a><a href="/security/">Security</a><a href="/overview/">Overview</a>${p.markdown ? `<a href="${twinPath(p.path)}">This page as markdown</a>` : ""}<a href="/llms.txt">llms.txt</a></p>
 </div></footer>
 </body>
 </html>
@@ -199,7 +199,7 @@ function pretty(v: unknown, ind = "", depth = 0): string {
   return Array.isArray(v) ? `[\n${v.map((x) => next + pretty(x, next, depth + 1)).join(",\n")}\n${ind}]`
     : `{\n${Object.entries(v).map(([k, x]) => `${next}${JSON.stringify(k)}: ${pretty(x, next, depth + 1)}`).join(",\n")}\n${ind}}`;
 }
-/** Colours JSON (keys, strings, numbers) and highlights the line holding `mark`. Takes raw JSON, returns HTML. */
+/** Colors JSON (keys, strings, numbers) and highlights the line holding `mark`. Takes raw JSON, returns HTML. */
 function highlightJson(json: string, mark?: string): string {
   return json.split("\n").map((line) => {
     const h = esc(line).replace(/(&quot;(?:(?!&quot;).)*&quot;)(\s*:)?|(-?\b\d+(?:\.\d+)?\b)|\b(true|false|null)\b/g, (_m, str, colon, num, lit) =>
@@ -210,7 +210,7 @@ function highlightJson(json: string, mark?: string): string {
   }).join("\n");
 }
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-const colourJsonBlocks = (html: string) => html.replace(/<pre><code class="language-json">([\s\S]*?)<\/code><\/pre>/g, (_m, body: string) => `<pre><code class="language-json">${highlightJson(unesc(body).replace(/\n$/, ""))}</code></pre>`);
+const colorJsonBlocks = (html: string) => html.replace(/<pre><code class="language-json">([\s\S]*?)<\/code><\/pre>/g, (_m, body: string) => `<pre><code class="language-json">${highlightJson(unesc(body).replace(/\n$/, ""))}</code></pre>`);
 
 // ---------------------------------------------------------------- build
 rmSync(OUT, { recursive: true, force: true });
@@ -220,7 +220,7 @@ for (const d of DOCS) {
   const md = read(d.src);
   // The spec's status line names its home; on the home itself that's noise.
   const r = render(d.src === "PROTOCOL.md" ? md.replace(/ Home: \[personalfinanceprotocol\.org\]\([^)]*\)\./, "") : md, d.src, { changelog: d.src === "CHANGELOG.md" });
-  pages.push({ path: d.path, title: d.title, description: d.description, body: colourJsonBlocks(r.html), headings: r.headings, toc: d.toc, markdown: twin(md, d.src) });
+  pages.push({ path: d.path, title: d.title, description: d.description, body: colorJsonBlocks(r.html), headings: r.headings, toc: d.toc, markdown: twin(md, d.src) });
 }
 
 // The home page's example: the conformance fixture trimmed to what the story shows, so it can't drift from the spec.
@@ -245,7 +245,7 @@ for (const h of HAND) {
   const twinMd = md.replace("{{status}}", `${Status} · schema ${SCHEMA_VERSION}`).replace("{{example}}", "```json\n" + pretty(example) + "\n```");
   if (h.path === "/") { pages.push({ path: "/", title: meta.title, description: meta.description, body: home(md), home: true, markdown: twin(twinMd, h.src) }); continue; }
   const r = render(twinMd, h.src);
-  pages.push({ path: h.path, title: meta.title, description: meta.description, body: colourJsonBlocks(r.html), headings: r.headings, markdown: twin(twinMd, h.src) });
+  pages.push({ path: h.path, title: meta.title, description: meta.description, body: colorJsonBlocks(r.html), headings: r.headings, markdown: twin(twinMd, h.src) });
 }
 
 /** The home page: hero, story beside its JSON, audiences, building blocks, start cards. */
@@ -432,7 +432,7 @@ writeFileSync(`${OUT}/llms.txt`, `# ${NAME}
 
 ## Docs
 
-${["/", "/quickstart/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/licence/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
+${["/", "/quickstart/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
 
 ## Capabilities
 

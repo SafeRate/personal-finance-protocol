@@ -476,7 +476,7 @@ const fdx = fromFdxTransaction({ transactionId: "f-1", postedTimestamp: "2026-10
 const fdxT = fdx && Transaction.safeParse(fdx);
 report(!!fdxT?.success && fdxT.data.type === "deposit" && fdxT.data.amountCents === 310000 && fdxT.data.runningBalanceCents === 842317, "fdx: direct deposit maps to a deposit in cents");
 report(fromFdxTransaction({ transactionId: "f-2", debitCreditMemo: "MEMO", amount: 0 }, "a") === null, "fdx: memo entries are skipped");
-// Every FDX type and direction pair converts to a valid record: a charge or a reversal isn't mislabelled as income or a fee.
+// Every FDX type and direction pair converts to a valid record: a charge or a reversal isn't mislabeled as income or a fee.
 for (const [type, dc, want] of [["INTEREST", "DEBIT", "other"], ["FEE", "CREDIT", "adjustment"], ["DEPOSIT", "DEBIT", "adjustment"], ["WITHDRAWAL", "CREDIT", "adjustment"], ["DIVIDEND", "DEBIT", "adjustment"]] as const) {
   const t = Transaction.safeParse(fromFdxTransaction({ transactionId: `f-${type}-${dc}`, postedTimestamp: "2026-10-15T12:00:00Z", description: type, debitCreditMemo: dc, amount: 12.5, transactionType: type }, "example:acct"));
   report(t.success && t.data.type === want, `fdx: ${type} as a ${dc.toLowerCase()} converts to a valid ${want}`, t.success ? t.data.type : t.error.message);

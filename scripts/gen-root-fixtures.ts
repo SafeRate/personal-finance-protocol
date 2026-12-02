@@ -15,7 +15,7 @@ import { SCHEMA_VERSION } from "../src/core/primitives";
 type Case = { name: string; record: unknown; expectIssue?: string };
 const w = (file: string, valid: Case[], invalid: Case[]) => writeFileSync(`conformance/${file}`, JSON.stringify({ valid, invalid }, null, 2) + "\n");
 
-// license: a broker's state license, as the licence fixtures record it
+// license: a broker's state license, as the license fixtures record it
 const license = JSON.parse(readFileSync("conformance/licenses.json", "utf8")).licenses[0];
 w("license.json", [{ name: "brokerLicense", record: license }], [
   { name: "noHolder", record: { ...license, holder: undefined }, expectIssue: "holder" },

@@ -98,12 +98,12 @@ const cond = { key: "pay-stubs", stage: "prior_to_approval", kind: "document", d
 report(p.handle("open_conditions", H("shopper", { "idempotency-key": "o0" }), { applicationId: appId, conditions: [cond] }).httpStatus === 403, "roles: a shopper's agent can't open underwriting conditions");
 report(p.handle("open_conditions", H("lender", { "idempotency-key": "o1" }), { applicationId: appId, conditions: [cond] }).httpStatus === 200, "roles: the lender opens a condition");
 const stubs = { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-1", "example:doc-2"] };
-report(p.handle("fulfil_request", H("lender", { "idempotency-key": "f0" }), { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent }).httpStatus === 403, "roles: a lender can't fulfil the borrower's condition for them");
+report(p.handle("fulfill_request", H("lender", { "idempotency-key": "f0" }), { applicationId: appId, key: "pay-stubs", fulfillment: stubs, consent }).httpStatus === 403, "roles: a lender can't fulfill the borrower's condition for them");
 report(p.handle("review_request", H("shopper", { "idempotency-key": "rv0" }), { applicationId: appId, key: "pay-stubs", to: "cleared" }).httpStatus === 403, "roles: a shopper's agent can't clear its own condition");
 report(p.handle("request_lock", H("shopper-readonly", { "idempotency-key": "l0" }), { quoteId: "example:q", lockDays: 45, acceptance: consent }).httpStatus === 403, "scopes: locking needs the finance:lock scope");
 
 // ---- 3. withdrawing consent, and deletion
-report(p.handle("fulfil_request", H("shopper", { "idempotency-key": "f1" }), { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent }).body.status === "ok", "consent: documents sent under consent");
+report(p.handle("fulfill_request", H("shopper", { "idempotency-key": "f1" }), { applicationId: appId, key: "pay-stubs", fulfillment: stubs, consent }).body.status === "ok", "consent: documents sent under consent");
 report(codes(p.handle("revoke_consent", H("shopper", { "idempotency-key": "x0" }), { applicationId: appId, revocation: sign({ id: "example:m-rev0", type: "revocation", revokesMandateId: "example:m-other" }) })).includes("mandate.scope_mismatch"),
   "revocation: must name the consent it withdraws");
 const rv = p.handle("revoke_consent", H("shopper", { "idempotency-key": "x1" }), { applicationId: appId, revocation: sign({ id: "example:m-rev", type: "revocation", revokesMandateId: "example:m-consent", reason: "Chose another lender", humanPresent: false }) });
@@ -113,7 +113,7 @@ const again = p.handle("revoke_consent", H("shopper", { "idempotency-key": "x1b"
 report(codes(again).includes("mandate.revoked") && p.applications.get(appId)!.consent!.deletion!.dueBy === due, "revocation: a second one is refused and leaves the deletion deadline where it was");
 report(codes(p.handle("open_conditions", H("lender", { "idempotency-key": "o2" }), { applicationId: appId, conditions: [{ ...cond, key: "bank-statements", document: { kind: "bank_statement" } }] })).includes("consent.revoked"),
   "revocation: the lender can't open new conditions on that application");
-report(codes(p.handle("fulfil_request", H("shopper", { "idempotency-key": "f2" }), { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent })).includes("consent.revoked"),
+report(codes(p.handle("fulfill_request", H("shopper", { "idempotency-key": "f2" }), { applicationId: appId, key: "pay-stubs", fulfillment: stubs, consent })).includes("consent.revoked"),
   "revocation: nothing more can be shared on that application");
 const app2 = (p.handle("create_application", H("shopper", { "idempotency-key": "c3" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH }).body.data as { application: { id: string } }).application.id;
 report(codes(p.handle("submit_application", H("shopper", { "idempotency-key": "s2" }), { applicationId: app2, consent })).includes("mandate.revoked"), "revocation: the withdrawn consent can't be reused anywhere");
@@ -197,13 +197,13 @@ report(sp.handle("get_application", overTemplate, "").httpStatus === 400 && err(
   const edSigned = signRequest(req, ed.privateKey, "agent-ed", created_s);
   report(edSigned["signature-input"].includes('alg="ed25519"') && verifyRequest({ ...req, headers: edSigned }, edKeys, created_s).length === 0, "ed25519: an Ed25519 agent key signs a request, and it verifies");
   report(keyObjectAlg(ed.publicKey) === undefined && keyObjectAlg(ed.privateKey) === undefined, "ed25519: an Ed25519 key is still never ES256, so it can't sign a mandate or a record");
-  const relabelled = { ...edSigned, "signature-input": edSigned["signature-input"].replace('alg="ed25519"', 'alg="ecdsa-p256-sha256"') };
-  report(verifyRequest({ ...req, headers: relabelled }, edKeys, created_s).some((x) => x.includes("but the key is ed25519")), "ed25519: a signature labelled ecdsa for an Ed25519 key is refused");
+  const relabeled = { ...edSigned, "signature-input": edSigned["signature-input"].replace('alg="ed25519"', 'alg="ecdsa-p256-sha256"') };
+  report(verifyRequest({ ...req, headers: relabeled }, edKeys, created_s).some((x) => x.includes("but the key is ed25519")), "ed25519: a signature labeled ecdsa for an Ed25519 key is refused");
   report(verifyRequest({ ...req, headers: edSigned }, { "agent-ed": { key: agentPub, agentId: base["agent-id"] } }, created_s).some((x) => x.includes("but the key is ecdsa-p256-sha256")), "ed25519: an Ed25519 signature never verifies with a P-256 key");
   const ecSigned = signRequest(req, agentKey, "agent-ed", created_s);
   report(verifyRequest({ ...req, headers: ecSigned }, edKeys, created_s).some((x) => x.includes("ecdsa-p256-sha256, but the key is ed25519")), "ed25519: nor a P-256 signature with an Ed25519 key");
   const expiring = signRequest(req, ed.privateKey, "agent-ed", created_s, { expiresSeconds: created_s + 60 });
-  report(verifyRequest({ ...req, headers: expiring }, edKeys, created_s + 30).length === 0 && verifyRequest({ ...req, headers: expiring }, edKeys, created_s + 90).some((x) => x.includes("expired")), "signature: an expires parameter is honoured");
+  report(verifyRequest({ ...req, headers: expiring }, edKeys, created_s + 30).length === 0 && verifyRequest({ ...req, headers: expiring }, edKeys, created_s + 90).some((x) => x.includes("expired")), "signature: an expires parameter is honored");
 
   // Web Bot Auth: tag, Signature-Agent as a covered dictionary member, keyid the JWK thumbprint, keys from the directory
   const AGENT_DIR = "https://operator.example/.well-known/http-message-signatures-directory";

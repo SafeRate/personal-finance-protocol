@@ -5,7 +5,7 @@
  * UNDER REVIEW. These records and helpers record facts and compute indicative dates and amounts from Regulation Z
  * (12 CFR 1026.19, 1026.2(a)(6), 1026.23), checked 2026-11-29. They are not a compliance determination: the creditor
  * decides what its disclosures must say and when, applying its own business days where the rule uses them and its own
- * judgement on changed circumstances and tolerances. Pending legal review, they may change in any version.
+ * judgment on changed circumstances and tolerances. Pending legal review, they may change in any version.
  */
 import { z } from "zod";
 import { Cents, IsoDate, IsoDateTime, RecordId, SchemaVersion, Digest as Sha256, digestsNameAlgorithm, zodIssues } from "../core/primitives";

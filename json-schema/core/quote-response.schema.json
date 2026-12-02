@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.64/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.65/quote-response.schema.json",
   "title": "Quote response",
   "description": "A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "stable",
@@ -2076,8 +2076,83 @@
               ]
             }
           },
-          "fulfilments": {
+          "fulfillments": {
             "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "by": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "person",
+                        "agent",
+                        "system",
+                        "third_party"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ]
+                },
+                "values": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "documentIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+                  }
+                },
+                "explanation": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "textHash": {
+                      "type": "string"
+                    },
+                    "attestationMandateId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "textHash",
+                    "attestationMandateId"
+                  ]
+                },
+                "consentMandateId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "by"
+              ]
+            }
+          },
+          "fulfilments": {
             "type": "array",
             "items": {
               "type": "object",

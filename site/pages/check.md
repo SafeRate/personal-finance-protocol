@@ -1,6 +1,6 @@
 ---
 title: Integration check
-description: Check a lender's Personal Finance Protocol integration: the manifest, signing keys, hosted records, request signing, MCP, UCP and Poppy.
+description: Check a lender's Personal Finance Protocol integration: the manifest, signing keys, hosted records, request signing, MCP, UCP, A2A, Poppy and Web Bot Auth.
 ---
 
 # Integration check
@@ -25,6 +25,8 @@ Enter a lender's domain. The check reads what the domain serves and says, item b
 - **Request signing:** an unsigned call to a credentialed operation is refused.
 - **MCP:** the endpoint answers `initialize` and lists its tools.
 - **UCP:** the profile is valid and declares the PFP service.
-- **Poppy:** `poppy.json` is served for the domain, and lists the mandate extension when the lender takes mandates.
+- **A2A:** when the manifest names an Agent Card, the card is served and valid.
+- **Poppy:** `poppy.json` is served for the domain and meets Poppy 1.0's requirements. When the lender takes mandates, it lists the mandate extension and the Operations extension, version 3.
+- **Web Bot Auth**, for information only: when the domain publishes `/.well-known/http-message-signatures-directory`, its keys are valid. A problem here warns, and never fails the check.
 
 The check only reads, apart from one unsigned request it expects to be refused. A domain's result is kept for a minute. You can also run it from the repository: `bun run check lender.example`.

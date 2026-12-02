@@ -144,7 +144,7 @@ const latestOf = (o: { key: string; customMetadata?: Record<string, string> }, k
 
 /**
  * What a record's index entry says about it beyond its revision, so lookups can pick records without reading them:
- * a person profile's identifiers ("nmls:0000001 npn:0000002"), a licence's holder. Kept well under R2's 2 KB of
+ * a person profile's identifiers ("nmls:0000001 npn:0000002"), a license's holder. Kept well under R2's 2 KB of
  * custom metadata; an entry written without them (or before they were kept) is read to decide.
  */
 function indexMetadata(p: PublishedRecordT): Record<string, string> {
@@ -270,7 +270,7 @@ const RegisterBody = z.object({
   publisherId: RecordId,
   domain: Hostname,
   manifestHost: Hostname.optional(),
-  /** The publisher agrees its records are published under this registry's licence, so anyone may mirror them. */
+  /** The publisher agrees its records are published under this registry's license, so anyone may mirror them. */
   acceptLicense: z.literal(LICENSE),
 }).refine((b) => !b.manifestHost || b.manifestHost === b.domain || b.manifestHost.endsWith(`.${b.domain}`), { path: ["manifestHost"], message: "the manifest host is the domain or one of its subdomains" });
 
@@ -426,7 +426,7 @@ async function eraseHistory(env: RegistryEnv, cur: { value: History; etag: strin
 
 /**
  * What else goes when a person asks for their profile to be erased: every identifier the profile carried is closed to
- * its publisher (closedIdentifierIssue), and the licences that publisher published for the person (holder.personId) are
+ * its publisher (closedIdentifierIssue), and the licenses that publisher published for the person (holder.personId) are
  * erased with it. Runs before the profile itself is erased, and is safe to run again.
  */
 async function eraseWithPerson(env: RegistryEnv, h: History): Promise<Erasure[]> {
@@ -435,7 +435,7 @@ async function eraseWithPerson(env: RegistryEnv, h: History): Promise<Erasure[]>
   for (const r of revisions) for (const i of (r?.published.record as { identifiers?: { scheme: string; value: string }[] } | undefined)?.identifiers ?? []) identifiers.set(`${i.scheme}:${i.value}`, i);
   const at = nowIso();
   await mapLimit([...identifiers.values()], READ_CONCURRENCY, async (i) => put(env, K.closedIdentifier(await identifierHash(h.publisherId, i)), { erasedAt: at, reason: "person_request" }));
-  // the publisher's licences, picked by the holder their index entries name, or read when an entry doesn't say
+  // the publisher's licenses, picked by the holder their index entries name, or read when an entry doesn't say
   const { entries } = await latestOfKind(env, ["license"], (pub) => pub === h.publisherId, (l) => l.meta.personId === undefined || l.meta.personId === h.id);
   const held = entries.filter((e) => (e.published.record.holder as { personId?: string } | undefined)?.personId === h.id).map((e) => recordIdOf(e.published.kind, e.published.record));
   const out: Erasure[] = [];
@@ -460,7 +460,7 @@ async function adminDenied(env: RegistryEnv, authorization: string | undefined):
 }
 
 export const registry = new Hono<{ Bindings: RegistryEnv }>()
-  /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its licence. */
+  /** What this registry is: what it hosts, that it lists every valid signed record, keeps history, and its license. */
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
@@ -675,7 +675,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    * left is a note that the record was erased, listed at GET /erasures so mirrors can erase their copies; a registry
    * can't make them. A copy someone kept can't be published again; a record published after the erasure can, unless the
    * person asked: then the id, and every nmls:/npn: identifier the profile carried, stay closed to that publisher, and
-   * the licences it published for the person (holder.personId) are erased too.
+   * the licenses it published for the person (holder.personId) are erased too.
    */
   .post("/records/:id/erase", async (c) => {
     const denied = await adminDenied(c.env, c.req.header("authorization"));
@@ -694,11 +694,11 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     }
     if (!cur || !cur.value.entries.length) return c.json({ error: `${id} isn't held` }, 404);
     if (!(ERASABLE as readonly string[]).includes(cur.value.kind)) return c.json({ error: `${cur.value.kind} records aren't erased; they're about institutions, not people` }, 422);
-    // at the person's request, their identifiers close to this publisher and the licences it published for them go too
-    const licences = q.data.reason === "person_request" && cur.value.kind === "person-profile" ? await eraseWithPerson(c.env, cur.value) : [];
+    // at the person's request, their identifiers close to this publisher and the licenses it published for them go too
+    const licenses = q.data.reason === "person_request" && cur.value.kind === "person-profile" ? await eraseWithPerson(c.env, cur.value) : [];
     const erased = await eraseHistory(c.env, cur, q.data.reason as ErasureReason);
     if (!erased) return c.json({ error: "the record changed while erasing; try again" }, 409);
-    return c.json({ erased, ...(licences.length ? { alsoErased: licences } : {}) });
+    return c.json({ erased, ...(licenses.length ? { alsoErased: licenses } : {}) });
   })
 
   /**
@@ -801,12 +801,12 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
 
   /**
    * What's known about an institution: whether it publishes its own records here (which take precedence), and facts
-   * publishers state about it from public sources, each labelled as not the institution's own, with its citation.
+   * publishers state about it from public sources, each labeled as not the institution's own, with its citation.
    */
   /**
    * The people an identifier names: every profile carrying it (nmls:<digits> or npn:<digits>, never a bare number),
    * from every employer that publishes one, each with its employer's approval, whether it's current, and the person's
-   * licences that employer published. Only approved employers' profiles are listed.
+   * licenses that employer published. Only approved employers' profiles are listed.
    */
   .get("/people", async (c) => {
     const id = parsePersonAddress(c.req.query("identifier") ?? "");
@@ -814,19 +814,19 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const slowed = await searchLimited(c);
     if (slowed) return slowed;
     const lookup = publisherLookup(c.env), approvalFor = async (pub: string) => (await lookup(pub)).ok;
-    // index entries name each profile's identifiers and each licence's holder, so only the matching records are read
+    // index entries name each profile's identifiers and each license's holder, so only the matching records are read
     const address = `${id.scheme}:${id.value}`;
     const scanned = await latestOfKind(c.env, ["person-profile"], async (pub) => !!(await approvalFor(pub)), (l) => l.meta.identifiers === undefined || l.meta.identifiers.split(" ").includes(address));
     const profiles = scanned.entries.filter((e) => (e.published.record as PersonProfileT).identifiers?.some((i) => i.scheme === id.scheme && i.value === id.value));
     const holders = new Set(profiles.map((e) => (e.published.record as PersonProfileT).id));
-    const licenceScan = profiles.length ? await latestOfKind(c.env, ["license"], (pub) => profiles.some((e) => e.published.publisherId === pub), (l) => l.meta.personId === undefined || holders.has(l.meta.personId)) : { entries: [], truncated: false };
-    const licences = licenceScan.entries;
+    const licenseScan = profiles.length ? await latestOfKind(c.env, ["license"], (pub) => profiles.some((e) => e.published.publisherId === pub), (l) => l.meta.personId === undefined || holders.has(l.meta.personId)) : { entries: [], truncated: false };
+    const licenses = licenseScan.entries;
     const today = nowIso().slice(0, 10);
     return c.json({ identifier: `${id.scheme}:${id.value}`, people: await Promise.all(profiles.map(async (e) => {
       const r = e.published.record as PersonProfileT;
       return { profile: e.published, revision: e.revision, employer: { institutionId: r.institutionId, approval: approvalOf(await approvalFor(e.published.publisherId)) }, current: personActive(r, today),
-        licences: licences.filter((l) => l.published.publisherId === e.published.publisherId && (l.published.record.holder as { personId?: string } | undefined)?.personId === r.id).map((l) => l.published.record) };
-    })), ...(scanned.truncated || licenceScan.truncated ? { incomplete: true } : {}) });
+        licenses: licenses.filter((l) => l.published.publisherId === e.published.publisherId && (l.published.record.holder as { personId?: string } | undefined)?.personId === r.id).map((l) => l.published.record) };
+    })), ...(scanned.truncated || licenseScan.truncated ? { incomplete: true } : {}) });
   })
 
   .get("/institutions/:id/facts", async (c) => {

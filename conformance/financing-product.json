@@ -5309,7 +5309,7 @@
             "caps": {
               "maxConcessionPct": 3
             },
-            "note": "Principal residence or second home above 90% LTV/CLTV: 3% (HomePath properties have an exception, B5-4.2-03, not modelled)."
+            "note": "Principal residence or second home above 90% LTV/CLTV: 3% (HomePath properties have an exception, B5-4.2-03, not modeled)."
           },
           {
             "key": "concessions-above-75",
@@ -6705,7 +6705,7 @@
             "caps": {
               "maxConcessionPct": 3
             },
-            "note": "Principal residence or second home above 90% LTV/CLTV: 3% (HomePath properties have an exception, B5-4.2-03, not modelled)."
+            "note": "Principal residence or second home above 90% LTV/CLTV: 3% (HomePath properties have an exception, B5-4.2-03, not modeled)."
           },
           {
             "key": "concessions-above-75",

@@ -34,7 +34,7 @@ report(lenderManifest.success, "manifest: a lender lists its record keys and the
 const registryManifest = Manifest.safeParse({ ...(lenderManifest.success ? lenderManifest.data : {}), publisher: { name: "Example Registry", url: "https://registry.example" },
   recordKeys: undefined, registries: undefined,
   registry: { hosts: ["financing-product", "provider-profile", "license"], listing: "every_valid_signed_record", history: "append_only", license: "CC-BY-4.0", snapshots: "https://registry.example/snapshots" } });
-report(registryManifest.success, "manifest: a registry states what it hosts, that it lists every valid signed record, keeps history, and its licence");
+report(registryManifest.success, "manifest: a registry states what it hosts, that it lists every valid signed record, keeps history, and its license");
 report(!Manifest.safeParse({ ...registryManifest.data, registry: { ...registryManifest.data?.registry, listing: "curated" } }).success, "manifest: a registry can't declare curated listing");
 
 const registry = new ReferenceRegistry({ now: () => NOW, hosts: ["financing-product", "provider-profile", "license"] });
@@ -178,7 +178,7 @@ report(ReferenceRegistry.verifySnapshot(hostRot.snapshot(), keysFromManifest(rec
 const future = hostRot.publish(signAt(ver(2), "2027-02-23T15:00:00Z"));
 report(!future.ok && future.issues.includes("publishedAt is in the future"), "intake: a record dated in the future is refused");
 
-// ---- 8. replays and licences: an older signed record can't roll a record back, and a licence is its holder's
+// ---- 8. replays and licenses: an older signed record can't roll a record back, and a license is its holder's
 const L = load("licenses.json");
 const BROKER = "example:inst_chicago_broker", EVIL = "attacker:inst_evil";
 const { privateKey: brokerKey, publicKey: brokerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -197,7 +197,7 @@ const l2 = lreg.publish(licAt(licRec("revoked"), "2026-11-25T12:00:00Z"));
 lclock = "2026-11-26T12:00:00Z";
 const replay = lreg.publish(structuredClone(approved));
 report(l1.ok && l2.ok && !replay.ok && replay.issues.some((i) => i.includes("before the latest revision")) && lreg.list({ kind: "license" })[0].published.record.status === "revoked",
-  "replay: re-posting the old 'approved' licence after it was revoked is refused, so the licence stays revoked", replay.ok ? "accepted" : replay.issues.join("; "));
+  "replay: re-posting the old 'approved' license after it was revoked is refused, so the license stays revoked", replay.ok ? "accepted" : replay.issues.join("; "));
 const inst = { ...L.institutions.find((i: { id: string }) => i.id === BROKER) };
 const instAt = (domain: string, at: string) => signRecord({ kind: "institution", record: { ...inst, domain }, publisherId: BROKER, publishedAt: at }, brokerKey, "b1");
 const oldInst = instAt("old-broker.example", "2026-11-20T12:00:00Z");
@@ -207,9 +207,9 @@ report(!instReplay.ok && lreg.get(BROKER)?.published.record.domain === "broker.e
 report(lreg.publish(licAt(licRec("approved"), "2026-11-26T12:00:00Z")).ok, "replay: a newer record, signed later, still replaces it");
 const forgedLic = lreg.publish(licAt({ ...licRec("approved"), id: "attacker:lic-1", holder: { institutionId: "example:inst_first_bank" }, state: "CA", number: "CA-FAKE-1" }, lclock, EVIL, evilKey, "e1"));
 report(!forgedLic.ok && forgedLic.issues.some((i) => i.includes("isn't its own") || i.includes("belongs to example:inst_first_bank")),
-  "licence: an added id doesn't let another namespace publish a licence held by someone else", forgedLic.ok ? "accepted" : forgedLic.issues.join("; "));
+  "license: an added id doesn't let another namespace publish a license held by someone else", forgedLic.ok ? "accepted" : forgedLic.issues.join("; "));
 const ownNsOtherHolder = lreg.publish(licAt({ ...licRec("approved"), holder: { institutionId: "attacker:inst_other" }, state: "CA", number: "CA-2" }, lclock, EVIL, evilKey, "e1"));
-report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("belongs to attacker:inst_other")), "licence: even in its own namespace, a publisher can't publish another institution's licence");
+report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("belongs to attacker:inst_other")), "license: even in its own namespace, a publisher can't publish another institution's license");
 
 // ---- hosted records: a lender's own list, pulled
 {

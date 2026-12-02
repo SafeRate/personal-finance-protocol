@@ -99,7 +99,7 @@
         "url": "https://singlefamily.fanniemae.com/media/20786/display"
       },
       "checkedAt": "2026-11-27",
-      "note": "The widest limit: a fixed-rate, one-unit principal residence purchase or limited cash-out refinance. The rules hold every other row of the DU matrix and the notes on loans above 95% and high-balance loans. Purpose rate_term_refi stands for Fannie Mae's limited cash-out refinance. The same limits apply to CLTV and HCLTV, except up to 105% CLTV with Community Seconds; only LTV is recorded. Not modelled: the requirement that Fannie Mae own the existing loan for a limited cash-out refinance above 95%, non-occupant borrowers (below 95%), condos and co-ops, and manufactured, HomeReady, HomeStyle and high LTV refinance loans, which have their own matrices."
+      "note": "The widest limit: a fixed-rate, one-unit principal residence purchase or limited cash-out refinance. The rules hold every other row of the DU matrix and the notes on loans above 95% and high-balance loans. Purpose rate_term_refi stands for Fannie Mae's limited cash-out refinance. The same limits apply to CLTV and HCLTV, except up to 105% CLTV with Community Seconds; only LTV is recorded. Not modeled: the requirement that Fannie Mae own the existing loan for a limited cash-out refinance above 95%, non-occupant borrowers (below 95%), condos and co-ops, and manufactured, HomeReady, HomeStyle and high LTV refinance loans, which have their own matrices."
     },
     {
       "key": "occupancies",
@@ -632,7 +632,7 @@
         "url": "https://singlefamily.fanniemae.com/media/20786/display"
       },
       "checkedAt": "2026-11-27",
-      "note": "Above 95% a purchase needs at least one first-time buyer. Not modelled: the exception for a purchase with Community Seconds, and HomeReady, which this guideline doesn't cover."
+      "note": "Above 95% a purchase needs at least one first-time buyer. Not modeled: the exception for a purchase with Community Seconds, and HomeReady, which this guideline doesn't cover."
     },
     {
       "key": "over-95-high-balance",
@@ -818,7 +818,7 @@
         "url": "https://selling-guide.fanniemae.com/sel/b3-4.1-02/interested-party-contributions-ipcs"
       },
       "checkedAt": "2026-11-28",
-      "note": "Principal residence or second home above 90% LTV/CLTV: 3% (HomePath properties have an exception, B5-4.2-03, not modelled)."
+      "note": "Principal residence or second home above 90% LTV/CLTV: 3% (HomePath properties have an exception, B5-4.2-03, not modeled)."
     },
     {
       "key": "concessions-above-75",

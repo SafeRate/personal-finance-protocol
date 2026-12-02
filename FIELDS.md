@@ -1,4 +1,4 @@
-# Field dictionary (v0.64)
+# Field dictionary (v0.65)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -234,7 +234,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `human.required` | A step must be completed by the person. |
 | `quote.expired` | The quote's price is no longer valid. |
 | `application.invalid_transition` | That status change isn't allowed from the current status. |
-| `request.not_fulfilled` | The fulfilment doesn't satisfy the request. |
+| `request.not_fulfilled` | The fulfillment doesn't satisfy the request. |
 | `request.invalid_transition` | That request can't move to that status. |
 | `request.attestation_required` | The person must attest to this exact explanation. |
 | `operation.refused` | The operation was refused; the content says why. |

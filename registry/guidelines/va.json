@@ -89,7 +89,7 @@
         "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000314630/VA-Pamphlet-VAP26-7-Chapter-03-The-VA-Loan-and-Guaranty"
       },
       "checkedAt": "2026-11-28",
-      "note": "Purchase: the lesser of the reasonable value or the price, plus up to $6,000 of energy efficiency improvements, plus the funding fee, so the loan can exceed 100% by those amounts; recorded as 100% of the base loan. Cash-out: 100% of the reasonable value including the funding fee and any energy improvements. Not modelled: 90% for a Type I refinance from a fixed rate to an ARM with more than one discount point."
+      "note": "Purchase: the lesser of the reasonable value or the price, plus up to $6,000 of energy efficiency improvements, plus the funding fee, so the loan can exceed 100% by those amounts; recorded as 100% of the base loan. Cash-out: 100% of the reasonable value including the funding fee and any energy improvements. Not modeled: 90% for a Type I refinance from a fixed rate to an ARM with more than one discount point."
     },
     {
       "key": "max-amount",
@@ -220,7 +220,7 @@
         "url": "https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825"
       },
       "checkedAt": "2026-11-28",
-      "note": "Within 12 months of a Chapter 7 discharge, VA says it will generally not be possible to find the borrower a satisfactory credit risk. From 12 to 24 months it needs re-established credit and circumstances beyond the borrower's control; after 24 months the bankruptcy may be disregarded. Foreclosures follow the same 1-to-2-year pattern without a stated floor, and a deed-in-lieu or short sale may need no wait (not modelled)."
+      "note": "Within 12 months of a Chapter 7 discharge, VA says it will generally not be possible to find the borrower a satisfactory credit risk. From 12 to 24 months it needs re-established credit and circumstances beyond the borrower's control; after 24 months the bankruptcy may be disregarded. Foreclosures follow the same 1-to-2-year pattern without a stated floor, and a deed-in-lieu or short sale may need no wait (not modeled)."
     }
   ]
 }

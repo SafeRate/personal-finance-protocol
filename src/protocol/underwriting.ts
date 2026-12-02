@@ -8,7 +8,7 @@
  *  - the appraisal: ordered, received, waived, and the borrower's copy;
  *  - the rate lock after it's accepted: extensions, float-downs, relocks, expiry.
  *
- * The protocol records facts and dates. Compliance judgements (which business days count, whether a waiver is
+ * The protocol records facts and dates. Compliance judgments (which business days count, whether a waiver is
  * effective) stay with the provider.
  */
 import { z } from "zod";

@@ -12,7 +12,7 @@ The council steers what the protocol covers and how it changes. It approves each
 - **Proposing a change.** Anyone can open an issue or a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) says how.
 - **Carrying your own data.** Namespaced ids and extensions need no change to this repository.
 
-## Licences
+## Licenses
 
 The code is Apache-2.0 and the text is CC BY 4.0. Both stay open whoever sits on the council.
 

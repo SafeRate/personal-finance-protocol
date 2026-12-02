@@ -1,5 +1,5 @@
 /* personalfinanceprotocol.org. A neutral identity:
-   IBM Plex Sans and Mono (OFL-1.1, self-hosted), one teal accent, every colour a token, dark mode by system or toggle. */
+   IBM Plex Sans and Mono (OFL-1.1, self-hosted), one teal accent, every color a token, dark mode by system or toggle. */
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/plex-sans-400.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: italic; font-display: swap; src: url(/fonts/plex-sans-400-italic.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/plex-sans-500.woff2) format("woff2"); }
@@ -186,7 +186,7 @@ footer.site .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin
   article h1 { font-size: 1.875rem; }
 }
 
-/* The integration check page: a domain field, then one row per check. Status uses the stability colours. */
+/* The integration check page: a domain field, then one row per check. Status uses the stability colors. */
 .check-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 1.5rem 0; }
 .check-form label { font-weight: 600; width: 100%; }
 .check-form input { flex: 1 1 16rem; min-width: 0; font: inherit; font-family: var(--mono); padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }

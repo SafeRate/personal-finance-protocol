@@ -42,7 +42,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   release_contact: { roles: ["shopper"], scope: "finance:apply" },
   get_released_contact: { roles: ["provider"], scope: "finance:respond" },
   open_conditions: { roles: ["provider"], scope: "finance:underwrite" },
-  fulfil_request: { roles: ["shopper"], scope: "finance:apply" },
+  fulfill_request: { roles: ["shopper"], scope: "finance:apply" },
   review_request: { roles: ["provider"], scope: "finance:underwrite" },
   post_message: { roles: ["shopper", "provider"], scope: "finance:message" },
   indicate_intent_to_proceed: { roles: ["shopper"], scope: "finance:apply" },

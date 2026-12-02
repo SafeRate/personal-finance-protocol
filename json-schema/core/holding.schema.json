@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.64/holding.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.65/holding.schema.json",
   "title": "Holding",
   "description": "A position in an instrument inside an account.",
   "x-stability": "stable",

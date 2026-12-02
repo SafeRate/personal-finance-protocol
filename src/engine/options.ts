@@ -2,7 +2,7 @@
  * Comparing options for the same scenario: monthly principal and interest, and how long points take to pay for
  * themselves against a provider's no-points option. Buydown options get no break-even (their first-year saving is
  * the point); they're compared on payment schedule instead. Payments are fully amortizing at the note rate: an
- * interest-only period or an ARM's later rates aren't modelled here.
+ * interest-only period or an ARM's later rates aren't modeled here.
  */
 import type { z } from "zod";
 import type { Quote } from "../core/quote";

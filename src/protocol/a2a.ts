@@ -50,7 +50,7 @@ export const A2A_WORKFLOWS: { id: string; name: string; description: string; cap
     capabilities: [cap("prequalification")], tags: ["personal-finance", "prequalification", "letters"],
     examples: ["Get me preapproved with this lender for up to $450,000.", "Is this prequalification letter genuine and unexpired?"] },
   { id: "underwriting_conditions", name: "Underwriting conditions",
-    description: "Follows an application through underwriting: the lender's conditions, the documents and answers that fulfil them, verifications, findings, the appraisal and status changes. Long-running: conditions open and close over days.",
+    description: "Follows an application through underwriting: the lender's conditions, the documents and answers that fulfill them, verifications, findings, the appraisal and status changes. Long-running: conditions open and close over days.",
     capabilities: [cap("applications"), cap("underwriting"), cap("documents")], tags: ["personal-finance", "applications", "underwriting", "long-running"],
     examples: ["What conditions are still open on my application, and what does each need?"] },
   { id: "closing", name: "Closing",
@@ -58,7 +58,7 @@ export const A2A_WORKFLOWS: { id: string; name: string; description: string; cap
     capabilities: [cap("closing"), cap("signatures")], tags: ["personal-finance", "closing", "signatures", "long-running"],
     examples: ["When is my closing scheduled, and has the Closing Disclosure been issued?"] },
   { id: "records", name: "Published records",
-    description: "Reads signed records providers publish (products, provider profiles, institutions, licences) with their full history, so each can be checked against the provider's keys.",
+    description: "Reads signed records providers publish (products, provider profiles, institutions, licenses) with their full history, so each can be checked against the provider's keys.",
     capabilities: [cap("registry")], tags: ["personal-finance", "registry", "records", "signed"],
     examples: ["Show the current published terms of this lender's jumbo product, with its signature."] },
 ];

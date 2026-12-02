@@ -58,7 +58,7 @@ export const DepositProduct = z.object({
      */
     tierMethod: z.enum(["whole_balance", "blended"]).optional(),
     promo: z.object({ apy: z.number(), interestRate: z.number().min(0).max(100).optional(), months: Months, newMoneyOnly: z.boolean() }).optional(),
-    /** How often interest compounds. Regulation DD's APY formula works for each; continuous compounding isn't modelled. */
+    /** How often interest compounds. Regulation DD's APY formula works for each; continuous compounding isn't modeled. */
     compounding: z.enum(["daily", "monthly", "quarterly", "semiannual", "annual"]),
     crediting: z.enum(["monthly", "quarterly", "at_maturity"]),
   }),

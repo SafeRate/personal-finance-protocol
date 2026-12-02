@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.64`.** A patch release (0.64.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.65`.** A patch release (0.65.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -163,7 +163,7 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `list_deliveries` | `GET /deliveries` | no | the provider (events its routes queue for pulling) |
 | `list_open_requests` | `GET /quote-requests/open` | no | the provider (requests still open to it) |
 | `open_conditions` | `POST /applications/{applicationId}/conditions` | yes | the provider |
-| `fulfil_request` | `POST /applications/{applicationId}/conditions/{key}/fulfil` | yes | data-sharing consent for documents or values; attestation for explanations |
+| `fulfill_request` | `POST /applications/{applicationId}/conditions/{key}/fulfill` | yes | data-sharing consent for documents or values; attestation for explanations |
 | `review_request` | `POST /applications/{applicationId}/conditions/{key}/review` | yes | the provider |
 | `post_message` | `POST /applications/{applicationId}/conditions/{key}/messages` | yes | none |
 | `indicate_intent_to_proceed` | `POST /quotes/{quoteId}/intent-to-proceed` | yes | intent-to-proceed mandate bound to the Loan Estimate's hash |
@@ -220,6 +220,8 @@ A `{placeholder}` in a REST path names the request field it carries. It is dotte
 | `record_compliance_event` | `POST /applications/{applicationId}/compliance-events` | yes | the provider the application was shared with (under review) |
 | `get_audit_trail` | `GET /audit/entries` | no | the provider's own trail, under `finance:audit`; the read is recorded (under review) |
 | `export_exam_package` | `POST /audit/exam-packages` | yes | the provider's own trail, under `finance:audit`; signed with its registry key (under review) |
+
+**Renamed operations.** In 0.65.0, `fulfil_request` was renamed `fulfill_request`, for US spelling, with its route's last segment (`/fulfil` to `/fulfill`) and its `fulfilment` member (now `fulfillment`). A provider answers the old name, route and member as the new operation, so callers written before the rename keep working. `InfoRequest.fulfilments` is likewise `fulfillments` from 0.65.0; records written before 0.65.0 keep the old name.
 
 ## 3. Headers
 
@@ -416,7 +418,7 @@ It screens deposit products for account type, term, state, residency, audience, 
 - the interest over the term, or over 12 months for accounts without a term;
 - a CD's early-withdrawal penalty in cents.
 
-**Tiers and the APY.** Regulation DD requires both the interest rate and the APY (12 CFR 1030.4(b)(1)(i)), so each tier can state its `interestRate` beside its `apy`. A stated APY must be within 0.05 of the APY its rate gives at the product's compounding (12 CFR 1030.3(f)(2)). Interest compounds `daily`, `monthly`, `quarterly`, `semiannual` or `annual`; continuous compounding isn't modelled. `rate.tierMethod` says how the tiers apply, following 12 CFR 1030, Appendix A, Part I.D:
+**Tiers and the APY.** Regulation DD requires both the interest rate and the APY (12 CFR 1030.4(b)(1)(i)), so each tier can state its `interestRate` beside its `apy`. A stated APY must be within 0.05 of the APY its rate gives at the product's compounding (12 CFR 1030.3(f)(2)). Interest compounds `daily`, `monthly`, `quarterly`, `semiannual` or `annual`; continuous compounding isn't modeled. `rate.tierMethod` says how the tiers apply, following 12 CFR 1030, Appendix A, Part I.D:
 
 - `whole_balance`, the default (Tiering Method A): the rate of the tier the balance falls in is paid on the whole balance.
 - `blended` (Method B): each tier's rate is paid only on the part of the balance in its band. The bands run back to back from $0, and every tier states its rate.
@@ -436,7 +438,7 @@ Its wire format is compact JWS, ES256 on P-256, `typ: pf-mandate+jwt`, with the 
 | Type | Person present | Binds to | Used by |
 | --- | --- | --- | --- |
 | `intent` | No | Allowed operations, limits written as field conditions (e.g. `quoteNoteRate ≤ 6.0`), provider and product scope, expiry, the agent's restatement of the request; it works only for the agent it names (`agentId`) | Delegated actions, e.g. "lock if 6% or lower" |
-| `data_sharing_consent` | Yes for an SSN, raw transactions, documents, contact details, or an offer to beat | One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts | `submit_application`, `release_contact`, `share_documents`, `fulfil_request`, `request_prequalification`, `request_competing_offer` |
+| `data_sharing_consent` | Yes for an SSN, raw transactions, documents, contact details, or an offer to beat | One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts | `submit_application`, `release_contact`, `share_documents`, `fulfill_request`, `request_prequalification`, `request_competing_offer` |
 | `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure | `request_lock` |
 | `lock_acceptance` | Yes | A quote id, the hash of the exact quote, and the lock period, which the request must match | `request_lock` |
 | `esign_consent` | Yes | One provider, the E-SIGN disclosure by version and hash, a demonstration that the person can open the records, and a scope (one signature request, one application, or the provider) | Signing and electronic delivery (section 13b) |
@@ -444,7 +446,7 @@ Its wire format is compact JWS, ES256 on P-256, `typ: pf-mandate+jwt`, with the 
 | `credit_authorization` | Yes for a hard pull | One provider, a soft or hard pull, and its purpose: prequalification, preapproval, or application | `authorize_credit`, `request_prequalification` |
 | `participant_access` | No | One transaction, one participant, the scopes they may see, and named documents for the `documents` scope | `grant_participant`, section 11c |
 | `lock_change` | No | One lock, the change, and its exact terms: new expiry, rate, cost, and points | `change_lock`, when the change costs the borrower or changes the rate |
-| `attestation` | Yes | One request's key, its application or quote request, and the hash of the exact text the person stands behind | `fulfil_request`, for explanations |
+| `attestation` | Yes | One request's key, its application or quote request, and the hash of the exact text the person stands behind | `fulfill_request`, for explanations |
 | `intent_to_proceed` | Yes | A quote and its Loan Estimate's hash | `indicate_intent_to_proceed` |
 | `revocation` | No | The mandate it withdraws, and optionally its application and provider | `revoke_consent`; `decline_signature` when it withdraws E-SIGN consent |
 
@@ -582,7 +584,7 @@ The agent sends the person there. Once the step is done, it retries the operatio
 - **Required disclosures reach the person intact.** Disclosures marked `mustPresent`, such as the Loan Estimate, APR, deposit disclosures, and not-FDIC-insured notices, must be shown as published. The acknowledgment mandate binds to their content hash, and agents must not summarize them away.
 - **Consent is per provider and per field,** and sharing an SSN needs the person present. Transactions are shared as derived facts: average deposits, direct deposit, NSF count. That holds unless the consent names the `transactions` field with a scope of months and accounts.
 - **Decisions belong to providers.** Denials carry reasons and an adverse action notice for the person.
-- **A delivered application names its export format**, in `export.format`: `mismo_3_4`, `mismo_3_6`, `openids` or `pdf`. The format names MISMO versions; the converters live in implementers' own code, and MISMO's schemas come from MISMO under its licence.
+- **A delivered application names its export format**, in `export.format`: `mismo_3_4`, `mismo_3_6`, `openids` or `pdf`. The format names MISMO versions; the converters live in implementers' own code, and MISMO's schemas come from MISMO under its license.
 - **Neutrality is inspectable.** Each result says how it was decided. A publisher's listing policy and rating methodology are published separately from the schema.
 
 ## 9. Quote requests and responses
@@ -603,7 +605,7 @@ The shopper reveals contact details to a specific provider only by consent, afte
 - **Deadlines.** `respondBy` gives providers at least an hour, counted from when the router receives the request.
   - The router sets a request's status and creation time itself.
   - A request sent again unchanged is a retry, delivered once. A different request under a used id is refused.
-  - Licences and relationships must be active on the router's date, not the scenario's `asOf`.
+  - Licenses and relationships must be active on the router's date, not the scenario's `asOf`.
   - At the deadline the request expires, `quote_request.expired`, and later responses are refused. A provider's own response commitment never falls after the deadline.
   - The shopper can extend the deadline or withdraw the request, with `update_quote_request`.
 - **People, not just companies.** A request goes to a company. Which of its people handles it is the company's decision, made in its own systems. Two things cross the protocol:
@@ -752,7 +754,7 @@ After one lender's Loan Estimate, the shopper can ask another lender to beat it.
 
 Between submission and closing, a provider records what happens. This lets the borrowers, and the participants they grant milestones, see where the loan is.
 
-The protocol records facts and dates. Compliance judgements stay with the provider.
+The protocol records facts and dates. Compliance judgments stay with the provider.
 
 - **Status.** The application's status moves through `processing`, `submitted_to_underwriting`, `suspended`, `resubmitted`, `conditionally_approved`, `clear_to_close`, `closing_scheduled`, `closed`, and `funded`. These sit beside approval, counteroffer, denial, and withdrawal.
   - Submission to underwriting, conditional approval, clear to close, scheduling, closing, and funding become milestones. They're milestones of every transaction using the application, and the borrowers are told.
@@ -827,7 +829,7 @@ Its schemas carry `x-stability: "under_review"` and may change in any version. S
 
 **Under review**, like closing. It records facts and computes indicative dates, and isn't a compliance determination.
 
-Some questions are the lender's judgement and the examiner's. These are whether an application was complete, which days are the creditor's business days, and whether a notice was adequate.
+Some questions are the lender's judgment and the examiner's. These are whether an application was complete, which days are the creditor's business days, and whether a notice was adequate.
 
 The schemas are `audit-entry` and `exam-package`. The capability is `org.personalfinanceprotocol.audit`.
 
@@ -971,7 +973,7 @@ A threshold watch can be narrowed to products, providers, or a program.
 
 A watch holds an anonymous scenario and the shopper's channels: email, text with consent, or their own agent's webhook. It alerts immediately or as a daily digest of the best seen. It alerts once, or until it expires, which is at most a year.
 
-Texts have quiet hours, and `STOP` is honoured.
+Texts have quiet hours, and `STOP` is honored.
 
 Rates live with whoever prices them: a publisher's estimates, providers' quotes, published rate sheets. They feed **price observations** in. The schema is `price-observation`, and an observation carries:
 
@@ -1202,12 +1204,12 @@ The protocol defines the role, and any party can run one. A provider can publish
   - The vouch can give the party its own address under the host's domain, `manifestHost`, such as `acme.hosted.host.example`. The party's manifest, `poppy.json` and endpoints are served there, so agents and the integration checker can reach it like any provider.
   - The address must be a subdomain of the host's verified domain. The manifest there must name the party, and name the host as its managed host. Trust stays `host_vouched`: the address shows where the party is served, not that it proved a domain of its own.
 - **Owned by the publisher.** A record's id is in the publisher's namespace. A record that names an institution names the publisher.
-  - A licence is its holder's: an institution's own, or a person's in the institution's namespace.
-  - Some records have no id of their own: provider profiles and licences. They are filed under an id derived from them, never one added to them.
+  - A license is its holder's: an institution's own, or a person's in the institution's namespace.
+  - Some records have no id of their own: provider profiles and licenses. They are filed under an id derived from them, never one added to them.
 - **Everything valid is listed.** A registry lists every valid, signed record its publisher owns, `listing: every_valid_signed_record`. It doesn't curate, rank, or charge for listing.
   - Recommendations, rankings, and paid placement belong to a publisher's own policy, with the disclosures in section 9.
 - **History is append-only.** A new version adds a revision, and earlier ones stay readable. A changed record needs a higher `meta.version`, and the same record sent again adds nothing.
-  - A record published before the latest revision is refused. So re-posting an older signed record can't roll it back. For example, it can't turn a revoked licence back to approved, or restore an institution's old domain.
+  - A record published before the latest revision is refused. So re-posting an older signed record can't roll it back. For example, it can't turn a revoked license back to approved, or restore an institution's old domain.
   - For kinds with no version number, that is the only ordering.
   - The one exception is a record about a person, below. A registry erases it on request.
 - **Hosted by the publisher, pulled by a registry.** A publisher can host its own signed records instead of pushing each one. Its manifest names `records`, a JSON array of published records on its own domain or a subdomain of it.
@@ -1219,22 +1221,22 @@ The protocol defines the role, and any party can run one. A provider can publish
   - A financing, deposit or insurance product can name its `applyUrl`. That is the page where a person applies, opens the account or starts a quote.
 - **People.** An employer can publish a profile for a loan officer or agent, schema `person-profile`. The employer signs it, which says the person works there.
   - The profile gives a name, title, role, languages, an optional photo, bio, page, apply link and business contact. Links are https.
-  - Its id is in the employer's namespace, the same id licences and `preferredOriginators` use.
+  - Its id is in the employer's namespace, the same id licenses and `preferredOriginators` use.
   - Its `identifiers` give a public address that follows the person between employers: `nmls:<digits>` or `npn:<digits>`.
   - The scheme is always part of the address. NMLS ids and NPNs are separate numbering systems, so the same digits can be two different people.
   - A person can be on profiles from more than one employer at once. A lookup returns each, with the employer that signed it.
-  - The states a person may serve come from their licence records, not from the profile. A profile past `activeUntil` is shown as former.
+  - The states a person may serve come from their license records, not from the profile. A profile past `activeUntil` is shown as former.
 - **Erased on request.** A person profile is about one person, so a registry erases it when the person or their employer asks, or the law requires it.
   - Every revision goes. The registry keeps only a note: the id, kind, publisher, when, and why.
   - Reading the record or its history then answers 410 Gone, with that note and no content.
   - A copy someone kept can't be published again, pushed or pulled. A registry's stored copy of a pulled list drops it too.
   - When the person asked, the id stays closed: the employer can't sign it again with a new date. Rejoining takes a new id.
   - When the employer asked, or the law required it, a record published after the erasure is new and is accepted.
-  - When the person asked, the publisher's licence records for that person are erased with the profile. Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
+  - When the person asked, the publisher's license records for that person are erased with the profile. Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
   - The registry lists its erasures so mirrors can erase their copies. It can't make them. The list gives each record id as a hash, `sha256:` and the hex SHA-256 of the id, so it doesn't keep publishing a name. A mirror hashes the ids it holds, or asks `GET /erasures?id=` about one.
   - The publisher is listed the same way, as `publisherIdHash`, `sha256:` and the hex SHA-256 of its publisher id, since a vouched publisher id can carry a person's name too. A mirror hashes the publishers it holds, or asks `GET /erasures?publisher=` about one.
-  - Records about institutions, such as products, an institution's own licences and institution records, aren't erased.
-- **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under, as an SPDX id, and may offer snapshots.
+  - Records about institutions, such as products, an institution's own licenses and institution records, aren't erased.
+- **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the license its records are under, as an SPDX id, and may offer snapshots.
   - A mirror checks each signature against the publisher's keys without trusting the registry.
 
 - **The registry's operator approves each publisher.** Proving a domain shows only that a publisher controls it, not who it is. Anyone could register `bigbank:` from their own domain and name themselves "Big Bank, N.A." in a letter.
@@ -1246,7 +1248,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - A host-vouched publisher counts as approved while its host is.
 - **A namespace belongs to one domain.** A registry binds a namespace to a domain when it approves a publisher there. It refuses the namespace to any other domain.
   - So nobody can publish as `acme:` from their own domain, and a squatter who registers first claims nothing.
-- **Registration and freshness.** A publisher registers with its institution id and its domain, and accepts the registry's licence. If the manifest isn't served from the domain itself, it also gives the subdomain serving it.
+- **Registration and freshness.** A publisher registers with its institution id and its domain, and accepts the registry's license. If the manifest isn't served from the domain itself, it also gives the subdomain serving it.
   - The registry fetches the manifest there and keeps its keys and managed host.
   - Once registered, only the domain itself can move the manifest to another subdomain. Either the domain becomes the new manifest host, or it serves a manifest with the same record keys and managed host.
   - A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys. Copying the current public keys into a manifest proves nothing.
@@ -1259,7 +1261,7 @@ The operations are `publish_record`, `get_record`, `list_records`, and `record_h
 
 Its endpoints work like this:
 
-- `GET /` describes the registry: what it hosts, its listing and history terms, its licence, and its endpoints.
+- `GET /` describes the registry: what it hosts, its listing and history terms, its license, and its endpoints.
 - `POST /publishers` registers.
 - `POST /publishers/vouched` registers a publisher that a domain-verified host vouches for.
 - `POST /publishers/approve` records the operator's approval of a publisher. It needs the registry's admin credential.
@@ -1269,12 +1271,12 @@ Its endpoints work like this:
 - `GET /records` takes `?publisherId=` and `?kind=`. It and `GET /publishers` return up to 100 at a time, with a `cursor` for the next page.
 - `GET /providers` is `find_providers`, and `POST /products/search` is `discover_products`. Both are open.
 - `POST /letters/verify` is `verify_letter`. It checks a letter against the keys and NMLS id the registry has on file.
-- `GET /institutions/{id}/facts` returns the facts others state about an institution, labelled as theirs.
+- `GET /institutions/{id}/facts` returns the facts others state about an institution, labeled as theirs.
 - `GET /snapshot` returns every revision as NDJSON for mirrors. Erased records aren't in it. A large registry serves it in parts: a `Link` header with `rel="next"` points to the next, at `?after=`.
 - A search or listing that reaches the registry's read limit says `incomplete: true`, rather than presenting a partial list as complete.
 - `POST /records/{id}/erase` erases a person profile. It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.
 - `GET /erasures` lists what was erased, with no content and with record ids and publisher ids hashed. `?id=` checks one id, and `?publisher=` filters each page of the list to one publisher.
-- `GET /people?identifier=nmls:<digits>` or `npn:<digits>` returns every current or former profile carrying that identifier from an approved employer. Each comes with its employer's approval and the licences that employer published for the person. A bare number is refused.
+- `GET /people?identifier=nmls:<digits>` or `npn:<digits>` returns every current or former profile carrying that identifier from an approved employer. Each comes with its employer's approval and the licenses that employer published for the person. A bare number is refused.
 
 Each signed record is stored once in R2, named by the hash of its canonical JSON. Each record id keeps an append-only list of revisions. See `workers/api/src/registry.ts` and `test/registry-api.test.ts`.
 
@@ -1417,7 +1419,7 @@ The router keeps a request's borrowers informed and takes quotes they forward. N
 
   Forwarding the original as an attachment keeps its signature. Rate, APR, points, and lock are read from it, and attachments are kept.
 
-  It joins the comparison only after a borrower on the request confirms or corrects what was read. It's always labelled as forwarded.
+  It joins the comparison only after a borrower on the request confirms or corrects what was read. It's always labeled as forwarded.
 - **Releasing contact details**, with the `contact-release` schema. When the shopper chooses a provider, each person released appears under their own consent, as section 6 describes. Each appears with:
   - their name
   - their emails and phones, marking the preferred ones and the numbers cleared for texts
@@ -1431,7 +1433,7 @@ All of this is personal data that leaves the household only in a contact release
 
 ## 13b. Signatures
 
-A provider asks borrowers to sign documents with a **signature request**, using the `signature-request` schema. It gets back proof they did. The protocol doesn't favour a signing service: any service can collect signatures, including the protocol's own.
+A provider asks borrowers to sign documents with a **signature request**, using the `signature-request` schema. It gets back proof they did. The protocol doesn't favor a signing service: any service can collect signatures, including the protocol's own.
 
 - **The request** binds each document by the hash of the exact file the signers see and sign. This is the **pre-signing hash**.
 
@@ -1454,7 +1456,7 @@ A provider asks borrowers to sign documents with a **signature request**, using 
 
   The consent is scoped to one signature request, one application, or everything from the provider. It can optionally be limited to kinds of record, `records`. It lasts until it expires or is withdrawn.
 
-  A signing service may honour a standing consent instead of collecting its own. It names that consent in its evidence, `consentMandateId`.
+  A signing service may honor a standing consent instead of collecting its own. It names that consent in its evidence, `consentMandateId`.
 
   The router accepts that only while the consent is valid and covers the request. That is how a withdrawal reaches the service.
 
@@ -1560,7 +1562,7 @@ Each operation names the roles that may call it and the scope it needs, in `OPER
 
 | Role | Acts for | Examples |
 | --- | --- | --- |
-| `shopper` | The person, or an agent with their authorization | search, apply, fulfil conditions, accept a lock, revoke consent |
+| `shopper` | The person, or an agent with their authorization | search, apply, fulfill conditions, accept a lock, revoke consent |
 | `provider` | A lender, bank, insurer, broker, or agency | respond to quote requests, open and review conditions, confirm deletion |
 | `publisher` | A shopping service for personal finance products, or a registry | search, send quote requests, maintain provider profiles, publish records |
 | `participant` | A party to a shopper's transaction: a real estate agent, a settlement agent, a closing attorney | see the milestones, letters, contract, and documents the buyers granted it |
@@ -1593,7 +1595,7 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 - Signatures are algorithm-agile, as section 11a describes. Some records would matter most if ES256 were ever broken: published records, the registry index, letters, and wire instructions. These can carry an ML-DSA signature beside the ES256 one, and a signer can require it.
 - A mandate is signed with a key held by the person: a passkey on their device, or a wallet. It is never signed by the agent or the publisher acting as the person.
 
-  Alternatively, a host attests to what the person did in its session. It attests as itself, labelled `host_attested`.
+  Alternatively, a host attests to what the person did in its session. It attests as itself, labeled `host_attested`.
 
   The enroller vouches for each person key with a signed, revocable binding. The person is told whenever their keys change or a host records a consent for them. See section 6.
 - **Confidentiality is in transit, and with each holder at rest.** In this draft, the protocol doesn't encrypt the data it carries. Every call and delivery goes over TLS, and personal data moves only under the person's consent, to the provider named, with the fields named.

@@ -1,7 +1,7 @@
 Personal Finance Protocol
 Copyright 2026 Safe Rate Inc.
 
-This repository is under two licences.
+This repository is under two licenses.
 
 Apache License 2.0 (LICENSE): the code and what implementations embed or run.
   src/, scripts/, workers/, test/, examples/, site/*.js and site/*.css
@@ -15,8 +15,12 @@ https://creativecommons.org/licenses/by/4.0/): the text and the data.
   site/pages/, and the website's text
   registry/  reference data, each fact with its source and date checked
 
-Records that providers publish to a registry are under the licence that
+Records that providers publish to a registry are under the license that
 registry names; the project's registry uses CC BY 4.0.
 
 The website's fonts, IBM Plex Sans and IBM Plex Mono, are under the SIL Open
 Font License 1.1.
+
+Neither license covers the name Personal Finance Protocol, its logo, or the
+design of the website. Apache 2.0 (section 6) and CC BY 4.0 (section
+2(b)(2)) already leave trademarks out; this says so plainly.

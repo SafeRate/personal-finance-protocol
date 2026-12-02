@@ -89,7 +89,7 @@ report(info.status === 200 && info.body.listing === "every_valid_signed_record" 
   "registry: lists every valid signed record, keeps history, CC BY 4.0, hosts providers' own records");
 
 // ---- 2. registering
-report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example" })).status === 400, "register: the publisher accepts the licence records are published under");
+report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example" })).status === 400, "register: the publisher accepts the license records are published under");
 report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "nowhere.example", acceptLicense: "CC-BY-4.0" })).status === 422, "register: refused when no manifest is served at the domain");
 manifests.set("redirect.example", "REDIRECT");
 report(JSON.stringify((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "redirect.example", acceptLicense: "CC-BY-4.0" })).body).includes("redirects"), "register: a manifest that redirects elsewhere is refused");
@@ -326,7 +326,7 @@ report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-re
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
 const stated = about.body.statedByOthers as { label: string; statedBy: string; source: { ref: string } }[];
 report((about.body.own as { registered: boolean }).registered === false && stated.length === 1 && stated[0].label === "not the institution's own" && stated[0].source.ref === "HMDA 2025 LAR",
-  "facts: shown labelled as not the institution's own, with the citation");
+  "facts: shown labeled as not the institution's own, with the citation");
 const llFacts = await call("GET", `/v1/registry/institutions/${encodeURIComponent(LL)}/facts`);
 report((llFacts.body.own as { registered: boolean; note: string }).registered === true && String((llFacts.body.own as { note: string }).note).includes("precedence"), "facts: a registered institution's own records take precedence");
 
@@ -570,18 +570,18 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const lic = { schemaVersion: person.schemaVersion, holder: { personId: person.id }, state: "IL", regulator: "IL regulator", type: "mortgage_loan_originator", number: "0000001", status: "approved", source: "nmls_consumer_access", verifiedAt: "2026-12-01T12:00:00Z" };
   const pp = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: person, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
   const pl = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
-  report(pp.status === 201 && pl.status === 201, "people: an employer publishes a loan officer's profile and licence", JSON.stringify([pp.body, pl.body]).slice(0, 300));
+  report(pp.status === 201 && pl.status === 201, "people: an employer publishes a loan officer's profile and license", JSON.stringify([pp.body, pl.body]).slice(0, 300));
   const found = await call("GET", "/v1/registry/people?identifier=nmls:0000001");
-  const people = found.body.people as { employer: { institutionId: string }; current: boolean; licences: { state: string }[] }[];
-  report(found.status === 200 && people.length === 1 && people[0].employer.institutionId === LENDER && people[0].current && people[0].licences[0]?.state === "IL",
-    "people: an NMLS id finds the signed profile, its employer, whether it's current, and the licences", JSON.stringify(found.body).slice(0, 300));
+  const people = found.body.people as { employer: { institutionId: string }; current: boolean; licenses: { state: string }[] }[];
+  report(found.status === 200 && people.length === 1 && people[0].employer.institutionId === LENDER && people[0].current && people[0].licenses[0]?.state === "IL",
+    "people: an NMLS id finds the signed profile, its employer, whether it's current, and the licenses", JSON.stringify(found.body).slice(0, 300));
   {
     const before = reads.length;
     await call("GET", "/v1/registry/people?identifier=nmls:0000001");
     const recordReads = reads.slice(before).filter((k) => k.startsWith("published/records/")).length;
     const nobody = reads.length;
     await call("GET", "/v1/registry/people?identifier=nmls:7654321");
-    report(recordReads === 2 && !reads.slice(nobody).some((k) => k.startsWith("published/records/")), "people: a lookup reads only the matching profile and its licence, picked by index metadata, not every record", `${recordReads} record reads`);
+    report(recordReads === 2 && !reads.slice(nobody).some((k) => k.startsWith("published/records/")), "people: a lookup reads only the matching profile and its license, picked by index metadata, not every record", `${recordReads} record reads`);
   }
   const npn = await call("GET", "/v1/registry/people?identifier=npn:0000001");
   report(npn.status === 200 && (npn.body.people as unknown[]).length === 0, "people: the same digits as an NPN don't find the NMLS person; the scheme is part of the address");
@@ -600,10 +600,10 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
     "erase: only with the admin token, by a listed approver");
   report((await erase("example:hosted-30", { reason: "publisher_request", approvedBy: "approver-1" })).status === 422, "erase: a product isn't erased; only records about a person");
   const kept = (await call("GET", `/v1/registry/records/${encodeURIComponent(person.id)}`)).body as unknown as { published: Record<string, unknown> };
-  const licenceKey = [...store.keys()].find((k) => k.startsWith("published/latest/license/"));
-  const licenceId = licenceKey ? decodeURIComponent(licenceKey.slice("published/latest/license/".length)) : "";
-  report(store.get(licenceKey ?? "")?.customMetadata?.personId === person.id && store.get(`published/latest/person-profile/${encodeURIComponent(person.id)}`)?.customMetadata?.identifiers === "nmls:0000001",
-    "index: a licence's entry names its holder and a profile's its identifiers, so lookups pick records without reading them");
+  const licenseKey = [...store.keys()].find((k) => k.startsWith("published/latest/license/"));
+  const licenseId = licenseKey ? decodeURIComponent(licenseKey.slice("published/latest/license/".length)) : "";
+  report(store.get(licenseKey ?? "")?.customMetadata?.personId === person.id && store.get(`published/latest/person-profile/${encodeURIComponent(person.id)}`)?.customMetadata?.identifiers === "nmls:0000001",
+    "index: a license's entry names its holder and a profile's its identifiers, so lookups pick records without reading them");
   const later0 = () => new Date(Date.now() + 3000).toISOString().replace(/\.\d{3}Z$/, "Z");
   store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
   hosted.set(URL1, [kept.published]);
@@ -632,12 +632,12 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const both = (await call("GET", `/v1/registry/erasures?id=${encodeURIComponent(person.id)}&publisher=example%3Anobody`)).body.erasures as unknown[];
   report(byPub.some((e) => e.idHash === personHash) && byPub.every((e) => e.publisherIdHash === lenderHash) && byOther.length === 0 && both.length === 0,
     "erase: a mirror can ask what was erased for a publisher it holds, with ?publisher=");
-  // the licence the employer published for the person went with the profile
-  report(!!licenceId && (await call("GET", `/v1/registry/records/${encodeURIComponent(licenceId)}`)).status === 410 && (er.body.alsoErased as { id: string }[] | undefined)?.[0]?.id === licenceId
-    && ![...store.keys()].some((k) => k.startsWith("published/latest/license/") && k.includes(encodeURIComponent(licenceId))),
-    "erase: at the person's request, the licences their employer published for them (holder.personId) are erased too", JSON.stringify(er.body.alsoErased));
+  // the license the employer published for the person went with the profile
+  report(!!licenseId && (await call("GET", `/v1/registry/records/${encodeURIComponent(licenseId)}`)).status === 410 && (er.body.alsoErased as { id: string }[] | undefined)?.[0]?.id === licenseId
+    && ![...store.keys()].some((k) => k.startsWith("published/latest/license/") && k.includes(encodeURIComponent(licenseId))),
+    "erase: at the person's request, the licenses their employer published for them (holder.personId) are erased too", JSON.stringify(er.body.alsoErased));
   const relicensed = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid));
-  report(relicensed.status === 409, "erase: and the erased licence can't be published again", JSON.stringify(relicensed.body).slice(0, 200));
+  report(relicensed.status === 409, "erase: and the erased license can't be published again", JSON.stringify(relicensed.body).slice(0, 200));
   // a new id carrying the same NMLS id, from the same employer, is the same person: refused
   const newId = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "example:jl-2027" }, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid));
   report(newId.status === 409 && JSON.stringify(newId.body).includes("nmls:0000001"), "erase: the employer can't bring the person back under a new id with the same NMLS id", JSON.stringify(newId.body).slice(0, 200));

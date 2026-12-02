@@ -19,7 +19,7 @@ import { chainEntry, chainIssues, buildExamPackage, verifyExamPackage, AuditEntr
 import { evidenceIssues, SignatureRequest, type SignatureEvidenceT } from "../src/protocol/signing";
 import { signRecord, verifyRecord } from "../src/protocol/registry";
 import { signClaims, signWith, verifyWith, signJws, checkJws, checkSigned, algOf, keyObjectAlg, AkpJwk, generateMlDsa, ML_DSA, type MlDsaAlg } from "../src/protocol/signatures";
-import { fulfil, InfoRequest } from "../src/core/infoRequests";
+import { fulfill, InfoRequest } from "../src/core/infoRequests";
 import { competingResponseIssues } from "../src/protocol/competing";
 import { readFileSync } from "node:fs";
 
@@ -87,10 +87,10 @@ report(competingResponseIssues({ id: "example:co-1", providerId: "example:b" } a
 {
   const r = InfoRequest.parse({ key: "loe-1", stage: "prior_to_approval", kind: "explanation", explanation: { topic: "the deposit" }, reason: "large deposit", requestedOf: "borrower", status: "open", history: [{ status: "open", at: NOW, by: "uw" }] });
   const text = "It was a gift from my parent.", h = canonicalHash(text, "sha384");
-  report(fulfil(structuredClone(r), { at: NOW, by: { kind: "person", id: "example:pat" }, explanation: { text, textHash: h, attestationMandateId: "m-3" } }, { attestationHash: h }, NOW, "borrower").length === 0,
+  report(fulfill(structuredClone(r), { at: NOW, by: { kind: "person", id: "example:pat" }, explanation: { text, textHash: h, attestationMandateId: "m-3" } }, { attestationHash: h }, NOW, "borrower").length === 0,
     "requests: an explanation hashed with sha384 is checked by that algorithm");
   const bare = hex("sha256", JSON.stringify(text));
-  report(fulfil(structuredClone(r), { at: NOW, by: { kind: "person", id: "example:pat" }, explanation: { text, textHash: bare, attestationMandateId: "m-3" } }, { attestationHash: `sha256:${bare}` }, NOW, "borrower").length === 0,
+  report(fulfill(structuredClone(r), { at: NOW, by: { kind: "person", id: "example:pat" }, explanation: { text, textHash: bare, attestationMandateId: "m-3" } }, { attestationHash: `sha256:${bare}` }, NOW, "borrower").length === 0,
     "requests: an attestation over sha256:<hex> covers the same explanation hashed as bare hex");
 }
 
@@ -169,7 +169,7 @@ for (const [name, k] of others) {
     report(throws(() => signMandate(lock, k.privateKey, "k")) && throws(() => signHostAttested(lock, att, k.privateKey, "k")) && (name === "Ed25519" || throws(() => signRequest(req, k.privateKey, "k", 1_800_000_000))),
       `keys: a ${name} key is refused for mandates and host attestations${name === "Ed25519" ? "" : ", and request signatures"}`);
   }
-  // a P-384 key can produce an ECDSA-over-SHA-256 signature; labelled ES256, it must not verify as one
+  // a P-384 key can produce an ECDSA-over-SHA-256 signature; labeled ES256, it must not verify as one
   const p384Sign = (data: string) => nodeSign("sha256", Buffer.from(data), { key: p384.privateKey, dsaEncoding: "ieee-p1363" });
   const forge = (typ: string, body: unknown) => {
     const h = b64u(JSON.stringify({ alg: "ES256", typ, kid: "k" })), p = b64u(JSON.stringify(body));
@@ -177,7 +177,7 @@ for (const [name, k] of others) {
   };
   report(verifyMandate({ format: "jws", token: forge("pf-mandate+jwt", lock) }, { k: p384.publicKey }).ok === false
     && verifyMandate({ format: "jws", token: forge("pf-mandate+jwt", lock) }, { k: { key: p384.publicKey, personId: "example:pat", householdRef: "example:hh" } }).ok === false,
-    "mandate: an ES256-labelled JWS from a P-384 key doesn't verify");
+    "mandate: an ES256-labeled JWS from a P-384 key doesn't verify");
   report(verifyMandate({ format: "host-attested", token: forge("pf-attested+jwt", { claims: { ...lock, type: "revocation", revokesMandateId: "m-0", quoteId: undefined, lockDays: undefined }, attestation: att }) },
     { k: { key: p384.publicKey, host: "publisher.example", kind: "host" } }).ok === false, "attestation: nor does a host attestation from a P-384 key");
   // the same request signed with the P-384 key over the RFC 9421 signature base

@@ -405,11 +405,11 @@ at(3000 - 1); openRouter.tick();
 report(chased() === 0, "withdraw: providers aren't marked overdue or reminded about a withdrawn request");
 report(openRouter.confirm(toWithdraw.id, "example:wd-draft", "someone@bank.example").some((x) => x.includes("withdrawn")) && !openRouter.visibleResponses(toWithdraw.id).length,
   "withdraw: a draft can't be confirmed into a quote afterwards");
-// licences are checked on the router's date: a scenario dated back to when a lapsed licence was current doesn't revive it
+// licenses are checked on the router's date: a scenario dated back to when a lapsed license was current doesn't revive it
 const lapsedRouter = new ReferenceRouter({ profiles: [profile(C, {})] as never, institutions, relationships, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {},
   licenses: [{ ...lic(C, "IL", "mortgage_broker"), expiresAt: "2026-06-30" }] } as never);
 const backdated = lapsedRouter.submit({ id: "example:qr-backdated", scenario: { ...scenario, id: "example:sc-backdated", asOf: "2026-01-01" }, routing: { mode: "chosen", providerIds: [C] }, createdAt: clock, respondBy: later(180) } as never);
-report(backdated.matched.length === 0 && backdated.excluded.some((x) => x.providerId === C), "licences: one that lapsed before today excludes the provider, whatever date the scenario states", JSON.stringify(backdated));
+report(backdated.matched.length === 0 && backdated.excluded.some((x) => x.providerId === C), "licenses: one that lapsed before today excludes the provider, whatever date the scenario states", JSON.stringify(backdated));
 // a broker approved for one of a wholesale lender's products can't slip another in behind it
 const scopedRouter = new ReferenceRouter({ profiles: [profile(C, {})] as never, institutions, licenses, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {},
   relationships: [rel("w-c-one", W, C, "wholesale_approval", { verticals: ["mortgage"], states: ["IL"], productIds: ["example:prod_ok"] })] } as never);

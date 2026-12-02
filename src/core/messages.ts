@@ -63,7 +63,7 @@ export const MESSAGE_CODES = {
   // sessions and quotes
   "quote.expired": "The quote's price is no longer valid.",
   "application.invalid_transition": "That status change isn't allowed from the current status.",
-  "request.not_fulfilled": "The fulfilment doesn't satisfy the request.",
+  "request.not_fulfilled": "The fulfillment doesn't satisfy the request.",
   "request.invalid_transition": "That request can't move to that status.",
   "request.attestation_required": "The person must attest to this exact explanation.",
   "operation.refused": "The operation was refused; the content says why.",

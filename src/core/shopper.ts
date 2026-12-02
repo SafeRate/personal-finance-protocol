@@ -525,7 +525,7 @@ export const Application = z.object({
     }).optional(),
   }).optional(),                                 // required once past draft
   governmentMonitoring: z.object({ collected: z.boolean() }).optional(),   // HMDA data: export only, never a quote field
-  export: z.object({ format: z.enum(["mismo_3_4", "mismo_3_6", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered; MISMO converters are implementers' own (MISMO's licence)
+  export: z.object({ format: z.enum(["mismo_3_4", "mismo_3_6", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered; MISMO converters are implementers' own (MISMO's license)
   deliveredAt: IsoDateTime.optional(),
   status: ApplicationStatus,
   conditions: z.array(InfoRequest).default([]),   // underwriting conditions: requests at prior_to_approval, _docs, _funding

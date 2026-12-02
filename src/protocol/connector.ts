@@ -65,7 +65,7 @@ export const CONNECTOR_TOOLS: ConnectorTool[] = [
     result: open({ registration: open({ publisherId: z.string(), domain: z.string() }).nullable(), profile: open({ revision: z.number().int(), published: open({}) }).nullable() }),
     annotations: ro },
   { name: "find_person", title: "Find a loan officer or agent",
-    description: "The signed profiles of the person an NMLS id or NPN names, from each employer that publishes one, with whether each is current and the licences the employer published for them. Give the scheme with the number: nmls:0000001 or npn:0000001.",
+    description: "The signed profiles of the person an NMLS id or NPN names, from each employer that publishes one, with whether each is current and the licenses the employer published for them. Give the scheme with the number: nmls:0000001 or npn:0000001.",
     args: z.object({ identifier: z.string().regex(/^(nmls|npn):\d{1,12}$/).describe("nmls:<digits> or npn:<digits>") }),
     result: open({ identifier: z.string(), people: z.array(open({ profile: open({}), current: z.boolean() })) }),
     annotations: ro },

@@ -18,7 +18,7 @@
         "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.151"
       },
       "checkedAt": "2026-12-02",
-      "note": "One 7(a) loan is at most $5,000,000. SBA's share of all loans to one borrower and its affiliates is at most $3,750,000 (not modelled: it depends on the borrower's other SBA loans). SBA's 7(a) terms page also gives $500,000 for SBA Express and $350,000 for 7(a) Small (checked 2026-12-02, not from the regulation)."
+      "note": "One 7(a) loan is at most $5,000,000. SBA's share of all loans to one borrower and its affiliates is at most $3,750,000 (not modeled: it depends on the borrower's other SBA loans). SBA's 7(a) terms page also gives $500,000 for SBA Express and $350,000 for 7(a) Small (checked 2026-12-02, not from the regulation)."
     },
     {
       "key": "guaranty-up-to-150k",
@@ -109,7 +109,7 @@
         "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.131"
       },
       "checkedAt": "2026-12-02",
-      "note": "A new building: the borrower occupies at least 60% now, may permanently lease up to 20%, and plans to occupy some of the rest within three years and all of it within ten (the plans are not modelled)."
+      "note": "A new building: the borrower occupies at least 60% now, may permanently lease up to 20%, and plans to occupy some of the rest within three years and all of it within ten (the plans are not modeled)."
     },
     {
       "key": "owner-guaranty",

@@ -34,6 +34,7 @@ const SUITES = [
   "test/ucp.test.ts",
   "test/insurance.test.ts",
   "test/mortgage-deposit.test.ts",
+  "test/spelling.test.ts",
   "test/attested.test.ts",
   "test/findings.test.ts",
   "test/custody.test.ts",

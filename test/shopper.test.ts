@@ -142,7 +142,7 @@ report(told.some((n) => n.to === "pat@home.example" && n.body.includes("Direct L
 report(!router.compare(req.id).some((r) => r.forwarded), "forwarding: not compared until a borrower confirms what was read");
 report(router.confirmForwarded(req.id, f1.id, "example:stranger").length > 0 && router.confirmForwarded(req.id, f1.id, SAM).length === 0, "forwarding: either borrower on the request confirms it");
 const row = router.compare(req.id).find((r) => r.forwarded);
-report(!!row && row.providerId === E && row.forwarded!.lenderVerified && row.noteRate === 5.875, "forwarding: then it's in the comparison, labelled forwarded, as the verified lender");
+report(!!row && row.providerId === E && row.forwarded!.lenderVerified && row.noteRate === 5.875, "forwarding: then it's in the comparison, labeled forwarded, as the verified lender");
 router.receiveForward({ via: "email", to: fwd, from: "pat@home.example", text: "rate 5.75% APR 5.9%", original: { fromName: "Mystery Mortgage", fromDomain: "mystery.example" } });
 const f2 = router.forwarded.get(req.id)![1];
 report(!f2.lender.verified && !f2.lender.institutionId && f2.lender.domain === "mystery.example", "forwarding: an inline forward with no verifiable signature is kept as an unverified lender");

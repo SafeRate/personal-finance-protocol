@@ -86,7 +86,7 @@ export type ContactReleaseT = z.infer<typeof ContactRelease>;
 /**
  * A quote a borrower forwarded from a lender who reached them directly: an email (or a text or screenshot) sent to the
  * request's forwarding address. It joins the borrower's comparison only once they confirm what was read from it, and
- * always labelled as forwarded. It names a lender only when the original email's DKIM signature matches the domain on
+ * always labeled as forwarded. It names a lender only when the original email's DKIM signature matches the domain on
  * that lender's institution record; otherwise the lender is unverified.
  */
 export const ForwardedQuote = z.object({

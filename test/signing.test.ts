@@ -253,7 +253,7 @@ const withStanding = (consentMandateId: string) => evidence({ signatureRequestId
   { personId: PAT, authenticatedBy: ["email_code"], consentMandateId, signedAt: "2026-11-17T16:20:00Z" },
   { personId: SAM, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T16:21:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T16:22:00Z" }], endedAt: "2026-11-17T16:23:00Z" });
 report(router.receiveSignatureEvidence(withStanding("example:m-not-a-consent")).some((x) => x.includes("standing E-SIGN consent")), "standing consent: refused when the service names a consent the router doesn't hold");
-report(router.receiveSignatureEvidence(withStanding(standing.id)).length === 0 && router.signatureRequests.get(r12.id)!.status === "completed", "standing consent: a service may honour Pat's standing consent instead of collecting its own");
+report(router.receiveSignatureEvidence(withStanding(standing.id)).length === 0 && router.signatureRequests.get(r12.id)!.status === "completed", "standing consent: a service may honor Pat's standing consent instead of collecting its own");
 const r13 = rx("example:sr-13", { signers: [{ personId: PAT, role: "borrower" }], fields: r1.fields.filter((f) => f.signer === PAT), esignDisclosure: { ...DISCLOSURE, version: "esign-2026-12", sha256: sha("7"), url: "https://broker.example/esign-2026-12.txt" } });
 report(router.requestSignatures(r13 as never).length === 0, "disclosure: a request can link the disclosure's exact text");
 router.consentToEsign(esign(keys.pat, { kind: "provider" }, { version: "esign-2026-12", sha256: sha("7") }, { records: ["authorization"] }), HH);

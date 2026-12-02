@@ -46,7 +46,7 @@ import { ApplicationStatus } from "../core/shopper";
 import { type ClosingDisclosureT, type ChangedCircumstanceT, type ClosingT, type WireInstructionsT } from "./closing";
 import { KeyObject } from "node:crypto";
 import { msg } from "../core/messages";
-import { fulfil } from "../core/infoRequests";
+import { fulfill } from "../core/infoRequests";
 import { deidentificationIssues } from "./deidentified";
 import { verifyAttribution } from "./attribution";
 import { baseOption, breakEvenMonths } from "../engine/options";
@@ -153,7 +153,7 @@ export class ReferenceRouter {
   /** Who sent a quote request: its sender's role and id, when the request was submitted with one. */
   requestSender(requestId: string): { role: string; subjectId: string } | undefined { return this.senders.get(requestId); }
   private submitted = new Map<string, { hash: string; result: { matched: string[]; excluded: { providerId: string; reasons: string[] }[] } }>();
-  /** The router's date: licences and relationships must be active today, whatever date a scenario prices for. */
+  /** The router's date: licenses and relationships must be active today, whatever date a scenario prices for. */
   private today() { return this.o.now().slice(0, 10); }
   /** @internal */ consentBy = new Map<string, string>();     // consent mandate id → the person who signed it
   /** Where contact details went under each consent: so withdrawing it reaches the providers that have them. */
@@ -367,7 +367,7 @@ export class ReferenceRouter {
       if (principal) this.via.set(`${r.id}|${p.institutionId}`, principal);
       return true;
     };
-    // providers reached directly first, then networks, so a provider that qualifies on its own is never labelled as
+    // providers reached directly first, then networks, so a provider that qualifies on its own is never labeled as
     // reached through a principal just because of the order profiles were registered in
     for (const p of pool) if (!p.network || p.network.deliverTo !== "network") add(p);
     for (const p of pool) {
@@ -1109,7 +1109,7 @@ export class ReferenceRouter {
     return [...seen.values()];
   }
 
-  /** A security alert to a person, at once, on every channel they have (texts still honour STOP; a text can have its own wording). */
+  /** A security alert to a person, at once, on every channel they have (texts still honor STOP; a text can have its own wording). */
   /** @internal */ alertPerson(personId: string, householdRef: string, subject: string, body: string, smsBody = body) {
     const now = this.o.now();
     for (const c of this.channelsOf(personId, householdRef)) {
@@ -1446,7 +1446,7 @@ export class ReferenceRouter {
       }
       for (const dcl of resp.declinedScenarios) rows.push({ scenarioId: dcl.scenarioId, providerId: resp.providerId, declined: dcl.reasonCodes });
     }
-    // quotes borrowers forwarded and confirmed, against the base scenario, always labelled as forwarded
+    // quotes borrowers forwarded and confirmed, against the base scenario, always labeled as forwarded
     for (const f of this.forwarded.get(requestId) ?? []) if (f.status === "confirmed")
       rows.push({ scenarioId: r.scenario.id, ...(f.lender.institutionId ? { providerId: f.lender.institutionId } : {}),
         forwarded: { id: f.id, lenderVerified: f.lender.verified, lender: f.lender.name ?? f.lender.domain }, noteRate: f.extracted.noteRate, apr: f.extracted.apr, points: f.extracted.discountPoints });
@@ -1482,7 +1482,7 @@ export class ReferenceRouter {
     if (!def || !(def.resolve ?? []).some((p) => p.startsWith("scenario."))) return [`${req.field} isn't an anonymous scenario fact, so it waits for an application`];
     const bad = fieldValueIssue(def, values[req.field!]);
     if (bad) return [`${req.field}: ${bad}`];
-    const problems = fulfil(req, { at: this.o.now(), by: { kind: "agent", id: by }, values }, { consent: true }, this.o.now(), by);
+    const problems = fulfill(req, { at: this.o.now(), by: { kind: "agent", id: by }, values }, { consent: true }, this.o.now(), by);
     if (problems.length) return problems;
     this.event("response.needs_info", { requestId, providerId: resp.providerId, responseId }, { answered: key });
     return [];

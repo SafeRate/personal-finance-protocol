@@ -3,13 +3,13 @@
  * insurance agent. The employer publishes it, signed with its own keys, so the profile is the employer's statement that
  * this person works for it. A person is addressed two ways:
  *
- *   - the record id, in the employer's namespace (acme:jane-doe), as licences and preferredOriginators already use;
+ *   - the record id, in the employer's namespace (acme:jane-doe), as licenses and preferredOriginators already use;
  *   - a typed public identifier, nmls:<digits> or npn:<digits>, which follows the person from one employer to the next.
  *
  * NMLS ids and NPNs are separate numbering systems, so the same digits can be two different people: an identifier is
  * always its scheme and its value, never the bare number. One identifier can appear on profiles from more than one
  * employer at once, since a person can be sponsored by more than one company; a lookup returns each, with the employer
- * that signed it. The states a person may serve come from their published licence records, never from the profile.
+ * that signed it. The states a person may serve come from their published license records, never from the profile.
  */
 import { z } from "zod";
 import { RecordId, SchemaVersion, LanguageTag, IsoDate, HttpsUrl, RecordMeta, digestsNameAlgorithm } from "../core/primitives";
@@ -31,7 +31,7 @@ export function parsePersonAddress(s: string): PersonIdentifierT | undefined {
 }
 
 export const PersonProfile = z.object({
-  /** The person's id in the employer's namespace: the id their licences and preferredOriginators name. */
+  /** The person's id in the employer's namespace: the id their licenses and preferredOriginators name. */
   id: RecordId,
   schemaVersion: SchemaVersion,
   /** The employer, which publishes and signs this profile. */

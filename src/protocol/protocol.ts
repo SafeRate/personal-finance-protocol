@@ -14,7 +14,7 @@ import { Quote } from "../core/quote";
 import { SignedMandate } from "./mandates";
 import { QuoteRequest, QuoteResponse } from "./requests";
 import { ProviderProfile } from "./providers";
-import { InfoRequest, Fulfilment, ThreadMessage } from "../core/infoRequests";
+import { InfoRequest, Fulfillment, ThreadMessage } from "../core/infoRequests";
 import { Document } from "../core/primitives";
 import { Prequalification, PrequalLetter } from "./prequal";
 import { SignatureRequest, SignatureEvidence } from "./signing";
@@ -109,7 +109,7 @@ export const Manifest = z.object({
     hosts: z.array(z.enum(PUBLISHABLE)).min(1),
     listing: z.literal("every_valid_signed_record"),   // nothing is filtered at intake
     history: z.literal("append_only"),
-    license: z.string().min(1),                         // SPDX id of the licence records are published under, e.g. CC-BY-4.0
+    license: z.string().min(1),                         // SPDX id of the license records are published under, e.g. CC-BY-4.0
     snapshots: z.url().optional(),                      // where a full copy can be downloaded, for mirrors
   }).optional(),
 }).superRefine((m, ctx) => {
@@ -190,6 +190,16 @@ export const DISCOVERABLE_PRODUCTS = ["financing-product", "deposit-product", "i
 export const defaultDiscoveryKinds = (family: string): (typeof DISCOVERABLE_PRODUCTS)[number][] =>
   family === "deposit" ? ["deposit-product"] : family === "insurance" || family === "annuity" ? ["insurance-product"] : ["financing-product"];
 
+/**
+ * Operations renamed in a later release, by their old name: the name they have now, their old REST route, and request
+ * members renamed with them. A provider answers the old name and route as the new operation, so callers written
+ * before the rename keep working.
+ */
+export const DEPRECATED_OPERATIONS: Record<string, { now: OperationName; rest: string; renamed: Record<string, string> }> = {
+  /** Renamed in 0.65.0, for US spelling. */
+  fulfil_request: { now: "fulfill_request", rest: "POST /applications/{applicationId}/conditions/{key}/fulfil", renamed: { fulfilment: "fulfillment" } },
+};
+
 export const OPERATIONS = {
   search_products: { capability: "org.personalfinanceprotocol.products", rest: "POST /products/search", mutating: false,
     request: z.object({ scenario: Scenario, productIds: z.array(RecordId).optional() }), response: z.object({ results: z.array(Screening) }) },
@@ -235,8 +245,8 @@ export const OPERATIONS = {
     request: z.object({ requestId: RecordId }), response: z.object({ contact: ContactRelease }) },
   open_conditions: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/conditions", mutating: true,
     request: z.object({ applicationId: RecordId, conditions: z.array(InfoRequest).min(1) }), response: z.object({ conditions: z.array(InfoRequest) }) },
-  fulfil_request: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/conditions/{key}/fulfil", mutating: true, mandate: "data_sharing_consent | attestation",
-    request: z.object({ applicationId: RecordId, key: z.string(), fulfilment: Fulfilment, consent: SignedMandate.optional(), attestation: SignedMandate.optional() }),
+  fulfill_request: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/conditions/{key}/fulfill", mutating: true, mandate: "data_sharing_consent | attestation",
+    request: z.object({ applicationId: RecordId, key: z.string(), fulfillment: Fulfillment, consent: SignedMandate.optional(), attestation: SignedMandate.optional() }),
     response: z.object({ condition: InfoRequest }) },
   review_request: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/conditions/{key}/review", mutating: true,
     request: z.object({ applicationId: RecordId, key: z.string(), to: z.enum(["under_review", "cleared", "rejected", "waived"]), note: z.string().optional() }),

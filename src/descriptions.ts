@@ -154,7 +154,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       kind: "loan or account_opening.",
       accountOpening: "For account openings: the deposit product, applicants, credit union membership basis, funding, and bonus enrollment.",
       attribution: "Which protocol source originated it, through which touches, and how the provider was placed (recommended, selected, matched...). Signed by the originating publisher.",
-      conditions: "Underwriting conditions: requests (documents, explanations, verifications, fields, signatures) with status, fulfilments, and a message thread." },
+      conditions: "Underwriting conditions: requests (documents, explanations, verifications, fields, signatures) with status, fulfillments, and a message thread." },
     sensitivity: { consent: "sensitive", governmentMonitoring: "sensitive", export: "sensitive", outcome: "personal" },
   },
   "condo-project": {
@@ -236,7 +236,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       ucp: "Its Universal Commerce Protocol profile, when it also speaks UCP.",
       a2a: "Its A2A Agent Card (usually /.well-known/agent-card.json), when it also describes itself to A2A agents.",
       registries: "Registries it publishes to. Its own manifest and records take precedence over their copies.",
-      registry: "For a registry: the record kinds it hosts, its listing and history terms, the licence records are under, and where snapshots are.",
+      registry: "For a registry: the record kinds it hosts, its listing and history terms, the license records are under, and where snapshots are.",
     } },
   mandate: { title: "Mandate claims", description: "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.", fields: {},
     branchFields: {
@@ -390,7 +390,8 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     status: "Where it stands: open, submitted, under_review, cleared, rejected or waived; the latest history entry's.",
     dueBy: "When it's due.",
     history: "Every status it's had, when and by whom.",
-    fulfilments: "What was sent to fulfil it: documents, values, an explanation with the person's attestation.",
+    fulfillments: "What was sent to fulfill it: documents, values, an explanation with the person's attestation.",
+    fulfilments: "Deprecated: fulfillments, under its name before 0.65.0. Accepted on records written before 0.65.0.",
     thread: "Messages about it, each saying who sent it.",
   } },
   attribution: { title: "Attribution", description: "Which protocol source originated something, through which touches (agents, publishers), and how each provider was placed: recommended (with rank and methodology), shopper-selected, matched, agent-selected, exclusive, or provider-direct, and whether payment affected it. Signed by the originating publisher.", fields: {
@@ -601,15 +602,15 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       status: "active, expired, or cancelled.",
       changes: "Every change: an extension, float-down, relock, expiry, or cancellation, with any new expiry or rate, its cost, and the borrower's lock_change mandate where one is needed.",
     } },
-  "person-profile": { title: "Person profile", description: "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their licence records.", fields: {
-    id: "The person's id in the employer's namespace, as their licences and preferredOriginators name it.", schemaVersion: "Schema version this record was written for.",
+  "person-profile": { title: "Person profile", description: "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their license records.", fields: {
+    id: "The person's id in the employer's namespace, as their licenses and preferredOriginators name it.", schemaVersion: "Schema version this record was written for.",
     institutionId: "The employer, which publishes and signs the profile.", name: "The person's name as shown to shoppers.", title: "Job title.",
     role: "loan_officer, agent, manager or processor.", identifiers: "Public identifiers, at most one per scheme: nmls or npn, as digits. The scheme is always given, since the same digits can be an NMLS id and a different person's NPN.",
     languages: "Languages they serve customers in.", photoUrl: "A photo, as an https URL.", bio: "A short biography, up to 1,000 characters.",
     pageUrl: "Their page on the employer's site.", applyUrl: "Where a shopper starts an application with them.", contact: "Business email and phone, published for shoppers.",
     activeFrom: "When they started with this employer.", activeUntil: "When they left; past it, the profile is shown as former.", meta: common.meta } },
   "poppy-mandate": { title: "Poppy mandate extension content", description: "Experimental. The content of the Poppy extension personalfinanceprotocol.org/mandate, version 1: in a Poppy operation's terms, the PFP mandate claims to sign; with the approval, the signed mandate. One or the other.", fields: {}, branchFields: { claims: "In an operation's terms: the mandate claims the person is asked to sign.", mandate: "With the approval: the signed mandate, in any PFP mandate format." } },
-  "public-record": { title: "Public-record facts", description: "Experimental. Facts a publisher states about an institution from public sources (HMDA, NMLS, call reports, FDIC, NCUA), each with its citation and retrieval date. Always labelled as the publisher's statement, never the institution's own; the institution's own records take precedence.", fields: {
+  "public-record": { title: "Public-record facts", description: "Experimental. Facts a publisher states about an institution from public sources (HMDA, NMLS, call reports, FDIC, NCUA), each with its citation and retrieval date. Always labeled as the publisher's statement, never the institution's own; the institution's own records take precedence.", fields: {
       id: "Record id, in the publisher's own namespace.", schemaVersion: common.schemaVersion,
       subjectInstitutionId: "The institution the facts are about, in any namespace.",
       facts: "The facts, each a key, value, unit, and period. Each key and period appears once.",

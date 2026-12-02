@@ -7,7 +7,7 @@
  *  - Every valid, signed record whose publisher owns it is listed. A registry filters nothing at intake; ranking and
  *    recommendations belong to a publisher's own policy, outside the registry.
  *  - History is append-only: a new version adds a revision and never replaces one.
- *  - Reads are open, and a registry publishes the licence its records are under, so anyone can mirror them and check
+ *  - Reads are open, and a registry publishes the license its records are under, so anyone can mirror them and check
  *    each signature without trusting the registry.
  *  - The publisher's own manifest and records take precedence over a registry's copy.
  *  - A publisher may name a managed host in its manifest. The host signs only the kinds the manifest lists, with its
@@ -107,10 +107,10 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
   else if (namespace(id) !== namespace(p.publisherId)) issues.push(`${p.publisherId} can't publish ${id}: the record's namespace isn't its own`);
   if (typeof inst === "string" && inst !== p.publisherId) issues.push(`the record belongs to ${inst}, not ${p.publisherId}`);
   if (p.kind === "license") {
-    // A licence is the holder's: an institution's own, or a person's in the institution's namespace.
+    // A license is the holder's: an institution's own, or a person's in the institution's namespace.
     const h = p.record.holder as { institutionId?: unknown; personId?: unknown } | undefined;
-    if (typeof h?.institutionId === "string" && h.institutionId !== p.publisherId) issues.push(`the licence belongs to ${h.institutionId}, not ${p.publisherId}`);
-    if (typeof h?.personId === "string" && namespace(h.personId) !== namespace(p.publisherId)) issues.push(`the licence holder ${h.personId} isn't in ${p.publisherId}'s namespace`);
+    if (typeof h?.institutionId === "string" && h.institutionId !== p.publisherId) issues.push(`the license belongs to ${h.institutionId}, not ${p.publisherId}`);
+    if (typeof h?.personId === "string" && namespace(h.personId) !== namespace(p.publisherId)) issues.push(`the license holder ${h.personId} isn't in ${p.publisherId}'s namespace`);
   }
   return issues.length ? { ok: false, issues } : { ok: true, published: p };
 }
@@ -118,7 +118,7 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
 /**
  * Where a checked record goes in its history: nowhere new if it's the same record as the latest revision; refused if
  * it was published before the latest revision (a replay of an older signed record, which would roll the record back:
- * a revoked licence back to approved, an institution's old domain), or changed without a higher meta.version;
+ * a revoked license back to approved, an institution's old domain), or changed without a higher meta.version;
  * otherwise the next revision. Kinds with no numeric version (institution, license) rely on publishedAt alone.
  */
 export function nextRevision(last: RegistryEntryT | undefined, revisions: number, p: PublishedRecordT, receivedAt: string): { ok: true; entry: RegistryEntryT; added: boolean } | { ok: false; issues: string[] } {

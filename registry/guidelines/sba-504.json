@@ -57,7 +57,7 @@
         "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.910"
       },
       "checkedAt": "2026-12-02",
-      "note": "At least 15% when the project acquires, builds, converts or expands a limited or single purpose building or structure. SBA SOP 50 10 lists which properties count (not modelled)."
+      "note": "At least 15% when the project acquires, builds, converts or expands a limited or single purpose building or structure. SBA SOP 50 10 lists which properties count (not modeled)."
     },
     {
       "key": "contribution-both",
@@ -161,7 +161,7 @@
         "url": "https://www.ecfr.gov/current/title-13/chapter-I/part-120/section-120.870"
       },
       "checkedAt": "2026-12-02",
-      "note": "New construction: at least 60% now, up to 20% leased long term, and plans to occupy the rest within three and ten years (not modelled)."
+      "note": "New construction: at least 60% now, up to 20% leased long term, and plans to occupy the rest within three and ten years (not modeled)."
     },
     {
       "key": "owner-guaranty",

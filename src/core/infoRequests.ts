@@ -1,11 +1,11 @@
 /**
  * Requests: "the provider needs something from you", the same way before a quote and after an application.
  * A quote response's open questions are requests at the pre_quote stage; an application's underwriting conditions
- * are requests at the later stages. Agents can fulfil most of them; explanations need the person's attestation.
+ * are requests at the later stages. Agents can fulfill most of them; explanations need the person's attestation.
  */
 import { SchemaVersionTag } from "./primitives";
 import { z } from "zod";
-import { digestMatches, sameDigest, digestsNameAlgorithm } from "./primitives";
+import { digestMatches, sameDigest, digestsNameAlgorithm, writtenFor, SINCE_0_65 } from "./primitives";
 import { IsoDate, IsoDateTime, RecordId, TermKey } from "./primitives";
 import { FIELDS } from "./fields";
 
@@ -26,7 +26,7 @@ export const ThreadMessage = z.object({
 }).refine((m) => m.from.kind !== "agent" || !!m.from.onBehalfOf, { message: "an agent's message says whom it acts for" });
 
 /** What was sent to satisfy a request. */
-export const Fulfilment = z.object({
+export const Fulfillment = z.object({
   at: IsoDateTime,
   by: z.object({ kind: z.enum(["person", "agent", "system", "third_party"]), id: z.string() }),
   values: z.record(z.string(), z.unknown()).optional(),                  // field id → value
@@ -53,19 +53,29 @@ export const InfoRequest = z.object({
   status: RequestStatus,
   dueBy: IsoDate.optional(),
   history: z.array(z.object({ status: RequestStatus, at: IsoDateTime, by: z.string(), note: z.string().optional() })).min(1),
-  fulfilments: z.array(Fulfilment).default([]),
+  fulfillments: z.array(Fulfillment).default([]),
+  /** Deprecated: fulfillments under its name before 0.65.0. Accepted on records written before 0.65.0; refused from 0.65.0. */
+  fulfilments: z.array(Fulfillment).optional(),
   thread: z.array(ThreadMessage).default([]),
 }).superRefine((r, ctx) => {
-  digestsNameAlgorithm(r, ["fulfilments[].explanation.textHash"], ctx);   // 0.61.0: a digest names its algorithm
+  digestsNameAlgorithm(r, ["fulfillments[].explanation.textHash", "fulfilments[].explanation.textHash"], ctx);   // 0.61.0: a digest names its algorithm
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const needs: Record<string, unknown> = { field: r.field, document: r.document, explanation: r.explanation, verification: r.verification, signature: r.signature };
   if (needs[r.kind] === undefined) issue([r.kind], `a ${r.kind} request says which ${r.kind}`);
   if (r.kind === "verification" && r.requestedOf !== "third_party") issue(["requestedOf"], "verifications are asked of a third party");
   if (r.history.length && r.history[r.history.length - 1].status !== r.status) issue(["status"], "status equals the latest history entry");   // an empty list is already refused by its .min(1)
-  if (["submitted", "under_review", "cleared"].includes(r.status) && r.kind !== "verification" && !r.fulfilments.length && r.status !== "cleared")
-    issue(["fulfilments"], "a submitted request carries what was sent");
+  if (r.fulfilments?.length && r.fulfillments.length) issue(["fulfilments"], "fulfilments is the old name of fulfillments: state one");
+  else if (r.fulfilments != null && writtenFor(r.schemaVersion, SINCE_0_65)) issue(["fulfilments"], "fulfilments is renamed fulfillments from 0.65.0");
+  if (["submitted", "under_review", "cleared"].includes(r.status) && r.kind !== "verification" && !fulfillmentsOf(r).length && r.status !== "cleared")
+    issue(["fulfillments"], "a submitted request carries what was sent");
 });
 export type InfoRequestT = z.infer<typeof InfoRequest>;
+/** Deprecated: Fulfillment, under its name before 0.65.0. */
+export const Fulfilment = Fulfillment;
+/** What was sent to satisfy a request, whichever name the record was written with. */
+export function fulfillmentsOf(r: { fulfillments?: z.infer<typeof Fulfillment>[]; fulfilments?: z.infer<typeof Fulfillment>[] }): z.infer<typeof Fulfillment>[] {
+  return r.fulfillments?.length ? r.fulfillments : r.fulfilments ?? [];
+}
 
 const LEGAL: Record<string, string[]> = {
   open: ["submitted", "waived"], submitted: ["under_review", "cleared", "rejected", "waived"], under_review: ["cleared", "rejected", "waived"],
@@ -75,16 +85,16 @@ const LEGAL: Record<string, string[]> = {
 const legalFrom = (r: InfoRequestT) => (r.requestedOf === "third_party" && r.status === "open" ? ["under_review", "cleared", "rejected", "waived"] : LEGAL[r.status]);
 
 /**
- * Applies a fulfilment. `verified` says what the caller has already checked: a data-sharing consent covering the
+ * Applies a fulfillment. `verified` says what the caller has already checked: a data-sharing consent covering the
  * documents or values, and, for explanations, an attestation mandate signed by the person over exactly this text.
  */
 /** The hash an attestation binds: the same as canonicalHash(text) in protocol/mandates.ts for a string. */
 const textMatches = (text: string, hash: string) => digestMatches(hash, JSON.stringify(text));   // by the algorithm the hash names
 
-export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified: { consent?: boolean; attestationHash?: string }, at: string, by: string): string[] {
-  const ful = Fulfilment.parse(f);
+export function fulfill(r: InfoRequestT, f: z.input<typeof Fulfillment>, verified: { consent?: boolean; attestationHash?: string }, at: string, by: string): string[] {
+  const ful = Fulfillment.parse(f);
   if (r.requestedOf === "third_party") return ["a third party answers this to the provider, who records the result; the borrower's side can't submit it"];
-  if (!LEGAL[r.status].includes("submitted")) return [`can't fulfil a request that is ${r.status}`];
+  if (!LEGAL[r.status].includes("submitted")) return [`can't fulfill a request that is ${r.status}`];
   if (!ful.values && !ful.documentIds?.length && !ful.explanation) return ["send something: values, documents, or an explanation"];
   if (r.kind === "document" && r.document?.count && (ful.documentIds?.length ?? 0) < r.document.count) return [`send ${r.document.count} documents, not ${ful.documentIds?.length ?? 0}`];
   if (r.kind === "signature" && !ful.documentIds?.length) return ["attach the signed document"];
@@ -98,11 +108,15 @@ export function fulfil(r: InfoRequestT, f: z.input<typeof Fulfilment>, verified:
     if (!textMatches(ful.explanation.text, ful.explanation.textHash)) return ["the explanation's text doesn't match its hash"];
     if (!verified.attestationHash || !sameDigest(verified.attestationHash, ful.explanation.textHash)) return ["the person must attest to this exact explanation"];
   }
-  r.fulfilments.push(ful);
+  if (r.fulfilments?.length) { r.fulfillments = [...r.fulfilments, ...r.fulfillments]; delete r.fulfilments; }   // a record written before 0.65.0 moves to the new name
+  r.fulfillments.push(ful);
   r.status = "submitted";
   r.history.push({ status: "submitted", at, by });
   return [];
 }
+
+/** Deprecated: fulfill, under its name before 0.65.0. */
+export const fulfil = (...a: Parameters<typeof fulfill>) => fulfill(...a);
 
 /** The provider reviews: under_review, cleared, rejected (with a note saying what's still needed), or waived. */
 export function review(r: InfoRequestT, to: "under_review" | "cleared" | "rejected" | "waived", at: string, by: string, note?: string): string[] {

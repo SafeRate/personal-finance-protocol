@@ -105,19 +105,19 @@ three of the largest banks and read the standard's schema file (version 1.36.0).
 
 | Piece | What it gives | Limit |
 |---|---|---|
-| **HMDA** public data (CFPB/FFIEC) | Every reportable mortgage, by lender, with coded loan type, purpose, lien, occupancy, term, rate, points and fees. Public domain. | Loan-level history, published yearly. Not a product catalogue, but one can be derived from it (section 8). |
+| **HMDA** public data (CFPB/FFIEC) | Every reportable mortgage, by lender, with coded loan type, purpose, lien, occupancy, term, rate, points and fees. Public domain. | Loan-level history, published yearly. Not a product catalog, but one can be derived from it (section 8). |
 | **Loan Estimate** wording (Regulation Z, 12 CFR 1026.37) | A regulated mini-grammar every mortgage borrower already sees: Loan Term, Purpose, Product ("Fixed Rate", "5/1 Adjustable Rate", plus features such as Interest Only and Balloon), Loan Type (Conventional, FHA, VA, Other). | Mortgages only. |
 | **CFPB credit card survey** (Terms of Credit Card Plans) | Product terms from 150+ card issuers, twice a year, since 1990. The nearest US thing to Australia's product data. | Cards only. The CFPB's comparison tool built on it (December 2024) has been taken down, citing a shortage of timely data. Lesson: stale data kills the use. |
 | **CFPB small-business rule** (section 1071) | A coded list of business credit products: term loan or line of credit, secured or unsecured, credit cards. The 2026 revision dropped merchant cash advances from scope. | A reporting rule, narrowed in 2026. |
-| **Fannie Mae developer portal** | Its catalogue lists a Loan Limit Service and an AMI Lookup and HomeReady Evaluation API. | Access terms not checked. The eligibility matrices themselves are PDFs. |
+| **Fannie Mae developer portal** | Its catalog lists a Loan Limit Service and an AMI Lookup and HomeReady Evaluation API. | Access terms not checked. The eligibility matrices themselves are PDFs. |
 | **FHFA and HUD** | Conforming and FHA loan limits as data files, yearly. | Limits only. |
 | **MISMO** | The industry's loan-file model. It has a JSON API for mortgage-insurance rate quotes that non-members can get. | Licensed; its schema files cannot be republished. We found no MISMO standard for products or pricing. |
 | **Section 1033** (open banking) | Would cover deposit accounts and credit cards. | Account data, not product data. Enjoined since October 2025 and being rewritten. Mortgages were never in scope. |
-| **FDX** | Loan account types for open banking. | Its licence bars republishing or derivative works. |
+| **FDX** | Loan account types for open banking. | Its license bars republishing or derivative works. |
 
 ### 3.3 Vocabularies and feed formats to borrow from
 
-| Thing | Licence | Use |
+| Thing | License | Use |
 |---|---|---|
 | **schema.org** `MortgageLoan`, `LoanOrCredit` | Open | Too thin to be the schema (no FHA/VA, no ARM terms, no occupancy). The right output format for web pages. |
 | **FIBO** loan ontology (EDM Council) | MIT | Definitions of concepts, with attribution. |
@@ -545,7 +545,7 @@ be earned.
    types it originates, where, and at what rates and fees. From that an "observed"
    product list and rate ranges (level 2) can be published for thousands of lenders
    without asking them. A lender can then claim and correct its entry. This removes
-   the empty-catalogue problem.
+   the empty-catalog problem.
 3. **Make it what agents reach for.** If agent tools speak this protocol, the protocol
    arrives with them.
 4. **Make publishing easy.** A hosted validator, and a converter from a rate sheet.
@@ -563,7 +563,7 @@ Sizes are relative. Time has not been estimated.
 | 2. First adopter | One lender moves its own code onto the vocabulary | One definition per concept in that codebase | Large |
 | 3. Programs, rules, calculators | Mortgage program registry with citations; rule evaluator; test cases | An assistant's product facts can be checked against the registry | Large |
 | 4. Products, offers, discovery | Stable product ids; offers in the standard shape; JSON-LD; discovery document; the Poppy extension; a first live feed | A stranger can validate a feed and read one | Medium |
-| 5. Wider coverage | Observed catalogue from HMDA and the claim flow; home equity and non-QM; vocabulary-only vehicle, personal, student | Lender profiles show evidence-backed products | Large |
+| 5. Wider coverage | Observed catalog from HMDA and the claim flow; home equity and non-QM; vocabulary-only vehicle, personal, student | Lender profiles show evidence-backed products | Large |
 | 6. Outreach | Pricing-engine vendors; standards bodies | A second publisher | Ongoing |
 
 ## 10. Decisions
@@ -586,7 +586,7 @@ Sizes are relative. Time has not been estimated.
 4. **Field naming on the wire.** Proposed: snake_case, as Poppy and the retail feeds
    use.
 5. **Rule format.** Proposed: a minimal row format of our own, exportable to DMN later.
-6. **Licences.** Proposed: Apache-2.0 for schemas and code, as Poppy uses, and
+6. **Licenses.** Proposed: Apache-2.0 for schemas and code, as Poppy uses, and
    CC-BY-4.0 for text and registry data.
 
 ## 11. Risks
@@ -607,7 +607,7 @@ Sizes are relative. Time has not been estimated.
 ## 12. Not verified
 
 - Hong Kong: only the 2018 consultation paper was read.
-- Fannie Mae's APIs: the catalogue entries were seen, not the access terms.
+- Fannie Mae's APIs: the catalog entries were seen, not the access terms.
 - Section 1033: status is as of late September 2026.
 - Section 1071: the full code list after the 2026 revision was not seen.
 - The student-loan changes are from school and news explainers, not the statute.
@@ -635,13 +635,13 @@ United States:
 - [CFPB credit card survey](https://www.consumerfinance.gov/data-research/credit-card-data/terms-credit-card-plans-survey/)
 - [Section 1071 data points chart](https://files.consumerfinance.gov/f/documents/cfpb_small-business-lending-data-points-chart.pdf), [2026 revision summary](https://www.gtlaw.com/en/insights/2026/5/cfpb-final-rule-narrows-small-business-lending-data-collection-requirements)
 - [Section 1033 status](https://www.cozen.com/news-resources/publications/2026/section-1033-compliance-date-open-banking-rule-enjoined-and-under-reconsideration)
-- [Fannie Mae API catalogue](https://devportal-cms-prod.fanniemae.com/apis), [Selling Guide](https://selling-guide.fanniemae.com/)
+- [Fannie Mae API catalog](https://devportal-cms-prod.fanniemae.com/apis), [Selling Guide](https://selling-guide.fanniemae.com/)
 - [2027 loan limits not yet official](https://nationalmortgageprofessional.com/news/three-competing-2027-conforming-loan-limits-and-none-official)
 - [MISMO mortgage-insurance quote API](https://www.mismo.org/standards-resources/mismo-product/mortgage-insurance-estimated-rate-quote-api), [MISMO API toolkit](https://www.mismo.org/standards-resources/mismo-product/api-toolkit)
 - [Non-QM guide, HousingWire](https://www.housingwire.com/articles/non-qm-loans-guide/)
 - [Portable mortgages](https://www.mortgagecostsguide.com/guides/portable-mortgage)
 - [Student loan changes, NPR](https://www.npr.org/2026/06/10/nx-s1-5835633/student-loans-guide-education-changes-repayment-plan)
-- [FDX licence](https://fdx.imiscloud.com/common/Uploaded%20files/Policies/new/FDX%20API%20License%20Agreement-(11-13-2019).pdf)
+- [FDX license](https://fdx.imiscloud.com/common/Uploaded%20files/Policies/new/FDX%20API%20License%20Agreement-(11-13-2019).pdf)
 
 Vocabularies, feeds and protocols:
 

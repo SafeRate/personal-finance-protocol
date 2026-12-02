@@ -10,7 +10,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The [registry](registry/README.md)** is reference data the protocol maintains, as versioned JSON: FHFA's and HUD's county loan limits, the attribute registry of risk questions, and shared insurance question sets, each citing its source and when it was checked.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes. Requests can go to chosen providers, the best matches, or every qualifying provider until a deadline. Providers say how each kind of event reaches them (webhook, email, text, portal, or a queue they pull) in a signed profile hosted on their own domain, and publish signed products to any registry that implements the protocol's registrar rules, themselves or through a managed host, and become findable by any AI assistant through the project's public MCP connector over the registry. Each borrower on a request hears about it by email, text, or their own agent, and can forward quotes from lenders who reached them directly; consents, contact releases, and joint applications need each person's own signature.
 
-**Status: draft v0.64** (every 0.64.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.65** (every 0.65.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 **Scope: United States.** Version 1.0 covers financial products offered in the US. Its checks follow US rules: state codes, NMLS ids, FIPS counties, federal disclosures.
 
@@ -31,7 +31,7 @@ It is designed for personal AI agents as much as for people. It is a companion t
 | Foundations | `Institution`, `License`, `ReferenceIndex`, `Observation`, `Document` | stable |
 | Foundations | `Metric`, `ChangeEvent`, `PublicationEvent` (experimental from 0.63) | experimental |
 | Financing | `FinancingProduct` — mortgage vertical (conventional, government, jumbo, non-QM, construction, HELOC, HELOAN, reverse) | stable |
-| Financing | Other verticals: auto, boat, personal, SBA, card, student, energy, manufactured home, home equity investment. SBA is an early preview: 504 structure, 7(a) guaranty tiers and fee schedules, size standards and owner occupancy are modelled, but there is no NAICS size table, no fiscal year's fees in the registry, and no commercial property collateral. | experimental |
+| Financing | Other verticals: auto, boat, personal, SBA, card, student, energy, manufactured home, home equity investment. SBA is an early preview: 504 structure, 7(a) guaranty tiers and fee schedules, size standards and owner occupancy are modeled, but there is no NAICS size table, no fiscal year's fees in the registry, and no commercial property collateral. | experimental |
 | Deposits | `DepositProduct` — checking, savings, money market, CDs | stable |
 | Investments | `Instrument` — Treasuries (bills, notes, bonds, TIPS, FRNs), agency MBS, bonds, brokered CDs, funds, equities, digital assets | stable |
 | Shopper | `Scenario`, `Household`, `Holding`, `Transaction` (account activity), `Application`, `CondoProject` | stable |
@@ -129,6 +129,6 @@ Registry data is rebuilt from its public sources with `bash research/fetch.sh` (
 - [CONTRIBUTING.md](CONTRIBUTING.md): proposing changes, and namespacing your own extensions.
 - [CHANGELOG.md](CHANGELOG.md).
 - [GOVERNANCE.md](GOVERNANCE.md): who steers the protocol. [SECURITY.md](SECURITY.md): reporting a vulnerability.
-- Code, the JSON Schemas and the conformance fixtures are under [Apache 2.0](LICENSE). The specification, other documentation and the registry data are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [NOTICE](NOTICE) lists which folders are which.
+- Code, the JSON Schemas and the conformance fixtures are under [Apache 2.0](LICENSE). The specification, other documentation and the registry data are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [NOTICE](NOTICE) lists which folders are which. Neither license covers the name Personal Finance Protocol, its logo, or the design of the website.
 
 Created and maintained by [Safe Rate](https://saferate.com).

@@ -221,7 +221,7 @@ report(i4.body.status === "rejected" && provider.quotes.get("example:q-a")!.loan
   report(refused.includes("contentHash") && !provider.quotes.has("example:q-unhashed"), "lock: a quote whose must-present disclosure has no content hash is refused, since it could never be acknowledged");
 }
 
-// ---- 7c. underwriting conditions: one request model, agents fulfil, the person attests
+// ---- 7c. underwriting conditions: one request model, agents fulfill, the person attests
 const cond = (key: string, kind: string, extra: object, requestedOf = "borrower") => ({ key, stage: "prior_to_approval", kind, reason: "Underwriting", requestedOf, status: "open",
   history: [{ status: "open", at: NOW, by: "underwriter" }], ...extra });
 const opened = call("open_conditions", { applicationId: appId, conditions: [
@@ -235,37 +235,39 @@ report(preQuote.body.status === "rejected", "conditions: application conditions 
 const stubs = { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-stub-1", "example:doc-stub-2"] };
 const docConsent = (kinds: string[] | null) => sign({ ...base("example:m-docs"), type: "data_sharing_consent", providerId: conforming.institutionId, applicationId: appId,
   fields: ["documents"], ssn: false, ...(kinds ? { documents: { kinds } } : {}) } as MandateClaimsT);
-const c1 = call("fulfil_request", { applicationId: appId, key: "pay-stubs", fulfilment: stubs }, { "idempotency-key": "ful-1" });
+const c1 = call("fulfill_request", { applicationId: appId, key: "pay-stubs", fulfillment: stubs }, { "idempotency-key": "ful-1" });
 report(c1.body.status === "rejected" && codes(c1).includes("request.not_fulfilled"), "conditions: documents without consent are refused");
-const c2 = call("fulfil_request", { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent: docConsent(["bank_statement"]) }, { "idempotency-key": "ful-2" });
+const c1old = call("fulfil_request", { applicationId: appId, key: "pay-stubs", fulfilment: stubs }, { "idempotency-key": "ful-1-old" });
+report(c1old.body.status === "rejected" && codes(c1old).includes("request.not_fulfilled"), "conditions: fulfil_request and fulfilment, the names before 0.65.0, still work as fulfill_request");
+const c2 = call("fulfill_request", { applicationId: appId, key: "pay-stubs", fulfillment: stubs, consent: docConsent(["bank_statement"]) }, { "idempotency-key": "ful-2" });
 report(codes(c2).includes("mandate.scope_mismatch"), "conditions: consent for bank statements doesn't cover pay stubs");
-const c3 = call("fulfil_request", { applicationId: appId, key: "pay-stubs", fulfilment: stubs, consent: docConsent(["pay_stub"]) }, { "idempotency-key": "ful-3" });
+const c3 = call("fulfill_request", { applicationId: appId, key: "pay-stubs", fulfillment: stubs, consent: docConsent(["pay_stub"]) }, { "idempotency-key": "ful-3" });
 report(data<{ condition: { status: string } }>(c3).condition.status === "submitted", "conditions: the agent sends the pay stubs under a documents consent");
 const loe = "The $8,000 deposit on 9/14 was a gift from my sister for the down payment; a gift letter is attached.";
 const loeFul = (text: string) => ({ at: NOW, by: { kind: "agent", id: "agent:muse" }, explanation: { text, textHash: canonicalHash(text), attestationMandateId: "example:m-attest" } });
 const attest = (text: string, key = "large-deposit") => sign({ ...base("example:m-attest"), type: "attestation", applicationId: appId, requestKey: key, textHash: canonicalHash(text) } as MandateClaimsT);
-const c4 = call("fulfil_request", { applicationId: appId, key: "large-deposit", fulfilment: loeFul(loe) }, { "idempotency-key": "ful-4" });
+const c4 = call("fulfill_request", { applicationId: appId, key: "large-deposit", fulfillment: loeFul(loe) }, { "idempotency-key": "ful-4" });
 report(codes(c4).includes("request.attestation_required"), "conditions: an agent-drafted explanation needs the person's attestation");
-const c5 = call("fulfil_request", { applicationId: appId, key: "large-deposit", fulfilment: loeFul(loe), attestation: attest("A different explanation.") }, { "idempotency-key": "ful-5" });
+const c5 = call("fulfill_request", { applicationId: appId, key: "large-deposit", fulfillment: loeFul(loe), attestation: attest("A different explanation.") }, { "idempotency-key": "ful-5" });
 report(codes(c5).includes("request.attestation_required"), "conditions: attesting to different text doesn't count");
-const c6 = call("fulfil_request", { applicationId: appId, key: "large-deposit", fulfilment: loeFul(loe), attestation: attest(loe) }, { "idempotency-key": "ful-6" });
+const c6 = call("fulfill_request", { applicationId: appId, key: "large-deposit", fulfillment: loeFul(loe), attestation: attest(loe) }, { "idempotency-key": "ful-6" });
 report(data<{ condition: { status: string } }>(c6).condition.status === "submitted", "conditions: submitted once the person attests to the exact text");
 // the hash is computed from the text sent: carrying the attested hash beside different text doesn't count
 call("open_conditions", { applicationId: appId, conditions: [cond("deposit-2", "explanation", { explanation: { topic: "The $2,500 deposit on 10/2" } })] }, { "idempotency-key": "cond-open-3" });
 const swapped = { ...loeFul(loe), explanation: { text: "A different statement the person never saw.", textHash: canonicalHash(loe), attestationMandateId: "example:m-attest" } };
-const c7 = call("fulfil_request", { applicationId: appId, key: "deposit-2", fulfilment: swapped, attestation: attest(loe, "deposit-2") }, { "idempotency-key": "ful-7" });
+const c7 = call("fulfill_request", { applicationId: appId, key: "deposit-2", fulfillment: swapped, attestation: attest(loe, "deposit-2") }, { "idempotency-key": "ful-7" });
 report(c7.body.status === "rejected" && codes(c7).includes("request.not_fulfilled"), "conditions: different text filed under the attested hash is refused");
 // a statement in the person's name needs their attestation on any kind of request, not just an explanation request
-const c8 = call("fulfil_request", { applicationId: appId, key: "voe", fulfilment: { at: NOW, by: { kind: "third_party", id: "example:employer" }, explanation: { text: loe, textHash: canonicalHash(loe), attestationMandateId: "example:never-signed" } } }, { "idempotency-key": "ful-8" });
+const c8 = call("fulfill_request", { applicationId: appId, key: "voe", fulfillment: { at: NOW, by: { kind: "third_party", id: "example:employer" }, explanation: { text: loe, textHash: canonicalHash(loe), attestationMandateId: "example:never-signed" } } }, { "idempotency-key": "ful-8" });
 report(c8.body.status === "rejected" && codes(c8).includes("request.not_fulfilled"), "conditions: the borrower's side can't submit a third party's verification");
 call("open_conditions", { applicationId: appId, conditions: [cond("w2", "document", { document: { kind: "w2" } })] }, { "idempotency-key": "cond-open-4" });
-const c9 = call("fulfil_request", { applicationId: appId, key: "w2", consent: docConsent(["w2"]), fulfilment: { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-w2"],
+const c9 = call("fulfill_request", { applicationId: appId, key: "w2", consent: docConsent(["w2"]), fulfillment: { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-w2"],
   explanation: { text: loe, textHash: canonicalHash(loe), attestationMandateId: "example:never-signed" } } }, { "idempotency-key": "ful-9" });
 report(codes(c9).includes("request.attestation_required"), "conditions: an unattested statement can't ride along on a document request either");
 const voe = call("review_request", { applicationId: appId, key: "voe", to: "cleared" }, { "idempotency-key": "rev-voe" });
 report(data<{ condition: { status: string } }>(voe).condition.status === "cleared", "review: the provider records a third party's verification straight from open");
 call("open_conditions", { applicationId: appId, conditions: [cond("two-stubs", "document", { document: { kind: "pay_stub", count: 2 } })] }, { "idempotency-key": "cond-open-5" });
-const c10 = call("fulfil_request", { applicationId: appId, key: "two-stubs", consent: docConsent(["pay_stub"]), fulfilment: { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-stub-3"] } }, { "idempotency-key": "ful-10" });
+const c10 = call("fulfill_request", { applicationId: appId, key: "two-stubs", consent: docConsent(["pay_stub"]), fulfillment: { at: NOW, by: { kind: "agent", id: "agent:muse" }, documentIds: ["example:doc-stub-3"] } }, { "idempotency-key": "ful-10" });
 report(codes(c10).includes("request.not_fulfilled"), "conditions: a request for two pay stubs isn't met with one");
 const waived = call("review_request", { applicationId: appId, key: "large-deposit", to: "waived" }, { "idempotency-key": "rev-waive" });
 report(data<{ condition: { status: string } }>(waived).condition.status === "waived", "review: a submitted condition can still be waived");

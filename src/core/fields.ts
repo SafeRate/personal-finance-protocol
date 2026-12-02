@@ -62,9 +62,11 @@ export const SINCE_0_62 = "0.62.0";
 export const SINCE_0_63 = "0.63.0";
 /** The rules 0.64.0 adds (feePercent renamed feePct): each checks writtenFor(record.schemaVersion, SINCE_0_64). */
 export const SINCE_0_64 = "0.64.0";
+/** The rules 0.65.0 adds (fulfilments renamed fulfillments): each checks writtenFor(record.schemaVersion, SINCE_0_65). */
+export const SINCE_0_65 = "0.65.0";
 /**
  * Commercial real estate an SBA loan can finance as the business's own premises. SBA SOP 50 10 has the program's own
- * lists (not modelled here); whether a building is limited or single purpose, which raises a 504 borrower's
+ * lists (not modeled here); whether a building is limited or single purpose, which raises a 504 borrower's
  * contribution, is its own fact (businessSpecialPurposeProperty).
  */
 export const COMMERCIAL_PROPERTY_TYPES = ["office", "retail", "industrial", "warehouse", "restaurant", "hospitality", "medical", "fuel_station", "mixed_use", "land", "other"] as const;

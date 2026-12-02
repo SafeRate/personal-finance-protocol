@@ -28,7 +28,7 @@ export const AuthenticatorAssuranceLevel = z.enum(["aal1", "aal2", "aal3"]);
 /**
  * A reference to a digital credential the person presented: what was presented and how, not the credential itself.
  * protocol: OpenID for Verifiable Presentations (OpenID4VP 1.0, final, 9 July 2025), or an ISO/IEC 18013-5 mobile
- * driving licence presented in person (iso_18013_5) or online (iso_18013_7). format: the OpenID4VP 1.0 Credential
+ * driving license presented in person (iso_18013_5) or online (iso_18013_7). format: the OpenID4VP 1.0 Credential
  * Format Identifiers, Appendix B: mso_mdoc (B.2, ISO mdoc), dc+sd-jwt (B.3, IETF SD-JWT VC), jwt_vc_json and ldp_vc
  * (B.1, W3C Verifiable Credentials; Data Model 2.0 is a W3C Recommendation of 15 May 2025). All checked 2026-12-02;
  * the ISO standards themselves are paid and weren't read.

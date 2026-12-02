@@ -50,7 +50,7 @@ const attested = (c = claims(), a = att(), key = host, kid = "attest-1") => sign
 // ---- 1. verification
 const keyring = { "attest-1": { key: host.publicKey, host: "publisher.example", kind: "host" as const } };
 const v = verifyMandate(attested(), keyring);
-report(v.ok && v.assurance === "host_attested" && v.attestation?.verifiedBy === "email_verified", "verify: a host-attested consent verifies, labelled host_attested, with the host's evidence");
+report(v.ok && v.assurance === "host_attested" && v.attestation?.verifiedBy === "email_verified", "verify: a host-attested consent verifies, labeled host_attested, with the host's evidence");
 report(!verifyMandate(attested(claims(), att(), other), keyring).ok, "verify: one not signed by the attesting host's key fails");
 report(!verifyMandate(attested(claims(), att({ host: { domain: "other.example", name: "Other" } })), keyring).ok, "verify: the attestation must name the host whose key signed it");
 const forged = attested();
@@ -58,7 +58,7 @@ const [h, p, s] = forged.token.split("."), body = JSON.parse(Buffer.from(p, "bas
 body.claims.ssn = true;
 report(!verifyMandate({ format: "host-attested", token: `${h}.${Buffer.from(JSON.stringify(body)).toString("base64url")}.${s}` }, keyring).ok, "verify: changing what was consented to breaks the host's signature");
 const pv = verifyMandate(signMandate(claims(), pat.privateKey, "pat-key"), { "pat-key": { key: pat.publicKey, personId: PAT, householdRef: HH } });
-report(pv.ok && pv.assurance === "person_key", "verify: the person's own signature is labelled person_key");
+report(pv.ok && pv.assurance === "person_key", "verify: the person's own signature is labeled person_key");
 
 // ---- 2. where the protocol requires more
 const intent = verifyMandate(attested(claims({ type: "intent", allowedOperations: ["request_lock"], constraints: [] }), att()), keyring);

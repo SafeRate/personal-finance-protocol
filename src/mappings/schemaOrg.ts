@@ -87,7 +87,7 @@ export function financingToSchemaOrg(p: z.infer<typeof FinancingProduct>): Json 
 
 /**
  * Every APY tier, each with the balance it needs (QuantitativeValue's valueReference, as a MonetaryAmount), and the
- * promotional APY, labelled, when there is one: a top-tier APY alone would read as what any balance earns.
+ * promotional APY, labeled, when there is one: a top-tier APY alone would read as what any balance earns.
  */
 export function depositToSchemaOrg(d: z.infer<typeof DepositProduct>): Json {
   const floor = d.opening.minBalanceForApyCents ?? 0;
