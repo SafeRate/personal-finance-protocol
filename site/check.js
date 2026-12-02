@@ -36,7 +36,14 @@
   var input = document.getElementById("check-file-input"), drop = document.getElementById("check-drop"), names = document.getElementById("check-file-list");
   var dropped = [];
   function chosen() { return dropped.concat(Array.prototype.slice.call(input.files || [])); }
-  function showNames() { names.replaceChildren.apply(names, chosen().map(function (f) { return el("li", null, f.name); })); }
+  var clear = document.getElementById("check-files-clear");
+  function showNames() {
+    var all = chosen();
+    names.replaceChildren.apply(names, all.map(function (f) { return el("li", null, f.name); }));
+    if (clear) clear.hidden = all.length === 0;
+  }
+  // forget the chosen and dropped files, so another set can be checked without reloading the page
+  if (clear) clear.addEventListener("click", function () { dropped = []; input.value = ""; showNames(); fout.replaceChildren(); });
   input.addEventListener("change", showNames);
   drop.addEventListener("dragover", function (ev) { ev.preventDefault(); drop.classList.add("check-drop-over"); });
   drop.addEventListener("dragleave", function () { drop.classList.remove("check-drop-over"); });

@@ -217,6 +217,7 @@ footer.site .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin
 .check-drop-over { border-color: var(--accent); background: var(--accent-soft); }
 .check-file-list { margin: .35rem 0 0; padding-left: 1.25rem; font-family: var(--mono); font-size: .875rem; }
 .check-file-list:empty { display: none; }
+.check-clear { margin-top: .5rem; font-size: .875rem; }
 .check-samples { margin-bottom: 0; }
 @media (max-width: 760px) {
   .check-item { grid-template-columns: 1fr; }

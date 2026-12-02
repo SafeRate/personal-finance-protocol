@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.66.1 — File check polish
+
+Published 2026-12-02. Patch; no schema changes.
+
+- **Clear files:** the check page's file form has a Clear button, so another set can be checked without reloading the page.
+- **Sample state:** sample screens run in a state the product serves. A nationwide product that excludes the default state, or a listed state that is also excluded, is screened in the next state it doesn't exclude, instead of showing an ineligible sample.
+
 ## 0.66.0 — Onboarding: file check, implementation kit, Poppy bridges
 
 Published 2026-12-02. Minor; records name `schemaVersion` 0.66.0. No schema changes and no new rules: every record written for an earlier version stays valid.

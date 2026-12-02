@@ -42,7 +42,7 @@ import type { DepositProduct } from "../core/depositProduct";
 import type { InsuranceProduct } from "../extensions/insurance";
 import type { Quote } from "../core/quote";
 import type { MessageT } from "../core/messages";
-import { sampleScenariosFor, SAMPLE_DEFAULT_STATE } from "./sampleScenarios";
+import { sampleScenariosFor, SAMPLE_DEFAULT_STATE, SAMPLE_STATES } from "./sampleScenarios";
 
 export type { CheckStatus } from "./integration";
 /** A check, as the integration checker reports one. `file` names the document it's about; `info` marks a sample screen, never a verdict. */
@@ -147,6 +147,11 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const hostname = (url: string) => { try { return new URL(url).hostname; } catch { return undefined; } };
 const onDomain = (url: string, domain: string) => { try { const u = new URL(url); return u.protocol === "https:" && (u.hostname === domain || u.hostname.endsWith(`.${domain}`)); } catch { return false; } };
 const stateCodes = (geo: { include?: { kind: string; code?: string }[] } | undefined) => (geo?.include ?? []).filter((g) => g.kind === "state" && g.code).map((g) => g.code!);
+/** The state to run sample screens in: a state the product includes, else the default or the first state it doesn't exclude. */
+function sampleState(geo: { include?: { kind: string; code?: string }[]; exclude?: { kind: string; code?: string }[] } | undefined): string {
+  const out = new Set((geo?.exclude ?? []).filter((g) => g.kind === "state" && g.code).map((g) => g.code!));
+  return stateCodes(geo).find((c) => !out.has(c)) ?? [SAMPLE_DEFAULT_STATE, ...SAMPLE_STATES].find((c) => !out.has(c)) ?? SAMPLE_DEFAULT_STATE;
+}
 const jwkKey = (j: Record<string, unknown>) => j.kty === "AKP" ? `AKP:${j.pub}` : `EC:${j.x}:${j.y}`;
 
 /** Reads the inputs into documents: JSON text parsed, an array taken as one document per element. */
@@ -506,7 +511,7 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
     const fam = p.type === "financing-product" ? "financing" : p.type === "deposit-product" ? "deposit" : "insurance";
     const data = p.data as unknown as FinancingProductT & DepositT & InsuranceT;
     const vertical = fam === "financing" ? data.extension.vertical : fam === "deposit" ? data.accountType : data.line;
-    const states = stateCodes(p.data.geo), state = states[0] ?? SAMPLE_DEFAULT_STATE;
+    const state = sampleState(p.data.geo);
     for (const s of sampleScenariosFor({ family: fam, vertical, termMonths: fam === "deposit" ? data.cd?.termMonths : undefined })) {
       const scenario = { id: `sample:${s.key}`, asOf: today, ...s.scenario, geo: { state } };
       let ev: { decision: string; messages: MessageT[] };

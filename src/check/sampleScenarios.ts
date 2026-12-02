@@ -70,3 +70,5 @@ export function sampleScenariosFor(product: { family: "financing" | "deposit" | 
 
 /** The state a sample is screened in when the product doesn't name one. */
 export const SAMPLE_DEFAULT_STATE = "IL";
+/** States to try, in order, when a nationwide product excludes the default. */
+export const SAMPLE_STATES = ["IL", "TX", "CA", "NY", "FL", "PA", "OH", "GA", "NC", "WA"] as const;

@@ -175,6 +175,10 @@ const run = (files: unknown, opts: Parameters<typeof verifyFiles>[1] = {}) => ve
   report(!!sfr && sfr.detail.startsWith("ineligible") && sfr.detail.includes("sfr"), "samples: a product that leaves out single-family homes shows it on the single-family purchase", sfr?.detail);
   const texas = run([product({ geo: { include: [{ kind: "state", code: "TX" }] } })]);
   report(texas.checks.filter((c) => c.info).every((c) => c.title.endsWith("in TX")), "samples: screened in the product's own state");
+  const notIl = run([product({ geo: { exclude: [{ kind: "state", code: "IL" }] } })]).checks.filter((c) => c.info);
+  report(notIl.length > 0 && notIl.every((c) => !c.title.endsWith("in IL")), "samples: a nationwide product that excludes the default state is screened in a state it serves", notIl.map((c) => c.title).join("; "));
+  const someOut = run([product({ geo: { include: [{ kind: "state", code: "IL" }, { kind: "state", code: "WI" }], exclude: [{ kind: "state", code: "IL" }] } })]).checks.filter((c) => c.info);
+  report(someOut.every((c) => c.title.endsWith("in WI")), "samples: an included state that's also excluded is passed over");
   const kinds = run([fixture("deposit-product.json", "bankCd"), fixture("insurance-product.json", "homeowners")]).checks.filter((c) => c.info);
   report(kinds.length === 4 && kinds.some((c) => c.title.includes("cd opened")) && kinds.some((c) => c.title.includes("homeowners policy")), "samples: deposits and insurance get samples for their account type and line", show(kinds));
   report(!run([product()], { samples: false }).checks.some((c) => c.info), "samples: off when asked");

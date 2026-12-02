@@ -43,12 +43,13 @@ Paste the JSON you mean to publish, or choose or drop the files. That can be a m
 
 <form id="check-files" class="check-files-form">
 <label for="check-json">Paste JSON: one document, or an array of them</label>
-<textarea id="check-json" name="json" rows="10" autocomplete="off" spellcheck="false" placeholder='{ "protocol": "personal-finance", "schemaVersion": "0.65.0", ... }'></textarea>
+<textarea id="check-json" name="json" rows="10" autocomplete="off" spellcheck="false" placeholder='{ "protocol": "personal-finance", "schemaVersion": "0.66.0", ... }'></textarea>
 <label for="check-file-input">Or choose JSON files</label>
 <div id="check-drop" class="check-drop">
 <input id="check-file-input" name="files" type="file" accept=".json,application/json" multiple>
 <p>or drop them here</p>
 <ul id="check-file-list" class="check-file-list"></ul>
+<button id="check-files-clear" class="check-clear" type="button" hidden>Clear files</button>
 </div>
 <label for="check-role">Check as</label>
 <select id="check-role" name="role">
