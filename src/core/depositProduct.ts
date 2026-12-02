@@ -89,7 +89,7 @@ export const DepositProduct = z.object({
     (d.feeWaivers ?? []).forEach((r, j) => { if (r.effect !== undefined) ctx.addIssue({ code: "custom", path: ["feeWaivers", j, "effect"], message: "a fee waiver applies when its condition holds; it names no effect" }); });
   }
   const strict = writtenFor(d.schemaVersion, SINCE_0_50);
-  const v = d.schemaVersion;
+  const v = d.schemaVersion ?? "";   // an omitted version is judged by the earliest rules, as writtenFor does
   for (const [path, issues] of [[["rules"], ruleIssues(d.rules, "rules", strict, v)], [["feeWaivers"], ruleIssues(d.feeWaivers, "feeWaivers", strict, v)],
     ...d.bonuses.map((b, i) => [["bonuses", i, "requirements"], ruleIssues(b.requirements, `bonuses[${i}].requirements`, strict, v)])] as [(string | number)[], string[]][])
     for (const m of issues) ctx.addIssue({ code: "custom", path, message: m });

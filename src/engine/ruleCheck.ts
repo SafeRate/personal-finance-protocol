@@ -6,7 +6,10 @@ const NUMERIC = ["cents", "pct", "ratio", "integer", "number"];
 
 /** A field that gained its values in a minor version (valuesSince), as it was before: an enum was a plain string, a set had no values. */
 const beforeValues = (def: FieldDef): FieldDef => ({ ...def, type: def.type === "enum" ? "string" : def.type, values: undefined });
-/** The field as a record written for `version` knows it. No version means the newest rules. */
+/**
+ * The field as a record written for `version` knows it. No version (a direct call, with no record) means the newest
+ * rules; a record that omits its schemaVersion is passed as "", which writtenFor reads as the earliest.
+ */
 const asOf = (def: FieldDef, version: string | undefined): FieldDef =>
   def.valuesSince && version !== undefined && !writtenFor(version, def.valuesSince) ? beforeValues(def) : def;
 

@@ -735,7 +735,8 @@ export const FinancingProduct = z
       for (const k of duplicateKeys(p.extension.rewards.earn)) issue(["extension", "rewards", "earn"], `duplicate key ${k}`);
 
     // rules must use real fields with values of the right type (integer cents, valid enum values...)
-    for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50), p.schemaVersion)) issue(["rules"], m);
+    // an omitted version ("") is judged by the earliest rules
+    for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50), p.schemaVersion ?? "")) issue(["rules"], m);
 
     // asset depletion needs eligible assets
     p.borrower.incomeDocs.forEach((d, i) => {

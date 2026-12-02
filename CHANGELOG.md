@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.60.1 — an omitted version, everywhere
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.60.1. No schema changes. From the outside audit's retest of 0.60.0.
+
+- **The rule checker treats an omitted `schemaVersion` as the earliest rules too.** The product schemas passed an omitted version to `ruleIssues` as "none", which it read as the newest rules, so a product with no version was still held to the field values 0.59.0 added. They now pass it as the earliest, as `writtenFor` does. A direct call to `ruleIssues` with no version still gets the newest rules.
+- **An insurance screen's returned caps include those set for one subject.** They're the tightest of each: a maximum lowered, a minimum raised. The decision already enforced them.
+
 ## 0.60.0 — the owner's decisions, and the retest's follow-ups
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.60.0. Every record written for an earlier version stays valid. Migration: set `schemaVersion` on every record you write. A bonus requirement or fee waiver written for 0.60.0 names no effect.

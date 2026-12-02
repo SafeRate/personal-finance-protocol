@@ -224,6 +224,9 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
 
   const decision = decide(messages);
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
-  return { decision, messages, fieldsUsed: dedup, caps: policyRules.caps, ...(policyRules.exclusiveCaps ? { exclusiveCaps: policyRules.exclusiveCaps } : {}),
+  // the caps returned are the tightest of the policy's and those set for one subject: a max is lowered, a min raised
+  const caps: Record<string, number> = { ...policyRules.caps };
+  for (const { res } of subjectCaps) for (const [k, v] of Object.entries(res.caps ?? {})) caps[k] = caps[k] === undefined ? v : k.startsWith("min") ? Math.max(caps[k], v) : Math.min(caps[k], v);
+  return { decision, messages, fieldsUsed: dedup, caps, ...(policyRules.exclusiveCaps ? { exclusiveCaps: policyRules.exclusiveCaps } : {}),
     questions: { asked: r.items.map((i) => i.attributeId), notPermitted: r.dropped.map(({ attributeId, source }) => ({ attributeId, source })), issues: r.issues } };
 }
