@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.58.0",
+  "version": "0.58.1",
   "description": "The Personal Finance Protocol: an open schema and agentic protocol for shopping loans, savings, insurance, and investments with AI agents.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -9,6 +9,7 @@
   },
   "types": "dist/index.d.ts",
   "files": [
+    "src",
     "dist",
     "registry",
     "json-schema",
@@ -74,10 +75,16 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "bun": "./src/index.ts",
+      "workerd": "./src/index.ts",
+      "source": "./src/index.ts",
       "default": "./dist/index.js"
     },
     "./registry-data": {
       "types": "./dist/registryData.d.ts",
+      "bun": "./src/registryData.ts",
+      "workerd": "./src/registryData.ts",
+      "source": "./src/registryData.ts",
       "default": "./dist/registryData.js"
     },
     "./json-schema/*": "./json-schema/*",

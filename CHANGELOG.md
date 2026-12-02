@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.1 — installable from a release tag
+
+Published 2026-12-01. Patch; records name `schemaVersion` 0.58.1. No schema changes.
+
+- **The package installs from a GitHub release tag.** `dist/` isn't committed, so 0.58.0's exports, which pointed only at `dist/`, couldn't be resolved from `github:SafeRate/personal-finance-protocol#vX.Y.Z`. The main entry and `registry-data` now offer the TypeScript source first, under the `bun`, `workerd` and `source` conditions, which Bun and Workers bundlers compile, and `dist/` as the default for a published build. `src/` is in the package's files.
+
 ## 0.58.0 — a lighter package, and correct arithmetic
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.58.0. Every 0.57 record stays valid. Migration: import `REGISTRY_LIMITS`, `QUESTION_SETS` and `GUIDELINES` from `personal-finance-protocol/registry-data` instead of the package's main entry.
