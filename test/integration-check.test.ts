@@ -31,10 +31,13 @@ const good = (m = manifest()): Site => ({
   [`https://${D}/pfp/profile.json`]: () => json(profile),
   [`https://${D}/pfp/records.json`]: () => json([product]),
   [`https://${D}/.well-known/ucp`]: () => json(ucpProfile(m as never)),
-  [`https://${D}/.well-known/poppy.json`]: () => json({ protocol_version: "1.0", organization: { name: "Example Bank", domain: D },
-    extensions: { "personalfinanceprotocol.org/mandate": [{ version: "1", formats: ["jws"], manifest: `https://${D}/.well-known/personal-finance.json` }] } }),
+  [`https://${D}/.well-known/poppy.json`]: () => json(goodPoppy()),
   [`https://api.${D}/mcp`]: (init) => { const b = JSON.parse(String(init?.body)); return json({ jsonrpc: "2.0", id: b.id, result: b.method === "tools/list" ? { tools: [{ name: "search_products" }] } : { protocolVersion: "2025-06-18" } }); },
 });
+function goodPoppy(): Record<string, any> {
+  return { protocol_version: "1.0", organization: { name: "Example Bank", domain: D }, web: {},
+    extensions: { operations: [{ version: "3" }], "personalfinanceprotocol.org/mandate": [{ version: "1", formats: ["jws"], manifest: `https://${D}/.well-known/personal-finance.json` }] } };
+}
 const fetcherFor = (site: Site) => (async (url: string, init?: RequestInit) => {
   const h = site[url];
   if (h) return h(init);
@@ -58,7 +61,7 @@ report(status(await checkIntegration(D, acceptsUnsigned, NOW), "signing") === "f
 const site = good(); delete (site as Record<string, unknown>)[`https://${D}/.well-known/poppy.json`];
 const noPoppy = await checkIntegration(D, fetcherFor(site), NOW);
 report(status(noPoppy, "poppy") === "skip" && !noPoppy.checks.some((c) => c.id === "poppy-mandate"), "no poppy.json is skipped, not failed");
-const noExt = await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: () => json({ protocol_version: "1.0", organization: { domain: D } }) }), NOW);
+const noExt = await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: () => json({ protocol_version: "1.0", organization: { name: "Example Bank", domain: D }, web: {} }) }), NOW);
 report(status(noExt, "poppy-mandate") === (baseManifest.mandates ? "warn" : "skip"), "poppy.json without the mandate extension warns when the lender takes mandates");
 const redirect = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(null, { status: 302, headers: { location: "https://evil.example/" } }) });
 report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("redirects"), "a manifest that redirects fails, and the redirect isn't followed");
@@ -110,8 +113,13 @@ report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("red
   const sse = (init?: RequestInit) => { const b = JSON.parse(String(init?.body)); const msg = { jsonrpc: "2.0", id: b.id, result: b.method === "tools/list" ? { tools: [{ name: "x" }] } : { protocolVersion: "2025-06-18" } };
     return new Response(`event: message\ndata: ${JSON.stringify(msg)}\n\n`, { status: 200, headers: { "content-type": "text/event-stream" } }); };
   report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://api.${D}/mcp`]: sse }), NOW), "mcp") === "pass", "mcp: a streamable HTTP reply as text/event-stream passes");
-  const wrongFormats = { protocol_version: "1.0", organization: { domain: D }, extensions: { "personalfinanceprotocol.org/mandate": [{ version: "1", formats: ["host-attested"], manifest: "https://elsewhere.example/m.json" }] } };
+  const wrongFormats = { protocol_version: "1.0", organization: { name: "Example Bank", domain: D }, web: {}, extensions: { operations: [{ version: "3" }], "personalfinanceprotocol.org/mandate": [{ version: "1", formats: ["host-attested"], manifest: "https://elsewhere.example/m.json" }] } };
   report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: () => json(wrongFormats) }), NOW), "poppy-mandate") === "fail", "poppy: an entry pointing elsewhere, or listing formats the lender doesn't take, fails");
+  const poppyWith = async (edit: (d: Record<string, any>) => void) => { const d = goodPoppy(); edit(d); return checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: () => json(d) }), NOW); };
+  report(status(await poppyWith((d) => delete d.organization.name), "poppy") === "fail", "poppy: no organization.name fails (Poppy 1.0 requires it)");
+  report(status(await poppyWith((d) => delete d.web), "poppy") === "fail", "poppy: none of agent, apis and web fails (Poppy 1.0 requires one)");
+  report(status(await poppyWith((d) => delete d.extensions.operations), "poppy-mandate") === "fail", "poppy: the mandate extension without operations version 3 fails");
+  report(status(await poppyWith((d) => { d.extensions["personalfinanceprotocol.org/mandate"][0].manifest = `http://${D}/.well-known/personal-finance.json`; }), "poppy-mandate") === "fail", "poppy: an http manifest URL fails (Poppy requires https)");
   const stalls = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("{")); c.error(new Error("connection reset")); } }), { status: 200 }) });
   const broken = await checkIntegration(D, stalls, NOW);
   report(broken.checks[0].status === "fail" && broken.checks[0].detail.includes("couldn't read"), "a body that breaks mid-stream is a failed check, not an exception");

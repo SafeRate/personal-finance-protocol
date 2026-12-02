@@ -232,10 +232,15 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   if (pp.status === 404 || (pp.error && pp.status === 0)) add("poppy", "Poppy", "skip", "no /.well-known/poppy.json");
   else if (pp.error || pp.status !== 200 || !pp.json) add("poppy", "Poppy", "fail", pp.error ?? `poppy.json returned HTTP ${pp.status}`);
   else {
-    const doc = pp.json as { protocol_version?: string; organization?: { domain?: string }; extensions?: Record<string, unknown[]> };
-    const orgOk = doc.organization?.domain === domain;
-    add("poppy", "Poppy", doc.protocol_version && orgOk ? "pass" : "fail",
-      !doc.protocol_version ? "poppy.json has no protocol_version" : !orgOk ? `poppy.json's organization.domain is ${doc.organization?.domain ?? "missing"}, not ${domain}` : `poppy.json is served, protocol ${doc.protocol_version}`);
+    const doc = pp.json as { protocol_version?: string; organization?: { name?: string; domain?: string }; agent?: unknown; apis?: unknown; web?: unknown; extensions?: Record<string, unknown[]> };
+    // Poppy 1.0's poppy.schema.json: protocol_version and organization (name and domain) are required, and at least one of agent, apis and web
+    const poppyProblems = [
+      ...(doc.protocol_version ? [] : ["poppy.json has no protocol_version"]),
+      ...(typeof doc.organization?.name === "string" && doc.organization.name ? [] : ["poppy.json has no organization.name"]),
+      ...(doc.organization?.domain === domain ? [] : [`poppy.json's organization.domain is ${doc.organization?.domain ?? "missing"}, not ${domain}`]),
+      ...(doc.agent != null || doc.apis != null || doc.web != null ? [] : ["poppy.json lists none of agent, apis and web"]),
+    ];
+    add("poppy", "Poppy", poppyProblems.length ? "fail" : "pass", poppyProblems.length ? poppyProblems.join("; ") : `poppy.json is served, protocol ${doc.protocol_version}`);
     const entries = doc.extensions?.[POPPY_MANDATE_EXTENSION];
     const takesMandates = !!man.mandates;
     if (!entries) add("poppy-mandate", "Mandates over Poppy", takesMandates ? "warn" : "skip",
@@ -248,6 +253,8 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
         const e = parsedEntry.data, taken = man.mandates?.formats.map((x) => x.replace(/-es256$/, "")) ?? [];
         const problems = [
           ...(onDomain(e.manifest) ? [] : [`its manifest, ${e.manifest}, isn't on ${domain}`]),
+          // the extension's claims ride in Poppy operations, so the provider must also offer the Operations extension, version 3
+          ...((doc.extensions?.operations ?? []).some((o) => (o as { version?: string })?.version === "3") ? [] : ["poppy.json doesn't list the operations extension, version 3, which carries the claims to sign"]),
           ...(!taken.length ? ["the PFP manifest doesn't take mandates"] : e.formats.filter((x) => !taken.includes(x)).map((x) => `it lists ${x}, which the PFP manifest doesn't take`)),
         ];
         add("poppy-mandate", "Mandates over Poppy", problems.length ? "fail" : "pass", problems.length ? problems.join("; ") : `lists ${POPPY_MANDATE_EXTENSION} version 1, with formats the PFP manifest takes`);

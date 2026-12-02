@@ -543,11 +543,12 @@ Other protocols can carry a mandate. Providers verify the mandate, not the carri
 
 **Over Poppy.** Poppy 1.0 approvals say who approved and when, but they aren't signed. So a provider that needs the person's own signature over Poppy uses this protocol's Poppy extension, `personalfinanceprotocol.org/mandate`, version 1. Poppy maintains its own spec; the extension uses only Poppy's extension points.
 
-- The provider lists the extension in its `poppy.json`, with the mandate formats it takes and its PFP manifest.
+- The provider lists the extension in its `poppy.json`, with the mandate formats it takes and its PFP manifest (an https URL). Since the claims ride in Poppy operations, it also lists the Operations extension, version 3.
 - The agent declares it in `Poppy-Extensions`, as `"personalfinanceprotocol.org/mandate";v="1"`.
 - The provider's Poppy operation carries the mandate claims to sign in its `terms`, under the extension's name. Approving that revision approves those claims.
 - The person signs the claims in any mandate format, and the agent sends the signed mandate with the Poppy approval.
-  - Over MCP and in conversations, it's a member of the approval object under the extension's name. Poppy ignores members it doesn't know.
+  - Over MCP, it's a member of the approval object under the extension's name. Poppy ignores members it doesn't know.
+  - In a conversation, it's in the message's `extensions` under the extension's name, where Poppy's message schema puts third-party extension content. A provider also accepts it as a member of the approval.
   - On an API call, it's in the `PFP-Mandate` header beside `Poppy-Approval`, as base64url of the mandate's JSON.
 - The provider checks four things. The approval answers its operation and revision. The person approved it, not the agent. It came before the operation expired. And the mandate verifies and signs exactly the claims the operation offered.
 

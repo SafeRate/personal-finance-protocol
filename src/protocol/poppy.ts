@@ -10,8 +10,10 @@
  *   2. When an action needs a mandate, the provider's Poppy operation carries the mandate claims to sign, in its
  *      `terms` under the extension's name. Poppy leaves `terms` to the Company, and approving that revision approves them.
  *   3. The agent has the person sign those claims in any PFP mandate format and sends the signed mandate with the
- *      Poppy approval: as a member of the approval object over MCP (`_meta`) and in conversations, where Poppy ignores
- *      members it doesn't know, or in the `PFP-Mandate` header beside `Poppy-Approval` on API calls.
+ *      Poppy approval: as a member of the approval object over MCP (`_meta`), where Poppy ignores members it doesn't
+ *      know; in a conversation message, under `extensions` by the extension's name, where Poppy's message schema puts
+ *      third-party extension content (a provider also accepts it as an approval member there); or in the `PFP-Mandate`
+ *      header beside `Poppy-Approval` on API calls.
  *   4. The provider checks the approval answers its operation, was the person's own, and that the mandate verifies and
  *      signs exactly the claims the operation offered.
  *
@@ -19,6 +21,7 @@
  */
 import { z } from "zod";
 import type { KeyObject } from "node:crypto";
+import { HttpsUrl } from "../core/primitives";
 import { MandateClaims, SignedMandate, verifyMandate, mandateBasics, canonicalHash, type MandateClaimsT, type PersonKey, type HostKey } from "./mandates";
 
 /** The extension's name and version, as Poppy writes them: a domain this protocol controls, then a path. */
@@ -31,8 +34,8 @@ export const PFP_MANDATE_HEADER = "PFP-Mandate";
 export const PoppyMandateExtensionEntry = z.object({
   version: z.literal(POPPY_MANDATE_VERSION),
   formats: z.array(z.enum(["jws", "webauthn", "host-attested"])).min(1),
-  /** The provider's PFP manifest, where its keys and mandate rules are. */
-  manifest: z.url(),
+  /** The provider's PFP manifest, where its keys and mandate rules are. https, as Poppy requires of every URL in poppy.json. */
+  manifest: HttpsUrl,
 });
 
 /**
@@ -62,6 +65,19 @@ export function mandateOperation(o: { operationId: string; revision: string; cla
 /** The approval an agent sends back, with the signed mandate as a member under the extension's name. */
 export function approvalWithMandate(approval: PoppyApproval, mandate: z.infer<typeof SignedMandate>): PoppyApproval {
   return { ...approval, [POPPY_MANDATE_EXTENSION]: { mandate } };
+}
+
+/** A Poppy conversation message carrying the signed mandate, under extensions by the extension's name (Poppy 1.0 message schema). */
+export function messageWithMandate<M extends { extensions?: Record<string, unknown> }>(message: M, mandate: z.infer<typeof SignedMandate>): M {
+  return { ...message, extensions: { ...(message.extensions ?? {}), [POPPY_MANDATE_EXTENSION]: { mandate } } };
+}
+/** The signed mandate a Poppy conversation message carries, from its extensions or, as agents may also send it, its approval. */
+export function mandateFromMessage(message: { extensions?: Record<string, unknown>; approval?: Record<string, unknown> } & Record<string, unknown>): z.infer<typeof SignedMandate> | undefined {
+  for (const c of [message.extensions?.[POPPY_MANDATE_EXTENSION], message.approval?.[POPPY_MANDATE_EXTENSION]]) {
+    const p = PoppyMandateContent.safeParse(c);
+    if (p.success && "mandate" in p.data) return p.data.mandate;
+  }
+  return undefined;
 }
 
 /** The PFP-Mandate header value for an API call, and reading it back. */

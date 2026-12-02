@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.64.1 — Poppy 1.0 interop
+
+Published 2026-12-02. Patch; no schema changes. Checked against Poppy 1.0's published JSON Schemas on 2026-12-02.
+
+- **https only:** the mandate extension's `manifest` in `poppy.json` must be an https URL, as Poppy requires of every URL there.
+- **Integration checker:**
+  - **`poppy.json` itself:** fails a document without `organization.name`, or with none of `agent`, `apis` and `web`, as Poppy 1.0 requires.
+  - **The mandate extension:** fails when it is listed without the Operations extension, version 3, which carries the claims to sign.
+- **Conversations:** a signed mandate can ride in a Poppy conversation message's `extensions`, where Poppy's message schema puts third-party extension content. A provider also accepts it as an approval member. `messageWithMandate` and `mandateFromMessage` are new.
+
 ## 0.64.0 — feePct
 
 Published 2026-12-02. Minor; records name `schemaVersion` 0.64.0. Every record written for an earlier version stays valid. Migration: a HELOC's `fixedRateConversion` states a percentage fee as `feePct`, not `feePercent`.

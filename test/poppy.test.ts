@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { signMandate, MandateClaims } from "../src/protocol/mandates";
-import { mandateOperation, approvalWithMandate, checkPoppyMandate, encodeMandateHeader, decodeMandateHeader, declaresMandateExtension,
+import { mandateOperation, approvalWithMandate, messageWithMandate, mandateFromMessage, checkPoppyMandate, encodeMandateHeader, decodeMandateHeader, declaresMandateExtension,
   PoppyMandateExtensionEntry, POPPY_MANDATE_EXTENSION } from "../src/protocol/poppy";
 
 let passes = 0, failures = 0;
@@ -32,6 +32,10 @@ report(ok.ok && ok.claims.type === "data_sharing_consent", "approval: over MCP o
 report(checkPoppyMandate(op, { operation_id: "op_share_1", revision: "r1", approver: "user" }, decodeMandateHeader(encodeMandateHeader(signed)), keys, NOW).ok,
   "approval: on an API call, the mandate in the PFP-Mandate header checks the same way");
 
+const msg = messageWithMandate({ id: "m1", role: "user", text: "Approved." } as { id: string; role: string; text: string; extensions?: Record<string, unknown> }, signed);
+report(checkPoppyMandate(op, { operation_id: "op_share_1", revision: "r1", approver: "user" }, mandateFromMessage(msg), keys, NOW).ok,
+  "conversation: a mandate under the message's extensions, where Poppy's message schema puts extension content, is accepted");
+report(mandateFromMessage({ approval: approval as Record<string, unknown> }) !== undefined && mandateFromMessage({ id: "m2" }) === undefined, "conversation: a mandate as an approval member is read too, and a message without one gives none");
 const issues = (r: ReturnType<typeof checkPoppyMandate>) => (r.ok ? [] : r.issues).join("; ");
 report(issues(checkPoppyMandate(op, { ...approval, approver: "agent" }, undefined, keys, NOW)).includes("person's own approval"), "refused: the agent approving on the person's behalf");
 report(issues(checkPoppyMandate(op, { ...approval, revision: "r0" }, undefined, keys, NOW)).includes("different operation"), "refused: an approval of another revision");
