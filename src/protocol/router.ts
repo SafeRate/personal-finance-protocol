@@ -20,7 +20,7 @@ import { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";
 import { FIELDS, type FieldDef } from "../core/fields";
 import { fieldValueIssue } from "../engine/ruleCheck";
-import { ProviderProfile } from "./providers";
+import { ProviderProfile, meetsMinimumScore } from "./providers";
 import { Event, signWebhook } from "./events";
 import { replyAddress, verifyReplyAddress, replyCode, signedLink, parseEmailReply } from "./email";
 import { PublishedRecord } from "./registryRecords";
@@ -271,7 +271,7 @@ export class ReferenceRouter {
     return profile.accepts.find((a) => a.requestType === r.requestType && a.verticals.includes(s.vertical ?? "")
       && (!a.purposes || (s.purpose != null && a.purposes.includes(s.purpose))) && a.states.includes(s.geo.state)
       && (deposit ? within(a.depositAmountCents) : within(a.loanAmountCents))
-      && (deposit || a.minCreditScore == null || scoreHigh(s.creditScore) >= a.minCreditScore));
+      && (deposit || a.minCreditScore == null || (!!s.creditScore && "unknown" in s.creditScore) || meetsMinimumScore(a, scoreHigh(s.creditScore), s.creditScore && "model" in s.creditScore ? s.creditScore.model : undefined)));
   }
 
   private exclusionsFor(profile: Profile, r: Req, s: Req["scenario"]): string[] {

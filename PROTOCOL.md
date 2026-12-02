@@ -1,6 +1,8 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.61.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.62`.** A patch release (0.62.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+
+**Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -49,6 +51,8 @@ A provider or publisher serves a manifest at `/.well-known/personal-finance.json
 - **host**: a managed host that serves the manifest. It may sign the listed kinds of record for the provider. See section 11b.
 - **profile**: for a provider, where its signed provider profile is hosted on its own domain.
 - **deliveryKeys**: for a router or publisher, the keys it signs webhook deliveries with.
+- **records**: for a publisher, where it hosts its own signed records. See section 11a.
+- **ucp**: its UCP profile, when it also speaks UCP. See below.
 - **registry**: for a registry, what it hosts and the terms its records are under. See section 11a.
 
 Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` are always required. Three more are required in these cases:
@@ -99,15 +103,24 @@ The publisher serves that metadata, and the profile names no providers. Source: 
 | Capability | Purpose |
 | --- | --- |
 | `org.personalfinanceprotocol.products` | Search and screen products for a scenario, with explanations |
-| `org.personalfinanceprotocol.estimates` | Publisher estimates. Never commitments |
+| `org.personalfinanceprotocol.estimates` | Publisher estimates for a scenario and product. Never commitments |
 | `org.personalfinanceprotocol.applications` | Create, consent, submit, and track applications to one provider |
 | `org.personalfinanceprotocol.quotes` | Retrieve provider quotes for an application |
 | `org.personalfinanceprotocol.locks` | Accept a quote's rate lock under a signed mandate |
-| `org.personalfinanceprotocol.watches` | Alerts when products, quotes, or rates change |
+| `org.personalfinanceprotocol.watches` | Alerts when a rate, APY, payment, or premium crosses a shopper's threshold, or when they may newly qualify |
 | `org.personalfinanceprotocol.requests` | Send anonymous quote requests and collect responses |
 | `org.personalfinanceprotocol.responses` | For providers: acknowledge, quote, ask for information, decline, or refer |
 | `org.personalfinanceprotocol.providers` | Publish a provider's public profile |
 | `org.personalfinanceprotocol.registry` | Publish signed records to a registry, and read them with their full history |
+| `org.personalfinanceprotocol.discovery` | Find providers by what they accept, and products a scenario qualifies for, across a registry |
+| `org.personalfinanceprotocol.notifications` | Keep a request's borrowers informed by email, text, or their own agent, and take quotes they forward |
+| `org.personalfinanceprotocol.prequalification` | Prequalify or preapprove borrowers under consent, and issue signed letters for an offer that anyone can check |
+| `org.personalfinanceprotocol.signatures` | Ask borrowers to sign documents after E-SIGN consent. Take native signatures or a signing service's evidence |
+| `org.personalfinanceprotocol.documents` | Share a shopper's documents with providers by grant. Each is fetched through the holder and logged |
+| `org.personalfinanceprotocol.transactions` | Record a purchase and its parties, and give participants scoped access |
+| `org.personalfinanceprotocol.underwriting` | Record credit reports, verifications, automated underwriting findings, the appraisal, application status, and rate-lock changes |
+| `org.personalfinanceprotocol.closing` | Under review. Closing Disclosures, changed circumstances, the closing and funding, and wire instructions anyone can check |
+| `org.personalfinanceprotocol.audit` | Under review. A lender's audit trail as a hash chain, and signed exam packages for an examiner who asks |
 
 ## 2. Operations
 
@@ -240,7 +253,22 @@ The reference provider refuses a credentialed call whose signature it can't veri
   "requiresHuman": { "reason": "identity_verification", "continueUrl": "https://…", "expiresAt": "…" } }
 ```
 
-**Protocol problems** use HTTP 4xx with a `protocol-error` body. These are a missing header, a bad signature, an unknown operation, an invalid request, or an idempotency conflict.
+**Protocol problems** use an HTTP error status with a `protocol-error` body. Its `code` is one of these:
+
+| Code | Status | Means |
+| --- | --- | --- |
+| `protocol.missing_header` | 400 | A required header is missing. |
+| `protocol.invalid_request` | 400 | The body doesn't match the operation's schema. |
+| `protocol.unsupported_version` | 400 | The `Protocol-Version` isn't one this server speaks. |
+| `protocol.invalid_signature` | 401 | The request signature is missing, stale, or doesn't verify. |
+| `protocol.unauthorized` | 401 | The call needs credentials it doesn't carry. |
+| `protocol.forbidden` | 403 | The caller isn't allowed this operation or record. |
+| `protocol.not_found` | 404 | The record named doesn't exist, or isn't the caller's to see. |
+| `protocol.unknown_operation` | 404 | No operation has that name. |
+| `protocol.idempotency_conflict` | 409 | The key was used before with a different request. |
+| `protocol.rate_limited` | 429 | Too many requests: try again after `Retry-After`. From 0.62.0. |
+| `protocol.internal` | 500 | The server's own fault, such as a missing key to check signatures. |
+| `protocol.not_implemented` | 501 | A known operation this server doesn't serve. From 0.62.0. |
 
 Message codes are stable and listed in [FIELDS.md](FIELDS.md#message-codes). Agents should branch on `code`, show `content` to people, and use `field` and `path` to explain.
 
@@ -322,11 +350,17 @@ Its wire format is compact JWS, ES256 on P-256, `typ: pf-mandate+jwt`, with the 
 | Type | Person present | Binds to | Used by |
 | --- | --- | --- | --- |
 | `intent` | No | Allowed operations, limits written as field conditions (e.g. `quoteNoteRate ≤ 6.0`), provider and product scope, expiry, the agent's restatement of the request; it works only for the agent it names (`agentId`) | Delegated actions, e.g. "lock if 6% or lower" |
-| `data_sharing_consent` | Yes if `ssn` is true or raw transactions are shared | One provider, one application, named fields; raw transactions only with a `transactions` scope (months, accounts) | `submit_application` |
+| `data_sharing_consent` | Yes for an SSN, raw transactions, documents, contact details, or an offer to beat | One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts | `submit_application`, `release_contact`, `share_documents`, `fulfil_request`, `request_prequalification`, `request_competing_offer` |
 | `disclosure_acknowledgment` | Yes | A quote and the content hash of each required disclosure | `request_lock` |
 | `lock_acceptance` | Yes | A quote id, the hash of the exact quote, and the lock period, which the request must match | `request_lock` |
 | `esign_consent` | Yes | One provider, the E-SIGN disclosure by version and hash, a demonstration that the person can open the records, and a scope (one signature request, one application, or the provider) | Signing and electronic delivery (section 13b) |
 | `document_signature` | Yes | One document's pre-signing hash in one signature request, and the fields the person filled | Signing (section 13b) |
+| `credit_authorization` | Yes for a hard pull | One provider, a soft or hard pull, and its purpose: prequalification, preapproval, or application | `authorize_credit`, `request_prequalification` |
+| `participant_access` | No | One transaction, one participant, the scopes they may see, and named documents for the `documents` scope | `grant_participant`, section 11c |
+| `lock_change` | No | One lock, the change, and its exact terms: new expiry, rate, cost, and points | `change_lock`, when the change costs the borrower or changes the rate |
+| `attestation` | Yes | One request's key, its application or quote request, and the hash of the exact text the person stands behind | `fulfil_request`, for explanations |
+| `intent_to_proceed` | Yes | A quote and its Loan Estimate's hash | `indicate_intent_to_proceed` |
+| `revocation` | No | The mandate it withdraws, and optionally its application and provider | `revoke_consent`; `decline_signature` when it withdraws E-SIGN consent |
 
 Every mandate names the household, `subject`, and the person who signed it, `personId`. Its `id` is that person's. A mandate reusing an id already used by someone else is refused.
 
@@ -1026,7 +1060,7 @@ Profiles are versioned. A provider's own manifest at `/.well-known/personal-fina
 
 ## 11a. Registries
 
-A **registry** hosts records that providers publish. These are financing and deposit products, provider profiles, institutions and licenses. They also include the protocol's own guidelines and limit tables.
+A **registry** hosts records that providers publish. These are financing, deposit and insurance products, provider profiles, institutions and licenses. They also include public-record facts, person profiles, and the protocol's own guidelines, limit tables and question sets.
 
 The protocol defines the role, and any party can run one. A provider can publish to several. Its own manifest and records take precedence over any registry's copy.
 
@@ -1049,7 +1083,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - Signature formats don't name an algorithm: `jws`, `webauthn` and `host-attested`. The algorithm is in the signature, so a new one needs no new format name.
   - The names from before 0.54, ending in `-es256`, stay valid in signed mandates and attributions, which are stable. They mean ES256 only, as they always did.
   - Every digest names its algorithm: `<alg>:<lowercase hex>`, with `sha256`, `sha384`, `sha512`, `sha3-256` or `sha3-512`. A stronger algorithm can be added later, and a verifier reads which was used from the value.
-  - Records written for 0.61.1 or later must prefix every digest. Earlier records may write bare hex, which means sha256, and comparisons treat the two forms of one sha256 as the same. Field names such as `sha256` and `preSigningSha256` are historical; the value says the algorithm.
+  - Records written for 0.61.0 or later must prefix every digest. Earlier records may write bare hex, which means sha256, and comparisons treat the two forms of one sha256 as the same. Field names such as `sha256` and `preSigningSha256` are historical; the value says the algorithm.
   - Hashes are over canonical JSON: keys sorted by UTF-16 code units as in RFC 8785, no whitespace, and numbers as ECMAScript prints them. Integer-like keys such as county FIPS codes sort as strings, like any other key.
   - Published records, prequalification letters, wire instructions, exam packages, signing evidence, person-key bindings, vouches, attributions and the project's registry index may carry `cosignatures`. These are the same claims signed by the signer's other keys.
   - ES256 plus ML-DSA is a hybrid signature. It holds as long as either algorithm does. So a future quantum computer able to forge ES256 couldn't forge the record.
@@ -1097,8 +1131,9 @@ The protocol defines the role, and any party can run one. A provider can publish
   - A copy someone kept can't be published again, pushed or pulled. A registry's stored copy of a pulled list drops it too.
   - When the person asked, the id stays closed: the employer can't sign it again with a new date. Rejoining takes a new id.
   - When the employer asked, or the law required it, a record published after the erasure is new and is accepted.
-  - The registry lists its erasures so mirrors can erase their copies. It can't make them.
-  - Records about institutions, such as products, licences and institution records, aren't erased.
+  - When the person asked, the publisher's licence records for that person are erased with the profile. Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
+  - The registry lists its erasures so mirrors can erase their copies. It can't make them. The list gives each record id as a hash, `sha256:` and the hex SHA-256 of the id, so it doesn't keep publishing a name. A mirror hashes the ids it holds, or asks `GET /erasures?id=` about one.
+  - Records about institutions, such as products, an institution's own licences and institution records, aren't erased.
 - **Open to read and mirror.** `get_record`, `list_records`, and `record_history` need no credentials. A registry names the licence its records are under, as an SPDX id, and may offer snapshots.
   - A mirror checks each signature against the publisher's keys without trusting the registry.
 
@@ -1120,22 +1155,35 @@ The protocol defines the role, and any party can run one. A provider can publish
 
 The operations are `publish_record`, `get_record`, `list_records`, and `record_history`. `publish_record` is for providers and publishers, with scope `finance:publish` or the record's own signature. The reference registry is `src/protocol/registry.ts`, and `test/registry.test.ts` exercises it.
 
-**The project's registry** runs at `https://api.personalfinanceprotocol.org/v1/registry`. Staging is at `api-staging`. It hosts providers' own records under CC BY 4.0: financing, deposit and insurance products, provider profiles, institutions and licenses.
+**The project's registry** runs at `https://api.personalfinanceprotocol.org/v1/registry`. Staging is at `api-staging`. It hosts providers' own records under CC BY 4.0: financing, deposit and insurance products, provider profiles, institutions, licenses, public-record facts and person profiles.
 
 Its endpoints work like this:
 
+- `GET /` describes the registry: what it hosts, its listing and history terms, its licence, and its endpoints.
 - `POST /publishers` registers.
+- `POST /publishers/vouched` registers a publisher that a domain-verified host vouches for.
+- `POST /publishers/approve` records the operator's approval of a publisher. It needs the registry's admin credential.
 - `POST /records` publishes.
 - `POST /publishers/{id}/pull` fetches a publisher's hosted records and publishes them. It runs at most once every five minutes per publisher, with 100 records per call. It resumes at `?from=`.
 - `GET /records`, `/records/{id}`, `/records/{id}/history`, `/publishers` and `/publishers/{id}` read. `/records/{id}` takes `?revision=`.
-- `GET /snapshot` returns every revision as NDJSON for mirrors. Erased records aren't in it.
+- `GET /records` takes `?publisherId=` and `?kind=`. It and `GET /publishers` return up to 100 at a time, with a `cursor` for the next page.
+- `GET /providers` is `find_providers`, and `POST /products/search` is `discover_products`. Both are open.
+- `POST /letters/verify` is `verify_letter`. It checks a letter against the keys and NMLS id the registry has on file.
+- `GET /institutions/{id}/facts` returns the facts others state about an institution, labelled as theirs.
+- `GET /snapshot` returns every revision as NDJSON for mirrors. Erased records aren't in it. A large registry serves it in parts: a `Link` header with `rel="next"` points to the next, at `?after=`.
+- A search or listing that reaches the registry's read limit says `incomplete: true`, rather than presenting a partial list as complete.
 - `POST /records/{id}/erase` erases a person profile. It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.
-- `GET /erasures` lists what was erased, with no content.
+- `GET /erasures` lists what was erased, with no content and with record ids hashed. `?id=` checks one id.
 - `GET /people?identifier=nmls:<digits>` or `npn:<digits>` returns every current or former profile carrying that identifier from an approved employer. Each comes with its employer's approval and the licences that employer published for the person. A bare number is refused.
 
 Each signed record is stored once in R2, named by the hash of its canonical JSON. Each record id keeps an append-only list of revisions. See `workers/api/src/registry.ts` and `test/registry-api.test.ts`.
 
 **The public connector.** The registry is also an MCP server at `https://api.personalfinanceprotocol.org/mcp`. It uses streamable HTTP and JSON responses, is stateless, and needs no sign-in.
+
+It speaks MCP revisions 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28.
+- Clients on 2026-07-28 name the version on each request and can call `server/discover`. Earlier clients use the initialize handshake.
+- A request with an unsupported `MCP-Protocol-Version` is refused with 400. Batches are accepted only from clients on revisions before 2025-06-18.
+- Tool arguments are checked before the registry is called. A tool's typed result, `structuredContent`, is sent to clients on 2025-06-18 or later.
 
 So any assistant that takes MCP connectors can use it.
 

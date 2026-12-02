@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/guideline.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/guideline.schema.json",
   "title": "Guideline",
   "description": "Experimental. A program's standard terms, such as an agency's conventional eligibility, as facts at paths in a financing product. Each term says which way a product can be stricter and cites the document, section, and date checked. Products name the guideline they follow in basedOn. Limits that vary by units, occupancy, purpose, rate type, or loan size are rules over the field dictionary, each cited like a term; compareRules shows a product's differences cell by cell.",
   "x-stability": "experimental",
@@ -8,18 +8,22 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "version": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "The guideline's own version, e.g. the guide edition it reflects. Products name the version they follow."
     },
     "title": {
-      "type": "string"
+      "type": "string",
+      "description": "Title."
     },
     "vertical": {
       "type": "string",
@@ -34,15 +38,18 @@
         "energy",
         "manufactured_home",
         "home_equity_investment"
-      ]
+      ],
+      "description": "Vertical, e.g. mortgage."
     },
     "maintainer": {
-      "type": "string"
+      "type": "string",
+      "description": "Who maintains it."
     },
     "effectiveDate": {
       "type": "string",
       "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "First day these terms apply."
     },
     "terms": {
       "minItems": 1,
@@ -155,7 +162,8 @@
           "source",
           "checkedAt"
         ]
-      }
+      },
+      "description": "Standard terms: each a path in a financing product, a value, which way a product may be stricter, and its source and the date checked."
     },
     "rules": {
       "type": "array",
@@ -667,7 +675,8 @@
           "source",
           "checkedAt"
         ]
-      }
+      },
+      "description": "Limits that hold only for some loans, as cited product rules."
     }
   },
   "required": [

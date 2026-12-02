@@ -2,16 +2,18 @@
  * Self-describing digests, and keys that say what they are.
  *
  * A digest is "<alg>:<lowercase hex>", the algorithm from a small registry (sha256, sha384, sha512, sha3-256,
- * sha3-512) and the hex its length. Records written for 0.61.1 or later prefix every digest; earlier ones may hold bare
+ * sha3-512) and the hex its length. Records written for 0.61.0 or later prefix every digest; earlier ones may hold bare
  * 64-character hex, which means sha256, and a bare hash and its prefixed form compare equal, so links between records of
  * different versions hold. Verifiers read the algorithm from the value, accept any registered one, and refuse others.
  *
  * A node KeyObject signs and verifies only as ES256 when it is an EC key on P-256: an Ed25519, P-384, RSA or ML-DSA
  * KeyObject is refused, never treated as ES256. An ML-DSA JWK's `pub` is strict base64url of its parameter set's size.
  */
-import { createHash, generateKeyPairSync, createSecretKey, type KeyObject } from "node:crypto";
+import { createHash, generateKeyPairSync, createSecretKey, sign as nodeSign, type KeyObject } from "node:crypto";
 import { Digest, PrefixedDigest, DIGEST_ALGS, digestOf, digestMatches, sameDigest, parseDigest, Document } from "../src/core/primitives";
-import { canonicalHash, canonicalHashMatches, canonicalJson, MandateClaims, quoteTermsMatch, verifyMandate, signHostAttested } from "../src/protocol/mandates";
+import { canonicalHash, canonicalHashMatches, canonicalJson, MandateClaims, quoteTermsMatch, verifyMandate, signHostAttested, signMandate, type MandateClaimsT } from "../src/protocol/mandates";
+import { signRequest, verifyRequest } from "../src/protocol/security";
+import { b64u } from "../src/protocol/es256";
 import { fileMatches } from "../src/protocol/registryIndex";
 import { chainEntry, chainIssues, buildExamPackage, verifyExamPackage, AuditEntry, GENESIS, type AuditEntryT } from "../src/protocol/audit";
 import { evidenceIssues, SignatureRequest, type SignatureEvidenceT } from "../src/protocol/signing";
@@ -47,28 +49,28 @@ report(fileMatches(new TextEncoder().encode("file"), { sha256: digestOf("file", 
   && !fileMatches(new TextEncoder().encode("file"), { sha256: `blake3:${hex("sha256", "file")}` }), "registry index: a downloaded file is checked by the digest's own algorithm; an unknown one fails");
 report(parseDigest(hex("sha256", "x"))?.prefixed === false && parseDigest(digestOf("x", "sha3-512"))?.alg === "sha3-512", "parse: bare hex is sha256, a prefix names the algorithm");
 
-// ---- 3. records: from 0.61.1 every digest names its algorithm; earlier records keep bare hex
+// ---- 3. records: from 0.61.0 every digest names its algorithm; earlier records keep bare hex
 const doc = (v: string | undefined, sha256: string) => Document.safeParse({ id: "example:doc-1", ...(v ? { schemaVersion: v } : {}), kind: "bank_statement", periodOrDate: "2026-11-30", receivedAt: NOW, sha256, storageRef: "r2://d/1", sensitivity: "personal" });
-report(doc("0.61.1", digestOf("pdf", "sha384")).success && doc("0.61.1", digestOf("pdf")).success, "document: at 0.61.1 a sha384 or a sha256: digest is valid");
-report(!doc("0.61.1", hex("sha256", "pdf")).success, "document: at 0.61.1 bare hex is refused");
-report(doc("0.60.0", hex("sha256", "pdf")).success && doc(undefined, hex("sha256", "pdf")).success && doc("0.60.0", digestOf("pdf", "sha512")).success, "document: at 0.61.1, or with no version, bare hex is still valid, and a named algorithm is accepted too");
-report(!doc("0.61.1", `md5:${hex("md5", "pdf")}`).success && !doc("0.60.0", `whirlpool:${hex("sha256", "pdf")}`).success, "document: an unknown algorithm is refused at any version");
-const claims = { schemaVersion: "0.61.1", id: "m-1", subject: "example:hh", personId: "example:pat", issuedAt: NOW, expiresAt: "2026-12-02T12:00:00Z", humanPresent: true, type: "lock_acceptance", quoteId: "example:q-1", lockDays: 30 };
+report(doc("0.61.0", digestOf("pdf", "sha384")).success && doc("0.61.0", digestOf("pdf")).success, "document: at 0.61.0 a sha384 or a sha256: digest is valid");
+report(!doc("0.61.0", hex("sha256", "pdf")).success, "document: at 0.61.0 bare hex is refused");
+report(doc("0.60.0", hex("sha256", "pdf")).success && doc(undefined, hex("sha256", "pdf")).success && doc("0.60.0", digestOf("pdf", "sha512")).success, "document: at 0.61.0, or with no version, bare hex is still valid, and a named algorithm is accepted too");
+report(!doc("0.61.0", `md5:${hex("md5", "pdf")}`).success && !doc("0.60.0", `whirlpool:${hex("sha256", "pdf")}`).success, "document: an unknown algorithm is refused at any version");
+const claims = { schemaVersion: "0.61.0", id: "m-1", subject: "example:hh", personId: "example:pat", issuedAt: NOW, expiresAt: "2026-12-02T12:00:00Z", humanPresent: true, type: "lock_acceptance", quoteId: "example:q-1", lockDays: 30 };
 report(MandateClaims.safeParse({ ...claims, quoteHash: canonicalHash({ q: 1 }, "sha384") }).success && !MandateClaims.safeParse({ ...claims, quoteHash: hex("sha256", "q") }).success
-  && MandateClaims.safeParse({ ...claims, schemaVersion: "0.60.0", quoteHash: hex("sha256", "q") }).success, "mandate: a lock acceptance's quoteHash names its algorithm from 0.61.1, not before");
+  && MandateClaims.safeParse({ ...claims, schemaVersion: "0.60.0", quoteHash: hex("sha256", "q") }).success, "mandate: a lock acceptance's quoteHash names its algorithm from 0.61.0, not before");
 report(!MandateClaims.safeParse({ ...claims, type: "document_signature", quoteId: undefined, lockDays: undefined, signatureRequestId: "example:sr-1", documentId: "d", fieldKeys: ["f"], preSigningSha256: hex("sha256", "d") }).success,
-  "mandate: a document signature's preSigningSha256 names its algorithm from 0.61.1");
+  "mandate: a document signature's preSigningSha256 names its algorithm from 0.61.0");
 const quote = { id: "example:q-1", loanEstimate: { documentId: "example:le-1" } };
 report(quoteTermsMatch(canonicalHash(quote, "sha512"), quote) && quoteTermsMatch(canonicalHash(quote), quote) && !quoteTermsMatch(canonicalHash({ ...quote, id: "x" }, "sha512"), quote), "lock: the person's acceptance of a quote is checked by its hash's own algorithm");
 {
-  // a host attestation of a consent written for 0.61.1 names its screen digest's algorithm
+  // a host attestation of a consent written for 0.61.0 names its screen digest's algorithm
   const att = { host: { domain: "publisher.example", name: "Example Publisher" }, sessionId: "s-1", verifiedBy: "email_verified" as const, at: NOW, personPresent: true };
-  const consent = { schemaVersion: "0.61.1", id: "m-2", subject: "example:hh", personId: "example:pat", issuedAt: NOW, expiresAt: "2026-12-02T12:00:00Z", humanPresent: true, type: "revocation" as const, revokesMandateId: "m-1" };
+  const consent = { schemaVersion: "0.61.0", id: "m-2", subject: "example:hh", personId: "example:pat", issuedAt: NOW, expiresAt: "2026-12-02T12:00:00Z", humanPresent: true, type: "revocation" as const, revokesMandateId: "m-1" };
   const ring = { "host-1": { key: ec.publicKey, host: "publisher.example", kind: "host" as const } };
   report(verifyMandate(signHostAttested(consent, { ...att, screenSha256: digestOf("screen", "sha384") }, ec.privateKey, "host-1"), ring).ok
     && !verifyMandate(signHostAttested(consent, { ...att, screenSha256: hex("sha256", "screen") }, ec.privateKey, "host-1"), ring).ok
     && verifyMandate(signHostAttested({ ...consent, schemaVersion: "0.60.0" }, { ...att, screenSha256: hex("sha256", "screen") }, ec.privateKey, "host-1"), ring).ok,
-  "attestation: a 0.61.1 consent's screen digest names its algorithm; a 0.60.0 one's may be bare");
+  "attestation: a 0.61.0 consent's screen digest names its algorithm; a 0.60.0 one's may be bare");
 }
 
 // ---- 4. links across versions: bare and prefixed forms of one sha256 are the same
@@ -112,9 +114,9 @@ report(chainIssues([{ ...e0, prevHash: `sha256:${GENESIS}` }].map((e) => ({ ...e
   const meta = (v: string) => ({ id: `example:exam-${v}`, schemaVersion: v, providerId: "example:bank", request: { authority: "Example Regulator", reference: "EX-1", requestedAt: "2026-12-01T09:00:00Z" },
     period: { from: "2026-12-01T00:00:00Z", to: "2026-12-02T00:00:00Z" }, generatedAt: "2026-12-01T11:00:00Z" });
   const keys = { "bank-ec": ec.publicKey };
-  const p61 = buildExamPackage([e0, e1, e2, e3], meta("0.61.1"), ec.privateKey, "bank-ec"), p60 = buildExamPackage([e0, e1], meta("0.60.0"), ec.privateKey, "bank-ec");
+  const p61 = buildExamPackage([e0, e1, e2, e3], meta("0.61.0"), ec.privateKey, "bank-ec"), p60 = buildExamPackage([e0, e1], meta("0.60.0"), ec.privateKey, "bank-ec");
   const claimOf = (p: { signature: { token: string } }) => JSON.parse(Buffer.from(p.signature.token.split(".")[1], "base64url").toString()).packageHash as string;
-  report(claimOf(p61).startsWith("sha256:") && /^[0-9a-f]{64}$/.test(claimOf(p60)), "exam: a package for 0.61.1 names its hash's algorithm; one for 0.61.1 keeps bare hex");
+  report(claimOf(p61).startsWith("sha256:") && /^[0-9a-f]{64}$/.test(claimOf(p60)), "exam: a package for 0.61.0 names its hash's algorithm; one for 0.61.0 keeps bare hex");
   report(verifyExamPackage(p61, keys, NOW).length === 0 && verifyExamPackage(p60, keys, NOW).length === 0, "exam: both verify, each by the algorithm its claim names");
   const { signature: _s, cosignatures: _c, ...body } = p61;
   const by384 = { ...body, ...signClaims("pf-exam+jwt", { packageId: body.id, providerId: body.providerId, packageHash: digestOf(canonicalJson(body), "sha384") }, { key: ec.privateKey, kid: "bank-ec" }) };
@@ -155,6 +157,37 @@ for (const [name, k] of others) {
   const es = signClaims("pf-record+jwt", { a: 1 }, { key: ec.privateKey, kid: "ec" });
   const r = checkSigned(es.signature, undefined, { ec: ec.publicKey, odd: { key: p384.publicKey, required: true } }, NOW, "the publisher's", "pf-record+jwt");
   report(!r.ok, "keys: a required key of an unsupported type fails closed");
+}
+
+// ---- 6b. mandates and RFC 9421 request signatures go through the same key-type check
+{
+  const lock = claims as unknown as MandateClaimsT;
+  const att = { host: { domain: "publisher.example", name: "Example Publisher" }, sessionId: "s-1", verifiedBy: "email_verified" as const, at: NOW, personPresent: true, screenSha256: digestOf("screen") };
+  const req = { method: "POST", path: "/applications", headers: { "agent-id": "agent:muse" }, body: "{}" };
+  for (const [name, k] of others) {
+    report(throws(() => signMandate(lock, k.privateKey, "k")) && throws(() => signHostAttested(lock, att, k.privateKey, "k")) && throws(() => signRequest(req, k.privateKey, "k", 1_800_000_000)),
+      `keys: a ${name} key is refused for mandates, host attestations and request signatures`);
+  }
+  // a P-384 key can produce an ECDSA-over-SHA-256 signature; labelled ES256, it must not verify as one
+  const p384Sign = (data: string) => nodeSign("sha256", Buffer.from(data), { key: p384.privateKey, dsaEncoding: "ieee-p1363" });
+  const forge = (typ: string, body: unknown) => {
+    const h = b64u(JSON.stringify({ alg: "ES256", typ, kid: "k" })), p = b64u(JSON.stringify(body));
+    return `${h}.${p}.${b64u(p384Sign(`${h}.${p}`))}`;
+  };
+  report(verifyMandate({ format: "jws", token: forge("pf-mandate+jwt", lock) }, { k: p384.publicKey }).ok === false
+    && verifyMandate({ format: "jws", token: forge("pf-mandate+jwt", lock) }, { k: { key: p384.publicKey, personId: "example:pat", householdRef: "example:hh" } }).ok === false,
+    "mandate: an ES256-labelled JWS from a P-384 key doesn't verify");
+  report(verifyMandate({ format: "host-attested", token: forge("pf-attested+jwt", { claims: { ...lock, type: "revocation", revokesMandateId: "m-0", quoteId: undefined, lockDays: undefined }, attestation: att }) },
+    { k: { key: p384.publicKey, host: "publisher.example", kind: "host" } }).ok === false, "attestation: nor does a host attestation from a P-384 key");
+  // the same request signed with the P-384 key over the RFC 9421 signature base
+  const signed = signRequest(req, ec.privateKey, "k", 1_800_000_000);
+  const params = signed["signature-input"].slice("sig1=".length), components = params.slice(1, params.indexOf(")")).split(" ").map((c) => c.replace(/"/g, ""));
+  const value = (c: string) => c === "@method" ? "POST" : c === "@path" ? "/applications" : c === "@query" ? "?" : signed[c];
+  const base = [...components.map((c) => `"${c}": ${value(c)}`), `"@signature-params": ${params}`].join("\n");
+  report(verifyRequest({ ...req, headers: signed }, { k: { key: ec.publicKey, agentId: "agent:muse" } }, 1_800_000_000).length === 0, "request signature: the base rebuilt here is the one signed");
+  const forged = { ...signed, signature: `sig1=:${p384Sign(base).toString("base64")}:` };
+  report(verifyRequest({ ...req, headers: forged }, { k: { key: p384.publicKey, agentId: "agent:muse" } }, 1_800_000_000).some((x) => x.includes("doesn't verify")),
+    "request signature: an agent key that isn't P-256 never verifies, though it signed the base");
 }
 
 // ---- 7. ML-DSA public keys: strict base64url, the parameter set's size

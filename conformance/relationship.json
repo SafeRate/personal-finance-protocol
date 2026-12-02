@@ -116,6 +116,7 @@
   "invalid": [
     {
       "name": "relationship with itself",
+      "expectIssue": "a relationship joins two different parties",
       "record": {
         "id": "example:rel-self",
         "principalId": "example:inst_wholesale",
@@ -137,6 +138,7 @@
     },
     {
       "name": "unknown kind",
+      "expectIssue": "kind",
       "record": {
         "id": "example:rel-bad",
         "principalId": "example:inst_wholesale",
@@ -158,6 +160,7 @@
     },
     {
       "name": "unknownLine",
+      "expectIssue": "scope.lines.0",
       "record": {
         "id": "example:rel-carrier-mga",
         "principalId": "example:inst_carrier",

@@ -35,6 +35,7 @@
   "invalid": [
     {
       "name": "unknownMethod",
+      "expectIssue": "method",
       "record": {
         "id": "example:ver-1",
         "schemaVersion": "0.61.1",

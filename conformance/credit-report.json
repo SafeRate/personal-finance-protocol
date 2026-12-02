@@ -38,6 +38,7 @@
   "invalid": [
     {
       "name": "triMergeTwoBureaus",
+      "expectIssue": "a tri_merge report names 3 bureaus",
       "record": {
         "id": "example:cr-1",
         "schemaVersion": "0.61.1",
@@ -71,6 +72,7 @@
     },
     {
       "name": "neitherApplicationNorPrequal",
+      "expectIssue": "a credit report is for an application or a prequalification",
       "record": {
         "id": "example:cr-1",
         "schemaVersion": "0.61.1",
@@ -104,6 +106,7 @@
     },
     {
       "name": "noAuthorization",
+      "expectIssue": "authorizationIds",
       "record": {
         "id": "example:cr-1",
         "schemaVersion": "0.61.1",

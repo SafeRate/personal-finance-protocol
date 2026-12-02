@@ -71,6 +71,7 @@
   "invalid": [
     {
       "name": "badCarrierAttrId",
+      "expectIssue": "carrier-specific attributes, and only they, use the x_<carrier>: namespace",
       "record": {
         "id": "trampoline",
         "label": "Trampoline",
@@ -89,6 +90,7 @@
     },
     {
       "name": "badEnumWithoutValues",
+      "expectIssue": "enum attributes, and only they, list values",
       "record": {
         "schemaVersion": "0.61.1",
         "id": "construction_type",

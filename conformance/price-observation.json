@@ -43,6 +43,7 @@
   "invalid": [
     {
       "name": "noWatches",
+      "expectIssue": "watchIds",
       "record": {
         "watchIds": [],
         "productId": "example:wholesale-conforming-30",
@@ -62,6 +63,7 @@
     },
     {
       "name": "unknownSource",
+      "expectIssue": "source",
       "record": {
         "watchIds": [
           "example:w-1"

@@ -78,6 +78,11 @@ report(deidentificationIssues({ ...app, subject: { ...app.subject, state: "IL", 
   "de-identified: a county must lie in the state given, so a ZIP code or another state's county can't ride in as one");
 report(deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], creditScore: { score: 123456789 } }] }).length > 0 && deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], creditScore: { range: [312, 5550111] } }] }).length > 0,
   "de-identified: a credit score is on the 300 to 850 scale, not a free number an identifier could ride in");
+const sbss = (creditScore: unknown) => deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], creditScore }] });
+report(sbss({ score: 180, model: "fico_sbss" }).length === 0 && sbss({ range: [160, 199], model: "fico_sbss" }).length === 0 && sbss({ score: 742, model: "fico_8" }).length === 0,
+  "de-identified: a score can name its model, and a FICO SBSS score is on its own 0 to 300 scale", sbss({ score: 180, model: "fico_sbss" }).join("; "));
+report(sbss({ score: 742, model: "fico_sbss" }).some((x) => x.includes("0 to 300")) && sbss({ score: 180 }).some((x) => x.includes("300 to 850")) && sbss({ score: 180, model: "vantage_4" }).length > 0,
+  "de-identified: an SBSS score off its scale is refused, and a consumer score keeps the 300 to 850 scale");
 report(deidentificationIssues({ ...app, ratios: { dti: 12.3456789 } }).length > 0 && deidentificationIssues({ ...app, ratios: { dti: 36.25, ltv: 80 } }).length === 0, "de-identified: ratios to two decimal places");
 report(deidentificationIssues({ ...app, scenarioId: "example:jordan-1985-03-14" }).length > 0 && deidentificationIssues({ ...app, scenarioId: "example:sc-3125550111" }).length > 0, "de-identified: a scenario id carrying a date or a phone number is refused");
 report(deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], employment: [{ ...app.borrowers[0].employment[0], monthlyIncomeCents: 951234 }] }] }).some((x) => x.includes("rounded to $100")),

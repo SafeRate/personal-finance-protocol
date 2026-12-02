@@ -222,6 +222,7 @@
   "invalid": [
     {
       "name": "badFcuPrivate",
+      "expectIssue": "private share insurance is only for state-chartered credit unions",
       "record": {
         "id": "example:inst_bad_fcu",
         "legalName": "Example Community Credit Union",
@@ -247,6 +248,7 @@
     },
     {
       "name": "badNonbankFdic",
+      "expectIssue": "non-depositories don't hold deposit insurance; sweep products name their program banks",
       "record": {
         "id": "example:inst_bad_nonbank",
         "legalName": "Example Mortgage Brokers LLC",
@@ -271,6 +273,7 @@
     },
     {
       "name": "badManifestHostElsewhere",
+      "expectIssue": "the manifest host is the domain or one of its subdomains",
       "record": {
         "id": "example:inst_managed_broker",
         "legalName": "Example Mortgage Brokers LLC",
@@ -291,6 +294,7 @@
     },
     {
       "name": "badManifestHostNoDomain",
+      "expectIssue": "the manifest host is the domain or one of its subdomains",
       "record": {
         "id": "example:inst_managed_broker",
         "legalName": "Example Mortgage Brokers LLC",
@@ -310,6 +314,7 @@
     },
     {
       "name": "badWebsiteNotHttps",
+      "expectIssue": "an https URL on a named host",
       "record": {
         "id": "example:inst_mga",
         "legalName": "mga",

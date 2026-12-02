@@ -1,11 +1,22 @@
 # Personal Finance Protocol: working rules
 
-An open schema and agentic protocol for personal finance products, now at v0.61.1.
+An open schema and agentic protocol for personal finance products, now at v0.62.0.
 v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to v0.13.0 followed on
-2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 on 2026-12-02. One commit and one `vX.Y.Z`
-tag per release: release the same way, with its changelog entry. Bumping the schema
-version means republishing the registry (scripts/deploy-data.ts), since every record
-carries its schemaVersion.
+2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 to v0.62.0 on 2026-12-02. One commit and one `vX.Y.Z`
+tag per release: release the same way, with its changelog entry.
+
+Releasing (from 0.62.0; never a blanket find-and-replace of the version, which also
+rewrites the versions rules start at):
+- A patch changes `version` in package.json, `SCHEMA_VERSION` in src/core/primitives.ts,
+  the CHANGELOG and the "now at" line above. Run `bun run build`: json-schema/, FIELDS.md
+  and registry/index.json must not change, since schema `$id`s carry only the minor.
+- A minor does the same, plus the status lines in README.md and PROTOCOL.md (a test
+  checks them). The build regenerates the `$id`s. A new rule gets a `SINCE_x_y` constant,
+  and only fixtures that exercise a new rule are stamped with the new version.
+- Fixtures, registry records and examples keep the version they were written for. A
+  record written for 0.61.0 is valid in every later version.
+- Republish the registry (scripts/deploy-data.ts) when its records change. Deploy the
+  Worker for every release.
 
 `README.md`, `PROTOCOL.md`, `FIELDS.md`, `VERSIONING.md`, `CONFORMANCE.md` and
 `CONTRIBUTING.md` are authoritative. Read `README.md` and `test/flow.test.ts` first.

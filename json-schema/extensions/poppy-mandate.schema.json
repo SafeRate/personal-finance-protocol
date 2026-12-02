@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/poppy-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/poppy-mandate.schema.json",
   "title": "Poppy mandate extension content",
   "description": "Experimental. The content of the Poppy extension personalfinanceprotocol.org/mandate, version 1: in a Poppy operation's terms, the PFP mandate claims to sign; with the approval, the signed mandate. One or the other.",
   "x-stability": "experimental",
@@ -15,7 +15,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -353,7 +353,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -486,7 +486,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -560,7 +560,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -624,7 +624,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -689,7 +689,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -747,7 +747,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -811,7 +811,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -954,7 +954,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -1040,7 +1040,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -1119,7 +1119,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -1200,7 +1200,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "id": {
                   "type": "string"
@@ -1293,7 +1293,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "format": {
                   "type": "string",
@@ -1316,7 +1316,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "format": {
                   "type": "string",
@@ -1360,7 +1360,7 @@
               "properties": {
                 "schemaVersion": {
                   "type": "string",
-                  "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+                  "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
                 },
                 "format": {
                   "type": "string",

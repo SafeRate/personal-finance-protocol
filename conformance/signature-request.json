@@ -733,6 +733,7 @@
   "invalid": [
     {
       "name": "fieldOffPage",
+      "expectIssue": "the field stays on the page",
       "record": {
         "id": "example:sr-1",
         "schemaVersion": "0.61.1",
@@ -852,6 +853,7 @@
     },
     {
       "name": "declinedWithoutReason",
+      "expectIssue": "a declined request says who declined and why",
       "record": {
         "id": "example:sr-1",
         "schemaVersion": "0.61.1",
@@ -971,6 +973,7 @@
     },
     {
       "name": "sequentialWithoutOrder",
+      "expectIssue": "sequential signing gives every signer its own order",
       "record": {
         "id": "example:sr-1",
         "schemaVersion": "0.61.1",
@@ -1088,6 +1091,7 @@
     },
     {
       "name": "hashNotHex",
+      "expectIssue": "documents.0.sha256",
       "record": {
         "id": "example:sr-1",
         "schemaVersion": "0.61.1",
@@ -1195,6 +1199,7 @@
     },
     {
       "name": "noDeclinePolicy",
+      "expectIssue": "onDecline",
       "record": {
         "id": "example:sr-1",
         "schemaVersion": "0.61.1",
@@ -1313,6 +1318,7 @@
     },
     {
       "name": "twoDeclinesWhenOneEndsAll",
+      "expectIssue": "when one decline ends it for everyone, there's one decline",
       "record": {
         "id": "example:sr-1",
         "schemaVersion": "0.61.1",

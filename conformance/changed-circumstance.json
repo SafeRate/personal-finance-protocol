@@ -23,6 +23,7 @@
   "invalid": [
     {
       "name": "unknownReason",
+      "expectIssue": "reason",
       "record": {
         "id": "example:cc-1",
         "schemaVersion": "0.61.1",

@@ -67,7 +67,7 @@ export const Instrument = z.object({
   issuerId: z.string(),
   cfi: z.string().length(6).optional(),
   taxTreatment: TaxTreatment,
-  /** Facts about the instrument plus a publisher's listing flag. The schema takes no position; see policy.ts. */
+  /** Facts about the instrument plus a publisher's listing flag. The schema takes no position: which instruments a publisher lists is its own policy, kept outside the schema (README, "Representing is not endorsing"). */
   listing: z.object({
     listed: z.boolean(), leveraged: z.boolean().default(false), inverse: z.boolean().default(false),
     underlyingExposure: z.enum(["digital_asset"]).optional(),

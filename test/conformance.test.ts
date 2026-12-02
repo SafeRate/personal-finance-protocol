@@ -33,6 +33,7 @@ import { regulatoryIssues } from "../src/rules/usRegulatory";
 import { referenceIssues } from "../src/checks/references";
 import { financingToSchemaOrg, depositToSchemaOrg, instrumentToSchemaOrg } from "../src/mappings/schemaOrg";
 import { jsonSchemas } from "../scripts/build-json-schema";
+import { fieldsMarkdown } from "../scripts/build-docs";
 import { getField } from "../src/engine/evaluate";
 import { SCHEMA_VERSION } from "../src/core/primitives";
 import { estimateCardRewards, annualSpendByCategory, avgMonthlyDeposits, nsfCount, avgMonthlyRecurringDebt, lowBalance } from "../src/engine/transactions";
@@ -85,19 +86,30 @@ for (const file of readdirSync("conformance").filter((f) => f.endsWith(".json"))
     report(!r.success && (!c.expectIssue || issues.some((x) => x.includes(c.expectIssue!))), `${name} invalid: ${c.name}`, c.expectIssue && !r.success ? `wanted ${c.expectIssue}, got ${issues.join("; ")}` : "");
   }
 }
+// every record type has fixtures, and every fixture file shows at least one record that passes
+const noValid = Object.keys(roots).filter((name) => !existsSync(`conformance/${name}.json`) || !(load(`${name}.json`).valid?.length > 0));
+report(noValid.length === 0, "fixtures: every record type has a fixture file with at least one valid record", noValid.join(", "));
+const fixtureFiles = readdirSync("conformance").filter((f) => f.endsWith(".json")).map((f) => [f, load(f)] as const);
+const casesWithoutValid = fixtureFiles.filter(([, fx]) => Array.isArray(fx) ? fx.length === 0 || (fx.some((c) => c.expect === "invalid") && !fx.some((c) => c.expect === "valid"))
+  : ("valid" in fx || "invalid" in fx) && !(fx.valid?.length > 0)).map(([f]) => f);
+report(casesWithoutValid.length === 0, "fixtures: every conformance file has at least one valid case", casesWithoutValid.join(", "));
+
+/** An invalid case that names the issue it expects (expectIssue) fails on that issue, not on some other. */
+const expected = (c: { expect: string; expectIssue?: string }, issues: string[]) =>
+  c.expect === "valid" ? issues.length === 0 : issues.length > 0 && (!c.expectIssue || issues.some((x) => x.includes(c.expectIssue!)));
 
 // 2. Orders against their instruments.
 for (const c of load("orders.json")) {
   const o = Order.safeParse(c.order);
   const issues = o.success ? orderIssues(o.data, Instrument.parse(c.instrument)) : ["order shape"];
-  report((issues.length === 0) === (c.expect === "valid"), `order ${c.expect}: ${c.name}`, issues.join("; "));
+  report(expected(c, issues), `order ${c.expect}: ${c.name}`, `${c.expectIssue ? `wanted ${c.expectIssue}, got ` : ""}${issues.join("; ")}`);
 }
 
 // 3. Ratings against an example methodology.
 const methods = [RatingMethodology.parse(load("rating-methodology.json").valid[0].record)];
 for (const c of load("ratings.json")) {
   const issues = ratingIssues(Rating.parse(c.rating), methods);
-  report((issues.length === 0) === (c.expect === "valid"), `rating ${c.expect}: ${c.name}`, issues.join("; "));
+  report(expected(c, issues), `rating ${c.expect}: ${c.name}`, `${c.expectIssue ? `wanted ${c.expectIssue}, got ` : ""}${issues.join("; ")}`);
 }
 
 // 4. Licenses.
@@ -238,15 +250,16 @@ for (const [k, v] of Object.entries(ld)) report(upToDate(`examples/schema-org/${
 report(ld.mortgage["@type"] === "MortgageLoan" && ld.cd["@type"] === "DepositAccount" && ld.fund?.["@type"] === "InvestmentFund", "schema.org: types");
 report(instrumentToSchemaOrg(btc) === null, "schema.org: unlisted instruments get no markup");
 
-// 12. JSON Schema quality: every core top-level field described; every root has $id, title, stability; money fields are integers.
+// 12. JSON Schema quality: every top-level field described; every root has $id, title, stability; money fields are integers.
 const generated = jsonSchemas(), js = Object.fromEntries(Object.entries(generated).map(([k, v]) => [k, v.schema]));
 const staleSchemas = Object.values(generated).filter((g) => !existsSync(`json-schema/${g.path}`) || readFileSync(`json-schema/${g.path}`, "utf8") !== g.text).map((g) => g.path);
 report(staleSchemas.length === 0, "json schema: json-schema/ matches the Zod schemas (run bun run build)", staleSchemas.join(", "));
+report(readFileSync("FIELDS.md", "utf8") === fieldsMarkdown(), "fields: FIELDS.md matches src/core/fields.ts (run bun run build)");
 for (const [name, s] of Object.entries(js)) {
-  // a stable root's top-level fields, and for a union (mandates) every kind's fields
+  // every published root's top-level fields, stable or not, and for a union (mandates) every kind's fields
   const branches = ((s.oneOf ?? s.anyOf ?? []) as { properties?: Record<string, Record<string, unknown>> }[]).map((b) => b.properties ?? {});
   const fieldSets = [(s.properties ?? {}) as Record<string, Record<string, unknown>>, ...branches];
-  const undocumented = ROOTS[name].stability === "stable" ? [...new Set(fieldSets.flatMap((props) => Object.keys(props).filter((k) => !props[k].description)))] : [];
+  const undocumented = [...new Set(fieldSets.flatMap((props) => Object.keys(props).filter((k) => !props[k].description)))];
   report(!!s.$id && !!s.title && !!s["x-stability"] && undocumented.length === 0, `json schema: ${name} documented`, undocumented.join(", "));
 }
 const centsNotInt: string[] = [];
@@ -1012,7 +1025,7 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
 
 }
 
-// 0.61.1's new rules, each applying only to records written for 0.61.1 or later: refused at 0.61.1, accepted as written for 0.58
+// 0.61.0's new rules, each applying only to records written for 0.61.0 or later: refused at 0.61.0, accepted as written for 0.58
 {
   const { FinancingProduct: FP } = await import("../src/core/financingProduct");
   const { DepositProduct: DP } = await import("../src/core/depositProduct");
@@ -1032,27 +1045,27 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
     ["a deposit product's rule uses listed values too", DP, rec("deposit-product.json", "bankCd"), (r) => { r.rules = [...(r.rules ?? []), rule("propertyType", "eq", "condominium")]; }, "propertyType"],
   ];
   for (const [label, schema, base, mutate, path] of cases) {
-    const now = structuredClone(base); now.schemaVersion = "0.61.1"; mutate(now);
+    const now = structuredClone(base); now.schemaVersion = "0.61.0"; mutate(now);
     const before = structuredClone(now); before.schemaVersion = "0.58.0";
     const r = schema.safeParse(now), b = schema.safeParse(before);
     const issues = r.success ? [] : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    report(!r.success && issues.some((x) => x.includes(path)) && b.success, `0.61.1: ${label}, for records written for 0.61.1 (not for 0.58)`,
+    report(!r.success && issues.some((x) => x.includes(path)) && b.success, `0.61.0: ${label}, for records written for 0.61.0 (not for 0.58)`,
       `${issues.join("; ").slice(0, 200)}${b.success ? "" : " | 0.58 record refused: " + b.error.issues.map((i) => i.message).join("; ").slice(0, 150)}`);
   }
   // equality stays allowed where the two ends are inclusive dates: a one-day period, a product good for one day
   const { Document: Doc } = await import("../src/core/primitives");
-  const doc = rec("document.json", load("document.json").valid[0].name); doc.schemaVersion = "0.61.1"; doc.periodOrDate = { from: "2026-11-01", to: "2026-11-01" };
-  const fp = rec("financing-product.json", "wholesaleConforming"); fp.schemaVersion = "0.61.1"; fp.expirationDate = fp.effectiveDate;
-  report(Doc.safeParse(doc).success && FP.safeParse(fp).success, "0.61.1: a one-day period and a product that expires the day it takes effect are accepted (inclusive dates may be equal)",
+  const doc = rec("document.json", load("document.json").valid[0].name); doc.schemaVersion = "0.61.0"; doc.periodOrDate = { from: "2026-11-01", to: "2026-11-01" };
+  const fp = rec("financing-product.json", "wholesaleConforming"); fp.schemaVersion = "0.61.0"; fp.expirationDate = fp.effectiveDate;
+  report(Doc.safeParse(doc).success && FP.safeParse(fp).success, "0.61.0: a one-day period and a product that expires the day it takes effect are accepted (inclusive dates may be equal)",
     JSON.stringify([Doc.safeParse(doc).error?.issues, FP.safeParse(fp).error?.issues]).slice(0, 200));
-  // the right values pass at 0.61.1, in a rule and for every listed value
-  const good = rec("financing-product.json", "wholesaleConforming"); good.schemaVersion = "0.61.1";
+  // the right values pass at 0.61.0, in a rule and for every listed value
+  const good = rec("financing-product.json", "wholesaleConforming"); good.schemaVersion = "0.61.0";
   good.rules.push(rule("propertyType", "in", [...(FIELDS.propertyType.values ?? [])]), { ...rule("condoReasons", "in", ["litigation"]), key: "typo-test-2" }, { ...rule("propertyStatus", "eq", "proposed"), key: "typo-test-3" }, { ...rule("condoLitigationType", "eq", "structural_safety"), key: "typo-test-4" });
-  report(FP.safeParse(good).success, "0.61.1: rules naming listed property types, statuses, condo reasons and litigation types are accepted", JSON.stringify(FP.safeParse(good).error?.issues ?? []).slice(0, 200));
+  report(FP.safeParse(good).success, "0.61.0: rules naming listed property types, statuses, condo reasons and litigation types are accepted", JSON.stringify(FP.safeParse(good).error?.issues ?? []).slice(0, 200));
   // ruleIssues with no version (a direct call) applies the newest rules; with an earlier version, the plain-string check
   report(ruleIssues([rule("propertyType", "eq", "condominium")]).length === 1 && ruleIssues([rule("propertyType", "eq", "condominium")], "rules", true, "0.58.0").length === 0
     && ruleIssues([rule("propertyType", "eq", 3)], "rules", true, "0.58.0").length === 1,
-    "0.61.1: ruleIssues enforces a field's values from its valuesSince; an earlier record keeps the string check (a number is still refused)");
+    "0.61.0: ruleIssues enforces a field's values from its valuesSince; an earlier record keeps the string check (a number is still refused)");
   // the field dictionary's values are the schemas' own enums
   const { NonWarrantableReason } = await import("../src/core/financingProduct");
   report(JSON.stringify(FIELDS.condoReasons.values) === JSON.stringify(NonWarrantableReason.options), "fields: condoReasons takes the schema's non-warrantable reasons");
@@ -1062,6 +1075,19 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
   bq.detail.buydown.steps = [{ fromMonth: 1, toMonth: 12, rate: bq.detail.buydown.steps[0].rate }, { fromMonth: 13, toMonth: 6, rate: bq.detail.buydown.steps.at(-1).rate }];
   const bIssues = buydownIssues(bq as never);
   report(bIssues.some((m) => m.includes("ends no earlier than it starts: months 13–6")), "buydown: a step that ends before it starts is reported as such", bIssues.join("; "));
+}
+
+{ // PROTOCOL.md keeps up with the code: every capability in section 1's table, every mandate type in section 6's
+  const { CAPABILITIES } = await import("../src/protocol/protocol");
+  const { MandateClaims } = await import("../src/protocol/mandates");
+  const doc = readFileSync("PROTOCOL.md", "utf8"), section = (from: string, to: string) => doc.slice(doc.indexOf(from), doc.indexOf(to));
+  const rows = (text: string) => new Set([...text.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]));
+  const caps = rows(section("## 1. Discovery", "## 2. Operations")), mandates = rows(section("## 6. Mandates", "## 7. Human handoff"));
+  const missingCaps = Object.keys(CAPABILITIES).filter((c) => !caps.has(c));
+  const types = (MandateClaims as unknown as { def: { innerType?: { options: { shape: { type: { value: string } } }[] }; options?: { shape: { type: { value: string } } }[] } }).def;
+  const missingMandates = (types.innerType?.options ?? types.options ?? []).map((o) => o.shape.type.value).filter((t) => !mandates.has(t));
+  report(missingCaps.length === 0, "docs: PROTOCOL.md section 1 lists every capability", missingCaps.join(", "));
+  report((types.innerType?.options ?? types.options ?? []).length > 10 && missingMandates.length === 0, "docs: PROTOCOL.md section 6 lists every mandate type", missingMandates.join(", "));
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/insurance-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/insurance-product.schema.json",
   "title": "Insurance product",
   "description": "Experimental. A policy or annuity an insurer offers: line, market, coverages (cents), risk questions, annuity terms.",
   "x-stability": "experimental",
@@ -8,27 +8,33 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "institutionId": {
-      "type": "string"
+      "type": "string",
+      "description": "The offering institution's record id."
     },
     "programName": {
-      "type": "string"
+      "type": "string",
+      "description": "The provider's name for the product."
     },
     "country": {
       "default": "US",
       "type": "string",
-      "pattern": "^[A-Z]{2}$"
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 country. Default US."
     },
     "currency": {
       "default": "USD",
       "type": "string",
-      "pattern": "^[A-Z]{3}$"
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency of every money field in the record. Default USD. Money fields are integer cents and end in \"Cents\"."
     },
     "languagesSupported": {
       "default": [
@@ -39,12 +45,14 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
-      }
+      },
+      "description": "BCP 47 tags for languages the provider serves this in, e.g. en-US, es-US."
     },
     "effectiveDate": {
       "type": "string",
       "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "First day these terms apply."
     },
     "meta": {
       "type": "object",
@@ -164,7 +172,8 @@
         "status",
         "sources",
         "freshness"
-      ]
+      ],
+      "description": "Monitoring metadata: version, status, sources, freshness, external ids."
     },
     "geo": {
       "type": "object",
@@ -502,11 +511,13 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Where it is offered: include and exclude lists of countries, subdivisions, US states, counties, tracts, or designations."
     },
     "applyUrl": {
       "type": "string",
-      "format": "uri"
+      "format": "uri",
+      "description": "Where a person starts a quote or an application for this policy: an https page on the insurer's own site."
     },
     "line": {
       "type": "string",
@@ -522,7 +533,8 @@
         "boat",
         "title",
         "annuity"
-      ]
+      ],
+      "description": "Line of insurance: homeowners, condo, renters, landlord, flood, earthquake, umbrella, auto, boat, title, or annuity."
     },
     "form": {
       "type": "string",
@@ -532,7 +544,8 @@
         "HO-6",
         "HO-4",
         "DP-3"
-      ]
+      ],
+      "description": "Standard policy form for property lines, e.g. HO-3, HO-6, DP-3."
     },
     "market": {
       "type": "string",
@@ -541,7 +554,8 @@
         "surplus_lines",
         "fair_plan",
         "nfip"
-      ]
+      ],
+      "description": "admitted, surplus_lines, fair_plan, or nfip."
     },
     "risk": {
       "type": "object",
@@ -566,7 +580,8 @@
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         }
-      }
+      },
+      "description": "Risks the carrier writes: property and construction types, the oldest roof, and the most claims in five years."
     },
     "coverages": {
       "default": [],
@@ -677,21 +692,24 @@
           "kind",
           "limitCents"
         ]
-      }
+      },
+      "description": "Coverages by key and kind, each with a limit (cents, or a reference such as replacement cost), a deductible, and valuation. Every line but annuity has at least one."
     },
     "endorsements": {
       "default": [],
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Endorsements offered, by name."
     },
     "discounts": {
       "default": [],
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Discounts offered, by name."
     },
     "annuity": {
       "type": "object",
@@ -882,7 +900,8 @@
         "issueAges",
         "surrender",
         "allowedWrappers"
-      ]
+      ],
+      "description": "Annuity terms: kind, premium, issue ages, guaranteed rate, surrender schedule, crediting, income, riders. Present on annuity lines only."
     },
     "questionnaire": {
       "type": "object",
@@ -1175,7 +1194,8 @@
           },
           "default": []
         }
-      }
+      },
+      "description": "The carrier's risk questions, by registered attribute, optionally following a shared question set."
     },
     "subjectsPerPolicy": {
       "type": "object",
@@ -1216,7 +1236,8 @@
           },
           "additionalProperties": false
         }
-      }
+      },
+      "description": "How many vehicles and drivers one policy covers."
     },
     "listing": {
       "type": "object",
@@ -1227,7 +1248,8 @@
       },
       "required": [
         "listed"
-      ]
+      ],
+      "description": "A publisher's listing flag. Listing rules live in the publisher's own policy."
     },
     "disclosures": {
       "type": "array",
@@ -1279,7 +1301,8 @@
         "required": [
           "code"
         ]
-      }
+      },
+      "description": "Required disclosures, with language."
     },
     "rules": {
       "type": "array",
@@ -1763,7 +1786,8 @@
           "when",
           "effect"
         ]
-      }
+      },
+      "description": "Matrix rules: when a condition matches, the scenario is ineligible, capped, or has a limit adjusted."
     },
     "pricing": {
       "type": "object",
@@ -1804,7 +1828,8 @@
       },
       "required": [
         "source"
-      ]
+      ],
+      "description": "Where pricing comes from and a pointer to private values; no rate-sheet values."
     }
   },
   "required": [

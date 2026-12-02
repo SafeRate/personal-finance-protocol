@@ -7,7 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { ReferenceRouter } from "../src/protocol/router";
-import { ProviderProfile } from "../src/protocol/providers";
+import { ProviderProfile, meetsMinimumScore } from "../src/protocol/providers";
 import { QuoteResponse, QuoteRequest } from "../src/protocol/requests";
 const QuoteRequestSchemaOk = (x: unknown) => QuoteRequest.safeParse(x).success;
 import { verifyWebhook, EVENT_TYPES } from "../src/protocol/events";
@@ -74,6 +74,16 @@ const profiles = [
 report(profiles.every((p) => ProviderProfile.safeParse(p).success), "profiles: all six validate");
 report(!ProviderProfile.safeParse({ ...profiles[0], delivery: { fallback: { email: [] } } }).success, "profiles: a provider with no way to reach it is rejected");
 report(!ProviderProfile.safeParse({ ...profiles[2], delivery: { fallback: { email: [], sms: ["+13125550199"] } } }).success, "profiles: answering by email needs an email address");
+{
+  const sbssMin = (schemaVersion: string, minCreditScore: number, minCreditScoreModel?: string) => ProviderProfile.safeParse({ ...profiles[0], schemaVersion,
+    accepts: [{ requestType: "quote_request", verticals: ["small_business"], states: ["IL"], minCreditScore, ...(minCreditScoreModel ? { minCreditScoreModel } : {}) }] }).success;
+  report(sbssMin("0.62.0", 160, "fico_sbss") && sbssMin("0.62.0", 620), "profiles: a minimum score names its model, so it can be a FICO SBSS score");
+  report(!sbssMin("0.62.0", 700, "fico_sbss") && !sbssMin("0.62.0", 160) && !sbssMin("0.62.0", 950, "fico_8"), "profiles: from 0.62.0 a minimum score is on its model's scale");
+  report(sbssMin("0.61.1", 160) && sbssMin("0.61.1", 700, "fico_sbss"), "profiles: a profile written for 0.61 keeps the earlier rules");
+  report(meetsMinimumScore({ minCreditScore: 160, minCreditScoreModel: "fico_sbss" }, 180, "fico_sbss") && !meetsMinimumScore({ minCreditScore: 160, minCreditScoreModel: "fico_sbss" }, 720)
+    && !meetsMinimumScore({ minCreditScore: 620 }, 250, "fico_sbss") && meetsMinimumScore({ minCreditScore: 620 }, 700, "vantage_4") && meetsMinimumScore({}, 0),
+    "profiles: a score meets a minimum only on the same scale");
+}
 
 // ---- transport and notifications (captured)
 const secrets = { [A]: "whsec_" + Buffer.from("bank-secret-0123456789").toString("base64"), [B]: "broker-secret-abcdef", [C]: "unused", [D]: "unused", [BRAND]: "unused", [AG]: "unused" };

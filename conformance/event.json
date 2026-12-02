@@ -41,6 +41,7 @@
   "invalid": [
     {
       "name": "unknown event type",
+      "expectIssue": "type",
       "record": {
         "id": "evt_000001",
         "type": "quote_request.opened",
@@ -78,6 +79,7 @@
     },
     {
       "name": "short id",
+      "expectIssue": "id",
       "record": {
         "id": "e1",
         "type": "quote_request.created",

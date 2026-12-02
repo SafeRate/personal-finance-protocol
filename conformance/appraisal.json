@@ -38,6 +38,7 @@
   "invalid": [
     {
       "name": "electronicCopyWithoutConsent",
+      "expectIssue": "an electronic copy names the E-SIGN consents it went under",
       "record": {
         "id": "example:appr-1",
         "schemaVersion": "0.61.1",
@@ -58,6 +59,7 @@
     },
     {
       "name": "receivedWithoutValue",
+      "expectIssue": "a received appraisal says when, and the value",
       "record": {
         "id": "example:appr-1",
         "schemaVersion": "0.61.1",
@@ -80,6 +82,7 @@
     },
     {
       "name": "waivedButFullInterior",
+      "expectIssue": "a waiver's status is waived, and only a waiver's",
       "record": {
         "id": "example:appr-2",
         "schemaVersion": "0.61.1",

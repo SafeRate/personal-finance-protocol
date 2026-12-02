@@ -78,6 +78,7 @@ export class ReferenceProvider {
   quotes = new Map<string, QuoteT>();
   quotesByApplication = new Map<string, string[]>();
   idempotency = new Map<string, { hash: string; result: Result }>();
+  /** People who have verified their identity, as "<householdRef> <personId>": each applicant verifies for themselves, not the household. */
   verifiedIdentity = new Set<string>();
   revokedMandates = new Set<string>();
   /** Documents consents given in fulfil_request, by mandate id → the application they were given on, so they can be withdrawn. */
@@ -107,8 +108,8 @@ export class ReferenceProvider {
     if (app && ["delivered", "acknowledged", "in_review"].includes(app.status)) this.transition(app, "quoted", "provider");
   }
 
-  /** The person finished a human-only step (identity verification) via the continue URL. */
-  completeIdentityVerification(householdId: string) { this.verifiedIdentity.add(householdId); }
+  /** A person finished a human-only step (identity verification) via the continue URL. It counts for that person only. */
+  completeIdentityVerification(householdId: string, personId: string) { this.verifiedIdentity.add(`${householdId} ${personId}`); }
 
   /**
    * Handles one call. `body` is the request body: its raw text as received (a string), which is what a signature's
@@ -117,6 +118,15 @@ export class ReferenceProvider {
    * operation whose path has an id in it needs it, since the signature covers the real path and query, not the template.
    */
   handle(op: string, headers: Record<string, string>, rawBody: unknown, target?: { method: string; path: string; authority?: string }): Result {
+    // the caller, its agent and its body are this call's alone: put back whatever was there before, even when the call
+    // throws or a hook makes a call of its own, so one call's caller never carries into the next
+    const saved = { principal: this.principal, callerAgent: this.callerAgent, rawBody: this.rawBody };
+    this.principal = undefined; this.callerAgent = undefined; this.rawBody = undefined;
+    try { return this.handleCall(op, headers, rawBody, target); }
+    finally { this.principal = saved.principal; this.callerAgent = saved.callerAgent; this.rawBody = saved.rawBody; }
+  }
+
+  private handleCall(op: string, headers: Record<string, string>, rawBody: unknown, target?: { method: string; path: string; authority?: string }): Result {
     const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
     const requestId = h["request-id"];
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
@@ -134,7 +144,8 @@ export class ReferenceProvider {
     let body: unknown = rawBody;
     if (typeof rawBody === "string") { try { body = rawBody === "" ? {} : JSON.parse(rawBody); } catch { return err(400, "protocol.invalid_request", "the body isn't JSON"); } }
     if (signing === "required" && !open && !this.o.agentKeys && !this.o.verifyRequestSignature)
-      return err(401, "protocol.invalid_signature", "request signing is required and no agent keys are configured to check it (requestSigning: \"off\" turns it off)");
+      // the server's own setup, not the caller's signature: a 500, so a correct caller isn't told its signature is wrong
+      return err(500, "protocol.internal", "request signing is required and no agent keys are configured to check it (requestSigning: \"off\" turns it off)");
     if (this.o.agentKeys && (!unsigned || signed)) {
       if (!target && def.rest.includes("{")) return err(400, "protocol.invalid_request", `the request's method and path are needed to check its signature (${def.rest} has an id in it)`);
       const [method, path] = target ? [target.method, target.path] : def.rest.split(" ");
@@ -285,8 +296,10 @@ export class ReferenceProvider {
         if (issues.length) return this.env(op, requestId, "rejected", { application: app }, issues);
         app.consent = { fields: c!.fields, grantedAt: c!.issuedAt, ssn: c!.ssn, expiresAt: c!.expiresAt, mandateId: c!.id, transactions: c!.transactions };
         if (app.status === "draft") this.transition(app, "consented", "shopper");
-        if (this.o.identityVerificationRequired && !this.verifiedIdentity.has(app.householdRef))
-          return this.env(op, requestId, "needs_human", { application: app }, [msg("human.required", { type: "info", severity: "advisory", content: "The person must verify their identity with the provider." })], this.human("identity_verification"));
+        // each applicant verifies their own identity: the applicants named, or else the person who consented
+        const unverified = this.o.identityVerificationRequired ? (app.applicants?.map((a) => a.personId) ?? [c!.personId]).filter((p) => !this.verifiedIdentity.has(`${app.householdRef} ${p}`)) : [];
+        if (unverified.length)
+          return this.env(op, requestId, "needs_human", { application: app }, [msg("human.required", { type: "info", severity: "advisory", content: `${unverified.join(", ")} must verify their identity with the provider.` })], this.human("identity_verification"));
         app.deliveredAt = this.o.now(); app.export = { format: "mismo_3_4", documentRef: `provider:doc-${app.id}` };
         this.transition(app, "delivered", "publisher");
         // The router serving routed operations (underwriting, closing, e-signing) holds the application under the same
@@ -491,7 +504,7 @@ export class ReferenceProvider {
       }
       default: {   // everything else, through the reference router and registry (src/protocol/routed)
         const adapter = ROUTED[op], routing = this.o.routing;
-        if (!adapter || !routing) return fail(501, "protocol.unknown_operation", `${op} is implemented by the reference router; configure routing to serve it`);
+        if (!adapter || !routing) return fail(501, "protocol.not_implemented", `${op} is implemented by the reference router; configure routing to serve it`);
         if (!this.principal && !OPERATION_ACCESS[op].open) return fail(401, "protocol.unauthorized", `${op} acts for the caller, so it needs to know who is calling (authenticate)`);
         const r = adapter({ ...routing, principal: this.principal, body: b, raw: this.rawBody, now: this.o.now });
         if ("forbidden" in r) return forbidden(r.forbidden);

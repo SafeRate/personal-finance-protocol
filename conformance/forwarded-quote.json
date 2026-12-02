@@ -60,6 +60,7 @@
   "invalid": [
     {
       "name": "verifiedWithoutInstitution",
+      "expectIssue": "a verified lender names its institution",
       "record": {
         "id": "example:qr-1-fwd-1",
         "requestId": "example:qr-1",
@@ -89,6 +90,7 @@
     },
     {
       "name": "unverifiedButNamed",
+      "expectIssue": "an unverified lender can't be named as an institution",
       "record": {
         "id": "example:qr-1-fwd-2",
         "requestId": "example:qr-1",
@@ -112,6 +114,7 @@
     },
     {
       "name": "confirmedWithoutWhen",
+      "expectIssue": "confirmed by the borrower, with when",
       "record": {
         "id": "example:qr-1-fwd-2",
         "requestId": "example:qr-1",

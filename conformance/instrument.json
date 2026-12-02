@@ -385,6 +385,7 @@
   "invalid": [
     {
       "name": "badTipsNoCpi",
+      "expectIssue": "TIPS, and only TIPS, carry CPI terms",
       "record": {
         "id": "example:tips_bad",
         "schemaVersion": "0.61.1",

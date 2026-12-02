@@ -141,6 +141,7 @@
   "invalid": [
     {
       "name": "deposit as a debit",
+      "expectIssue": "deposit is a credit",
       "record": {
         "id": "example:b1",
         "accountId": "example:acct_chk_a",
@@ -165,6 +166,7 @@
     },
     {
       "name": "fee kind on a purchase",
+      "expectIssue": "feeKind is for fees",
       "record": {
         "id": "example:b2",
         "accountId": "example:acct_card_c",
@@ -185,6 +187,7 @@
     },
     {
       "name": "trade without its instrument",
+      "expectIssue": "trades name their instrument",
       "record": {
         "id": "example:b3",
         "accountId": "example:acct_brokerage",
@@ -200,6 +203,7 @@
     },
     {
       "name": "negative amount",
+      "expectIssue": "amountCents",
       "record": {
         "id": "example:b4",
         "accountId": "example:acct_card_c",
@@ -219,6 +223,7 @@
     },
     {
       "name": "three-digit MCC",
+      "expectIssue": "merchant.mcc",
       "record": {
         "id": "example:b5",
         "accountId": "example:acct_card_c",

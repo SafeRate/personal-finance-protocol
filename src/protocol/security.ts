@@ -6,7 +6,7 @@
  *    (RFC 9530), agent id, and idempotency key, with a creation time to stop replays.
  */
 import { createHash, type KeyObject } from "node:crypto";
-import { signEs256, verifyEs256 } from "./es256";
+import { signWith, verifyWith } from "./signatures";
 import type { OperationName } from "./protocol";
 
 /**
@@ -152,7 +152,7 @@ export function signRequest(r: Req, key: KeyObject, keyid: string, createdSecond
   const headers: Record<string, string> = { ...r.headers, "content-digest": contentDigest(r.body) };
   const components = COVERED.filter((c) => (c === "@authority" ? !!authorityOf(r) : c.startsWith("@")) || headers[c] !== undefined);
   const params = `(${components.map((c) => `"${c}"`).join(" ")});created=${createdSeconds};keyid="${keyid}";alg="${SIG_ALG}"`;
-  const sig = signEs256(signatureBase({ ...r, headers }, components, params), key);
+  const { sig } = signWith(signatureBase({ ...r, headers }, components, params), key);   // ES256 only: any other KeyObject throws
   return { ...headers, "signature-input": `sig1=${params}`, signature: `sig1=:${sig.toString("base64")}:` };
 }
 
@@ -179,6 +179,6 @@ export function verifyRequest(r: Req, keys: Record<string, { key: KeyObject; age
   if ((k.validFrom && now < Date.parse(k.validFrom)) || (k.validUntil && now >= Date.parse(k.validUntil))) return ["the signing key isn't valid now"];
   if (k.agentId !== r.headers["agent-id"]) return ["the signing key belongs to a different agent"];
   if (r.headers["content-digest"] !== contentDigest(r.body)) return ["content digest doesn't match the body"];
-  const ok = verifyEs256(signatureBase(r, components, params), Buffer.from(sigHdr[1], "base64"), k.key);
+  const ok = verifyWith("ES256", signatureBase(r, components, params), Buffer.from(sigHdr[1], "base64"), k.key);   // refuses a key that isn't P-256
   return ok ? [] : ["signature doesn't verify"];
 }

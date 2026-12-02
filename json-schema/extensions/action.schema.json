@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/action.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/action.schema.json",
   "title": "Action",
   "description": "Experimental. A state-changing request (order, application delivery, lock, bind, account opening, transfer, standing instruction) with authorization, idempotency key, status history.",
   "x-stability": "experimental",
@@ -8,15 +8,18 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "idempotencyKey": {
       "type": "string",
-      "minLength": 8
+      "minLength": 8,
+      "description": "At least 8 characters. Retries with the same key never execute twice."
     },
     "actor": {
       "type": "object",
@@ -35,13 +38,16 @@
       },
       "required": [
         "type"
-      ]
+      ],
+      "description": "Who asked: the shopper, a personal agent, or a publisher agent. Agents give their id."
     },
     "onBehalfOf": {
-      "type": "string"
+      "type": "string",
+      "description": "The household the action is for."
     },
     "providerId": {
-      "type": "string"
+      "type": "string",
+      "description": "The provider that executes it."
     },
     "authorization": {
       "type": "object",
@@ -72,7 +78,8 @@
         "scope",
         "grantedAt",
         "confirmedBy"
-      ]
+      ],
+      "description": "The shopper's authorization: scope, when granted, how confirmed (a tap, MFA, or standing consent), and when it expires."
     },
     "status": {
       "type": "string",
@@ -86,7 +93,8 @@
         "rejected",
         "cancelled",
         "expired"
-      ]
+      ],
+      "description": "draft, awaiting_confirmation, submitted, accepted, partially_complete, complete, rejected, cancelled, or expired. Equals the latest event."
     },
     "payload": {
       "oneOf": [
@@ -733,17 +741,19 @@
             "accountId"
           ]
         }
-      ]
+      ],
+      "description": "What to do: an order, an application delivery, a lock or bind request, an account opening, a transfer, a cancellation, or a standing instruction."
     },
     "providerRef": {
-      "type": "string"
+      "type": "string",
+      "description": "The provider's reference, once submitted."
     },
     "attribution": {
       "type": "object",
       "properties": {
         "schemaVersion": {
           "type": "string",
-          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+          "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
         },
         "referralId": {
           "type": "string",
@@ -947,7 +957,8 @@
         "originator",
         "touches",
         "firstTouchAt"
-      ]
+      ],
+      "description": "Which protocol source originated it, and how the provider was placed."
     },
     "events": {
       "minItems": 1,
@@ -982,7 +993,8 @@
           "status",
           "at"
         ]
-      }
+      },
+      "description": "Status history, oldest first."
     }
   },
   "required": [

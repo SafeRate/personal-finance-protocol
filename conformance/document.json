@@ -107,6 +107,7 @@
   "invalid": [
     {
       "name": "versionZero",
+      "expectIssue": "version",
       "record": {
         "id": "example:doc-urla-v2",
         "kind": "loan_application",
@@ -127,6 +128,7 @@
     },
     {
       "name": "noPeople",
+      "expectIssue": "people",
       "record": {
         "id": "example:doc-urla-v2",
         "kind": "loan_application",

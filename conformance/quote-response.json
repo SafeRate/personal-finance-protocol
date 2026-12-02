@@ -462,6 +462,7 @@
   "invalid": [
     {
       "name": "quoted with no quotes",
+      "expectIssue": "a quoted response carries at least one quote",
       "record": {
         "id": "example:rb1",
         "requestId": "example:qr-1",
@@ -484,6 +485,7 @@
     },
     {
       "name": "needs info on an unknown field",
+      "expectIssue": "not a field in the dictionary",
       "record": {
         "id": "example:rb2",
         "requestId": "example:qr-1",
@@ -520,6 +522,7 @@
     },
     {
       "name": "declined without a reason",
+      "expectIssue": "declines carry reason codes",
       "record": {
         "id": "example:rb3",
         "requestId": "example:qr-1",
@@ -538,6 +541,7 @@
     },
     {
       "name": "email-parsed and shown without confirmation",
+      "expectIssue": "a response parsed from email or a document is a draft until the provider confirms it",
       "record": {
         "id": "example:rb4",
         "requestId": "example:qr-1",
@@ -633,6 +637,7 @@
     },
     {
       "name": "engine-priced without pricing details",
+      "expectIssue": "engine-priced responses say when and for which scenario",
       "record": {
         "id": "example:rb5",
         "requestId": "example:qr-1",
@@ -727,6 +732,7 @@
     },
     {
       "name": "broker quote without naming the lender it quotes for",
+      "expectIssue": "the quote's lender of record example:inst_wholesale must be named in onBehalfOf",
       "record": {
         "id": "example:resp-noobo",
         "requestId": "example:qr-1",
@@ -824,6 +830,7 @@
     },
     {
       "name": "onBehalfOf doesn't match the quote's lender of record",
+      "expectIssue": "must be named in onBehalfOf",
       "record": {
         "id": "example:resp-mis",
         "requestId": "example:qr-1",
@@ -922,6 +929,7 @@
     },
     {
       "name": "a variant both quoted and declined",
+      "expectIssue": "a variant is either quoted or declined, not both",
       "record": {
         "id": "example:resp-bd",
         "requestId": "example:qr-1",

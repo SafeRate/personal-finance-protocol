@@ -15,7 +15,7 @@ let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 let clock = "2026-12-01T15:00:00Z";
-const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.1)
+const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.0)
 
 // ---- 1. business days and the waiting periods
 const h2026 = legalPublicHolidays(2026);

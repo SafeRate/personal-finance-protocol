@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.62.0 — Phase 2, wave 1: packaging, documentation, connector and scope
+
+Published 2026-12-02. Minor; records name `schemaVersion` 0.62.0. Every record written for an earlier version stays valid. Migration:
+- import `ReferenceRouter` and `ReferenceProvider` from `personal-finance-protocol/reference`;
+- schema `$id`s are `/schema/v0.62/<name>.schema.json` (the full-version addresses still resolve);
+- a provider profile written for 0.62.0 names its minimum score's model when it isn't a consumer score.
+
+- **Packaging.**
+  - **The reference router and provider** have their own entry, `personal-finance-protocol/reference`. The main entry no longer carries them.
+  - **No leaks between calls:** `ReferenceProvider.handle()` restores the caller's details after every call, even one that throws, so one call's caller can't leak into the next.
+  - **Removed:** the unused `Watch` and `FIELD_SENSITIVITY` exports.
+- **Schema addresses by minor version.** `$id`s carry only the minor, since a patch release never changes a schema. The website keeps serving every full-version address it served, and the newest release of each minor at the minor's address. Versions now run through 1.x.
+- **Releases stop rewriting fixtures.** A patch changes the version, the changelog and nothing else. Fixtures and records keep the version they were written for. CLAUDE.md has the steps.
+- **Fixed, from the last release:** v0.61.1's version replace had changed places where "0.61.0" was the version a rule starts at. The spec briefly said digests must be prefixed from "0.61.1". Those are restored.
+- **Every schema field is described.** The 40 extension and protocol schemas had none. A test now requires a description on every top-level field of every published schema.
+- **The spec matches the code.**
+  - **Capabilities:** section 1's table lists all 19, where it listed 10.
+  - **Mandates:** section 6's table lists all 12 types, where it listed 6.
+  - **Registry routes:** section 11a lists every route.
+  - **Errors:** section 4 lists every error code with its status.
+  - **Kept in step:** tests check the capability and mandate tables against the code.
+- **Conformance.**
+  - Every record type has a valid fixture.
+  - FIELDS.md is checked against the field dictionary.
+  - 307 invalid fixtures name the issue they expect, and the runner checks it.
+- **Two new protocol error codes.** `protocol.not_implemented` (501) is for a known operation a server doesn't serve. `protocol.rate_limited` (429) is for too many requests. A provider with no keys to check signatures now answers 500 `protocol.internal`, not 401, so a correct caller isn't told its signature is wrong.
+- **MCP connector.**
+  - **Revisions:** it speaks MCP 2025-11-25 and 2026-07-28 as well as the earlier ones. 2026-07-28 clients name the version on each request and can call `server/discover`.
+  - **Checks:** it refuses an unsupported `MCP-Protocol-Version`, refuses batches on 2025-06-18 or later, and answers an empty batch with -32600.
+  - **Results:** it sends `structuredContent` and output schemas only where the revision supports them, and checks tool arguments first.
+  - **get_lender:** a lender that doesn't exist is an error.
+  - **Browsers:** origins that are well-formed are accepted, since the connector is public and read-only. CORS allows the new `Mcp-Method` and `Mcp-Name` headers.
+- **UCP.**
+  - Identity linking follows the binding the profile lists.
+  - The OpenAPI description wraps responses in the envelope and documents error responses.
+  - The OpenRPC description lists exactly the tools `/mcp` serves.
+- **Registry.**
+  - **Vouches:** an older vouch can't replace a newer one.
+  - **Reads:** records are read six at a time, from index metadata where it suffices, within a stated budget. A search that reaches the budget says `incomplete: true`, and the snapshot comes in parts.
+  - **Erasure at the person's request:** erases their licences too, and closes their NMLS id or NPN to that publisher. `GET /erasures` lists ids as hashes, and `?id=` checks one.
+  - **Lender search:** honours a minimum score's model.
+- **Scope: United States.** The README and the spec say 1.0 covers US financial products. Hostnames accept internationalized domain names, as `xn--` labels.
+- **Keys.** Mandates, host attestations and request signatures refuse a key that isn't EC P-256, rather than using it as ES256.
+- **FICO SBSS scores** can be carried on a de-identified application and set as a provider profile's minimum, and a score meets a minimum only on the same scale.
+- **Vouches** refuse members added inside a cosignature entry.
+- **Identity checks** (experimental).
+  - Ids are record ids.
+  - A check can state NIST SP 800-63-4 identity and authenticator assurance levels (IAL, AAL), and reference a credential the person presented: an mDL or an SD-JWT, over OpenID4VP.
+  - The reference provider tracks verification per person, not per household.
+
 ## 0.61.1 — retried uploads, and two spec fixes
 
 Published 2026-12-02. Patch; records name `schemaVersion` 0.61.1. No schema changes.

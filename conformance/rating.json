@@ -25,6 +25,7 @@
   "invalid": [
     {
       "name": "badRatingNoSample",
+      "expectIssue": "published ratings state their sample size",
       "record": {
         "id": "example:r_bad",
         "institutionId": "example:inst_first_bank",

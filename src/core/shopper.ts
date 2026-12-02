@@ -9,7 +9,7 @@ import { writtenFor, SINCE_0_50, SINCE_0_51, SINCE_0_59, digestsNameAlgorithm, r
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
-import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, Sensitivity, RecordId, CREDIT_EVENTS } from "./primitives";
+import { UsState, CountyFips, Zip5, TractGeoid, AttributeValue, Bureau, CreditModel, creditScoreScale, scoreOnModel, Cents, Country, Currency, fact, FactSource, IsoDate, IsoDateTime, LanguageTag, Pct, Residency, SchemaVersion, RecordId, CREDIT_EVENTS } from "./primitives";
 import { CareerStage, NonWarrantableReason, Profession } from "./financingProduct";
 import { CONDO_LITIGATION_TYPES } from "./fields";
 
@@ -607,15 +607,3 @@ export const CondoProject = z.object({
   numberIssues(c, ["facts.reserveBudgetPct.value", "facts.ownerOccupiedPct.value", "facts.singleEntityPct.value", "facts.commercialPct.value", "facts.hoaDelinquent60Pct.value"],
     (n) => n >= 0 && n <= 100, "a percentage is from 0 to 100", (path, message) => ctx.addIssue({ code: "custom", path, message }));
 });
-
-/** Field sensitivity, so tools, logs, analytics, and LLM context know what they may hold. */
-export const FIELD_SENSITIVITY: Record<string, z.infer<typeof Sensitivity>> = {
-  "Person.residency": "sensitive",
-  "Application.consent.ssn": "sensitive",
-  "Account.id": "personal",
-  "VehicleAsset.vin": "personal",
-  "VesselAsset.hin": "personal",
-  "PropertyAsset.address": "personal",
-  "FinancialStatement.lines": "sensitive",
-  "Scenario.*": "public",
-};

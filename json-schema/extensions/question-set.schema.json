@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/question-set.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/question-set.schema.json",
   "title": "Question set",
   "description": "Experimental. Shared insurance risk questions for a line. A national set lists the questions most carriers ask; a state set, based on a national set, lists only the state's differences (questions it removes as prohibited or not applicable, and questions it requires), each with its source, the date checked, and whether counsel has reviewed it. Products point to a set in their questionnaire and add or omit questions.",
   "x-stability": "experimental",
@@ -8,18 +8,22 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "version": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "The set's own version. Products name the version they follow."
     },
     "title": {
-      "type": "string"
+      "type": "string",
+      "description": "Title."
     },
     "line": {
       "type": "string",
@@ -33,21 +37,25 @@
         "umbrella",
         "auto",
         "boat"
-      ]
+      ],
+      "description": "Insurance line the questions are for."
     },
     "maintainer": {
-      "type": "string"
+      "type": "string",
+      "description": "Who maintains the set."
     },
     "scope": {
       "type": "string",
       "enum": [
         "national",
         "state"
-      ]
+      ],
+      "description": "national (a line's common questions) or state (one state's differences from a national set)."
     },
     "state": {
       "type": "string",
-      "pattern": "^[A-Z]{2}$"
+      "pattern": "^[A-Z]{2}$",
+      "description": "A state set's state."
     },
     "basedOn": {
       "type": "object",
@@ -64,7 +72,8 @@
       "required": [
         "setId",
         "version"
-      ]
+      ],
+      "description": "A state set: the national set and version it is based on."
     },
     "items": {
       "type": "array",
@@ -329,7 +338,8 @@
           "required"
         ]
       },
-      "default": []
+      "default": [],
+      "description": "A national set's questions."
     },
     "removes": {
       "default": [],
@@ -388,7 +398,8 @@
           "checkedAt",
           "reviewStatus"
         ]
-      }
+      },
+      "description": "A state set: questions it removes, and why (prohibited or not applicable), each with its source, the date checked, and its review status."
     },
     "adds": {
       "type": "array",
@@ -697,7 +708,8 @@
           "reviewStatus"
         ]
       },
-      "default": []
+      "default": [],
+      "description": "A state set: questions it adds because the state requires them, cited the same way."
     }
   },
   "required": [

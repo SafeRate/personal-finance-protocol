@@ -196,6 +196,7 @@
   "invalid": [
     {
       "name": "five units",
+      "expectIssue": "keys don't match county_units: 17031-5",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -215,6 +216,7 @@
     },
     {
       "name": "a four-digit county",
+      "expectIssue": "keys don't match county_units: 1703-1",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -234,6 +236,7 @@
     },
     {
       "name": "a negative amount",
+      "expectIssue": "amountsCents.17031-1",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -253,6 +256,7 @@
     },
     {
       "name": "a county table with no amounts",
+      "expectIssue": "a county limit table has county amounts",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -270,6 +274,7 @@
     },
     {
       "name": "a national table without its amount",
+      "expectIssue": "a national limit table states nationalCents",
       "record": {
         "id": "example:hecm-2026",
         "schemaVersion": "0.61.1",
@@ -284,6 +289,7 @@
     },
     {
       "name": "a county table with a national amount",
+      "expectIssue": "a county limit table has no national amount",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -307,6 +313,7 @@
     },
     {
       "name": "ends before it starts",
+      "expectIssue": "effectiveTo is on or after effectiveFrom",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -329,6 +336,7 @@
     },
     {
       "name": "no publisher",
+      "expectIssue": "publisher",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -350,6 +358,7 @@
     },
     {
       "name": "an AMI table keyed by county with a county-and-units key",
+      "expectIssue": "keys don't match county: 17031-1",
       "record": {
         "id": "example:ami-county-2026",
         "schemaVersion": "0.61.1",
@@ -370,6 +379,7 @@
     },
     {
       "name": "AMI keyed by units",
+      "expectIssue": "area_median_income is keyed by county or census_tract or area",
       "record": {
         "id": "example:ami-county-2026",
         "schemaVersion": "0.61.1",
@@ -390,6 +400,7 @@
     },
     {
       "name": "a loan limit keyed by county alone",
+      "expectIssue": "county_conforming is keyed by county_units",
       "record": {
         "id": "example:conforming-2026",
         "schemaVersion": "0.61.1",
@@ -410,6 +421,7 @@
     },
     {
       "name": "a HUD area key with a five-digit county only",
+      "expectIssue": "keys don't match area: 17031",
       "record": {
         "schemaVersion": "0.61.1",
         "effectiveFrom": "2026-01-01",
@@ -430,6 +442,7 @@
     },
     {
       "name": "a household of nine",
+      "expectIssue": "keys don't match area_household: 1703199999-9",
       "record": {
         "schemaVersion": "0.61.1",
         "effectiveFrom": "2026-01-01",
@@ -450,6 +463,7 @@
     },
     {
       "name": "an income limit keyed by county",
+      "expectIssue": "income_limit_low is keyed by area_household",
       "record": {
         "schemaVersion": "0.61.1",
         "effectiveFrom": "2026-01-01",
@@ -470,6 +484,7 @@
     },
     {
       "name": "area median income keyed by household size",
+      "expectIssue": "area_median_income is keyed by county or census_tract or area",
       "record": {
         "schemaVersion": "0.61.1",
         "effectiveFrom": "2026-01-01",
@@ -490,6 +505,7 @@
     },
     {
       "name": "a loan limit keyed by HUD area",
+      "expectIssue": "county_conforming is keyed by county_units",
       "record": {
         "schemaVersion": "0.61.1",
         "effectiveFrom": "2026-01-01",
@@ -510,6 +526,7 @@
     },
     {
       "name": "a residual income table with a family of eight",
+      "expectIssue": "keys don't match state_household_loan_band: IL-8-80kplus",
       "record": {
         "id": "example:va-residual-2026",
         "schemaVersion": "0.61.1",
@@ -529,6 +546,7 @@
     },
     {
       "name": "residual income keyed by county",
+      "expectIssue": "va_residual_income is keyed by state_household_loan_band",
       "record": {
         "id": "example:va-residual-2026",
         "schemaVersion": "0.61.1",

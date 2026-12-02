@@ -4,7 +4,7 @@
  * they belong to the app the provider uses. See PROTOCOL.md, "What belongs where".
  */
 import { z } from "zod";
-import { UsState, IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys } from "../core/primitives";
+import { UsState, IsoDateTime, RecordId, SchemaVersion, LanguageTag, Cents, Condition, ConditionGroup, TermKey, duplicateKeys, Hostname, CreditModel, creditScoreScale, writtenFor, SINCE_0_62 } from "../core/primitives";
 
 /** Events a provider can route. Only quote_request.* carry nothing about who the shopper is. */
 export const ROUTABLE_EVENTS = [
@@ -45,6 +45,11 @@ export const ProviderProfile = z.object({
     loanAmountCents: z.object({ min: Cents.optional(), max: Cents.optional() }).optional(),
     depositAmountCents: z.object({ min: Cents.optional(), max: Cents.optional() }).optional(),   // for deposit requests: the amounts it takes
     minCreditScore: z.number().int().optional(),
+    /**
+     * The model minCreditScore is on, so a minimum can be a FICO SBSS score, on its 0 to 300 scale. Absent: a consumer
+     * score. Only a score on the same scale meets it (meetsMinimumScore).
+     */
+    minCreditScoreModel: CreditModel.optional(),
   })).min(1),
   delivery: z.object({
     webhook: z.object({ url: z.url(), signing: z.literal("standard-webhooks") }).optional(),   // the secret is exchanged privately
@@ -80,7 +85,7 @@ export const ProviderProfile = z.object({
     letters: z.boolean().default(false),               // signed prequalification letters for an offer
     signatures: z.object({
       native: z.boolean().default(false),              // document_signature mandates from borrowers' own keys
-      evidenceFrom: z.array(z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)).default([]),   // signing services whose evidence it accepts, by domain
+      evidenceFrom: z.array(Hostname).default([]),   // signing services whose evidence it accepts, by domain
     }).default({ native: false, evidenceFrom: [] }),
     sharedDocuments: z.boolean().default(false),       // fetches documents shoppers grant it through their holder
     participants: z.boolean().default(false),          // works with transaction participants (agents, settlement agents)
@@ -97,6 +102,11 @@ export const ProviderProfile = z.object({
     channels: z.array(Channel).min(1),
   })).optional(),
 }).superRefine((p, ctx) => {
+  if (writtenFor(p.schemaVersion, SINCE_0_62)) p.accepts.forEach((a, i) => {   // 0.62.0: a minimum score is on its model's scale
+    const { min, max } = creditScoreScale(a.minCreditScoreModel);
+    if (a.minCreditScore != null && (a.minCreditScore < min || a.minCreditScore > max))
+      ctx.addIssue({ code: "custom", path: ["accepts", i, "minCreditScore"], message: `a ${a.minCreditScoreModel === "fico_sbss" ? "FICO SBSS" : "consumer"} minimum score is from ${min} to ${max}` });
+  });
   if (!p.delivery.webhook && !p.delivery.fallback.email.length && !p.delivery.fallback.sms.length)
     ctx.addIssue({ code: "custom", path: ["delivery"], message: "a provider must be reachable: a webhook, or a fallback email or SMS" });
   for (const k of duplicateKeys(p.routes)) ctx.addIssue({ code: "custom", path: ["routes"], message: `duplicate route key ${k}` });
@@ -109,3 +119,13 @@ export const ProviderProfile = z.object({
   if (p.responseChannels.includes("email") && !p.delivery.fallback.email.length)
     ctx.addIssue({ code: "custom", path: ["delivery", "fallback", "email"], message: "responding by email needs an email address to send requests to" });
 });
+
+/** Whether two models' scores are on the same scale: a FICO SBSS score and a consumer score never compare. No model is a consumer score. */
+const sameScale = (a: string | undefined, b: string | undefined) => creditScoreScale(a) === creditScoreScale(b);
+/**
+ * Whether a score meets an accepts entry's minimum credit score: no minimum, or a score on the minimum's own scale
+ * (minCreditScoreModel) at or above it. An SBSS score never meets a consumer minimum, nor the reverse.
+ */
+export function meetsMinimumScore(a: { minCreditScore?: number; minCreditScoreModel?: string }, score: number, model?: string): boolean {
+  return a.minCreditScore == null || (sameScale(a.minCreditScoreModel, model) && score >= a.minCreditScore);
+}

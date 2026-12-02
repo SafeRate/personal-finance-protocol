@@ -1347,6 +1347,7 @@
   "invalid": [
     {
       "name": "badEstimateLock",
+      "expectIssue": "estimates carry no commitment",
       "record": {
         "id": "example:q_bad1",
         "kind": "estimate",
@@ -1417,6 +1418,7 @@
     },
     {
       "name": "badProviderNoApr",
+      "expectIssue": "financing provider quotes state an APR",
       "record": {
         "id": "example:q_bad2",
         "kind": "provider_quote",
@@ -1498,6 +1500,7 @@
     },
     {
       "name": "badBrokerNoLender",
+      "expectIssue": "broker quotes name the lender of record",
       "record": {
         "id": "example:q_bad4",
         "kind": "provider_quote",
@@ -1587,6 +1590,7 @@
     },
     {
       "name": "badAffiliatedNoDisclosure",
+      "expectIssue": "affiliated providers carry the affiliated disclosure",
       "record": {
         "id": "example:q_bad5",
         "kind": "provider_quote",
@@ -1734,6 +1738,7 @@
     },
     {
       "name": "badTotals",
+      "expectIssue": "must equal premiumAnnualCents",
       "record": {
         "id": "example:q_bad_totals",
         "kind": "provider_quote",
@@ -1831,6 +1836,7 @@
     },
     {
       "name": "badMultiPolicyNoBundle",
+      "expectIssue": "multi-policy discounts reference their bundle",
       "record": {
         "id": "example:q_bad_bundle",
         "kind": "provider_quote",
@@ -1888,6 +1894,7 @@
     },
     {
       "name": "badPitiSum",
+      "expectIssue": "breakdown must sum to payment",
       "record": {
         "id": "example:q_piti_bad",
         "kind": "estimate",
@@ -1946,6 +1953,7 @@
     },
     {
       "name": "indicative without its not-binding disclosure",
+      "expectIssue": "indicative quotes must say they are not binding",
       "record": {
         "id": "example:q-bad-ind",
         "kind": "indicative",
@@ -2021,6 +2029,7 @@
     },
     {
       "name": "Loan Estimate not bound as a must-present disclosure",
+      "expectIssue": "the Loan Estimate is a must-present disclosure bound to its hash",
       "record": {
         "id": "example:q-le-b1",
         "kind": "provider_quote",
@@ -2123,6 +2132,7 @@
     },
     {
       "name": "Loan Estimate not among the quote's documents",
+      "expectIssue": "the Loan Estimate is one of the quote's documents",
       "record": {
         "id": "example:q-le-b2",
         "kind": "provider_quote",
@@ -2222,6 +2232,7 @@
     },
     {
       "name": "variance reasons with nothing to compare to",
+      "expectIssue": "variance reasons explain a difference from basedOnQuoteId",
       "record": {
         "id": "example:q-le-b3",
         "kind": "provider_quote",
@@ -2326,6 +2337,7 @@
     },
     {
       "name": "option with an empty label",
+      "expectIssue": "option.label",
       "record": {
         "id": "example:q-opt-b1",
         "kind": "indicative",
@@ -2408,6 +2420,7 @@
     },
     {
       "name": "option with an unknown strategy",
+      "expectIssue": "option.strategy",
       "record": {
         "id": "example:q-opt-b2",
         "kind": "indicative",
@@ -2491,6 +2504,7 @@
     },
     {
       "name": "buydown without a payment schedule",
+      "expectIssue": "a buydown quote carries a payment schedule showing each step",
       "record": {
         "id": "example:q-bd-buydown-without-a-payment-sche",
         "kind": "provider_quote",
@@ -2561,6 +2575,7 @@
     },
     {
       "name": "schedule shows the wrong first-year rate",
+      "expectIssue": "the payment schedule shows months 1–12 at 3.99%",
       "record": {
         "id": "example:q-bd-schedule-shows-the-wrong-first",
         "kind": "provider_quote",
@@ -2742,6 +2757,7 @@
     },
     {
       "name": "custom buydown without steps",
+      "expectIssue": "a custom buydown states its steps",
       "record": {
         "id": "example:q-bd-custom-buydown-without-steps",
         "kind": "provider_quote",
@@ -2930,6 +2946,7 @@
     },
     {
       "name": "headline note rate shows the first-year rate",
+      "expectIssue": "the headline note rate is the permanent rate, not a buydown step",
       "record": {
         "id": "example:q-bd-headline-note-rate-shows-the-f",
         "kind": "provider_quote",
@@ -3020,6 +3037,7 @@
     },
     {
       "name": "schedule never returns to the note rate",
+      "expectIssue": "after the buydown, the payment schedule returns to the 5.99% note rate",
       "record": {
         "id": "example:q-bd-schedule-never-returns-to-the-",
         "kind": "provider_quote",
@@ -3104,6 +3122,7 @@
     },
     {
       "name": "deposit quote without its minimum deposit",
+      "expectIssue": "detail.minDepositCents",
       "record": {
         "id": "example:q_cd_no_min",
         "kind": "estimate",
@@ -3139,6 +3158,7 @@
     },
     {
       "name": "brokerWithoutCompensation",
+      "expectIssue": "a producer representing the buyer discloses how it's paid",
       "record": {
         "id": "example:q-home-broker",
         "kind": "provider_quote",
@@ -3198,6 +3218,7 @@
     },
     {
       "name": "estimateWithNeither",
+      "expectIssue": "an estimate names a product or a market basis",
       "record": {
         "id": "example:q-market",
         "kind": "estimate",
@@ -3259,6 +3280,7 @@
     },
     {
       "name": "lockExpiresWhenTaken",
+      "expectIssue": "a lock expires after it's taken",
       "record": {
         "id": "example:q_lock_same_instant",
         "kind": "provider_quote",
@@ -3350,6 +3372,7 @@
     },
     {
       "name": "servicerIdNotARecordId",
+      "expectIssue": "a reference is a record id (<namespace>:<local>), not \"Example Servicing\"",
       "record": {
         "id": "example:q_servicer_name",
         "kind": "provider_quote",
@@ -3442,6 +3465,7 @@
     },
     {
       "name": "sectionFeesAboveTotalLoanCosts",
+      "expectIssue": "total loan costs (Sections A + B + C) are at least the fees listed there: 565000 cents, not 540000",
       "record": {
         "id": "example:q_fees_over_total",
         "kind": "provider_quote",
@@ -3539,6 +3563,7 @@
     },
     {
       "name": "badTridTolerance",
+      "expectIssue": "fees.2.tridTolerance",
       "record": {
         "id": "example:q_prov_1-badtol",
         "kind": "provider_quote",

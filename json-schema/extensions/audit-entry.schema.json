@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/audit-entry.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/audit-entry.schema.json",
   "title": "Audit entry",
   "description": "Under review: not a compliance determination. One entry in a lender's audit trail, a hash chain: what happened on an application (shared, consent withdrawn, documents fetched, credit pulled, status, locks, disclosures, offers to beat, a Loan Estimate or notice the lender sent), who did it, ids and hashes but no personal data, and the hash of the entry before.",
   "x-stability": "under_review",
@@ -9,25 +9,30 @@
     "seq": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Position in the lender's trail: 0, 1, 2, and so on."
     },
     "at": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it was recorded."
     },
     "occurredAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the lender says it happened, for the lender's own actions."
     },
     "providerId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Whose trail."
     },
     "applicationId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The application, if any."
     },
     "action": {
       "type": "string",
@@ -51,7 +56,8 @@
         "action_notice_sent",
         "intent_to_proceed_received",
         "deletion_confirmed"
-      ]
+      ],
+      "description": "What happened."
     },
     "actor": {
       "type": "object",
@@ -73,7 +79,8 @@
       "required": [
         "role"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Who acted: a role and a record id, never a name."
     },
     "refs": {
       "default": {},
@@ -87,15 +94,18 @@
           "number",
           "boolean"
         ]
-      }
+      },
+      "description": "Ids, hashes, statuses, and dates. Never names, contact details, or figures from the application."
     },
     "prevHash": {
       "type": "string",
-      "pattern": "^(?:[0-9a-f]{64}|sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
+      "pattern": "^(?:[0-9a-f]{64}|sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$",
+      "description": "The previous entry's hash."
     },
     "hash": {
       "type": "string",
-      "pattern": "^(?:[0-9a-f]{64}|sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
+      "pattern": "^(?:[0-9a-f]{64}|sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$",
+      "description": "This entry's hash, over everything but itself."
     }
   },
   "required": [

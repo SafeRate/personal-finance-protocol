@@ -33,6 +33,7 @@
   "invalid": [
     {
       "name": "noSource",
+      "expectIssue": "source",
       "record": {
         "id": "example:facts-acme-2025",
         "schemaVersion": "0.61.1",
@@ -56,6 +57,7 @@
     },
     {
       "name": "duplicateFact",
+      "expectIssue": "each fact (key and period) once",
       "record": {
         "id": "example:facts-acme-2025",
         "schemaVersion": "0.61.1",
@@ -87,6 +89,7 @@
     },
     {
       "name": "badKey",
+      "expectIssue": "facts.0.key",
       "record": {
         "id": "example:facts-acme-2025",
         "schemaVersion": "0.61.1",

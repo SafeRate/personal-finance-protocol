@@ -137,7 +137,11 @@ const s3 = call("submit_application", { applicationId: appId, consent: consent({
 report(codes(s3).includes("mandate.scope_mismatch"), "consent: mandate for another household rejected");
 const s4 = call("submit_application", { applicationId: appId, consent: consent() }, { "idempotency-key": "submit-4" });
 report(s4.body.status === "needs_human" && (s4.body.requiresHuman as { reason: string }).reason === "identity_verification", "handoff: identity verification goes to the person, with a continue URL");
-provider.completeIdentityVerification(HH);
+provider.completeIdentityVerification(HH, "example:person-2");
+const s4b = call("submit_application", { applicationId: appId, consent: consent() }, { "idempotency-key": "submit-4b" });
+report(s4b.body.status === "needs_human" && (s4b.body.messages as { content: string }[]).some((m) => m.content.includes("example:person-1")),
+  "handoff: identity is verified per person: another member of the household verifying doesn't count for the person applying");
+provider.completeIdentityVerification(HH, "example:person-1");
 const s5 = call("submit_application", { applicationId: appId, consent: consent() }, { "idempotency-key": "submit-5" });
 report(data<{ application: { status: string } }>(s5).application.status === "delivered", "application: delivered after verification");
 

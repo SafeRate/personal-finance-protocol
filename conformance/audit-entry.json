@@ -61,6 +61,7 @@
   "invalid": [
     {
       "name": "lenderActionWithoutWhen",
+      "expectIssue": "a lender's own action is recorded by the lender, with when it happened",
       "record": {
         "at": "2026-12-03T16:00:00Z",
         "providerId": "example:inst_first_bank",
@@ -81,6 +82,7 @@
     },
     {
       "name": "lenderActionByShopper",
+      "expectIssue": "a lender's own action is recorded by the lender, with when it happened",
       "record": {
         "at": "2026-12-03T16:00:00Z",
         "occurredAt": "2026-12-03T14:30:00Z",
@@ -101,6 +103,7 @@
     },
     {
       "name": "badHash",
+      "expectIssue": "a digest is <alg>:<lowercase hex>",
       "record": {
         "at": "2026-12-01T15:00:00Z",
         "providerId": "example:inst_first_bank",
@@ -120,6 +123,7 @@
     },
     {
       "name": "unknownAction",
+      "expectIssue": "action",
       "record": {
         "at": "2026-12-01T15:00:00Z",
         "providerId": "example:inst_first_bank",
@@ -139,6 +143,7 @@
     },
     {
       "name": "nameInRefs",
+      "expectIssue": "borrower is an id, a date, a hash or a short code, never free text (names, contact details)",
       "record": {
         "at": "2026-12-03T16:00:00Z",
         "occurredAt": "2026-12-03T14:30:00Z",
@@ -161,6 +166,7 @@
     },
     {
       "name": "actorByName",
+      "expectIssue": "record ids look like <namespace>:<local>",
       "record": {
         "at": "2026-12-04T09:00:00Z",
         "providerId": "example:inst_first_bank",

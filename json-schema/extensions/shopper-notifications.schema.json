@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/shopper-notifications.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/shopper-notifications.schema.json",
   "title": "Shopper notifications",
   "description": "Experimental. How a router keeps a request's borrowers informed: each person's email, texts (with their consent), or their own agent's webhook, which events, summaries, quiet hours, and text throttling. Held by the router; never sent to providers.",
   "x-stability": "experimental",
@@ -8,7 +8,8 @@
   "properties": {
     "requestId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The quote request."
     },
     "recipients": {
       "minItems": 1,
@@ -108,7 +109,8 @@
           "personId",
           "channels"
         ]
-      }
+      },
+      "description": "Each borrower once, with their channels (email, text, webhook) and other addresses or numbers allowed to forward quotes."
     },
     "on": {
       "default": [
@@ -145,11 +147,13 @@
           "wire_instructions.issued",
           "wire_instructions.changed"
         ]
-      }
+      },
+      "description": "Events to notify about. Default all."
     },
     "summaries": {
       "default": true,
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether a message carries a short summary (how many quotes, the lowest rate and its APR) beside the link. Never anything about the shopper."
     },
     "quietHours": {
       "type": "object",
@@ -171,13 +175,15 @@
         "from",
         "to",
         "timeZone"
-      ]
+      ],
+      "description": "Hours texts wait out, in the person's IANA time zone. Email and webhooks go at once."
     },
     "textEveryMinutes": {
       "default": 15,
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "At most one text per request in this many minutes. Default 15."
     }
   },
   "required": [

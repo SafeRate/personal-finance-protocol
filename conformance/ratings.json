@@ -24,6 +24,7 @@
   {
     "name": "dimension not in methodology",
     "expect": "invalid",
+    "expectIssue": "has no dimension people",
     "rating": {
       "id": "example:r_dim",
       "institutionId": "example:inst_first_bank",
@@ -46,6 +47,7 @@
   {
     "name": "score off its scale",
     "expect": "invalid",
+    "expectIssue": "score outside completion's scale",
     "rating": {
       "id": "example:r_scale",
       "institutionId": "example:inst_first_bank",
@@ -68,6 +70,7 @@
   {
     "name": "wrong vertical",
     "expect": "invalid",
+    "expectIssue": "rates mortgage, not deposit",
     "rating": {
       "id": "example:r_vert",
       "institutionId": "example:inst_first_bank",

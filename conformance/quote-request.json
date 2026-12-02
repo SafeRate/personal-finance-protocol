@@ -136,6 +136,7 @@
   "invalid": [
     {
       "name": "chosen without providers",
+      "expectIssue": "chosen and exclusive requests name their providers",
       "record": {
         "id": "example:qr-b1",
         "scenario": {
@@ -170,6 +171,7 @@
     },
     {
       "name": "exclusive to two providers",
+      "expectIssue": "exclusive requests name exactly one provider",
       "record": {
         "id": "example:qr-b2",
         "scenario": {
@@ -208,6 +210,7 @@
     },
     {
       "name": "identity in the scenario",
+      "expectIssue": "scenario",
       "record": {
         "id": "example:qr-b3",
         "scenario": {
@@ -244,6 +247,7 @@
     },
     {
       "name": "variant in another state",
+      "expectIssue": "variants share the base scenario's state, family, and vertical",
       "record": {
         "id": "example:qr-v-b1",
         "scenario": {
@@ -304,6 +308,7 @@
     },
     {
       "name": "two variants with one id",
+      "expectIssue": "each variant has its own scenario id",
       "record": {
         "id": "example:qr-v-b2",
         "scenario": {
@@ -387,6 +392,7 @@
     },
     {
       "name": "more than three variants",
+      "expectIssue": "variants",
       "record": {
         "id": "example:qr-v-b3",
         "scenario": {

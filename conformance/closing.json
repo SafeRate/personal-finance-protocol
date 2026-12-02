@@ -22,6 +22,7 @@
   "invalid": [
     {
       "name": "completedWithoutConsummation",
+      "expectIssue": "a completed closing says when it was consummated",
       "record": {
         "id": "example:closing-1",
         "schemaVersion": "0.61.1",
@@ -38,6 +39,7 @@
     },
     {
       "name": "fundedBeforeConsummation",
+      "expectIssue": "funded after consummation",
       "record": {
         "id": "example:closing-1",
         "schemaVersion": "0.61.1",

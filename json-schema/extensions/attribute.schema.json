@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/attribute.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/attribute.schema.json",
   "title": "Attribute",
   "description": "Experimental. A registered risk question: type, unit, sources, sensitivity, where it may be used, state restrictions.",
   "x-stability": "experimental",
@@ -8,14 +8,17 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "id": {
       "type": "string",
-      "pattern": "^(x_[a-z0-9]+:)?[a-z0-9_]+$"
+      "pattern": "^(x_[a-z0-9]+:)?[a-z0-9_]+$",
+      "description": "Attribute id in snake_case. Carrier-specific ids use the x_<carrier>: namespace."
     },
     "label": {
-      "type": "string"
+      "type": "string",
+      "description": "Label for people."
     },
     "subject": {
       "type": "string",
@@ -25,7 +28,8 @@
         "vessel",
         "person",
         "business"
-      ]
+      ],
+      "description": "What it describes: property, vehicle, vessel, person, or business."
     },
     "type": {
       "type": "string",
@@ -34,7 +38,8 @@
         "boolean",
         "enum",
         "date"
-      ]
+      ],
+      "description": "number, boolean, enum, or date."
     },
     "unit": {
       "type": "string",
@@ -46,13 +51,15 @@
         "cents",
         "score",
         "count"
-      ]
+      ],
+      "description": "Unit for numbers, e.g. years, sqft, cents."
     },
     "values": {
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "An enum's allowed values; only enums list them."
     },
     "range": {
       "type": "object",
@@ -70,7 +77,8 @@
           ]
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Allowed range for numbers."
     },
     "preferredSources": {
       "minItems": 1,
@@ -87,7 +95,8 @@
           "public_record",
           "hoa_questionnaire"
         ]
-      }
+      },
+      "description": "Where an answer should come from, e.g. self_reported, document, or credit_bureau."
     },
     "sensitivity": {
       "type": "string",
@@ -95,7 +104,8 @@
         "public",
         "personal",
         "sensitive"
-      ]
+      ],
+      "description": "public, personal, or sensitive."
     },
     "usableIn": {
       "minItems": 1,
@@ -107,7 +117,8 @@
           "insurance",
           "deposit"
         ]
-      }
+      },
+      "description": "Product families that may ask it: financing, insurance, deposit."
     },
     "mappings": {
       "type": "array",
@@ -130,7 +141,8 @@
           "scheme",
           "code"
         ]
-      }
+      },
+      "description": "Matching codes in ACORD, OpenIDS, or MISMO."
     },
     "status": {
       "type": "string",
@@ -138,12 +150,14 @@
         "core",
         "registered",
         "carrier_specific"
-      ]
+      ],
+      "description": "core, registered, or carrier_specific."
     },
     "version": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Attribute version, from 1."
     }
   },
   "required": [

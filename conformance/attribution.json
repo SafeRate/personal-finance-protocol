@@ -98,6 +98,7 @@
   "invalid": [
     {
       "name": "recommendation without methodology",
+      "expectIssue": "a recommendation states its rank and the methodology behind it",
       "record": {
         "referralId": "ref_9f2c4a1b7e3d",
         "originator": {
@@ -135,6 +136,7 @@
     },
     {
       "name": "paid placement not disclosed",
+      "expectIssue": "a placement that payment affected must be disclosed as paid",
       "record": {
         "referralId": "ref_9f2c4a1b7e3d",
         "originator": {
@@ -176,6 +178,7 @@
     },
     {
       "name": "affiliated without disclosure",
+      "expectIssue": "an affiliated provider's placement carries the affiliation disclosure",
       "record": {
         "referralId": "ref_9f2c4a1b7e3d",
         "originator": {
@@ -217,6 +220,7 @@
     },
     {
       "name": "two placements for one provider",
+      "expectIssue": "one placement per provider",
       "record": {
         "referralId": "ref_9f2c4a1b7e3d",
         "originator": {
@@ -272,6 +276,7 @@
     },
     {
       "name": "touch before first touch",
+      "expectIssue": "no touch comes before firstTouchAt",
       "record": {
         "referralId": "ref_9f2c4a1b7e3d",
         "originator": {
@@ -315,6 +320,7 @@
     },
     {
       "name": "retired chatgpt_plugin channel",
+      "expectIssue": "touches.0.channel",
       "record": {
         "referralId": "ref_9f2c4a1b7e3d",
         "originator": {
@@ -365,6 +371,7 @@
     },
     {
       "name": "platform that isn't a slug",
+      "expectIssue": "platform is a lowercase slug, e.g. chatgpt",
       "record": {
         "referralId": "ref_9f2c4a1b7e3d",
         "originator": {

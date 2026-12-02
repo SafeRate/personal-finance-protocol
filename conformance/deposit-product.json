@@ -506,6 +506,7 @@
   "invalid": [
     {
       "name": "badSweepNoBanks",
+      "expectIssue": "sweep products must name the program banks",
       "record": {
         "id": "example:dep_bad",
         "schemaVersion": "0.61.1",
@@ -566,6 +567,7 @@
     },
     {
       "name": "badPrivateCuNoDisclosure",
+      "expectIssue": "privately insured credit unions must disclose they are not federally insured",
       "record": {
         "id": "example:dep_bad_private",
         "schemaVersion": "0.61.1",
@@ -654,6 +656,7 @@
     },
     {
       "name": "badApplyUrlNotHttps",
+      "expectIssue": "an https URL on a named host",
       "record": {
         "id": "example:fintech-hysa",
         "schemaVersion": "0.61.1",
@@ -720,6 +723,7 @@
     },
     {
       "name": "badBonusRequirementWithEffect060",
+      "expectIssue": "a bonus requirement is met when its condition holds; it names no effect",
       "record": {
         "id": "example:lakeshore-checking-bonus",
         "schemaVersion": "0.61.1",

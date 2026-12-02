@@ -94,7 +94,7 @@ const secure = async (c: { res: Response }, next: () => Promise<void>) => { awai
  */
 const corsFor = (methods: string[], headers: string[]) => cors({ origin: "*", allowMethods: [...methods, "OPTIONS"], allowHeaders: headers,
   exposeHeaders: ["retry-after", "etag", "content-range", "accept-ranges", "content-length"], maxAge: 86400 });
-const API_HEADERS = ["content-type", "accept", "signature", "signature-input", "content-digest", "mcp-protocol-version", "mcp-session-id"];
+const API_HEADERS = ["content-type", "accept", "signature", "signature-input", "content-digest", "mcp-protocol-version", "mcp-session-id", "mcp-method", "mcp-name"];   // MCP 2026-07-28 adds Mcp-Method and Mcp-Name
 
 // ---- data.*: the files
 const data = new Hono<{ Bindings: Env }>();

@@ -56,6 +56,7 @@
   "invalid": [
     {
       "name": "textWithoutConsent",
+      "expectIssue": "recipients.0.channels.0.textConsentAt",
       "record": {
         "requestId": "example:qr-1",
         "recipients": [
@@ -86,6 +87,7 @@
     },
     {
       "name": "samePersonTwice",
+      "expectIssue": "each person is listed once",
       "record": {
         "requestId": "example:qr-1",
         "recipients": [
@@ -127,6 +129,7 @@
     },
     {
       "name": "badTimeZone",
+      "expectIssue": "an IANA time zone, e.g. America/Chicago",
       "record": {
         "requestId": "example:qr-1",
         "recipients": [
@@ -179,6 +182,7 @@
     },
     {
       "name": "phoneNotE164",
+      "expectIssue": "an E.164 phone number, e.g. +13125550100",
       "record": {
         "requestId": "example:qr-1",
         "recipients": [

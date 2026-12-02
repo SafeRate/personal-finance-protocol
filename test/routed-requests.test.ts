@@ -277,6 +277,15 @@ const CO = "example:co-1", APP = "example:app_1";
   report(ok(letters) && letters.body.data.providers.map((p: any) => p.institutionId).join() === B, "find_providers: only the broker writes letters");
   report(call("find_providers", null, { requestType: "quote_request", vertical: "mortgage", state: "WI" }).body.data?.providers.length === 0, "find_providers: nobody in Wisconsin");
 
+  // a minimum on the FICO SBSS scale: only an SBSS score meets it
+  const v3 = { ...v2, version: 3, updatedAt: "2026-11-17T15:05:00Z", accepts: [...v2.accepts, { requestType: "quote_request", verticals: ["small_business"], states: ["IL"], minCreditScore: 160, minCreditScoreModel: "fico_sbss" }] };
+  report(ok(call("put_provider_profile", "broker", { profile: v3 })), "put_provider_profile: the broker takes small-business quote requests from an SBSS score of 160");
+  const biz = (creditScore: number, creditModel?: string) => call("find_providers", null, { requestType: "quote_request", vertical: "small_business", state: "IL", creditScore, ...(creditModel ? { creditModel } : {}) }).body.data?.providers.map((p: any) => p.institutionId).join();
+  report(biz(180, "fico_sbss") === B && biz(150, "fico_sbss") === "", "find_providers: an SBSS score meets an SBSS minimum, at or above it");
+  report(biz(720) === "" && biz(720, "fico_8") === "", "find_providers: a consumer score never meets an SBSS minimum, however high");
+  report(call("find_providers", null, { requestType: "quote_request", vertical: "mortgage", state: "IL", creditScore: 250, creditModel: "fico_sbss" }).body.data?.providers.length === 0,
+    "find_providers: nor does an SBSS score meet a consumer minimum");
+
   const d = call("discover_products", null, { scenario });
   report(ok(d) && d.body.data.results.some((x: any) => x.productId === conforming.id && x.institutionId === conforming.institutionId) && !d.body.data.results.some((x: any) => x.productId === savings.id),
     "discover_products: the router's financing products, screened", show(d));

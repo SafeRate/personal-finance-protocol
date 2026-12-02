@@ -18,6 +18,7 @@
   "invalid": [
     {
       "name": "duplicateDimensionIds",
+      "expectIssue": "dimension ids are unique",
       "record": {
         "id": "example:dup",
         "publisher": "example",

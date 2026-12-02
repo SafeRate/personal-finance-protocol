@@ -67,10 +67,18 @@ export function duplicateKeys(items: { key?: string }[] | undefined): string[] {
  */
 export const RecordId = z.string().regex(/^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/, "record ids look like <namespace>:<local>");
 export const Months = z.number().int().min(0);
-/** A lowercase DNS hostname, e.g. bank.example. */
-export const Hostname = z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "a lowercase hostname, e.g. bank.example");
-/** An https URL, for a link a person follows (a website, an application page). */
-export const HttpsUrl = z.url({ protocol: /^https$/, hostname: /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i, error: "an https URL on a named host" });
+/**
+ * A DNS name's labels, as a pattern. Each label is letters, digits and hyphens, at most 63 characters, starting and
+ * ending with a letter or digit (RFC 1123). An internationalized name is carried in its ASCII form: each non-ASCII label
+ * as an A-label, "xn--" and its Punycode (RFC 5890 section 2.3.2.1, RFC 5891 section 4.4, RFC 3492; checked
+ * 2026-12-02), e.g. xn--bcher-kva.example for bücher.example. The top-level label is letters, or an A-label such as
+ * xn--p1ai (.рф). A regex checks the A-label's shape only, not that its Punycode decodes to a valid U-label.
+ */
+const HOST_LABELS = "([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+([a-z]{2,63}|xn--[a-z0-9]([a-z0-9-]{0,57}[a-z0-9])?)";
+/** A lowercase DNS hostname, e.g. bank.example, with any internationalized label as its A-label (xn--...). */
+export const Hostname = z.string().regex(new RegExp(`^(?=.{1,253}$)${HOST_LABELS}$`), "a lowercase hostname, e.g. bank.example, with an internationalized label as its xn-- A-label");
+/** An https URL, for a link a person follows (a website, an application page). The URL parser gives an internationalized host as its A-labels. */
+export const HttpsUrl = z.url({ protocol: /^https$/, hostname: new RegExp(`^${HOST_LABELS}$`, "i"), error: "an https URL on a named host" });
 export const IsoDate = z.iso.date();
 /** A US state, territory or DC as its two-letter USPS code in capitals, e.g. IL. Matching is exact, so case matters. */
 export const UsState = z.string().regex(/^[A-Z]{2}$/, "a two-letter state code in capitals, e.g. IL");
@@ -82,10 +90,19 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.61.1" as const;
+export const SCHEMA_VERSION = "0.62.0" as const;
+/** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
+export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
+/** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
+export const SCHEMA_MINOR = minorOf(SCHEMA_VERSION);
+/** Whether two versions share a major.minor: a record written for 0.61.0 is written for the schema 0.61.0 publishes. */
+export const sameMinor = (a: string, b: string): boolean => minorOf(a) === minorOf(b);
+/** A schemaVersion this version reads: 0.49.0 or any later 0.x.y, or any 1.x.y. No prereleases, and no later major. */
+const SCHEMA_VERSION_PATTERN = /^(0\.(49|[5-9]\d|[1-9]\d{2,})|1\.(0|[1-9]\d*))\.(0|[1-9]\d*)$/;
+const SCHEMA_VERSION_MESSAGE = "schemaVersion is 0.49.0 or later, before 2.0 (x.y.z, no prerelease)";
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
- * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
+ * since 0.49.0, the first whose stable records only grow, through 1.x, is read by this one, earlier or later minor alike, so a
  * lender's signed records never drop out when the schema moves on. (A later record is read as far as this version
  * knows it; VERSIONING.md.) Versions before 0.49.0 aren't.
  *
@@ -94,13 +111,13 @@ export const SCHEMA_VERSION = "0.61.1" as const;
  * A record that wants the current rules says so. Writers should always set it.
  */
 export const SchemaVersion = z.string()
-  .regex(/^0\.(49|[5-9]\d|[1-9]\d{2,})\.(0|[1-9]\d*)$/, "schemaVersion is 0.49.0 or later, before 1.0")
+  .regex(SCHEMA_VERSION_PATTERN, SCHEMA_VERSION_MESSAGE)
   .optional();
 /**
  * The same, on a record that didn't carry one before 0.50.0: optional, and never filled in, so a record that doesn't
  * say is judged by the earlier rules (writtenFor), and a signed record's claims are exactly as signed.
  */
-export const SchemaVersionTag = z.string().regex(/^0\.(49|[5-9]\d|[1-9]\d{2,})\.(0|[1-9]\d*)$/, "schemaVersion is 0.49.0 or later, before 1.0").optional();
+export const SchemaVersionTag = z.string().regex(SCHEMA_VERSION_PATTERN, SCHEMA_VERSION_MESSAGE).optional();
 
 /** Whether a record was written for `min` or a later version: rules added in a minor version apply only to such records,
  * so one written for an earlier version is judged by that version's rules and never drops out (VERSIONING.md). */
@@ -114,7 +131,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59, SINCE_0_60, SINCE_0_61 } from "./fields";
+export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
@@ -129,19 +146,19 @@ export { Digest, PrefixedDigest, DIGEST_ALGS, type DigestAlg, parseDigest, diges
 import { Digest, PrefixedDigest, digestProblem } from "./digest";
 import { SINCE_0_61 } from "./fields";
 /**
- * Deprecated name for Digest, kept so code importing it still builds: from 0.61.1 a digest names its algorithm
+ * Deprecated name for Digest, kept so code importing it still builds: from 0.61.0 a digest names its algorithm
  * ("sha256:<hex>", "sha384:<hex>", ...), and bare 64-character hex, which means sha256, is accepted only in records
  * written for an earlier version.
  */
 export const HexSha256 = Digest;
 /**
- * Digests at paths (as valuesAt reads them) that don't name their algorithm, for a record written for 0.61.1 or later:
+ * Digests at paths (as valuesAt reads them) that don't name their algorithm, for a record written for 0.61.0 or later:
  * from then on every digest is "<alg>:<hex>". Call it only for such records (writtenFor(record.schemaVersion, SINCE_0_61)).
  */
 export function digestShapeIssues(record: unknown, paths: string[], addIssue: (path: (string | number)[], message: string) => void) {
   for (const p of paths) for (const { at, v } of valuesAt(record, p)) { const why = digestProblem(v, true); if (why) addIssue(at, why); }
 }
-/** 0.61.1's rule, in a record's superRefine: when it's written for 0.61.1 or later, each digest at `paths` names its algorithm. */
+/** 0.61.0's rule, in a record's superRefine: when it's written for 0.61.0 or later, each digest at `paths` names its algorithm. */
 export function digestsNameAlgorithm(record: { schemaVersion?: string }, paths: string[], ctx: { addIssue: (i: { code: "custom"; path: (string | number)[]; message: string }) => void }) {
   if (writtenFor(record.schemaVersion, SINCE_0_61)) digestShapeIssues(record, paths, (path, message) => ctx.addIssue({ code: "custom", path, message }));
 }
@@ -290,7 +307,7 @@ export const RecordMeta = z.object({
     kind: z.enum(["lender_api", "rate_sheet", "published_page", "regulator_file", "publisher_derived", "shopper_reported"]),
     ref: z.string(),
     retrievedAt: IsoDateTime,
-    /** The source's digest. From 0.61.1 a digest naming its algorithm ("sha256:<hex>"); before, any text. */
+    /** The source's digest. From 0.61.0 a digest naming its algorithm ("sha256:<hex>"); before, any text. */
     hash: z.string().optional(),
   })).min(1),
   verifiedAt: IsoDateTime.optional(),
@@ -361,7 +378,7 @@ export const Disclosure = z.object({
   lang: LanguageTag.default("en-US"),
   /** Must reach the person intact (Loan Estimate, APR, Reg DD, not-FDIC-insured...). Agents may not summarize it away. */
   mustPresent: z.boolean().default(false),
-  /** What was presented, for acknowledgment mandates: a digest naming its algorithm ("sha256:<hex>"; from 0.61.1 any registered one). */
+  /** What was presented, for acknowledgment mandates: a digest naming its algorithm ("sha256:<hex>"; from 0.61.0 any registered one). */
   contentHash: PrefixedDigest.optional(),
   documentId: z.string().optional(),
   jurisdiction: z.string().optional(),
@@ -456,12 +473,6 @@ export const PricingRef = z.object({
   privateRef: z.string().optional(),
 });
 
-export const Watch = z.object({
-  subject: z.object({ entity: z.string(), id: z.string().optional(), query: z.string().optional() }),
-  when: z.union([Condition, ConditionGroup]),
-  channel: z.enum(["email", "push", "webhook", "mcp"]),
-});
-
 // ---------------------------------------------------------------- attribute registry (the long tail of risk questions)
 
 export const Attribute = z.object({
@@ -535,8 +546,8 @@ export const Document = z.object({
   supersedes: RecordId.optional(),
   periodOrDate: z.union([z.object({ from: IsoDate, to: IsoDate }), IsoDate]),
   receivedAt: IsoDateTime,
-  /** The bytes' digest. The name is historical: the value names its algorithm ("sha256:<hex>", "sha384:<hex>", ...); bare 64-character hex, meaning sha256, only in records written before 0.61.1. */
-  sha256: z.string().refine((s) => s.length === 64 || !digestProblem(s), { message: "a digest is <alg>:<lowercase hex>, or (before 0.61.1) 64 hex characters" }),
+  /** The bytes' digest. The name is historical: the value names its algorithm ("sha256:<hex>", "sha384:<hex>", ...); bare 64-character hex, meaning sha256, only in records written before 0.61.0. */
+  sha256: z.string().refine((s) => s.length === 64 || !digestProblem(s), { message: "a digest is <alg>:<lowercase hex>, or (before 0.61.0) 64 hex characters" }),
   storageRef: z.string(),                     // the holder's reference to where the bytes live; never inline. Providers fetch through the holder.
   sensitivity: Sensitivity,
   retainUntil: IsoDate.optional(),
@@ -547,7 +558,7 @@ export const Document = z.object({
     if (digestProblem(d.sha256)) ctx.addIssue({ code: "custom", path: ["sha256"], message: "a sha256 is 64 hex characters, or a digest naming its algorithm" });
     if (typeof d.periodOrDate === "object" && !ordered(d.periodOrDate.from, d.periodOrDate.to)) ctx.addIssue({ code: "custom", path: ["periodOrDate"], message: "a period doesn't end before it starts" });
   }
-  if (writtenFor(d.schemaVersion, SINCE_0_61)) digestShapeIssues(d, ["sha256"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // 0.61.1: a digest names its algorithm
+  if (writtenFor(d.schemaVersion, SINCE_0_61)) digestShapeIssues(d, ["sha256"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // 0.61.0: a digest names its algorithm
 });
 
 /** A computed number (APR, DSCR, tax-equivalent yield, HEI implied cost). Outputs, never inputs; always versioned. */

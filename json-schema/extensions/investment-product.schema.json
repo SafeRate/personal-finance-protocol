@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/investment-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/investment-product.schema.json",
   "title": "Investment product",
   "description": "Experimental. An account a provider offers for holding instruments.",
   "x-stability": "experimental",
@@ -8,27 +8,33 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "institutionId": {
-      "type": "string"
+      "type": "string",
+      "description": "The offering institution's record id."
     },
     "programName": {
-      "type": "string"
+      "type": "string",
+      "description": "The provider's name for the product."
     },
     "country": {
       "default": "US",
       "type": "string",
-      "pattern": "^[A-Z]{2}$"
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 country. Default US."
     },
     "currency": {
       "default": "USD",
       "type": "string",
-      "pattern": "^[A-Z]{3}$"
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency of every money field in the record. Default USD. Money fields are integer cents and end in \"Cents\"."
     },
     "languagesSupported": {
       "default": [
@@ -39,12 +45,14 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
-      }
+      },
+      "description": "BCP 47 tags for languages the provider serves this in, e.g. en-US, es-US."
     },
     "effectiveDate": {
       "type": "string",
       "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "First day these terms apply."
     },
     "meta": {
       "type": "object",
@@ -164,7 +172,8 @@
         "status",
         "sources",
         "freshness"
-      ]
+      ],
+      "description": "Monitoring metadata: version, status, sources, freshness, external ids."
     },
     "wrappers": {
       "minItems": 1,
@@ -181,7 +190,8 @@
           "simple_ira",
           "hsa"
         ]
-      }
+      },
+      "description": "Account types offered: taxable, IRAs, HSA, or 529."
     },
     "kind": {
       "type": "string",
@@ -189,7 +199,8 @@
         "self_directed",
         "managed_portfolio",
         "robo"
-      ]
+      ],
+      "description": "self_directed, managed_portfolio, or robo."
     },
     "fees": {
       "default": [],
@@ -262,25 +273,30 @@
         "required": [
           "type"
         ]
-      }
+      },
+      "description": "Fee schedule. Each fee is amountCents or pct."
     },
     "advisoryFeePct": {
-      "type": "number"
+      "type": "number",
+      "description": "Advisory fee, percent of assets, for managed accounts."
     },
     "minimumOpeningCents": {
       "default": 0,
       "type": "integer",
       "minimum": -9007199254740991,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Minimum to open, in cents. Default 0."
     },
     "eligibleAssetClasses": {
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Asset classes the account can hold."
     },
     "sipcMember": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether the firm is a SIPC member."
     },
     "requiredChecks": {
       "default": [
@@ -297,7 +313,8 @@
           "pep",
           "fraud_signals"
         ]
-      }
+      },
+      "description": "Identity and screening checks needed to open an account."
     },
     "orderTypes": {
       "default": [
@@ -314,15 +331,18 @@
           "stop_limit",
           "nav"
         ]
-      }
+      },
+      "description": "Order types accepted: market, limit, stop, stop_limit, nav."
     },
     "fractionalShares": {
       "default": false,
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether fractional shares can be bought."
     },
     "treasuryAuctions": {
       "default": false,
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether customers can buy Treasuries at auction."
     },
     "cashSweep": {
       "type": "object",
@@ -346,7 +366,8 @@
       },
       "required": [
         "insurer"
-      ]
+      ],
+      "description": "Where uninvested cash goes: its insurer, the program banks, and the APY."
     },
     "custody": {
       "type": "object",
@@ -425,7 +446,8 @@
       "required": [
         "model",
         "holdingMethods"
-      ]
+      ],
+      "description": "Who holds the customer's assets and how: custody model, clearing firm, custodian, holding methods, SIPC member, excess coverage, and securities lending."
     }
   },
   "required": [

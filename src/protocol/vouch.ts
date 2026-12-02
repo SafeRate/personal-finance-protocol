@@ -58,7 +58,8 @@ export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>
   if (typeof signature !== "string") return ["the vouch isn't signed"];
   const co = Cosignatures.optional().safeParse(cosignatures);
   if (!co.success) return zodIssues(co.error).map((m) => `cosignatures.${m}`);
-  const extra = unsignedFields(rest, v.data);   // the schema drops unknown members: none can ride along unsigned
+  // the schemas drop unknown members, in the vouch and in each cosignature entry: none can ride along unsigned
+  const extra = [...unsignedFields(rest, v.data), ...unsignedFields(cosignatures, co.data, "cosignatures")];
   if (extra.length) return [`the vouch carries fields the host's signature doesn't cover (${extra.join(", ")})`];
   const r = checkSigned({ format: "jws", token: signature }, co.data, hostKeys, at, "the host's", "pf-vouch+jwt");
   if (!r.ok) return [signedIssue(r.issue, "the vouch", "the host", "the host's")];

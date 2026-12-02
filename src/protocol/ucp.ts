@@ -17,7 +17,8 @@
  */
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { Manifest, OPERATIONS, CAPABILITIES, CAPABILITY_VERSION, mcpTools, type Capability, type OperationName } from "./protocol";
+import { Manifest, OPERATIONS, CAPABILITIES, CAPABILITY_VERSION, Envelope, ProtocolError, type Capability, type OperationName } from "./protocol";
+import { CONNECTOR_TOOLS, toolInputSchema, toolOutputSchema } from "./connector";
 import { OPERATION_ACCESS } from "./security";
 
 export const UCP_VERSION = "2026-08-25";
@@ -58,15 +59,19 @@ export function ucpScopes(m: z.infer<typeof Manifest>): Record<string, { descrip
  *
  * One entry per transport, since UCP's examples show one and it defines no way to choose among several or to mark an
  * endpoint as needing sign-in: per transport, a binding where sign-in is optional is preferred (it serves everyone,
- * and signed-in callers too), then an open one, then one that requires sign-in. Platforms sign in by discovering the
- * business's own authorization server (RFC 9728 protected-resource metadata, then RFC 8414), so the publisher serves
- * those at its domain; the profile lists no providers.
+ * and signed-in callers too), then an open one, then one that requires sign-in. A binding with no auth marker takes
+ * sign-in when the manifest says how to get credentials at the top level (`auth`), as the example manifest does: it is
+ * treated as optional, since open operations stay open. Identity linking is declared only when a binding the profile
+ * actually lists takes sign-in: signing in for an endpoint that ignores it would do nothing. Platforms sign in by
+ * discovering the business's own authorization server (RFC 9728 protected-resource metadata, then RFC 8414), so the
+ * publisher serves those at its domain; the profile lists no providers.
  */
 export function ucpProfile(input: z.input<typeof Manifest>, now: string = new Date().toISOString()) {
   const m = Manifest.parse(input);
-  const rank = (a?: string) => ({ optional: 0, none: 1, undefined: 2, required: 3 } as Record<string, number>)[String(a)];
-  const chosen = [...new Map([...m.bindings].sort((x, y) => rank(x.auth) - rank(y.auth)).reverse().map((b) => [b.transport, b])).values()];
-  const signIn = m.bindings.some((b) => b.auth === "optional" || b.auth === "required") && !!m.auth;
+  const authOf = (b: (typeof m.bindings)[number]) => b.auth ?? (m.auth ? "optional" : "none");
+  const rank = (a: string) => ({ optional: 0, none: 1, required: 2 } as Record<string, number>)[a];
+  const chosen = [...new Map([...m.bindings].sort((x, y) => rank(authOf(x)) - rank(authOf(y))).reverse().map((b) => [b.transport, b])).values()];
+  const signIn = !!m.auth && chosen.some((b) => authOf(b) !== "none");
   const scopes = signIn ? ucpScopes(m) : {};
   const transports = chosen.map((b) => ({
     version: UCP_VERSION, spec: `${SPEC_BASE}/${CAPABILITY_VERSION}/`, transport: b.transport, endpoint: b.endpoint,
@@ -139,24 +144,40 @@ export function ucpCapabilitySchema(c: Capability) {
   };
 }
 
+/** A field a query string can carry: a scalar, or an array of scalars (repeated, form style). Objects and arrays of objects can't be. */
+const queryable = (s: unknown): boolean => {
+  const x = s as { type?: string | string[]; enum?: unknown[]; items?: unknown; anyOf?: unknown[]; oneOf?: unknown[]; const?: unknown };
+  if (x.enum || x.const !== undefined) return true;
+  if (x.anyOf || x.oneOf) return (x.anyOf ?? x.oneOf)!.every(queryable);
+  const t = Array.isArray(x.type) ? x.type : [x.type];
+  return t.every((y) => y === "string" || y === "integer" || y === "number" || y === "boolean" || y === "null"
+    || (y === "array" && !!x.items && (x.items as { type?: string }).type !== "array" && queryable(x.items)));
+};
+
 /**
  * The REST binding as OpenAPI 3.1: each operation at its path, with its path parameters, the headers of PROTOCOL.md
  * section 3 (all but Request-Id and Protocol-Version optional on an open operation), its query parameters (a GET's
- * request fields), its request body, its response, and the bearer token it needs unless it's open.
+ * scalar request fields), its request body, and the bearer token it needs unless it's open. A 200 is the protocol's
+ * envelope with the operation's response as `data` (business outcomes are 200 with a status and messages); protocol
+ * problems are 4xx with the protocol-error body (PROTOCOL.md, Errors). A GET request field a query string can't carry
+ * (an object, or an array of objects) isn't offered as a parameter; the operation's description names it.
  */
 export function ucpOpenApi() {
   const paths: Record<string, Record<string, unknown>> = {};
   const header = (name: string, required: boolean, description: string) => ({ name, in: "header", required, description, schema: { type: "string" } });
+  const problem = (r: string) => ({ $ref: `#/components/responses/${r}` });
   for (const [name, o] of Object.entries(OPERATIONS)) {
     const [method, path] = o.rest.split(" ");
     const cap = o.capability.split(".").at(-1);
     const open = !!OPERATION_ACCESS[name as OperationName]?.open;
     const inPath = [...path.matchAll(/\{([A-Za-z.]+)\}/g)].map((m) => m[1]);
-    const fields = method === "GET" ? Object.entries((z.toJSONSchema(o.request, { io: "input", unrepresentable: "any" }) as { properties?: Record<string, unknown>; required?: string[] }).properties ?? {}) : [];
-    const required = method === "GET" ? new Set((z.toJSONSchema(o.request, { io: "input", unrepresentable: "any" }) as { required?: string[] }).required ?? []) : new Set<string>();
+    const req = (method === "GET" ? z.toJSONSchema(o.request, { io: "input", unrepresentable: "any" }) : {}) as { properties?: Record<string, unknown>; required?: string[] };
+    const fields = Object.entries(req.properties ?? {}).filter(([f]) => !inPath.includes(f));
+    const required = new Set(req.required ?? []);
+    const unqueryable = fields.filter(([, s]) => !queryable(s)).map(([f]) => f);
     const parameters = [
       ...inPath.map((p) => ({ name: p, in: "path", required: true, schema: { type: "string" } })),
-      ...fields.filter(([f]) => !inPath.includes(f)).map(([f, schema]) => ({ name: f, in: "query", required: required.has(f), schema })),
+      ...fields.filter(([, s]) => queryable(s)).map(([f, schema]) => ({ name: f, in: "query", required: required.has(f), schema, ...((schema as { type?: string }).type === "array" ? { style: "form", explode: true } : {}) })),
       header("Request-Id", true, "Echoed in every response."),
       header("Protocol-Version", true, `The capability version the caller expects (${CAPABILITY_VERSION}).`),
       header("Agent-Id", !open, "The calling agent."),
@@ -167,19 +188,43 @@ export function ucpOpenApi() {
     ];
     paths[path] = { ...(paths[path] ?? {}), [method.toLowerCase()]: {
       operationId: name, summary: CAPABILITIES[o.capability as Capability], parameters,
+      ...(unqueryable.length ? { description: `Request fields a query string can't carry, so not offered here: ${unqueryable.join(", ")}. The MCP binding carries them as arguments.`, "x-pfp-unqueryable": unqueryable } : {}),
       security: open ? [{}, { bearer: [] }] : [{ bearer: [] }],
       ...(method === "GET" ? {} : { requestBody: { required: true, content: { "application/json": { schema: { $ref: `${UCP_SCHEMA_BASE}/schemas/${cap}.json#/$defs/${name}.request` } } } } }),
-      responses: { "200": { description: "OK", content: { "application/json": { schema: { $ref: `${UCP_SCHEMA_BASE}/schemas/${cap}.json#/$defs/${name}.response` } } } } },
+      responses: {
+        "200": { description: "The protocol's envelope; `data` is the operation's response.", content: { "application/json": { schema: { allOf: [{ $ref: "#/components/schemas/Envelope" },
+          { type: "object", properties: { data: { $ref: `${UCP_SCHEMA_BASE}/schemas/${cap}.json#/$defs/${name}.response` } } }] } } } },
+        "400": problem("BadRequest"),
+        ...(open ? {} : { "401": problem("Unauthorized"), "403": problem("Forbidden") }),
+        "404": problem("NotFound"),
+        ...(o.mutating ? { "409": problem("Conflict") } : {}),
+      },
     } };
   }
+  const err = (description: string) => ({ description, content: { "application/json": { schema: { $ref: "#/components/schemas/ProtocolError" } } } });
   return { openapi: "3.1.0", info: { title: "Personal Finance Protocol (REST)", version: CAPABILITY_VERSION }, paths,
-    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "OAuth bearer token: the caller's role, subject and scopes." } } } };
+    components: {
+      schemas: { Envelope: z.toJSONSchema(Envelope(z.unknown()), { io: "output", unrepresentable: "any" }), ProtocolError: z.toJSONSchema(ProtocolError, { io: "output", unrepresentable: "any" }) },
+      responses: {
+        BadRequest: err("A missing header, a bad signature, an invalid request, or an unsupported version (protocol.missing_header, protocol.invalid_signature, protocol.invalid_request, protocol.unsupported_version)."),
+        Unauthorized: err("No credentials (protocol.unauthorized)."),
+        Forbidden: err("The wrong role, scope or owner (protocol.forbidden)."),
+        NotFound: err("No such resource or operation (protocol.not_found, protocol.unknown_operation)."),
+        Conflict: err("The same Idempotency-Key with a different body (protocol.idempotency_conflict)."),
+      },
+      securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "OAuth bearer token: the caller's role, subject and scopes." } } } };
 }
 
-/** The MCP binding as OpenRPC: one method per tool. */
+/**
+ * The MCP binding as OpenRPC: one method per tool the project's connector serves at
+ * https://api.personalfinanceprotocol.org/mcp (src/protocol/connector.ts), with its arguments and its structured result.
+ */
 export function ucpOpenRpc() {
+  const strip = (s: Record<string, unknown>) => { const { $schema: _s, ...rest } = s; return rest; };
   return { openrpc: "1.3.2", info: { title: "Personal Finance Protocol (MCP)", version: CAPABILITY_VERSION },
-    methods: mcpTools().map((t) => ({ name: t.name, summary: t.description, params: [{ name: "arguments", required: true, schema: t.inputSchema }], result: { name: "result", schema: {} } })) };
+    servers: [{ name: "Personal Finance Protocol public connector", url: "https://api.personalfinanceprotocol.org/mcp" }],
+    methods: CONNECTOR_TOOLS.map((t) => ({ name: t.name, summary: t.title, description: t.description, paramStructure: "by-name",
+      params: [{ name: "arguments", required: true, schema: strip(toolInputSchema(t)) }], result: { name: "structuredContent", schema: strip(toolOutputSchema(t)) } })) };
 }
 
 /** Every UCP document the project serves under /ucp/<version>/, by path. */

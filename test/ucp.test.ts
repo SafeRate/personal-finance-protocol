@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import worker from "../workers/api/src/index";
-import { ucpProfile, ucpProfileIssues, ucpCapabilityName, jwkThumbprint, ucpDocuments, ucpOpenApi, UCP_VERSION, UCP_SERVICE } from "../src/protocol/ucp";
+import { ucpProfile, ucpProfileIssues, ucpCapabilityName, jwkThumbprint, ucpDocuments, ucpOpenApi, ucpOpenRpc, UCP_VERSION, UCP_SERVICE } from "../src/protocol/ucp";
 import { Manifest, OPERATIONS } from "../src/protocol/protocol";
 
 let failures = 0, passes = 0;
@@ -22,9 +22,15 @@ report(profile.ucp.version === UCP_VERSION && Object.keys(profile.ucp.services)[
 const transports = profile.ucp.services[UCP_SERVICE].map((s) => s.transport);
 report(manifest.bindings.every((b: { transport: string }) => transports.includes(b.transport as never)), "profile: each PFP binding is a transport of the service");
 report(profile.ucp.services[UCP_SERVICE].filter((s) => s.transport === "rest" || s.transport === "mcp").every((s) => "schema" in s && s.schema), "profile: REST and MCP transports give their schemas (OpenAPI, OpenRPC)");
-report(Object.keys(profile.ucp.capabilities).every((n) => n.startsWith(`${UCP_SERVICE}.`)) && Object.keys(profile.ucp.capabilities).includes(ucpCapabilityName("org.personalfinanceprotocol.products")),
+const pfpCaps = Object.entries(profile.ucp.capabilities).filter(([n]) => n !== "dev.ucp.common.identity_linking");
+report(pfpCaps.every(([n]) => n.startsWith(`${UCP_SERVICE}.`)) && Object.keys(profile.ucp.capabilities).includes(ucpCapabilityName("org.personalfinanceprotocol.products")),
   "profile: capabilities are {reverse-domain}.{service}.{capability}, e.g. org.personalfinanceprotocol.finance.products");
-report(Object.values(profile.ucp.capabilities).flat().every((c) => new URL(c.schema).hostname === "personalfinanceprotocol.org"), "profile: schemas live on personalfinanceprotocol.org, the host the namespace binds to");
+report(pfpCaps.flatMap(([, c]) => c).every((c) => new URL(c.schema).hostname === "personalfinanceprotocol.org"), "profile: schemas live on personalfinanceprotocol.org, the host the namespace binds to");
+{ // the example manifest describes sign-in at the top level (auth), with no marker on its bindings: they take sign-in
+  const scopes = Object.keys((profile.ucp.capabilities["dev.ucp.common.identity_linking"]?.[0] as { config?: { scopes?: object } } | undefined)?.config?.scopes ?? {});
+  report(manifest.bindings.every((b: { auth?: string }) => !b.auth) && scopes.includes("org.personalfinanceprotocol.finance.applications:apply") && ucpProfileIssues(profile).length === 0,
+    "identity linking: a manifest whose sign-in is described at the top level gets it, for its gated scopes", scopes.join(", "));
+}
 report(profile.keys.length === 1 && profile.keys[0].kid === jwkThumbprint(profile.keys[0] as never) && profile.keys[0].kid.length === 43 && profile.keys[0].alg === "ES256",
   "profile: the publisher's keys, as JWKs with RFC 7638 thumbprint kids");
 report(JSON.stringify(profile.ucp.payment_handlers) === "{}", "profile: payment handlers, required by UCP, are empty: PFP moves no payments");
@@ -44,16 +50,19 @@ report(!Manifest.safeParse({ ...base, auth: undefined, capabilities: caps(["esti
 const two = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] } as never);
 const mcpEntries = two.ucp.services[UCP_SERVICE].filter((s) => s.transport === "mcp");
 report(mcpEntries.length === 1 && mcpEntries[0].endpoint === "https://publisher.example/mcp", "two endpoints: one MCP entry, the open one, since UCP can't say an endpoint needs sign-in");
-const il = (two.ucp.capabilities["dev.ucp.common.identity_linking"]?.[0] as { config: { scopes: Record<string, unknown> } } | undefined)?.config.scopes ?? {};
+report(!two.ucp.capabilities["dev.ucp.common.identity_linking"], "two endpoints: the chosen one is open, so the profile declares no identity linking (signing in there would do nothing)");
+const one = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] } as never);
+const il = (one.ucp.capabilities["dev.ucp.common.identity_linking"]?.[0] as { config: { scopes: Record<string, unknown> } } | undefined)?.config.scopes ?? {};
 report(Object.keys(il).includes("org.personalfinanceprotocol.finance.applications:apply") && !Object.keys(il).some((s) => s.includes(".estimates:")),
   "identity linking: applications are gated by a scope; estimates stay open (guest access)", Object.keys(il).join(", "));
-report(ucpProfileIssues(two).length === 0, "identity linking: the profile is valid, with UCP's own capability (schema on ucp.dev)", ucpProfileIssues(two).join("; "));
-const one = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }, { transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "optional" }] } as never);
+report(ucpProfileIssues(one).length === 0, "identity linking: the profile is valid, with UCP's own capability (schema on ucp.dev)", ucpProfileIssues(one).join("; "));
 report(one.ucp.services[UCP_SERVICE].length === 1 && one.ucp.services[UCP_SERVICE][0].endpoint === "https://publisher.example/mcp" && !!one.ucp.capabilities["dev.ucp.common.identity_linking"],
   "one endpoint, sign-in optional: it's the entry, and identity linking says how to sign in for the gated scopes");
+const onlyRequired = ucpProfile({ ...base, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp/account", auth: "required" }] } as never);
+report(!!onlyRequired.ucp.capabilities["dev.ucp.common.identity_linking"], "identity linking: declared when the only endpoint requires sign-in");
 const open = ucpProfile({ ...base, capabilities: caps(["estimates"]) as never, auth: undefined, mandates: undefined, bindings: [{ transport: "mcp", endpoint: "https://publisher.example/mcp", auth: "none" }] } as never);
 report(!open.ucp.capabilities["dev.ucp.common.identity_linking"], "open only: no identity linking");
-report(ucpProfileIssues({ ...two, ucp: { ...two.ucp, capabilities: { ...two.ucp.capabilities, "dev.ucp.common.identity_linking": [{ ...two.ucp.capabilities["dev.ucp.common.identity_linking"][0], config: { scopes: { "org.personalfinanceprotocol.finance.watches:read": {} } } }] } } } as never).some((x) => x.includes("doesn't list")),
+report(ucpProfileIssues({ ...one, ucp: { ...one.ucp, capabilities: { ...one.ucp.capabilities, "dev.ucp.common.identity_linking": [{ ...one.ucp.capabilities["dev.ucp.common.identity_linking"][0], config: { scopes: { "org.personalfinanceprotocol.finance.watches:read": {} } } }] } } } as never).some((x) => x.includes("doesn't list")),
   "checker: a scope for a capability the profile doesn't list is flagged (platforms would ignore it)");
 
 // ---- 4. the documents
@@ -72,6 +81,33 @@ report(Object.keys(OPERATIONS).every((op) => Object.values(openapi.paths).some((
     && search.security.some((x) => !Object.keys(x).length) && !getApp.security.some((x) => !Object.keys(x).length) && ops.find((o) => o.operationId === "get_record")!.parameters.some((p) => p.in === "query" && p.name === "revision")
     && !getApp.parameters.some((p) => p.in === "query" && p.name === "applicationId"),
     "documents: OpenAPI declares path, query and header parameters, and a token except on open operations", JSON.stringify(undeclared.map((o) => o.operationId)));
+}
+
+{ // responses: the envelope around the operation's response, and protocol errors as 4xx with the protocol-error body
+  type Resp = { $ref?: string; content?: { "application/json": { schema: { allOf?: { $ref?: string; properties?: { data?: { $ref: string } } }[] } } } };
+  type Op = { operationId: string; parameters: { name: string; in: string; schema: { type?: string } }[]; responses: Record<string, Resp>; description?: string };
+  const full = ucpOpenApi() as unknown as { paths: Record<string, Record<string, Op>>; components: { schemas: Record<string, { properties?: Record<string, unknown>; required?: string[] }>; responses: Record<string, Resp> } };
+  const ops = Object.values(full.paths).flatMap((p) => Object.values(p));
+  const ok = (o: Op) => o.responses["200"].content!["application/json"].schema.allOf!;
+  const env = full.components.schemas.Envelope, perr = full.components.schemas.ProtocolError;
+  report(ops.every((o) => ok(o)[0].$ref === "#/components/schemas/Envelope" && ok(o)[1].properties!.data!.$ref.endsWith(`#/$defs/${o.operationId}.response`))
+    && ["protocol", "requestId", "status"].every((k) => env.required?.includes(k)) && !!env.properties?.messages,
+    "OpenAPI: every 200 is the protocol's envelope, with the operation's response as data");
+  const getApp = ops.find((o) => o.operationId === "get_application")!, search = ops.find((o) => o.operationId === "search_products")!, lock = ops.find((o) => o.operationId === "request_lock")!;
+  report(!!perr.properties?.error && ["400", "401", "403", "404"].every((s) => getApp.responses[s]?.$ref) && !search.responses["401"] && !!lock.responses["409"] && !getApp.responses["409"]
+    && Object.values(full.components.responses).every((r) => (r.content!["application/json"].schema as { $ref?: string }).$ref === "#/components/schemas/ProtocolError"),
+    "OpenAPI: 4xx responses carry the protocol-error body; 401/403 only where credentials are needed, 409 only where an idempotency key is");
+  const closing = ops.find((o) => o.operationId === "get_closing")!;
+  const queryObjects = ops.flatMap((o) => o.parameters.filter((p) => p.in === "query" && (p.schema.type === "object" || (p.schema.type === "array" && (p.schema as { items?: { type?: string } }).items?.type === "object"))).map((p) => `${o.operationId}.${p.name}`));
+  report(!queryObjects.length && !closing.parameters.some((p) => p.name === "loanEstimateFees") && String(closing.description).includes("loanEstimateFees"),
+    "OpenAPI: no object or array-of-object field is a GET query parameter; one that can't be is named in the description", queryObjects.join(", "));
+  const rpc = ucpOpenRpc() as unknown as { methods: { name: string; params: { schema: { type: string } }[]; result: { schema: { type?: string; properties?: object } } }[] };
+  const mcpEnv = { DATA: {}, APP_ENV: "test" } as never;
+  const listed = await (await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", "mcp-protocol-version": "2025-11-25" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), mcpEnv, {} as never)).json() as { result: { tools: { name: string; outputSchema: unknown }[] } };
+  report(rpc.methods.map((m) => m.name).join() === listed.result.tools.map((t) => t.name).join() && !rpc.methods.some((m) => m.name === "create_application")
+    && rpc.methods.every((m) => m.result.schema.type === "object" && !!m.result.schema.properties && m.params[0].schema.type === "object"),
+    "OpenRPC: lists exactly the tools /mcp serves, each with its result schema", rpc.methods.map((m) => m.name).join());
 }
 
 // ---- 5. served from personalfinanceprotocol.org

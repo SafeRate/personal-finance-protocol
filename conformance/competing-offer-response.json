@@ -122,6 +122,7 @@
   "invalid": [
     {
       "name": "a decline without a reason",
+      "expectIssue": "a decline says why",
       "record": {
         "requestId": "example:co-1",
         "providerId": "example:inst_chicago_broker",
@@ -131,6 +132,7 @@
     },
     {
       "name": "an answer without a quote",
+      "expectIssue": "an answer carries the lender's quote and its figures",
       "record": {
         "requestId": "example:co-1",
         "providerId": "example:inst_chicago_broker",
@@ -162,6 +164,7 @@
     },
     {
       "name": "figures that aren't the quote's",
+      "expectIssue": "its rate and APR",
       "record": {
         "requestId": "example:co-1",
         "providerId": "example:inst_chicago_broker",
@@ -270,6 +273,7 @@
     },
     {
       "name": "a Loan Estimate answer whose quote has none",
+      "expectIssue": "a Loan Estimate answer carries the lender's Loan Estimate",
       "record": {
         "requestId": "example:co-1",
         "providerId": "example:inst_chicago_broker",
@@ -374,6 +378,7 @@
     },
     {
       "name": "figuresNotTheQuotes",
+      "expectIssue": "the figures' loan costs (D) are the quote's: 990000 cents, not 425000",
       "record": {
         "requestId": "example:co-1",
         "providerId": "example:inst_chicago_broker",

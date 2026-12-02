@@ -158,6 +158,7 @@
   "invalid": [
     {
       "name": "loanOverPrice",
+      "expectIssue": "the loan can't exceed the price",
       "record": {
         "id": "example:letter-1",
         "schemaVersion": "0.61.1",
@@ -209,6 +210,7 @@
     },
     {
       "name": "unsigned",
+      "expectIssue": "signature",
       "record": {
         "id": "example:letter-1",
         "schemaVersion": "0.61.1",
@@ -256,6 +258,7 @@
     },
     {
       "name": "badPostalCode",
+      "expectIssue": "property.postalCode",
       "record": {
         "id": "example:letter-1",
         "schemaVersion": "0.61.1",
@@ -307,6 +310,7 @@
     },
     {
       "name": "an empty list of cosignatures",
+      "expectIssue": "cosignatures",
       "record": {
         "id": "example:letter-1",
         "schemaVersion": "0.61.1",
@@ -359,6 +363,7 @@
     },
     {
       "name": "a cosignature in a format the protocol doesn't define",
+      "expectIssue": "cosignatures.0.format",
       "record": {
         "id": "example:letter-1",
         "schemaVersion": "0.61.1",

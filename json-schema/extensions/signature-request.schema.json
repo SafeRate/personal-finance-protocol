@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/signature-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/signature-request.schema.json",
   "title": "Signature request",
   "description": "Experimental. A provider asks borrowers to sign documents: each document bound by the hash of the exact file to be signed, who signs which fields (placed as page fractions), parallel or sequential order, copies, the E-SIGN disclosure to consent to first, expiry, and whether it was declined or voided.",
   "x-stability": "experimental",
@@ -8,23 +8,28 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "providerId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The provider asking for signatures."
     },
     "applicationId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The application, if any."
     },
     "requestId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The quote request, when its borrowers' notification channels should be used."
     },
     "documents": {
       "minItems": 1,
@@ -80,7 +85,8 @@
           "pages",
           "sha256"
         ]
-      }
+      },
+      "description": "Documents to sign, each bound by the digest of the exact file signers see, and how it was prepared."
     },
     "signers": {
       "minItems": 1,
@@ -113,7 +119,8 @@
           "personId",
           "role"
         ]
-      }
+      },
+      "description": "Who signs, with their role, and their order when signing is sequential."
     },
     "routing": {
       "default": "parallel",
@@ -121,7 +128,8 @@
       "enum": [
         "parallel",
         "sequential"
-      ]
+      ],
+      "description": "parallel or sequential."
     },
     "cc": {
       "default": [],
@@ -143,7 +151,8 @@
           "name",
           "email"
         ]
-      }
+      },
+      "description": "People who get the completed copy and sign nothing."
     },
     "fields": {
       "minItems": 1,
@@ -226,7 +235,8 @@
           "signer",
           "placement"
         ]
-      }
+      },
+      "description": "Fields to fill: kind, document, signer, and placement on the page."
     },
     "esignDisclosure": {
       "type": "object",
@@ -247,28 +257,33 @@
       "required": [
         "version",
         "sha256"
-      ]
+      ],
+      "description": "The E-SIGN disclosure each signer consents to first, by version and digest."
     },
     "createdAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it was sent."
     },
     "expiresAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it expires."
     },
     "onDecline": {
       "type": "string",
       "enum": [
         "ends_for_all",
         "ends_for_signer"
-      ]
+      ],
+      "description": "Whether one signer declining ends it for everyone or only for that signer. The provider decides, so every request states it."
     },
     "test": {
       "default": false,
-      "type": "boolean"
+      "type": "boolean",
+      "description": "A test: not a legal record. Only test evidence completes it."
     },
     "status": {
       "default": "sent",
@@ -279,7 +294,8 @@
         "declined",
         "voided",
         "expired"
-      ]
+      ],
+      "description": "sent, completed, declined, voided, or expired."
     },
     "declines": {
       "default": [],
@@ -311,7 +327,8 @@
           "reason",
           "at"
         ]
-      }
+      },
+      "description": "Signers who declined: why, when, and whether they withdrew E-SIGN consent."
     },
     "voided": {
       "type": "object",
@@ -329,7 +346,8 @@
       "required": [
         "reason",
         "at"
-      ]
+      ],
+      "description": "Why and when the provider voided it."
     }
   },
   "required": [

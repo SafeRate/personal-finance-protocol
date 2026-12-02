@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/rating.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/rating.schema.json",
   "title": "Rating",
   "description": "Experimental. A publisher's score for one institution, vertical, market, and dimension under a named methodology version.",
   "x-stability": "experimental",
@@ -8,23 +8,29 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "institutionId": {
-      "type": "string"
+      "type": "string",
+      "description": "The institution rated."
     },
     "methodologyId": {
-      "type": "string"
+      "type": "string",
+      "description": "The rating methodology's id."
     },
     "methodologyVersion": {
-      "type": "string"
+      "type": "string",
+      "description": "The methodology version used."
     },
     "vertical": {
-      "type": "string"
+      "type": "string",
+      "description": "Vertical rated, e.g. mortgage; matches the methodology's."
     },
     "market": {
       "anyOf": [
@@ -195,38 +201,47 @@
             }
           ]
         }
-      ]
+      ],
+      "description": "national, or a geography."
     },
     "dimension": {
-      "type": "string"
+      "type": "string",
+      "description": "A dimension id from the methodology, or overall."
     },
     "score": {
-      "type": "number"
+      "type": "number",
+      "description": "A number on the dimension's scale. A rating has a score or a tier."
     },
     "tier": {
       "type": "string",
-      "pattern": "^[a-z0-9_]+$"
+      "pattern": "^[a-z0-9_]+$",
+      "description": "A tier key from the dimension's tiers. A rating has a score or a tier."
     },
     "asOf": {
       "type": "string",
       "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Date the rating applies to."
     },
     "sampleSize": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "How many observations it rests on. Publishable ratings state it."
     },
     "inputsRef": {
-      "type": "string"
+      "type": "string",
+      "description": "Pointer to the inputs it was computed from."
     },
     "publishable": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether the publisher may show it."
     },
     "computedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it was computed."
     }
   },
   "required": [

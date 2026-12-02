@@ -86,6 +86,7 @@
   "invalid": [
     {
       "name": "badSofrNoPrimary",
+      "expectIssue": "an index needs a primary source",
       "record": {
         "id": "sofr_bad",
         "name": "30-day average SOFR",

@@ -7,7 +7,8 @@
  */
 import { SchemaVersionTag, CreditPull, Digest, digestOf, digestMatches, digestsNameAlgorithm, digestProblem, writtenFor, SINCE_0_61, type DigestAlg } from "../core/primitives";
 import { z } from "zod";
-import { signEs256, verifyEs256, b64u } from "./es256";
+import { b64u } from "./es256";
+import { signWith, verifyWith, keyObjectAlg } from "./signatures";
 import { createHash, createVerify, type KeyObject } from "node:crypto";
 import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
 import { evaluateRules } from "../engine/evaluate";
@@ -259,7 +260,7 @@ export const quoteTermsMatch = (quoteHash: unknown, quote: QuoteForHash): boolea
 export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: string): z.infer<typeof JwsMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-mandate+jwt", kid }));
   const payload = b64u(JSON.stringify(claims));
-  const sig = signEs256(`${header}.${payload}`, privateKey);
+  const { sig } = signWith(`${header}.${payload}`, privateKey);   // ES256 only: any other KeyObject throws (keyObjectAlg)
   return { format: "jws", token: `${header}.${payload}.${b64u(sig)}` };
 }
 
@@ -299,7 +300,7 @@ export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string
 export function signHostAttested(claims: MandateClaimsT, attestation: HostAttestationT, key: KeyObject, kid: string): z.infer<typeof HostAttestedMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-attested+jwt", kid }));
   const payload = b64u(JSON.stringify({ claims, attestation }));
-  return { format: "host-attested", token: `${header}.${payload}.${b64u(signEs256(`${header}.${payload}`, key))}` };
+  return { format: "host-attested", token: `${header}.${payload}.${b64u(signWith(`${header}.${payload}`, key).sig)}` };
 }
 
 /** Verifies the signature against the subject's keys and parses the claims: a JWS, or a passkey (WebAuthn) mandate. */
@@ -316,7 +317,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       const [h, p, s] = segments(m.token);
       const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keyFor(header.kid);
       if (!entry || !("kind" in entry) || entry.kind !== "host" || header.alg !== "ES256" || header.typ !== "pf-attested+jwt") return bad("Not signed with an attesting host's key.");
-      if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), entry.key)) return bad();
+      if (!verifyWith("ES256", `${h}.${p}`, Buffer.from(s, "base64url"), entry.key)) return bad();   // refuses a key that isn't P-256
       const body = JSON.parse(Buffer.from(p, "base64url").toString());
       const claims = MandateClaims.safeParse(body.claims), att = HostAttestation.safeParse(body.attestation);
       if (!claims.success || !att.success) return bad("Attested consent is malformed.");
@@ -343,6 +344,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       if (!(flags & 0x01)) return bad("The person wasn't present.");
       if (claims.data.humanPresent && !(flags & 0x04)) return bad("The person wasn't verified (no Face ID, fingerprint, or PIN).");
       const signed = Buffer.concat([auth, createHash("sha256").update(clientRaw).digest()]);
+      if (keyObjectAlg(entry.key) !== "ES256") return bad("A passkey mandate is ES256: the passkey isn't a P-256 key.");
       if (!createVerify("SHA256").update(signed).verify(entry.key, Buffer.from(m.signature, "base64url"))) return bad();
       return bound(entry, claims.data);
     }
@@ -354,7 +356,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
     if ("personId" in entry && entry.format === "webauthn") return bad("A passkey signs WebAuthn mandates, not JWS.");
     if ("kind" in entry) return bad("A host's key attests; it doesn't sign as a person.");
     const key = "personId" in entry ? entry.key : entry;
-    if (!verifyEs256(`${h}.${p}`, Buffer.from(s, "base64url"), key)) return bad();
+    if (!verifyWith("ES256", `${h}.${p}`, Buffer.from(s, "base64url"), key)) return bad();
     const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(p, "base64url").toString()));
     if (!claims.success) return bad("Mandate claims are malformed.");
     return bound(entry, claims.data);

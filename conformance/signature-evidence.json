@@ -235,6 +235,7 @@
   "invalid": [
     {
       "name": "signedBeforeConsent",
+      "expectIssue": "consent comes before signing",
       "record": {
         "schemaVersion": "0.61.1",
         "signatureRequestId": "example:sr-1",
@@ -294,6 +295,7 @@
     },
     {
       "name": "noAuditTrail",
+      "expectIssue": "auditTrail",
       "record": {
         "schemaVersion": "0.61.1",
         "signatureRequestId": "example:sr-1",
@@ -368,6 +370,7 @@
     },
     {
       "name": "noAuthentication",
+      "expectIssue": "signers.0.authenticatedBy",
       "record": {
         "schemaVersion": "0.61.1",
         "signatureRequestId": "example:sr-1",
@@ -425,6 +428,7 @@
     },
     {
       "name": "unsigned",
+      "expectIssue": "signature",
       "record": {
         "schemaVersion": "0.61.1",
         "signatureRequestId": "example:sr-1",
@@ -501,6 +505,7 @@
     },
     {
       "name": "declinedWithSealedFile",
+      "expectIssue": "only a completed envelope has sealed files",
       "record": {
         "schemaVersion": "0.61.1",
         "signatureRequestId": "example:sr-1",
@@ -577,6 +582,7 @@
     },
     {
       "name": "declineWithoutReason",
+      "expectIssue": "a decline says why",
       "record": {
         "schemaVersion": "0.61.1",
         "signatureRequestId": "example:sr-1",

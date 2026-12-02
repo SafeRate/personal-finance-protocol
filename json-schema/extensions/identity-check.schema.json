@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/identity-check.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/identity-check.schema.json",
   "title": "Identity check",
   "description": "Experimental. An identity, sanctions, PEP, fraud, MLA, credit-alert, or business verification result and whether others may rely on it.",
   "x-stability": "experimental",
@@ -8,22 +8,27 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "subject": {
       "type": "object",
       "properties": {
         "personId": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "businessId": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         }
-      }
+      },
+      "description": "The one person or one business checked."
     },
     "kind": {
       "type": "string",
@@ -39,7 +44,8 @@
         "credit_report_alert",
         "business_verification",
         "beneficial_ownership"
-      ]
+      ],
+      "description": "Kind of check, e.g. identity_verification, ofac_sdn, pep, mla_status, beneficial_ownership."
     },
     "result": {
       "type": "string",
@@ -50,7 +56,8 @@
         "verified",
         "failed",
         "needs_review"
-      ]
+      ],
+      "description": "Screens return clear, potential_match, confirmed_match, or needs_review; verifications return verified, failed, or needs_review."
     },
     "detail": {
       "default": {},
@@ -81,8 +88,82 @@
         },
         "mlaCovered": {
           "type": "boolean"
+        },
+        "ial": {
+          "type": "string",
+          "enum": [
+            "ial1",
+            "ial2",
+            "ial3"
+          ]
+        },
+        "aal": {
+          "type": "string",
+          "enum": [
+            "aal1",
+            "aal2",
+            "aal3"
+          ]
+        },
+        "presentations": {
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "protocol": {
+                "type": "string",
+                "enum": [
+                  "openid4vp",
+                  "iso_18013_5",
+                  "iso_18013_7",
+                  "other"
+                ]
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "mso_mdoc",
+                  "dc+sd-jwt",
+                  "jwt_vc_json",
+                  "ldp_vc"
+                ]
+              },
+              "credentialType": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "issuer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "presentedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^(?:sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128})$"
+              },
+              "evidenceRef": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+              }
+            },
+            "required": [
+              "protocol",
+              "format",
+              "presentedAt"
+            ],
+            "additionalProperties": false
+          }
         }
-      }
+      },
+      "description": "What the kind needs: the alert type, the sanctions list version, the method, or MLA coverage."
     },
     "performedBy": {
       "type": "object",
@@ -96,7 +177,8 @@
           ]
         },
         "institutionId": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "vendor": {
           "type": "string"
@@ -104,7 +186,8 @@
       },
       "required": [
         "role"
-      ]
+      ],
+      "description": "Who ran it: the publisher, a provider, or a vendor."
     },
     "purpose": {
       "type": "string",
@@ -115,7 +198,8 @@
         "mla",
         "underwriting",
         "kyb"
-      ]
+      ],
+      "description": "Why: cip, sanctions_compliance, fraud_prevention, mla, underwriting, or kyb."
     },
     "reliance": {
       "type": "object",
@@ -134,17 +218,20 @@
       },
       "required": [
         "reusableBy"
-      ]
+      ],
+      "description": "Who may rely on it, and the agreement that lets other providers reuse it."
     },
     "performedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it ran."
     },
     "validUntil": {
       "type": "string",
       "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Until when it may be relied on, set by the consuming product's rules."
     },
     "adjudicatedBy": {
       "default": "automated",
@@ -152,12 +239,14 @@
       "enum": [
         "automated",
         "analyst"
-      ]
+      ],
+      "description": "automated or analyst. A confirmed match is adjudicated by an analyst."
     },
     "sensitivity": {
       "default": "sensitive",
       "type": "string",
-      "const": "sensitive"
+      "const": "sensitive",
+      "description": "Always sensitive."
     }
   },
   "required": [

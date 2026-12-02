@@ -593,6 +593,7 @@
   "invalid": [
     {
       "name": "a kind that can't be published",
+      "expectIssue": "kind",
       "record": {
         "kind": "quote",
         "record": {
@@ -787,6 +788,7 @@
     },
     {
       "name": "unsigned",
+      "expectIssue": "signature",
       "record": {
         "kind": "financing-product",
         "record": {
@@ -977,6 +979,7 @@
     },
     {
       "name": "another signature format",
+      "expectIssue": "signature.format",
       "record": {
         "kind": "financing-product",
         "record": {
@@ -1171,6 +1174,7 @@
     },
     {
       "name": "a publisher id without a namespace",
+      "expectIssue": "record ids look like <namespace>:<local>",
       "record": {
         "kind": "financing-product",
         "record": {
@@ -1365,6 +1369,7 @@
     },
     {
       "name": "no publication time",
+      "expectIssue": "publishedAt",
       "record": {
         "kind": "financing-product",
         "record": {
@@ -1558,6 +1563,7 @@
     },
     {
       "name": "a host that isn't a hostname",
+      "expectIssue": "a lowercase hostname, e.g. bank.example",
       "record": {
         "kind": "financing-product",
         "record": {
@@ -1753,6 +1759,7 @@
     },
     {
       "name": "an empty list of cosignatures",
+      "expectIssue": "cosignatures",
       "record": {
         "kind": "financing-product",
         "record": {
@@ -1948,6 +1955,7 @@
     },
     {
       "name": "a cosignature in a format the protocol doesn't define",
+      "expectIssue": "cosignatures.0.format",
       "record": {
         "kind": "financing-product",
         "record": {

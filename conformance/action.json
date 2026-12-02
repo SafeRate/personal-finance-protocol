@@ -139,6 +139,7 @@
   "invalid": [
     {
       "name": "badOrderStandingNoPlan",
+      "expectIssue": "an order without a per-order confirmation must come from a standing instruction's plan",
       "record": {
         "id": "example:act_bad1",
         "schemaVersion": "0.61.1",
@@ -200,6 +201,7 @@
     },
     {
       "name": "badCompleteNoFills",
+      "expectIssue": "completed orders have fills",
       "record": {
         "id": "example:act_bad2",
         "schemaVersion": "0.61.1",
@@ -252,6 +254,7 @@
     },
     {
       "name": "badAgentAnonymous",
+      "expectIssue": "agents identify themselves",
       "record": {
         "id": "example:act_bad3",
         "schemaVersion": "0.61.1",
@@ -292,6 +295,6 @@
         ]
       }
     },
-    {"name": "emptyEvents (refused, not a crash)", "record": {"id": "example:act_autoroll", "schemaVersion": "0.61.1", "idempotencyKey": "hh2-autoroll-0001", "actor": {"type": "personal_agent", "agentId": "agent:muse"}, "onBehalfOf": "example:hh_2", "providerId": "example:inst_partner_broker", "authorization": {"scope": "poppy:write", "grantedAt": "2026-11-17T15:00:00Z", "confirmedBy": "standing_consent", "expiresAt": "2027-11-17T00:00:00Z"}, "status": "accepted", "providerRef": "BRK-SI-778", "payload": {"kind": "standing_instruction", "instruction": "auto_roll", "instrumentId": "example:ust-tips-91282cxx0", "accountId": "example:acct_brokerage", "frequency": "each_maturity"}, "events": []}}
+    {"name": "emptyEvents (refused, not a crash)", "expectIssue": "events", "record": {"id": "example:act_autoroll", "schemaVersion": "0.61.1", "idempotencyKey": "hh2-autoroll-0001", "actor": {"type": "personal_agent", "agentId": "agent:muse"}, "onBehalfOf": "example:hh_2", "providerId": "example:inst_partner_broker", "authorization": {"scope": "poppy:write", "grantedAt": "2026-11-17T15:00:00Z", "confirmedBy": "standing_consent", "expiresAt": "2027-11-17T00:00:00Z"}, "status": "accepted", "providerRef": "BRK-SI-778", "payload": {"kind": "standing_instruction", "instruction": "auto_roll", "instrumentId": "example:ust-tips-91282cxx0", "accountId": "example:acct_brokerage", "frequency": "each_maturity"}, "events": []}}
   ]
 }

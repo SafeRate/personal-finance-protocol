@@ -14,6 +14,7 @@ import { verifyRegistryIndex, fileMatches } from "../src/protocol/registryIndex"
 import { GUIDELINES, REGISTRY_LIMITS } from "../src/registryData";
 import { lookupLimit } from "../src/engine/limits";
 import { signV4 } from "../scripts/s3";
+import { SCHEMA_MINOR } from "../src/core/primitives";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -197,7 +198,7 @@ let txt = await r.text();
 report(r.status === 200 && /^Contact: mailto:maintainers@personalfinanceprotocol\.org$/m.test(txt) && !txt.includes("Policy:"), "site: security.txt is open even with the website closed (RFC 9116), without a Policy link to a closed page");
 txt = await (await siteCall("/.well-known/security.txt", { SITE_PUBLIC: "true" })).text();
 report(txt.includes("Policy: https://personalfinanceprotocol.org/security/"), "site: at launch security.txt links its policy page");
-report((await siteCall("/schema/v0.61.1/quote-request.schema.json", { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
+report((await siteCall(`/schema/v${SCHEMA_MINOR}/quote-request.schema.json`, { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
 r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
 report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
 {

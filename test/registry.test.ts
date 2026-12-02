@@ -8,6 +8,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRegistry, signRecord, verifyRecord, verifyPublished, keysFromManifest, hostFromManifest, RecordKey, hostedRecordsUrl, MAX_HOSTED_RECORDS, type PublishedRecordT } from "../src/protocol/registry";
 import { Manifest } from "../src/protocol/protocol";
 import { accessIssue } from "../src/protocol/security";
+import { Hostname, HttpsUrl } from "../src/core/primitives";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -240,6 +241,15 @@ report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("b
     "erasure: every revision goes, and only a note that it was erased stays");
   const replay = er.publish(signed);
   report(!replay.ok && replay.issues[0].includes("was erased"), "erasure: a copy someone kept can't bring it back");
+}
+
+// ---- internationalized domain names: carried as A-labels (xn--...), the top-level label included
+{
+  const host = (h: string) => Hostname.safeParse(h).success;
+  report(host("xn--bcher-kva.example") && host("lender.xn--p1ai") && host("xn--80ak6aa92e.xn--p1ai") && host("bank.example"), "hostname: an internationalized name is accepted as its A-labels, the top-level label too");
+  report(!host("lender.xn--") && !host("lender.xn---p1ai") && !host("lender.xn--p1ai-") && !host(`lender.xn--${"a".repeat(60)}`) && !host("bücher.example") && !host("Bank.example"),
+    "hostname: an A-label has something after xn--, doesn't end in a hyphen, fits 63 characters; a U-label or capitals aren't a hostname");
+  report(HttpsUrl.safeParse("https://xn--bcher-kva.example/").success && HttpsUrl.safeParse("https://lender.xn--p1ai/apply").success, "https URL: on an internationalized host too");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

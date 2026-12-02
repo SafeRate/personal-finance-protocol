@@ -7,7 +7,7 @@
  */
 import { ManagedHost, PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId } from "../core/primitives";
+import { Cents, IsoDate, IsoDateTime, RecordId, CreditModel } from "../core/primitives";
 import { Message } from "../core/messages";
 import { Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
@@ -141,6 +141,8 @@ export const ProtocolError = z.object({
       "protocol.missing_header", "protocol.invalid_signature", "protocol.unsupported_version", "protocol.unknown_operation",
       "protocol.invalid_request", "protocol.not_found", "protocol.idempotency_conflict", "protocol.unauthorized", "protocol.forbidden",
       "protocol.internal",   // the server's own fault (from 0.51.0)
+      // from 0.62.0: a known operation this server doesn't serve (501), and too many requests (429, with Retry-After)
+      "protocol.not_implemented", "protocol.rate_limited",
     ]),
     detail: z.string(),
   }),
@@ -251,7 +253,7 @@ export const OPERATIONS = {
   // discovery
   find_providers: { capability: "org.personalfinanceprotocol.discovery", rest: "GET /registry/providers", mutating: false,
     request: z.object({ requestType: z.enum(["quote_request", "application", "prequalification", "preapproval", "competing_offer"]), vertical: z.string(), state: z.string().length(2),
-      amountCents: Cents.optional(), creditScore: z.number().int().optional(), purpose: z.string().optional(), feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }),
+      amountCents: Cents.optional(), creditScore: z.number().int().optional(), creditModel: CreditModel.optional(), purpose: z.string().optional(), feature: z.enum(["letters", "native_signatures", "shared_documents", "participants"]).optional() }),
     response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(z.unknown()), responseChannels: z.array(z.string()), commitments: z.unknown(), features: z.unknown() })) }) },
   discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/products/search", mutating: false,
     request: z.object({ scenario: Scenario, kinds: z.array(z.enum(DISCOVERABLE_PRODUCTS)).optional(), limit: z.number().int().min(1).max(100).default(25) }),

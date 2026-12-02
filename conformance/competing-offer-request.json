@@ -87,6 +87,7 @@
   "invalid": [
     {
       "name": "figures only, but naming the issuer",
+      "expectIssue": "figures only: no document, hash, issuer or quote",
       "record": {
         "id": "example:co-2",
         "schemaVersion": "0.61.1",
@@ -130,6 +131,7 @@
     },
     {
       "name": "a whole Loan Estimate with no hash",
+      "expectIssue": "a whole Loan Estimate names its document, hash and issuer",
       "record": {
         "id": "example:co-1",
         "schemaVersion": "0.61.1",
@@ -174,6 +176,7 @@
     },
     {
       "name": "asking the issuer to beat its own",
+      "expectIssue": "ask another lender: this is the lender's own Loan Estimate",
       "record": {
         "id": "example:co-1",
         "schemaVersion": "0.61.1",
@@ -219,6 +222,7 @@
     },
     {
       "name": "a deadline more than seven days away",
+      "expectIssue": "the deadline is between an hour and seven days away",
       "record": {
         "id": "example:co-1",
         "schemaVersion": "0.61.1",
@@ -264,6 +268,7 @@
     },
     {
       "name": "section totals that don't add up",
+      "expectIssue": "section J is 1350000 cents from the sections, not 1",
       "record": {
         "id": "example:co-1",
         "schemaVersion": "0.61.1",

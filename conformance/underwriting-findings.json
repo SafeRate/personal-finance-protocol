@@ -25,6 +25,7 @@
   "invalid": [
     {
       "name": "duplicateConditionKeys",
+      "expectIssue": "each condition has its own key",
       "record": {
         "id": "example:aus-1",
         "schemaVersion": "0.61.1",
@@ -51,6 +52,7 @@
     },
     {
       "name": "submissionZero",
+      "expectIssue": "submission",
       "record": {
         "id": "example:aus-1",
         "schemaVersion": "0.61.1",

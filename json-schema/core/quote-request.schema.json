@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/quote-request.schema.json",
   "title": "Quote request",
   "description": "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.",
   "x-stability": "stable",
@@ -13,7 +13,7 @@
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$",
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
       "description": "Schema version this record follows."
     },
     "scenario": {
@@ -25,7 +25,7 @@
         },
         "schemaVersion": {
           "type": "string",
-          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+          "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
         },
         "country": {
           "default": "US",
@@ -1051,7 +1051,7 @@
       "properties": {
         "schemaVersion": {
           "type": "string",
-          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+          "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
         },
         "scenarioId": {
           "type": "string",
@@ -1193,6 +1193,19 @@
                         "items": false,
                         "minItems": 2,
                         "maxItems": 2
+                      },
+                      "model": {
+                        "type": "string",
+                        "enum": [
+                          "classic_fico",
+                          "fico_8",
+                          "fico_9",
+                          "fico_10",
+                          "fico_10t",
+                          "vantage_3",
+                          "vantage_4",
+                          "fico_sbss"
+                        ]
                       }
                     },
                     "required": [
@@ -1207,6 +1220,19 @@
                         "type": "integer",
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
+                      },
+                      "model": {
+                        "type": "string",
+                        "enum": [
+                          "classic_fico",
+                          "fico_8",
+                          "fico_9",
+                          "fico_10",
+                          "fico_10t",
+                          "vantage_3",
+                          "vantage_4",
+                          "fico_sbss"
+                        ]
                       }
                     },
                     "required": [
@@ -1485,7 +1511,7 @@
           },
           "schemaVersion": {
             "type": "string",
-            "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+            "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
           },
           "country": {
             "default": "US",
@@ -2581,7 +2607,7 @@
       "properties": {
         "schemaVersion": {
           "type": "string",
-          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+          "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
         },
         "referralId": {
           "type": "string",

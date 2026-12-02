@@ -11,7 +11,7 @@
  * request rules as a scenario.
  */
 import { z } from "zod";
-import { RecordId, Residency, SchemaVersion, Occupancy } from "../core/primitives";
+import { RecordId, Residency, SchemaVersion, Occupancy, CreditModel, creditScoreScale } from "../core/primitives";
 
 const roundedTo = (cents: number, what: string) => z.number().int().nonnegative().refine((v) => v % cents === 0, { message: `${what} is rounded to $${cents / 100}` });
 const MonthlyIncome = roundedTo(10000, "monthly income");
@@ -55,7 +55,11 @@ export const DeidentifiedApplication = z.object({
       kind: z.enum(["rental", "social_security", "pension", "disability", "alimony_child_support", "investment", "trust", "other"]),
       monthlyIncomeCents: MonthlyIncome,
     }).strict()).max(8).default([]),
-    creditScore: z.union([z.object({ range: z.tuple([z.number().int(), z.number().int()]) }).strict(), z.object({ score: z.number().int() }).strict()]).optional(),
+    /** A score or band, on its model's scale: 0 to 300 for a FICO SBSS score (model fico_sbss), else 300 to 850. Absent model: a consumer score. */
+    creditScore: z.union([
+      z.object({ range: z.tuple([z.number().int(), z.number().int()]), model: CreditModel.optional() }).strict(),
+      z.object({ score: z.number().int(), model: CreditModel.optional() }).strict(),
+    ]).optional(),
     residency: Residency.optional(),
     firstTimeBuyer: z.boolean().optional(),
     militaryService: z.boolean().optional(),
@@ -102,18 +106,21 @@ export type DeidentifiedApplicationT = z.infer<typeof DeidentifiedApplication>;
 /**
  * Why a record isn't a valid de-identified application ([] when it is): any field outside the allowlist, any figure not
  * coarsened, and values that fit the schema but could carry an identifier. The schema is stable, so these last checks
- * live here, not in it: a county outside the state given (a ZIP code fits five digits), a credit score off the 300 to
- * 850 scale, a ratio past two decimal places, and a scenario id carrying a date, a long digit run or an email address.
+ * live here, not in it: a county outside the state given (a ZIP code fits five digits), a credit score off its model's
+ * scale (300 to 850, or 0 to 300 for a FICO SBSS score), a ratio past two decimal places, and a scenario id carrying a date, a long digit run or an email address.
  */
 export function deidentificationIssues(input: unknown): string[] {
   const r = DeidentifiedApplication.safeParse(input);
   if (!r.success) return r.error.issues.map((i) => `${i.path.join(".") || "(record)"}: ${i.code === "unrecognized_keys" ? `not allowed in a de-identified application: ${(i as { keys?: string[] }).keys?.join(", ")}` : i.message}`);
   const a = r.data, out: string[] = [];
   if (a.subject.county && a.subject.county.slice(0, 2) !== STATE_FIPS[a.subject.state]) out.push("subject.county: the county isn't in the state given");
-  const score = (n: number) => Number.isInteger(n) && n >= 300 && n <= 850;
   a.borrowers.forEach((b, i) => {
     const c = b.creditScore;
-    if (c && ("score" in c ? !score(c.score) : !(score(c.range[0]) && score(c.range[1]) && c.range[0] <= c.range[1]))) out.push(`borrowers.${i}.creditScore: a credit score is on the 300 to 850 scale`);
+    if (!c) return;
+    // a consumer score keeps the 300 to 850 scale this check has always used; an SBSS score is on its own (CREDIT_SCORE_SCALES)
+    const { min, max } = c.model === "fico_sbss" ? creditScoreScale(c.model) : { min: 300, max: 850 };
+    const score = (n: number) => Number.isInteger(n) && n >= min && n <= max;
+    if ("score" in c ? !score(c.score) : !(score(c.range[0]) && score(c.range[1]) && c.range[0] <= c.range[1])) out.push(`borrowers.${i}.creditScore: a ${c.model === "fico_sbss" ? "FICO SBSS" : "credit"} score is on the ${min} to ${max} scale`);
   });
   for (const [k, v] of Object.entries(a.ratios ?? {})) if (v !== undefined && Math.abs(Math.round(v * 100) - v * 100) > 1e-6) out.push(`ratios.${k}: a ratio is given to two decimal places`);
   if (dataInId(a.scenarioId)) out.push("scenarioId: a scenario id is opaque: no dates, long digit runs or email addresses");

@@ -160,6 +160,7 @@
   "invalid": [
     {
       "name": "no way to reach the provider",
+      "expectIssue": "a provider must be reachable: a webhook, or a fallback email or SMS",
       "record": {
         "institutionId": "example:inst_first_bank",
         "version": 1,
@@ -201,6 +202,7 @@
     },
     {
       "name": "answers by email without an email address",
+      "expectIssue": "responding by email needs an email address to send requests to",
       "record": {
         "institutionId": "example:inst_email_broker",
         "version": 1,
@@ -244,6 +246,7 @@
     },
     {
       "name": "accepts nothing",
+      "expectIssue": "accepts",
       "record": {
         "institutionId": "example:inst_first_bank",
         "version": 1,
@@ -273,6 +276,7 @@
     },
     {
       "name": "badSigningServiceDomain",
+      "expectIssue": "features.signatures.evidenceFrom.0",
       "record": {
         "institutionId": "example:inst_first_bank",
         "version": 1,

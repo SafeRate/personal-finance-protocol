@@ -4,11 +4,12 @@
  * by its hash and appends revisions; reads, listing and snapshots work; a rotated key and a managed host take effect.
  */
 import { readFileSync } from "node:fs";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, createHash } from "node:crypto";
 import worker from "../workers/api/src/index";
 import { signRecord, keysFromManifest, ReferenceRegistry, RecordKey } from "../src/protocol/registry";
 import { signLetter } from "../src/protocol/prequal";
 import { signVouch } from "../src/protocol/vouch";
+import { CONNECTOR_TOOLS } from "../src/protocol/connector";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -28,9 +29,9 @@ const DATA = {
     const o = { text: value, etag: `e${++etags}`, ...(opts?.customMetadata ? { customMetadata: opts.customMetadata } : {}) }; store.set(key, o); return { key, etag: o.etag };
   },
   delete: async (key: string) => { store.delete(key); },
-  list: async ({ prefix, limit = 1000, cursor, include }: { prefix: string; limit?: number; cursor?: string; include?: string[] }) => {
+  list: async ({ prefix, limit = 1000, cursor, startAfter, include }: { prefix: string; limit?: number; cursor?: string; startAfter?: string; include?: string[] }) => {
     listCalls++;
-    const keys = [...store.keys()].filter((k) => k.startsWith(prefix)).sort(), from = cursor ? Number(cursor) : 0, page = keys.slice(from, from + limit);
+    const keys = [...store.keys()].filter((k) => k.startsWith(prefix) && (!startAfter || k > startAfter)).sort(), from = cursor ? Number(cursor) : 0, page = keys.slice(from, from + limit);
     // as R2 does since 2022-08-04: metadata only when asked for
     return { objects: page.map((key) => ({ key, ...(include?.includes("customMetadata") ? { customMetadata: store.get(key)!.customMetadata ?? {} } : {}) })), truncated: from + limit < keys.length, cursor: String(from + limit) };
   },
@@ -152,6 +153,13 @@ const snap = await call("GET", "/v1/registry/snapshot");
 const entries = snap.text.trim().split("\n").map((l) => JSON.parse(l));
 report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk })])).length === 0,
   "mirror: the snapshot has every revision, each verifying against the lender's own keys");
+{ // a part of the snapshot resumes after the history a Link header named; a small registry needs only one part
+  const firstHistory = [...store.keys()].filter((k) => k.startsWith("published/history/")).sort()[0];
+  const rest = await call("GET", `/v1/registry/snapshot?after=${encodeURIComponent(firstHistory)}`);
+  const whole = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/v1/registry/snapshot"), env, {} as never);
+  report(rest.status === 200 && rest.text === "" && !whole.headers.get("link") && (await call("GET", "/v1/registry/snapshot?after=published%2Frecords%2Fx")).status === 400,
+    "mirror: a snapshot part starts after the history it's given, and a whole snapshot has no next part", JSON.stringify(rest.text.slice(0, 100)));
+}
 {
   // records keep the version they were written for: one from 0.49.0, or from a later minor, is published and searched like any other
   const old = await call("POST", "/v1/registry/records", sign({ ...product, id: `${product.id}-v0490`, schemaVersion: "0.49.0" }));
@@ -293,6 +301,15 @@ manifests.set("other.hosted.letters.example", manifest("letters:lo_someone_else"
 report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_other", nmlsId: "1000005", manifestHost: "other.hosted.letters.example" }))).status === 422, "vouched: a manifest there for someone else is refused");
 manifests.set("nohost.hosted.letters.example", manifest("letters:lo_nohost", { recordKeys: [{ kid: "x-1", jwk: stranger.jwk }] }));
 report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_nohost", nmlsId: "1000006", manifestHost: "nohost.hosted.letters.example" }))).status === 422, "vouched: a manifest there that doesn't name the host as managed host is refused");
+{ // a vouch is a signed statement anyone can resend: an older one can't replace the one on file
+  const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const newer = await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_replay", nmlsId: "1000010", checkedAt: ago(60) }));
+  const replayed = await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_replay", nmlsId: "1000011", method: "in_person", checkedAt: ago(3600) }));
+  const onFile = await call("GET", `/v1/registry/publishers/${encodeURIComponent("letters:lo_replay")}`);
+  const fresher = await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_replay", nmlsId: "1000012", checkedAt: ago(1) }));
+  report(newer.status === 201 && replayed.status === 409 && (onFile.body.trust as { nmlsId: string }).nmlsId === "1000010" && fresher.status === 200,
+    "vouched: a vouch checked before the one on file is refused as a replay; a later one replaces it", [newer.status, replayed.status, fresher.status].join());
+}
 const janeProfile = { ...profileRec, institutionId: "letters:lo_jane", version: 1 };
 const jp = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: janeProfile, publisherId: "letters:lo_jane", publishedAt: now(), host: "letters.example" }, lk.privateKey, "letters-1"));
 report(jp.status === 201, "vouched: the host publishes the officer's profile, signed as host", JSON.stringify(jp.body).slice(0, 200));
@@ -314,8 +331,12 @@ const llFacts = await call("GET", `/v1/registry/institutions/${encodeURIComponen
 report((llFacts.body.own as { registered: boolean; note: string }).registered === true && String((llFacts.body.own as { note: string }).note).includes("precedence"), "facts: a registered institution's own records take precedence");
 
 // ---- 10. the public MCP connector over the registry
-const rpc = async (body: unknown) => { const r = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-  body: JSON.stringify(body) }), env, {} as never); return { status: r.status, body: r.status === 202 ? null : await r.json() as { result?: Record<string, unknown>; error?: { message: string } } }; };
+/** A legacy client that negotiated 2025-06-18 sends that version in the MCP-Protocol-Version header; pass headers to change them (null drops one). */
+const rpc = async (body: unknown, headers: Record<string, string | null> = {}) => {
+  const h = Object.fromEntries(Object.entries({ "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...headers }).filter(([, v]) => v !== null)) as Record<string, string>;
+  const r = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: h, body: JSON.stringify(body) }), env, {} as never);
+  return { status: r.status, body: r.status === 202 ? null : await r.json() as { result?: Record<string, unknown>; error?: { code: number; message: string; data?: Record<string, unknown> } } };
+};
 const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
 report(init.body!.result!.protocolVersion === "2025-06-18" && (init.body!.result!.serverInfo as { name: string }).name === "personal-finance-protocol" && String(init.body!.result!.instructions).includes("not an endorsement"),
   "MCP: initializes, saying listings aren't endorsements and screening isn't approval");
@@ -348,16 +369,99 @@ report([getMcp, postMcp].every((r) => r.headers.get("strict-transport-security")
 // ---- 10b. MCP: malformed messages and batches
 const nullMsg = await rpc(null);
 report(nullMsg.status === 200 && (nullMsg.body as { error?: { code: number } }).error?.code === -32600, "MCP: a null message is an invalid request, not a server error");
-const nullInBatch = await rpc([null]);
+const legacy = { "mcp-protocol-version": null };   // a 2025-03-26 client: no header, so taken as 2025-03-26, which batches
+const nullInBatch = await rpc([null], legacy);
 report(nullInBatch.status === 200 && Array.isArray(nullInBatch.body) && (nullInBatch.body as { error?: { code: number } }[])[0].error?.code === -32600, "MCP: a null inside a batch is an invalid request too");
 const ping = (id: number) => ({ jsonrpc: "2.0", id, method: "ping" });
-report((await rpc(Array.from({ length: 11 }, (_, i) => ping(i)))).status === 400, "MCP: a batch of more than ten messages is refused");
+report((await rpc(Array.from({ length: 11 }, (_, i) => ping(i)), legacy)).status === 400, "MCP: a batch of more than ten messages is refused");
+{
+  const empty = await rpc([], legacy);
+  report(empty.status === 400 && (empty.body as { error?: { code: number } }).error?.code === -32600, "MCP: an empty batch is an invalid request (-32600), not a 202", JSON.stringify(empty));
+  const old = await rpc([ping(1), ping(2)], { "mcp-protocol-version": "2025-03-26" });
+  report(old.status === 200 && Array.isArray(old.body) && (old.body as unknown[]).length === 2, "MCP: a 2025-03-26 client may still batch");
+  const newer = await Promise.all(["2025-06-18", "2025-11-25", "2026-07-28"].map((v) => rpc([ping(1), ping(2)], { "mcp-protocol-version": v })));
+  report(newer.every((r) => r.status === 400 && r.body?.error?.code === -32600 && r.body.error.message.includes("2025-06-18")), "MCP: a batch from a client on 2025-06-18 or later is refused (batches were removed then)", newer.map((r) => r.status).join());
+}
 let mcpHits = 0;
 const mcpEnv = { DATA, APP_ENV: "test", MCP_LIMITER: { limit: async () => ({ success: ++mcpHits <= 4 }) } } as never;
 const mcpPost = (body: unknown) => worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), mcpEnv, {} as never);
 const three = await mcpPost([ping(1), ping(2), ping(3)]);
 report(three.status === 200 && mcpHits === 3, "MCP: every message in a batch counts against the address's rate limit", `hits ${mcpHits}`);
 report((await mcpPost([ping(4), ping(5)])).status === 429, "MCP: so a batch can't carry calls past the limit");
+
+// ---- 10b2. MCP: protocol versions, the version header, structured output, arguments, and the Origin check
+{
+  type R = { status: number; body: { result?: Record<string, unknown>; error?: { code: number; message: string; data?: Record<string, unknown> } } | null };
+  const initAs = async (v: string) => ((await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: v, capabilities: {}, clientInfo: { name: "test", version: "1" } } }, { "mcp-protocol-version": null })).body!.result!.protocolVersion);
+  report(await initAs("2025-11-25") === "2025-11-25" && await initAs("2024-11-05") === "2024-11-05" && await initAs("2099-01-01") === "2025-11-25",
+    "MCP versions: initialize negotiates 2025-11-25 (the newest handshake revision), and offers it to a client asking for one it doesn't know");
+  const bad = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, { "mcp-protocol-version": "2024-01-01" }) as R;
+  report(bad.status === 400 && bad.body?.error?.code === -32022 && (bad.body.error.data?.supported as string[]).includes("2026-07-28") && (bad.body.error.data?.supported as string[]).includes("2025-11-25") && bad.body.error.data?.requested === "2024-01-01",
+    "MCP versions: an unsupported MCP-Protocol-Version header is 400, listing the versions it supports", JSON.stringify(bad.body));
+  // no header and no initialize: taken as 2025-03-26, which has no structured output or output schemas
+  const noHeaderList = (await rpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }, { "mcp-protocol-version": null })).body!.result!.tools as { outputSchema?: unknown; title?: string }[];
+  const noHeaderCall = (await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "get_record", arguments: { id: "letters:conforming" } } }, { "mcp-protocol-version": null })).body!.result!;
+  report(noHeaderList.every((t) => !t.outputSchema && !t.title) && !("structuredContent" in noHeaderCall) && String((noHeaderCall.content as { text: string }[])[0].text).includes("letters:conforming"),
+    "MCP versions: without a header (2025-03-26), no structuredContent or outputSchema, just the text result");
+  const list0618 = (await rpc({ jsonrpc: "2.0", id: 5, method: "tools/list" })).body!.result!.tools as { name: string; outputSchema?: { type: string; properties: object }; title?: string }[];
+  report(list0618.every((t) => t.outputSchema?.type === "object" && !!t.outputSchema.properties && !!t.title), "MCP: from 2025-06-18 every tool declares an outputSchema (an object) and a title");
+  // every structured result conforms to its tool's result schema
+  const conforms = async (name: string, args: unknown) => { const r = (await rpc({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: args } })).body!.result!; const t = CONNECTOR_TOOLS.find((x) => x.name === name)!; return !r.isError && t.result.safeParse(r.structuredContent).success; };
+  const conformed = await Promise.all([conforms("find_providers", { requestType: "quote_request", vertical: "mortgage", state: "IL" }), conforms("discover_products", { scenario }), conforms("verify_letter", { letter }),
+    conforms("get_lender", { institutionId: LL }), conforms("get_record", { id: "letters:conforming" }), conforms("find_person", { identifier: "nmls:0000099" })]);
+  report(conformed.every(Boolean), "MCP: each tool's structuredContent matches its outputSchema", conformed.join());
+  // arguments are checked before the registry is called
+  const before = reads.length;
+  const noId = (await rpc({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "get_record", arguments: {} } })).body!.result!;
+  report(noId.isError === true && !("structuredContent" in noId) && String((noId.content as { text: string }[])[0].text).includes("id") && !reads.slice(before).some((k) => k.includes("undefined")),
+    "MCP: get_record with no id is a tool error, and the registry isn't asked for /records/undefined", JSON.stringify(noId).slice(0, 200));
+  const badState = (await rpc({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "find_providers", arguments: { requestType: "quote_request", vertical: "mortgage", state: "Illinois" } } })).body!.result!;
+  report(badState.isError === true, "MCP: arguments that don't fit the tool's schema are a tool error the model can correct");
+  const nobody = (await rpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_lender", arguments: { institutionId: "nobody:inst_none" } } })).body!.result!;
+  report(nobody.isError === true && !("structuredContent" in nobody) && String((nobody.content as { text: string }[])[0].text).includes("isn't registered"), "MCP: get_lender for a lender with no registration and no profile is an error, not a success");
+  const { vertical: _v, ...noVertical } = scenario;
+  const anyVertical = (await rpc({ jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "discover_products", arguments: { scenario: noVertical } } })).body!.result!;
+  const scenarioSchema = (list0618.find((t) => t.name === "discover_products") as unknown as { inputSchema: { properties: { scenario: { required: string[] } } } }).inputSchema.properties.scenario;
+  report(!anyVertical.isError && !scenarioSchema.required.includes("vertical"), "MCP: a scenario's vertical is optional, as the protocol's Scenario has it", JSON.stringify(anyVertical).slice(0, 200));
+
+  // 2026-07-28: no handshake; the version rides on every request, in _meta and the header, with Mcp-Method and Mcp-Name
+  const V = "2026-07-28", meta = { "io.modelcontextprotocol/protocolVersion": V, "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" } };
+  const modern = (method: string, params: Record<string, unknown> = {}, headers: Record<string, string | null> = {}) =>
+    rpc({ jsonrpc: "2.0", id: 20, method, params: { ...params, _meta: meta } }, { "mcp-protocol-version": V, "mcp-method": method, ...(params.name ? { "mcp-name": String(params.name) } : {}), ...headers }) as Promise<R>;
+  const disc = await modern("server/discover");
+  report(disc.status === 200 && (disc.body!.result!.supportedVersions as string[]).join() === "2026-07-28,2025-11-25,2025-06-18,2025-03-26,2024-11-05" && disc.body!.result!.resultType === "complete"
+    && typeof disc.body!.result!.ttlMs === "number" && disc.body!.result!.cacheScope === "public" && ((disc.body!.result!._meta as Record<string, { name: string }>)["io.modelcontextprotocol/serverInfo"].name === "personal-finance-protocol"),
+    "MCP 2026-07-28: server/discover lists the supported versions, with resultType, ttlMs, cacheScope and serverInfo", JSON.stringify(disc.body).slice(0, 300));
+  const mList = await modern("tools/list");
+  report(mList.status === 200 && mList.body!.result!.resultType === "complete" && mList.body!.result!.cacheScope === "public" && (mList.body!.result!.tools as { outputSchema?: unknown }[]).every((t) => !!t.outputSchema),
+    "MCP 2026-07-28: tools/list is cacheable and every tool has an outputSchema");
+  const mCall = await modern("tools/call", { name: "get_record", arguments: { id: "letters:conforming" } });
+  report(mCall.status === 200 && mCall.body!.result!.resultType === "complete" && !!(mCall.body!.result!.structuredContent as { published?: unknown }).published, "MCP 2026-07-28: tools/call returns structured content, marked complete");
+  const b64 = `=?base64?${Buffer.from("get_record").toString("base64")}?=`;
+  report((await modern("tools/call", { name: "get_record", arguments: { id: "letters:conforming" } }, { "mcp-name": b64 })).status === 200, "MCP 2026-07-28: an Mcp-Name in the Base64 sentinel form is decoded before it's compared");
+  const mismatches = await Promise.all([
+    modern("tools/call", { name: "get_record", arguments: { id: "letters:conforming" } }, { "mcp-name": "find_person" }),
+    modern("tools/call", { name: "get_record", arguments: { id: "letters:conforming" } }, { "mcp-name": null }),
+    modern("tools/list", {}, { "mcp-method": null }),
+    modern("tools/list", {}, { "mcp-method": "tools/call" }),
+    rpc({ jsonrpc: "2.0", id: 21, method: "tools/list" }, { "mcp-protocol-version": V, "mcp-method": "tools/list" }) as Promise<R>,   // header, no _meta
+    rpc({ jsonrpc: "2.0", id: 22, method: "tools/list", params: { _meta: meta } }, { "mcp-protocol-version": "2025-11-25", "mcp-method": "tools/list" }) as Promise<R>,   // _meta and header disagree
+    rpc({ jsonrpc: "2.0", id: 23, method: "tools/list", params: { _meta: meta } }, { "mcp-protocol-version": null, "mcp-method": "tools/list" }) as Promise<R>,   // _meta, no header
+  ]);
+  report(mismatches.every((r) => r.status === 400 && r.body?.error?.code === -32020), "MCP 2026-07-28: a missing or mismatched MCP-Protocol-Version, Mcp-Method or Mcp-Name is 400 HeaderMismatch (-32020)", mismatches.map((r) => `${r.status}/${r.body?.error?.code}`).join());
+  const future = await rpc({ jsonrpc: "2.0", id: 24, method: "tools/list", params: { _meta: { ...meta, "io.modelcontextprotocol/protocolVersion": "2027-01-01" } } }, { "mcp-protocol-version": "2027-01-01", "mcp-method": "tools/list" }) as R;
+  report(future.status === 400 && future.body?.error?.code === -32022 && (future.body.error.data?.supported as string[]).includes(V), "MCP 2026-07-28: a version it doesn't support is 400 UnsupportedProtocolVersion (-32022), listing what it does");
+  const unknownModern = await modern("resources/list"), pingModern = await modern("ping");
+  report(unknownModern.status === 404 && unknownModern.body?.error?.code === -32601 && pingModern.status === 404, "MCP 2026-07-28: an unknown method (ping included, removed in this revision) is 404 with -32601");
+
+  // Origin: a public, unauthenticated, read-only connector accepts any well-formed web origin and refuses one that isn't
+  const withOrigin = async (origin: string, method = "POST") => worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method, headers: { "content-type": "application/json", "mcp-protocol-version": "2025-06-18", origin },
+    ...(method === "POST" ? { body: JSON.stringify({ jsonrpc: "2.0", id: 30, method: "ping" }) } : {}) }), env, {} as never);
+  const [web, local, nul, path, junk, getNull] = await Promise.all([withOrigin("https://assistant.example"), withOrigin("http://localhost:6274"), withOrigin("null"), withOrigin("https://assistant.example/app"), withOrigin("not a url"), withOrigin("null", "GET")]);
+  const forbiddenBody = await nul.json() as { id?: unknown; error?: { code: number } };
+  report(web.status === 200 && local.status === 200 && [nul, path, junk, getNull].every((r) => r.status === 403) && !("id" in forbiddenBody) && !!forbiddenBody.error,
+    "MCP Origin: a well-formed http(s) origin is accepted; null, a URL with a path, or junk is 403 with a JSON-RPC error that has no id", [web, local, nul, path, junk, getNull].map((r) => r.status).join());
+}
 
 // ---- 10c. the data host: a malformed path is a 404, not a server error
 const badPath = await worker.fetch(new Request("https://data.personalfinanceprotocol.org/%E0%A4%A"), env, {} as never);
@@ -471,12 +575,20 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const people = found.body.people as { employer: { institutionId: string }; current: boolean; licences: { state: string }[] }[];
   report(found.status === 200 && people.length === 1 && people[0].employer.institutionId === LENDER && people[0].current && people[0].licences[0]?.state === "IL",
     "people: an NMLS id finds the signed profile, its employer, whether it's current, and the licences", JSON.stringify(found.body).slice(0, 300));
+  {
+    const before = reads.length;
+    await call("GET", "/v1/registry/people?identifier=nmls:0000001");
+    const recordReads = reads.slice(before).filter((k) => k.startsWith("published/records/")).length;
+    const nobody = reads.length;
+    await call("GET", "/v1/registry/people?identifier=nmls:7654321");
+    report(recordReads === 2 && !reads.slice(nobody).some((k) => k.startsWith("published/records/")), "people: a lookup reads only the matching profile and its licence, picked by index metadata, not every record", `${recordReads} record reads`);
+  }
   const npn = await call("GET", "/v1/registry/people?identifier=npn:0000001");
   report(npn.status === 200 && (npn.body.people as unknown[]).length === 0, "people: the same digits as an NPN don't find the NMLS person; the scheme is part of the address");
   report((await call("GET", "/v1/registry/people?identifier=0000001")).status === 400, "people: a bare number is refused as ambiguous");
   const otherNs = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "acme:jordan-lee" }, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
   report(otherNs.status === 422, "people: an employer can't publish a person outside its own namespace");
-  const viaMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+  const viaMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-11-25" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "find_person", arguments: { identifier: "nmls:0000001" } } }) }), env, {} as never);
   const mcpOut = (await viaMcp.json()) as { result: { structuredContent: { people: unknown[] }; isError: boolean } };
   report(!mcpOut.result.isError && mcpOut.result.structuredContent.people.length === 1, "people: the public connector finds the same person (find_person)");
@@ -488,6 +600,11 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
     "erase: only with the admin token, by a listed approver");
   report((await erase("example:hosted-30", { reason: "publisher_request", approvedBy: "approver-1" })).status === 422, "erase: a product isn't erased; only records about a person");
   const kept = (await call("GET", `/v1/registry/records/${encodeURIComponent(person.id)}`)).body as unknown as { published: Record<string, unknown> };
+  const licenceKey = [...store.keys()].find((k) => k.startsWith("published/latest/license/"));
+  const licenceId = licenceKey ? decodeURIComponent(licenceKey.slice("published/latest/license/".length)) : "";
+  report(store.get(licenceKey ?? "")?.customMetadata?.personId === person.id && store.get(`published/latest/person-profile/${encodeURIComponent(person.id)}`)?.customMetadata?.identifiers === "nmls:0000001",
+    "index: a licence's entry names its holder and a profile's its identifiers, so lookups pick records without reading them");
+  const later0 = () => new Date(Date.now() + 3000).toISOString().replace(/\.\d{3}Z$/, "Z");
   store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
   hosted.set(URL1, [kept.published]);
   await pullOf();   // the pull cache now holds a copy of the profile
@@ -499,7 +616,22 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   report(((await call("GET", "/v1/registry/people?identifier=nmls:0000001")).body.people as unknown[]).length === 0 && !(await call("GET", "/v1/registry/snapshot")).text.includes("jordan-lee@") && ![...store.values()].some((o) => o.text.includes("Jordan Lee")),
     "erase: it's gone from the lookup, the snapshot and storage");
   const list = await call("GET", "/v1/registry/erasures");
-  report((list.body.erasures as { id: string; reason: string }[]).some((e) => e.id === person.id && e.reason === "person_request"), "erase: the erasure is listed for mirrors, without content");
+  const personHash = `sha256:${createHash("sha256").update(person.id).digest("hex")}`;
+  report((list.body.erasures as { idHash: string; reason: string }[]).some((e) => e.idHash === personHash && e.reason === "person_request") && !list.text.includes("jordan-lee"),
+    "erase: the erasure is listed for mirrors by a hash of the id, never the id (which can carry the person's name)", list.text.slice(0, 300));
+  const asked = await call("GET", `/v1/registry/erasures?id=${encodeURIComponent(person.id)}`);
+  report((asked.body.erasures as { idHash: string }[]).length === 1 && (asked.body.erasures as { idHash: string }[])[0].idHash === personHash
+    && ((await call("GET", "/v1/registry/erasures?id=example%3Anobody")).body.erasures as unknown[]).length === 0, "erase: a mirror that holds an id can ask whether it was erased");
+  // the licence the employer published for the person went with the profile
+  report(!!licenceId && (await call("GET", `/v1/registry/records/${encodeURIComponent(licenceId)}`)).status === 410 && (er.body.alsoErased as { id: string }[] | undefined)?.[0]?.id === licenceId
+    && ![...store.keys()].some((k) => k.startsWith("published/latest/license/") && k.includes(encodeURIComponent(licenceId))),
+    "erase: at the person's request, the licences their employer published for them (holder.personId) are erased too", JSON.stringify(er.body.alsoErased));
+  const relicensed = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid));
+  report(relicensed.status === 409, "erase: and the erased licence can't be published again", JSON.stringify(relicensed.body).slice(0, 200));
+  // a new id carrying the same NMLS id, from the same employer, is the same person: refused
+  const newId = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "example:jl-2027" }, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid));
+  report(newId.status === 409 && JSON.stringify(newId.body).includes("nmls:0000001"), "erase: the employer can't bring the person back under a new id with the same NMLS id", JSON.stringify(newId.body).slice(0, 200));
+  report(![...store.keys()].some((k) => k.startsWith("published/erased-identifiers/") && k.includes("0000001")), "erase: the closed identifier is kept as a hash, not the number");
   const replay = await call("POST", "/v1/registry/records", kept.published);
   report(replay.status === 409 && JSON.stringify(replay.body).includes("was erased"), "erase: a copy someone kept can't be published again", JSON.stringify(replay.body).slice(0, 200));
   const later = new Date(Date.now() + 2000).toISOString().replace(/\.\d{3}Z$/, "Z");

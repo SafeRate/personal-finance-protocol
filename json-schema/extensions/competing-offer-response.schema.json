@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/competing-offer-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/competing-offer-response.schema.json",
   "title": "Competing offer response",
   "description": "Experimental. The lender's answer to a request to beat a Loan Estimate: its own Loan Estimate, a revised quote, or a decline with a reason, with the quote's comparable figures for a section-by-section comparison.",
   "x-stability": "experimental",
@@ -8,11 +8,13 @@
   "properties": {
     "requestId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The competing offer request it answers."
     },
     "providerId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The answering lender. Only the lender asked can answer."
     },
     "outcome": {
       "type": "string",
@@ -20,7 +22,8 @@
         "loan_estimate",
         "revised_quote",
         "decline"
-      ]
+      ],
+      "description": "loan_estimate, revised_quote, or decline."
     },
     "quote": {
       "type": "object",
@@ -31,7 +34,7 @@
         },
         "schemaVersion": {
           "type": "string",
-          "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+          "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$"
         },
         "currency": {
           "default": "USD",
@@ -1084,7 +1087,8 @@
         "status",
         "headline",
         "detail"
-      ]
+      ],
+      "description": "The lender's own provider quote on the shopper's application."
     },
     "figures": {
       "type": "object",
@@ -1241,7 +1245,8 @@
         "monthlyPrincipalInterestCents",
         "sections",
         "cashToCloseCents"
-      ]
+      ],
+      "description": "The quote's Loan Estimate figures, for the side-by-side."
     },
     "declineReason": {
       "type": "string",
@@ -1251,16 +1256,19 @@
         "needs_more_information",
         "capacity",
         "other"
-      ]
+      ],
+      "description": "Why it declined."
     },
     "note": {
       "type": "string",
-      "maxLength": 500
+      "maxLength": 500,
+      "description": "A short note, up to 500 characters."
     },
     "respondedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it answered."
     }
   },
   "required": [

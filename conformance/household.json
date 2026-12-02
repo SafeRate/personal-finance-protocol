@@ -7478,6 +7478,7 @@
     {"name":"a consumer score on the SBSS scale (below 300)","record":{"id":"example:hh_fico_low","people":[{"id":"example:p1","roles":["borrower","account_holder"],"creditScores":[{"value":{"score":162,"model":"fico_8","pull":"soft"},"asOf":"2026-11-10","recordedAt":"2026-11-17T12:00:00Z","source":{"kind":"self_reported"},"verification":{"status":"unverified"}}]}],"income":[{"personId":"example:p1","kind":"wage","monthlyCents":{"value":1150000,"asOf":"2026-10-31","recordedAt":"2026-11-17T12:00:00Z","source":{"kind":"document"},"verification":{"status":"verified","method":"linked_account_report","verifiedAt":"2026-11-17T12:00:00Z"}}}],"assets":[{"id":"example:a1","kind":"account","accountId":"example:acct_401k"},{"id":"example:a2","kind":"vessel","hin":"ABC12345D606","year":2019,"make":"Illustrative","model":"Bowrider 21","lengthFt":21,"hull":"fiberglass","propulsion":"sterndrive","registration":"state_titled","valuations":[{"valueCents":3800000,"effectiveDate":"2026-11-01","method":"pricing_guide","provider":"jd_power_marine"}]}],"accounts":[{"id":"example:acct_401k","holderIds":["example:p1"],"institutionId":"example:inst_recordkeeper","family":"investment","wrapper":"401k","balanceCents":{"value":21400000,"asOf":"2026-10-31","recordedAt":"2026-11-17T12:00:00Z","source":{"kind":"linked_account"},"verification":{"status":"verified","method":"linked_account_report","verifiedAt":"2026-11-17T12:00:00Z"}},"vestedBalanceCents":{"value":19800000,"asOf":"2026-10-31","recordedAt":"2026-11-17T12:00:00Z","source":{"kind":"linked_account"},"verification":{"status":"verified","method":"linked_account_report","verifiedAt":"2026-11-17T12:00:00Z"}},"planLoanAvailable":true,"sync":{"source":"plaid","lastSyncedAt":"2026-11-17T12:00:00Z"}}]},"expectIssue":"people.0.creditScores.0.value"},
   {
    "name": "transaction on an account not in the household",
+   "expectIssue": "no account example:acct_missing in this household",
    "record": {
     "id": "example:hh_bad_acct",
     "people": [
@@ -7587,6 +7588,7 @@
   },
   {
    "name": "repeated id within the household",
+   "expectIssue": "the id example:tx-1 is already used at transactions[0]",
    "record": {
     "id": "example:hh_bad_dup",
     "people": [
@@ -7696,6 +7698,7 @@
   },
   {
    "name": "account holder not in the household",
+   "expectIssue": "no person example:nobody in this household",
    "record": {
     "id": "example:hh_bad_holder",
     "people": [
@@ -7805,6 +7808,7 @@
   },
   {
    "name": "un-namespaced child id",
+   "expectIssue": "record ids look like <namespace>:<local>",
    "record": {
     "id": "example:hh_bad_local",
     "people": [

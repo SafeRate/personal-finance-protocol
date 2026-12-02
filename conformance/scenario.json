@@ -186,8 +186,8 @@
   ],
   "invalid": [
     {"name":"an SBSS score above 300","record":{"id":"example:sc_sba","asOf":"2026-11-17","family":"financing","vertical":"sba","purpose":"working_capital","geo":{"state":"IL"},"amountCents":25000000,"business":{"naics":"722511","ageMonths":48,"annualRevenueCents":120000000},"creditScore":{"score":720,"pull":"soft","model":"fico_sbss"}},"expectIssue":"a FICO SBSS score is from 0 to 300"},
-    {"name":"an SBSS band above 300","record":{"id":"example:sc_sba","asOf":"2026-11-17","family":"financing","vertical":"sba","purpose":"working_capital","geo":{"state":"IL"},"amountCents":25000000,"business":{"naics":"722511","ageMonths":48,"annualRevenueCents":120000000},"creditScore":{"range":[280,320],"pull":"self_reported","model":"fico_sbss"}}},
-    {"name":"a consumer band on the SBSS scale","record":{"id":"example:sc_sba","asOf":"2026-11-17","family":"financing","vertical":"sba","purpose":"working_capital","geo":{"state":"IL"},"amountCents":25000000,"business":{"naics":"722511","ageMonths":48,"annualRevenueCents":120000000},"creditScore":{"range":[150,170],"pull":"self_reported","model":"fico_8"}}},
+    {"name":"an SBSS band above 300", "expectIssue": "creditScore.range.1","record":{"id":"example:sc_sba","asOf":"2026-11-17","family":"financing","vertical":"sba","purpose":"working_capital","geo":{"state":"IL"},"amountCents":25000000,"business":{"naics":"722511","ageMonths":48,"annualRevenueCents":120000000},"creditScore":{"range":[280,320],"pull":"self_reported","model":"fico_sbss"}}},
+    {"name":"a consumer band on the SBSS scale", "expectIssue": "creditScore.range.0","record":{"id":"example:sc_sba","asOf":"2026-11-17","family":"financing","vertical":"sba","purpose":"working_capital","geo":{"state":"IL"},"amountCents":25000000,"business":{"naics":"722511","ageMonths":48,"annualRevenueCents":120000000},"creditScore":{"range":[150,170],"pull":"self_reported","model":"fico_8"}}},
     {
       "name": "badScenarioIdentity",
       "record": {
@@ -224,6 +224,7 @@
     },
     {
       "name": "two subject properties",
+      "expectIssue": "more than one subject property: mark the others additional or existing",
       "record": {
         "id": "example:sc_two_subjects",
         "asOf": "2026-11-17",
@@ -256,6 +257,7 @@
     },
     {
       "name": "subjectAssetId without a household",
+      "expectIssue": "subjectAssetId points into a household: set householdRef",
       "record": {
         "id": "example:sc_subject_no_household",
         "asOf": "2026-11-17",
@@ -290,6 +292,7 @@
     },
     {
       "name": "bandFromHardPull",
+      "expectIssue": "creditScore",
       "record": {
         "id": "example:sc-band",
         "asOf": "2026-11-17",
@@ -324,8 +327,8 @@
         ]
       }
     },
-    {"name": "identity nested in geo (a street address)", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "IL", "zip": "60614", "streetAddress": "1 Example Street"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}]}},
-    {"name": "identity nested in borrower (an SSN)", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "IL", "zip": "60614"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}], "borrower": {"ssn": "000-00-0000"}}},
-    {"name": "state code in lower case", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "il", "zip": "60614"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}]}}
+    {"name": "identity nested in geo (a street address)", "expectIssue": "geo", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "IL", "zip": "60614", "streetAddress": "1 Example Street"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}]}},
+    {"name": "identity nested in borrower (an SSN)", "expectIssue": "borrower", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "IL", "zip": "60614"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}], "borrower": {"ssn": "000-00-0000"}}},
+    {"name": "state code in lower case", "expectIssue": "a two-letter state code in capitals, e.g. IL", "record": {"id": "example:sc_1", "asOf": "2026-11-17", "family": "financing", "vertical": "mortgage", "purpose": "purchase", "geo": {"state": "il", "zip": "60614"}, "amountCents": 48000000, "creditScore": {"score": 742, "pull": "self_reported"}, "occupancy": "primary", "collateral": [{"kind": "property", "propertyType": "condo", "condo": {"reasons": ["litigation"], "reserveBudgetPct": 6}, "estimatedValueCents": 60000000}]}}
   ]
 }

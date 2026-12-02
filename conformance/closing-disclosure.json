@@ -74,6 +74,7 @@
   "invalid": [
     {
       "name": "revisionWithoutReason",
+      "expectIssue": "a revised Closing Disclosure says why",
       "record": {
         "id": "example:cd-1",
         "schemaVersion": "0.61.1",
@@ -105,6 +106,7 @@
     },
     {
       "name": "electronicWithoutConsent",
+      "expectIssue": "electronic delivery names the E-SIGN consents it went under",
       "record": {
         "id": "example:cd-1",
         "schemaVersion": "0.61.1",
@@ -136,6 +138,7 @@
     },
     {
       "name": "feeSectionD",
+      "expectIssue": "fees.0.section",
       "record": {
         "id": "example:cd-1",
         "schemaVersion": "0.61.1",

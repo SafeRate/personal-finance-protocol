@@ -133,6 +133,7 @@
   "invalid": [
     {
       "name": "refinanceWithSeller",
+      "expectIssue": "a refinance has no sellers or purchase price",
       "record": {
         "id": "example:tx-1",
         "schemaVersion": "0.61.1",
@@ -200,6 +201,7 @@
     },
     {
       "name": "duplicatePartyIds",
+      "expectIssue": "each party has its own id",
       "record": {
         "id": "example:tx-1",
         "schemaVersion": "0.61.1",
@@ -273,6 +275,7 @@
     },
     {
       "name": "partyWithNoWayToIdentify",
+      "expectIssue": "a party is an institution, a person, or at least an email to reach them",
       "record": {
         "id": "example:tx-1",
         "schemaVersion": "0.61.1",
@@ -325,6 +328,7 @@
     },
     {
       "name": "noBuyers",
+      "expectIssue": "buyers",
       "record": {
         "id": "example:tx-1",
         "schemaVersion": "0.61.1",

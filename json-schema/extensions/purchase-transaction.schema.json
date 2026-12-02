@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/purchase-transaction.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/purchase-transaction.schema.json",
   "title": "Purchase transaction",
   "description": "Experimental. A purchase or refinance and its parties: buyers (and whether each borrows), sellers, the agents on each side, the settlement agent, closing attorney, appraiser and lender, the contract's price and dates, milestones, and the prequalification and application it uses. Participants see only what the buyers grant them.",
   "x-stability": "experimental",
@@ -8,22 +8,26 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "kind": {
       "type": "string",
       "enum": [
         "purchase",
         "refinance"
-      ]
+      ],
+      "description": "purchase or refinance."
     },
     "householdRef": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "The buyers' household."
     },
     "property": {
       "type": "object",
@@ -51,7 +55,8 @@
         "city",
         "state",
         "postalCode"
-      ]
+      ],
+      "description": "The property's address."
     },
     "buyers": {
       "minItems": 1,
@@ -71,7 +76,8 @@
           "personId",
           "borrower"
         ]
-      }
+      },
+      "description": "Buyers (owners, on a refinance) in the household, and whether each also borrows."
     },
     "sellers": {
       "default": [],
@@ -87,7 +93,8 @@
         "required": [
           "name"
         ]
-      }
+      },
+      "description": "Sellers' names. Nothing else is kept about them."
     },
     "parties": {
       "default": [],
@@ -163,7 +170,8 @@
           "role",
           "name"
         ]
-      }
+      },
+      "description": "Agents, settlement agent, attorney, appraiser, lender, and others, each with a role and an id within the transaction."
     },
     "contract": {
       "type": "object",
@@ -198,19 +206,23 @@
           "format": "date",
           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
         }
-      }
+      },
+      "description": "The purchase contract: price, acceptance, earnest money, contingency dates, and closing date. A refinance has dates only."
     },
     "prequalificationId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The prequalification, if any."
     },
     "applicationId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The application, if any."
     },
     "requestId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The quote request, if any."
     },
     "milestones": {
       "default": [],
@@ -255,7 +267,8 @@
           "at",
           "by"
         ]
-      }
+      },
+      "description": "Milestones reached, when, and who recorded them."
     },
     "status": {
       "default": "active",
@@ -264,7 +277,8 @@
         "active",
         "closed",
         "cancelled"
-      ]
+      ],
+      "description": "active, closed, or cancelled."
     }
   },
   "required": [

@@ -96,6 +96,7 @@
   "invalid": [
     {
       "name": "a national set with differences",
+      "expectIssue": "a national set lists questions, not differences",
       "record": {
         "id": "example:auto-national",
         "schemaVersion": "0.61.1",
@@ -157,6 +158,7 @@
     },
     {
       "name": "a national set with a state",
+      "expectIssue": "a national set has no state and isn't based on another set",
       "record": {
         "id": "example:auto-national",
         "schemaVersion": "0.61.1",
@@ -207,6 +209,7 @@
     },
     {
       "name": "a state set without the set it's based on",
+      "expectIssue": "a state set names its state and the national set it's based on",
       "record": {
         "id": "example:auto-zz",
         "schemaVersion": "0.61.1",
@@ -246,6 +249,7 @@
     },
     {
       "name": "a state set listing questions instead of differences",
+      "expectIssue": "a state set lists differences (removes, adds), not questions",
       "record": {
         "id": "example:auto-zz",
         "schemaVersion": "0.61.1",
@@ -295,6 +299,7 @@
     },
     {
       "name": "a removal without its source",
+      "expectIssue": "removes.0.source",
       "record": {
         "id": "example:auto-zz",
         "schemaVersion": "0.61.1",
@@ -334,6 +339,7 @@
     },
     {
       "name": "a removal without a review status",
+      "expectIssue": "removes.0.reviewStatus",
       "record": {
         "id": "example:auto-zz",
         "schemaVersion": "0.61.1",
@@ -376,6 +382,7 @@
     },
     {
       "name": "a state set with no differences",
+      "expectIssue": "a state set lists at least one difference",
       "record": {
         "id": "example:auto-zz",
         "schemaVersion": "0.61.1",
@@ -395,6 +402,7 @@
     },
     {
       "name": "a question listed twice",
+      "expectIssue": "years_licensed is listed twice",
       "record": {
         "id": "example:auto-national",
         "schemaVersion": "0.61.1",

@@ -41,6 +41,7 @@ export const FinancingQuoteDetail = z.object({
   rateSheetRef: z.string().optional(),
   noteRate: z.number(),
   discountPoints: z.number().default(0),
+  /** Lender credit in points, like discountPoints: percent of the loan amount (0.5 = 0.5%), not cents (engine/options.ts nets the two). */
   lenderCredit: z.number().default(0),
   apr: z.number().optional(),                // required on provider quotes (validator)
   aprMethod: z.literal("reg_z_actuarial").optional(),

@@ -295,6 +295,7 @@
   "invalid": [
     {
       "name": "two terms for one path",
+      "expectIssue": "two terms for borrower.credit.minScore",
       "record": {
         "id": "example:conventional-guideline",
         "schemaVersion": "0.61.1",
@@ -394,6 +395,7 @@
     },
     {
       "name": "duplicate term keys",
+      "expectIssue": "duplicate key max-dti",
       "record": {
         "id": "example:conventional-guideline",
         "schemaVersion": "0.61.1",
@@ -492,6 +494,7 @@
     },
     {
       "name": "a min term with a list value",
+      "expectIssue": "a min term's value is a number, a published limit, or null",
       "record": {
         "id": "example:conventional-guideline",
         "schemaVersion": "0.61.1",
@@ -581,6 +584,7 @@
     },
     {
       "name": "a subset term with a number",
+      "expectIssue": "a subset term's value is a list",
       "record": {
         "id": "example:conventional-guideline",
         "schemaVersion": "0.61.1",
@@ -666,6 +670,7 @@
     },
     {
       "name": "a term without its source",
+      "expectIssue": "terms.2.source",
       "record": {
         "id": "example:conventional-guideline",
         "schemaVersion": "0.61.1",
@@ -749,6 +754,7 @@
     },
     {
       "name": "a term without the date it was checked",
+      "expectIssue": "terms.3.checkedAt",
       "record": {
         "id": "example:conventional-guideline",
         "schemaVersion": "0.61.1",
@@ -835,6 +841,7 @@
     },
     {
       "name": "no terms",
+      "expectIssue": "terms",
       "record": {
         "id": "example:conventional-guideline",
         "schemaVersion": "0.61.1",
@@ -848,6 +855,7 @@
     },
     {
       "name": "a rule without its source",
+      "expectIssue": "rules.0.source",
       "record": {
         "id": "example:conventional-guideline-rules",
         "schemaVersion": "0.61.1",
@@ -1035,6 +1043,7 @@
     },
     {
       "name": "a rule without the date it was checked",
+      "expectIssue": "rules.1.checkedAt",
       "record": {
         "id": "example:conventional-guideline-rules",
         "schemaVersion": "0.61.1",
@@ -1225,6 +1234,7 @@
     },
     {
       "name": "a cap rule that names no cap",
+      "expectIssue": "a cap rule names at least one cap",
       "record": {
         "id": "example:conventional-guideline-rules",
         "schemaVersion": "0.61.1",
@@ -1414,6 +1424,7 @@
     },
     {
       "name": "a rule with the same key as a term",
+      "expectIssue": "duplicate key max-ltv",
       "record": {
         "id": "example:conventional-guideline-rules",
         "schemaVersion": "0.61.1",
@@ -1605,6 +1616,7 @@
     },
     {
       "name": "a rule testing a field not in the dictionary",
+      "expectIssue": "attribute refs look like attr:<id> or attr:x_<carrier>:<id>",
       "record": {
         "id": "example:conventional-guideline-rules",
         "schemaVersion": "0.61.1",

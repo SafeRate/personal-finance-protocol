@@ -87,6 +87,7 @@
   "invalid": [
     {
       "name": "periodBackwards",
+      "expectIssue": "the period ends after it starts",
       "record": {
         "id": "example:exam-1",
         "schemaVersion": "0.61.1",
@@ -170,6 +171,7 @@
     },
     {
       "name": "madeBeforeAsked",
+      "expectIssue": "a package is made after it's asked for",
       "record": {
         "id": "example:exam-1",
         "schemaVersion": "0.61.1",
@@ -253,6 +255,7 @@
     },
     {
       "name": "unsigned",
+      "expectIssue": "signature",
       "record": {
         "id": "example:exam-1",
         "schemaVersion": "0.61.1",
@@ -332,6 +335,7 @@
     },
     {
       "name": "edgeWithoutHash",
+      "expectIssue": "edges.before.hash",
       "record": {
         "id": "example:exam-1",
         "schemaVersion": "0.61.1",

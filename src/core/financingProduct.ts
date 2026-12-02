@@ -331,6 +331,11 @@ export const RevolvingTerms = z.object({
   rate: RateSpec,
   drawMonths: Months.optional(),
   repaymentMonths: Months.optional(),
+  /**
+   * The minimum payment: pctOfBalance percent of the balance (2 = 2%), but at least floor. floor is in currency units, not
+   * cents, despite the convention (25 is $25, as the conformance fixtures write it); the name predates the Cents rule and
+   * the field is stable, so it keeps it.
+   */
   minPayment: z.object({ pctOfBalance: z.number(), floor: z.number() }).optional(),
   fixedRateLockOption: z.boolean().optional(),
 });
@@ -435,6 +440,7 @@ export const MortgageExtension = z.object({
       fixedRateConversion: z.object({
         maxActive: z.number().int(),
         minAmountCents: Cents.optional(),
+        /** The fee to convert a draw to a fixed rate. Its unit isn't settled: no Cents suffix, and the fixtures only write 0 (no fee). */
         fee: z.number().optional(),
         termMonths: z.array(Months).min(1),
       }).optional(),

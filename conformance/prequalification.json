@@ -85,6 +85,7 @@
   "invalid": [
     {
       "name": "preapprovalOnSelfReportedCredit",
+      "expectIssue": "a preapproval rests on a credit report, not self-reported credit",
       "record": {
         "id": "example:pq-1",
         "schemaVersion": "0.61.1",
@@ -128,6 +129,7 @@
     },
     {
       "name": "preapprovalWithoutVerifiedIncome",
+      "expectIssue": "a preapproval verifies income",
       "record": {
         "id": "example:pq-1",
         "schemaVersion": "0.61.1",
@@ -171,6 +173,7 @@
     },
     {
       "name": "priceBelowLoan",
+      "expectIssue": "the purchase price can't be below the loan amount",
       "record": {
         "id": "example:pq-1",
         "schemaVersion": "0.61.1",

@@ -127,6 +127,7 @@
   "invalid": [
     {
       "name": "document request without the document",
+      "expectIssue": "a document request says which document",
       "record": {
         "key": "b1",
         "stage": "prior_to_approval",
@@ -145,6 +146,7 @@
     },
     {
       "name": "verification asked of the borrower",
+      "expectIssue": "verifications are asked of a third party",
       "record": {
         "key": "b2",
         "stage": "prior_to_docs",
@@ -167,6 +169,7 @@
     },
     {
       "name": "field that isn't in the dictionary",
+      "expectIssue": "not a field in the dictionary",
       "record": {
         "key": "b3",
         "stage": "pre_quote",
@@ -186,6 +189,7 @@
     },
     {
       "name": "status that doesn't match history",
+      "expectIssue": "status equals the latest history entry",
       "record": {
         "key": "b4",
         "stage": "prior_to_approval",
@@ -208,6 +212,7 @@
     },
     {
       "name": "submitted with nothing sent",
+      "expectIssue": "a submitted request carries what was sent",
       "record": {
         "key": "b5",
         "stage": "prior_to_approval",
@@ -235,6 +240,7 @@
     },
     {
       "name": "key that isn't a slug",
+      "expectIssue": "keys are lowercase slugs, e.g. condo-ltv-cap",
       "record": {
         "key": "Pay Stubs",
         "stage": "prior_to_approval",
@@ -255,6 +261,6 @@
         ]
       }
     },
-    {"name": "emptyHistory (refused, not a crash)", "record": {"key": "pay-stubs", "stage": "prior_to_approval", "kind": "document", "document": {"kind": "pay_stub", "count": 2}, "reason": "Income", "requestedOf": "borrower", "status": "open", "history": []}}
+    {"name": "emptyHistory (refused, not a crash)", "expectIssue": "history", "record": {"key": "pay-stubs", "stage": "prior_to_approval", "kind": "document", "document": {"kind": "pay_stub", "count": 2}, "reason": "Income", "requestedOf": "borrower", "status": "open", "history": []}}
   ]
 }

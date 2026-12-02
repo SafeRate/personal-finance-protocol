@@ -19,6 +19,10 @@ From 0.49.0, records marked **stable** follow the table below already: a minor v
 | Loosen validation | Minor |
 | Documentation, descriptions, fixtures, bug fixes that don't change validity | Patch |
 
+## Schema addresses
+
+A patch release never changes a schema, so each published JSON Schema's `$id` names the major and minor version only: `https://personalfinanceprotocol.org/schema/v0.61/quote.schema.json` holds for every 0.61.x. Releases up to 0.61.1 put the full version in the `$id` (`/schema/v0.61.1/`), and those addresses keep working. A record's `schemaVersion` is still a full version: one written for 0.61.0 is written for the schemas every 0.61.x publishes.
+
 ## Protocol capabilities
 
 Protocol capabilities (`org.personalfinanceprotocol.*`) are versioned by date (`2026-11-18`), independently of the schema, and declared in each publisher's manifest. A caller states the version it expects in `Protocol-Version`.
@@ -39,4 +43,4 @@ Consumers should ignore unknown fields and enum values from newer minor versions
 
 **A minor version's new rules apply only to records written for it.** When a minor version tightens validation (0.50.0 refuses a reference that isn't a record id, a quote whose headline isn't its detail's figure, a CD penalty with no size, and so on), each new rule checks the record's own `schemaVersion` (`writtenFor`), so a record written for an earlier version is judged by that version's rules and stays valid. A publisher adopts the stricter rules by republishing for the new version. A record type that gains `schemaVersion` in a minor version gets it as optional and never filled in, so one that doesn't say is judged by the earlier rules.
 
-**A record keeps the version it was written for, and stays readable.** The reference code accepts any `schemaVersion` from 0.49.0 until 1.0, earlier and later minors alike, so a lender's signed records never need restamping and never drop out of a registry's search when the schema moves on. A record from a later minor is read as far as the reader's version knows it (strict objects, kept strict for privacy, still refuse fields they don't know). Versions before 0.49.0, when stable records could still change, aren't accepted.
+**A record keeps the version it was written for, and stays readable.** The reference code accepts any `schemaVersion` from 0.49.0 through 1.x (x.y.z, no prereleases), earlier and later minors alike, so a lender's signed records never need restamping and never drop out of a registry's search when the schema moves on. A record from a later minor is read as far as the reader's version knows it (strict objects, kept strict for privacy, still refuse fields they don't know). Versions before 0.49.0, when stable records could still change, aren't accepted.

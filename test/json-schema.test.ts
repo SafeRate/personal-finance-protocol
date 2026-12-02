@@ -35,5 +35,38 @@ report(!schemas.get("quote")!({ ...quote, headline: { ...quote.headline, basis: 
 const app = JSON.parse(readFileSync("conformance/application.json", "utf8")).valid.find((c: { name: string }) => c.name === "deniedApplication").record;
 report(!schemas.get("application")!({ ...app, deliveredAt: undefined }), "cross-field: an application past delivery records when it was delivered");
 
+// ---- addresses: a schema's $id names the minor version, since a patch release never changes a schema
+{
+  const { SCHEMA_VERSION, SCHEMA_MINOR, minorOf, sameMinor } = await import("../src/core/primitives");
+  const { SCHEMA_BASE } = await import("../src/descriptions");
+  const ids = ["core", "extensions"].flatMap((d) => readdirSync(`json-schema/${d}`).map((f) => [f, (JSON.parse(readFileSync(`json-schema/${d}/${f}`, "utf8")) as { $id: string }).$id]));
+  const wrong = ids.filter(([f, id]) => id !== `https://personalfinanceprotocol.org/schema/v${SCHEMA_MINOR}/${f}`);
+  report(SCHEMA_MINOR === SCHEMA_VERSION.split(".").slice(0, 2).join(".") && SCHEMA_BASE.endsWith(`/schema/v${SCHEMA_MINOR}`) && !wrong.length,
+    "addresses: every schema's $id is /schema/v<major>.<minor>/<file>, not the full version", JSON.stringify(wrong.slice(0, 3)));
+  report(minorOf("0.61.1") === "0.61" && minorOf("1.0.0") === "1.0" && sameMinor("0.61.0", "0.61.7") && !sameMinor("0.61.0", "0.62.0") && !sameMinor("0.6.1", "0.61.0"),
+    "addresses: minorOf and sameMinor compare major.minor, not a prefix");
+  report(readFileSync("FIELDS.md", "utf8").startsWith(`# Field dictionary (v${SCHEMA_MINOR})\n`), "addresses: FIELDS.md names the minor, so a patch release doesn't rewrite it");
+  report(readFileSync("README.md", "utf8").includes(`**Status: draft v${SCHEMA_MINOR}**`) && readFileSync("PROTOCOL.md", "utf8").includes(`schema \`${SCHEMA_MINOR}\`.**`),
+    "addresses: README.md's and PROTOCOL.md's status lines name this minor (a minor release updates them; a patch doesn't)");
+
+  // the site serves every full version it served before, and each minor at its latest release, this one from the working tree
+  const { schemaPlan, semverCompare } = await import("../scripts/schema-paths");
+  const files = (base: string) => ({ "quote.schema.json": JSON.stringify({ $id: `https://personalfinanceprotocol.org/schema/${base}/quote.schema.json` }) });
+  const tags = [
+    { version: "0.48.2", files: files("v0.48.2") },
+    { version: "0.60.1", files: files("v0.60.1") }, { version: "0.60.0", files: files("v0.60.0") },
+    { version: "0.61.0", files: files("v0.61.0") }, { version: "0.61.1", files: files("v0.61.1") },
+    { version: "0.61.3", files: files("v0.61") }, { version: "0.61.2", files: files("v0.61") },   // after the change, in no particular order
+  ];
+  const plan = schemaPlan(tags, { version: "0.61.4", files: files("v0.61") });
+  const want: Record<string, string> = { "/schema/v0.60.0": "0.60.0", "/schema/v0.60.1": "0.60.1", "/schema/v0.61.0": "0.61.0", "/schema/v0.61.1": "0.61.1",
+    "/schema/v0.61.2": "0.61.2", "/schema/v0.61.3": "0.61.3", "/schema/v0.61.4": "0.61.4", "/schema/v0.61": "0.61.4" };
+  report(JSON.stringify([...plan].sort()) === JSON.stringify(Object.entries(want).sort()),
+    "site: full-version paths from 0.49.0 keep working, and /schema/v0.61/ is served from the working tree", JSON.stringify([...plan]));
+  const later = schemaPlan([{ version: "0.61.2", files: files("v0.61") }, { version: "0.61.3", files: files("v0.61") }], { version: "0.62.0", files: files("v0.62") });
+  report(later.get("/schema/v0.61") === "0.61.3" && later.get("/schema/v0.62") === "0.62.0", "site: an earlier minor's address is served from its latest release", JSON.stringify([...later]));
+  report(semverCompare("0.61.10", "0.61.9") > 0 && semverCompare("1.0.0", "0.99.99") > 0 && semverCompare("0.61.1", "0.61.1") === 0, "site: versions compare numerically");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -66,6 +66,7 @@
   "invalid": [
     {
       "name": "unsigned",
+      "expectIssue": "signature",
       "record": {
         "id": "example:wire-1",
         "schemaVersion": "0.61.1",
@@ -90,6 +91,7 @@
     },
     {
       "name": "shortRoutingNumber",
+      "expectIssue": "beneficiary.routingNumber",
       "record": {
         "id": "example:wire-1",
         "schemaVersion": "0.61.1",
@@ -118,6 +120,7 @@
     },
     {
       "name": "an empty list of cosignatures",
+      "expectIssue": "cosignatures",
       "record": {
         "id": "example:wire-1",
         "schemaVersion": "0.61.1",
@@ -147,6 +150,7 @@
     },
     {
       "name": "a cosignature in a format the protocol doesn't define",
+      "expectIssue": "cosignatures.0.format",
       "record": {
         "id": "example:wire-1",
         "schemaVersion": "0.61.1",

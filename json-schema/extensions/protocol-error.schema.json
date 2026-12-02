@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/protocol-error.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/protocol-error.schema.json",
   "title": "Protocol error",
   "description": "Experimental. A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.",
   "x-stability": "experimental",
@@ -21,7 +21,9 @@
             "protocol.idempotency_conflict",
             "protocol.unauthorized",
             "protocol.forbidden",
-            "protocol.internal"
+            "protocol.internal",
+            "protocol.not_implemented",
+            "protocol.rate_limited"
           ]
         },
         "detail": {
@@ -31,10 +33,12 @@
       "required": [
         "code",
         "detail"
-      ]
+      ],
+      "description": "The failure: a stable protocol.* code and a human-readable detail."
     },
     "requestId": {
-      "type": "string"
+      "type": "string",
+      "description": "The caller's request id, echoed."
     }
   },
   "required": [

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/forwarded-quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/forwarded-quote.schema.json",
   "title": "Forwarded quote",
   "description": "Experimental. A quote a borrower forwarded from a lender who reached them directly. It names a lender only when the original email's DKIM signature matches that lender's domain, and joins the comparison once the borrower confirms what was read.",
   "x-stability": "experimental",
@@ -8,31 +8,37 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "requestId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The quote request it was forwarded to."
     },
     "personId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Who forwarded it."
     },
     "via": {
       "type": "string",
       "enum": [
         "email",
         "sms"
-      ]
+      ],
+      "description": "email or sms."
     },
     "from": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "The borrower's address or number it came from."
     },
     "receivedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the router received it."
     },
     "lender": {
       "type": "object",
@@ -46,7 +52,7 @@
         },
         "domain": {
           "type": "string",
-          "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+          "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+([a-z]{2,63}|xn--[a-z0-9]([a-z0-9-]{0,57}[a-z0-9])?)$"
         },
         "name": {
           "type": "string"
@@ -54,7 +60,8 @@
       },
       "required": [
         "verified"
-      ]
+      ],
+      "description": "The lender: verified, with its institution, only when the original email's DKIM signature matches that institution's domain; otherwise a claimed domain and name."
     },
     "extracted": {
       "type": "object",
@@ -71,7 +78,8 @@
         "lockDays": {
           "type": "number"
         }
-      }
+      },
+      "description": "Figures read from it: note rate, APR, discount points, lock days."
     },
     "documents": {
       "default": [],
@@ -95,11 +103,13 @@
           "ref",
           "kind"
         ]
-      }
+      },
+      "description": "Attachments kept as documents; a Loan Estimate is marked so."
     },
     "applicationId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The application this Loan Estimate belongs to, when the lender is verified and the shopper shared one with it."
     },
     "status": {
       "type": "string",
@@ -107,12 +117,14 @@
         "received",
         "confirmed",
         "dismissed"
-      ]
+      ],
+      "description": "received, confirmed, or dismissed."
     },
     "confirmedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the borrower confirmed what was read."
     }
   },
   "required": [

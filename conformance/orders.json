@@ -592,6 +592,7 @@
   {
     "name": "auction sell",
     "expect": "invalid",
+    "expectIssue": "auction orders are buys",
     "order": {
       "kind": "order",
       "accountId": "example:acct_brokerage",
@@ -653,6 +654,7 @@
   {
     "name": "bond in shares",
     "expect": "invalid",
+    "expectIssue": "fixed income trades by par amount",
     "order": {
       "kind": "order",
       "accountId": "example:acct_brokerage",
@@ -712,6 +714,7 @@
   {
     "name": "muni below its increment",
     "expect": "invalid",
+    "expectIssue": "par must be a multiple of",
     "order": {
       "kind": "order",
       "accountId": "example:acct_brokerage",
@@ -771,6 +774,7 @@
   {
     "name": "bond limit without % of par",
     "expect": "invalid",
+    "expectIssue": "bond limit prices are a percent of par",
     "order": {
       "kind": "order",
       "accountId": "example:acct_brokerage",
@@ -834,6 +838,7 @@
   {
     "name": "mutual fund limit order",
     "expect": "invalid",
+    "expectIssue": "mutual funds trade at the day's NAV",
     "order": {
       "kind": "order",
       "accountId": "example:acct_brokerage",
@@ -897,6 +902,7 @@
   {
     "name": "stop order on a bond",
     "expect": "invalid",
+    "expectIssue": "stop orders are for equities, ETFs, and digital assets",
     "order": {
       "kind": "order",
       "accountId": "example:acct_brokerage",
@@ -957,6 +963,7 @@
   {
     "name": "equity in a continuous session",
     "expect": "invalid",
+    "expectIssue": "continuous sessions are for digital assets",
     "order": {
       "kind": "order",
       "accountId": "example:acct_brokerage",

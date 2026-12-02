@@ -11,7 +11,7 @@
 import type { z } from "zod";
 import { FinancingProduct } from "../../core/financingProduct";
 import { DepositProduct } from "../../core/depositProduct";
-import { ProviderProfile } from "../providers";
+import { ProviderProfile, meetsMinimumScore } from "../providers";
 import { verifyLetter, letterFitsIssues, PrequalLetter } from "../prequal";
 import { recordIdOf } from "../registry";
 import { screenFinancingProduct } from "../../engine/evaluate";
@@ -219,7 +219,7 @@ export const REQUESTS: Adapters = {
       const accepts = p.accepts.filter((a) => a.requestType === f.requestType && a.verticals.includes(f.vertical) && a.states.includes(f.state)
         && (!f.purpose || !a.purposes || a.purposes.includes(f.purpose))
         && (f.amountCents == null || ((a.loanAmountCents?.min ?? 0) <= f.amountCents && f.amountCents <= (a.loanAmountCents?.max ?? Infinity)))
-        && (f.creditScore == null || a.minCreditScore == null || f.creditScore >= a.minCreditScore));
+        && (f.creditScore == null || meetsMinimumScore(a, f.creditScore, f.creditModel)));
       const feat = p.features;
       const has = !f.feature || (f.feature === "letters" ? feat.letters : f.feature === "native_signatures" ? feat.signatures.native : f.feature === "shared_documents" ? feat.sharedDocuments : feat.participants);
       if (accepts.length && has) providers.push({ institutionId: p.institutionId, accepts, responseChannels: p.responseChannels, commitments: p.commitments, features: feat });

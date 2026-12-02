@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/closing-disclosure.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/closing-disclosure.schema.json",
   "title": "Closing Disclosure",
   "description": "Under review: records facts and indicative dates from Regulation Z, not a compliance determination. A Closing Disclosure the creditor provided: version, delivery (and the mailbox rule), scheduled consummation, loan terms, fees by section and tolerance, cash to close, the document, and why a revision was issued.",
   "x-stability": "under_review",
@@ -8,29 +8,35 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^0\\.(49|[5-9]\\d|[1-9]\\d{2,})\\.(0|[1-9]\\d*)$"
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
     },
     "providerId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The creditor."
     },
     "applicationId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The application."
     },
     "version": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Version, from 1. A later version is a revision and says why."
     },
     "issuedAt": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When it was issued."
     },
     "delivery": {
       "type": "object",
@@ -64,30 +70,37 @@
       "required": [
         "method",
         "at"
-      ]
+      ],
+      "description": "How and when it was delivered or mailed, actual receipt if known, and the E-SIGN consents for electronic delivery."
     },
     "consummationDate": {
       "type": "string",
       "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "Scheduled consummation date."
     },
     "loanAmountCents": {
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Loan amount, in cents."
     },
     "noteRate": {
-      "type": "number"
+      "type": "number",
+      "description": "Note rate, percent."
     },
     "apr": {
-      "type": "number"
+      "type": "number",
+      "description": "APR, percent."
     },
     "product": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Loan product as disclosed, e.g. 30 Year Fixed Rate."
     },
     "prepaymentPenalty": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Whether the loan has a prepayment penalty."
     },
     "fees": {
       "default": [],
@@ -136,12 +149,14 @@
           "tolerance",
           "amountCents"
         ]
-      }
+      },
+      "description": "Fees by section and tolerance, in cents."
     },
     "cashToCloseCents": {
       "type": "integer",
       "minimum": -9007199254740991,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Cash to close, in cents."
     },
     "document": {
       "type": "object",
@@ -158,7 +173,8 @@
       "required": [
         "documentId",
         "sha256"
-      ]
+      ],
+      "description": "The document's id and digest."
     },
     "revision": {
       "type": "object",
@@ -182,7 +198,8 @@
       },
       "required": [
         "reasons"
-      ]
+      ],
+      "description": "For a revised disclosure: why. Some reasons restart the waiting period."
     }
   },
   "required": [

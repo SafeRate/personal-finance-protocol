@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.61.1/price-observation.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.62/price-observation.schema.json",
   "title": "Price observation",
   "description": "Experimental. A price someone saw for a product, for the scenarios of named watches: the provider (with its NMLS id and whether it's affiliated with the publisher), the program, whether it's an estimate, a quote, or a published rate, as of when, and the rate, APR, points, payment, APY, or premium.",
   "x-stability": "experimental",
@@ -12,15 +12,18 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
-      }
+      },
+      "description": "The watches whose scenario this priced."
     },
     "productId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The product priced."
     },
     "institutionId": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The provider's institution record id."
     },
     "provider": {
       "type": "object",
@@ -39,11 +42,13 @@
       },
       "required": [
         "name"
-      ]
+      ],
+      "description": "Provider name, NMLS id, and whether it is affiliated with the publisher."
     },
     "program": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Program label, e.g. 30-year fixed or 12-month CD."
     },
     "source": {
       "type": "string",
@@ -51,34 +56,42 @@
         "estimate",
         "quote",
         "rate_sheet"
-      ]
+      ],
+      "description": "estimate, quote, or rate_sheet."
     },
     "asOf": {
       "type": "string",
       "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the price was seen."
     },
     "noteRate": {
-      "type": "number"
+      "type": "number",
+      "description": "Note rate, percent."
     },
     "apr": {
-      "type": "number"
+      "type": "number",
+      "description": "APR, percent."
     },
     "points": {
-      "type": "number"
+      "type": "number",
+      "description": "Discount points."
     },
     "monthlyPaymentCents": {
       "type": "integer",
       "minimum": -9007199254740991,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Monthly payment, in cents."
     },
     "apy": {
-      "type": "number"
+      "type": "number",
+      "description": "APY, percent."
     },
     "premiumCents": {
       "type": "integer",
       "minimum": -9007199254740991,
-      "maximum": 9007199254740991
+      "maximum": 9007199254740991,
+      "description": "Premium, in cents."
     }
   },
   "required": [

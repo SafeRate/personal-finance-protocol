@@ -1157,6 +1157,7 @@
   "invalid": [
     {
       "name": "omitting from a set it doesn't follow",
+      "expectIssue": "omit applies to a question set's questions",
       "record": {
         "id": "example:bad-omit",
         "schemaVersion": "0.61.1",
@@ -1297,6 +1298,7 @@
     },
     {
       "name": "a questionnaire with no set and no questions",
+      "expectIssue": "a questionnaire follows a question set or asks its own questions",
       "record": {
         "id": "example:bad-empty-q",
         "schemaVersion": "0.61.1",
@@ -1429,6 +1431,7 @@
     },
     {
       "name": "badApplyUrlNoHost",
+      "expectIssue": "an https URL on a named host",
       "record": {
         "id": "example:rila_bad",
         "schemaVersion": "0.61.1",

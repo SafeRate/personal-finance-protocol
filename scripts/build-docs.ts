@@ -1,16 +1,18 @@
-/** Writes FIELDS.md from the field dictionary, so the reference never drifts from the code. */
+/** Writes FIELDS.md from the field dictionary, so the reference never drifts from the code (the test suite checks it). */
 import { writeFileSync } from "node:fs";
 import { FIELDS, type FieldDef } from "../src/core/fields";
 import { MESSAGE_CODES } from "../src/core/messages";
-import { SCHEMA_VERSION } from "../src/core/primitives";
+import { SCHEMA_MINOR } from "../src/core/primitives";
 
-const rows = Object.entries(FIELDS as Record<string, FieldDef>).map(([id, d]) => {
-  const src = d.resolve ? d.resolve.map((p) => "`" + p + "`").join("<br>") : d.derive ? `derived from ${(d.inputs ?? []).map((i) => "`" + i + "`").join(", ")}` : `provided by caller (${d.provided})`;
-  const type = d.values ? `${d.type}: ${d.values.join(", ")}` : d.type;
-  return `| \`${id}\` | ${type} | ${d.mismo ? "`" + d.mismo + "`" : ""} | ${src} | ${d.description} |`;
-});
-const codes = Object.entries(MESSAGE_CODES).map(([c, d]) => `| \`${c}\` | ${d} |`);
-writeFileSync("FIELDS.md", `# Field dictionary (v${SCHEMA_VERSION})
+/** FIELDS.md as the build writes it. */
+export function fieldsMarkdown(): string {
+  const rows = Object.entries(FIELDS as Record<string, FieldDef>).map(([id, d]) => {
+    const src = d.resolve ? d.resolve.map((p) => "`" + p + "`").join("<br>") : d.derive ? `derived from ${(d.inputs ?? []).map((i) => "`" + i + "`").join(", ")}` : `provided by caller (${d.provided})`;
+    const type = d.values ? `${d.type}: ${d.values.join(", ")}` : d.type;
+    return `| \`${id}\` | ${type} | ${d.mismo ? "`" + d.mismo + "`" : ""} | ${src} | ${d.description} |`;
+  });
+  const codes = Object.entries(MESSAGE_CODES).map(([c, d]) => `| \`${c}\` | ${d} |`);
+  return `# Field dictionary (v${SCHEMA_MINOR})
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from \`src/core/fields.ts\`.
 
@@ -28,5 +30,10 @@ ${rows.join("\n")}
 | Code | Meaning |
 | --- | --- |
 ${codes.join("\n")}
-`);
-console.log(`wrote FIELDS.md (${rows.length} fields, ${codes.length} message codes)`);
+`;
+}
+if (process.argv[1]?.endsWith("build-docs.ts")) {
+  const md = fieldsMarkdown();
+  writeFileSync("FIELDS.md", md);
+  console.log(`wrote FIELDS.md (${md.split("\n").filter((l) => l.startsWith("| `")).length} rows)`);
+}

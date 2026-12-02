@@ -124,7 +124,7 @@ report(del.body.status === "ok" && appAfter.consent!.deletion!.retained[0].basis
 {
   const byDefault = new ReferenceProvider({ products: [conforming], households: [], personKeys: { "person-1": personPub }, now: () => clock, authenticate: (h) => tokens[(h.authorization ?? "").replace("Bearer ", "")] ?? null });
   const unsigned = byDefault.handle("create_application", H("shopper", { "idempotency-key": "d1" }), { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH });
-  report(unsigned.httpStatus === 401 && JSON.stringify(unsigned.body).includes("request signing is required"), "signature: on by default, a credentialed call can't go through unsigned");
+  report(unsigned.httpStatus === 500 && JSON.stringify(unsigned.body).includes("protocol.internal") && JSON.stringify(unsigned.body).includes("request signing is required"), "signature: on by default, a credentialed call can't go through unsigned, and a server with no keys to check says it's its own fault (500)");
   report(byDefault.handle("search_products", H(null), { scenario: { id: "example:sc-open", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL" } } }).httpStatus === 200,
     "signature: an open operation (search) still needs none");
   // open means no credentials at all: no agent id or signature headers either, only the request id and version
@@ -213,6 +213,28 @@ report(!router.events.some((e) => e.type === "response.overdue" && e.data.missed
   report(on.httpStatus === 400 && JSON.stringify(on.body).includes("signature-input"), "signing on: an unsigned call is refused for its missing signature headers", JSON.stringify(on.body).slice(0, 200));
   const noAgent = mk(false).handle("list_quotes", { "request-id": `r${++seq}`, "protocol-version": CAPABILITY_VERSION, authorization: "Bearer shopper" }, { applicationId: "example:app-none" });
   report(noAgent.httpStatus === 400 && JSON.stringify(noAgent.body).includes("agent-id"), "signing off: a credentialed call still names its agent (Agent-Id)", JSON.stringify(noAgent.body).slice(0, 200));
+}
+
+// ---- the caller is the call's own: a throw or a nested call doesn't carry one call's caller into the next
+{
+  let hook: (() => void) | undefined;
+  const rp = new ReferenceProvider({ products: [conforming], households: [], personKeys: { "person-1": personPub }, requestSigning: "off",
+    now: () => { const f = hook; hook = undefined; f?.(); return clock; },
+    authenticate: (h) => tokens[(h.authorization ?? "").replace("Bearer ", "")] ?? null });
+  const state = () => { const x = rp as unknown as { principal?: Principal; callerAgent?: string; rawBody?: unknown }; return { principal: x.principal, callerAgent: x.callerAgent, rawBody: x.rawBody }; };
+  const appBody = { scenarioId: "example:sc", productId: conforming.id, providerId: LENDER, householdRef: HH };
+  rp.handle("create_application", H("shopper", { "idempotency-key": "leak-1" }), appBody);
+  const after = state();
+  report(after.principal === undefined && after.callerAgent === undefined && after.rawBody === undefined, "caller: after a call, its principal, agent and body are gone", JSON.stringify(after));
+  hook = () => { throw new Error("boom"); };
+  let threw = false;
+  try { rp.handle("create_application", H("shopper", { "idempotency-key": "leak-2" }), appBody); } catch { threw = true; }
+  const afterThrow = state();
+  report(threw && afterThrow.principal === undefined && afterThrow.rawBody === undefined, "caller: a call that throws leaves no principal or body behind", JSON.stringify(afterThrow));
+  let inner: string | undefined, outer: string | undefined;
+  hook = () => { inner = (rp.handle("get_application", H("other-shopper"), { applicationId: "example:app-none" }).body as { error?: { code: string } }).error?.code; outer = state().principal?.subjectId; };
+  rp.handle("create_application", H("shopper", { "idempotency-key": "leak-3" }), appBody);
+  report(!!inner && outer === HH, "caller: a nested call (from a hook) gives the outer call its own caller back", JSON.stringify({ inner, outer }));
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

@@ -53,6 +53,7 @@
   "invalid": [
     {
       "name": "nameRidesAlong",
+      "expectIssue": "borrowers.0",
       "record": {
         "schemaVersion": "0.61.1",
         "scenarioId": "example:sc-deid",
@@ -103,6 +104,7 @@
     },
     {
       "name": "exactIncome",
+      "expectIssue": "monthly income is rounded to $100",
       "record": {
         "schemaVersion": "0.61.1",
         "scenarioId": "example:sc-deid",
@@ -152,6 +154,7 @@
     },
     {
       "name": "tractLevelLocation",
+      "expectIssue": "subject.county",
       "record": {
         "schemaVersion": "0.61.1",
         "scenarioId": "example:sc-deid",

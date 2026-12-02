@@ -17,7 +17,7 @@ const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : fa
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 let clock = "2026-11-17T15:00:00Z";
 const at = (minutes: number) => { clock = new Date(Date.parse("2026-11-17T15:00:00Z") + minutes * 60000).toISOString().replace(/\.\d{3}Z$/, "Z"); };
-const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.1)
+const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.0)
 
 const L = load("licenses.json");
 const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";

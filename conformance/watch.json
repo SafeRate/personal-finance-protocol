@@ -147,6 +147,7 @@
   "invalid": [
     {
       "name": "apyOnMortgage",
+      "expectIssue": "apy isn't a metric for a financing scenario",
       "record": {
         "id": "example:w-1",
         "schemaVersion": "0.61.1",
@@ -201,6 +202,7 @@
     },
     {
       "name": "rateAbove",
+      "expectIssue": "note_rate is watched below a threshold",
       "record": {
         "id": "example:w-1",
         "schemaVersion": "0.61.1",
@@ -256,6 +258,7 @@
     },
     {
       "name": "longerThanAYear",
+      "expectIssue": "a watch lasts at most a year; renew it",
       "record": {
         "id": "example:w-1",
         "schemaVersion": "0.61.1",
@@ -311,6 +314,7 @@
     },
     {
       "name": "textWithoutConsent",
+      "expectIssue": "channels.0.textConsentAt",
       "record": {
         "id": "example:w-1",
         "schemaVersion": "0.61.1",

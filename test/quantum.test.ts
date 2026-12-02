@@ -161,6 +161,8 @@ report(wrong, "index: a seed that isn't keys.json's ML-DSA key is refused before
   report(verifyVouch({ ...hyV, nmlsId: "1000009" }, svcReq, NOW).some((x) => x.includes("changed")), "vouch: an edit after signing is still caught");
   report(verifyVouch({ ...hyV, cosignatures: [{ format: "jws", token: hyV.signature }] }, svcRing, NOW).some((x) => x.includes("different key")), "vouch: the same key can't count twice");
   report(verifyVouch({ ...hyV, cosignatures: "nope" }, svcRing, NOW).length > 0, "vouch: malformed cosignatures are refused");
+  const ride = verifyVouch({ ...hyV, cosignatures: [{ ...hyV.cosignatures![0], note: "for further credit to account 0000" }] }, svcReq, NOW);
+  report(ride.some((x) => x.includes("cosignatures[0].note")), "vouch: nothing rides along unsigned inside a cosignature entry", ride.join("; "));
 
   const attr = Attribution.parse({ referralId: "ref_pq_0000001", originator: { publisherId: P, kind: "publisher" }, firstTouchAt: NOW, touches: [{ kind: "publisher", id: P, channel: "web", at: NOW }], placements: [] });
   const esA = signAttribution(attr, "example:qr-pq", ec.privateKey, "ec-1"), hyA = signAttribution(attr, "example:qr-pq", ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);

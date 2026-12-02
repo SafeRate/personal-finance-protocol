@@ -134,6 +134,7 @@
   "invalid": [
     {
       "name": "badTwoNmlsIds",
+      "expectIssue": "at most one identifier per scheme",
       "record": {
         "id": "example:jordan-lee",
         "schemaVersion": "0.61.1",
@@ -184,6 +185,7 @@
     },
     {
       "name": "badIdentifierNotDigits",
+      "expectIssue": "an identifier is digits",
       "record": {
         "id": "example:jordan-lee",
         "schemaVersion": "0.61.1",
@@ -230,6 +232,7 @@
     },
     {
       "name": "badUnknownScheme",
+      "expectIssue": "identifiers.0.scheme",
       "record": {
         "id": "example:jordan-lee",
         "schemaVersion": "0.61.1",
@@ -276,6 +279,7 @@
     },
     {
       "name": "badIdOutsideEmployerNamespace",
+      "expectIssue": "a person's id is in their employer's namespace",
       "record": {
         "id": "acme:jordan-lee",
         "schemaVersion": "0.61.1",
@@ -322,6 +326,7 @@
     },
     {
       "name": "badPhotoNotHttps",
+      "expectIssue": "an https URL on a named host",
       "record": {
         "id": "example:jordan-lee",
         "schemaVersion": "0.61.1",
@@ -368,6 +373,7 @@
     },
     {
       "name": "badLeftBeforeStarting",
+      "expectIssue": "activeUntil is before activeFrom",
       "record": {
         "id": "example:jordan-lee",
         "schemaVersion": "0.61.1",
@@ -415,6 +421,7 @@
     },
     {
       "name": "badPhoneNotE164",
+      "expectIssue": "an E.164 phone number, e.g. +13125550100",
       "record": {
         "id": "example:jordan-lee",
         "schemaVersion": "0.61.1",

@@ -5,7 +5,8 @@
  *   /                       site/pages/home.md
  *   /spec/ /fields/ ...     PROTOCOL.md, FIELDS.md, VERSIONING.md, CONFORMANCE.md, CONTRIBUTING.md, CHANGELOG.md, README.md, registry/README.md
  *   /schemas/<name>/        one page per record type, from json-schema/ and its conformance fixture
- *   /schema/v<ver>/<name>.schema.json   the JSON Schemas at their $id, for this version and every tag from v0.49.0
+ *   /schema/v<ver>/<name>.schema.json   the JSON Schemas at their $id (v<major>.<minor> after 0.61.1, the full version
+ *                           before) and at every full version from v0.49.0: this one from the working tree, the rest from tags
  *   /spec/<capability version>/<capability>/   the spec URL each capability names in a manifest
  *
  * Every page also gets a markdown twin (/spec.md for /spec/), and the site an llms.txt, sitemap.xml and robots.txt.
@@ -18,7 +19,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { dirname, join, normalize, posix } from "node:path";
 import { execFileSync } from "node:child_process";
 import { Marked, type Tokens } from "marked";
-import { SCHEMA_VERSION } from "../src/core/primitives";
+import { SCHEMA_VERSION, SCHEMA_MINOR } from "../src/core/primitives";
+import { schemaPlan, semverAtLeast } from "./schema-paths";
 import { ROOTS, type Stability } from "../src/roots";
 import { CAPABILITIES, CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
 
@@ -324,7 +326,7 @@ for (const stab of order) {
     const sens = js["x-sensitivity"] ?? {};
     const rows = Object.entries(js.properties ?? {}).map(([k, v]) =>
       `<tr><td class="f-name"><code>${esc(k)}</code></td><td class="f-type">${esc(typeOf(v))}</td><td class="f-req">${req.has(k) ? "Required" : ""}</td><td class="f-meaning">${esc(v.description ?? "")}${sens[k] ? ` <span class="meta">Sensitivity: ${esc(sens[k])}.</span>` : ""}</td></tr>`);
-    const $id = `/schema/v${SCHEMA_VERSION}/${name}.schema.json`;
+    const $id = new URL((js as { $id: string }).$id).pathname;   // /schema/v<major>.<minor>/<name>.schema.json
     const body = `<h1>${esc(js.title ?? name)}</h1>
 <p>${label(stab)}</p>
 <p class="lede">${esc(js.description ?? "")}</p>
@@ -341,23 +343,25 @@ pages.push({ path: "/schemas/", title: "Schemas", description: "Every record typ
   body: `<h1>Schemas</h1><p class="lede">Every record the protocol defines, published as JSON Schema 2020-12. Each one says how stable it is.</p><p class="meta">This is v${SCHEMA_VERSION}. Each schema's <code>$id</code> is its address on this site.</p>${schemaRows.join("\n")}`,
   markdown: `# Schemas\n\nEvery record the protocol defines, as JSON Schema 2020-12, v${SCHEMA_VERSION}.\n\n${schemaList.join("\n")}\n` });
 
-// The JSON Schemas at their $id: this version from the working tree, earlier ones from their tags.
-function writeSchemas(version: string, files: Record<string, string>) {
-  const dir = `${OUT}/schema/v${version}`;
-  mkdirSync(dir, { recursive: true });
-  for (const [name, text] of Object.entries(files)) writeFileSync(`${dir}/${name}`, text);
-}
+// The JSON Schemas, at every full version from 0.49.0 (this one from the working tree, the rest from their tags), and at
+// whatever their $ids name: the full version up to 0.61.1, the minor (/schema/v0.61/) after it, served from that
+// minor's latest release and, for this minor, from the working tree (scripts/schema-paths.ts).
 const current: Record<string, string> = {};
 for (const sub of ["core", "extensions"]) for (const f of readdirSync(`json-schema/${sub}`)) current[f] = read(`json-schema/${sub}/${f}`);
-writeSchemas(SCHEMA_VERSION, current);
-const tags = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" }).split("\n").filter(Boolean)
-  .filter((t) => { const [a, b] = t.slice(1).split(".").map(Number); return a > 0 || b >= 49; }).filter((t) => t.slice(1) !== SCHEMA_VERSION);
-for (const t of tags) {
-  const files: Record<string, string> = {};
-  for (const f of execFileSync("git", ["ls-tree", "-r", "--name-only", t, "json-schema"], { encoding: "utf8" }).split("\n").filter((f) => f.endsWith(".schema.json")))
-    files[posix.basename(f)] = execFileSync("git", ["show", `${t}:${f}`], { encoding: "utf8" });
-  writeSchemas(t.slice(1), files);
+const tagged = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" }).split("\n").filter((t) => /^v\d+\.\d+\.\d+$/.test(t))
+  .map((t) => t.slice(1)).filter((v) => semverAtLeast(v, "0.49.0") && v !== SCHEMA_VERSION).map((version) => {
+    const files: Record<string, string> = {};
+    for (const f of execFileSync("git", ["ls-tree", "-r", "--name-only", `v${version}`, "json-schema"], { encoding: "utf8" }).split("\n").filter((f) => f.endsWith(".schema.json")))
+      files[posix.basename(f)] = execFileSync("git", ["show", `v${version}:${f}`], { encoding: "utf8" });
+    return { version, files };
+  });
+const releases = new Map([...tagged, { version: SCHEMA_VERSION, files: current }].map((r) => [r.version, r.files]));
+for (const [dir, version] of schemaPlan(tagged, { version: SCHEMA_VERSION, files: current })) {
+  mkdirSync(`${OUT}${dir}`, { recursive: true });
+  for (const [name, text] of Object.entries(releases.get(version)!)) writeFileSync(`${OUT}${dir}/${name}`, text);
 }
+const unserved = Object.keys(current).filter((f) => !existsSync(`${OUT}/schema/v${SCHEMA_MINOR}/${f}`) || !existsSync(`${OUT}/schema/v${SCHEMA_VERSION}/${f}`));
+if (unserved.length) throw new Error(`schemas not served at /schema/v${SCHEMA_MINOR}/ and /schema/v${SCHEMA_VERSION}/: ${unserved.join(", ")}`);
 
 // ---------------------------------------------------------------- capability spec URLs
 const SECTIONS: Record<string, string[]> = {
@@ -474,7 +478,7 @@ for (const f of htmlFiles) {
   }
 }
 if (problems.length) { console.error(`${problems.length} problems:\n` + [...new Set(problems)].join("\n")); process.exit(1); }
-console.log(`site: ${pages.length} pages, ${tags.length + 1} schema versions, links and anchors check, out/site`);
+console.log(`site: ${pages.length} pages, ${tagged.length + 1} schema versions, links and anchors check, out/site`);
 
 if (process.argv.includes("--serve")) {
   Bun.serve({ port: Number(process.env.PORT ?? 4322), async fetch(req) {

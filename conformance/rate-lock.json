@@ -33,6 +33,7 @@
   "invalid": [
     {
       "name": "unknownChange",
+      "expectIssue": "changes.0.kind",
       "record": {
         "id": "example:lock-1",
         "schemaVersion": "0.61.1",

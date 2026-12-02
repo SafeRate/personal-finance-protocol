@@ -155,11 +155,11 @@ const trade = { id: "example:tx-trade", accountId: "example:acct_brokerage", amo
   description: "BUY 25,000 UST", instrument: { instrumentId: "example:ust-tips", quantity: 25000, price: 98.75 }, source: { kind: "fdx" } };
 const { instrument: _omit, ...t3 } = { ...trade, id: "example:b3" };
 const bad = [
-  { name: "deposit as a debit", record: { ...A[0], id: "example:b1", direction: "debit" } },
-  { name: "fee kind on a purchase", record: { ...C[0], id: "example:b2", feeKind: "nsf" } },
-  { name: "trade without its instrument", record: t3 },
-  { name: "negative amount", record: { ...C[0], id: "example:b4", amountCents: -60000 } },
-  { name: "three-digit MCC", record: { ...C[0], id: "example:b5", merchant: { mcc: "541" } } },
+  { name: "deposit as a debit", expectIssue: "deposit is a credit", record: { ...A[0], id: "example:b1", direction: "debit" } },
+  { name: "fee kind on a purchase", expectIssue: "feeKind is for fees", record: { ...C[0], id: "example:b2", feeKind: "nsf" } },
+  { name: "trade without its instrument", expectIssue: "trades name their instrument", record: t3 },
+  { name: "negative amount", expectIssue: "amountCents", record: { ...C[0], id: "example:b4", amountCents: -60000 } },
+  { name: "three-digit MCC", expectIssue: "merchant.mcc", record: { ...C[0], id: "example:b5", merchant: { mcc: "541" } } },
 ];
 writeFileSync("conformance/transaction.json", JSON.stringify({ valid: [...good.map((t, i) => ({ name: `tx${i}`, record: t })), { name: "trade", record: trade }], invalid: bad }, null, 2));
 for (const d of derived) console.log(d.name, JSON.stringify(d.expect));

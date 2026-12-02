@@ -48,6 +48,7 @@
   "invalid": [
     {
       "name": "noBorrower",
+      "expectIssue": "one person is the borrower",
       "record": {
         "people": [
           {
@@ -70,6 +71,7 @@
     },
     {
       "name": "prefersTextWithoutTextOk",
+      "expectIssue": "prefers text, but no number is cleared for texts",
       "record": {
         "people": [
           {
@@ -93,6 +95,7 @@
     },
     {
       "name": "noContacts",
+      "expectIssue": "people.0.contacts",
       "record": {
         "people": [
           {

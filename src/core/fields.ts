@@ -56,6 +56,8 @@ export const SINCE_0_59 = "0.59.0";
 export const SINCE_0_60 = "0.60.0";
 /** The rules 0.61.0 adds (every digest names its algorithm): each checks writtenFor(record.schemaVersion, SINCE_0_61). */
 export const SINCE_0_61 = "0.61.0";
+/** The rules 0.62.0 adds (a minimum credit score on its model's scale): each checks writtenFor(record.schemaVersion, SINCE_0_62). */
+export const SINCE_0_62 = "0.62.0";
 
 const APPRAISAL = "full_appraisal|desktop_appraisal|hybrid_appraisal|drive_by|field_review|desk_review";
 

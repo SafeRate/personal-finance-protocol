@@ -117,11 +117,79 @@
         },
         "performedAt": "2026-11-17T15:00:00Z"
       }
+    },
+    {
+      "name": "identity_mdl_presentation_ial2",
+      "record": {
+        "id": "example:ic6",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "identity_verification",
+        "result": "verified",
+        "detail": {
+          "method": "document",
+          "ial": "ial2",
+          "aal": "aal2",
+          "presentations": [
+            {
+              "protocol": "openid4vp",
+              "format": "mso_mdoc",
+              "credentialType": "org.iso.18013.5.1.mDL",
+              "issuer": "Illustrative state issuing authority",
+              "presentedAt": "2026-11-17T14:58:00Z",
+              "digest": "sha256:abababababababababababababababababababababababababababababababab",
+              "evidenceRef": "example:presentation_1"
+            }
+          ]
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "same_provider"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "identity_sd_jwt_presentation",
+      "record": {
+        "id": "example:ic7",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "identity_verification",
+        "result": "verified",
+        "detail": {
+          "method": "document",
+          "presentations": [
+            {
+              "protocol": "openid4vp",
+              "format": "dc+sd-jwt",
+              "credentialType": "https://credentials.example/identity",
+              "presentedAt": "2026-11-17T14:58:00Z"
+            }
+          ]
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "same_provider"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      }
     }
   ],
   "invalid": [
     {
       "name": "identity_OFAC_without_list_version",
+      "expectIssue": "sanctions screens record the list version",
       "record": {
         "id": "example:b1",
         "subject": {
@@ -143,6 +211,7 @@
     },
     {
       "name": "identity_confirmed_match_no_analyst",
+      "expectIssue": "a confirmed match is adjudicated by an analyst",
       "record": {
         "id": "example:b2",
         "subject": {
@@ -166,6 +235,7 @@
     },
     {
       "name": "identity_screen_returning_verified",
+      "expectIssue": "screens return clear, potential_match, confirmed_match, or needs_review",
       "record": {
         "id": "example:b3",
         "subject": {
@@ -189,6 +259,7 @@
     },
     {
       "name": "identity_reliance_without_agreement",
+      "expectIssue": "reliance across providers needs an agreement",
       "record": {
         "id": "example:b4",
         "subject": {
@@ -212,6 +283,7 @@
     },
     {
       "name": "identity_PEP_on_a_business",
+      "expectIssue": "this check is for people",
       "record": {
         "id": "example:b5",
         "subject": {
@@ -233,6 +305,167 @@
         },
         "performedAt": "2026-11-17T15:00:00Z"
       }
+    },
+    {
+      "name": "identity_ial_on_a_sanctions_screen",
+      "record": {
+        "id": "example:b10",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "ofac_sdn",
+        "result": "clear",
+        "detail": {
+          "listVersion": "SDN 2026-11-14",
+          "ial": "ial2"
+        },
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "example:inst_partner_broker"
+        },
+        "purpose": "sanctions_compliance",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      },
+      "expectIssue": "detail.ial"
+    },
+    {
+      "name": "identity_ial_on_a_failed_verification",
+      "record": {
+        "id": "example:b11",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "identity_verification",
+        "result": "failed",
+        "detail": {
+          "method": "database",
+          "ial": "ial2"
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "same_provider"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      },
+      "expectIssue": "detail.ial"
+    },
+    {
+      "name": "identity_person_id_not_a_record_id",
+      "record": {
+        "id": "example:b12",
+        "subject": {
+          "personId": "d1"
+        },
+        "kind": "identity_verification",
+        "result": "verified",
+        "detail": {
+          "method": "database"
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "same_provider"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      },
+      "expectIssue": "subject.personId"
+    },
+    {
+      "name": "identity_institution_id_not_a_record_id",
+      "record": {
+        "id": "example:b13",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "ofac_sdn",
+        "result": "clear",
+        "detail": {
+          "listVersion": "SDN 2026-11-14"
+        },
+        "performedBy": {
+          "role": "provider",
+          "institutionId": "Partner Broker"
+        },
+        "purpose": "sanctions_compliance",
+        "reliance": {
+          "reusableBy": "none"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      },
+      "expectIssue": "performedBy.institutionId"
+    },
+    {
+      "name": "identity_presentation_carrying_the_credential",
+      "record": {
+        "id": "example:b14",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "identity_verification",
+        "result": "verified",
+        "detail": {
+          "method": "document",
+          "ial": "ial2",
+          "aal": "aal2",
+          "presentations": [
+            {
+              "protocol": "openid4vp",
+              "format": "mso_mdoc",
+              "credentialType": "org.iso.18013.5.1.mDL",
+              "issuer": "Illustrative state issuing authority",
+              "presentedAt": "2026-11-17T14:58:00Z",
+              "digest": "sha256:abababababababababababababababababababababababababababababababab",
+              "evidenceRef": "example:presentation_1",
+              "credential": "eyJhbGciOi..."
+            }
+          ]
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "same_provider"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      },
+      "expectIssue": "detail.presentations.0"
+    },
+    {
+      "name": "identity_ial_not_a_nist_level",
+      "record": {
+        "id": "example:b15",
+        "subject": {
+          "personId": "example:d1"
+        },
+        "kind": "identity_verification",
+        "result": "verified",
+        "detail": {
+          "method": "database",
+          "ial": "loa3"
+        },
+        "performedBy": {
+          "role": "vendor",
+          "vendor": "Illustrative identity vendor"
+        },
+        "purpose": "cip",
+        "reliance": {
+          "reusableBy": "same_provider"
+        },
+        "performedAt": "2026-11-17T15:00:00Z"
+      },
+      "expectIssue": "detail.ial"
     }
   ]
 }
