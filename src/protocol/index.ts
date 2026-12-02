@@ -19,6 +19,7 @@ export * from "./prequal";
 export * from "./publicRecord";
 export * from "./people";
 export * from "./poppy";
+export * from "./poppyBridges";
 export * from "./registryRecords";
 export * from "./security";
 export * from "./shopper";

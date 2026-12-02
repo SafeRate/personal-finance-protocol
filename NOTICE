@@ -13,6 +13,8 @@ https://creativecommons.org/licenses/by/4.0/): the text and the data.
   PROTOCOL.md, FIELDS.md, README.md, VERSIONING.md, CONFORMANCE.md,
   CONTRIBUTING.md, GOVERNANCE.md, SECURITY.md, CHANGELOG.md, docs/,
   site/pages/, and the website's text
+  kit/ and skills/  the provider implementation kit's text (the JSON Schemas
+                    in its download stay under Apache 2.0)
   registry/  reference data, each fact with its source and date checked
 
 Records that providers publish to a registry are under the license that

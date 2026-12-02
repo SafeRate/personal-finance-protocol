@@ -202,6 +202,22 @@ footer.site .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin
 .check-warn .check-status { background: var(--experimental-bg); color: var(--experimental); }
 .check-fail .check-status { background: var(--review-bg); color: var(--review); }
 .check-skip .check-status { background: var(--soft); color: var(--ink-2); }
+.check-info .check-status { background: var(--accent-soft); color: var(--ink); }
+/* The file check: pasted JSON, chosen or dropped files, a role, and the regulatory option, one per row. */
+.check-files-form { display: grid; gap: .5rem; margin: 1.5rem 0; }
+.check-files-form label { font-weight: 600; margin-top: .5rem; }
+.check-files-form textarea, .check-files-form select { width: 100%; font: inherit; font-family: var(--mono); font-size: .875rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.check-files-form textarea { resize: vertical; min-height: 10rem; }
+.check-files-form select { font-family: var(--sans); font-size: 1rem; }
+.check-files-form label.check-option { font-weight: 400; display: flex; gap: .5rem; align-items: center; }
+.check-files-form button { justify-self: start; font: inherit; font-weight: 600; padding: .55rem 1.1rem; border: 0; border-radius: 6px; background: var(--accent); color: var(--accent-ink); cursor: pointer; margin-top: .5rem; }
+.check-files-form :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check-drop { border: 1px dashed var(--line); border-radius: 6px; padding: .75rem; background: var(--soft); }
+.check-drop p { margin: .35rem 0 0; color: var(--ink-2); font-size: .875rem; }
+.check-drop-over { border-color: var(--accent); background: var(--accent-soft); }
+.check-file-list { margin: .35rem 0 0; padding-left: 1.25rem; font-family: var(--mono); font-size: .875rem; }
+.check-file-list:empty { display: none; }
+.check-samples { margin-bottom: 0; }
 @media (max-width: 760px) {
   .check-item { grid-template-columns: 1fr; }
   .check-item .check-detail { grid-column: 1; }

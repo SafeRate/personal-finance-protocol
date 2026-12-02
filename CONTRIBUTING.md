@@ -1,5 +1,16 @@
 # Contributing
 
+## Issues
+
+Open issues with the forms on [GitHub](https://github.com/SafeRate/personal-finance-protocol/issues/new/choose) (`.github/ISSUE_TEMPLATE/`):
+
+- **Spec feedback:** something in the spec is unclear, missing or contradictory.
+- **Implementation report:** how implementing the protocol went, finished or not. The [provider kit](https://personalfinanceprotocol.org/kit/) drafts one.
+- **Vertical or schema proposal:** a new product type or field, with a source for every fact.
+- **Site or docs issue.**
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) says, never in an issue.
+
 ## Proposing a change
 
 Open an issue describing the real product or workflow the change is for. Include an example record. Changes to core need:

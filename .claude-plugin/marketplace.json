@@ -1,0 +1,22 @@
+{
+  "name": "personal-finance-protocol",
+  "owner": {
+    "name": "Personal Finance Protocol",
+    "url": "https://personalfinanceprotocol.org"
+  },
+  "metadata": {
+    "description": "Skills for implementing the Personal Finance Protocol."
+  },
+  "plugins": [
+    {
+      "name": "personal-finance-protocol",
+      "description": "Implement the Personal Finance Protocol as a provider (lender, broker, bank, credit union, insurance carrier or agency): a survey, a design you approve, milestones, file and live checks, and an implementation report.",
+      "source": "./",
+      "homepage": "https://personalfinanceprotocol.org/kit/",
+      "repository": "https://github.com/SafeRate/personal-finance-protocol",
+      "license": "Apache-2.0 AND CC-BY-4.0",
+      "keywords": ["personal-finance-protocol", "mortgage", "lending", "deposits", "insurance", "agentic-commerce"],
+      "skills": ["./skills/implement-personal-finance-protocol"]
+    }
+  ]
+}

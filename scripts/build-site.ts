@@ -8,6 +8,9 @@
  *   /schema/v<ver>/<name>.schema.json   the JSON Schemas at their $id (v<major>.<minor> after 0.61.1, the full version
  *                           before) and at every full version from v0.49.0: this one from the working tree, the rest from tags
  *   /spec/<capability version>/<capability>/   the spec URL each capability names in a manifest
+ *   /kit/provider.zip       the provider implementation kit (scripts/build-kit.ts), and its files one by one under
+ *                           /kit/provider/<skill name>/, so an agent can read SKILL.md from a URL
+ *   /check-files.js         the file check for the browser (scripts/build-check-bundle.ts), which /check/ loads when used
  *
  * Every page also gets a markdown twin (/spec.md for /spec/), and the site an llms.txt, sitemap.xml and robots.txt.
  * The build fails on any internal link or anchor that doesn't resolve, and on any request to another origin.
@@ -23,6 +26,10 @@ import { SCHEMA_VERSION, SCHEMA_MINOR } from "../src/core/primitives";
 import { schemaPlan, semverAtLeast } from "./schema-paths";
 import { ROOTS, type Stability } from "../src/roots";
 import { CAPABILITIES, CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
+import { SKILL_NAME, skillFiles, zipEntries } from "./build-kit";
+import { protocolRequirements } from "./requirements";
+import { zip } from "./zip";
+import { buildCheckBundle } from "./build-check-bundle";
 
 const ORIGIN = "https://personalfinanceprotocol.org";
 const REPO = "https://github.com/SafeRate/personal-finance-protocol";
@@ -61,6 +68,7 @@ const HAND: { src: string; path: string }[] = [
   { src: "site/pages/license.md", path: "/license/" },
   { src: "site/pages/quickstart.md", path: "/quickstart/" },
   { src: "site/pages/check.md", path: "/check/" },
+  { src: "site/pages/kit.md", path: "/kit/" },
 ];
 // [label, href, shown at phone width]
 const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false], ["Check", "/check/", false]];
@@ -415,6 +423,8 @@ cpSync("node_modules/@fontsource/ibm-plex-sans/LICENSE", `${OUT}/fonts/LICENSE.t
 cpSync("site/style.css", `${OUT}/style.css`);
 cpSync("site/theme.js", `${OUT}/theme.js`);
 cpSync("site/check.js", `${OUT}/check.js`);
+// the file check for the browser, which check.js loads only when someone checks files: it runs on the page
+writeFileSync(`${OUT}/check-files.js`, await buildCheckBundle());
 
 for (const p of pages) {
   const file = p.path === "/" ? `${OUT}/index.html` : `${OUT}${p.path}index.html`;
@@ -422,6 +432,9 @@ for (const p of pages) {
   writeFileSync(file, layout(p));
   writeFileSync(`${OUT}${twinPath(p.path)}`, p.markdown);
 }
+// the provider kit: the zip, with a fixed date so the same kit gives the same bytes, and the skill's files one by one
+writeFileSync(`${OUT}/kit/provider.zip`, zip(zipEntries(), new Date(Date.UTC(2026, 0, 1))));
+for (const f of skillFiles()) { const to = `${OUT}/kit/provider/${SKILL_NAME}/${f.path}`; mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, f.content); }
 writeFileSync(`${OUT}/404.html`, layout({ path: "/404", title: "Not found", description: "This page doesn't exist.", markdown: "",
   body: `<h1>Not found</h1><p>This page doesn't exist. Try <a href="/spec/">the spec</a> or <a href="/schemas/">the schemas</a>.</p>` }).replace(/<link rel="canonical"[^>]*>\n/, ""));
 
@@ -432,7 +445,7 @@ writeFileSync(`${OUT}/llms.txt`, `# ${NAME}
 
 ## Docs
 
-${["/", "/quickstart/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
+${["/", "/quickstart/", "/kit/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
 
 ## Capabilities
 
@@ -477,6 +490,8 @@ for (const f of htmlFiles) {
     if (frag && target.endsWith("/") && !ids.get(target)?.has(decodeURIComponent(frag))) problems.push(`${here}: no #${frag} on ${target}`);
   }
 }
+// the requirements checklist links each entry to its section of the spec: each anchor must be a heading there
+for (const a of new Set(protocolRequirements().map((r) => r.anchor))) if (!ids.get("/spec/")?.has(a)) problems.push(`kit checklist: no #${a} on /spec/`);
 if (problems.length) { console.error(`${problems.length} problems:\n` + [...new Set(problems)].join("\n")); process.exit(1); }
 console.log(`site: ${pages.length} pages, ${tagged.length + 1} schema versions, links and anchors check, out/site`);
 

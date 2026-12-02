@@ -10,7 +10,7 @@ An open schema and agentic protocol for financial products — mortgages, home e
 - **The [registry](registry/README.md)** is reference data the protocol maintains, as versioned JSON: FHFA's and HUD's county loan limits, the attribute registry of risk questions, and shared insurance question sets, each citing its source and when it was checked.
 - **The [protocol](PROTOCOL.md)** carries all of it between personal AI agents and providers: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes. Requests can go to chosen providers, the best matches, or every qualifying provider until a deadline. Providers say how each kind of event reaches them (webhook, email, text, portal, or a queue they pull) in a signed profile hosted on their own domain, and publish signed products to any registry that implements the protocol's registrar rules, themselves or through a managed host, and become findable by any AI assistant through the project's public MCP connector over the registry. Each borrower on a request hears about it by email, text, or their own agent, and can forward quotes from lenders who reached them directly; consents, contact releases, and joint applications need each person's own signature.
 
-**Status: draft v0.65** (every 0.65.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.66** (every 0.66.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 **Scope: United States.** Version 1.0 covers financial products offered in the US. Its checks follow US rules: state codes, NMLS ids, FIPS counties, federal disclosures.
 
@@ -71,6 +71,10 @@ Published JSON Schemas (one per record type, with titles, descriptions, `x-stabi
 The reference simulator, an in-memory provider and router that run every operation (`ReferenceProvider`, `ReferenceRouter`), is its own entry, `personal-finance-protocol/reference`, so the main entry stays small enough for a Worker or a browser.
 
 A web page can offer the protocol's anonymous, read-only operations to an agent in the browser as WebMCP tools with `personal-finance-protocol/webmcp`, a small entry with no dependencies (PROTOCOL.md section 3, "In the browser: WebMCP").
+
+## Implementing PFP with a coding agent
+
+The provider implementation kit is a skill that walks a company's own coding agent through implementing the protocol as a lender, broker, bank, credit union, carrier or agency: a survey, a design the engineer approves before any code, milestones, checks of each file and then of a staging domain, and a draft implementation report. It carries a requirements checklist generated from the spec. Install it in Claude Code from this repository's plugin marketplace (`.claude-plugin/marketplace.json`) (`/plugin marketplace add SafeRate/personal-finance-protocol`, then `/plugin install personal-finance-protocol@personal-finance-protocol`), or download it for any other agent from [personalfinanceprotocol.org/kit/](https://personalfinanceprotocol.org/kit/). Its source is `kit/provider/`; `bun run build` writes the installable copy to `skills/implement-personal-finance-protocol/`.
 
 ## Screening with explanations
 

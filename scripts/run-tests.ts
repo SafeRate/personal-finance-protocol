@@ -18,7 +18,9 @@ const SUITES = [
   "test/routed-lending.test.ts",
   "test/registry.test.ts",
   "test/poppy.test.ts",
+  "test/poppy-bridges.test.ts",
   "test/integration-check.test.ts",
+  "test/file-check.test.ts",
   "test/credit.test.ts",
   "test/package.test.ts",
   "test/decisions.test.ts",
@@ -35,6 +37,7 @@ const SUITES = [
   "test/insurance.test.ts",
   "test/mortgage-deposit.test.ts",
   "test/spelling.test.ts",
+  "test/doc-examples.test.ts",
   "test/attested.test.ts",
   "test/findings.test.ts",
   "test/custody.test.ts",
@@ -46,6 +49,7 @@ const SUITES = [
   "test/slack-relay.test.ts",
   "test/api.test.ts",
   "test/registry-api.test.ts",
+  "test/kit.test.ts",
 ];
 
 const only = process.argv.slice(2);

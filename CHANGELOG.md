@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.66.0 — Onboarding: file check, implementation kit, Poppy bridges
+
+Published 2026-12-02. Minor; records name `schemaVersion` 0.66.0. No schema changes and no new rules: every record written for an earlier version stays valid.
+
+- **Check files before deploying.** `verifyFiles` (`src/check/files.ts`) checks the JSON a provider means to publish without a deployed domain.
+  - **Each document:** its type is detected, or given with `--type`, and it's checked against its schema with exact paths. Unknown fields, a missing or newer `schemaVersion`, rules and attribute references are flagged.
+  - **Its role:** what a lender, broker, bank or credit union, insurance carrier or agency, or managed host needs to ship. For example:
+    - an NMLS id for a mortgage company;
+    - FDIC or NCUA insurance, and the identifier routers deliver deposit requests by;
+    - licenses in each state served;
+    - the lenders a broker works for, and the carriers an agency sells for;
+    - a host's vouches and keys.
+    A gap the spec requires fails. Where the spec is silent, it warns.
+  - **Across documents:** institutions and namespaces agree, signed records verify against the given manifest's keys or managed host, a hosted profile's webhooks are on the institution's domain, and quotes are backed by relationships.
+  - **Optional:** US regulatory rules can be run as warnings, each with its id and source.
+  - **Sample screens:** each product is run against a few anonymous sample shoppers, for information only.
+  - **Command line:** `bun run check --file <path>` takes files, directories or a JSON array, with `--role`, `--type` and `--regulatory`, and exits non-zero on a failure.
+  - **Website:** the check page gains a "Check files" form. It runs entirely in the browser, signatures included, and nothing is uploaded.
+- **Provider implementation kit.** `kit/provider/` is a skill for a company's own coding agent.
+  - **What it does:** it surveys what the company has, writes a design and waits for the engineer's approval before any code, builds by milestone, checks files and then a staging domain, and drafts an implementation report.
+  - **What it says:** it points into the spec rather than restating it, and says plainly what a provider must never do: put a person's data in a public record, sign as the person, or skip consent.
+  - **Getting it:** `bun run build` writes the installable copy to `skills/implement-personal-finance-protocol/`. `.claude-plugin/marketplace.json` offers it as a Claude Code plugin once the repository is public. The site serves it at /kit/, and as /kit/provider.zip with the spec and every JSON Schema for offline use.
+  - **License:** the kit is text, so it's under CC BY 4.0.
+- **Requirements checklist.** `scripts/requirements.ts` pulls 238 normative statements from PROTOCOL.md into the kit's checklist, each with its section, anchor and a stable id.
+  - **Kept current:** a test fails when the checklist falls behind the spec.
+  - **What it misses:** rules stated as plain facts, so the kit also sends readers to each section.
+- **Issue forms.** There are forms for spec feedback, implementation reports, vertical or schema proposals (with a source for every fact), and site or docs issues. Security reports go to SECURITY.md.
+- **Poppy bridges** (Poppy 1.0, checked 2026-12-02).
+  - **Disclosures:** `poppyDisclosures` carries a quote's or product's disclosures as Disclosures extension content, word for word, must-present first. `poppyDisclosureIssues` checks every `mustPresent` disclosure arrived intact.
+  - **Placing them:** `messageWithDisclosures` uses `extensions.disclosures` for agents that declared the extension, and the message text otherwise. `operationWithDisclosures` puts them in an operation's terms; that key is this protocol's convention, since Poppy leaves terms to the Company.
+  - **Browser control:** `poppyUserStep` gives the Browser Control mark (`data-poppy-user-step`, `interaction` or `submission`) for each step that needs the person.
+  - **UCP:** `poppyUcpExtension` gives the poppy.json `ucp` entry and the UCP profile to serve at the domain's `/.well-known/ucp`. The integration checker adds `poppy-ucp`, which can warn but never fails.
+- **Spec examples can't drift.** A new test validates every complete record or envelope in the docs' JSON blocks, and fails on unmarked JSON that looks like PFP. PROTOCOL.md's envelope example in section 4 wasn't valid. It is now a refused estimate, whose messages the engine computes, and a lock waiting on a disclosure acknowledgment.
+- **New dev dependencies:** `@noble/hashes` and `@noble/curves` (MIT), for checking signatures in the browser.
+
 ## 0.65.0 — US English
 
 Published 2026-12-02. Minor; records name `schemaVersion` 0.65.0. Every record written for an earlier version stays valid, and callers using the old operation name keep working. Migration:

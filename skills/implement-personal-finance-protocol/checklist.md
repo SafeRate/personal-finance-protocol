@@ -1,0 +1,391 @@
+# Requirements checklist (v0.66)
+
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 245 statements:
+2 SHOULD NOT, 68 MUST NOT, 50 MUST, 7 SHOULD, 32 REFUSED, 49 ONLY, 37 REQUIRED.
+
+The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
+(must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
+the protocol error it answers with), **ONLY** (allowed only under a condition), and **REQUIRED** (a field, header,
+step or consent that is required or needed).
+
+Not every statement is a provider's to meet: some bind agents, routers or registries. Mark each one that applies to you
+done, not applicable (say why), or open. A rule stated as a plain fact, with none of these words, isn't listed, so read
+the section as well. Each id is stable while the sentence's wording is.
+
+
+## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
+
+- [ ] **MUST NOT** `pfp-intro-abf678`: A patch release (0.66.x) never changes a schema.
+- [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
+
+## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
+
+- [ ] **ONLY** `pfp-1-db4d69`: Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` are always required.
+- [ ] **REQUIRED** `pfp-1-df7f6e`: Three more are required in these cases:
+
+## [1. Discovery › Speaking UCP too](https://personalfinanceprotocol.org/spec/#speaking-ucp-too)
+
+- [ ] **MUST** `pfp-1-2622e4`: But a capability's name, read in reverse, must match the host that serves its schema.
+
+## [1. Discovery › Speaking A2A too](https://personalfinanceprotocol.org/spec/#speaking-a2a-too)
+
+- [ ] **MUST NOT** `pfp-1-701f1b`: `org.personalfinanceprotocol.estimates`: Never commitments.
+
+## [2. Operations](https://personalfinanceprotocol.org/spec/#2-operations)
+
+- [ ] **REFUSED** `pfp-2-bea23a`: A request whose field differs from its path is refused with `400 protocol.invalid_request`.
+
+## [3. Headers](https://personalfinanceprotocol.org/spec/#3-headers)
+
+- [ ] **REQUIRED** `pfp-3-d7067a`: `Agent-Id`: Required.
+- [ ] **REQUIRED** `pfp-3-938422`: `Signature-Input`, `Signature`: Required.
+- [ ] **REFUSED** `pfp-3-519fa2`: `Signature-Input`, `Signature`: Rejected when stale (over 5 minutes), past its `expires` when it has one, unsigned for a covered component, signed with an `alg` other than those two or other than the key's, signed by an unknown key, or signed by a key registered to a different agent.
+- [ ] **REQUIRED** `pfp-3-2d8ae4`: `Content-Digest`: Required with a body.
+- [ ] **REQUIRED** `pfp-3-508254`: `Idempotency-Key`: Required on every state-changing operation.
+- [ ] **REFUSED** `pfp-3-eb9a26`: `Idempotency-Key`: A replay with the same key and body returns the original result; the same key with a different body is `409 protocol.idempotency_conflict`.
+- [ ] **REQUIRED** `pfp-3-17f2d3`: `Request-Id`: Required.
+- [ ] **REQUIRED** `pfp-3-8ecaa0`: `Protocol-Version`: Required.
+- [ ] **REFUSED** `pfp-3-184607`: `Protocol-Version`: The capability version the caller expects; unsupported versions are `400 protocol.unsupported_version`.
+
+## [3. Headers › Bindings: REST and MCP](https://personalfinanceprotocol.org/spec/#bindings-rest-and-mcp)
+
+- [ ] **REQUIRED** `pfp-3-0eaffa`: Each state-changing tool takes an `idempotencyKey` argument, which is required.
+- [ ] **REQUIRED** `pfp-3-8f0980`: Anything that commits the person still needs its mandate.
+- [ ] **REQUIRED** `pfp-3-6654cf`: RFC 9421 stays required for credentialed REST calls, such as an autonomous agent calling a provider.
+- [ ] **REFUSED** `pfp-3-ee1429`: The reference provider refuses a credentialed call whose signature it can't verify.
+- [ ] **ONLY** `pfp-3-155bd9`: Only a deployment that authenticates calls another way turns it off, with `requestSigning: "off"`.
+
+## [3. Headers › Web Bot Auth](https://personalfinanceprotocol.org/spec/#web-bot-auth)
+
+- [ ] **MUST NOT** `pfp-3-237e86`: This is for request signatures only: mandates, attestations, records and letters stay ES256, or ML-DSA, and an Ed25519 key is never treated as ES256.
+- [ ] **ONLY** `pfp-3-f6dda9`: Only keys that can sign now are listed, as in the UCP profile: no retired, expired, not-yet-valid or compromised key.
+
+## [3. Headers › In the browser: WebMCP](https://personalfinanceprotocol.org/spec/#in-the-browser-webmcp)
+
+- [ ] **SHOULD NOT** `pfp-3-5925e8`: Each tool is marked `readOnlyHint`, and `untrustedContentHint`, since results carry text providers published, which an agent shouldn't take as instructions.
+- [ ] **ONLY** `pfp-3-616987`: Only those five operations are offered, and an attempt to offer any other throws.
+- [ ] **REQUIRED** `pfp-3-fc1a9e`: Entering an SSN, authorizing a credit pull and signing still need the person present, as `humanPresent` with their passkey, under the mandates of section 6.
+- [ ] **MUST NOT** `pfp-3-3b048c`: They're never tools an agent can call in the page.
+- [ ] **REQUIRED** `pfp-3-2adfbc`: `poppyUserStep(handoff)` in `src/protocol/poppyBridges.ts` gives the mark for each step that needs the person, and `poppyUserStepAttributes(handoff)` gives it as attributes to put on the element:
+- [ ] **MUST NOT** `pfp-3-568172`: A provider may record it, but must never take `user` as proof that the person took the step.
+
+## [4. Responses](https://personalfinanceprotocol.org/spec/#4-responses)
+
+- [ ] **REFUSED** `pfp-4-1b4ade`: An estimate refused for a one-unit purchase of $500,000 with a $486,000 loan, against a product whose maximum LTV and CLTV are 97% (its `data`, the screening, is left out here):
+- [ ] **SHOULD** `pfp-4-62ea96`: Agents should branch on `code`, show `content` to people, and use `field` and `path` to explain.
+
+## [5. Screening and explanations](https://personalfinanceprotocol.org/spec/#5-screening-and-explanations)
+
+- [ ] **MUST NOT** `pfp-5-66f381`: A missing value never passes or fails silently.
+- [ ] **MUST NOT** `pfp-5-2d36df`: Rules and screeners name fields from the dictionary, never raw paths.
+- [ ] **REQUIRED** `pfp-5-889f0c`: A HELOC needs the line.
+- [ ] **ONLY** `pfp-5-62b799`: For real estate, they check the kind of commercial property and the share of the building the business will occupy, asking whether it's new construction only when that changes the answer (SBA: 51% of an existing building, 60% of a new one).
+- [ ] **MUST** `pfp-5-e82769`: An insurer must offer a choice before it issues the policy (Fla. Stat. s. 627.701(3)).
+- [ ] **MUST** `pfp-5-744945`: California (`pfp:homeowners-ca`) asks whether the shopper accepts or declines the earthquake coverage every residential property insurer must offer (Cal. Ins. Code sec. 10081).
+- [ ] **MUST NOT** `pfp-5-58a747`: A question the state prohibits is never asked, even when the carrier adds it.
+- [ ] **MUST** `pfp-5-4ec49e`: A limit set by reference must be that amount: a share of the dwelling limit wanted, the loan amount, or the replacement cost, given as the input `replacementCostCents`.
+- [ ] **MUST** `pfp-5-c1bcf8`: From 0.63.0, a form must fit the product's line.
+- [ ] **MUST NOT** `pfp-5-146299`: Earthquake never falls back, since a homeowners policy may not cover it at all.
+- [ ] **REQUIRED** `pfp-5-da0a2f`: Finally it says whether the premium is billed to the servicer's escrow account (`escrowBilled`, which needs a mortgagee) and gives the carrier's ratings.
+- [ ] **REQUIRED** `pfp-5-71042c`: CBSAs and designations, such as a USDA rural area or a FEMA disaster area, need a lookup the screener doesn't make.
+- [ ] **MUST NOT** `pfp-5-ec7e42`: Each fee waiver is reported in `feeWaivers` as met, not met, or unknown, and never decides eligibility.
+- [ ] **MUST** `pfp-5-578d2c`: A stated APY must be within 0.05 of the APY its rate gives at the product's compounding (12 CFR 1030.3(f)(2)).
+
+## [6. Mandates](https://personalfinanceprotocol.org/spec/#6-mandates)
+
+- [ ] **ONLY** `pfp-6-a03ce4`: `data_sharing_consent`: One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts.
+- [ ] **MUST** `pfp-6-6caa82`: `lock_acceptance`: A quote id, the hash of the exact quote, and the lock period, which the request must match.
+- [ ] **REFUSED** `pfp-6-a8bde2`: A mandate reusing an id already used by someone else is refused.
+- [ ] **REFUSED** `pfp-6-ff0688`: So a mandate naming anyone else is refused.
+- [ ] **MUST NOT** `pfp-6-b7b1b9`: One borrower can't consent for a coborrower.
+- [ ] **REQUIRED** `pfp-6-35ec03`: Releasing contact details needs a consent from each person released.
+- [ ] **REQUIRED** `pfp-6-ff7991`: An application with several applicants needs each applicant's consent, with `jointWith` naming the others.
+- [ ] **ONLY** `pfp-6-6871ed`: Only the person who gave a consent can withdraw it.
+- [ ] **ONLY** `pfp-6-4a42eb`: Only that domain, or the origins it lists, can collect its signatures.
+- [ ] **MUST NOT** `pfp-6-a89cf4`: Passkeys are offered, never required for ordinary consents.
+- [ ] **MUST NOT** `pfp-6-7f8520`: It never claims to be the person's signature.
+- [ ] **REQUIRED** `pfp-6-35d1aa`: A person-present claim needs the host to attest presence.
+- [ ] **REQUIRED** `pfp-6-ef0f1f`: Sharing an SSN or raw transactions, or a hard credit pull, needs the person present.
+- [ ] **REQUIRED** `pfp-6-bf1eb4`: It also needs a fresh authentication at the moment of consenting, recorded in the attestation as `stepUp`.
+- [ ] **SHOULD** `pfp-6-920646`: Verification beyond email is recommended, not required.
+- [ ] **MUST NOT** `pfp-6-db65dd`: Texts never name lenders.
+- [ ] **REFUSED** `pfp-6-869078`: A key already bound to someone else is refused.
+- [ ] **REQUIRED** `pfp-6-5f0aeb`: So a provider that needs the person's own signature over Poppy uses this protocol's Poppy extension, `personalfinanceprotocol.org/mandate`, version 1.
+- [ ] **MUST NOT** `pfp-6-120ca3`: A required disclosure with no text, such as a Loan Estimate bound only by its hash, can't travel as a Poppy disclosure, since Poppy's items are text.
+- [ ] **ONLY** `pfp-6-d02243`: Only Company messages carry disclosures.
+- [ ] **MUST NOT** `pfp-6-bcaf0e`: A mismatch warns, and never fails the check.
+- [ ] **REFUSED** `pfp-6-bc3fd0`: A lock acceptance for a different version of the quote is rejected with `mandate.scope_mismatch`.
+- [ ] **ONLY** `pfp-6-69d459`: only the operations it lists;
+- [ ] **ONLY** `pfp-6-6dd166`: only with providers it names: the quoting provider or the lender of record;
+- [ ] **ONLY** `pfp-6-f76f27`: only when every limit holds.
+- [ ] **REFUSED** `pfp-6-caef54`: Otherwise it fails with `mandate.constraint_violation`.
+
+## [8. Finance-specific rules](https://personalfinanceprotocol.org/spec/#8-finance-specific-rules)
+
+- [ ] **MUST NOT** `pfp-8-99693a`: A publisher's estimate has `kind: estimate`, carries the `estimate_not_quote` disclosure, and can never hold a lock.
+- [ ] **ONLY** `pfp-8-79730a`: Only a provider's quote, issued after an application, can be locked.
+- [ ] **REFUSED** `pfp-8-a5b7d8`: Locking another quote on it is refused, naming the live lock.
+- [ ] **MUST** `pfp-8-d0566f`: Disclosures marked `mustPresent`, such as the Loan Estimate, APR, deposit disclosures, and not-FDIC-insured notices, must be shown as published.
+- [ ] **MUST NOT** `pfp-8-067163`: The acknowledgment mandate binds to their content hash, and agents must not summarize them away.
+- [ ] **REQUIRED** `pfp-8-5cb1ae`: Consent is per provider and per field, and sharing an SSN needs the person present.
+
+## [9. Quote requests and responses](https://personalfinanceprotocol.org/spec/#9-quote-requests-and-responses)
+
+- [ ] **MUST NOT** `pfp-9-79c5f0`: A quote request is anonymous: providers receive the scenario, never who the shopper is.
+- [ ] **ONLY** `pfp-9-5becf0`: The shopper reveals contact details to a specific provider only by consent, after seeing responses.
+- [ ] **MUST** `pfp-9-511797`: An open request must have a deadline.
+- [ ] **REFUSED** `pfp-9-395614`: A different request under a used id is refused.
+- [ ] **MUST** `pfp-9-28a687`: Licenses and relationships must be active on the router's date, not the scenario's `asOf`.
+- [ ] **REFUSED** `pfp-9-5333e0`: At the deadline the request expires, `quote_request.expired`, and later responses are refused.
+- [ ] **MUST NOT** `pfp-9-796902`: A provider's own response commitment never falls after the deadline.
+- [ ] **MUST** `pfp-9-5c2a7d`: `acknowledged`: Must carry: Nothing.
+- [ ] **MUST** `pfp-9-c71ff1`: `quoted`: Must carry: quotes of kind `indicative` (before an application) or `provider_quote` (after).
+- [ ] **MUST** `pfp-9-98de30`: `needs_info`: Must carry: open requests (see below).
+- [ ] **MUST** `pfp-9-38b069`: `declined`: Must carry: reason codes (`credit_below_minimum`, `not_licensed_in_state`, …).
+- [ ] **MUST** `pfp-9-6fa181`: `referred`: Must carry: where to.
+- [ ] **MUST** `pfp-9-97d532`: `draft`: Must carry: hidden from the shopper.
+- [ ] **MUST** `pfp-9-3e7ea1`: A buydown quote must carry a payment schedule that matches its steps and returns to the note rate.
+- [ ] **MUST** `pfp-9-018d9c`: The subsidy must fund the payment differences, within 1% or $50.
+- [ ] **MUST NOT** `pfp-9-4f690a`: A headline shown on a note-rate basis is the permanent rate, never a step.
+- [ ] **MUST** `pfp-9-3e54d5`: `loanAmountCents` must be the base loan plus the financed part.
+- [ ] **MUST** `pfp-9-9f90c2`: A fee's cents must match its percent of the base loan within $1.
+- [ ] **MUST** `pfp-9-49b765`: Borrower-paid MI must say when it ends:
+- [ ] **MUST** `pfp-9-627e88`: With the original value, the loan amount, and the term of a fixed-rate loan, the stated months must match the initial amortization schedule (`hpaMonths`).
+- [ ] **MUST NOT** `pfp-9-c43470`: `brokerCompensation` says whether a broker is `borrower_paid` or `lender_paid`, never both, and only a broker's quote carries it.
+- [ ] **MUST NOT** `pfp-9-cdb4ce`: They must carry the `indicative_not_binding` disclosure and can never hold a lock.
+- [ ] **REFUSED** `pfp-9-5a8468`: Engine-priced responses state the scenario hash they priced, and a mismatch without declared assumptions is refused.
+- [ ] **MUST** `pfp-9-24d196`: It must be confirmed by the provider before it's shown.
+
+## [9. Quote requests and responses › Honoring a response](https://personalfinanceprotocol.org/spec/#honoring-a-response)
+
+- [ ] **MUST NOT** `pfp-9-7b43f2`: Another provider can't replace it by reusing the id.
+- [ ] **REFUSED** `pfp-9-a214f0`: A draft confirmed after the request expired, closed or was withdrawn is refused, as a late response would be.
+
+## [9. Quote requests and responses › Choosing a provider](https://personalfinanceprotocol.org/spec/#choosing-a-provider)
+
+- [ ] **ONLY** `pfp-9-de09f3`: Only that provider receives `contact.released`, carrying the contact details and the scenario.
+- [ ] **MUST NOT** `pfp-9-5749a7`: Providers that didn't respond can't be chosen.
+
+## [9. Quote requests and responses › Requests and conditions](https://personalfinanceprotocol.org/spec/#requests-and-conditions)
+
+- [ ] **MUST NOT** `pfp-9-50b8af`: `field`: A value; before an application, only the value asked for, of the field's type (a short code, never free text), for a field a scenario can hold.
+- [ ] **REQUIRED** `pfp-9-e45806`: `explanation`: A statement in the person's name needs that attestation on any kind of request.
+- [ ] **MUST NOT** `pfp-9-355122`: The borrower's side can't submit one.
+- [ ] **REQUIRED** `pfp-9-5e4054`: A document request with a `count` needs that many documents.
+- [ ] **ONLY** `pfp-9-4d3c24`: Documents go in a message only under a consent that covers documents.
+
+## [9. Quote requests and responses › Loan Estimates](https://personalfinanceprotocol.org/spec/#loan-estimates)
+
+- [ ] **MUST** `pfp-9-4ba49e`: The document must be among the quote's documents and bound as a must-present disclosure by its hash.
+- [ ] **MUST NOT** `pfp-9-71f722`: Under TRID, a lender generally can't charge fees beyond a credit report until then.
+- [ ] **SHOULD** `pfp-9-2c5c46`: Counsel should confirm the rules an implementation enforces.
+
+## [9. Quote requests and responses › Offers to beat](https://personalfinanceprotocol.org/spec/#offers-to-beat)
+
+- [ ] **ONLY** `pfp-9-35a549`: A lender can answer with a Loan Estimate of its own only once it has an application too.
+- [ ] **ONLY** `pfp-9-13d87d`: Only lenders the shopper chooses.
+- [ ] **MUST** `pfp-9-09b126`: That lender must say in its profile that it takes them, with `accepts` and `requestType: competing_offer`.
+- [ ] **MUST NOT** `pfp-9-abdbc7`: The lender is then told they can't be checked, with `figures_only`.
+- [ ] **MUST** `pfp-9-b6e188`: D, I and J are computed and must match if stated.
+- [ ] **MUST NOT** `pfp-9-b8f2f0`: A lender answers with its own Loan Estimate, never the one it was shown.
+- [ ] **MUST NOT** `pfp-9-da9e79`: Its hash can't be the shared one's.
+
+## [9. Quote requests and responses › Underwriting](https://personalfinanceprotocol.org/spec/#underwriting)
+
+- [ ] **REQUIRED** `pfp-9-8c1346`: It's soft or hard, and a hard one needs the person present.
+- [ ] **REQUIRED** `pfp-9-135289`: Each person needs an authorization of their own covering that pull.
+- [ ] **MUST** `pfp-9-dd19c9`: It must be for that provider and application or prequalification, unexpired and unwithdrawn.
+- [ ] **MUST** `pfp-9-adc279`: One from automated underwriting names the findings and the condition key, which must exist.
+- [ ] **ONLY** `pfp-9-fe9e6b`: The copy goes electronically only under E-SIGN consent, under 1002.14(a)(5).
+- [ ] **REQUIRED** `pfp-9-1711ec`: A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms.
+
+## [9. Quote requests and responses › Closing (under review)](https://personalfinanceprotocol.org/spec/#closing-under-review)
+
+- [ ] **ONLY** `pfp-9-2ce179`: It's reported only once a rescission notice is recorded.
+- [ ] **ONLY** `pfp-9-c7cc57`: They come only from the transaction's settlement agent, escrow officer, or closing attorney.
+
+## [9. Quote requests and responses › Audit and examination (under review)](https://personalfinanceprotocol.org/spec/#audit-and-examination-under-review)
+
+- [ ] **MUST NOT** `pfp-9-5849e7`: It can't quote, respond, underwrite, message, or read the application itself unless it's given those scopes too.
+- [ ] **MUST NOT** `pfp-9-6e238b`: A regulator never connects.
+- [ ] **MUST NOT** `pfp-9-4bb9c5`: They never carry names, contact details, or figures from the application.
+
+## [9. Quote requests and responses › Account openings](https://personalfinanceprotocol.org/spec/#account-openings)
+
+- [ ] **MUST NOT** `pfp-9-348f5e`: consent-scoped identity: name, date of birth, address, and SSN or TIN, never in a scenario;
+- [ ] **MUST** `pfp-9-62d54c`: must-present disclosures with acknowledgment mandates: the account agreement, Truth in Savings, the privacy notice, and e-sign consent;
+- [ ] **REQUIRED** `pfp-9-3ecf34`: Such a denial needs reasons and the adverse action notice.
+
+## [9. Quote requests and responses › Attribution and placements](https://personalfinanceprotocol.org/spec/#attribution-and-placements)
+
+- [ ] **SHOULD** `pfp-9-60b4f8`: `recommended`: The publisher recommended it; rank and methodology version required.
+- [ ] **MUST** `pfp-9-71b64f`: If so, it must be disclosed as `paid_placement`.
+
+## [9. Quote requests and responses › Outcomes](https://personalfinanceprotocol.org/spec/#outcomes)
+
+- [ ] **MUST NOT** `pfp-9-e41146`: A provider that wasn't sent a referral can't claim it.
+
+## [9. Quote requests and responses › Watches](https://personalfinanceprotocol.org/spec/#watches)
+
+- [ ] **ONLY** `pfp-9-0e9732`: A threshold watch names a metric and its direction, each only for its product family:
+
+## [9. Quote requests and responses › Finding providers and products](https://personalfinanceprotocol.org/spec/#finding-providers-and-products)
+
+- [ ] **REFUSED** `pfp-9-b12f7a`: A scenario carrying identity is refused, and nothing is stored.
+- [ ] **REQUIRED** `pfp-9-86d3ca`: A changed profile needs a higher `version`.
+
+## [9. Quote requests and responses › What a shopper can share, and how exactly](https://personalfinanceprotocol.org/spec/#what-a-shopper-can-share-and-how-exactly)
+
+- [ ] **MUST NOT** `pfp-9-2cfd0f`: A band is a `range`, for example [740, 759], and is never turned into one number.
+- [ ] **ONLY** `pfp-9-4efdf8`: Screening decides a rule only when the whole band is on one side of it.
+- [ ] **MUST NOT** `pfp-9-d7512b`: The rounded figures never override either.
+
+## [9. Quote requests and responses › Custody](https://personalfinanceprotocol.org/spec/#custody)
+
+- [ ] **MUST** `pfp-9-40e058`: An introducing broker's clearing firm must have an active `clearing_agreement` with it, checked by `custodyIssues`.
+
+## [9. Quote requests and responses › Prequalification and preapproval](https://personalfinanceprotocol.org/spec/#prequalification-and-preapproval)
+
+- [ ] **REQUIRED** `pfp-9-f51eea`: A hard pull needs the person present.
+- [ ] **MUST NOT** `pfp-9-def363`: It can't claim a credit pull the borrowers didn't authorize.
+- [ ] **ONLY** `pfp-9-9f18f6`: It echoes the letter's figures only when it's valid.
+
+## [10. Acting for someone else](https://personalfinanceprotocol.org/spec/#10-acting-for-someone-else)
+
+- [ ] **MUST** `pfp-10-84adc4`: If a quote's lender of record or carrier isn't the provider, the quote must name it in `onBehalfOf`.
+- [ ] **MUST** `pfp-10-a0eb39`: An active relationship from that principal to the provider must also cover the request.
+- [ ] **MUST** `pfp-10-908747`: A person must be employed or sponsored by the provider and hold an active license in the state.
+
+## [11. Provider profiles](https://personalfinanceprotocol.org/spec/#11-provider-profiles)
+
+- [ ] **MUST NOT** `pfp-11-adc112`: delivery: a signed webhook, and a fallback email or SMS that carries a link, never request data;
+- [ ] **REFUSED** `pfp-11-beb63a`: The router refuses a profile hosted on another domain, or a manifest for another institution.
+- [ ] **MUST NOT** `pfp-11-0f53ec`: It uses the profile instead of a registry's copy, never an older version than it holds.
+- [ ] **REFUSED** `pfp-11-902b4c`: A profile pointing events anywhere else is refused, and the registry's copy stays in use.
+- [ ] **MUST NOT** `pfp-11-9afe8f`: It never travels in a webhook, email, or text.
+- [ ] **MUST NOT** `pfp-11-50afd7`: If the shopper withdraws the consent, the application can't be fetched from that moment.
+- [ ] **MUST** `pfp-11-fcf0a2`: The provider is told when it must delete the data, with `consent.revoked`.
+- [ ] **REQUIRED** `pfp-11-2e5d9b`: A document holding several people's data, like a joint 1003, needs each of their consents, given in person.
+- [ ] **MUST NOT** `pfp-11-96544f`: The provider gets `documents.shared` with a link to each document, never the bytes.
+- [ ] **MUST** `pfp-11-8ebc64`: The provider is told when it must delete what it fetched.
+- [ ] **ONLY** `pfp-11-e0f085`: It reaches the shopper only once the provider confirms it in the portal.
+
+## [11a. Registries](https://personalfinanceprotocol.org/spec/#11a-registries)
+
+- [ ] **MUST NOT** `pfp-11a-700010`: So it can't change one without the change showing.
+- [ ] **REFUSED** `pfp-11a-01da9e`: A registry judges it when it receives it and refuses one dated in the future.
+- [ ] **REFUSED** `pfp-11a-3ed686`: They are checked against keys valid at the verifier's own time, and refused when dated in the future.
+- [ ] **MUST** `pfp-11a-13ee55`: It must name the algorithm of the key it cites.
+- [ ] **MUST NOT** `pfp-11a-394763`: A verifier checks it, so a signature made for one kind of record can't pass as another, even under the same key.
+- [ ] **MUST NOT** `pfp-11a-2cbc31`: Keys are judged at the verifier's own time, never at a date the signed document states.
+- [ ] **MUST** `pfp-11a-877292`: Records written for 0.61.0 or later must prefix every digest.
+- [ ] **MUST** `pfp-11a-efe20e`: Every signature present must verify.
+- [ ] **MUST** `pfp-11a-e56b23`: Each must be by a different key, and all must be over one payload.
+- [ ] **MUST NOT** `pfp-11a-176e84`: So once a signer has gone hybrid, a record can't be stripped back to ES256 alone.
+- [ ] **ONLY** `pfp-11a-584f9c`: Mark a key required only once everything new carries it.
+- [ ] **REQUIRED** `pfp-11a-075692`: In keys.json, the ML-DSA key is marked required from 2026-11-30T03:09:10Z.
+- [ ] **MUST NOT** `pfp-11a-790701`: They're always shown as the publisher's statement, never the institution's own.
+- [ ] **MUST** `pfp-11a-0a7c14`: The address must be a subdomain of the host's verified domain.
+- [ ] **MUST** `pfp-11a-9d7c6b`: The manifest there must name the party, and name the host as its managed host.
+- [ ] **MUST NOT** `pfp-11a-525492`: They are filed under an id derived from them, never one added to them.
+- [ ] **REQUIRED** `pfp-11a-e310f0`: A changed record needs a higher `meta.version`, and the same record sent again adds nothing.
+- [ ] **REFUSED** `pfp-11a-0d5b33`: A record published before the latest revision is refused.
+- [ ] **MUST NOT** `pfp-11a-242da4`: So re-posting an older signed record can't roll it back.
+- [ ] **MUST NOT** `pfp-11a-315e8e`: For example, it can't turn a revoked license back to approved, or restore an institution's old domain.
+- [ ] **REFUSED** `pfp-11a-c2d6a5`: A record for another publisher is refused.
+- [ ] **MUST NOT** `pfp-11a-e2a885`: A copy someone kept can't be published again, pushed or pulled.
+- [ ] **MUST NOT** `pfp-11a-297417`: When the person asked, the id stays closed: the employer can't sign it again with a new date.
+- [ ] **MUST NOT** `pfp-11a-0418e2`: Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
+- [ ] **MUST NOT** `pfp-11a-212418`: It never records publicly who approved.
+- [ ] **REFUSED** `pfp-11a-d21379`: It refuses the namespace to any other domain.
+- [ ] **MUST NOT** `pfp-11a-d59b09`: A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys.
+- [ ] **ONLY** `pfp-11a-41e536`: Only the publisher's key can produce a valid published record.
+- [ ] **REQUIRED** `pfp-11a-7c6aac`: It needs the registry's admin credential.
+- [ ] **REQUIRED** `pfp-11a-2c23eb`: It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.
+- [ ] **REFUSED** `pfp-11a-8eddd6`: A bare number is refused.
+- [ ] **REFUSED** `pfp-11a-321833`: A request with an unsupported `MCP-Protocol-Version` is refused with 400.
+- [ ] **ONLY** `pfp-11a-f740d7`: Batches are accepted only from clients on revisions before 2025-06-18.
+
+## [11b. Managed hosting](https://personalfinanceprotocol.org/spec/#11b-managed-hosting)
+
+- [ ] **MUST** `pfp-11b-d44cee`: `manifestHost` must be the `domain` or a subdomain of it.
+- [ ] **ONLY** `pfp-11b-0afe17`: Only the provider's DNS can create that subdomain.
+- [ ] **ONLY** `pfp-11b-4aaf2d`: Registries, routers and mirrors accept it only if all of these hold:
+- [ ] **MUST** `pfp-11b-c6a4c3`: A record without `host` must be signed with the publisher's own `recordKeys`.
+- [ ] **MUST NOT** `pfp-11b-0b45a9`: Host keys can't reuse the publisher's key ids.
+- [ ] **MUST NOT** `pfp-11b-5625d6`: A host can never sign the publisher's `institution` record.
+
+## [11c. Transactions and participants](https://personalfinanceprotocol.org/spec/#11c-transactions-and-participants)
+
+- [ ] **ONLY** `pfp-11c-1c3a28`: A bare party id, such as `title`, isn't enough, since it's unique only within one transaction.
+- [ ] **ONLY** `pfp-11c-637b68`: A participant adds milestones only under a grant that includes `milestones`.
+- [ ] **REQUIRED** `pfp-11c-6f8481`: Each document needs a grant from every person whose data it holds.
+
+## [13. Email responses](https://personalfinanceprotocol.org/spec/#13-email-responses)
+
+- [ ] **ONLY** `pfp-13-4ebd0d`: A reply is accepted only from one of that provider's own addresses.
+- [ ] **ONLY** `pfp-13-0f1660`: It is shown to the shopper only after the provider confirms it.
+- [ ] **MUST NOT** `pfp-13-d28963`: That way a parsing mistake never becomes a quote.
+
+## [13a. The shopper's side](https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side)
+
+- [ ] **MUST NOT** `pfp-13a-94a3c9`: It links to that person's own view with a link that can't be used as a lender's.
+- [ ] **MUST NOT** `pfp-13a-a56a21`: In texts, the summary never includes anything about the shopper or lender names.
+- [ ] **ONLY** `pfp-13a-38464c`: It's accepted only from one of that person's addresses or numbers.
+- [ ] **ONLY** `pfp-13a-88cb13`: It names a lender only when the original email's DKIM signature matches that lender's institution record.
+- [ ] **ONLY** `pfp-13a-59477b`: It joins the comparison only after a borrower on the request confirms or corrects what was read.
+- [ ] **ONLY** `pfp-13a-f40bf6`: Only the chosen provider receives it.
+- [ ] **ONLY** `pfp-13a-540020`: All of this is personal data that leaves the household only in a contact release.
+
+## [13b. Signatures](https://personalfinanceprotocol.org/spec/#13b-signatures)
+
+- [ ] **MUST** `pfp-13b-56cbc0`: It names the E-SIGN disclosure each signer must consent to first, by version and the sha256 of its exact text.
+- [ ] **ONLY** `pfp-13b-2d7b83`: For an application, it goes only to a provider the application was shared with.
+- [ ] **MUST** `pfp-13b-d2cd32`: Borrowers signing must be its applicants.
+- [ ] **ONLY** `pfp-13b-a8330a`: The router accepts that only while the consent is valid and covers the request.
+- [ ] **ONLY** `pfp-13b-dc47b6`: The sealed file's hash exists only after everyone has signed.
+- [ ] **MUST NOT** `pfp-13b-62d03a`: So whoever passes it on can't forge or alter it.
+- [ ] **ONLY** `pfp-13b-1e77d1`: Only a native signature ties a signature to the person's own key.
+- [ ] **ONLY** `pfp-13b-ae60eb`: The router accepts it only if:
+- [ ] **REFUSED** `pfp-13b-3fcbb4`: When a profile lists any services, the router refuses evidence from a service the profile doesn't list.
+
+## [14. Routing › Insurance distribution](https://personalfinanceprotocol.org/spec/#insurance-distribution)
+
+- [ ] **MUST** `pfp-14-c00102`: Every hop from the carrier to the responding provider must be an active relationship.
+- [ ] **MUST** `pfp-14-62c3a2`: It must cover the vertical, state, product, and date.
+- [ ] **REQUIRED** `pfp-14-a73079`: Binding needs bind authority at every hop.
+
+## [15. What belongs where](https://personalfinanceprotocol.org/spec/#15-what-belongs-where)
+
+- [ ] **SHOULD** `pfp-15-96bce8`: App-layer settings should still use the protocol's vocabulary, protocol event types and field-dictionary conditions.
+
+## [16. Roles and access](https://personalfinanceprotocol.org/spec/#16-roles-and-access)
+
+- [ ] **MUST NOT** `pfp-16-4d0d65`: It never gets a connection of its own.
+- [ ] **ONLY** `pfp-16-32dd4f`: A shopper's agent acts only for its household, and a provider only on applications sent to it.
+- [ ] **REFUSED** `pfp-16-8f23ec`: Missing credentials are `401 protocol.unauthorized`.
+- [ ] **REFUSED** `pfp-16-513b8d`: The wrong role, scope, or owner is `403 protocol.forbidden`.
+
+## [17. Withdrawing consent and deletion](https://personalfinanceprotocol.org/spec/#17-withdrawing-consent-and-deletion)
+
+- [ ] **REFUSED** `pfp-17-1d2d36`: The withdrawn consent is refused anywhere it's presented.
+- [ ] **MUST** `pfp-17-e22c25`: One example of something kept is an adverse action notice it must retain.
+
+## [18. Security and privacy](https://personalfinanceprotocol.org/spec/#18-security-and-privacy)
+
+- [ ] **REFUSED** `pfp-18-470363`: Scenarios are anonymous and strict: identity fields are rejected.
+- [ ] **ONLY** `pfp-18-80cd1a`: Household data is shared only under consent, only the fields named, only with the provider named.
+- [ ] **MUST NOT** `pfp-18-aafbea`: It is never signed by the agent or the publisher acting as the person.
+- [ ] **ONLY** `pfp-18-2add43`: Every call and delivery goes over TLS, and personal data moves only under the person's consent, to the provider named, with the fields named.
+- [ ] **ONLY** `pfp-18-4ceae8`: The shopping service or publisher that holds a household's data keeps it, and releases it only under the person's consents.
+- [ ] **MUST NOT** `pfp-18-7eb758`: The project's registry holds only providers' published records, never borrower data.
+- [ ] **SHOULD** `pfp-18-6d23ac`: An implementation should say plainly to the people it serves which of these roles it plays.
+- [ ] **SHOULD** `pfp-18-7b5298`: Implementations should offer TLS with a post-quantum hybrid key exchange (such as X25519MLKEM768) where their platform supports it.
+- [ ] **ONLY** `pfp-18-ea85d4`: Why not end to end: an encryption layer would protect data only from parties that hold no keys.
+- [ ] **SHOULD NOT** `pfp-18-18056c`: The names `encryptionKeys` (on manifests and provider profiles) and `encrypted` (for an envelope in place of a payload) are reserved for it, and implementations shouldn't use them for anything else.
+
+## [19. Conformance](https://personalfinanceprotocol.org/spec/#19-conformance)
+
+- [ ] **REFUSED** `pfp-19-47b45b`: It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension.
+- [ ] **MUST NOT** `pfp-19-c24455`: For information, it also checks that a `poppy.json` listing Poppy's UCP extension agrees with the UCP profile, and a Web Bot Auth key directory when the domain publishes one: a problem with either warns, and never fails the check.
+- [ ] **MUST NOT** `pfp-19-e229f0`: A sample never fails the check.

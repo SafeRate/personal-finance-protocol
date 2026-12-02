@@ -1,0 +1,43 @@
+# Milestone 1: Manifest and keys
+
+**Builds:** the manifest at `https://<domain>/.well-known/personal-finance.json` (or on the managed host's subdomain),
+the record signing keys it lists, and the signed `institution` record.
+
+**Read first:** [section 1, Discovery](https://personalfinanceprotocol.org/spec/#1-discovery);
+[section 11a, Registries](https://personalfinanceprotocol.org/spec/#11a-registries), the parts on signatures, ownership and registration;
+[section 11b, Managed hosting](https://personalfinanceprotocol.org/spec/#11b-managed-hosting) if the design uses a host. Schemas:
+`protocol-manifest`, `institution`, `published-record` (see `schemas.md`). Example: `reference/personal-finance.json`
+(or `examples/well-known/personal-finance.json` in the repository).
+
+## Steps
+
+1. **Keys.** Create the record signing key or keys where the design says (a KMS or HSM in production; a local key
+   only for a test environment, kept out of the repository). Publish only public keys, as JWKs in `recordKeys`, each
+   with its key id and validity window.
+2. **The manifest.** Fill in `protocol`, `schemaVersion`, `publisher`, `capabilities` and `bindings`, which are always
+   required, and add `auth`, `mandates` and `requestSigning` once the design's capabilities need them (section 1 says
+   when). Name `publisher.institutionId` so registries can tie records to it. List only the capabilities you will
+   actually serve by the end of the build.
+3. **Serve it** at the exact address, over HTTPS, with no redirect, as `application/json`.
+4. **The institution record.** Write it (legal name, NMLS id where there is one, `domain`, and `manifestHost` if a
+   managed host serves the manifest), sign it as a `published-record` with a record key, and keep the signed JSON.
+   A managed host can never sign this one.
+5. **Register with the staging registry** if the design names one: the engineer runs the registration, since it ties
+   the company's namespace to its domain.
+
+## Check
+
+- `bun run check --file <manifest.json> --role <role>` and the same for the signed institution record
+  (`validate.md`).
+- Once deployed to staging: `bun run check <staging-domain>`. Expect "PFP manifest", "Names its institution" and
+  "Signing keys" to pass; profile and records are skipped until milestone 2.
+
+## Checklist sections
+
+Introduction, 1, 11a, 11b, 18.
+
+## Reference code
+
+`signRecord` and `verifyPublished` in `src/protocol/registry.ts` sign and check a published record; `Manifest` in
+`src/protocol/protocol.ts` is the manifest's schema. Both are Apache-2.0, so the company may use them directly or port
+them.

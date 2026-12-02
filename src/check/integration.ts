@@ -2,7 +2,8 @@
  * The integration checker: given a provider's domain, it reads what the provider serves and says, check by check,
  * whether an agent, a router and a registry could work with it. It covers the PFP manifest, signing keys, the hosted
  * profile and records, request signing on credentialed calls, MCP, UCP, an A2A Agent Card, Poppy with this protocol's
- * mandate extension, and, for information, a Web Bot Auth key directory. Every check passes, fails, warns, or is skipped with the reason, in plain words.
+ * mandate extension, and, for information, Poppy's UCP extension and a Web Bot Auth key directory. Every check passes,
+ * fails, warns, or is skipped with the reason, in plain words.
  *
  * It only reads, except for one deliberate unsigned request to a credentialed operation, to see it refused. It follows
  * no redirects, caps every response, and times out. `fetch` is passed in, so the same code runs from the command line
@@ -17,6 +18,7 @@ import { ucpProfileIssues, UCP_SERVICE } from "../protocol/ucp";
 import { a2aAgentCardIssues } from "../protocol/a2a";
 import { httpMessageSignaturesDirectoryIssues, HTTP_SIGNATURES_DIRECTORY_PATH, HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE } from "../protocol/security";
 import { PoppyMandateExtensionEntry, POPPY_MANDATE_EXTENSION } from "../protocol/poppy";
+import { POPPY_UCP_EXTENSION, POPPY_UCP_VERSION, poppyUcpProfileUrl } from "../protocol/poppyBridges";
 import { Hostname } from "../core/primitives";
 
 export type CheckStatus = "pass" | "fail" | "warn" | "skip";
@@ -241,6 +243,17 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
       ...(doc.agent != null || doc.apis != null || doc.web != null ? [] : ["poppy.json lists none of agent, apis and web"]),
     ];
     add("poppy", "Poppy", poppyProblems.length ? "fail" : "pass", poppyProblems.length ? poppyProblems.join("; ") : `poppy.json is served, protocol ${doc.protocol_version}`);
+    // 8a. For information: Poppy's ucp extension (1.0, section 2) puts the UCP profile at organization.domain's
+    // /.well-known/ucp, so a poppy.json that lists it should agree with the profile the PFP manifest names and serves
+    if (!doc.extensions?.[POPPY_UCP_EXTENSION]) add("poppy-ucp", "UCP over Poppy", "skip", `poppy.json doesn't list the ${POPPY_UCP_EXTENSION} extension`);
+    else {
+      const want = poppyUcpProfileUrl(doc.organization?.domain ?? domain), served = ucpUrl === want && u.status === 200 && !!u.json;
+      const ucpProblems = [
+        ...((doc.extensions[POPPY_UCP_EXTENSION] ?? []).some((e) => (e as { version?: string })?.version === POPPY_UCP_VERSION) ? [] : [`it lists ${POPPY_UCP_EXTENSION} without a version ${POPPY_UCP_VERSION} entry`]),
+        ...(ucpUrl !== want ? [`the PFP manifest's UCP profile is ${ucpUrl}, but Poppy agents fetch it at ${want}`] : served ? [] : [`no valid UCP profile is served at ${want}`]),
+      ];
+      add("poppy-ucp", "UCP over Poppy", ucpProblems.length ? "warn" : "pass", ucpProblems.length ? ucpProblems.join("; ") : `lists ${POPPY_UCP_EXTENSION} version ${POPPY_UCP_VERSION}, and the UCP profile is served at ${want}`);
+    }
     const entries = doc.extensions?.[POPPY_MANDATE_EXTENSION];
     const takesMandates = !!man.mandates;
     if (!entries) add("poppy-mandate", "Mandates over Poppy", takesMandates ? "warn" : "skip",

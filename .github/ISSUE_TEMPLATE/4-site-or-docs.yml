@@ -1,0 +1,18 @@
+name: Site or docs issue
+description: A broken link, a page that's wrong or hard to read, or a docs problem outside the spec.
+labels: ["docs"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The URL or the file in the repository.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong
+      description: What you expected and what you saw. Your browser and screen size help for layout problems.
+    validations:
+      required: true

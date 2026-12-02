@@ -1,0 +1,35 @@
+name: Vertical or schema proposal
+description: Propose a new product type, vertical or field.
+labels: ["proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CONTRIBUTING.md says what a core change needs. A field you only need yourself can go in your own namespace without a change.
+  - type: textarea
+    id: need
+    attributes:
+      label: The product or workflow
+      description: The real product or workflow this is for, and who would use it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The new type or fields, with an example record. Use example ids and an obviously fake NMLS id.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: For every fact (a limit, a rule, a disclosure), the primary source, its section, and the date you checked it. Cite; don't paste a standard's or guide's text.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Optional. Existing fields or a namespaced extension you considered.

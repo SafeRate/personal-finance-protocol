@@ -1,0 +1,96 @@
+/**
+ * What the file checker's browser bundle uses in place of node:crypto (scripts/build-check-bundle.ts maps the import
+ * here). It covers only what checking needs, synchronously as node:crypto does: digests (@noble/hashes, MIT), and
+ * reading an EC P-256 public key from a JWK and verifying an ES256 signature with it (@noble/curves, MIT). ML-DSA already
+ * goes through @noble/post-quantum. Anything that signs, or uses a shared secret, throws: the checker never signs.
+ *
+ * Signatures are verified exactly as node does: DER in, the message hashed with SHA-256, high-S signatures accepted
+ * (OpenSSL doesn't normalize S, so neither may the verifier).
+ */
+import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
+import { sha3_256, sha3_512 } from "@noble/hashes/sha3.js";
+import { p256 } from "@noble/curves/nist.js";
+
+const HASHES: Record<string, (m: Uint8Array) => Uint8Array> = { sha256, sha384, sha512, "sha3-256": sha3_256, "sha3-512": sha3_512, SHA256: sha256 };
+const bytes = (d: string | Uint8Array) => (typeof d === "string" ? new TextEncoder().encode(d) : d);
+const concat = (parts: Uint8Array[]) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function base64(b: Uint8Array, url: boolean): string {
+  let s = "";
+  for (let i = 0; i < b.length; i += 3) {
+    const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
+    s += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < b.length ? B64[(n >> 6) & 63] : "=") + (i + 2 < b.length ? B64[n & 63] : "=");
+  }
+  return url ? s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : s;
+}
+function fromBase64url(s: string): Uint8Array {
+  const t = s.replace(/-/g, "+").replace(/_/g, "/"), out: number[] = [];
+  let buf = 0, n = 0;
+  for (const c of t) { const v = B64.indexOf(c); if (v < 0) continue; buf = (buf << 6) | v; n += 6; if (n >= 8) { n -= 8; out.push((buf >> n) & 255); } }
+  return new Uint8Array(out);
+}
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const unavailable = (what: string) => () => { throw new Error(`${what} isn't available in the browser file check; run bun run check --file`); };
+
+/** A digest, as createHash(alg).update(...).digest(encoding) gives it. */
+export function createHash(alg: string) {
+  const h = HASHES[alg];
+  if (!h) throw new Error(`${alg} isn't a digest the browser file check knows`);
+  const parts: Uint8Array[] = [];
+  const self = {
+    update(d: string | Uint8Array) { parts.push(bytes(d)); return self; },
+    digest(encoding?: string): any {
+      const out = h(concat(parts));
+      if (encoding === "hex") return hex(out);
+      if (encoding === "base64") return base64(out, false);
+      if (encoding === "base64url") return base64(out, true);
+      const B = (globalThis as { Buffer?: { from(b: Uint8Array): Uint8Array } }).Buffer;
+      return B ? B.from(out) : out;
+    },
+  };
+  return self;
+}
+
+/** A public key: only an EC P-256 key read from a JWK. */
+export class KeyObject {
+  readonly type = "public";
+  readonly asymmetricKeyType = "ec";
+  readonly asymmetricKeyDetails = { namedCurve: "prime256v1" };
+  constructor(readonly jwk: { kty: "EC"; crv: "P-256"; x: string; y: string }) {}
+  /** The point, uncompressed: 0x04, x, y. */
+  get point() { return concat([new Uint8Array([4]), fromBase64url(this.jwk.x), fromBase64url(this.jwk.y)]); }
+  export(o?: { format?: string }) { if (o?.format === "jwk") return { ...this.jwk }; throw new Error("the browser file check exports keys only as JWKs"); }
+}
+
+/** Reads a P-256 public key from a JWK, as createPublicKey({ key: jwk, format: "jwk" }) does. */
+export function createPublicKey(o: { key: { kty?: string; crv?: string; x?: string; y?: string }; format?: string } | KeyObject): KeyObject {
+  if (o instanceof KeyObject) return o;
+  const k = o.key;
+  if (o.format !== "jwk" || k?.kty !== "EC" || k.crv !== "P-256" || typeof k.x !== "string" || typeof k.y !== "string") throw new Error("the browser file check reads only EC P-256 public keys from JWKs");
+  const key = new KeyObject({ kty: "EC", crv: "P-256", x: k.x, y: k.y });
+  p256.Point.fromBytes(key.point);   // throws when it isn't a point on the curve, as node does
+  return key;
+}
+
+/** Verifies an ECDSA P-256 signature over SHA-256, as createVerify("SHA256").update(data).verify(key, der) does. */
+export function createVerify(alg: string) {
+  if (alg !== "SHA256") throw new Error(`the browser file check verifies only SHA256 signatures, not ${alg}`);
+  const parts: Uint8Array[] = [];
+  const self = {
+    update(d: string | Uint8Array) { parts.push(bytes(d)); return self; },
+    verify(key: KeyObject, der: Uint8Array): boolean {
+      if (!(key instanceof KeyObject)) return false;
+      try { return p256.verify(der, concat(parts), key.point, { prehash: true, lowS: false, format: "der" }); } catch { return false; }
+    },
+  };
+  return self;
+}
+
+export const createSign = unavailable("signing");
+export const createHmac = unavailable("an HMAC");
+export const timingSafeEqual = unavailable("timingSafeEqual");
+export const sign = unavailable("signing");
+export const verify = unavailable("Ed25519 verification");
+export const generateKeyPairSync = unavailable("key generation");
+export const randomBytes = unavailable("randomBytes");
+export default { createHash, createPublicKey, createVerify, KeyObject, createSign, createHmac, timingSafeEqual, sign, verify, generateKeyPairSync, randomBytes };

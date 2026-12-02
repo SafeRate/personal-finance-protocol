@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.65`.** A patch release (0.65.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.66`.** A patch release (0.66.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -298,19 +298,51 @@ The draft defines no declarative form. Its explainer says a declarative API buil
 
 **The boundary.** Only those five operations are offered, and an attempt to offer any other throws. They're anonymous and commit no one. Entering an SSN, authorizing a credit pull and signing still need the person present, as `humanPresent` with their passkey, under the mandates of section 6. They're never tools an agent can call in the page.
 
+**Marking the person's steps for Poppy agents.** A Poppy agent may browse a provider's site in its own browser. Poppy's Browser Control extension lets the page mark a step as the person's: the agent prepares what the mark allows, then hands the browser to the person. The mark is the `data-poppy-user-step` attribute:
+
+- `interaction` on a control: the agent can read it, and leaves changing it to the person.
+- `interaction` on a form: the agent leaves its controls, and submitting it, to the person.
+- `submission` on a form: the agent can fill it in, and leaves submitting it to the person.
+
+`poppyUserStep(handoff)` in `src/protocol/poppyBridges.ts` gives the mark for each step that needs the person, and `poppyUserStepAttributes(handoff)` gives it as attributes to put on the element:
+
+| Step | Mark | On |
+| --- | --- | --- |
+| `ssn_entry` | `interaction` | the SSN control |
+| `identity_verification`, `e_signature`, `document_signature`, `disclosure_acknowledgment`, `esign_consent`, `provider_portal` | `interaction` | the form |
+| `data_sharing_consent`, `credit_authorization`, `lock_acceptance`, `attestation`, `intent_to_proceed` | `submission` | the form |
+
+The steps are the `requiresHuman` reasons of [section 7](#7-human-handoff) and the mandates signed with the person present, from [section 6](#6-mandates). Marks add up, so an SSN control inside a consent form is marked `interaction` too.
+
+A mark is a signal, not a guard. The provider's server still requires the person's mandate for the step, `humanPresent` with their passkey, whatever the page marks. The page can send `navigator.poppy.controller` with the request, and `poppyController` reads it as `user` or `agent`. A provider may record it, but must never take `user` as proof that the person took the step. Poppy prefers its Operations extension where a step can be stated as terms to approve, so over a Poppy API, MCP server or conversation, a mandate step is an operation carrying the claims to sign, as in section 6. Marks are for the same steps on a website.
+
+The provider lists `"browser-control": [{ "version": "1" }]` in its `poppy.json`, with `web.browser_session_endpoint`. Written against Poppy 1.0, Browser Control extension version 1, sections 2, 4, 5, 6 and 8, checked 2026-12-02. The extension is in Poppy 1.0 and unchanged in the 1.1 draft.
+
 Written against the WebMCP Draft Community Group Report of 1 December 2026, https://webmachinelearning.github.io/webmcp/, read 2026-12-02. It's a Community Group draft, not a W3C standard, and may change.
 
 ## 4. Responses
 
-**Business outcomes** are HTTP 200 with an envelope:
+**Business outcomes** are HTTP 200 with an envelope. Its `status` is `ok`, `needs_human` or `rejected`, its `data` is the operation's result, and its `messages` say why. An estimate refused for a one-unit purchase of $500,000 with a $486,000 loan, against a product whose maximum LTV and CLTV are 97% (its `data`, the screening, is left out here):
 
+<!-- pfp: envelope/estimate -->
+```json
+{ "protocol": { "name": "personal-finance", "capability": "org.personalfinanceprotocol.estimates", "version": "2026-11-18" },
+  "requestId": "req-41", "status": "rejected",
+  "messages": [
+    { "type": "error", "code": "eligibility.ltv_above_max", "severity": "blocking", "content": "LTV 97.2% is above the 97% maximum.",
+      "field": "ltv", "path": "derived(loanAmountCents, ltvValueBasisCents)" },
+    { "type": "error", "code": "eligibility.cltv_above_max", "severity": "blocking", "content": "CLTV 97.2% is above the 97% maximum.",
+      "field": "cltv", "path": "derived(loanAmountCents, firstLienBalanceCents, ltvValueBasisCents, purpose)" }] }
+```
+
+A lock that waits for the person to acknowledge the quote's required disclosures ([section 7](#7-human-handoff)):
+
+<!-- pfp: envelope/request_lock -->
 ```json
 { "protocol": { "name": "personal-finance", "capability": "org.personalfinanceprotocol.locks", "version": "2026-11-18" },
-  "requestId": "req-42", "status": "ok | needs_human | rejected",
-  "data": { },
-  "messages": [{ "type": "error", "code": "eligibility.ltv_above_max", "severity": "blocking",
-                 "content": "LTV 96.2% is above the 95% maximum.", "field": "ltv", "path": "derived(loanAmountCents, ltvValueBasisCents)" }],
-  "requiresHuman": { "reason": "identity_verification", "continueUrl": "https://…", "expiresAt": "…" } }
+  "requestId": "req-42", "status": "needs_human",
+  "messages": [{ "type": "error", "code": "disclosure.must_present", "severity": "blocking", "content": "Show and acknowledge: tila." }],
+  "requiresHuman": { "reason": "disclosure_acknowledgment", "continueUrl": "https://lender.example/continue/disclosure_acknowledgment", "expiresAt": "2026-12-01T13:00:00Z" } }
 ```
 
 **Protocol problems** use an HTTP error status with a `protocol-error` body. Its `code` is one of these:
@@ -556,6 +588,20 @@ Other protocols can carry a mandate. Providers verify the mandate, not the carri
 
 The extension's content has a JSON Schema, `poppy-mandate`, as Poppy requires. The code is `src/protocol/poppy.ts`, and `test/poppy.test.ts` runs the exchange. If Poppy adds signed approvals, a later version of the extension can carry the mandate inside them.
 
+**Disclosures over Poppy.** Poppy's Disclosures extension marks a notice in a Company message apart from the rest of it, as `extensions.disclosures`, `{ "items": [{ "text": "…" }] }`. A provider that speaks Poppy carries this protocol's disclosures that way: the APR and Truth in Lending notices, Regulation DD, not-FDIC-insured and not-a-deposit notices, the affiliated-lender disclosure, paid placement, and the rest.
+
+- `poppyDisclosures(source)` takes a quote, a product or a list of disclosures and gives the content. Each item is a disclosure's own `text`, word for word, with those marked `mustPresent` first. With `lang`, a code published in that language is carried only in it.
+- `poppyDisclosureIssues(source, content)` checks that every `mustPresent` disclosure is in the content word for word, and names any that isn't. A summary doesn't count.
+- A required disclosure with no text, such as a Loan Estimate bound only by its hash, can't travel as a Poppy disclosure, since Poppy's items are text. The check names it, and the provider delivers the document itself.
+- `messageWithDisclosures(message, content, header)` puts the content in a Company message's `extensions` when the agent's `Poppy-Extensions` header declares `"disclosures";v="1"`. Otherwise it appends each notice to `text`, as Poppy says. Only Company messages carry disclosures.
+- `operationWithDisclosures(operation, content)` puts the same content in a Poppy operation's `terms`, under `disclosures`, so approving the revision approves the terms with their notices. Poppy leaves the keys of `terms` to the Company, so this key is this protocol's convention, not Poppy's.
+
+Poppy lets an agent decide which disclosures to show. This protocol doesn't: a `mustPresent` disclosure reaches the person intact ([section 8](#8-finance-specific-rules)), and the acknowledgment mandate still binds each one's `contentHash`. The provider lists `"disclosures": [{ "version": "1" }]` in its `poppy.json`. Written against Poppy 1.0, Disclosures extension version 1, sections 2 and 3, and its `disclosures-content.schema.json`, checked 2026-12-02. `test/poppy-bridges.test.ts` validates the output against Poppy's schemas when the Poppy repository is checked out beside this one, and says so when it isn't. The extension is in Poppy 1.0 and unchanged in the 1.1 draft.
+
+**UCP over Poppy.** Poppy's UCP extension tells a Poppy agent that the company speaks UCP. Its `poppy.json` entry carries only a version, `"ucp": [{ "version": "1" }]`. The agent fetches the profile at `https://{organization.domain}/.well-known/ucp`, and nowhere else. `poppyUcpExtension(manifest, organizationDomain)` gives the entry, that address, and the profile to serve there, built by `ucpProfile` ([section 1, "Speaking UCP too"](#speaking-ucp-too)). It throws when the PFP manifest's `ucp` names the profile anywhere else.
+
+The integration checker reports, for information, whether a `poppy.json` that lists the extension agrees with the UCP profile the PFP manifest names and serves. A mismatch warns, and never fails the check. Written against Poppy 1.0, UCP extension version 1, sections 2 and 3, checked 2026-12-02. The extension is in Poppy 1.0. The 1.1 draft changes only its example's `protocol_version`.
+
 Every mandate is checked for signature, type, household, person, expiry, and scope. A lock acceptance for a different version of the quote is rejected with `mandate.scope_mismatch`. An intent mandate permits:
 
 - only the operations it lists;
@@ -569,6 +615,8 @@ Otherwise it fails with `mandate.constraint_violation`.
 Some steps belong to the person, not the agent: identity verification, e-signature, entering an SSN, and acknowledging required disclosures. The response is `status: needs_human` with `requiresHuman.reason` and a `continueUrl`.
 
 The agent sends the person there. Once the step is done, it retries the operation with a new idempotency key.
+
+On the provider's site, the page at `continueUrl` can mark the step for Poppy agents with `data-poppy-user-step` ([section 3, "In the browser: WebMCP"](#in-the-browser-webmcp)).
 
 ## 8. Finance-specific rules
 
@@ -1628,12 +1676,29 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 `test/registry.test.ts` publishes signed records to the reference registry. It checks what it refuses, its history, and that a mirror can verify every revision.
 
 **Checking a live integration.** The integration checker reads what a provider's domain serves and reports each check as passed, failed, a warning, or skipped, with the reason.
-- It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension. For information, it also checks a Web Bot Auth key directory when the domain publishes one: a problem there warns, and never fails the check.
+- It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension. For information, it also checks that a `poppy.json` listing Poppy's UCP extension agrees with the UCP profile, and a Web Bot Auth key directory when the domain publishes one: a problem with either warns, and never fails the check.
 - It only reads, apart from that one unsigned request. It follows no redirects.
 - It contacts only the checked domain and its subdomains, over https on the default port, with no credentials in the URL. An endpoint a manifest names otherwise isn't contacted, and the check says so.
 - It reads at most 2 MB of any response, counted in bytes.
 - Run it with `bun run check <domain>`, or on the website's check page, which calls `GET /v1/check?domain=` on the project's API. The API limits checks per address, and per registrable domain from the Public Suffix List for full checks of a domain that serves a valid manifest. It keeps each domain's result for a minute.
 - The code is `src/check/integration.ts`.
+
+**Checking files before deploying.** The file checker gives the same kind of report from the JSON a provider means to publish, before any domain serves it. It reads nothing from the network.
+- **Each document.** It tells each document's type from the fields only that record carries, or takes the type it's given. It then checks the document against its schema, giving each problem's exact path. It also flags fields the schema doesn't define, a missing `schemaVersion` or one newer than the checker's, rules that name unknown fields, and attributes outside the registry.
+  - A published record is checked as an envelope, and its record as the kind it names.
+- **The role.** It checks what a role needs to ship, using only facts the schemas define: lender, broker, bank or credit union, insurance carrier or agency, or managed host. The role comes from the institution's kind, a quote's provider role, the verticals a profile or product covers, or a vouch, unless one is given.
+  - A mortgage company names its NMLS id. A bank or credit union states active FDIC or NCUA deposit insurance and carries the identifier routers deliver deposit requests by.
+  - Licenses or exemptions cover each state the profile serves.
+  - A broker names the lenders it brokers for, and an agency the carriers it sells for, as relationships.
+  - A managed host's vouches verify against its own manifest's keys and keep vouched parties in its namespace. Its host keys aren't the publisher's own keys.
+  - Where this spec requires something, a gap fails. Where it's silent, such as an agent's NPN on a person profile, the check only warns.
+- **Across documents.** Each product, profile, person, license and manifest belongs to the institution given, and products are in the publisher's namespace. Each published record verifies against the given manifest's keys or managed host, as a registry would check it. A hosted profile's webhooks are on the institution's domain, and a quote for a lender or carrier is backed by an active relationship.
+- **US regulatory rules.** When asked, it runs the opt-in US regulatory rules (section 9 and `src/rules/usRegulatory.ts`) and reports each as a warning, with its rule id and source.
+- **Sample screens.** It screens each product against a few canned anonymous scenarios suited to its vertical, such as a single-family purchase, a condo refinance and a two-unit investment purchase for a mortgage. It reports each as eligible, needs information or ineligible, with the reasons, for information only. A sample never fails the check.
+- **Where it runs.** Run it with `bun run check --file <path>`. It takes several `--file`s, a directory or a JSON array, with `--role`, `--type` and `--regulatory`, and exits non-zero when any check fails.
+  - It also runs on the website's check page, entirely in the browser: nothing pasted or dropped there is uploaded. The page's bundle verifies ES256 and ML-DSA signatures as the command line does.
+  - Published loan limits aren't in the browser bundle, so a sample screen of a product whose amount refers to them asks for the limit there.
+- The code is `src/check/files.ts`, with the scenarios in `src/check/sampleScenarios.ts`.
 
 ## Open items
 

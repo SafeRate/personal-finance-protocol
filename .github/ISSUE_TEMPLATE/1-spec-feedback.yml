@@ -1,0 +1,35 @@
+name: Spec feedback
+description: Something in the specification is unclear, missing, contradictory or harder than it needs to be.
+labels: ["spec"]
+body:
+  - type: input
+    id: section
+    attributes:
+      label: Section
+      description: The section and its link, such as https://personalfinanceprotocol.org/spec/#11-provider-profiles, or a checklist id such as pfp-11-beb63a.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Unclear
+        - Missing
+        - Contradiction
+        - Harder than it needs to be
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong
+      description: Quote the text if it helps. Use fictional examples only, never real customer data.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What would help
+      description: Optional. A wording, an example, or the case it should cover.

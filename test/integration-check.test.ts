@@ -63,6 +63,18 @@ const noPoppy = await checkIntegration(D, fetcherFor(site), NOW);
 report(status(noPoppy, "poppy") === "skip" && !noPoppy.checks.some((c) => c.id === "poppy-mandate"), "no poppy.json is skipped, not failed");
 const noExt = await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: () => json({ protocol_version: "1.0", organization: { name: "Example Bank", domain: D }, web: {} }) }), NOW);
 report(status(noExt, "poppy-mandate") === (baseManifest.mandates ? "warn" : "skip"), "poppy.json without the mandate extension warns when the lender takes mandates");
+{
+  // Poppy's ucp extension: informational, so it passes or warns, never fails
+  report(status(r, "poppy-ucp") === "skip", "poppy-ucp: a poppy.json that doesn't list ucp is skipped");
+  const withUcp = (m = manifest(), site: Site = good(m)) => fetcherFor({ ...site, [`https://${D}/.well-known/poppy.json`]: () => json({ ...goodPoppy(), extensions: { ...goodPoppy().extensions, ucp: [{ version: "1" }] } }) });
+  const ok = await checkIntegration(D, withUcp(), NOW);
+  report(status(ok, "poppy-ucp") === "pass", "poppy-ucp: listing ucp, with the profile served at /.well-known/ucp, passes", JSON.stringify(ok.checks.find((c) => c.id === "poppy-ucp")));
+  const elsewhere = manifest({ ucp: `https://${D}/commerce/ucp.json` });
+  const moved = await checkIntegration(D, withUcp(elsewhere, { ...good(elsewhere), [`https://${D}/commerce/ucp.json`]: () => json(ucpProfile(elsewhere as never)) }), NOW);
+  report(status(moved, "poppy-ucp") === "warn" && status(moved, "ucp") === "pass" && moved.summary.fail === 0, "poppy-ucp: a manifest whose UCP profile is elsewhere warns, since Poppy agents fetch /.well-known/ucp");
+  const unserved = good(); delete (unserved as Record<string, unknown>)[`https://${D}/.well-known/ucp`];
+  report(status(await checkIntegration(D, withUcp(manifest(), unserved), NOW), "poppy-ucp") === "warn", "poppy-ucp: listing ucp with no profile served warns");
+}
 const redirect = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(null, { status: 302, headers: { location: "https://evil.example/" } }) });
 report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("redirects"), "a manifest that redirects fails, and the redirect isn't followed");
 

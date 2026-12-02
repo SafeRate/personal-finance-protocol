@@ -1,0 +1,45 @@
+name: Implementation report
+description: Tell us how implementing the protocol went, finished or not. The provider kit drafts one for you.
+labels: ["implementation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports shape the protocol before 1.0. Leave out anything confidential: no customer data, secrets, internal hostnames or rate sheets.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options:
+        - Provider (lender, broker, bank, credit union, carrier or agency)
+        - Personal agent or shopping service
+        - Registry or managed host
+        - Library or tool
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: capabilities
+    attributes:
+      label: Capabilities and records
+      description: The capabilities in your manifest, the record kinds you publish, and the schema version.
+    validations:
+      required: true
+  - type: textarea
+    id: checker
+    attributes:
+      label: What passed in the checker
+      description: The output of bun run check --file and bun run check <domain>. Say what was skipped.
+      render: text
+  - type: textarea
+    id: hard
+    attributes:
+      label: What was hard
+      description: Unclear rules, gaps, and anything that didn't work as written, with spec sections or checklist ids.
+    validations:
+      required: true
+  - type: textarea
+    id: kit
+    attributes:
+      label: Feedback on the kit
+      description: Optional. If you used the provider kit, what in it was wrong or confusing.

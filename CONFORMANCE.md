@@ -9,8 +9,13 @@ An implementation conforms to a schema version when it:
 
 The reference implementation (`src/`) is checked against these fixtures by `bun run test`, along with drift guards: every quote field has a declared source, every scenario field is used or declared as context, every core field is documented in the JSON Schema, and every money field is an integer.
 
+## Checking your own records
+
+To check the records you mean to publish, before anything is deployed, run `bun run check --file <path>` or use the website's check page, which runs in the browser. It applies these schemas and rules, and says what your role needs and whether the records agree with each other. Once deployed, `bun run check <domain>` checks what the domain serves. Both are described in PROTOCOL.md, section 19.
+
 ## Fixture format
 
+<!-- pfp: fragment -->
 ```json
 { "valid":   [{ "name": "…", "record": { … } }],
   "invalid": [{ "name": "…", "record": { … } }] }

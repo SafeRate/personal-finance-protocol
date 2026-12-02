@@ -58,6 +58,20 @@ console.log(result.success ? "valid" : result.error.issues);
 bun check.ts
 ```
 
+## Check your files before you deploy
+
+Before anything is live, check the records you mean to publish: your manifest, profile, institution, licenses and products, together. Paste or drop them on [the check page](/check/#check-files-before-you-deploy), where the check runs in your browser and nothing is uploaded. Or run it from the repository:
+
+```sh
+bun run check --file my-records/ --role lender
+```
+
+It says what each record is and where it's invalid, what your role needs to ship, whether the records agree with each other, and how each product answers a few sample shoppers.
+
+## Implementing PFP with a coding agent
+
+If you're a lender, broker, bank, credit union, carrier or agency, the [provider implementation kit](/kit/) does the work above for your own systems. It's a skill your coding agent follows in your repository: a survey, a design your engineer approves, then milestones, each checked before you deploy it.
+
 ## Next
 
 - Read [the spec](/spec/) for how requests, responses and applications flow.
