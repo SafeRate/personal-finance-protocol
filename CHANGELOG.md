@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.63.1 — Who sees personal data, and no application-layer encryption in 1.0
+
+Published 2026-12-02. Patch; no schema changes.
+
+- **Section 18 says plainly who can read personal data:**
+  - the custodian where the person builds their application;
+  - a managed host that holds a provider's keys;
+  - a router that relays a delivery.
+  It also says what protects the person: consent by provider and field, signed records of each release, lenders' audit trails, anonymous scenarios, and deletion on withdrawal and erasure.
+- **No application-layer encryption in 1.0.** The plan in 0.63.0's spec for an encryption envelope before 1.0 is withdrawn. In the deployments the protocol expects, the parties in the middle hold keys, so encryption wouldn't change who can read the data. Implementations should offer TLS with a post-quantum hybrid key exchange.
+- **Reserved names:** `encryptionKeys` and `encrypted` are kept for a later, optional and additive encryption layer, for data passing through an independent router.
+
 ## 0.63.0 — Phase 2, wave 2: homeowners, SBA, mortgage quotes, deposits, and agent standards
 
 Published 2026-12-02. Minor; records name `schemaVersion` 0.63.0. Every record written for an earlier version stays valid. Migration:

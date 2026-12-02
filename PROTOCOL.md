@@ -1601,7 +1601,20 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
   - A provider keeps what it fetches under a consent, and deletes it when the consent is withdrawn, as section 17 says.
   - A router or managed host processes what passes through it only to deliver it, as section 11b says.
   - The project's registry holds only providers' published records, never borrower data.
-- **What the draft doesn't do yet.** It has no application-layer encryption, so a party that recorded traffic today could read it if TLS were broken later. An algorithm-agile encryption envelope for personal data, with post-quantum key agreement, is planned before 1.0.
+- **Who can see personal data.** The protocol doesn't promise that a party in the middle can't read what it carries, because in practice the parties in the middle often must.
+  - **The custodian.** A shopping service where the person builds or edits their application sees that application in full. It holds it on the person's behalf, as the custodian.
+  - **A managed host.** A host that holds a provider's keys, or receives deliveries for it, can read whatever is sent to that provider. Holding someone's keys means being able to read what's sent to them.
+  - **A router.** A router that relays a delivery sees what it relays.
+  - **What protects the person** is the record of what happened and the limits on it, rather than secrecy from these parties:
+    - consent names the provider and the fields;
+    - the signed consent is the record of each release, and a lender's audit trail records what it did with the data ("Audit and examination", section 9);
+    - scenarios stay anonymous until the person consents;
+    - each holder deletes on withdrawal and on erasure (section 17).
+  - An implementation should say plainly to the people it serves which of these roles it plays.
+- **No application-layer encryption in 1.0.** Personal data is protected by TLS in transit and by each holder at rest.
+  - **Recorded traffic:** a party that recorded traffic today could read it if TLS were later broken. Implementations should offer TLS with a post-quantum hybrid key exchange (such as X25519MLKEM768) where their platform supports it.
+  - **Why not end to end:** an encryption layer would protect data only from parties that hold no keys. In the deployments the protocol expects, the custodian and the managed host hold keys, so it would add cost without changing who can read the data.
+  - **Reserved names:** a later version may add encryption for data that passes through an independent router. It would be optional and additive, so nothing written for 1.0 breaks. The names `encryptionKeys` (on manifests and provider profiles) and `encrypted` (for an envelope in place of a payload) are reserved for it, and implementations shouldn't use them for anything else.
 
 ## 19. Conformance
 
