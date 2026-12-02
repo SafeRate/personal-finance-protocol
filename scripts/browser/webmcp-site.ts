@@ -26,6 +26,7 @@ async function call(name: WebMcpOperation, args: Record<string, unknown>, { sign
   return res.structuredContent ?? (text ? JSON.parse(text) : null);
 }
 
-const modelContext = (document as { modelContext?: ModelContextLike }).modelContext;
+// the draft puts it on document; some early browser previews put it on navigator
+const modelContext = (document as { modelContext?: ModelContextLike }).modelContext ?? (navigator as { modelContext?: ModelContextLike }).modelContext;
 if (modelContext && typeof modelContext.registerTool === "function")
   registerWebMcpTools(call, { ops: OPS, modelContext }).catch(() => { /* a browser that refuses the tools leaves the page as it was */ });

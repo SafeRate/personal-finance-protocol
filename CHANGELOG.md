@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.66.3 — WebMCP on navigator too
+
+Published 2026-12-02. Patch; no schema changes.
+
+- **`navigator.modelContext` fallback:** `registerWebMcpTools` and the website's WebMCP script use `navigator.modelContext` when `document.modelContext`, the draft's place for it, isn't there. Some early browser previews put it on navigator.
+
 ## 0.66.2 — WebMCP on the project's website
 
 Published 2026-12-02. Patch; no schema changes.

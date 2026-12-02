@@ -292,7 +292,7 @@ const controller = await registerWebMcpTools(async (operation, input, { signal }
 // later, to remove them all: controller.abort();
 ```
 
-The project's website does this itself. On a browser with `document.modelContext`, its pages offer `find_providers`, `discover_products` and `verify_letter`, answered by the public MCP connector. They are the registry tools the connector serves. Elsewhere, the script does nothing (`scripts/browser/webmcp-site.ts`).
+The project's website does this itself. On a browser with `document.modelContext` (or `navigator.modelContext`, where early browser previews put it, which the helper also reads), its pages offer `find_providers`, `discover_products` and `verify_letter`, answered by the public MCP connector. They are the registry tools the connector serves. Elsewhere, the script does nothing (`scripts/browser/webmcp-site.ts`).
 
 `registerWebMcpTools` calls `document.modelContext.registerTool(tool, { signal })` for each tool. Aborting the controller it returns unregisters them all. That is the API the WebMCP draft defines: it's on `document`, not `navigator`.
 

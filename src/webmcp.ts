@@ -48,7 +48,9 @@ export type ModelContextLike = { registerTool: (tool: WebMcpTool, options?: { si
  * abort it to unregister them all. Throws when the browser has no model context.
  */
 export async function registerWebMcpTools(executor: WebMcpExecutor, opts: { ops?: readonly WebMcpOperation[]; modelContext?: ModelContextLike } = {}): Promise<AbortController> {
-  const mc = opts.modelContext ?? (globalThis as { document?: { modelContext?: ModelContextLike } }).document?.modelContext;
+  // the draft puts it on document; some early browser previews put it on navigator
+  const g = globalThis as { document?: { modelContext?: ModelContextLike }; navigator?: { modelContext?: ModelContextLike } };
+  const mc = opts.modelContext ?? g.document?.modelContext ?? g.navigator?.modelContext;
   if (!mc || typeof mc.registerTool !== "function") throw new Error("this page has no document.modelContext: the browser doesn't support WebMCP");
   const controller = new AbortController();
   try { for (const tool of webMcpTools(executor, opts.ops)) await mc.registerTool(tool, { signal: controller.signal }); }

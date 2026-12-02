@@ -15,7 +15,7 @@ report(!/node:|require\(/.test(code), "site WebMCP: imports nothing from node");
 report(code.length < 20_000, "site WebMCP: stays small", `${code.length} bytes`);
 
 type Tool = { name: string; execute: (i: Record<string, unknown>) => Promise<unknown> };
-const run = (document: unknown, hostname: string, fetch: unknown) => new Function("document", "location", "fetch", code)(document, { hostname }, fetch);
+const run = (document: unknown, hostname: string, fetch: unknown, navigator: unknown = {}) => new Function("document", "location", "fetch", "navigator", code)(document, { hostname }, fetch, navigator);
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
 // a page without WebMCP: nothing is registered and nothing is fetched
@@ -39,6 +39,12 @@ const c = calls[0];
 report(c?.url === "https://api-staging.personalfinanceprotocol.org/mcp" && c.body.method === "tools/call" && c.body.params.name === "find_providers" && c.version === "2025-11-25",
   "site WebMCP: a tool calls the connector's tools/call, on staging from the staging site", JSON.stringify(c));
 report(JSON.stringify(out) === JSON.stringify({ providers: [] }), "site WebMCP: the tool returns the structured result");
+
+// an early preview that puts it on navigator
+const onNav: Tool[] = [];
+run({}, "personalfinanceprotocol.org", fakeFetch, { modelContext: { registerTool: async (t: Tool) => { onNav.push(t); } } });
+await tick();
+report(onNav.length === 3, "site WebMCP: a browser with navigator.modelContext instead gets the tools too");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
