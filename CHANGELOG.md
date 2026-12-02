@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.61.1 — retried uploads, and two spec fixes
+
+Published 2026-12-02. Patch; records name `schemaVersion` 0.61.1. No schema changes.
+
+- **Deploys retry a failed upload.** `putObject` in `scripts/s3.ts` retries a 5xx or a network error up to four more times, 1, 2, 4 and 8 seconds apart, each try signed afresh. A 4xx isn't retried. R2 had returned brief 503s mid-deploy.
+- **The spec lists every record that can carry `cosignatures`.** Exam packages, signing evidence, person-key bindings, vouches and attributions are added to published records, letters, wire instructions and the registry index.
+- **The connector's tools are listed once.** A duplicate `discover_products` entry is gone, and `find_providers` is named, with `find_lenders` as the same tool.
+
 ## 0.61.0 — closing Phase 1: digests, keys, search and confidentiality
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.61.0. Every record written for an earlier version stays valid. Migration: write every digest as `<alg>:<hex>`, for example `sha256:…`, in records written for 0.61.0.

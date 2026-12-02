@@ -82,7 +82,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.61.0" as const;
+export const SCHEMA_VERSION = "0.61.1" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
@@ -129,19 +129,19 @@ export { Digest, PrefixedDigest, DIGEST_ALGS, type DigestAlg, parseDigest, diges
 import { Digest, PrefixedDigest, digestProblem } from "./digest";
 import { SINCE_0_61 } from "./fields";
 /**
- * Deprecated name for Digest, kept so code importing it still builds: from 0.61.0 a digest names its algorithm
+ * Deprecated name for Digest, kept so code importing it still builds: from 0.61.1 a digest names its algorithm
  * ("sha256:<hex>", "sha384:<hex>", ...), and bare 64-character hex, which means sha256, is accepted only in records
  * written for an earlier version.
  */
 export const HexSha256 = Digest;
 /**
- * Digests at paths (as valuesAt reads them) that don't name their algorithm, for a record written for 0.61.0 or later:
+ * Digests at paths (as valuesAt reads them) that don't name their algorithm, for a record written for 0.61.1 or later:
  * from then on every digest is "<alg>:<hex>". Call it only for such records (writtenFor(record.schemaVersion, SINCE_0_61)).
  */
 export function digestShapeIssues(record: unknown, paths: string[], addIssue: (path: (string | number)[], message: string) => void) {
   for (const p of paths) for (const { at, v } of valuesAt(record, p)) { const why = digestProblem(v, true); if (why) addIssue(at, why); }
 }
-/** 0.61.0's rule, in a record's superRefine: when it's written for 0.61.0 or later, each digest at `paths` names its algorithm. */
+/** 0.61.1's rule, in a record's superRefine: when it's written for 0.61.1 or later, each digest at `paths` names its algorithm. */
 export function digestsNameAlgorithm(record: { schemaVersion?: string }, paths: string[], ctx: { addIssue: (i: { code: "custom"; path: (string | number)[]; message: string }) => void }) {
   if (writtenFor(record.schemaVersion, SINCE_0_61)) digestShapeIssues(record, paths, (path, message) => ctx.addIssue({ code: "custom", path, message }));
 }
@@ -290,7 +290,7 @@ export const RecordMeta = z.object({
     kind: z.enum(["lender_api", "rate_sheet", "published_page", "regulator_file", "publisher_derived", "shopper_reported"]),
     ref: z.string(),
     retrievedAt: IsoDateTime,
-    /** The source's digest. From 0.61.0 a digest naming its algorithm ("sha256:<hex>"); before, any text. */
+    /** The source's digest. From 0.61.1 a digest naming its algorithm ("sha256:<hex>"); before, any text. */
     hash: z.string().optional(),
   })).min(1),
   verifiedAt: IsoDateTime.optional(),
@@ -361,7 +361,7 @@ export const Disclosure = z.object({
   lang: LanguageTag.default("en-US"),
   /** Must reach the person intact (Loan Estimate, APR, Reg DD, not-FDIC-insured...). Agents may not summarize it away. */
   mustPresent: z.boolean().default(false),
-  /** What was presented, for acknowledgment mandates: a digest naming its algorithm ("sha256:<hex>"; from 0.61.0 any registered one). */
+  /** What was presented, for acknowledgment mandates: a digest naming its algorithm ("sha256:<hex>"; from 0.61.1 any registered one). */
   contentHash: PrefixedDigest.optional(),
   documentId: z.string().optional(),
   jurisdiction: z.string().optional(),
@@ -535,8 +535,8 @@ export const Document = z.object({
   supersedes: RecordId.optional(),
   periodOrDate: z.union([z.object({ from: IsoDate, to: IsoDate }), IsoDate]),
   receivedAt: IsoDateTime,
-  /** The bytes' digest. The name is historical: the value names its algorithm ("sha256:<hex>", "sha384:<hex>", ...); bare 64-character hex, meaning sha256, only in records written before 0.61.0. */
-  sha256: z.string().refine((s) => s.length === 64 || !digestProblem(s), { message: "a digest is <alg>:<lowercase hex>, or (before 0.61.0) 64 hex characters" }),
+  /** The bytes' digest. The name is historical: the value names its algorithm ("sha256:<hex>", "sha384:<hex>", ...); bare 64-character hex, meaning sha256, only in records written before 0.61.1. */
+  sha256: z.string().refine((s) => s.length === 64 || !digestProblem(s), { message: "a digest is <alg>:<lowercase hex>, or (before 0.61.1) 64 hex characters" }),
   storageRef: z.string(),                     // the holder's reference to where the bytes live; never inline. Providers fetch through the holder.
   sensitivity: Sensitivity,
   retainUntil: IsoDate.optional(),
@@ -547,7 +547,7 @@ export const Document = z.object({
     if (digestProblem(d.sha256)) ctx.addIssue({ code: "custom", path: ["sha256"], message: "a sha256 is 64 hex characters, or a digest naming its algorithm" });
     if (typeof d.periodOrDate === "object" && !ordered(d.periodOrDate.from, d.periodOrDate.to)) ctx.addIssue({ code: "custom", path: ["periodOrDate"], message: "a period doesn't end before it starts" });
   }
-  if (writtenFor(d.schemaVersion, SINCE_0_61)) digestShapeIssues(d, ["sha256"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // 0.61.0: a digest names its algorithm
+  if (writtenFor(d.schemaVersion, SINCE_0_61)) digestShapeIssues(d, ["sha256"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // 0.61.1: a digest names its algorithm
 });
 
 /** A computed number (APR, DSCR, tax-equivalent yield, HEI implied cost). Outputs, never inputs; always versioned. */

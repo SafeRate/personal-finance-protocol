@@ -44,7 +44,7 @@
         "sha256": "sha384:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "storageRef": "r2://documents/doc_digest.pdf",
         "sensitivity": "personal",
-        "schemaVersion": "0.61.0"
+        "schemaVersion": "0.61.1"
       }
     },
     {
@@ -58,7 +58,7 @@
         "sha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
         "storageRef": "r2://documents/doc_digest.pdf",
         "sensitivity": "personal",
-        "schemaVersion": "0.61.0"
+        "schemaVersion": "0.61.1"
       }
     },
     {
@@ -72,7 +72,7 @@
         "sha256": "sha3-512:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
         "storageRef": "r2://documents/doc_digest.pdf",
         "sensitivity": "personal",
-        "schemaVersion": "0.61.0"
+        "schemaVersion": "0.61.1"
       }
     },
     {
@@ -153,7 +153,7 @@
         "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
         "storageRef": "r2://documents/doc_digest.pdf",
         "sensitivity": "personal",
-        "schemaVersion": "0.61.0"
+        "schemaVersion": "0.61.1"
       },
       "expectIssue": "names its algorithm"
     },
@@ -168,7 +168,7 @@
         "sha256": "md5:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "storageRef": "r2://documents/doc_digest.pdf",
         "sensitivity": "personal",
-        "schemaVersion": "0.61.0"
+        "schemaVersion": "0.61.1"
       },
       "expectIssue": "sha256"
     },
@@ -198,7 +198,7 @@
         "sha256": "sha384:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "storageRef": "r2://documents/doc_digest.pdf",
         "sensitivity": "personal",
-        "schemaVersion": "0.61.0"
+        "schemaVersion": "0.61.1"
       },
       "expectIssue": "sha256"
     },
@@ -213,7 +213,7 @@
         "sha256": "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "storageRef": "r2://documents/doc_digest.pdf",
         "sensitivity": "personal",
-        "schemaVersion": "0.61.0"
+        "schemaVersion": "0.61.1"
       },
       "expectIssue": "sha256"
     }

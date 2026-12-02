@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.61.0`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.61.1`.** Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
 
@@ -1049,9 +1049,9 @@ The protocol defines the role, and any party can run one. A provider can publish
   - Signature formats don't name an algorithm: `jws`, `webauthn` and `host-attested`. The algorithm is in the signature, so a new one needs no new format name.
   - The names from before 0.54, ending in `-es256`, stay valid in signed mandates and attributions, which are stable. They mean ES256 only, as they always did.
   - Every digest names its algorithm: `<alg>:<lowercase hex>`, with `sha256`, `sha384`, `sha512`, `sha3-256` or `sha3-512`. A stronger algorithm can be added later, and a verifier reads which was used from the value.
-  - Records written for 0.61.0 or later must prefix every digest. Earlier records may write bare hex, which means sha256, and comparisons treat the two forms of one sha256 as the same. Field names such as `sha256` and `preSigningSha256` are historical; the value says the algorithm.
+  - Records written for 0.61.1 or later must prefix every digest. Earlier records may write bare hex, which means sha256, and comparisons treat the two forms of one sha256 as the same. Field names such as `sha256` and `preSigningSha256` are historical; the value says the algorithm.
   - Hashes are over canonical JSON: keys sorted by UTF-16 code units as in RFC 8785, no whitespace, and numbers as ECMAScript prints them. Integer-like keys such as county FIPS codes sort as strings, like any other key.
-  - Published records, prequalification letters, wire instructions and the project's registry index may carry `cosignatures`. These are the same claims signed by the signer's other keys.
+  - Published records, prequalification letters, wire instructions, exam packages, signing evidence, person-key bindings, vouches, attributions and the project's registry index may carry `cosignatures`. These are the same claims signed by the signer's other keys.
   - ES256 plus ML-DSA is a hybrid signature. It holds as long as either algorithm does. So a future quantum computer able to forge ES256 couldn't forge the record.
   - Every signature present must verify. Each must be by a different key, and all must be over one payload.
   - A key marked `required` makes its algorithm mandatory for everything judged while that key is valid. So once a signer has gone hybrid, a record can't be stripped back to ES256 alone. Records from before the required key's `validFrom` are unaffected.
@@ -1141,8 +1141,7 @@ So any assistant that takes MCP connectors can use it.
 
 Its tools are:
 - `discover_products`, which screens an anonymous scenario against every published loan, deposit, or insurance product, with reasons. Investment products aren't searched.
-- `find_lenders`, by request type, vertical, state, amount, score, purpose or feature.
-- `discover_products`, which screens an anonymous scenario against every published product, with reasons.
+- `find_providers`, by request type, vertical, state, amount, score, purpose or feature. `find_lenders` is the same tool under its earlier name.
 - `verify_letter`.
 - `get_lender`, which returns the registration and signed profile.
 - `find_person`, which finds a loan officer or agent by `nmls:<digits>` or `npn:<digits>`.

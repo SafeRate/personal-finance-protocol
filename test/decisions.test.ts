@@ -22,14 +22,14 @@ const fixture = (f: string, name: string) => structuredClone((load(f).valid as {
 {
   const q = fixture("quote.json", "providerQuote");
   const withServicer = (v?: string) => { const r = structuredClone(q); r.servicerId = "Example Servicing"; if (v) r.schemaVersion = v; else delete r.schemaVersion; return Quote.safeParse(r); };
-  report(withServicer(undefined).success && !withServicer("0.61.0").success, "schemaVersion: a record that leaves it out is judged by the earliest rules, not stamped with the reader's version");
+  report(withServicer(undefined).success && !withServicer("0.61.1").success, "schemaVersion: a record that leaves it out is judged by the earliest rules, not stamped with the reader's version");
   const parsed = withServicer(undefined);
   report(parsed.success && parsed.data.schemaVersion === undefined, "schemaVersion: never filled in, so a signed record's claims stay as written");
   // the rule checker too: a product with no version isn't held to the field values 0.59.0 added
   const fp = fixture("financing-product.json", "wholesaleConforming"); delete fp.schemaVersion;
   fp.rules = [...(fp.rules ?? []), { key: "r1", when: { field: "propertyType", checks: [{ op: "eq", value: "condominium" }] }, effect: "ineligible" }];
-  const at060 = { ...structuredClone(fp), schemaVersion: "0.61.0" };
-  report(FinancingProduct.safeParse(fp).success && !FinancingProduct.safeParse(at060).success, "schemaVersion: a product rule with an unknown value is accepted with no version, refused when written for 0.61.0");
+  const at060 = { ...structuredClone(fp), schemaVersion: "0.61.1" };
+  report(FinancingProduct.safeParse(fp).success && !FinancingProduct.safeParse(at060).success, "schemaVersion: a product rule with an unknown value is accepted with no version, refused when written for 0.61.1");
 }
 
 // ---- the credit merge, read from the pull
@@ -78,7 +78,7 @@ report(feeTolerance({ type: "title_search", leSection: "C", amountCents: 1, trid
 {
   const q = fixture("quote.json", "providerQuote");
   if (q.detail?.family === "financing" && q.detail.totalLoanCostsCents != null) {
-    q.schemaVersion = "0.61.0";
+    q.schemaVersion = "0.61.1";
     q.fees = [...(q.fees ?? []), { type: "owner_title", amountCents: q.detail.totalLoanCostsCents + 100000, leSection: "C", paidBy: "seller" }];
     report(Quote.safeParse(q).success, "quote: a seller-paid Section C fee isn't counted toward the borrower's total loan costs");
   } else report(true, "quote: (fixture has no total loan costs; checked elsewhere)");

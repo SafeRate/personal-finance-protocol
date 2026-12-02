@@ -31,10 +31,22 @@ export function signV4(method: string, url: string, headers: Record<string, stri
 
 const now = () => new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
-/** Uploads one object. Throws with the response body on failure. */
+/**
+ * Uploads one object. A 5xx or a network error is retried up to four more times, 1, 2, 4 and 8 seconds apart (R2 has
+ * returned brief 503s mid-deploy), each try signed afresh. A 4xx isn't retried. Throws with the last response's body.
+ */
 export async function putObject(endpoint: string, bucket: string, key: string, body: Uint8Array, headers: Record<string, string>, creds: Credentials): Promise<void> {
   const url = `${endpoint}/${bucket}/${key.split("/").map(enc).join("/")}`;
-  const signed = signV4("PUT", url, headers, sha256(body), creds, now());
-  const r = await fetch(url, { method: "PUT", headers: signed, body: body as BodyInit });
-  if (!r.ok) throw new Error(`PUT ${bucket}/${key}: HTTP ${r.status} ${await r.text()}`);
+  let last = "";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+    const signed = signV4("PUT", url, headers, sha256(body), creds, now());
+    let r: Response;
+    try { r = await fetch(url, { method: "PUT", headers: signed, body: body as BodyInit }); }
+    catch (e) { last = `network error: ${e instanceof Error ? e.message : String(e)}`; continue; }
+    if (r.ok) return;
+    last = `HTTP ${r.status} ${await r.text()}`;
+    if (r.status < 500) break;
+  }
+  throw new Error(`PUT ${bucket}/${key}: ${last}`);
 }

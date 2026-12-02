@@ -21,7 +21,7 @@ let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 const clock = "2026-12-21T15:00:00Z";
-const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.0)
+const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.1)
 const SV = SCHEMA_VERSION;
 
 // ---- the setting: a broker the application is shared with, a bank it isn't, a household and another, a title company

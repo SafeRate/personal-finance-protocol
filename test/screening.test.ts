@@ -173,7 +173,7 @@ const show = (r: { decision: string; messages: { code: string; field?: string; c
   const fin = load("financing-product.json").valid as { name: string; record: Record<string, any> }[];
   const auto = (ltvMax: number, rules: unknown[]) => { const r = structuredClone(fin.find((x) => x.name === "cuAuto")!.record); r.collateral[0].ltv = { max: ltvMax }; r.rules = rules; delete r.basedOn; return FinancingProduct.parse(r); };
   const src = { source: { document: "Example Auto Lending Guide", section: "1.1" }, checkedAt: "2026-11-30" };
-  const guide = (terms: unknown[], rules: unknown[]) => Guideline.parse({ id: "example:auto-guide", schemaVersion: "0.61.0", version: "1", title: "Example auto guide", vertical: "auto",
+  const guide = (terms: unknown[], rules: unknown[]) => Guideline.parse({ id: "example:auto-guide", schemaVersion: "0.61.1", version: "1", title: "Example auto guide", vertical: "auto",
     maintainer: "Example Maintainer", effectiveDate: "2026-11-01", terms, rules });
   const lowScore = (cap: number) => ({ key: "low-score", when: { field: "creditScore", checks: [{ op: "lt", value: 600 }] }, effect: "cap", caps: { maxLtv: cap } });
   const g = guide([{ key: "ltv", path: "collateral[kind=vehicle].ltv.max", value: 120, direction: "max", ...src }], [{ ...lowScore(100), ...src }]);

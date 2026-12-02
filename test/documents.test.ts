@@ -15,7 +15,7 @@ const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : fa
 const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"));
 let clock = "2026-11-17T15:00:00Z";
 const at = (minutes: number) => { clock = new Date(Date.parse("2026-11-17T15:00:00Z") + minutes * 60000).toISOString().replace(/\.\d{3}Z$/, "Z"); };
-const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.0)
+const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest names its algorithm (0.61.1)
 
 const L = load("licenses.json");
 const A = "example:inst_first_bank", B = "example:inst_chicago_broker";
@@ -41,7 +41,7 @@ const consent = (k: K, ids: string[], over: object = {}) => signMandate({ id: `e
 const idOf = (m: { token: string }) => JSON.parse(Buffer.from(m.token.split(".")[1], "base64url").toString()).id as string;
 
 // ---- 1. the documents the borrowers keep with the holder
-const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.61.0", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
+const doc = (id: string, over: object = {}) => ({ id, schemaVersion: "0.61.1", kind: "pay_stub", periodOrDate: "2026-11-01", receivedAt: clock, sha256: sha("a"),
   storageRef: `vault://${id}`, sensitivity: "sensitive", contentType: "application/pdf", ...over });
 const urla = doc("example:doc-urla", { kind: "loan_application", people: [PAT, SAM], sha256: sha("1"), contentType: "application/xml" });
 const stub = doc("example:doc-stub-pat", { subject: { personId: PAT }, sha256: sha("2") });
