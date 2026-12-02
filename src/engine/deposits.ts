@@ -144,7 +144,7 @@ export function screenDepositProduct(p: Deposit, ctx: Context): Evaluation & { d
   const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
   const need = (u: FieldUse, content = `Need ${u.field}.`) => { if (!messages.some((m) => m.code === "eligibility.needs_field" && m.field === u.field)) messages.push(msg("eligibility.needs_field", { content, field: u.field, severity: "advisory", type: "warning" })); };
   const block = (code: Parameters<typeof msg>[0], u: FieldUse, content: string) => messages.push(msg(code, { content, field: u.field, path: u.from }));
-  const note = (content: string) => messages.push(msg(content.startsWith("Membership") ? "eligibility.membership_required" : "eligibility.qualifier_not_met", { content, type: "warning", severity: "advisory" }));
+  const note = (content: string) => messages.push(msg(content.startsWith("Membership") ? "eligibility.membership_required" : "eligibility.not_checked", { content, type: "warning", severity: "advisory" }));
   const money = (c: number) => dollars(c, "always");
 
   const currency = currencyMismatch(p.currency, ctx);

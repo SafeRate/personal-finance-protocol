@@ -25,6 +25,9 @@ type F = Q["fees"][number];
  */
 export type FeeTolerance = "zero" | "ten_percent" | "unlimited" | "unclassified";
 export function feeTolerance(f: F): FeeTolerance {
+  // the creditor's own statement wins; the section is only a fallback
+  const stated = (f as { tridTolerance?: "zero" | "ten_percent" | "unlimited" }).tridTolerance;
+  if (stated) return stated;
   switch (f.leSection) {
     case "A": case "B": return "zero";
     case "C": return "ten_percent";

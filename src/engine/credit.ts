@@ -7,8 +7,8 @@ import type { CreditPolicy } from "../core/financingProduct";
 import { resolvePath, type Context } from "./resolve";
 
 type Policy = z.infer<typeof CreditPolicy>;
-type ScoreFact = { value: { score: number; model: string; bureau?: string }; asOf: string };
-type Person = { id: string; roles: string[]; creditScores?: ScoreFact[] };
+type ScoreFact = { value: { score: number; model: string; bureau?: string; pull?: string }; asOf: string };
+type Person = { id: string; roles: string[]; creditScores?: ScoreFact[]; noCreditScore?: { value: true } };
 
 export type RoleCheck = { personId: string; role: string; score: number; minScore: number | null };
 /** The loan's score for pricing (loanScore.pricing), which can differ from the one for eligibility. */
@@ -20,15 +20,30 @@ export type LoanScore =
       pricing: PricingScore }
   | { kind: "band"; low: number; high: number; model?: string; from: string }   // a self-reported band: never turned into one number
   | { kind: "missing"; content: string; noScoreAllowed?: "nontraditional_credit" | "foreign_credit_letters" }   // set when the product takes borrowers without a score
+  /** Confirmed: a borrower has no credit score. `allowed` is the product's noScoreAllowed: "no", or the conditions it accepts instead. */
+  | { kind: "no_score"; allowed: Policy["noScoreAllowed"]; personIds: string[]; content: string }
   | { kind: "model_not_accepted"; model: string; content: string };
 
 /** A household person's role in the product's terms: the household's borrower is the product's primary. */
 const roleOf = (p: Person) => p.roles.includes("borrower") ? "primary" : p.roles.find((r) => ["coborrower", "cosigner", "guarantor"].includes(r));
 
-/** One borrower's score from their latest score at each accepted bureau, for one model. */
+/**
+ * The pulls a product's merge type is met by: a tri-merge by a tri-merge report, a bi-merge by a bi- or tri-merge one.
+ * A single-bureau product takes any pull.
+ */
+const MERGE_PULLS: Record<string, string[]> = { tri: ["tri_merge"], bi: ["bi_merge", "tri_merge"] };
+
+/**
+ * One borrower's score from their latest score at each accepted bureau, for one model. When the product names a merge
+ * type and the borrower has scores from a pull that meets it, only those count (the median of a tri-merge report);
+ * otherwise their other scores are used as they are: a shopper's own figure screens a product before any pull.
+ */
 function borrowerScore(p: Person, model: string, policy: Policy): number | undefined {
   const latest = new Map<string, ScoreFact>();
+  const wanted = policy.merge ? MERGE_PULLS[policy.merge] : undefined;
+  const merged = !!wanted && (p.creditScores ?? []).some((f) => f.value.model === model && wanted.includes(f.value.pull ?? ""));
   for (const f of p.creditScores ?? []) {
+    if (merged && !wanted!.includes(f.value.pull ?? "")) continue;
     if (f.value.model !== model) continue;
     if (policy.bureaus && !(f.value.bureau && policy.bureaus.includes(f.value.bureau as never))) continue;
     const b = f.value.bureau ?? "_";
@@ -53,6 +68,7 @@ export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
     return { kind: "band", low: stated.range[0], high: stated.range[1], ...(stated.model ? { model: stated.model } : {}), from: "scenario.creditScore.range (self-reported band)" };
   }
   if (stated?.unknown) return missing("The shopper isn't sure of their score: need creditScore.");
+  if ((stated as { none?: boolean } | undefined)?.none) return noScore(policy, []);
   if (stated?.score != null) {
     if (stated.model && !policy.models.includes(stated.model as never))
       return { kind: "model_not_accepted", model: stated.model, content: `A ${stated.model} score isn't accepted; the product takes ${policy.models.join(", ")}.` };
@@ -62,7 +78,12 @@ export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
   // A borrower whose role has its own floor (e.g. a non-QM coborrower at 400) is checked against that floor and
   // left out of the loan's score; the others make up the loan's score. Cosigners and guarantors count only when given a floor.
   const floorFor = (p: Person) => policy.roleMinimums?.find((m) => m.role === roleOf(p));
-  const people = (household?.people ?? []).filter((p) => roleOf(p) === "primary" || roleOf(p) === "coborrower" || floorFor(p));
+  const all = (household?.people ?? []).filter((p) => roleOf(p) === "primary" || roleOf(p) === "coborrower" || floorFor(p));
+  // A borrower confirmed to have no score: the loan's score comes from the others, as the agencies do, if the product
+  // takes a no-score borrower at all; with no one left to score, it's a no-score loan.
+  const unscored = all.filter((p) => p.noCreditScore?.value === true && !p.creditScores?.length);
+  if (unscored.length && (policy.noScoreAllowed === "no" || unscored.length === all.length)) return noScore(policy, unscored.map((p) => p.id));
+  const people = all.filter((p) => !unscored.includes(p));
   if (!people.length || people.every((p) => !p.creditScores?.length)) return missing("Need creditScore.");
   const floored = people.filter((p) => floorFor(p));
   const scoring = people.length === floored.length ? people : people.filter((p) => !floorFor(p));
@@ -88,6 +109,14 @@ export function loanCreditScore(policy: Policy, ctx: Context): LoanScore {
     const how = alt === "nontraditional_credit" ? "nontraditional credit" : "foreign credit letters";
     return { kind: "missing", content: `${content} A borrower without a credit score may qualify on ${how}.`, noScoreAllowed: alt };
   }
+}
+
+/** A loan with a borrower confirmed to have no credit score, under the product's noScoreAllowed. */
+function noScore(policy: Policy, personIds: string[]): LoanScore {
+  const who = personIds.length > 1 ? "Borrowers have" : "A borrower has";
+  return { kind: "no_score", allowed: policy.noScoreAllowed, personIds,
+    content: policy.noScoreAllowed === "no" ? `${who} no credit score, and the product needs one.`
+      : `${who} no credit score; the product accepts ${policy.noScoreAllowed === "nontraditional_credit" ? "nontraditional credit (rent, utilities, insurance payments)" : "foreign credit letters"} instead.` };
 }
 
 /** The loan's score from the scoring borrowers' scores by one method (eligibility or pricing), rounded as the product says. */

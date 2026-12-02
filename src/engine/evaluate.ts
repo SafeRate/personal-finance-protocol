@@ -2,6 +2,7 @@
  * The evaluator: screens a product against a shopper's context and explains every decision.
  * Unknown values never pass or fail silently: they produce "needs_info" with the missing field named.
  */
+import { currencyMismatch } from "./caps";
 import type { z } from "zod";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
 import { capExclusive, capValue, type EligibilityRule, dollars } from "../core/primitives";
@@ -181,6 +182,10 @@ function applyConcessions(p: z.infer<typeof FinancingProduct>, rp: Extract<z.inf
   const of = rp.concessionBasis === "purchase_price" ? price : basis.value;
   const excess = Math.round((pct / 100) * price - (limit / 100) * of);
   if (excess <= 0) return;
+  // Excess concessions come off the sales price, and LTV uses the lower of that reduced price or the appraisal, so an
+  // appraisal already below the reduced price is unchanged. Fannie Mae Selling Guide B3-4.1-02 (section dated
+  // 2025-05-07, checked 2026-12-01): sales concessions "must be deducted from the property's sales price and the lower
+  // of the reduced sales price or appraised value must be used to calculate LTV/CLTV ratios".
   const reduced = Math.min(price - excess, basis.value);
   cache.set("ltvValueBasisCents", { field: "ltvValueBasisCents", value: reduced, from: `${basis.from}, less ${fmt("loanAmountCents", excess)} of excess concessions`, estimate: basis.estimate });
   messages.push(msg("eligibility.concessions_reduce_price", { field: "sellerConcessionPct", type: "warning", severity: "advisory",
@@ -193,11 +198,9 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
   const ctx: Context = p.extension.vertical === "mortgage" ? { ...context, lienPosition: p.extension.lienPosition } : context;
   // Every amount in a product is in its currency, and every amount in a scenario in the scenario's: across two
   // currencies no amount is compared, cent for cent or otherwise.
-  const scenarioCurrency = (ctx.scenario as { currency?: string } | undefined)?.currency;
-  if (p.currency && scenarioCurrency && p.currency !== scenarioCurrency) {
-    const messages = [msg("eligibility.currency_mismatch", { content: `The product is in ${p.currency} and the scenario in ${scenarioCurrency}: its amounts can't be compared.`, path: "scenario.currency" })];
-    return { decision: decide(messages), messages, fieldsUsed: [], caps: {} };
-  }
+  // the same currency rule as deposits and insurance: an omitted currency is USD, on either side
+  const wrongCurrency = currencyMismatch(p.currency, ctx);
+  if (wrongCurrency) { const messages = [wrongCurrency]; return { decision: decide(messages), messages, fieldsUsed: [], caps: {} }; }
   const cache: Cache = new Map(), messages: MessageT[] = [], used: FieldUse[] = [];
   const get = (f: FieldId) => { const u = getField(ctx, f, cache); used.push(u); return u; };
   const needInto = (sink: MessageT[], u: FieldUse) => { for (const f of toAsk(ctx, u.field, cache)) sink.push(msg("eligibility.needs_field", { content: `Need ${f}.`, field: f, severity: "advisory", type: "warning" })); };
@@ -248,6 +251,12 @@ export function screenFinancingProduct(p: z.infer<typeof FinancingProduct>, cont
     for (const r of ls.roleChecks) if (r.minScore != null && r.score < r.minScore)
       block("eligibility.score_below_min", { field: "creditScore", value: r.score, from: `household.people[id=${r.personId}].creditScores` },
         `The ${r.role.replace(/_/g, " ")}'s score ${r.score} is below the ${r.minScore} minimum for that role.`);
+  } else if (ls.kind === "no_score") {
+    // Confirmed no score, not unknown: refused when the product needs one, otherwise eligible on the product's conditions.
+    const none: FieldUse = { field: "creditScore", value: undefined, from: "no_score" };
+    cache.set("creditScore", none); used.push(none);
+    if (ls.allowed === "no") block("eligibility.no_score_not_accepted", none, ls.content);
+    else messages.push(msg("eligibility.no_score_conditions", { content: ls.content, field: "creditScore", type: "warning", severity: "advisory" }));
   } else {
     // No score this policy accepts: rules and caps see it as missing too, never a score the policy rejects.
     const missing: FieldUse = { field: "creditScore", value: undefined, from: "missing" };

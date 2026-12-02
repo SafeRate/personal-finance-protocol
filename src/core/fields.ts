@@ -52,6 +52,8 @@ export const NON_WARRANTABLE_REASONS = [
 export const CONDO_LITIGATION_TYPES = ["construction_defect", "structural_safety", "personal_injury", "collections", "other"] as const;
 /** The version whose rules apply from the next release (writtenFor(record.schemaVersion, SINCE_0_59)). Re-exported by primitives.ts. */
 export const SINCE_0_59 = "0.59.0";
+/** The rules 0.60.0 adds: each checks writtenFor(record.schemaVersion, SINCE_0_60). */
+export const SINCE_0_60 = "0.60.0";
 
 const APPRAISAL = "full_appraisal|desktop_appraisal|hybrid_appraisal|drive_by|field_review|desk_review";
 

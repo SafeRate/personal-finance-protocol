@@ -89,7 +89,7 @@ type RuleLike = { when: unknown; effect: "ineligible" | "cap" | "adjust"; caps?:
  */
 type Profile = { capPaths: Partial<Record<CapName, string>>; capFields: Record<CapName, string>; domains: Record<string, unknown[]>; always: When };
 /** The LTV field for each kind of collateral with an LTV. */
-const LTV_FIELD: Record<string, string> = { real_property: "ltv", vehicle: "vehicleLtv", vessel: "vesselLtv", manufactured_home: "homeLtv", deposit: "ltv" };
+const LTV_FIELD: Record<string, string> = { real_property: "ltv", vehicle: "vehicleLtv", vessel: "vesselLtv", manufactured_home: "homeLtv", deposit: "depositLtv" };   // as productChecks.ltvFieldFor
 
 /**
  * A mortgage guideline compares real-property limits (LTV, CLTV, concessions) over one to four units, residential

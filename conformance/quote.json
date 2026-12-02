@@ -1243,8 +1243,104 @@
           "lockDays": 45,
           "expiresAt": "2027-01-01T23:59:00Z"
         },
-        "schemaVersion": "0.59.0",
+        "schemaVersion": "0.60.0",
         "servicerId": "example:inst_servicer"
+      }
+    },
+    {
+      "name": "feeWithTridTolerance",
+      "record": {
+        "id": "example:q_prov_1-tol",
+        "kind": "provider_quote",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1064400
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "applicationId": "example:app_1",
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          },
+          {
+            "type": "title_search",
+            "amountCents": 45000,
+            "leSection": "C",
+            "tridTolerance": "unlimited"
+          }
+        ],
+        "documents": [
+          {
+            "kind": "loan_estimate",
+            "ref": "doc_le_1",
+            "issuedAt": "2026-11-17T12:00:00Z"
+          }
+        ],
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
       }
     }
   ],
@@ -3249,7 +3345,7 @@
           "lockDays": 45,
           "expiresAt": "2026-11-17T12:00:00Z"
         },
-        "schemaVersion": "0.59.0"
+        "schemaVersion": "0.60.0"
       }
     },
     {
@@ -3340,7 +3436,7 @@
           "lockDays": 45,
           "expiresAt": "2027-01-01T23:59:00Z"
         },
-        "schemaVersion": "0.59.0",
+        "schemaVersion": "0.60.0",
         "servicerId": "Example Servicing"
       }
     },
@@ -3438,7 +3534,103 @@
           "lockDays": 45,
           "expiresAt": "2027-01-01T23:59:00Z"
         },
-        "schemaVersion": "0.59.0"
+        "schemaVersion": "0.60.0"
+      }
+    },
+    {
+      "name": "badTridTolerance",
+      "record": {
+        "id": "example:q_prov_1-badtol",
+        "kind": "provider_quote",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "lenderOfRecordId": "example:inst_wholesale",
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1064400
+          },
+          "discountPoints": 0.25,
+          "totalLoanCostsCents": 540000
+        },
+        "applicationId": "example:app_1",
+        "fees": [
+          {
+            "type": "origination",
+            "pct": 0.5,
+            "leSection": "A",
+            "inApr": true
+          },
+          {
+            "type": "appraisal",
+            "amountCents": 65000,
+            "leSection": "B",
+            "inApr": false
+          },
+          {
+            "type": "title_search",
+            "amountCents": 45000,
+            "leSection": "C",
+            "tridTolerance": "twenty_percent"
+          }
+        ],
+        "documents": [
+          {
+            "kind": "loan_estimate",
+            "ref": "doc_le_1",
+            "issuedAt": "2026-11-17T12:00:00Z"
+          }
+        ],
+        "commitment": {
+          "kind": "lock",
+          "status": "locked",
+          "lockedAt": "2026-11-17T12:00:00Z",
+          "lockDays": 45,
+          "expiresAt": "2027-01-01T23:59:00Z"
+        }
       }
     }
   ]

@@ -237,7 +237,8 @@ export const CreditScoreFact = fact(z.object({
   score: z.number().int().min(300).max(900),
   model: CreditModel,
   bureau: Bureau.optional(),
-  pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]),
+  /** How the score was obtained: told by the shopper, a soft or hard single-bureau pull, or a merged report. */
+  pull: z.enum(["self_reported", "soft", "hard", "bi_merge", "tri_merge"]),
 }));
 
 /** A phone number in E.164 form, e.g. +13125550100. */
@@ -264,6 +265,11 @@ export const Person = z.object({
   roles: z.array(z.enum(["borrower", "coborrower", "cosigner", "guarantor", "insured", "driver", "account_holder"])),
   residency: fact(Residency).optional(),          // sensitive
   creditScores: z.array(CreditScoreFact).optional(),
+  /**
+   * Confirmed that the person has no credit score (no file, or too thin to score): a fact, not a gap. Without it, a
+   * person with no scores listed is simply unknown.
+   */
+  noCreditScore: fact(z.literal(true)).optional(),
   firstTimeBuyer: fact(z.boolean()).optional(),
   militaryCovered: fact(z.boolean()).optional(),  // Military Lending Act
   attributes: z.array(AttributeValue).default([]),// e.g. years_licensed, violations_3y for drivers
@@ -349,10 +355,12 @@ export const Scenario = z.object({
    * otherwise. A band is never turned into a single number.
    */
   creditScore: z.union([
-    z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "tri_merge"]), model: CreditModel.optional() }),
+    z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "bi_merge", "tri_merge"]), model: CreditModel.optional() }),
     z.object({ range: z.tuple([z.number().int().min(300), z.number().int().max(900)]), pull: z.literal("self_reported"), model: CreditModel.optional() })
       .refine((c) => c.range[0] <= c.range[1], { message: "a band runs low to high" }),
     z.object({ unknown: z.literal(true), pull: z.literal("self_reported") }),
+    /** Confirmed: the borrower has no credit score. Not the same as not knowing it (unknown). */
+    z.object({ none: z.literal(true) }),
   ]).optional(),
   dti: z.number().optional(),
   annualIncomeCents: Cents.optional(),             // qualifying income, for income limits

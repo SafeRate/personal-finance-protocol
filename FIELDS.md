@@ -1,4 +1,4 @@
-# Field dictionary (v0.59.0)
+# Field dictionary (v0.60.0)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -192,6 +192,9 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.account_type_not_offered` | The product is a different kind of deposit account. |
 | `eligibility.term_not_offered` | The product's term is different. |
 | `eligibility.below_min_deposit` | The deposit is below the minimum to open the account. |
+| `eligibility.not_checked` | A term the screener doesn't check: shown for information, never a reason to fail. |
+| `eligibility.no_score_not_accepted` | A borrower has no credit score, and the product needs one. |
+| `eligibility.no_score_conditions` | A borrower has no credit score; the product accepts that on its conditions (nontraditional credit or foreign credit letters). |
 | `eligibility.qualifier_not_met` | The borrower doesn't meet a program requirement (profession, first-time buyer, veteran, age, business age, degree, enrollment). |
 | `eligibility.collateral_not_eligible` | The collateral isn't a kind the product takes (type, condition, title, seller, registration, length, land, first lien). |
 | `eligibility.collateral_too_old` | The collateral is older than the product allows. |

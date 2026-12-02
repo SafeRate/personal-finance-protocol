@@ -148,6 +148,38 @@
           }
         ]
       }
+    },
+    {
+      "name": "creditNone",
+      "record": {
+        "id": "example:sc_1-noscore",
+        "asOf": "2026-11-17",
+        "family": "financing",
+        "vertical": "mortgage",
+        "purpose": "purchase",
+        "geo": {
+          "state": "IL",
+          "zip": "60614"
+        },
+        "amountCents": 48000000,
+        "creditScore": {
+          "none": true
+        },
+        "occupancy": "primary",
+        "collateral": [
+          {
+            "kind": "property",
+            "propertyType": "condo",
+            "condo": {
+              "reasons": [
+                "litigation"
+              ],
+              "reserveBudgetPct": 6
+            },
+            "estimatedValueCents": 60000000
+          }
+        ]
+      }
     }
   ],
   "invalid": [

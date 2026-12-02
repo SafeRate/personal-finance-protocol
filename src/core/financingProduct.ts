@@ -465,7 +465,8 @@ export const PersonalExtension = z.object({
 
 export const SbaExtension = z.object({
   vertical: z.literal("sba"),
-  sbaProgram: z.enum(["7a", "7a_small", "express", "504", "micro"]),
+  /** caplines: SBA's 7(a) CAPLines working-capital lines. Express and CAPLines can be revolving lines of credit. */
+  sbaProgram: z.enum(["7a", "7a_small", "express", "504", "micro", "caplines"]),
   guarantyPct: Pct,
   maxSpreadOverPrime: z.number().optional(),
   guarantyFeePct: z.number().optional(),
@@ -667,8 +668,10 @@ export const FinancingProduct = z
       issue(["instrument"], "home equity investments are the equity_share instrument");
     if (p.instrument === "lease") issue(["instrument"], "lease terms are not modeled yet");
     if (v === "card" && p.terms.structure !== "revolving") issue(["terms"], "cards use revolving terms");
-    if (["auto", "boat", "personal", "sba", "student", "energy", "manufactured_home"].includes(v) && p.terms.structure !== "installment")
-      issue(["terms"], `${v} products use installment terms`);
+    // SBA Express and CAPLines include revolving lines of credit; other SBA programs, and the other verticals, are installment loans
+    const sbaLine = v === "sba" && ["express", "caplines"].includes((p.extension as { sbaProgram?: string }).sbaProgram ?? "");
+    if (["auto", "boat", "personal", "sba", "student", "energy", "manufactured_home"].includes(v) && p.terms.structure !== "installment" && !(sbaLine && p.terms.structure === "revolving"))
+      issue(["terms"], sbaLine ? "SBA Express and CAPLines products use installment or revolving terms" : `${v} products use installment terms`);
     if (p.terms.structure === "reverse" && !(v === "mortgage" && p.extension.reverse))
       issue(["extension", "reverse"], "reverse terms need a mortgage extension with reverse details");
 

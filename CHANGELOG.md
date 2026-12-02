@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.60.0 — the owner's decisions, and the retest's follow-ups
+
+Published 2026-12-01. Minor; records name `schemaVersion` 0.60.0. Every record written for an earlier version stays valid. Migration: set `schemaVersion` on every record you write. A bonus requirement or fee waiver written for 0.60.0 names no effect.
+
+- **An omitted `schemaVersion` is never filled in.** It used to be stamped with the reader's version, which held an old record to rules written after it and changed what a signed record said. A record that leaves it out is now judged by the earliest rules. Writers should always set it.
+- **Bonus requirements and fee waivers are conditions.** A requirement is met, and a waiver applies, when its condition holds. Write each positively. From 0.60.0 they name no effect, since an effect such as "ineligible" would read as the opposite.
+- **SBA lines of credit.** SBA Express and the new `caplines` program can use revolving terms. Other SBA programs remain installment loans.
+- **The credit merge is read from the pull.** Credit scores can say `bi_merge` as well as `tri_merge`. On a product that names a merge type, a borrower's scores from a report that meets it are the ones used, such as a tri-merge report's median. Before such a report, the shopper's own figure still screens the product.
+- **"No credit score" is a fact, not a gap.** A household person can be marked `noCreditScore`, and a scenario can say `creditScore: { none: true }`.
+  - A product that needs a score refuses it (`eligibility.no_score_not_accepted`).
+  - One that allows it notes its conditions (`eligibility.no_score_conditions`). The loan's score then comes from the borrowers who have one.
+  - A person with no scores listed and no mark is unknown, as before.
+- **A fee can state its TRID tolerance** (`tridTolerance`: zero, ten_percent or unlimited), as the creditor knows it. The Loan Estimate section is only the fallback.
+- **ARM `carryover` is deprecated and ignored.** Each reset recomputes index plus margin before the caps, so a held-back increase already returns at the next reset. It stays in the schema so records that set it remain valid; removing it waits for 1.0.
+- **From the retest:**
+  - Financing screening uses the same currency rule as deposits and insurance, so an omitted currency is USD.
+  - Guideline comparison uses `depositLtv` for deposit collateral.
+  - Caps a rule sets for one insured subject are enforced.
+  - Seller- and lender-paid fees don't count toward the borrower's total loan costs.
+  - An insurance limit set by replacement cost or the loan amount is a floor, and one set as a share of the dwelling limit is a ceiling.
+  - Deposit terms the screener doesn't check use the new advisory code `eligibility.not_checked`.
+- **Concessions unchanged, on the agency's text.** Excess concessions still come off the sales price, and LTV uses the lower of the reduced price or the appraisal. Fannie Mae Selling Guide B3-4.1-02 (section dated 2025-05-07, checked 2026-12-01): sales concessions "must be deducted from the property's sales price and the lower of the reduced sales price or appraised value must be used to calculate LTV/CLTV ratios".
+
 ## 0.59.0 — Phase 1: the engine's arithmetic and rules
 
 Published 2026-12-01. Minor; records name `schemaVersion` 0.59.0. Every record written for an earlier version stays valid: each new check on a stable record applies only to records written for 0.59.0 or later (`SINCE_0_59`). Migration: none for records. Code calling the changed functions should read the notes below. From the outside audit's Phase 1 list.

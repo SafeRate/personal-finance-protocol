@@ -60,6 +60,11 @@ export const RateLimits = z.object({
   periodic: z.object({ up: z.number(), down: z.number().optional() }).optional(),
   ceiling: z.object({ basis: z.enum(["absolute", "relative_to_initial"]), value: z.number() }).optional(),
   floor: z.object({ basis: z.enum(["absolute", "relative_to_initial", "margin"]), value: z.number().optional() }).optional(),
+  /**
+   * Deprecated and ignored. Each reset recomputes the rate from the index plus the margin, then applies the caps, so an
+   * increase a cap held back at one reset is recovered at the next when the index stays up: carryover is already how
+   * the rate behaves. Kept so records that set it stay valid.
+   */
   carryover: z.boolean().optional(),
   paymentCap: z.object({ pct: z.number(), negativeAmortization: z.boolean() }).optional(),
 });

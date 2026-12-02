@@ -65,16 +65,20 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.59.0" as const;
+export const SCHEMA_VERSION = "0.60.0" as const;
 /**
  * Every root record says which schema version it was written against, and keeps saying it: a record from any version
  * since 0.49.0, the first whose stable records only grow, is read by this one, earlier or later minor alike, so a
  * lender's signed records never drop out when the schema moves on. (A later record is read as far as this version
  * knows it; VERSIONING.md.) Versions before 0.49.0 aren't.
+ *
+ * It's never filled in. A record that leaves it out is judged by the earliest rules (writtenFor), not stamped with the
+ * reader's version: a default would hold an old record to rules written after it, and change what a signed record says.
+ * A record that wants the current rules says so. Writers should always set it.
  */
 export const SchemaVersion = z.string()
   .regex(/^0\.(49|[5-9]\d|[1-9]\d{2,})\.(0|[1-9]\d*)$/, "schemaVersion is 0.49.0 or later, before 1.0")
-  .default(SCHEMA_VERSION);
+  .optional();
 /**
  * The same, on a record that didn't carry one before 0.50.0: optional, and never filled in, so a record that doesn't
  * say is judged by the earlier rules (writtenFor), and a signed record's claims are exactly as signed.
@@ -93,7 +97,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59 } from "./fields";
+export { SINCE_0_59, SINCE_0_60 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
@@ -280,6 +284,12 @@ export const Fee = z.object({
   paidBy: z.enum(["borrower", "seller", "lender", "holder"]).default("borrower"),
   waivable: z.boolean().default(false),
   recurring: z.enum(["once", "monthly", "annual"]).default("once"),
+  /**
+   * The fee's TRID tolerance (12 CFR 1026.19(e)(3)), stated by the creditor, who knows whether the borrower could shop
+   * for the service and whether they chose a provider from its list: zero, the 10% aggregate, or no limit. Omitted, it's
+   * inferred from leSection, which assumes a section C provider was chosen from the creditor's list.
+   */
+  tridTolerance: z.enum(["zero", "ten_percent", "unlimited"]).optional(),
 }).refine((f) => f.amountCents != null || f.pct != null, { message: "a fee needs amountCents or pct" });
 
 /** One stretch of months with the same payment. Housing payments break out PITI plus MI and HOA. */

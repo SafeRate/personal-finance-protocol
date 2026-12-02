@@ -1,5 +1,5 @@
 /** DepositProduct: checking, savings, money market, and CDs a bank or credit union offers. Stable (core). */
-import { writtenFor, SINCE_0_50, referenceShapeIssues, HttpsUrl } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_60, referenceShapeIssues, HttpsUrl } from "./primitives";
 import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
@@ -9,6 +9,12 @@ import { BorrowerQualifiers } from "./financingProduct";
 
 
 // ---------------------------------------------------------------- deposits
+
+/**
+ * A condition in rule form, for bonus requirements and fee waivers: met when `when` holds. The effect is optional and
+ * ignored; records written for 0.60.0 or later leave it out.
+ */
+export const ConditionRule = EligibilityRule.extend({ effect: EligibilityRule.shape.effect.optional() });
 
 export const DepositProduct = z.object({
   id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: z.string(), ...LocaleFields,
@@ -36,12 +42,18 @@ export const DepositProduct = z.object({
     graceDays: z.number().int().optional(),
   }).optional(),
   fees: z.array(Fee).default([]),
-  feeWaivers: z.array(EligibilityRule).optional(),
+  /** A fee waiver's condition: the fee is waived when it holds. Like a bonus requirement, it names no effect (0.60.0). */
+  feeWaivers: z.array(ConditionRule).optional(),
   /** Account-opening bonuses, e.g. "$300 with direct deposit". */
   bonuses: z.array(z.object({
     key: TermKey,
     amountCents: Cents.positive(),
-    requirements: z.array(EligibilityRule),       // conditions on balance, directDeposit, etc.
+    /**
+     * What the shopper has to do, each a condition that's met when it holds: "directDepositCents at least 100,000".
+     * Write each one positively. A requirement names no effect: from 0.60.0 one that does is refused, since an effect
+     * such as "ineligible" would read as the opposite of a requirement.
+     */
+    requirements: z.array(ConditionRule),
     withinDays: z.number().int().positive(),      // to meet the requirements
     paidAfterDays: z.number().int().optional(),
     mustRemainOpenDays: z.number().int().optional(),
@@ -72,6 +84,10 @@ export const DepositProduct = z.object({
     for (const k of duplicateKeys(items)) ctx.addIssue({ code: "custom", path: [list], message: `duplicate key ${k}` });
   d.fees.forEach((f, i) => { if (!f.key) ctx.addIssue({ code: "custom", path: ["fees", i, "key"], message: "a product's fees are keyed" }); });
   // each problem at the list it's in: rules, fee waivers, or a bonus's requirements
+  if (writtenFor(d.schemaVersion, SINCE_0_60)) {   // 0.60.0: requirements and waivers are conditions, with no effect to contradict them
+    d.bonuses.forEach((b, i) => b.requirements.forEach((r, j) => { if (r.effect !== undefined) ctx.addIssue({ code: "custom", path: ["bonuses", i, "requirements", j, "effect"], message: "a bonus requirement is met when its condition holds; it names no effect" }); }));
+    (d.feeWaivers ?? []).forEach((r, j) => { if (r.effect !== undefined) ctx.addIssue({ code: "custom", path: ["feeWaivers", j, "effect"], message: "a fee waiver applies when its condition holds; it names no effect" }); });
+  }
   const strict = writtenFor(d.schemaVersion, SINCE_0_50);
   const v = d.schemaVersion;
   for (const [path, issues] of [[["rules"], ruleIssues(d.rules, "rules", strict, v)], [["feeWaivers"], ruleIssues(d.feeWaivers, "feeWaivers", strict, v)],

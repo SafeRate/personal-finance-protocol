@@ -26,7 +26,8 @@ export function bonusProgress(product: z.infer<typeof DepositProduct>, bonusKey:
   const windowTxs = txs.filter((t) => t.date.slice(0, 10) >= from && t.date.slice(0, 10) <= to && (!accountIds || accountIds.includes(t.accountId)));
   const inWindow: Context = { ...ctx, asOf, household: ctx.household ? { ...(ctx.household as object), transactions: windowTxs } : undefined,
     inputs: { ...ctx.inputs, ...(txs.length ? { directDepositCents: window.totalCents } : {}) } };
-  const ev = evaluateRules(bonus.requirements, inWindow);
+  // each requirement is a condition: evaluated as a rule that reports when it holds, whatever effect an older record names
+  const ev = evaluateRules(bonus.requirements.map((r) => ({ ...r, effect: "cap" as const })), inWindow);
   // A requirement is a rule whose condition is what has to happen; it's met when that condition holds, whatever effect
   // the rule names (a triggered rule reports eligibility.rule_ineligible or eligibility.rule_cap, which covers adjust).
   const fired = (key: string) => ev.messages.some((m) => m.path === `rules[key=${key}]` && (m.code === "eligibility.rule_cap" || m.code === "eligibility.rule_ineligible"));

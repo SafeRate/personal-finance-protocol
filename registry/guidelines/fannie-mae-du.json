@@ -1,6 +1,6 @@
 {
   "id": "pfp:fannie-mae-conventional-du",
-  "schemaVersion": "0.59.0",
+  "schemaVersion": "0.60.0",
   "version": "2026-11-04",
   "title": "Fannie Mae conventional eligibility, Desktop Underwriter",
   "vertical": "mortgage",

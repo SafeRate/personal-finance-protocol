@@ -141,7 +141,10 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
           : ref === "loan_amount" ? get("loanAmountCents")
           : { field: "replacementCostCents", value: ctx.inputs?.replacementCostCents ?? undefined, from: "inputs" };
         if (typeof base.value !== "number") need(base.field, ref === "pct_of_dwelling" ? `Need the dwelling limit: the ${want.kind.replace(/_/g, " ")} limit is ${pct}% of it.` : `Need ${base.field}: the ${want.kind.replace(/_/g, " ")} limit is set by it.`);
-        else if (ref !== "pct_of_dwelling" || pct != null) { const v = Math.round(base.value * (pct ?? 100) / 100); range = { min: v, max: v }; }
+        // Replacement cost and the loan amount are what the coverage must reach: a floor, so $400,000 on a $400,001
+        // estimate is short by a dollar, but more is fine. A share of the dwelling limit is a ceiling. A coverage that
+        // states its own min or max percentage would add the other side; none does yet.
+        else if (ref !== "pct_of_dwelling" || pct != null) { const v = Math.round(base.value * (pct ?? 100) / 100); range = ref === "pct_of_dwelling" ? { max: v } : { min: v }; }
       }
     } else range = offer.limitCents;
     const out = (v: number | undefined, r?: { min?: number | null; max?: number | null }) => v != null && !!r && ((r.min != null && v < r.min) || (r.max != null && v > r.max));
@@ -192,10 +195,13 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
   // answers from each subject (below), so its policy-wide request for them is left out; nothing else is.
   const policyRules = evaluateRules(p.rules, ctx, cache);
   messages.push(...policyRules.messages.filter((m) => m.code !== "eligibility.needs_field" || !perSubject.has(String(m.path)))); used.push(...policyRules.fieldsUsed);
+  const subjectCaps: { res: ReturnType<typeof evaluateRules>; sctx: Context }[] = [];
   for (const rule of p.rules ?? []) {
     for (const combo of perSubject.get(`rules[key=${rule.key}]`) ?? []) {
       const answers = Object.assign({}, ...combo.map((s) => s.answers)) as Record<string, unknown>;
-      const res = evaluateRules([rule], { ...ctx, inputs: { ...ctx.inputs, ...answers } });
+      const sctx: Context = { ...ctx, inputs: { ...ctx.inputs, ...answers } };
+      const res = evaluateRules([rule], sctx);
+      if (Object.keys(res.caps ?? {}).length) subjectCaps.push({ res, sctx });
       const refs = combo.map((s) => s.ref).join(", ");
       for (const m of res.messages) {
         if (m.code === "eligibility.rule_ineligible" && !messages.some((x) => x.code === m.code && x.content === `${m.content} (${refs})`))
@@ -209,9 +215,12 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
     }
   }
   // The caps the rules set are limits the scenario must be within.
-  const capped = enforceCaps(policyRules, ctx, cache);
-  for (const m of capped.messages) if (m.code === "eligibility.needs_field") need(String(m.field), m.content); else messages.push(m);
-  used.push(...capped.used);
+  // Caps a rule sets for one subject (a driver, the home) hold too, checked with that subject's answers.
+  for (const c of [{ res: policyRules, sctx: ctx, own: true }, ...subjectCaps.map((x) => ({ ...x, own: false }))]) {
+    const capped = enforceCaps(c.res, c.sctx, c.own ? cache : new Map());
+    for (const m of capped.messages) if (m.code === "eligibility.needs_field") need(String(m.field), m.content); else if (!messages.some((x) => x.code === m.code && x.content === m.content)) messages.push(m);
+    used.push(...capped.used);
+  }
 
   const decision = decide(messages);
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];

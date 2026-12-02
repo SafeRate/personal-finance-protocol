@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.59.0/message.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.60.0/message.schema.json",
   "title": "Message",
   "description": "A business outcome reported with HTTP 200: stable dotted code, type, severity, human content, and the field and path it concerns.",
   "x-stability": "stable",
@@ -43,6 +43,9 @@
         "eligibility.account_type_not_offered",
         "eligibility.term_not_offered",
         "eligibility.below_min_deposit",
+        "eligibility.not_checked",
+        "eligibility.no_score_not_accepted",
+        "eligibility.no_score_conditions",
         "eligibility.qualifier_not_met",
         "eligibility.collateral_not_eligible",
         "eligibility.collateral_too_old",

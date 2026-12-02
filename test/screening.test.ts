@@ -90,7 +90,7 @@ const show = (r: { decision: string; messages: { code: string; field?: string; c
   report(civilian.decision === "ineligible" && codes(civilian).includes("eligibility.qualifier_not_met"), "deposits: a veterans' account for a civilian is ruled out", show(civilian));
   report(screenDepositProduct(vets, scen({ borrower: { veteran: true } })).decision === "eligible", "deposits: a veteran can open it");
 
-  const waiver = { key: "balance-waiver", when: { field: "balanceCents", checks: [{ op: "gte", value: 150000 }] }, effect: "ineligible", note: "monthly fee waived at a $1,500 balance" };
+  const waiver = { key: "balance-waiver", when: { field: "balanceCents", checks: [{ op: "gte", value: 150000 }] }, note: "monthly fee waived at a $1,500 balance" };
   const waived = screenDepositProduct(dep((r) => { r.feeWaivers = [waiver]; }), scen());
   report(waived.decision === "eligible" && waived.feeWaivers?.[0]?.met === true, "deposits: a fee waiver whose condition holds is reported as met, and isn't a reason to rule the product out", show(waived) + JSON.stringify(waived.feeWaivers));
   const small = screenDepositProduct(dep((r) => { r.feeWaivers = [waiver]; }), scen({ amountCents: 50000 }));
@@ -135,11 +135,16 @@ const show = (r: { decision: string; messages: { code: string; field?: string; c
   // (d) coverage limits set by reference
   const dwelling = (limitCents: number) => [{ kind: "dwelling", limitCents }];
   report(needs(screenInsuranceProduct(ho(), { scenario: scen({ coverages: dwelling(40000000) }) })).includes("replacementCostCents"), "insurance: a dwelling limit set by replacement cost asks for the replacement cost");
-  const rc = screenInsuranceProduct(ho(), { scenario: scen({ coverages: dwelling(40000000) }), inputs: { replacementCostCents: 35000000 } });
-  report(rc.decision === "ineligible" && codes(rc).includes("eligibility.coverage_out_of_range"), "insurance: a dwelling limit above the replacement cost is out of range", show(rc));
+  // replacement cost is a floor: a dollar short is out of range, more is fine
+  const rc = screenInsuranceProduct(ho(), { scenario: scen({ coverages: dwelling(39999900) }), inputs: { replacementCostCents: 40000000 } });
+  report(rc.decision === "ineligible" && codes(rc).includes("eligibility.coverage_out_of_range"), "insurance: a dwelling limit below the replacement cost is out of range", show(rc));
+  report(screenInsuranceProduct(ho(), { scenario: scen({ coverages: dwelling(40000100) }), inputs: { replacementCostCents: 40000000 } }).decision === "eligible", "insurance: a dwelling limit a little above the replacement cost is fine");
   report(screenInsuranceProduct(ho(), { scenario: scen({ coverages: dwelling(35000000) }), inputs: { replacementCostCents: 35000000 } }).decision === "eligible", "insurance: a dwelling limit at the replacement cost is in range");
-  const lowPp = screenInsuranceProduct(ho(), { scenario: scen({ coverages: [...dwelling(40000000), { kind: "personal_property", limitCents: 10000000 }] }), inputs: { replacementCostCents: 40000000 } });
-  report(lowPp.decision === "ineligible" && codes(lowPp).includes("eligibility.coverage_out_of_range"), "insurance: personal property below 50% of the dwelling limit is out of range too", show(lowPp));
+  // a share of the dwelling limit is a ceiling
+  const highPp = screenInsuranceProduct(ho(), { scenario: scen({ coverages: [...dwelling(40000000), { kind: "personal_property", limitCents: 30000000 }] }), inputs: { replacementCostCents: 40000000 } });
+  report(highPp.decision === "ineligible" && codes(highPp).includes("eligibility.coverage_out_of_range"), "insurance: personal property above 50% of the dwelling limit is out of range", show(highPp));
+  report(screenInsuranceProduct(ho(), { scenario: scen({ coverages: [...dwelling(40000000), { kind: "personal_property", limitCents: 10000000 }] }), inputs: { replacementCostCents: 40000000 } }).decision === "eligible",
+    "insurance: personal property below 50% of the dwelling limit is fine");
   report(needs(screenInsuranceProduct(ho(), { scenario: scen({ coverages: [{ kind: "personal_property", limitCents: 20000000 }] }) })).includes("coverage:dwelling"), "insurance: a share of the dwelling limit with no dwelling limit asks for it");
   const loanCov = ho((r) => { r.coverages.push({ key: "loan-payoff", kind: "loan_payoff", limitCents: { ref: "loan_amount" } }); });
   report(needs(screenInsuranceProduct(loanCov, { scenario: scen({ coverages: [{ kind: "loan_payoff", limitCents: 20000000 }] }) })).includes("loanAmountCents"), "insurance: a limit set by the loan amount asks for the loan amount");
@@ -168,7 +173,7 @@ const show = (r: { decision: string; messages: { code: string; field?: string; c
   const fin = load("financing-product.json").valid as { name: string; record: Record<string, any> }[];
   const auto = (ltvMax: number, rules: unknown[]) => { const r = structuredClone(fin.find((x) => x.name === "cuAuto")!.record); r.collateral[0].ltv = { max: ltvMax }; r.rules = rules; delete r.basedOn; return FinancingProduct.parse(r); };
   const src = { source: { document: "Example Auto Lending Guide", section: "1.1" }, checkedAt: "2026-11-30" };
-  const guide = (terms: unknown[], rules: unknown[]) => Guideline.parse({ id: "example:auto-guide", schemaVersion: "0.59.0", version: "1", title: "Example auto guide", vertical: "auto",
+  const guide = (terms: unknown[], rules: unknown[]) => Guideline.parse({ id: "example:auto-guide", schemaVersion: "0.60.0", version: "1", title: "Example auto guide", vertical: "auto",
     maintainer: "Example Maintainer", effectiveDate: "2026-11-01", terms, rules });
   const lowScore = (cap: number) => ({ key: "low-score", when: { field: "creditScore", checks: [{ op: "lt", value: 600 }] }, effect: "cap", caps: { maxLtv: cap } });
   const g = guide([{ key: "ltv", path: "collateral[kind=vehicle].ltv.max", value: 120, direction: "max", ...src }], [{ ...lowScore(100), ...src }]);

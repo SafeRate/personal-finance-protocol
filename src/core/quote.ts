@@ -300,7 +300,8 @@ export const Quote = z.object({
   // 0.59.0: total loan costs are Loan Estimate Sections A + B + C, so the fees listed there in cents can't add up to more.
   // A quote may list only some of its fees, and a percentage fee has no amount here, so this is a ceiling, not a sum.
   if (writtenFor(q.schemaVersion, SINCE_0_59) && q.detail.family === "financing" && q.detail.totalLoanCostsCents != null) {
-    const listed = q.fees.filter((f) => f.leSection && ["A", "B", "C"].includes(f.leSection) && f.recurring === "once").reduce((t, f) => t + (f.amountCents ?? 0), 0);
+    // the borrower's own: a seller- or lender-paid title fee in Section C isn't part of what the borrower is charged
+    const listed = q.fees.filter((f) => f.leSection && ["A", "B", "C"].includes(f.leSection) && f.recurring === "once" && (f.paidBy ?? "borrower") === "borrower").reduce((t, f) => t + (f.amountCents ?? 0), 0);
     if (listed > q.detail.totalLoanCostsCents)
       issue(["detail", "totalLoanCostsCents"], `total loan costs (Sections A + B + C) are at least the fees listed there: ${listed} cents, not ${q.detail.totalLoanCostsCents}`);
   }

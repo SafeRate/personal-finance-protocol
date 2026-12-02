@@ -201,7 +201,7 @@ const packageClaims = (p: Omit<ExamPackageT, "signature" | "cosignatures">) => {
 };
 
 /** Makes and signs a package from a lender's trail: every entry recorded in [from, to). */
-export function buildExamPackage(trail: AuditEntryT[], meta: { id: string; schemaVersion: string; providerId: string; request: ExamPackageT["request"]; period: ExamPackageT["period"]; applicationIds?: string[]; generatedAt: string },
+export function buildExamPackage(trail: AuditEntryT[], meta: { id: string; schemaVersion?: string; providerId: string; request: ExamPackageT["request"]; period: ExamPackageT["period"]; applicationIds?: string[]; generatedAt: string },
   key: SignKey, kid: string, also: Signer[] = []): ExamPackageT {
   const entries = trail.filter((e) => e.providerId === meta.providerId && e.at >= meta.period.from && e.at < meta.period.to);
   const own = trail.filter((e) => e.providerId === meta.providerId), last = own.at(-1);

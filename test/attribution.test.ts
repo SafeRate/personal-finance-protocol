@@ -129,7 +129,7 @@ const p4 = bonusProgress(checking, key, { household: hh("example:hh_w2") }, "202
 report(p4.status === "in_progress", "bonus: paychecks from before the account opened don't count toward it", p4.status);
 {
   const twoReqs = DepositProduct.parse({ ...checking, bonuses: [{ ...checking.bonuses[0], requirements: [...checking.bonuses[0].requirements,
-    { key: "no-overdrafts", when: { field: "nsfCount12mo", checks: [{ op: "eq", value: 0 }] }, effect: "cap", note: "no overdrafts" }] }] });
+    { key: "no-overdrafts", when: { field: "nsfCount12mo", checks: [{ op: "eq", value: 0 }] }, note: "no overdrafts" }] }] });
   const p5 = bonusProgress(twoReqs, key, { household: hh("example:hh_w2") }, "2026-09-01", "2026-11-17");
   // nsfCount12mo looks back 12 whole months, which a 90-day window can't cover: it needs data, rather than counting
   // the household's history from before the account opened as if it were the bonus window's
