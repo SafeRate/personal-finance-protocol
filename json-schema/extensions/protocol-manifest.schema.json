@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.70/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.71/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -358,7 +358,21 @@
         "signature"
       ],
       "additionalProperties": false,
-      "description": "When this manifest adds or widens signing keys: the publisher's statement, signed hybrid by the keys a registry has pinned for it, that they authorize the new set (0.69.0). Without it a registry keeps the pinned keys and holds the change for its operator."
+      "description": "When this manifest changes its signing keys, managed host, delivery keys or keyAlerts: the publisher's statement, signed by the keys a registry has pinned for it, that they authorize the new set (any one pinned key for a change that only narrows; hybrid otherwise). Without it a registry keeps the pinned set and holds the change for its operator."
+    },
+    "keyAlerts": {
+      "type": "object",
+      "properties": {
+        "webhook": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "webhook"
+      ],
+      "additionalProperties": false,
+      "description": "Where a registry alerts this publisher when a change to its keys is held or adopted: an https webhook, sent a notice signed with the registry's delivery key (RFC 9421). Pinned with the keys, so changing it needs a keyChange (0.71.0)."
     },
     "host": {
       "type": "object",

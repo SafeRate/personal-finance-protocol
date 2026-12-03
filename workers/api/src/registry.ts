@@ -28,6 +28,8 @@ import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../.
 import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { keyTransition, pinSet, signingSetHash, type PinnedSetT } from "../../../src/protocol/keyPinning";
+import { signRequest } from "../../../src/protocol/security";
+import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 import { Hostname, IsoDate, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
 import { verifyVouch, underHostDomain } from "../../../src/protocol/vouch";
@@ -47,7 +49,8 @@ import { screenInsuranceProduct } from "../../../src/engine/insurance";
  * the labels an approval may be recorded under, comma-separated. Both are secrets: no approver's name is in the code.
  */
 /** PUBLISH_LIMITER counts writes and letter checks; SEARCH_LIMITER the reads that scan a kind (searches, listings, the snapshot). */
-export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string };
+/** REGISTRY_DELIVERY_KEY: the registry's P-256 private key as a JWK with its "kid", which signs key-change alerts (RFC 9421). A secret. */
+export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string; REGISTRY_DELIVERY_KEY?: string };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
 export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
@@ -64,9 +67,11 @@ type Trust = { level: "domain_verified" } | { level: "host_vouched"; host: strin
  */
 type Approval = { approvedAt: string; approvedBy: string; legalName: string; nmlsId?: string; method: string; checkedAt: string; note?: string };
 /** A key change the registry saw but didn't adopt: the set the manifest listed, why it was held, and when it was first seen. */
-type PendingKeys = { set: string; recordKeys: unknown[]; host?: unknown; deliveryKeys?: unknown[]; seenAt: string; reasons: string[] };
+type PendingKeys = { set: string; recordKeys: unknown[]; host?: unknown; deliveryKeys?: unknown[]; keyAlerts?: { webhook: string }; seenAt: string; reasons: string[] };
+/** An alert the registry sent (or couldn't) about a key change: public, so a publisher can see it was told (0.71.0). */
+type KeyNotice = { at: string; status: "held" | "adopted"; set: string; how?: string; to: string | null; result: string };
 /** The signing sets pinned for a publisher, append-only (0.69.0), and a change waiting for the operator, if any. */
-type KeyPins = { history: PinnedSetT[]; pending?: PendingKeys };
+type KeyPins = { history: PinnedSetT[]; pending?: PendingKeys; notices?: KeyNotice[] };
 type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string; trust?: Trust; approval?: Approval; keys?: KeyPins };
 const trustOf = (r: Registration): Trust => r.trust ?? { level: "domain_verified" };
 /** What the public sees of an approval: when, how, and what was checked; never who approved. */
@@ -143,6 +148,49 @@ const put = (env: RegistryEnv, key: string, value: unknown, onlyIf?: R2Condition
 const putRegistration = async (env: RegistryEnv, reg: Registration, etag: string | undefined) =>
   !!(await put(env, `published/publishers/${encodeURIComponent(reg.publisherId)}.json`, reg, etag ? { etagMatches: etag } : absent()));
 const RACED = { error: "the registration changed while this request was handled; try again" };
+
+const REGISTRY_AGENT = "registry.personalfinanceprotocol.org";
+/** The registry's delivery key, from REGISTRY_DELIVERY_KEY: what it signs alerts with, and the public half its manifest lists. */
+export function deliveryKeyOf(env: { REGISTRY_DELIVERY_KEY?: string }): { key: KeyObject; kid: string; publicJwk: Record<string, unknown> } | undefined {
+  if (!env.REGISTRY_DELIVERY_KEY) return undefined;
+  try {
+    const jwk = JSON.parse(env.REGISTRY_DELIVERY_KEY) as { kid?: string; kty?: string; crv?: string };
+    if (jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.kid) return undefined;
+    const key = createPrivateKey({ key: jwk as never, format: "jwk" }), pub = createPublicKey(key).export({ format: "jwk" }) as { x: string; y: string };
+    return { key, kid: jwk.kid, publicJwk: { kty: "EC", crv: "P-256", x: pub.x, y: pub.y } };
+  } catch { return undefined; }
+}
+
+/**
+ * Posts a key-change alert to each address (0.71.0), signed with the registry's delivery key (RFC 9421), and returns
+ * what happened to each, for the publisher's public notices. One try, three seconds each: the notice is the record.
+ */
+async function sendKeyAlert(env: RegistryEnv, publisherId: string, a: KeyAlert, at: string): Promise<KeyNotice[]> {
+  const to = [...new Set(a.to.filter((u): u is string => !!u))];
+  const base = { at, status: a.status, set: a.set, ...(a.how ? { how: a.how } : {}) };
+  if (!to.length) return [{ ...base, to: null, result: "not sent: the publisher names no keyAlerts webhook" }];
+  const dk = deliveryKeyOf(env);
+  const body = JSON.stringify({ type: "registry.key_change", status: a.status, publisherId, set: a.set, ...(a.how ? { how: a.how } : {}), ...(a.reasons ? { reasons: a.reasons } : {}), at,
+    keys: `https://api.personalfinanceprotocol.org/v1/registry/publishers/${encodeURIComponent(publisherId)}/keys` });
+  return Promise.all(to.map(async (url): Promise<KeyNotice> => {
+    if (!dk) return { ...base, to: url, result: "not sent: this registry has no delivery key" };
+    try {
+      const u = new URL(url), headers = signRequest({ method: "POST", path: u.pathname + u.search, authority: u.host, headers: { "content-type": "application/json", "agent-id": REGISTRY_AGENT, "idempotency-key": `${a.status}:${a.set}` }, body }, dk.key, dk.kid, Math.floor(Date.parse(at) / 1000));
+      const r = await fetch(url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(3000) });
+      return { ...base, to: url, result: r.status >= 200 && r.status < 300 ? `delivered: HTTP ${r.status}` : `failed: HTTP ${r.status}` };
+    } catch (e) { return { ...base, to: url, result: `failed: ${e instanceof Error ? e.name : "error"}` }; }
+  }));
+}
+
+/** Sends an alert and records it on the registration, best effort: a write that loses a race drops only the notice. */
+async function alertAndRecord(env: RegistryEnv, publisherId: string, a: KeyAlert | undefined, at: string): Promise<void> {
+  if (!a) return;
+  const notices = await sendKeyAlert(env, publisherId, a, at);
+  const cur = await readJson<Registration>(env, K.publisher(publisherId));
+  if (!cur) return;
+  const pins = pinsOf(cur.value);
+  await putRegistration(env, { ...cur.value, keys: { ...pins, notices: [...(pins.notices ?? []), ...notices].slice(-20) } }, cur.etag);
+}
 
 /** An index entry: the latest revision, and what its metadata says about the record (see indexMetadata). */
 type Latest = History["entries"][number] & { id: string; publisherId: string; meta: Record<string, string> };
@@ -256,14 +304,19 @@ const pinsOf = (r: Registration): KeyPins => r.keys ?? { history: [pinSet(r.mani
  * unchanged, only narrow the pinned set, or come with a keyChange the pinned keys signed. Otherwise the registration
  * keeps its pinned keys (the rest of the manifest is taken) and the change waits for the operator, visible to anyone.
  */
-function applyPinning(r: Registration, fresh: StoredManifest, at: string): { reg: Registration; held?: string[] } {
-  const pins = pinsOf(r), t = keyTransition(r.publisherId, r.manifest, fresh, at);
-  if (t.action === "unchanged") return { reg: { ...r, manifest: fresh, keys: { history: pins.history } } };
-  if (t.action === "adopt") return { reg: { ...r, manifest: fresh, keys: { history: [...pins.history, t.pinned] } } };
+type KeyAlert = { status: "held" | "adopted"; set: string; how?: string; reasons?: string[]; to: (string | undefined)[] };
+function applyPinning(r: Registration, fresh: StoredManifest, at: string): { reg: Registration; held?: string[]; alert?: KeyAlert } {
+  const pins = pinsOf(r), t = keyTransition(r.publisherId, r.manifest, fresh, at), notices = pins.notices ? { notices: pins.notices } : {};
+  if (t.action === "unchanged") return { reg: { ...r, manifest: fresh, keys: { history: pins.history, ...notices } } };
+  // adopted: told where alerts went before the change, and where they go now if that changed
+  if (t.action === "adopt") return { reg: { ...r, manifest: fresh, keys: { history: [...pins.history, t.pinned], ...notices } },
+    alert: { status: "adopted", set: t.pinned.set, how: t.pinned.how, to: [r.manifest.keyAlerts?.webhook, fresh.keyAlerts?.webhook] } };
   // held: the pinned manifest stays as it was, whole (0.70.0), so nothing in the unbelieved one takes effect
   const pending: PendingKeys = { set: t.set, recordKeys: fresh.recordKeys ?? [], ...(fresh.host ? { host: fresh.host } : {}), ...(fresh.deliveryKeys?.length ? { deliveryKeys: fresh.deliveryKeys } : {}),
-    seenAt: pins.pending?.set === t.set ? pins.pending.seenAt : at, reasons: t.reasons };
-  return { reg: { ...r, keys: { history: pins.history, pending } }, held: t.reasons };
+    ...(fresh.keyAlerts ? { keyAlerts: fresh.keyAlerts } : {}), seenAt: pins.pending?.set === t.set ? pins.pending.seenAt : at, reasons: t.reasons };
+  // held: alerted once per held set, at the address pinned before it (never one the unbelieved manifest names)
+  const alert: KeyAlert | undefined = pins.pending?.set === t.set ? undefined : { status: "held", set: t.set, reasons: t.reasons, to: [r.manifest.keyAlerts?.webhook] };
+  return { reg: { ...r, keys: { history: pins.history, pending, ...notices } }, held: t.reasons, ...(alert ? { alert } : {}) };
 }
 
 const toRegistration = (r: Registration): PublisherRegistration => {
@@ -286,8 +339,8 @@ async function currentRegistration(env: RegistryEnv, publisherId: string): Promi
   if (age < MANIFEST_TTL_MS) return r;
   const host = r.manifestHost ?? r.domain, got = await fetchManifest(host);
   if ("manifest" in got && !manifestIssues(got.manifest, publisherId, host).length) {
-    const fresh = { ...applyPinning(r, got.manifest, nowIso()).reg, fetchedAt: nowIso() };
-    if (await putRegistration(env, fresh, read!.etag)) return fresh;
+    const at = nowIso(), applied = applyPinning(r, got.manifest, at), fresh = { ...applied.reg, fetchedAt: at };
+    if (await putRegistration(env, fresh, read!.etag)) { await alertAndRecord(env, publisherId, applied.alert, at); return (await readJson<Registration>(env, K.publisher(publisherId)))?.value ?? fresh; }
     return (await readJson<Registration>(env, K.publisher(publisherId)))?.value;   // someone else wrote it first: theirs stands
   }
   return age < MANIFEST_STALE_MS ? r : undefined;
@@ -532,6 +585,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const reg: Registration = pinned.held ? { ...pinned.reg, manifestHost: prior!.manifestHost } : pinned.reg;
     if (!reg.manifestHost) delete reg.manifestHost;
     if (!(await putRegistration(c.env, reg, priorRead?.etag))) return c.json(RACED, 409);
+    await alertAndRecord(c.env, publisherId, (pinned as { alert?: KeyAlert }).alert, at);
     return c.json({ publisherId, domain, manifestHost: reg.manifestHost ?? null, keys: (reg.manifest.recordKeys ?? []).map((k) => k.kid),
       host: reg.manifest.host ? { domain: reg.manifest.host.domain, kinds: reg.manifest.host.kinds } : null, approval: approvalOf(reg.approval), license: LICENSE,
       ...(pinned.held ? { keyChange: { status: "held", set: reg.keys!.pending!.set, reasons: pinned.held } } : {}) }, pinned.held ? 202 : prior ? 200 : 201);
@@ -641,7 +695,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (trustOf(r).level !== "domain_verified") return c.json({ error: `${r.publisherId} is vouched for by its host and has no keys of its own; see the host's keys` }, 404);
     const pins = pinsOf(r);
     // who approved a change stays private, as it does for publisher approvals; the note is public
-    return c.json({ publisherId: r.publisherId, current: signingSetHash(r.manifest), history: pins.history.map(({ approvedBy: _a, ...h }) => h), pending: pins.pending ?? null });
+    return c.json({ publisherId: r.publisherId, current: signingSetHash(r.manifest), history: pins.history.map(({ approvedBy: _a, ...h }) => h), pending: pins.pending ?? null, notices: pins.notices ?? [] });
   })
 
   /**
@@ -654,7 +708,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (denied) return c.json({ error: denied.status === 401 ? "not authorized to approve" : "approvals aren't set up on this registry" }, denied.status);
     const b = await bodyJson(c, 4096);
     if ("error" in b) return c.json({ error: b.error }, b.status);
-    const q = z.object({ set: z.string().min(1), approvedBy: z.string().min(1), note: z.string().max(500).optional() }).safeParse(b.body);
+    // how the operator verified the change with the publisher, and when (0.71.0), as a publisher approval records it
+    const q = z.object({ set: z.string().min(1), approvedBy: z.string().min(1), method: z.string().min(1).max(200), checkedAt: IsoDate, note: z.string().max(500).optional() }).safeParse(b.body);
     if (!q.success) return c.json({ error: "invalid approval", details: q.error.issues }, 400);
     const approvers = (c.env.REGISTRY_APPROVERS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
     if (!approvers.includes(q.data.approvedBy)) return c.json({ error: "that approver isn't one this registry lists" }, 403);
@@ -663,11 +718,14 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const pins = pinsOf(r);
     if (!pins.pending) return c.json({ error: "no key change is waiting" }, 404);
     if (pins.pending.set !== q.data.set) return c.json({ error: `the change waiting is ${pins.pending.set}, not ${q.data.set}` }, 409);
-    const manifest = { ...r.manifest, recordKeys: pins.pending.recordKeys, host: pins.pending.host, deliveryKeys: pins.pending.deliveryKeys } as StoredManifest;
+    const manifest = { ...r.manifest, recordKeys: pins.pending.recordKeys, host: pins.pending.host, deliveryKeys: pins.pending.deliveryKeys, keyAlerts: pins.pending.keyAlerts } as StoredManifest;
     if (!manifest.host) delete manifest.host;
     if (!manifest.deliveryKeys) delete manifest.deliveryKeys;
-    const at = nowIso(), adopted: PinnedSetT = { ...pinSet(manifest, at, "approved"), approvedBy: q.data.approvedBy, ...(q.data.note ? { note: q.data.note } : {}) };
-    if (!(await putRegistration(c.env, { ...r, manifest, keys: { history: [...pins.history, adopted] } }, read!.etag))) return c.json(RACED, 409);
+    if (!manifest.keyAlerts) delete manifest.keyAlerts;
+    const at = nowIso(), adopted: PinnedSetT = { ...pinSet(manifest, at, "approved"), verification: { method: q.data.method, checkedAt: q.data.checkedAt }, approvedBy: q.data.approvedBy, ...(q.data.note ? { note: q.data.note } : {}) };
+    if (!(await putRegistration(c.env, { ...r, manifest, keys: { history: [...pins.history, adopted], ...(pins.notices ? { notices: pins.notices } : {}) } }, read!.etag))) return c.json(RACED, 409);
+    // the publisher is told at the address pinned before, and the new one if it changed: an approval obtained by deceit is loud
+    await alertAndRecord(c.env, r.publisherId, { status: "adopted", set: adopted.set, how: "approved", to: [r.manifest.keyAlerts?.webhook, manifest.keyAlerts?.webhook] }, at);
     const { approvedBy: _a, ...shown } = adopted;
     return c.json({ publisherId: r.publisherId, adopted: shown });
   })

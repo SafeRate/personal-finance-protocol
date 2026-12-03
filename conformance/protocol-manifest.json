@@ -277,6 +277,32 @@
           ]
         }
       }
+    },
+    {
+      "name": "keyAlertsWebhook",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.71.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "keyAlerts": {
+          "webhook": "https://sign.example/pfp/key-alerts"
+        }
+      }
     }
   ],
   "invalid": [
@@ -649,6 +675,33 @@
         ]
       },
       "expectIssue": "each key has its own kid"
+    },
+    {
+      "name": "keyAlertsNotHttps",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.71.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "keyAlerts": {
+          "webhook": "http://sign.example/pfp/key-alerts"
+        }
+      },
+      "expectIssue": "keyAlerts.webhook"
     }
   ]
 }

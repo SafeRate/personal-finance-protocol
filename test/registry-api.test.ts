@@ -5,6 +5,7 @@
  */
 import { generateMlDsa } from "../src/protocol/signatures";
 import { signKeyChange, signingSetHash } from "../src/protocol/keyPinning";
+import { verifyRequest } from "../src/protocol/security";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync, createHash } from "node:crypto";
 import worker from "../workers/api/src/index";
@@ -41,7 +42,10 @@ const DATA = {
 let publishes = 0, limitAt = Infinity;
 const PUBLISH_LIMITER = { limit: async () => ({ success: ++publishes <= limitAt }) };
 const ADMIN = "test-admin-token-0123456789abcdef";
-const env = { DATA, APP_ENV: "test", PUBLISH_LIMITER, REGISTRY_ADMIN_TOKEN: ADMIN, REGISTRY_APPROVERS: "approver-1,approver-2" } as never;
+const deliveryPair = generateKeyPairSync("ec", { namedCurve: "P-256" });   // the registry's key-change alert key (0.71.0)
+const REGISTRY_DELIVERY_KEY = JSON.stringify({ ...(deliveryPair.privateKey.export({ format: "jwk" }) as object), kid: "registry-delivery-1" });
+const env = { DATA, APP_ENV: "test", PUBLISH_LIMITER, REGISTRY_ADMIN_TOKEN: ADMIN, REGISTRY_APPROVERS: "approver-1,approver-2", REGISTRY_DELIVERY_KEY } as never;
+const alerts: { url: string; headers: Record<string, string>; body: string }[] = [];
 const call = async (method: string, path: string, body?: unknown, ip = "203.0.113.7") => {
   const r = await worker.fetch(new Request(`https://api.personalfinanceprotocol.org${path}`, { method, headers: { "content-type": "application/json", "cf-connecting-ip": ip },
     ...(body !== undefined ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}) }), env, {} as never);
@@ -63,11 +67,12 @@ const manifests = new Map<string, unknown>();
 const hosted = new Map<string, unknown>();
 let hostedFetches = 0;
 const realFetch = globalThis.fetch;
-globalThis.fetch = (async (input: RequestInfo | URL) => {
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input), m = url.match(/^https:\/\/([^/]+)\/\.well-known\/personal-finance\.json$/);
   if (m && manifests.get(m[1]) === "REDIRECT") return new Response(null, { status: 302, headers: { location: "https://evil.example/.well-known/personal-finance.json" } });
   if (m && manifests.has(m[1])) return new Response(JSON.stringify(manifests.get(m[1])), { status: 200 });
   if (m) return new Response("not found", { status: 404 });
+  if (url.startsWith("https://alerts.")) { alerts.push({ url, headers: Object.fromEntries(new Headers(init?.headers).entries()), body: String(init?.body) }); return new Response("ok", { status: 200 }); }
   if (hosted.has(url)) { hostedFetches++; const h = hosted.get(url); return h === "REDIRECT" ? new Response(null, { status: 302, headers: { location: "https://evil.example/r.json" } }) : new Response(JSON.stringify(h), { status: 200 }); }
   return realFetch(input as never);
 }) as typeof fetch;
@@ -512,15 +517,21 @@ report(mvHeld.status === 202 && (mvHeld.body.keys as string[]).join() === `t-1,$
 // the operator checks with the publisher out of band (here, a lost key) and adopts the held set
 const approveKeys = async (id: string, body: unknown, token = ADMIN) => { const r = await worker.fetch(new Request(`https://api.personalfinanceprotocol.org/v1/registry/publishers/${encodeURIComponent(id)}/keys/approve`,
   { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), env, {} as never); return { status: r.status, body: await r.json() as Record<string, unknown> }; };
-report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" }, "not-the-token")).status === 401, "pinning: adopting a held change needs the admin token");
-report((await approveKeys(TK, { set: "sha256:" + "0".repeat(64), approvedBy: "approver-1" })).status === 409, "pinning: the operator names the held set, so a newer one can't be approved by mistake");
-report((await approveKeys(TK, { set: heldSet, approvedBy: "someone" })).status === 403, "pinning: only a listed approver adopts a change");
-const adopted = await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" });
+report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1", method: "callback to the NMLS-listed number", checkedAt: "2026-12-03" }, "not-the-token")).status === 401, "pinning: adopting a held change needs the admin token");
+report((await approveKeys(TK, { set: "sha256:" + "0".repeat(64), approvedBy: "approver-1", method: "callback to the NMLS-listed number", checkedAt: "2026-12-03" })).status === 409, "pinning: the operator names the held set, so a newer one can't be approved by mistake");
+report((await approveKeys(TK, { set: heldSet, approvedBy: "someone", method: "callback to the NMLS-listed number", checkedAt: "2026-12-03" })).status === 403, "pinning: only a listed approver adopts a change");
+report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" })).status === 400, "pinning: an approval says how the operator verified the change, and when (0.71.0)");
+const adopted = await approveKeys(TK, { set: heldSet, approvedBy: "approver-1", method: "callback to the NMLS-listed number", checkedAt: "2026-12-03", note: "lost key, confirmed by phone" });
 const tkPins = (await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}/keys`)).body as { history: { how: string }[]; pending: unknown };
 const tkReg = await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}`);
 report(adopted.status === 200 && tkPins.history.at(-1)?.how === "approved" && tkPins.pending === null && (tkReg.body.recordKeys as { kid: string }[]).map((k) => k.kid).join() === `t-2,${tk2.pqKid}`,
   "pinning: the approved change is adopted, recorded as approved, and the move is done", JSON.stringify(adopted.body).slice(0, 300));
-report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" })).status === 404, "pinning: once adopted, nothing waits");
+report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1", method: "callback", checkedAt: "2026-12-03" })).status === 404, "pinning: once adopted, nothing waits");
+const tkApproved = (tkPins.history.at(-1) ?? {}) as { verification?: { method: string; checkedAt: string }; note?: string };
+report(tkApproved.verification?.method === "callback to the NMLS-listed number" && tkApproved.verification.checkedAt === "2026-12-03" && tkApproved.note === "lost key, confirmed by phone",
+  "pinning: the approval records how the operator verified it, and when, publicly", JSON.stringify(tkApproved).slice(0, 200));
+const tkNotices = (await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}/keys`)).body.notices as { status: string; result: string }[];
+report(tkNotices.some((n) => n.status === "adopted" && n.result.startsWith("not sent: the publisher names no keyAlerts")), "alerts: a publisher with no keyAlerts webhook isn't sent one, and the notice says so", JSON.stringify(tkNotices));
 const mvDone = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
 report(mvDone.status === 200 && mvDone.body.manifestHost === "pfp.takeover.example", "move: registering again with the adopted keys completes the move", JSON.stringify(mvDone.body));
 report(!JSON.stringify(tkPins).includes("approver-1") && JSON.stringify(adopted.body).includes("approved"), "pinning: who approved a key change isn't published");
@@ -717,13 +728,27 @@ limitAt = publishes;
 const limited = await call("POST", "/v1/registry/records", sign(ver(6), k2, "records-2"));
 report(limited.status === 429, "rate limit: publishing is limited per address");
 
+// ---- the registry lists its delivery key, so publishers can verify its alerts (0.71.0)
+{
+  const r = await worker.fetch(new Request("https://personalfinanceprotocol.org/.well-known/personal-finance.json"), env, {} as never);
+  const m = await r.json() as { deliveryKeys?: { kid: string; jwk: { x: string } }[] };
+  report(m.deliveryKeys?.[0]?.kid === "registry-delivery-1" && m.deliveryKeys[0].jwk.x === (deliveryPair.publicKey.export({ format: "jwk" }) as { x: string }).x && !JSON.stringify(m).includes('"d"'),
+    "alerts: the API's manifest lists the registry's delivery key, public half only", JSON.stringify(m.deliveryKeys));
+}
+
 // ---- the audit of 0.69.0, end to end (0.70.0)
 limitAt = Number.POSITIVE_INFINITY;   // the rate-limit test above used up the allowance
 {
   const IP = "198.51.100.42", HJ = "hijack:inst_lender", hjKey = key(), hostKey = key(), hjAttacker = key();
   const hostBlock = { name: "Example Host", domain: "host.example", keys: [{ kid: "host-1", jwk: hostKey.jwk }, { kid: hostKey.pqKid, jwk: hostKey.pq.jwk }], kinds: ["financing-product"] };
   const hjKeys = [{ kid: "hj-1", jwk: hjKey.jwk }, { kid: hjKey.pqKid, jwk: hjKey.pq.jwk }];
-  const hjManifest = (over: object = {}) => manifest(HJ, { publisher: { name: "Hijack Lender", url: "https://hijack.example", institutionId: HJ }, recordKeys: hjKeys, host: hostBlock, ...over });
+  const ALERTS = "https://alerts.hijack.example/pfp-keys";
+  const hjManifest = (over: object = {}) => manifest(HJ, { publisher: { name: "Hijack Lender", url: "https://hijack.example", institutionId: HJ }, recordKeys: hjKeys, host: hostBlock, keyAlerts: { webhook: ALERTS }, ...over });
+  const hjAlerts = () => alerts.filter((a) => a.url === ALERTS);
+  const signedByRegistry = (a: { url: string; headers: Record<string, string>; body: string }) => {
+    const u = new URL(a.url);
+    return verifyRequest({ method: "POST", path: u.pathname, authority: u.host, headers: a.headers, body: a.body }, { "registry-delivery-1": { key: deliveryPair.publicKey, agentId: "registry.personalfinanceprotocol.org" } }, Math.floor(Date.now() / 1000)).length === 0;
+  };
   manifests.set("hijack.example", hjManifest());
   await call("POST", "/v1/registry/publishers", { publisherId: HJ, domain: "hijack.example", acceptLicense: "CC-BY-4.0" }, IP);
   await approve(HJ, "hijack.example");
@@ -743,11 +768,22 @@ limitAt = Number.POSITIVE_INFINITY;   // the rate-limit test above used up the a
   const p2 = await hjPins();
   report(p1.history.length === 1 && !!p1.pending && forged.status === 422 && p2.history.length === 1 && (await hjPublish()).status !== 422,
     "audit: a managed host can't strip the lender's keys, nor add its own; the lender's keys still publish", JSON.stringify({ p1, p2, forged: forged.body }).slice(0, 400));
+  const held = hjAlerts().map((a) => JSON.parse(a.body) as { type: string; status: string; set: string; publisherId: string });
+  report(held.length === 2 && held.every((b) => b.type === "registry.key_change" && b.status === "held" && b.publisherId === HJ) && hjAlerts().every(signedByRegistry),
+    "alerts: each held change is sent to the lender's pinned keyAlerts webhook, signed with the registry's delivery key (0.71.0)", JSON.stringify(held).slice(0, 300));
+  // the grab named no keyAlerts of its own; even one that did would go unheeded, since alerts go where the pinned set says
+  age(); await hjPublish();
+  report(hjAlerts().length === 2, "alerts: a held change is alerted once, not on every re-fetch");
   // 2. a forged manifest marking the lender's keys compromised is held, so it can't lock the lender out
   const lockout = hjManifest({ recordKeys: [{ kid: "hj-1", jwk: hjKey.jwk, compromised: true, validUntil: "1970-01-01T00:00:00Z" }, { kid: hjKey.pqKid, jwk: hjKey.pq.jwk }] });
   manifests.set("hijack.example", lockout); age();
   const afterLockout = await hjPublish();
   report(afterLockout.status !== 422 && (await hjPins()).pending?.reasons[0].includes("keyChange") === true, "audit: an unsigned manifest flagging the lender's key compromised is held; the lender keeps publishing", JSON.stringify(afterLockout.body).slice(0, 200));
+  const notices = ((await call("GET", `/v1/registry/publishers/${encodeURIComponent(HJ)}/keys`, undefined, IP)).body.notices ?? []) as { status: string; to: string; result: string }[];
+  report(hjAlerts().length === 3 && notices.length === 3 && notices.every((n) => n.to === ALERTS && n.result === "delivered: HTTP 200"), "alerts: every alert is listed publicly with where it went and what happened", JSON.stringify(notices).slice(0, 300));
+  const redirect = hjManifest({ keyAlerts: { webhook: "https://alerts.evil.example/x" } });
+  manifests.set("hijack.example", redirect); age(); await hjPublish();
+  report(alerts.every((a) => !a.url.startsWith("https://alerts.evil.example")) && hjAlerts().length === 4, "alerts: an unsigned manifest moving the alert webhook is itself held, and alerted at the pinned address");
   // 3. history survives a revoked approval and a re-registration with other keys
   manifests.set("hijack.example", hjManifest());
   await approve(HJ, "hijack.example", { revoke: true });

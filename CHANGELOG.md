@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.71.0 — Key-change alerts, and how an approval was verified
+
+Published 2026-12-03. Minor. Two of the auditor's follow-up suggestions, chosen by the owner.
+
+- **Key-change alerts.** A manifest may name `keyAlerts.webhook`, an https address. The registry posts a notice there when a change to the publisher's keys is held, and when one is adopted (narrowed, signed or approved).
+  - The address is part of the pinned set, so moving it needs the hybrid keyChange, and a managed host can't move it.
+  - A held change is alerted once, at the address pinned before it, never at one the unbelieved manifest names. An adoption is alerted at the old address and, if it changed, the new one. So a forged manifest, or an approval obtained by deceiving the operator, is loud.
+  - Notices are JSON (`type` `registry.key_change`), signed with RFC 9421 by the registry's delivery key (`agent-id` `registry.personalfinanceprotocol.org`).
+  - The key is listed in `deliveryKeys` in the project's manifest when `REGISTRY_DELIVERY_KEY` is set. Without it, notices are recorded as not sent.
+  - Each alert, where it went and what happened, is listed under `notices` at `GET /v1/registry/publishers/{id}/keys`.
+  - One try per address.
+- **How the operator verified an approval.** `POST /v1/registry/publishers/{id}/keys/approve` now requires `method` (for example a callback to the NMLS-listed number) and `checkedAt`. Both are published in the history entry's `verification`, beside `note`; the approver stays private.
+- **Pinned set:** `keyAlerts` joins it, so signing-set hashes change for a manifest that names one.
+- **Kit:** the manifest step names `keyAlerts` and how to verify alerts.
+- **Tests:**
+  - Pinning unit tests check that moving or removing the webhook is never narrowing, needs the hybrid signature, and can't be done by a host.
+  - Registry API tests check that alerts are signed and verify, that a held change is alerted once, that a forged move of the webhook is held and alerted at the pinned address, that notices are public, that an approval needs its verification fields, and that the manifest lists only the public key.
+  - Fixtures: `keyAlertsWebhook` (valid) and `keyAlertsNotHttps` (invalid).
+- **Operations:** a new Worker secret, `REGISTRY_DELIVERY_KEY` (a P-256 private JWK with its `kid`), per environment. The Worker now makes outbound requests to publishers' alert webhooks.
+
 ## 0.70.1 — The audit's follow-ups
 
 Published 2026-12-03. Patch; no schema changes. The auditor confirmed every v0.70.0 fix is closed, and noted two small things and an answer to question 3.

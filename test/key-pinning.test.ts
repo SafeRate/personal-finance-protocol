@@ -109,6 +109,18 @@ const hostNoPq: SigningSet = { host: { ...hostOnly.host!, keys: [k("h-1", es2.jw
 const hn = keyTransition(PUB, hostOnly, { ...hostNoPq, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnly), to: signingSetHash(hostNoPq), issuedAt: NOW }, es2.priv, "h-1") }, NOW);
 report(hn.action === "hold" && hn.reasons[0].includes("only signers"), "host-only: even signed, removing the host's last ML-DSA key is held, since nothing could be signed after", JSON.stringify(hn));
 
+// ---- 5b. keyAlerts is pinned with the keys (0.71.0)
+const alerted: SigningSet = { ...pinned, keyAlerts: { webhook: "https://alerts.example/keys" } };
+const moved: SigningSet = { ...pinned, keyAlerts: { webhook: "https://evil.example/keys" } };
+report(signingSetHash(alerted) !== signingSetHash(pinned) && !narrows(alerted, moved) && !narrows(alerted, pinned), "alerts: moving or removing the alert webhook is never narrowing");
+report(keyTransition(PUB, alerted, { ...moved, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(alerted), to: signingSetHash(moved), issuedAt: NOW }, es1.priv, "es-1") }, NOW).action === "hold",
+  "alerts: moving the webhook needs the hybrid signature, not one key");
+report(keyTransition(PUB, alerted, { ...moved, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(alerted), to: signingSetHash(moved), issuedAt: NOW }, es1.priv, "es-1", PQ1 as never) }, NOW).action === "adopt",
+  "alerts: the publisher's hybrid keyChange moves it");
+const hostAlerted: SigningSet = { ...hostOnly, keyAlerts: { webhook: "https://alerts.example/keys" } }, hostMoved: SigningSet = { ...hostOnly, keyAlerts: { webhook: "https://host.example/keys" } };
+report(keyTransition(PUB, hostAlerted, { ...hostMoved, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostAlerted), to: signingSetHash(hostMoved), issuedAt: NOW }, es2.priv, "h-1", [{ key: pq2.secretKey, kid: "h-pq" }]) }, NOW).action === "hold",
+  "alerts: a managed host can't move a host-only publisher's alert webhook");
+
 // ---- 6. history
 const history = [pinSet(pinned, "2026-12-01T00:00:00Z", "registered"), pinSet(rotated, "2026-12-10T12:00:00Z", "signed")];
 report(pinnedAt(history, "2026-12-05T00:00:00Z")?.how === "registered" && pinnedAt(history, "2026-12-11T00:00:00Z")?.how === "signed" && pinnedAt(history, "2026-11-30T00:00:00Z") === undefined,

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.70/action.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.71/action.schema.json",
   "title": "Action",
   "description": "Experimental. A state-changing request (order, application delivery, lock, bind, account opening, transfer, standing instruction) with authorization, idempotency key, status history.",
   "x-stability": "experimental",

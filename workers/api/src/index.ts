@@ -23,7 +23,7 @@ import { FinancingProduct } from "../../../src/core/financingProduct";
 import { FIELDS, type FieldDef } from "../../../src/core/fields";
 import { ComparisonTooLarge, compareRules, compareToGuideline } from "../../../src/engine/guidelines";
 import { evaluateRules } from "../../../src/engine/evaluate";
-import { registry } from "./registry";
+import { registry, deliveryKeyOf } from "./registry";
 import { mcpApp } from "./mcp";
 import { ucpDocuments, ucpProfile, UCP_VERSION } from "../../../src/protocol/ucp";
 import { a2aAgentCard } from "../../../src/protocol/a2a";
@@ -35,6 +35,7 @@ import { getDomain } from "tldts";
 /** CHECK_LIMITER: integration checks, per client IP (namespace 8109 production, 8110 staging). */
 type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit; CHECK_LIMITER?: RateLimit;
   REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string;   // publisher approvals (registry.ts); secrets from Doppler
+  REGISTRY_DELIVERY_KEY?: string;   // signs key-change alerts (registry.ts); a secret from Doppler
   // The website (out/site, built by scripts/build-site.ts). Until launch it's behind SITE_PASSWORD (any user name);
   // SITE_PUBLIC "true" opens it. With neither, the bare domain serves only its JSON, as before the site existed.
   ASSETS?: Fetcher; SITE_PASSWORD?: string; SITE_PUBLIC?: string };
@@ -388,7 +389,9 @@ async function website(c: { env: Env; req: { raw: Request; header: (n: string) =
 const UCP_DOCS = ucpDocuments();
 const site = new Hono<{ Bindings: Env }>()
   .use("*", secure)
-  .get("/.well-known/personal-finance.json", (c) => c.json(PROJECT_MANIFEST, 200, { "cache-control": "public, max-age=300" }))
+  // the registry's delivery key, when it has one, signs key-change alerts: listed here so publishers can verify them (0.71.0)
+  .get("/.well-known/personal-finance.json", (c) => { const dk = deliveryKeyOf(c.env as never);
+    return c.json(dk ? { ...PROJECT_MANIFEST, deliveryKeys: [{ kid: dk.kid, jwk: dk.publicJwk }] } : PROJECT_MANIFEST, 200, { "cache-control": "public, max-age=300" }); })
   .get("/.well-known/ucp", (c) => c.json(ucpProfile(PROJECT_MANIFEST as never), 200, { "cache-control": "public, max-age=300" }))
   .get("/.well-known/agent-card.json", (c) => c.json(AGENT_CARD, 200, { "cache-control": "public, max-age=300" }))
   // RFC 9116. Open before launch too, so a vulnerability can always be reported. Expires must be renewed by the date it names.

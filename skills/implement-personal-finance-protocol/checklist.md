@@ -1,7 +1,7 @@
-# Requirements checklist (v0.70)
+# Requirements checklist (v0.71)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 261 statements:
-2 SHOULD NOT, 74 MUST NOT, 55 MUST, 7 SHOULD, 34 REFUSED, 49 ONLY, 40 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 263 statements:
+2 SHOULD NOT, 76 MUST NOT, 55 MUST, 7 SHOULD, 34 REFUSED, 49 ONLY, 40 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-eb30cc`: A patch release (0.70.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-2274a2`: A patch release (0.71.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -309,6 +309,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REQUIRED** `pfp-11a-1482c0`: A change that adds or widens anything needs the hybrid signature every other record does.
 - [ ] **MUST NOT** `pfp-11a-9d249d`: A managed host's keys authorize only for a publisher with no record keys, and then only changes to the host's own keys: never the publisher's record keys, nor the host's domain, kinds, letters or term.
 - [ ] **MUST NOT** `pfp-11a-443a4a`: So a host can't strip a lender's keys and add its own.
+- [ ] **MUST NOT** `pfp-11a-34a078`: It's part of the pinned set, so moving it is a key change that needs the hybrid signature, and a managed host can't move it.
+- [ ] **MUST NOT** `pfp-11a-9b0747`: The registry posts a notice when a change is held (once per held set, to the address pinned before it, never one the unbelieved manifest names) and when one is adopted, signed or approved (to the address pinned before and, if it changed, the new one).
 - [ ] **MUST NOT** `pfp-11a-2d4be1`: Registration writes are conditional on what was read, so an hourly re-fetch racing an approval can't undo it.
 - [ ] **MUST** `pfp-11a-d3af9f`: A router, or an agent that verifies records, letters or evidence, must check a provider's signatures against a pinned set: one it takes from a registry, or one it pins itself with `keyTransition` and the same rules.
 - [ ] **MUST NOT** `pfp-11a-8a4e92`: It must not trust a manifest it has just fetched on its own word.

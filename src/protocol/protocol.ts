@@ -92,6 +92,11 @@ export const Manifest = z.object({
    * the keys a registry has pinned for it, that they authorize the new set. See keyPinning.ts and PROTOCOL section 11a.
    */
   keyChange: KeyChange.optional(),
+  /**
+   * Where a registry alerts this publisher when a change to its keys is held or adopted (0.71.0): an https webhook it
+   * posts a notice to, signed with the registry's delivery key (RFC 9421). Pinned with the keys, so changing it is a key change.
+   */
+  keyAlerts: z.object({ webhook: z.url().refine((u) => u.startsWith("https://"), "the alert webhook is https") }).strict().optional(),
   /** A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys. */
   host: ManagedHost.optional(),
   /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. */

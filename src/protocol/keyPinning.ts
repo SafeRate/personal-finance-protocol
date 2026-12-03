@@ -32,8 +32,11 @@ import { checkSigned, checkJws, windowIssue, signClaims, signedIssue, keyFromJwk
 import type { RecordKey, ManagedHostT } from "./registryRecords";
 
 type RecordKeyT = z.infer<typeof RecordKey>;
-/** The part of a manifest that says what may sign for the publisher: its record keys, managed host and webhook delivery keys. */
-export type SigningSet = { recordKeys?: RecordKeyT[]; host?: ManagedHostT; deliveryKeys?: RecordKeyT[] };
+/**
+ * The part of a manifest that says what may sign for the publisher (its record keys, managed host and webhook delivery
+ * keys) and where the registry alerts it about key changes (0.71.0), pinned with them so a forged manifest can't redirect it.
+ */
+export type SigningSet = { recordKeys?: RecordKeyT[]; host?: ManagedHostT; deliveryKeys?: RecordKeyT[]; keyAlerts?: { webhook: string } };
 
 /** A public key's identity, whatever its kid: an EC key's coordinates or an ML-DSA key's bytes. */
 export const publicKeyId = (k: { jwk: unknown }) => { const j = k.jwk as { x?: string; y?: string; pub?: string }; return j.pub ?? `${j.x}.${j.y}`; };
@@ -46,6 +49,7 @@ export function signingSetHash(m: SigningSet): string {
     recordKeys: (m.recordKeys ?? []).map(key).sort(byKid),
     host: m.host ? { domain: m.host.domain, keys: m.host.keys.map(key).sort(byKid), kinds: [...m.host.kinds].sort(), letters: m.host.letters ?? false, validUntil: m.host.validUntil ?? null } : null,
     deliveryKeys: (m.deliveryKeys ?? []).map(key).sort(byKid),
+    keyAlerts: m.keyAlerts?.webhook ?? null,
   });
 }
 
@@ -129,6 +133,7 @@ const grantNarrows = (ph: ManagedHostT, fh: ManagedHostT) => ph.domain === fh.do
 
 /** Whether `fresh` lets nothing sign that `pinned` didn't: every key and grant is one pinned, cut back or removed. */
 export function narrows(pinned: SigningSet, fresh: SigningSet): boolean {
+  if ((fresh.keyAlerts?.webhook ?? null) !== (pinned.keyAlerts?.webhook ?? null)) return false;   // where alerts go never changes as "narrowing"
   if (!(fresh.recordKeys ?? []).every((k) => keyNarrows(k, pinned.recordKeys ?? []))) return false;
   if (!(fresh.deliveryKeys ?? []).every((k) => keyNarrows(k, pinned.deliveryKeys ?? []))) return false;
   if (!fresh.host) return true;
@@ -151,13 +156,19 @@ export const PinnedSet = z.object({
   host: z.unknown().optional(),
   adoptedAt: IsoDateTime,
   deliveryKeys: z.array(z.unknown()).optional(),
+  keyAlerts: z.object({ webhook: z.string() }).optional(),
+  verification: z.object({ method: z.string(), checkedAt: z.string() }).optional(),
+  note: z.string().optional(),
   /** registered: first use; narrowed: cut back, signed by a pinned key; signed: widened, signed hybrid by the pinned keys; approved: the operator approved it. */
   how: z.enum(["registered", "narrowed", "signed", "approved"]),
 });
-export type PinnedSetT = { set: string; recordKeys: RecordKeyT[]; host?: ManagedHostT; deliveryKeys?: RecordKeyT[]; adoptedAt: string; how: "registered" | "narrowed" | "signed" | "approved"; approvedBy?: string; note?: string };
+export type PinnedSetT = { set: string; recordKeys: RecordKeyT[]; host?: ManagedHostT; deliveryKeys?: RecordKeyT[]; keyAlerts?: { webhook: string }; adoptedAt: string;
+  how: "registered" | "narrowed" | "signed" | "approved";
+  /** For an approved change: how the operator verified it with the publisher, and when (public); who approved (kept private by a registry). */
+  verification?: { method: string; checkedAt: string }; approvedBy?: string; note?: string };
 
 export const pinSet = (m: SigningSet, at: string, how: PinnedSetT["how"]): PinnedSetT =>
-  ({ set: signingSetHash(m), recordKeys: m.recordKeys ?? [], ...(m.host ? { host: m.host } : {}), ...(m.deliveryKeys?.length ? { deliveryKeys: m.deliveryKeys } : {}), adoptedAt: at, how });
+  ({ set: signingSetHash(m), recordKeys: m.recordKeys ?? [], ...(m.host ? { host: m.host } : {}), ...(m.deliveryKeys?.length ? { deliveryKeys: m.deliveryKeys } : {}), ...(m.keyAlerts ? { keyAlerts: m.keyAlerts } : {}), adoptedAt: at, how });
 
 /**
  * What a registry does with a freshly fetched manifest, given the set it has pinned: keep it (unchanged), adopt it (a
@@ -175,7 +186,8 @@ export function keyTransition(publisherId: string, pinned: SigningSet, fresh: Si
   if (auth.by === "host" && !narrowing) {
     // a host signs for a publisher with no keys of its own, but can't grant itself more: only its own keys may change
     if (fresh.recordKeys?.length) return hold(["record keys for a publisher that had none can be added only with the registry operator's approval; a managed host's keys can't authorize them"]);
-    if (!fresh.host || !pinned.host || !grantNarrows(pinned.host, fresh.host) || !(fresh.deliveryKeys ?? []).every((k) => keyNarrows(k, pinned.deliveryKeys ?? [])))
+    if (!fresh.host || !pinned.host || !grantNarrows(pinned.host, fresh.host) || !(fresh.deliveryKeys ?? []).every((k) => keyNarrows(k, pinned.deliveryKeys ?? []))
+      || (fresh.keyAlerts?.webhook ?? null) !== (pinned.keyAlerts?.webhook ?? null))
       return hold(["a managed host's keys can authorize changes only to its own keys, not its grant (domain, kinds, letters, term) or other keys"]);
   }
   if (fresh.keyChange === undefined) return hold([`the manifest changes its signing keys without a keyChange signed by the pinned keys${narrowing ? " (any one valid pinned key may sign a change that only narrows)" : ""}`]);
