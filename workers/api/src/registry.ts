@@ -528,7 +528,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     // keeps every set it had, which mirrors need for the records it signed then (0.70.0).
     const pinned = prior?.approval && prior.domain === domain && trustOf(prior).level === "domain_verified"
       ? applyPinning({ ...prior, ...base, manifest: prior.manifest }, got.manifest, at)
-      : { reg: { ...base, keys: { history: [...(prior?.keys?.history ?? []), pinSet(got.manifest, at, "registered")] } } as Registration, held: undefined };
+      : { reg: { ...base, keys: { history: [...(prior ? pinsOf(prior).history : []), pinSet(got.manifest, at, "registered")] } } as Registration, held: undefined };
     const reg: Registration = pinned.held ? { ...pinned.reg, manifestHost: prior!.manifestHost } : pinned.reg;
     if (!reg.manifestHost) delete reg.manifestHost;
     if (!(await putRegistration(c.env, reg, priorRead?.etag))) return c.json(RACED, 409);

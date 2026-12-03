@@ -2054,9 +2054,29 @@
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
-      "id": "pfp-11a-2c9706",
-      "level": "SHOULD",
-      "text": "An agent or router that fetches a provider's keys straight from its manifest gets no such protection; it should take keys from a registry, or pin them itself with `keyTransition`.",
+      "id": "pfp-11a-d3af9f",
+      "level": "MUST",
+      "text": "A router, or an agent that verifies records, letters or evidence, must check a provider's signatures against a pinned set: one it takes from a registry, or one it pins itself with `keyTransition` and the same rules.",
+      "section": "11a",
+      "heading": "11a. Registries",
+      "anchor": "11a-registries",
+      "line": 1324,
+      "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
+    },
+    {
+      "id": "pfp-11a-8a4e92",
+      "level": "MUST NOT",
+      "text": "It must not trust a manifest it has just fetched on its own word.",
+      "section": "11a",
+      "heading": "11a. Registries",
+      "anchor": "11a-registries",
+      "line": 1324,
+      "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
+    },
+    {
+      "id": "pfp-11a-90e286",
+      "level": "REQUIRED",
+      "text": "A registry isn't required: two parties can pin each other's keys directly.",
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",

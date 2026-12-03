@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.70.1 — The audit's follow-ups
+
+Published 2026-12-03. Patch; no schema changes. The auditor confirmed every v0.70.0 fix is closed, and noted two small things and an answer to question 3.
+
+- **A host-only publisher can't remove its last post-quantum key.** When a managed host is the publisher's only signer, a change that leaves the host's keys without a valid ML-DSA-65/87 key is held, even when signed, as it already was for record keys. This was a mistake a publisher could make on its own, not something an attacker could use.
+- **The registry keeps a pre-0.69.0 registration's history** when it's revoked and registered again. It now starts from the keys it registered with, instead of from nothing.
+- **Verifiers pin too.** PROTOCOL section 11a now requires a router, or an agent that verifies, to check a provider's signatures against a pinned set: one from a registry, or one it pins itself with `keyTransition`. It must not trust a manifest it has just fetched. A registry stays optional.
+
 ## 0.70.0 — Key pinning, after the audit
 
 Published 2026-12-03. Minor. Fixes what the external audit of v0.67.0 to v0.69.0 found in key pinning. No publisher outside the project had registered, so no pinned set needed migrating.

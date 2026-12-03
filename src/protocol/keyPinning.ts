@@ -169,6 +169,8 @@ export function keyTransition(publisherId: string, pinned: SigningSet, fresh: Si
   if (to === signingSetHash(pinned)) return { action: "unchanged" };
   // a set with record keys keeps a live post-quantum key among them, or it couldn't sign anything again, this included
   if (fresh.recordKeys?.length && !hasLivePqKey(fresh.recordKeys, at)) return hold(["the new record keys include no ML-DSA-65 or ML-DSA-87 key valid now, so the publisher could sign nothing"]);
+  // the same for a publisher whose managed host is its only signer (0.70.1)
+  if (!fresh.recordKeys?.length && fresh.host && !hasLivePqKey(fresh.host.keys, at)) return hold(["the managed host's keys, the publisher's only signers, include no ML-DSA-65 or ML-DSA-87 key valid now, so nothing could be signed"]);
   const narrowing = narrows(pinned, fresh), auth = authorizers(pinned);
   if (auth.by === "host" && !narrowing) {
     // a host signs for a publisher with no keys of its own, but can't grant itself more: only its own keys may change

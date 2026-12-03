@@ -105,6 +105,10 @@ const hc = signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnly), to:
 const ha = keyTransition(PUB, hostOnly, { ...hostRotated, keyChange: hc }, NOW);
 report(ha.action === "adopt" && ha.pinned.how === "signed", "host-only: with no record keys of its own, the managed host's pinned keys sign a rotation of its own keys", JSON.stringify(ha));
 
+const hostNoPq: SigningSet = { host: { ...hostOnly.host!, keys: [k("h-1", es2.jwk)] } };
+const hn = keyTransition(PUB, hostOnly, { ...hostNoPq, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnly), to: signingSetHash(hostNoPq), issuedAt: NOW }, es2.priv, "h-1") }, NOW);
+report(hn.action === "hold" && hn.reasons[0].includes("only signers"), "host-only: even signed, removing the host's last ML-DSA key is held, since nothing could be signed after", JSON.stringify(hn));
+
 // ---- 6. history
 const history = [pinSet(pinned, "2026-12-01T00:00:00Z", "registered"), pinSet(rotated, "2026-12-10T12:00:00Z", "signed")];
 report(pinnedAt(history, "2026-12-05T00:00:00Z")?.how === "registered" && pinnedAt(history, "2026-12-11T00:00:00Z")?.how === "signed" && pinnedAt(history, "2026-11-30T00:00:00Z") === undefined,
