@@ -4,6 +4,7 @@
  * by its hash and appends revisions; reads, listing and snapshots work; a rotated key and a managed host take effect.
  */
 import { generateMlDsa } from "../src/protocol/signatures";
+import { signKeyChange, signingSetHash } from "../src/protocol/keyPinning";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync, createHash } from "node:crypto";
 import worker from "../workers/api/src/index";
@@ -179,14 +180,29 @@ report((await call("GET", "/v1/registry/records/example%3Anothing")).status === 
 await new Promise((r) => setTimeout(r, 1100));   // the old key retires after the revisions it signed arrived
 const retiredAt = now();
 await new Promise((r) => setTimeout(r, 1100));
-manifests.set("wholesale.example", manifest(LENDER, { recordKeys: [{ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }, { kid: k1.pqKid, jwk: k1.pq.jwk, validUntil: retiredAt }, { kid: "records-2", jwk: k2.jwk }, { kid: k2.pqKid, jwk: k2.pq.jwk }] }));
 const regKey = `published/publishers/${encodeURIComponent(LENDER)}.json`;
 const aged = (hoursAgo: number) => { const r = JSON.parse(store.get(regKey)!.text); r.fetchedAt = new Date(Date.now() - hoursAgo * 3600_000).toISOString(); store.set(regKey, { text: JSON.stringify(r), etag: `e${++etags}` }); };
+const pinnedKeys = [{ kid: "records-1", jwk: k1.jwk }, { kid: k1.pqKid, jwk: k1.pq.jwk }];
+const rotatedKeys = [{ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }, { kid: k1.pqKid, jwk: k1.pq.jwk, validUntil: retiredAt }, { kid: "records-2", jwk: k2.jwk }, { kid: k2.pqKid, jwk: k2.pq.jwk }];
+// 0.69.0: a manifest that adds keys without the pinned keys' say-so (what a forged TLS certificate could serve) is held
+manifests.set("wholesale.example", manifest(LENDER, { recordKeys: rotatedKeys }));
+aged(2);
+const heldTry = await call("POST", "/v1/registry/records", sign(ver(3), k2, "records-2"));
+const pinsHeld = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}/keys`);
+const pending = pinsHeld.body.pending as { set: string; reasons: string[] } | null, history0 = pinsHeld.body.history as { how: string }[];
+report(heldTry.status === 422 && !!pending?.set && pending.reasons[0].includes("keyChange") && history0.length === 1 && history0[0].how === "registered",
+  "pinning: new keys without a keyChange are held, visible to anyone, and publish nothing", JSON.stringify(pinsHeld.body).slice(0, 300));
+report((await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`)).body.keyChangePending === true, "pinning: the publisher's registration says a key change is waiting");
+// the lender signs the rotation with the keys the registry pinned, ES256 and ML-DSA
+const keyChange = signKeyChange({ publisherId: LENDER, from: signingSetHash({ recordKeys: pinnedKeys } as never), to: signingSetHash({ recordKeys: rotatedKeys } as never), issuedAt: now() }, k1.privateKey, "records-1", k1.also);
+manifests.set("wholesale.example", manifest(LENDER, { recordKeys: rotatedKeys, keyChange }));
 aged(2);
 const oldKey = await call("POST", "/v1/registry/records", sign(ver(3)));
 report(oldKey.status === 422 && JSON.stringify(oldKey.body).includes("stopped being valid"), "rotation: after the manifest is fetched again, the retired key signs nothing new");
 report((await call("POST", "/v1/registry/records", sign(ver(3), k2, "records-2"))).status === 201, "rotation: the new key publishes");
 const snap2 = (await call("GET", "/v1/registry/snapshot")).text.trim().split("\n").map((l) => JSON.parse(l));
+const pinsSigned = (await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}/keys`)).body as { history: { how: string }[]; pending: unknown };
+report(pinsSigned.history.map((h) => h.how).join() === "registered,signed" && pinsSigned.pending === null, "pinning: the signed rotation is adopted and added to the history; nothing waits");
 report(ReferenceRegistry.verifySnapshot(snap2, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }), RecordKey.parse({ kid: k1.pqKid, jwk: k1.pq.jwk, validUntil: retiredAt }), RecordKey.parse({ kid: "records-2", jwk: k2.jwk }), RecordKey.parse({ kid: k2.pqKid, jwk: k2.pq.jwk })])).length === 0,
   "rotation: mirrors still verify the revisions the old key signed while valid");
 manifests.delete("wholesale.example");
@@ -489,8 +505,22 @@ manifests.set("pfp.takeover.example", movedManifest);
 const noApex = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
 report(noApex.status === 409, "move: refused while the domain's own manifest lists different keys");
 manifests.set("takeover.example", movedManifest);
-const mv = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
-report(mv.status === 200 && (mv.body.keys as string[]).join() === `t-2,${tk2.pqKid}` && mv.body.manifestHost === "pfp.takeover.example", "move: accepted once the domain itself lists the same keys", JSON.stringify(mv.body));
+const mvHeld = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
+const heldSet = (mvHeld.body.keyChange as { status: string; set: string } | undefined)?.set;
+report(mvHeld.status === 202 && (mvHeld.body.keys as string[]).join() === `t-1,${tk.pqKid}` && !!heldSet && mvHeld.body.manifestHost === "pfp.takeover.example",
+  "move: accepted once the domain itself lists the same keys, but the new keys, unsigned by the pinned ones, are held (0.69.0)", JSON.stringify(mvHeld.body));
+// the operator checks with the publisher out of band (here, a lost key) and adopts the held set
+const approveKeys = async (id: string, body: unknown, token = ADMIN) => { const r = await worker.fetch(new Request(`https://api.personalfinanceprotocol.org/v1/registry/publishers/${encodeURIComponent(id)}/keys/approve`,
+  { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), env, {} as never); return { status: r.status, body: await r.json() as Record<string, unknown> }; };
+report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" }, "not-the-token")).status === 401, "pinning: adopting a held change needs the admin token");
+report((await approveKeys(TK, { set: "sha256:" + "0".repeat(64), approvedBy: "approver-1" })).status === 409, "pinning: the operator names the held set, so a newer one can't be approved by mistake");
+report((await approveKeys(TK, { set: heldSet, approvedBy: "someone" })).status === 403, "pinning: only a listed approver adopts a change");
+const adopted = await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" });
+const tkPins = (await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}/keys`)).body as { history: { how: string }[]; pending: unknown };
+const tkReg = await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}`);
+report(adopted.status === 200 && tkPins.history.at(-1)?.how === "approved" && tkPins.pending === null && (tkReg.body.recordKeys as { kid: string }[]).map((k) => k.kid).join() === `t-2,${tk2.pqKid}`,
+  "pinning: the approved change is adopted, recorded as approved, and the move is done", JSON.stringify(adopted.body).slice(0, 300));
+report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" })).status === 404, "pinning: once adopted, nothing waits");
 
 // ---- 10b. races, and what a search reads
 const RC = "race:inst_race", rk = key();

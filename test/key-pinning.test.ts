@@ -1,0 +1,87 @@
+/**
+ * Key pinning (src/protocol/keyPinning.ts): what narrows a signing set and is adopted at once, what widens it and needs
+ * a keyChange signed hybrid by the pinned keys, and what is held for the registry's operator.
+ */
+import { generateKeyPairSync } from "node:crypto";
+import { generateMlDsa } from "../src/protocol/signatures";
+import { keyTransition, narrows, signKeyChange, signingSetHash, keyChangeIssues, pinnedAt, pinSet, type SigningSet } from "../src/protocol/keyPinning";
+import { Manifest } from "../src/protocol/protocol";
+
+let passes = 0, failures = 0;
+const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
+
+const PUB = "example:inst_pin", NOW = "2026-12-10T12:00:00Z";
+const ec = () => { const k = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = k.publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { priv: k.privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
+const es1 = ec(), pq1 = generateMlDsa("ML-DSA-65"), es2 = ec(), pq2 = generateMlDsa("ML-DSA-65"), evil = ec(), evilPq = generateMlDsa("ML-DSA-65");
+const k = (kid: string, jwk: unknown, over: object = {}) => ({ kid, jwk, ...over }) as never;
+const pinned: SigningSet = { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk, { required: true })] };
+const PQ1 = [{ key: pq1.secretKey, kid: "pq-1" }];
+const act = (fresh: SigningSet & { keyChange?: unknown }, from = pinned, at = NOW) => keyTransition(PUB, from, fresh, at);
+const change = (fresh: SigningSet, o: { from?: SigningSet; key?: typeof es1; kid?: string; also?: { key: never; kid: string }[]; publisherId?: string } = {}) =>
+  signKeyChange({ publisherId: o.publisherId ?? PUB, from: signingSetHash(o.from ?? pinned), to: signingSetHash(fresh), issuedAt: NOW }, (o.key ?? es1).priv, o.kid ?? "es-1", (o.also ?? PQ1) as never);
+
+// ---- 1. the same set, and sets that only narrow
+report(act({ recordKeys: [k("pq-1", pq1.jwk, { required: true }), k("es-1", es1.jwk)] }).action === "unchanged", "unchanged: the same keys in another order are the same set");
+for (const [label, fresh] of [
+  ["a key removed", { recordKeys: [k("pq-1", pq1.jwk, { required: true })] }],
+  ["a key retired", { recordKeys: [k("es-1", es1.jwk, { validUntil: "2026-12-31T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] }],
+  ["a key reported compromised", { recordKeys: [k("es-1", es1.jwk, { compromised: true, validUntil: "2026-12-01T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] }],
+  ["a key marked required", { recordKeys: [k("es-1", es1.jwk, { required: true }), k("pq-1", pq1.jwk, { required: true })] }],
+] as [string, SigningSet][]) {
+  const a = act(fresh);
+  report(a.action === "adopt" && a.pinned.how === "narrowed", `narrows: ${label} is adopted at once, with no keyChange`);
+}
+const hosted: SigningSet = { ...pinned, host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk)], kinds: ["financing-product", "provider-profile"], letters: false } };
+report(narrows(hosted, { ...pinned, host: { ...hosted.host!, kinds: ["financing-product"] } }) && narrows(hosted, pinned), "narrows: a host's grant cut back, or ended by removing the host");
+
+// ---- 2. widening without a keyChange is held
+for (const [label, fresh] of [
+  ["a new key", { recordKeys: [...pinned.recordKeys!, k("es-evil", evil.jwk)] }],
+  ["a different public key under a pinned kid", { recordKeys: [k("es-1", evil.jwk), k("pq-1", pq1.jwk, { required: true })] }],
+  ["a later validUntil", { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk, { required: true })] }],
+  ["required dropped", { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk)] }],
+  ["a new managed host", { ...pinned, host: { name: "Evil", domain: "evil.example", keys: [k("x-1", evil.jwk)], kinds: ["financing-product"], letters: false } }],
+] as [string, SigningSet][]) {
+  const from = label === "a later validUntil" ? { recordKeys: [k("es-1", es1.jwk, { validUntil: "2026-12-31T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] } : pinned;
+  const a = act(fresh, from);
+  report(a.action === "hold" && a.reasons[0].includes("without a keyChange"), `held: ${label}, with no keyChange`, JSON.stringify(a));
+}
+report(!narrows(hosted, { ...hosted, host: { ...hosted.host!, letters: true } }) && !narrows(hosted, { ...hosted, host: { ...hosted.host!, kinds: ["financing-product", "provider-profile", "license"] } }),
+  "held: a host given letters or another kind widens its grant");
+report(!narrows({ recordKeys: [k("es-1", es1.jwk, { compromised: true, validUntil: "2026-12-01T00:00:00Z" })] }, { recordKeys: [k("es-1", es1.jwk)] }), "held: a compromised key can't be made good again by leaving the flag off");
+
+// ---- 3. a keyChange signed by the pinned keys is adopted
+const rotated: SigningSet = { recordKeys: [k("es-1", es1.jwk, { validUntil: "2026-12-20T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true, validUntil: "2026-12-20T00:00:00Z" }), k("es-2", es2.jwk, { validFrom: "2026-12-20T00:00:00Z" }), k("pq-2", pq2.jwk, { required: true, validFrom: "2026-12-20T00:00:00Z" })] };
+const signed = act({ ...rotated, keyChange: change(rotated) });
+report(signed.action === "adopt" && signed.pinned.how === "signed" && signed.pinned.set === signingSetHash(rotated), "signed: a rotation the pinned ES256 and ML-DSA keys sign is adopted", JSON.stringify(signed));
+const m = Manifest.safeParse({ protocol: "personal-finance", schemaVersion: "0.69.0", publisher: { name: "Pin", url: "https://pin.example", institutionId: PUB }, ...rotated, keyChange: change(rotated) });
+report(m.success, "signed: a manifest carries the keyChange", m.success ? "" : JSON.stringify(m.error.issues));
+
+// ---- 4. keyChanges that don't count
+const attacker: SigningSet = { recordKeys: [k("es-evil", evil.jwk), k("pq-evil", evilPq.jwk, { required: true })] };
+const held = (fresh: SigningSet, kc: unknown, at = NOW) => { const a = act({ ...fresh, keyChange: kc }, pinned, at); return a.action === "hold" ? a.reasons.join("; ") : ""; };
+report(/isn't signed with a key/.test(held(attacker, change(attacker, { key: evil, kid: "es-evil", also: [{ key: evilPq.secretKey as never, kid: "pq-evil" }] }))), "refused: a keyChange signed by the new keys themselves (what a forged manifest would carry)");
+report(/ES256 alone|ML-DSA/.test(held(rotated, change(rotated, { also: [] }))), "refused: a keyChange signed with ES256 alone");
+report(/hasn't pinned/.test(held(rotated, change(rotated, { from: attacker }))), "refused: a keyChange from a set the registry hasn't pinned (a replayed change)");
+report(/different signing set/.test(held(attacker, change(rotated))), "refused: a keyChange for one set carried by a manifest listing another");
+report(/not example:inst_pin/.test(held(rotated, change(rotated, { publisherId: "example:inst_other" }))), "refused: a keyChange for another publisher");
+const kc = change(rotated);
+report(/altered|doesn't verify/.test(held(rotated, { ...kc, issuedAt: "2026-12-11T00:00:00Z" })), "refused: a keyChange altered after signing");
+const retiredPin: SigningSet = { recordKeys: [k("es-1", es1.jwk, { validUntil: "2026-12-05T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true, validUntil: "2026-12-05T00:00:00Z" })] };
+const late = keyChangeIssues(signKeyChange({ publisherId: PUB, from: signingSetHash(retiredPin), to: signingSetHash(rotated), issuedAt: "2026-12-04T00:00:00Z" }, es1.priv, "es-1", PQ1 as never), PUB, retiredPin, rotated, NOW);
+report(late.some((x) => x.includes("stopped being valid")), "refused: pinned keys judged at the registry's time, so a retired key can't authorize by backdating issuedAt", late.join("; "));
+
+// ---- 5. a host-only publisher's host keys authorize its changes
+const hostOnly: SigningSet = { host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false } };
+const hostMore: SigningSet = { host: { ...hostOnly.host!, kinds: ["financing-product", "provider-profile"] } };
+const hc = signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnly), to: signingSetHash(hostMore), issuedAt: NOW }, es2.priv, "h-1", [{ key: pq2.secretKey, kid: "h-pq" }]);
+const ha = keyTransition(PUB, hostOnly, { ...hostMore, keyChange: hc }, NOW);
+report(ha.action === "adopt" && ha.pinned.how === "signed", "host-only: with no record keys of its own, the managed host's pinned keys sign the change", JSON.stringify(ha));
+
+// ---- 6. history
+const history = [pinSet(pinned, "2026-12-01T00:00:00Z", "registered"), pinSet(rotated, "2026-12-10T12:00:00Z", "signed")];
+report(pinnedAt(history, "2026-12-05T00:00:00Z")?.how === "registered" && pinnedAt(history, "2026-12-11T00:00:00Z")?.how === "signed" && pinnedAt(history, "2026-11-30T00:00:00Z") === undefined,
+  "history: the set pinned at a time is the last adopted by then, so a record is verified against the keys pinned when it was received");
+
+console.log(`\n${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

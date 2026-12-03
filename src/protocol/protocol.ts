@@ -6,6 +6,7 @@
  * 200 + messages[], and signed mandates for anything that commits the person.
  */
 import { ManagedHost, PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
+import { KeyChange } from "./keyPinning";
 import { z } from "zod";
 import { Cents, IsoDate, IsoDateTime, RecordId, CreditModel, writtenFor, SINCE_0_67 } from "../core/primitives";
 import { Message } from "../core/messages";
@@ -86,6 +87,11 @@ export const Manifest = z.object({
   policies: z.object({ listingPolicy: z.url().optional(), ratingMethodology: z.url().optional(), disclosures: z.url().optional() }).default({}),
   /** Keys this publisher signs records with. Serving them from its own domain is what proves the domain to a registry. */
   recordKeys: z.array(RecordKey).optional(),
+  /**
+   * When this manifest adds or widens signing keys (record keys or a managed host): the publisher's statement, signed by
+   * the keys a registry has pinned for it, that they authorize the new set. See keyPinning.ts and PROTOCOL section 11a.
+   */
+  keyChange: KeyChange.optional(),
   /** A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys. */
   host: ManagedHost.optional(),
   /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. */

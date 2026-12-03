@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.68`.** A patch release (0.68.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.69`.** A patch release (0.69.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1221,7 +1221,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - The signature is ES256 or ML-DSA, described below. It is over the record's hash, with a key listed in `recordKeys` in the publisher's manifest.
   - Fetching that manifest from the publisher's own domain is how a registry verifies the domain.
   - A registry stores the record exactly as signed. So it can't change one without the change showing.
-- **Rotating and revoking keys.** A record key can carry `validFrom` and `validUntil`. To rotate, the publisher adds the new key and gives the old one a `validUntil`.
+- **Rotating and revoking keys.** A record key can carry `validFrom` and `validUntil`. To rotate, the publisher adds the new key and gives the old one a `validUntil`, and signs the change with its current keys (see key pinning below).
   - The publisher keeps the old key listed so what it signed still verifies.
   - A key that may have leaked is marked `compromised`. Its `validUntil` is set to when the leak may have started.
   - A record is judged by a trusted time, not its own `publishedAt`, which a thief could backdate. A registry judges it when it receives it and refuses one dated in the future. A mirror judges each revision by when the registry received it.
@@ -1247,7 +1247,7 @@ The protocol defines the role, and any party can run one. A provider can publish
     - The cutoff is the verifier's own time, never the record's `schemaVersion` or a date it states. A forger able to make ES256 signatures could write any version or date.
     - A record signed with ES256 alone before the cutoff survives only where something post-quantum vouched for it first, such as the registry's hybrid-signed index or history.
     - A publisher without an ML-DSA key has two ways in: generate one (`generateMlDsa` in the package makes a key from a 32-byte seed), list it in `recordKeys` and cosign with it; or let a managed host sign for it with the host's hybrid keys (section 11b). The file and integration checks fail a manifest with no ML-DSA-65 or ML-DSA-87 key.
-    - Requiring ML-DSA stops a record being stripped back to ES256. It doesn't stop key substitution: keys are found over TLS, whose certificates are ECC or RSA today. Pinning each publisher's keys in the registry's append-only history is the planned answer.
+    - Requiring ML-DSA stops a record being stripped back to ES256. On its own it doesn't stop key substitution: keys are found over TLS, whose certificates are ECC or RSA today. Key pinning, from 0.69.0, closes that (below).
   - The project's own registry index is hybrid: signed with ES256, `index-2026-11`, and cosigned with ML-DSA-65, `index-pq-2026-11`. In keys.json, the ML-DSA key is marked required from 2026-11-30T03:09:10Z. So an index published after that without the ML-DSA signature fails.
   - **Host attestations** are signed with the host's ES256 key and, from 0.68.0, cosigned with one of the same host's ML-DSA keys, in the mandate's `cosignatures`. From the cutoff, an attestation without that cosignature is refused.
   - Passkey and person-key mandates and webhook and request signatures stay ES256, or Ed25519 for request signatures. Passkeys and the platforms they run on don't offer ML-DSA yet. A mandate is short-lived and bound to one action, and a request signature authenticates a live call, so a forgery would have to be made at the time.
@@ -1311,6 +1311,13 @@ The protocol defines the role, and any party can run one. A provider can publish
   - Once registered, only the domain itself can move the manifest to another subdomain. Either the domain becomes the new manifest host, or it serves a manifest with the same record keys and managed host.
   - A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys. Copying the current public keys into a manifest proves nothing.
   - The registry fetches the manifest again when its copy is over an hour old. That way rotated keys and ended grants take effect. It keeps using a copy under a day old if the domain can't be reached.
+- **Key pinning (0.69.0).** A registry keeps the signing set it verified for a publisher, its record keys and managed host, and doesn't believe a manifest that adds keys on its own word. Someone able to forge a TLS certificate could otherwise serve a manifest listing their own keys, ML-DSA included. `src/protocol/keyPinning.ts` has the rules, and `test/key-pinning.test.ts` exercises them.
+  - **A change that only narrows** what can sign is adopted at once: a key removed, given an earlier `validUntil`, marked `compromised` or `required`, or a managed host's grant cut back or ended. It can't let anyone sign what they couldn't before, and a publisher whose key leaked must be able to say so quickly.
+  - **A change that adds or widens** anything needs a `keyChange` in the new manifest: the publisher's id, `from` the hash of the pinned signing set, `to` the hash of the new one, and `issuedAt`, signed hybrid (`pf-keychange+jwt`) by keys valid in the pinned set at the registry's own time. Those are the pinned record keys, or the managed host's keys when the publisher has none of its own. `signKeyChange` makes one and `signingSetHash` computes the hashes. Widening includes a new key, a different public key under a pinned key id, a later `validUntil`, dropping `compromised` or `required`, and a new host, kind or letters grant.
+  - **Anything else is held.** The registry keeps the pinned keys, takes the rest of the manifest, and shows the change as pending. Its operator may adopt it, after checking with the publisher out of band, for example after a lost key: `POST /v1/registry/publishers/{id}/keys/approve`, with the admin credential, a listed approver and the held set's hash. Registering again doesn't get around it: an approved publisher's re-registration is pinned the same way, and answers 202 with the held change.
+  - **The history is public and append-only.** `GET /v1/registry/publishers/{id}/keys` lists every set adopted, with when and how (`registered`, `narrowed`, `signed` or `approved`), and any held change. A mirror verifies each record against the set pinned when the registry received it (`pinnedAt`).
+  - The first set is trusted on first use, as every registration is. The operator's approval of the publisher, a person checking who it is and that the domain is its own, is what anchors it.
+  - Pinning protects what a registry accepts. An agent or router that fetches a provider's keys straight from its manifest gets no such protection; it should take keys from a registry, or pin them itself with `keyTransition`.
 - **The signature is the credential.** Only the publisher's key can produce a valid published record. So a registry may accept one without any other credential, as long as it rate-limits.
 
 The operations are `publish_record`, `get_record`, `list_records`, and `record_history`. `publish_record` is for providers and publishers, with scope `finance:publish` or the record's own signature. The reference registry is `src/protocol/registry.ts`, and `test/registry.test.ts` exercises it.

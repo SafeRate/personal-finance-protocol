@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.69.0 — Registries pin publishers' keys
+
+Published 2026-12-03. Minor. Closes the gap 0.68.0 left: someone able to forge a TLS certificate could serve a manifest listing their own keys, ML-DSA included, and a registry fetching it would have believed it. Nothing published needs migrating.
+
+- **Key pinning** (`src/protocol/keyPinning.ts`). A registry keeps the signing set (record keys and managed host) it verified for a publisher.
+  - **Narrowing is adopted at once:** a key removed, given an earlier `validUntil`, marked `compromised` or `required`, or a host's grant cut back or ended.
+  - **Widening needs a `keyChange`:** a new manifest field holding the publisher id, `from` the pinned set's hash, `to` the new set's hash, and `issuedAt`, signed hybrid (`pf-keychange+jwt`) by keys valid in the pinned set at the registry's time. A host-only publisher's change is signed by its host's pinned keys. `signKeyChange`, `signingSetHash`, `keyChangeIssues`, `narrows`, `keyTransition` and `pinnedAt` are exported.
+  - **Otherwise the change is held.** The registry keeps the pinned keys and takes the rest of the manifest.
+- **The project's registry** applies it on every hourly re-fetch and on re-registration of an approved publisher, which answers 202 with the held change.
+  - `GET /v1/registry/publishers/{id}/keys` shows the append-only history: each set, when it was adopted and how (`registered`, `narrowed`, `signed`, `approved`), and any held change.
+  - `POST /v1/registry/publishers/{id}/keys/approve` lets the operator adopt a held change after checking it out of band. It needs the admin token, a listed approver, and the held set's hash.
+  - `GET /v1/registry/publishers/{id}` adds `pinnedSet` and `keyChangePending`.
+  - Registrations from before 0.69.0 start their history with the keys they registered with.
+- **Spec:** PROTOCOL section 11a gains "Key pinning", and the rotation steps say to sign the change. The 0.68.0 note on key substitution now points to it.
+- **Not covered:** pinning protects what a registry accepts. An agent or router that fetches keys straight from a provider's manifest should take them from a registry, or pin them itself with `keyTransition`. The first set is still trusted on first use, anchored by the operator's approval of the publisher.
+- **Fixtures:** `keyChangeSignedByPinnedKeys` (valid), and `keyChangeWithUnsignedField` and `keyChangeUnsigned` (invalid) in protocol-manifest. `test/key-pinning.test.ts` covers the rules (24 tests). The registry API tests cover a held rotation, a signed rotation, and an operator-approved move.
+
 ## 0.68.0 — Every signature is hybrid
 
 Published 2026-12-03. Minor. A breaking change for signers: from 2026-12-03T00:00:00Z, a signature by ES256 alone is refused. No records from outside the project had been published, so nothing published needs migrating; the project's registry index was already hybrid.

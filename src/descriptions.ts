@@ -229,6 +229,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       requestSigning: "RFC 9421 request signing and its algorithms. Required for credentialed operations over REST.",
       policies: "Links to the listing policy, rating methodology, and disclosures.",
       recordKeys: "Keys this publisher signs records with. Serving them from its own domain is what proves the domain to a registry.",
+      keyChange: "When this manifest adds or widens signing keys: the publisher's statement, signed hybrid by the keys a registry has pinned for it, that they authorize the new set (0.69.0). Without it a registry keeps the pinned keys and holds the change for its operator.",
       host: "A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys.",
       profile: "A provider: where its signed provider profile is hosted, on its own domain.",
       records: "Where this publisher hosts its own signed records, as a JSON array of published records, on its own domain or a subdomain.",

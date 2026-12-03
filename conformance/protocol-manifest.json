@@ -238,6 +238,45 @@
           }
         ]
       }
+    },
+    {
+      "name": "keyChangeSignedByPinnedKeys",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.69.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "keyChange": {
+          "publisherId": "example:inst_sign",
+          "from": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "to": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "issuedAt": "2026-12-10T12:00:00Z",
+          "signature": {
+            "format": "jws",
+            "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+          },
+          "cosignatures": [
+            {
+              "format": "jws",
+              "token": "eyJhbGciOiJNTC1EU0EtNjUifQ.e30.c2ln"
+            }
+          ]
+        }
+      }
     }
   ],
   "invalid": [
@@ -499,6 +538,83 @@
         ]
       },
       "expectIssue": "list no bindings"
+    },
+    {
+      "name": "keyChangeWithUnsignedField",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.69.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "keyChange": {
+          "publisherId": "example:inst_sign",
+          "from": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "to": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "issuedAt": "2026-12-10T12:00:00Z",
+          "signature": {
+            "format": "jws",
+            "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+          },
+          "cosignatures": [
+            {
+              "format": "jws",
+              "token": "eyJhbGciOiJNTC1EU0EtNjUifQ.e30.c2ln"
+            }
+          ],
+          "note": "unsigned extra"
+        }
+      },
+      "expectIssue": "keyChange"
+    },
+    {
+      "name": "keyChangeUnsigned",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.69.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true
+          }
+        ],
+        "keyChange": {
+          "publisherId": "example:inst_sign",
+          "from": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "to": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "issuedAt": "2026-12-10T12:00:00Z",
+          "cosignatures": [
+            {
+              "format": "jws",
+              "token": "eyJhbGciOiJNTC1EU0EtNjUifQ.e30.c2ln"
+            }
+          ]
+        }
+      },
+      "expectIssue": "keyChange.signature"
     }
   ]
 }

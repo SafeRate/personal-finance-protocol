@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.68/changed-circumstance.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.69/changed-circumstance.schema.json",
   "title": "Changed circumstance",
   "description": "Under review: records facts and indicative dates from Regulation Z, not a compliance determination. A changed circumstance behind a revised Loan Estimate (12 CFR 1026.19(e)(3)(iv)), when the creditor learned of it, and the revised Loan Estimate's delivery.",
   "x-stability": "under_review",

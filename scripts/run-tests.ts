@@ -17,6 +17,7 @@ const SUITES = [
   "test/routed-documents.test.ts",
   "test/routed-lending.test.ts",
   "test/registry.test.ts",
+  "test/key-pinning.test.ts",
   "test/poppy.test.ts",
   "test/poppy-bridges.test.ts",
   "test/integration-check.test.ts",

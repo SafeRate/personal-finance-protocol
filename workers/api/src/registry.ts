@@ -27,6 +27,7 @@ import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespa
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
+import { keyTransition, pinSet, signingSetHash, type PinnedSetT } from "../../../src/protocol/keyPinning";
 import { Hostname, IsoDate, RecordId } from "../../../src/core/primitives";
 import { verifyLetter } from "../../../src/protocol/prequal";
 import { verifyVouch, underHostDomain } from "../../../src/protocol/vouch";
@@ -62,7 +63,11 @@ type Trust = { level: "domain_verified" } | { level: "host_vouched"; host: strin
  * nothing more: its records aren't published, it isn't listed, and its letters don't check as valid.
  */
 type Approval = { approvedAt: string; approvedBy: string; legalName: string; nmlsId?: string; method: string; checkedAt: string; note?: string };
-type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string; trust?: Trust; approval?: Approval };
+/** A key change the registry saw but didn't adopt: the set the manifest listed, why it was held, and when it was first seen. */
+type PendingKeys = { set: string; recordKeys: unknown[]; host?: unknown; seenAt: string; reasons: string[] };
+/** The signing sets pinned for a publisher, append-only (0.69.0), and a change waiting for the operator, if any. */
+type KeyPins = { history: PinnedSetT[]; pending?: PendingKeys };
+type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string; trust?: Trust; approval?: Approval; keys?: KeyPins };
 const trustOf = (r: Registration): Trust => r.trust ?? { level: "domain_verified" };
 /** What the public sees of an approval: when, how, and what was checked; never who approved. */
 const approvalOf = (a?: Approval) => (a ? { status: "approved", approvedAt: a.approvedAt, legalName: a.legalName, ...(a.nmlsId ? { nmlsId: a.nmlsId } : {}), method: a.method, checkedAt: a.checkedAt } : { status: "awaiting_approval" });
@@ -239,6 +244,25 @@ const keyId = (k: { jwk: unknown }) => { const j = k.jwk as { x?: string; y?: st
 /** What a manifest lets sign records: its record keys and its managed host, compared as one value. */
 const signingSetOf = (m: StoredManifest) => canonicalHash({ recordKeys: (m.recordKeys ?? []).map(keyId).sort(), host: m.host ? { domain: m.host.domain, keys: m.host.keys.map(keyId).sort(), kinds: [...m.host.kinds].sort() } : null });
 
+/** A registration's pinned history; one from before 0.69.0 starts with the keys it registered with. */
+const pinsOf = (r: Registration): KeyPins => r.keys ?? { history: [pinSet(r.manifest, r.registeredAt, "registered")] };
+
+/**
+ * Key pinning (0.69.0, src/protocol/keyPinning.ts): a freshly fetched manifest's signing keys are adopted when they're
+ * unchanged, only narrow the pinned set, or come with a keyChange the pinned keys signed. Otherwise the registration
+ * keeps its pinned keys (the rest of the manifest is taken) and the change waits for the operator, visible to anyone.
+ */
+function applyPinning(r: Registration, fresh: StoredManifest, at: string): { reg: Registration; held?: string[] } {
+  const pins = pinsOf(r), t = keyTransition(r.publisherId, r.manifest, fresh, at);
+  if (t.action === "unchanged") return { reg: { ...r, manifest: fresh, keys: { history: pins.history } } };
+  if (t.action === "adopt") return { reg: { ...r, manifest: fresh, keys: { history: [...pins.history, t.pinned] } } };
+  const kept: StoredManifest = { ...fresh, recordKeys: r.manifest.recordKeys, host: r.manifest.host };
+  if (!kept.recordKeys) delete kept.recordKeys;
+  if (!kept.host) delete kept.host;
+  const pending: PendingKeys = { set: t.set, recordKeys: fresh.recordKeys ?? [], ...(fresh.host ? { host: fresh.host } : {}), seenAt: pins.pending?.set === t.set ? pins.pending.seenAt : at, reasons: t.reasons };
+  return { reg: { ...r, manifest: kept, keys: { history: pins.history, pending } }, held: t.reasons };
+}
+
 const toRegistration = (r: Registration): PublisherRegistration => {
   const t = trustOf(r);
   if (t.level === "host_vouched")   // no keys of its own: the host signs its records, naming itself as host
@@ -259,7 +283,7 @@ async function currentRegistration(env: RegistryEnv, publisherId: string): Promi
   if (age < MANIFEST_TTL_MS) return r;
   const host = r.manifestHost ?? r.domain, got = await fetchManifest(host);
   if ("manifest" in got && !manifestIssues(got.manifest, publisherId, host).length) {
-    const fresh = { ...r, manifest: got.manifest, fetchedAt: nowIso() };
+    const fresh = { ...applyPinning(r, got.manifest, nowIso()).reg, fetchedAt: nowIso() };
     await put(env, K.publisher(publisherId), fresh);
     return fresh;
   }
@@ -464,7 +488,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
   .get("/", (c) => c.json({ hosts: HOSTED, listing: "every_valid_signed_record", history: "append_only", license: LICENSE,
     snapshots: new URL("/v1/registry/snapshot", c.req.url).toString(),
     endpoints: ["POST /v1/registry/publishers", "POST /v1/registry/publishers/vouched", "GET /v1/registry/publishers", "POST /v1/registry/records", "POST /v1/registry/publishers/:id/pull", "GET /v1/registry/records?publisherId=&kind=", "GET /v1/registry/records/:id?revision=",
-      "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
+      "GET /v1/registry/records/:id/history", "GET /v1/registry/publishers/:id", "GET /v1/registry/publishers/:id/keys", "POST /v1/registry/publishers/:id/keys/approve", "GET /v1/registry/snapshot", "POST /v1/registry/letters/verify",
       "GET /v1/registry/providers?requestType=&vertical=&state=[&amountCents=&creditScore=&purpose=&feature=]", "POST /v1/registry/products/search", "GET /v1/registry/institutions/:id/facts", "GET /v1/registry/people?identifier=nmls:<digits>|npn:<digits>", "GET /v1/registry/erasures[?id=|?publisher=]"] }))
 
   .post("/publishers", async (c) => {
@@ -493,11 +517,17 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     }
     // an approval is for one domain: a registration from another replaces only one that's still awaiting approval
     if (prior?.approval && prior.domain !== domain) return c.json({ error: `${publisherId} is approved for ${prior.domain}` }, 409);
-    const reg: Registration = { publisherId, domain, ...(manifestHost ? { manifestHost } : {}), manifest: got.manifest, fetchedAt: nowIso(), registeredAt: prior?.registeredAt ?? nowIso(), license: LICENSE,
+    const at = nowIso(), base: Registration = { publisherId, domain, ...(manifestHost ? { manifestHost } : {}), manifest: got.manifest, fetchedAt: at, registeredAt: prior?.registeredAt ?? at, license: LICENSE,
       ...(prior?.approval && prior.domain === domain ? { approval: prior.approval } : {}) };
+    // an approved publisher's keys are pinned: registering again can't swap them in unless the pinned keys sign for it.
+    // Before approval nothing is published, so a registration starts its history afresh with what it proves now.
+    const pinned = prior?.approval && prior.domain === domain && trustOf(prior).level === "domain_verified"
+      ? applyPinning({ ...prior, ...base, manifest: prior.manifest }, got.manifest, at) : { reg: { ...base, keys: { history: [pinSet(got.manifest, at, "registered")] } } as Registration, held: undefined };
+    const reg = pinned.reg;
     await put(c.env, K.publisher(publisherId), reg);
-    return c.json({ publisherId, domain, manifestHost: manifestHost ?? null, keys: (got.manifest.recordKeys ?? []).map((k) => k.kid),
-      host: got.manifest.host ? { domain: got.manifest.host.domain, kinds: got.manifest.host.kinds } : null, approval: approvalOf(reg.approval), license: LICENSE }, prior ? 200 : 201);
+    return c.json({ publisherId, domain, manifestHost: manifestHost ?? null, keys: (reg.manifest.recordKeys ?? []).map((k) => k.kid),
+      host: reg.manifest.host ? { domain: reg.manifest.host.domain, kinds: reg.manifest.host.kinds } : null, approval: approvalOf(reg.approval), license: LICENSE,
+      ...(pinned.held ? { keyChange: { status: "held", set: reg.keys!.pending!.set, reasons: pinned.held } } : {}) }, pinned.held ? 202 : prior ? 200 : 201);
   })
 
   /**
@@ -589,7 +619,47 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (!r) return c.json({ error: "not registered" }, 404);
     const t = trustOf(r);
     return c.json({ publisherId: r.publisherId, domain: r.domain, manifestHost: r.manifestHost ?? null, registeredAt: r.registeredAt, manifestFetchedAt: r.fetchedAt,
-      trust: t, approval: approvalOf(await approved(c.env, r)), recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, signsFor: "everything" } : r.manifest.host ?? null, license: r.license });
+      trust: t, approval: approvalOf(await approved(c.env, r)), recordKeys: t.level === "host_vouched" ? [] : r.manifest.recordKeys ?? [], host: t.level === "host_vouched" ? { domain: r.domain, signsFor: "everything" } : r.manifest.host ?? null, license: r.license,
+      ...(t.level === "domain_verified" ? { pinnedSet: signingSetHash(r.manifest), keyChangePending: !!r.keys?.pending } : {}) });
+  })
+
+  /**
+   * A publisher's pinned signing sets (0.69.0): every set adopted, when and how (registered, narrowed, signed by the
+   * pinned keys, or approved by the operator), and a change the registry is holding. A mirror verifies a record against
+   * the set pinned when the registry received it.
+   */
+  .get("/publishers/:id/keys", async (c) => {
+    const r = (await readJson<Registration>(c.env, K.publisher(c.req.param("id"))))?.value;
+    if (!r) return c.json({ error: "not registered" }, 404);
+    if (trustOf(r).level !== "domain_verified") return c.json({ error: `${r.publisherId} is vouched for by its host and has no keys of its own; see the host's keys` }, 404);
+    const pins = pinsOf(r);
+    return c.json({ publisherId: r.publisherId, current: signingSetHash(r.manifest), history: pins.history, pending: pins.pending ?? null });
+  })
+
+  /**
+   * The operator adopts a held key change, after checking it with the publisher out of band (a lost key, a move to a new
+   * host). Needs the admin token and a listed approver, as approvals do, and names the held set so a newer change that
+   * replaced it can't be approved by mistake.
+   */
+  .post("/publishers/:id/keys/approve", async (c) => {
+    const denied = await adminDenied(c.env, c.req.header("authorization"));
+    if (denied) return c.json({ error: denied.status === 401 ? "not authorized to approve" : "approvals aren't set up on this registry" }, denied.status);
+    const b = await bodyJson(c, 4096);
+    if ("error" in b) return c.json({ error: b.error }, b.status);
+    const q = z.object({ set: z.string().min(1), approvedBy: z.string().min(1), note: z.string().max(500).optional() }).safeParse(b.body);
+    if (!q.success) return c.json({ error: "invalid approval", details: q.error.issues }, 400);
+    const approvers = (c.env.REGISTRY_APPROVERS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (!approvers.includes(q.data.approvedBy)) return c.json({ error: "that approver isn't one this registry lists" }, 403);
+    const r = (await readJson<Registration>(c.env, K.publisher(c.req.param("id"))))?.value;
+    if (!r) return c.json({ error: "not registered" }, 404);
+    const pins = pinsOf(r);
+    if (!pins.pending) return c.json({ error: "no key change is waiting" }, 404);
+    if (pins.pending.set !== q.data.set) return c.json({ error: `the change waiting is ${pins.pending.set}, not ${q.data.set}` }, 409);
+    const manifest = { ...r.manifest, recordKeys: pins.pending.recordKeys, host: pins.pending.host } as StoredManifest;
+    if (!manifest.host) delete manifest.host;
+    const at = nowIso(), adopted = pinSet(manifest, at, "approved");
+    await put(c.env, K.publisher(r.publisherId), { ...r, manifest, keys: { history: [...pins.history, adopted] } });
+    return c.json({ publisherId: r.publisherId, adopted });
   })
 
   .post("/records", async (c) => {
