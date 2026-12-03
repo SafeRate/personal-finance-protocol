@@ -20,19 +20,46 @@ const act = (fresh: SigningSet & { keyChange?: unknown }, from = pinned, at = NO
 const change = (fresh: SigningSet, o: { from?: SigningSet; key?: typeof es1; kid?: string; also?: { key: never; kid: string }[]; publisherId?: string } = {}) =>
   signKeyChange({ publisherId: o.publisherId ?? PUB, from: signingSetHash(o.from ?? pinned), to: signingSetHash(fresh), issuedAt: NOW }, (o.key ?? es1).priv, o.kid ?? "es-1", (o.also ?? PQ1) as never);
 
-// ---- 1. the same set, and sets that only narrow
+// ---- 1. the same set, and sets that only narrow: signed by any one valid pinned key (0.70.0)
 report(act({ recordKeys: [k("pq-1", pq1.jwk, { required: true }), k("es-1", es1.jwk)] }).action === "unchanged", "unchanged: the same keys in another order are the same set");
-for (const [label, fresh] of [
+const narrowings: [string, SigningSet][] = [
   ["a key removed", { recordKeys: [k("pq-1", pq1.jwk, { required: true })] }],
   ["a key retired", { recordKeys: [k("es-1", es1.jwk, { validUntil: "2026-12-31T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] }],
   ["a key reported compromised", { recordKeys: [k("es-1", es1.jwk, { compromised: true, validUntil: "2026-12-01T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] }],
   ["a key marked required", { recordKeys: [k("es-1", es1.jwk, { required: true }), k("pq-1", pq1.jwk, { required: true })] }],
-] as [string, SigningSet][]) {
-  const a = act(fresh);
-  report(a.action === "adopt" && a.pinned.how === "narrowed", `narrows: ${label} is adopted at once, with no keyChange`);
+];
+for (const [label, fresh] of narrowings) {
+  const unsigned = act(fresh), signedEs = act({ ...fresh, keyChange: change(fresh, { also: [] }) });
+  report(unsigned.action === "hold" && signedEs.action === "adopt" && signedEs.pinned.how === "narrowed",
+    `narrows: ${label} is held unsigned (a forged manifest can't lock the publisher out), and adopted when one pinned key signs it`, JSON.stringify([unsigned, signedEs]).slice(0, 300));
 }
+const pqOnly = { recordKeys: [k("es-1", es1.jwk, { compromised: true, validUntil: "2026-12-01T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] } as SigningSet;
+const byPq = signKeyChange({ publisherId: PUB, from: signingSetHash(pinned), to: signingSetHash(pqOnly), issuedAt: NOW }, pq1.secretKey, "pq-1");
+report(act({ ...pqOnly, keyChange: byPq }).action === "adopt", "narrows: the ML-DSA key alone may revoke a leaked ES256 key");
+const junk = { ...change(narrowings[0][1], { also: [] }), cosignatures: [{ format: "jws" as const, token: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" }] };
+report(act({ ...narrowings[0][1], keyChange: junk }).action === "hold", "narrows: every signature on a narrowing change must still verify");
 const hosted: SigningSet = { ...pinned, host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk)], kinds: ["financing-product", "provider-profile"], letters: false } };
 report(narrows(hosted, { ...pinned, host: { ...hosted.host!, kinds: ["financing-product"] } }) && narrows(hosted, pinned), "narrows: a host's grant cut back, or ended by removing the host");
+const noPq = { recordKeys: [k("es-1", es1.jwk)] } as SigningSet;
+const dropPq = act({ ...noPq, keyChange: change(noPq) });
+report(dropPq.action === "hold" && dropPq.reasons[0].includes("no ML-DSA"), "held: even signed, a change that leaves no valid ML-DSA key (deleting the required one) is held");
+
+// ---- 1b. the audit's attacks (0.69.0): a managed host taking over the publisher's record keys
+const hostKeyed: SigningSet = { ...pinned, host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false } };
+const H2 = [{ key: pq2.secretKey, kid: "h-pq" }];
+const stripped: SigningSet = { host: hostKeyed.host };
+const step1 = keyTransition(PUB, hostKeyed, { ...stripped, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostKeyed), to: signingSetHash(stripped), issuedAt: NOW }, es2.priv, "h-1", H2) }, NOW);
+report(step1.action === "hold" && /isn't signed with a key/.test(step1.reasons[0]) && keyTransition(PUB, hostKeyed, stripped, NOW).action === "hold",
+  "attack: a host can't strip the publisher's record keys, signed by its own keys or unsigned", JSON.stringify(step1));
+const hostOnlyPin: SigningSet = { host: hostKeyed.host };
+const grab: SigningSet = { recordKeys: [k("es-evil", evil.jwk), k("pq-evil", evilPq.jwk)], host: { ...hostKeyed.host!, letters: true } };
+const step2 = keyTransition(PUB, hostOnlyPin, { ...grab, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnlyPin), to: signingSetHash(grab), issuedAt: NOW }, es2.priv, "h-1", H2) }, NOW);
+report(step2.action === "hold" && step2.reasons[0].includes("operator"), "attack: a host's keys never authorize adding record keys, even for a publisher with none", JSON.stringify(step2));
+const moreGrant: SigningSet = { host: { ...hostKeyed.host!, letters: true } };
+report(keyTransition(PUB, hostOnlyPin, { ...moreGrant, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnlyPin), to: signingSetHash(moreGrant), issuedAt: NOW }, es2.priv, "h-1", H2) }, NOW).action === "hold",
+  "attack: a host can't grant itself letters or more kinds");
+const delivery: SigningSet = { ...pinned, deliveryKeys: [k("d-evil", evil.jwk)] };
+report(act(delivery).action === "hold", "held: delivery keys are pinned too, so a forged manifest can't swap the keys webhooks are checked against");
 
 // ---- 2. widening without a keyChange is held
 for (const [label, fresh] of [
@@ -71,12 +98,12 @@ const retiredPin: SigningSet = { recordKeys: [k("es-1", es1.jwk, { validUntil: "
 const late = keyChangeIssues(signKeyChange({ publisherId: PUB, from: signingSetHash(retiredPin), to: signingSetHash(rotated), issuedAt: "2026-12-04T00:00:00Z" }, es1.priv, "es-1", PQ1 as never), PUB, retiredPin, rotated, NOW);
 report(late.some((x) => x.includes("stopped being valid")), "refused: pinned keys judged at the registry's time, so a retired key can't authorize by backdating issuedAt", late.join("; "));
 
-// ---- 5. a host-only publisher's host keys authorize its changes
+// ---- 5. a host-only publisher's host may rotate its own keys
 const hostOnly: SigningSet = { host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false } };
-const hostMore: SigningSet = { host: { ...hostOnly.host!, kinds: ["financing-product", "provider-profile"] } };
-const hc = signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnly), to: signingSetHash(hostMore), issuedAt: NOW }, es2.priv, "h-1", [{ key: pq2.secretKey, kid: "h-pq" }]);
-const ha = keyTransition(PUB, hostOnly, { ...hostMore, keyChange: hc }, NOW);
-report(ha.action === "adopt" && ha.pinned.how === "signed", "host-only: with no record keys of its own, the managed host's pinned keys sign the change", JSON.stringify(ha));
+const hostRotated: SigningSet = { host: { ...hostOnly.host!, keys: [...hostOnly.host!.keys, k("h-2", es1.jwk)] } };
+const hc = signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnly), to: signingSetHash(hostRotated), issuedAt: NOW }, es2.priv, "h-1", [{ key: pq2.secretKey, kid: "h-pq" }]);
+const ha = keyTransition(PUB, hostOnly, { ...hostRotated, keyChange: hc }, NOW);
+report(ha.action === "adopt" && ha.pinned.how === "signed", "host-only: with no record keys of its own, the managed host's pinned keys sign a rotation of its own keys", JSON.stringify(ha));
 
 // ---- 6. history
 const history = [pinSet(pinned, "2026-12-01T00:00:00Z", "registered"), pinSet(rotated, "2026-12-10T12:00:00Z", "signed")];

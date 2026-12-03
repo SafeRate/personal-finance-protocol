@@ -9,7 +9,8 @@
  * no redirects, caps every response, and times out. `fetch` is passed in, so the same code runs from the command line
  * (scripts/check-integration.ts), from the API, and in tests.
  */
-import { PQ_ACCEPTED, PQ_REQUIRED_FROM, type SignatureAlg } from "../protocol/signatures";
+import { PQ_REQUIRED_FROM } from "../protocol/signatures";
+import { hasLivePqKey } from "../protocol/keyPinning";
 import { Manifest, OPERATIONS } from "../protocol/protocol";
 import { OPERATION_ACCESS } from "../protocol/security";
 import { PublishedRecord, keysFromManifest, hostFromManifest, hostedRecordList, hostedRecordsUrl, checkPublish } from "../protocol/registry";
@@ -111,13 +112,13 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   else if (!usable && !hostUsable) add("keys", "Signing keys", "fail", "every record key and the managed host's keys are expired, retired or compromised: nothing new can be signed");
   else add("keys", "Signing keys", usable < (man.recordKeys?.length ?? 0) ? "warn" : "pass",
     [man.recordKeys?.length ? `${usable} of ${man.recordKeys.length} record key${man.recordKeys.length === 1 ? "" : "s"} valid now` : "", man.host ? `managed host ${man.host.domain}${hostUsable ? "" : ", not valid now"}` : ""].filter(Boolean).join(", "));
-  // 0.68.0: every signature is hybrid, so the publisher (or its managed host) lists an ML-DSA-65 or ML-DSA-87 key valid now
-  const signerKeys = [...(man.recordKeys ?? []), ...(man.host?.keys ?? [])];
-  if (signerKeys.length) {
-    const live = (k: { validFrom?: string; validUntil?: string }) => (!k.validFrom || Date.parse(k.validFrom) <= Date.parse(now)) && (!k.validUntil || Date.parse(now) < Date.parse(k.validUntil));
-    const pq = signerKeys.filter((k) => (k.jwk as { kty?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg) && live(k));
-    add("pq", "Post-quantum key", pq.length ? "pass" : "fail", pq.length ? `${pq.map((k) => `${k.kid} (${(k.jwk as { alg: string }).alg})`).join(", ")}: records can be signed hybrid`
-      : `no ML-DSA-65 or ML-DSA-87 key valid now: from ${PQ_REQUIRED_FROM} a signature by ES256 alone is refused, so nothing this publisher signs would verify. Add an AKP key to recordKeys and cosign with it (PROTOCOL.md section 11a)`);
+  // 0.68.0: every signature is hybrid. The publisher's own keys and its managed host's are judged separately (0.70.0).
+  const lists: [string, typeof man.recordKeys & {}][] = [...(man.recordKeys?.length ? [["its record keys", man.recordKeys] as [string, typeof man.recordKeys & {}]] : []), ...(man.host ? [[`its managed host's keys`, man.host.keys] as [string, typeof man.recordKeys & {}]] : [])];
+  if (lists.length) {
+    const missing = lists.filter(([, keys]) => !hasLivePqKey(keys, now)).map(([label]) => label);
+    add("pq", "Post-quantum key", missing.length ? "fail" : "pass", missing.length
+      ? `no ML-DSA-65 or ML-DSA-87 key valid now in ${missing.join(" or ")}: from ${PQ_REQUIRED_FROM} a signature by ES256 alone is refused, so nothing signed with them would verify. Add an AKP key and cosign with it (PROTOCOL.md section 11a)`
+      : `${lists.map(([label]) => label).join(" and ")} include an ML-DSA key valid now: records can be signed hybrid`);
   }
   // what a registry would check before storing a record from this publisher: schema, namespace, owner, date, signature
   const inst = man.publisher.institutionId;

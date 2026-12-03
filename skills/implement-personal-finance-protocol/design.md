@@ -38,7 +38,9 @@ Records are signed hybrid: ES256 and ML-DSA-65 (or ML-DSA-87), since from 0.68.0
 
 - where the ES256 and ML-DSA record keys live (a KMS or HSM for production; never the repository) and who can use them,
   or whether a managed host signs for you with its own hybrid keys;
-- the key ids, their validity windows, and how each key is rotated and retired;
+- the key ids, their validity windows, and how each key is rotated and retired. Registries pin your keys, so every
+  change to them is signed by your current keys as a `keyChange` in the new manifest (`signKeyChange`): hybrid to add or
+  extend a key, any one current key to retire or revoke one. Plan rotations so the old keys sign for the new;
 - whether to mark the ML-DSA key `required` (it already is in effect from 0.68.0; marking it also protects you from
   verifiers on older versions).
 

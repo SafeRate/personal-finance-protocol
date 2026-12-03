@@ -21,7 +21,10 @@ import { ROOTS } from "../roots";
 import type { Check, CheckStatus } from "./integration";
 import { checkPublish, keysFromManifest, hostFromManifest, recordIdOf, namespaceOf, type PublishedRecordT } from "../protocol/registry";
 import { Vouch, verifyVouch, underHostDomain } from "../protocol/vouch";
-import { PQ_ACCEPTED, PQ_REQUIRED_FROM, type SignatureAlg } from "../protocol/signatures";
+import { PQ_REQUIRED_FROM } from "../protocol/signatures";
+import { hasLivePqKey } from "../protocol/keyPinning";
+import type { RecordKey } from "../protocol/registryRecords";
+type RecordKeyT = z.infer<typeof RecordKey>;
 import { licenseIssues, type InstitutionT, type LicenseT } from "../core/institution";
 import { ruleIssues } from "../engine/ruleCheck";
 import { SCHEMA_VERSION, SINCE_0_50, writtenFor } from "../core/primitives";
@@ -448,13 +451,14 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
     }
   }
   for (const m of manifests) {
-    // 0.68.0: every signature is hybrid, so whoever signs for this publisher lists an ML-DSA-65 or ML-DSA-87 key
-    const signers = [...(m.data.recordKeys ?? []), ...(m.data.host?.keys ?? [])];
-    if (signers.length) {
-      const pq = signers.filter((k) => (k.jwk as { kty?: string; alg?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg));
-      cross(`pq:${m.name}`, `${m.name}: a post-quantum key`, pq.length ? "pass" : "fail", pq.length
-        ? `${plural(pq.length, "ML-DSA key")} (${pq.map((k) => k.kid).join(", ")}), so its records can be signed hybrid`
-        : `no ML-DSA-65 or ML-DSA-87 key${m.data.host ? ", here or in its managed host's keys" : ""}: from ${PQ_REQUIRED_FROM}, a signature by ES256 alone is refused, so nothing it signs would verify. Add an AKP key (generateMlDsa in the package) to recordKeys and cosign with it (PROTOCOL.md section 11a)`, m.name);
+    // 0.68.0: every signature is hybrid. Judged separately for the publisher's own keys and its managed host's (0.70.0):
+    // a host's ML-DSA key doesn't let the publisher sign its institution record or a keyChange. Only keys valid now count.
+    const lists: [string, RecordKeyT[]][] = [...(m.data.recordKeys?.length ? [["its record keys", m.data.recordKeys] as [string, RecordKeyT[]]] : []), ...(m.data.host ? [[`its managed host ${m.data.host.domain}'s keys`, m.data.host.keys] as [string, RecordKeyT[]]] : [])];
+    if (lists.length) {
+      const missing = lists.filter(([, keys]) => !hasLivePqKey(keys, now)).map(([label]) => label);
+      cross(`pq:${m.name}`, `${m.name}: a post-quantum key`, missing.length ? "fail" : "pass", missing.length
+        ? `no ML-DSA-65 or ML-DSA-87 key valid now in ${missing.join(" or ")}: from ${PQ_REQUIRED_FROM}, a signature by ES256 alone is refused, so nothing signed with them would verify. Add an AKP key (generateMlDsa in the package) and cosign with it (PROTOCOL.md section 11a)`
+        : `${lists.map(([label]) => label).join(" and ")} include an ML-DSA key valid now, so records can be signed hybrid`, m.name);
     }
     const pub = m.data.publisher.institutionId;
     if (!pub) continue;

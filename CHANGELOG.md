@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.70.0 — Key pinning, after the audit
+
+Published 2026-12-03. Minor. Fixes what the external audit of v0.67.0 to v0.69.0 found in key pinning. No publisher outside the project had registered, so no pinned set needed migrating.
+
+- **Critical: a managed host could take over a lender's record keys** in two requests (reported by the auditor).
+  - Removing the record keys counted as narrowing and was adopted unsigned.
+  - With no record keys left, the host's own keys became the authorizers and could sign a keyChange adding the host's keys as the lender's.
+  - Now no change is adopted unsigned. A managed host's keys authorize only for a publisher with no record keys, and then only changes to the host's own keys: never the publisher's record keys, nor the host's domain, kinds, letters or term.
+- **High: unsigned narrowing could lock a lender out** (reported by the auditor).
+  - A forged manifest could mark keys compromised, or delete the required ML-DSA key. The registry adopted that at once, and the lender couldn't recover without the operator.
+  - Now every change to the signing set needs a keyChange. A change that only narrows may be signed by any one valid pinned key, so a lender that has lost its ML-DSA key can still revoke. A change that widens needs the hybrid signature.
+  - No change may leave record keys without a valid ML-DSA-65 or ML-DSA-87 key.
+- **`deliveryKeys` are pinned too**, so a forged manifest can't swap the keys webhooks are checked against.
+- **Registry fixes** (reported by the auditor):
+  - A held change now leaves the registration exactly as it was, manifest and manifest host included.
+  - A revoked and re-registered publisher keeps its key history, append-only.
+  - Key approvals record the approver and note, and the approver isn't published.
+  - Every registration write is conditional on the copy that was read, so an hourly re-fetch racing an approval can't undo it. A request that loses the race gets 409 and can try again.
+- **Hardening** (reported by the auditor):
+  - A host attestation carries at most three cosignatures, each by a different key.
+  - A manifest refuses a duplicate kid within `recordKeys`, `host.keys` or `deliveryKeys`.
+  - The file check and integration check judge the publisher's own keys and its managed host's keys separately for a valid ML-DSA key. The file check now ignores expired keys.
+- **Spec:** PROTOCOL section 11a's key pinning section is rewritten. Retiring or revoking a key is now signed too.
+- **Tests:**
+  - 31 pinning unit tests, including the host takeover, the lockout, deleting the required key, a narrowing signed by the ML-DSA key alone, and a narrowing with a forged extra signature.
+  - Registry API tests run the auditor's attacks end to end against the Worker, and check that history is kept across a revoke.
+  - Fixtures: `duplicateKidInRecordKeys` in protocol-manifest, and `hostAttestedTooManyCosignatures` in signed-mandate.
+
 ## 0.69.0 — Registries pin publishers' keys
 
 Published 2026-12-03. Minor. Closes the gap 0.68.0 left: someone able to forge a TLS certificate could serve a manifest listing their own keys, ML-DSA included, and a registry fetching it would have believed it. Nothing published needs migrating.

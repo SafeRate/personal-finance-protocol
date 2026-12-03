@@ -1,7 +1,7 @@
-# Requirements checklist (v0.69)
+# Requirements checklist (v0.70)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 255 statements:
-2 SHOULD NOT, 71 MUST NOT, 53 MUST, 8 SHOULD, 34 REFUSED, 49 ONLY, 38 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 259 statements:
+2 SHOULD NOT, 73 MUST NOT, 54 MUST, 8 SHOULD, 34 REFUSED, 49 ONLY, 39 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-2890c2`: A patch release (0.69.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-eb30cc`: A patch release (0.70.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -304,8 +304,12 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-11a-212418`: It never records publicly who approved.
 - [ ] **REFUSED** `pfp-11a-d21379`: It refuses the namespace to any other domain.
 - [ ] **MUST NOT** `pfp-11a-d59b09`: A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys.
-- [ ] **MUST NOT** `pfp-11a-cca70f`: It can't let anyone sign what they couldn't before, and a publisher whose key leaked must be able to say so quickly.
-- [ ] **REQUIRED** `pfp-11a-cbddfc`: A change that adds or widens anything needs a `keyChange` in the new manifest: the publisher's id, `from` the hash of the pinned signing set, `to` the hash of the new one, and `issuedAt`, signed hybrid (`pf-keychange+jwt`) by keys valid in the pinned set at the registry's own time.
+- [ ] **REQUIRED** `pfp-11a-2b320e`: Every change needs a `keyChange` in the new manifest: the publisher's id, `from` the hash of the pinned signing set, `to` the hash of the new one, and `issuedAt`, signed (`pf-keychange+jwt`) by keys valid in the pinned set at the registry's own time.
+- [ ] **MUST** `pfp-11a-0fab21`: Every signature present must still verify.
+- [ ] **REQUIRED** `pfp-11a-1482c0`: A change that adds or widens anything needs the hybrid signature every other record does.
+- [ ] **MUST NOT** `pfp-11a-9d249d`: A managed host's keys authorize only for a publisher with no record keys, and then only changes to the host's own keys: never the publisher's record keys, nor the host's domain, kinds, letters or term.
+- [ ] **MUST NOT** `pfp-11a-443a4a`: So a host can't strip a lender's keys and add its own.
+- [ ] **MUST NOT** `pfp-11a-2d4be1`: Registration writes are conditional on what was read, so an hourly re-fetch racing an approval can't undo it.
 - [ ] **SHOULD** `pfp-11a-2c9706`: An agent or router that fetches a provider's keys straight from its manifest gets no such protection; it should take keys from a registry, or pin them itself with `keyTransition`.
 - [ ] **ONLY** `pfp-11a-41e536`: Only the publisher's key can produce a valid published record.
 - [ ] **REQUIRED** `pfp-11a-7c6aac`: It needs the registry's admin credential.

@@ -55,6 +55,21 @@
         ]
       },
       "expectIssue": "cosignatures"
+    },
+    {
+      "name": "hostAttestedTooManyCosignatures",
+      "record": {
+        "schemaVersion": "0.70.0",
+        "format": "host-attested",
+        "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln",
+        "cosignatures": [
+          "eyJhbGciOiJNTC1EU0EtNjUifQ.e30.c2ln",
+          "eyJhbGciOiJNTC1EU0EtNjUifQ.e30.c2ln",
+          "eyJhbGciOiJNTC1EU0EtNjUifQ.e30.c2ln",
+          "eyJhbGciOiJNTC1EU0EtNjUifQ.e30.c2ln"
+        ]
+      },
+      "expectIssue": "cosignatures"
     }
   ]
 }

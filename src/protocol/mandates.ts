@@ -189,7 +189,7 @@ export const WebAuthnMandate = z.object({
  */
 export const HostAttestedMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.enum(["host-attested", "host-attested-es256"]), token: z.string(),
   /** The host's ML-DSA signatures over the same attestation, as compact JWSs (0.68.0: required from PQ_REQUIRED_FROM). */
-  cosignatures: z.array(z.string()).optional() });
+  cosignatures: z.array(z.string()).min(1).max(3).optional() });
 export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate, HostAttestedMandate]);
 
 /** How the person was verified in the host's session, from weakest to strongest. */
@@ -324,9 +324,12 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       if (!entry || !("kind" in entry) || entry.kind !== "host" || header.alg !== "ES256" || header.typ !== "pf-attested+jwt") return bad("Not signed with an attesting host's key.");
       if (!(entry.key instanceof KeyObject) || !verifyWith("ES256", `${h}.${p}`, Buffer.from(s, "base64url"), entry.key)) return bad();   // refuses a key that isn't P-256
       // the host's ML-DSA cosignatures: each by a key of the same host, over the same attestation
-      const pqAlgs: SignatureAlg[] = [];
+      const pqAlgs: SignatureAlg[] = [], kids = new Set<string>([header.kid]);
+      if ((m.cosignatures?.length ?? 0) > 3) return bad("An attestation carries at most three cosignatures.");
       for (const token of m.cosignatures ?? []) {
         const [ch, cp, cs] = segments(token), cheader = JSON.parse(Buffer.from(ch, "base64url").toString()), centry = keyFor(cheader.kid);
+        if (kids.has(cheader.kid)) return bad("Each signature on an attestation is by a different key.");
+        kids.add(cheader.kid);
         if (!centry || !("kind" in centry) || centry.kind !== "host" || centry.host !== entry.host || centry.key instanceof KeyObject || cheader.typ !== "pf-attested+jwt"
           || !(ML_DSA as readonly string[]).includes(cheader.alg) || cheader.alg !== centry.key.alg) return bad("A cosignature isn't by one of the attesting host's ML-DSA keys.");
         if (cp !== p) return bad("A cosignature is over a different attestation.");

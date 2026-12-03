@@ -507,8 +507,8 @@ report(noApex.status === 409, "move: refused while the domain's own manifest lis
 manifests.set("takeover.example", movedManifest);
 const mvHeld = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
 const heldSet = (mvHeld.body.keyChange as { status: string; set: string } | undefined)?.set;
-report(mvHeld.status === 202 && (mvHeld.body.keys as string[]).join() === `t-1,${tk.pqKid}` && !!heldSet && mvHeld.body.manifestHost === "pfp.takeover.example",
-  "move: accepted once the domain itself lists the same keys, but the new keys, unsigned by the pinned ones, are held (0.69.0)", JSON.stringify(mvHeld.body));
+report(mvHeld.status === 202 && (mvHeld.body.keys as string[]).join() === `t-1,${tk.pqKid}` && !!heldSet && mvHeld.body.manifestHost === null,
+  "move: the new keys, unsigned by the pinned ones, are held, and the registration stays as it was, manifest host included (0.70.0)", JSON.stringify(mvHeld.body));
 // the operator checks with the publisher out of band (here, a lost key) and adopts the held set
 const approveKeys = async (id: string, body: unknown, token = ADMIN) => { const r = await worker.fetch(new Request(`https://api.personalfinanceprotocol.org/v1/registry/publishers/${encodeURIComponent(id)}/keys/approve`,
   { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) }), env, {} as never); return { status: r.status, body: await r.json() as Record<string, unknown> }; };
@@ -521,6 +521,9 @@ const tkReg = await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK
 report(adopted.status === 200 && tkPins.history.at(-1)?.how === "approved" && tkPins.pending === null && (tkReg.body.recordKeys as { kid: string }[]).map((k) => k.kid).join() === `t-2,${tk2.pqKid}`,
   "pinning: the approved change is adopted, recorded as approved, and the move is done", JSON.stringify(adopted.body).slice(0, 300));
 report((await approveKeys(TK, { set: heldSet, approvedBy: "approver-1" })).status === 404, "pinning: once adopted, nothing waits");
+const mvDone = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
+report(mvDone.status === 200 && mvDone.body.manifestHost === "pfp.takeover.example", "move: registering again with the adopted keys completes the move", JSON.stringify(mvDone.body));
+report(!JSON.stringify(tkPins).includes("approver-1") && JSON.stringify(adopted.body).includes("approved"), "pinning: who approved a key change isn't published");
 
 // ---- 10b. races, and what a search reads
 const RC = "race:inst_race", rk = key();
@@ -572,7 +575,10 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
 
 // ---- 10b. pulling a lender's hosted records
 {
-  const cur = manifest(LENDER, { recordKeys: [{ kid: "records-2", jwk: k2.jwk }, { kid: k2.pqKid, jwk: k2.pq.jwk }] }), kid = "records-2", kk = k2;
+  // dropping the retired keys narrows the pinned set, so one current key signs for it (0.70.0)
+  const curKeys = [{ kid: "records-2", jwk: k2.jwk }, { kid: k2.pqKid, jwk: k2.pq.jwk }];
+  const dropRetired = signKeyChange({ publisherId: LENDER, from: signingSetHash({ recordKeys: rotatedKeys } as never), to: signingSetHash({ recordKeys: curKeys } as never), issuedAt: now() }, k2.privateKey, "records-2");
+  const cur = manifest(LENDER, { recordKeys: curKeys, keyChange: dropRetired }), kid = "records-2", kk = k2;
   const pullOf = (id = LENDER) => call("POST", `/v1/registry/publishers/${encodeURIComponent(id)}/pull`);
   const reRegister = (records: string) => { manifests.set("wholesale.example", { ...cur, records }); return call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", acceptLicense: "CC-BY-4.0" }); };
   await reRegister("https://elsewhere.example/records.json");
@@ -710,6 +716,47 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
 limitAt = publishes;
 const limited = await call("POST", "/v1/registry/records", sign(ver(6), k2, "records-2"));
 report(limited.status === 429, "rate limit: publishing is limited per address");
+
+// ---- the audit of 0.69.0, end to end (0.70.0)
+limitAt = Number.POSITIVE_INFINITY;   // the rate-limit test above used up the allowance
+{
+  const IP = "198.51.100.42", HJ = "hijack:inst_lender", hjKey = key(), hostKey = key(), hjAttacker = key();
+  const hostBlock = { name: "Example Host", domain: "host.example", keys: [{ kid: "host-1", jwk: hostKey.jwk }, { kid: hostKey.pqKid, jwk: hostKey.pq.jwk }], kinds: ["financing-product"] };
+  const hjKeys = [{ kid: "hj-1", jwk: hjKey.jwk }, { kid: hjKey.pqKid, jwk: hjKey.pq.jwk }];
+  const hjManifest = (over: object = {}) => manifest(HJ, { publisher: { name: "Hijack Lender", url: "https://hijack.example", institutionId: HJ }, recordKeys: hjKeys, host: hostBlock, ...over });
+  manifests.set("hijack.example", hjManifest());
+  await call("POST", "/v1/registry/publishers", { publisherId: HJ, domain: "hijack.example", acceptLicense: "CC-BY-4.0" }, IP);
+  await approve(HJ, "hijack.example");
+  const hjRegKey = `published/publishers/${encodeURIComponent(HJ)}.json`;
+  const age = () => { const r = JSON.parse(store.get(hjRegKey)!.text); r.fetchedAt = new Date(Date.now() - 2 * 3600_000).toISOString(); store.set(hjRegKey, { text: JSON.stringify(r), etag: `e${++etags}` }); };
+  const hjPins = async () => (await call("GET", `/v1/registry/publishers/${encodeURIComponent(HJ)}/keys`, undefined, IP)).body as { history: { how: string }[]; pending: { reasons: string[] } | null };
+  const hjPublish = () => call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "hijack:p1", institutionId: HJ }, publisherId: HJ, publishedAt: now() } as never, hjKey.privateKey, "hj-1", hjKey.also), IP);
+  // 1. the managed host serving the lender's manifest strips the lender's keys, then adds its own, signed by its own keys
+  const stripped = hjManifest({ recordKeys: undefined });
+  manifests.set("hijack.example", stripped); age();
+  await call("GET", `/v1/registry/publishers/${encodeURIComponent(HJ)}`, undefined, IP); await hjPublish();   // a publish triggers the hourly re-fetch
+  const p1 = await hjPins();
+  const grabKeys = [{ kid: "evil-1", jwk: hjAttacker.jwk }, { kid: hjAttacker.pqKid, jwk: hjAttacker.pq.jwk }];
+  const grab = hjManifest({ recordKeys: grabKeys, host: { ...hostBlock, letters: true }, keyChange: signKeyChange({ publisherId: HJ, from: signingSetHash({ host: hostBlock } as never), to: signingSetHash({ recordKeys: grabKeys, host: { ...hostBlock, letters: true } } as never), issuedAt: now() }, hostKey.privateKey, "host-1", hostKey.also) });
+  manifests.set("hijack.example", grab); age();
+  const forged = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "hijack:p2", institutionId: HJ }, publisherId: HJ, publishedAt: now() } as never, hjAttacker.privateKey, "evil-1", hjAttacker.also), IP);
+  const p2 = await hjPins();
+  report(p1.history.length === 1 && !!p1.pending && forged.status === 422 && p2.history.length === 1 && (await hjPublish()).status !== 422,
+    "audit: a managed host can't strip the lender's keys, nor add its own; the lender's keys still publish", JSON.stringify({ p1, p2, forged: forged.body }).slice(0, 400));
+  // 2. a forged manifest marking the lender's keys compromised is held, so it can't lock the lender out
+  const lockout = hjManifest({ recordKeys: [{ kid: "hj-1", jwk: hjKey.jwk, compromised: true, validUntil: "1970-01-01T00:00:00Z" }, { kid: hjKey.pqKid, jwk: hjKey.pq.jwk }] });
+  manifests.set("hijack.example", lockout); age();
+  const afterLockout = await hjPublish();
+  report(afterLockout.status !== 422 && (await hjPins()).pending?.reasons[0].includes("keyChange") === true, "audit: an unsigned manifest flagging the lender's key compromised is held; the lender keeps publishing", JSON.stringify(afterLockout.body).slice(0, 200));
+  // 3. history survives a revoked approval and a re-registration with other keys
+  manifests.set("hijack.example", hjManifest());
+  await approve(HJ, "hijack.example", { revoke: true });
+  const newKey = key(), newKeys = [{ kid: "hj-2", jwk: newKey.jwk }, { kid: newKey.pqKid, jwk: newKey.pq.jwk }];
+  manifests.set("hijack.example", hjManifest({ recordKeys: newKeys }));
+  const rereg = await call("POST", "/v1/registry/publishers", { publisherId: HJ, domain: "hijack.example", acceptLicense: "CC-BY-4.0" }, IP);
+  const p3 = await hjPins();
+  report(rereg.status === 200 && p3.history.length === 2 && p3.history.map((h) => h.how).join() === "registered,registered", "audit: a revoked and re-registered publisher's key history is kept, append-only", JSON.stringify(p3).slice(0, 300));
+}
 
 globalThis.fetch = realFetch;
 console.log(`\n${passes} passed, ${failures} failed`);

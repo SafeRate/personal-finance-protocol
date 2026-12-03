@@ -136,6 +136,11 @@ export const Manifest = z.object({
   if (m.bindings.some((b) => b.auth === "optional" || b.auth === "required") && !m.auth) ctx.addIssue({ code: "custom", path: ["auth"], message: "a binding takes sign-in: say how to get credentials (auth)" });
   if (ops.some(([, o]) => "mandate" in o) && !m.mandates) ctx.addIssue({ code: "custom", path: ["mandates"], message: "a listed capability takes mandates: say which formats and how person keys are found" });
   if (credentialed && m.bindings.some((b) => b.transport === "rest") && !m.requestSigning) ctx.addIssue({ code: "custom", path: ["requestSigning"], message: "credentialed operations over REST need request signing" });
+  // a key id names one key within each list: a lookup by kid must not depend on which duplicate it finds (0.70.0)
+  for (const [path, keys] of [["recordKeys", m.recordKeys], ["host", m.host?.keys], ["deliveryKeys", m.deliveryKeys]] as const) {
+    const kids = (keys ?? []).map((k) => k.kid);
+    if (new Set(kids).size !== kids.length) ctx.addIssue({ code: "custom", path: path === "host" ? ["host", "keys"] : [path], message: "each key has its own kid" });
+  }
   const own = new Set(m.recordKeys?.map((k) => k.kid));
   if (m.host?.keys.some((k) => own.has(k.kid))) ctx.addIssue({ code: "custom", path: ["host", "keys"], message: "a host key can't share a kid with the publisher's own record keys" });
 });
