@@ -8,12 +8,14 @@
  *   /schema/v<ver>/<name>.schema.json   the JSON Schemas at their $id (v<major>.<minor> after 0.61.1, the full version
  *                           before) and at every full version from v0.49.0: this one from the working tree, the rest from tags
  *   /spec/<capability version>/<capability>/   the spec URL each capability names in a manifest
+ *   /demos/ /demos/<story>/  stories played against the reference code when the site is built (scripts/demos/)
  *   /kit/provider.zip       the provider implementation kit (scripts/build-kit.ts), and its files one by one under
  *                           /kit/provider/<skill name>/, so an agent can read SKILL.md from a URL
  *   /check-files.js         the file check for the browser (scripts/build-check-bundle.ts), which /check/ loads when used
  *
  * Every page also gets a markdown twin (/spec.md for /spec/), and the site an llms.txt, sitemap.xml and robots.txt.
- * The build fails on any internal link or anchor that doesn't resolve, and on any request to another origin.
+ * The build fails on any internal link or anchor that doesn't resolve, on any request to another origin, and on a breach
+ * of the design rules it can check (scripts/design-checks.ts).
  *
  *   bun run scripts/build-site.ts            build
  *   bun run scripts/build-site.ts --serve    build, then serve on http://localhost:4322 (PORT to change)
@@ -26,6 +28,10 @@ import { SCHEMA_VERSION, SCHEMA_MINOR } from "../src/core/primitives";
 import { schemaPlan, semverAtLeast } from "./schema-paths";
 import { ROOTS, type Stability } from "../src/roots";
 import { CAPABILITIES, CAPABILITY_VERSION, OPERATIONS } from "../src/protocol/protocol";
+import { demoPages, explorerData } from "./demos/pages";
+import { styleIssues, copyIssues } from "./design-checks";
+import { buildValidators } from "./demos/validators";
+import { videosPage } from "./videos/pages";
 import { SKILL_NAME, skillFiles, zipEntries } from "./build-kit";
 import { protocolRequirements } from "./requirements";
 import { zip } from "./zip";
@@ -71,7 +77,7 @@ const HAND: { src: string; path: string }[] = [
   { src: "site/pages/kit.md", path: "/kit/" },
 ];
 // [label, href, shown at phone width]
-const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false], ["Check", "/check/", false]];
+const NAV: [string, string, boolean][] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Demos", "/demos/", false], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false], ["Check", "/check/", false]];
 const BY_SRC = new Map(DOCS.map((d) => [d.src, d.path]));
 
 // ---------------------------------------------------------------- markdown
@@ -147,7 +153,7 @@ function twin(md: string, from: string): string {
 }
 
 // ---------------------------------------------------------------- template
-type Page = { path: string; title: string; description: string; body: string; headings?: Rendered["headings"]; toc?: boolean; home?: boolean; markdown: string };
+type Page = { path: string; title: string; description: string; body: string; headings?: Rendered["headings"]; toc?: boolean; home?: boolean; demo?: boolean; script?: string; markdown: string };
 const pages: Page[] = [];
 const twinPath = (p: string) => (p === "/" ? "/index.md" : p.replace(/\/$/, "") + ".md");
 
@@ -159,7 +165,7 @@ function layout(p: Page): string {
     ? (() => { const ol = `<ol>${tocItems.map((h) => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join("")}</ol>`;
       // a sidebar on wide screens; on phones a closed <details>, so the page starts with its heading
       return `<aside class="toc"><nav class="toc-wide" aria-label="On this page"><p class="toc-title">On this page</p>${ol}</nav><details class="toc-narrow"><summary>On this page</summary>${ol}</details></aside>`; })() : "";
-  const main = p.home ? `<main id="main" class="home">\n${p.body}\n</main>` : `<main id="main" class="wrap page${toc ? " with-toc" : ""}">${toc}\n<article>\n${p.body}\n</article>\n</main>`;
+  const main = p.home ? `<main id="main" class="home">\n${p.body}\n</main>` : p.demo ? `<main id="main" class="wrap demo">\n${p.body}\n</main>` : `<main id="main" class="wrap page${toc ? " with-toc" : ""}">${toc}\n<article>\n${p.body}\n</article>\n</main>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -173,15 +179,23 @@ ${p.markdown ? `<link rel="alternate" type="text/markdown" href="${twinPath(p.pa
 <meta property="og:title" content="${esc(p.path === "/" ? NAME : p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${ORIGIN}${p.path}">
-<link rel="preload" href="/fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:image" content="${ORIGIN}/brand/pfp-social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The ${NAME} mark: two leaves on one stem, with a hole where they meet.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script src="/theme.js"></script>
-<script src="/webmcp.js" defer></script>
+${p.demo ? '<link rel="stylesheet" href="/demo.css">\n<script src="/demo.js" defer></script>\n' : ""}${p.script ? `<script src="${p.script}" defer></script>\n` : ""}<script src="/webmcp.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="mark" href="/"><span class="full">${NAME}</span><span class="short">PFP</span></a>
+<a class="mark" href="/"><svg viewBox="10 14 44 40" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M10 14H18A14 14 0 0 1 32 28A14 14 0 0 1 46 14H54V22A14 14 0 0 1 40 36H36V54H28V36H24A14 14 0 0 1 10 22ZM32 29a3 3 0 1 0 0 6a3 3 0 1 0 0-6Z"/></svg><span class="full">${NAME}</span><span class="short">PFP</span></a>
 <nav aria-label="Main">${nav}<a href="${REPO}" rel="noopener">GitHub</a></nav>
 <button class="theme" id="theme" type="button" aria-label="Switch color theme">Dark</button>
 </div></header>
@@ -247,7 +261,8 @@ for (const h of HAND) {
   const fm = /^---\n([\s\S]*?)\n---\n/.exec(raw);
   const meta = Object.fromEntries((fm?.[1] ?? "").split("\n").map((l) => [l.slice(0, l.indexOf(":")).trim(), l.slice(l.indexOf(":") + 1).trim()]));
   let md = raw.slice(fm?.[0].length ?? 0);
-  if (/[—–]/.test(md)) throw new Error(`${h.src}: no em or en dashes in site copy`);
+  const copy = copyIssues(h.src, md);
+  if (copy.length) throw new Error(copy.join("\n"));
   md = md.replaceAll("{{version}}", SCHEMA_VERSION).replaceAll("{{capability-version}}", CAPABILITY_VERSION).replaceAll("{{repo}}", `${REPO}.git`)
     .replaceAll("{{example-amount}}", dollars(qr.scenario.amountCents)).replaceAll("{{example-cents}}", String(qr.scenario.amountCents))
     .replaceAll("{{example-state}}", STATES[qr.scenario.geo.state] ?? qr.scenario.geo.state);
@@ -414,15 +429,43 @@ pages.push({ path: `/spec/${CAPABILITY_VERSION}/`, title: `Capabilities, ${CAPAB
   body: `<h1>Capabilities</h1><p class="meta">Capability version ${CAPABILITY_VERSION}. Capabilities are versioned by date, apart from the schema.</p><div class="table-wrap"><table><thead><tr><th>Capability</th><th>What it does</th></tr></thead><tbody>${capRows.join("")}</tbody></table></div>`,
   markdown: `# Capabilities, ${CAPABILITY_VERSION}\n\n${capList.join("\n")}\n` });
 
+// ---------------------------------------------------------------- demos
+// Each story is played against the reference code here, so a change that breaks one stops the build.
+const demos = demoPages(specHeadings, ORIGIN);
+for (const d of demos) pages.push({ ...d, demo: true });
+// Videos are made by scripts/build-videos.ts into out/videos. The page lists them all, and plays the ones that were made.
+const videoBuilt = (slug: string) => existsSync(`out/videos/${slug}.webm`);
+const videosIndex = videosPage(ORIGIN, videoBuilt);
+pages.push({ ...videosIndex, demo: true });
+
 // ---------------------------------------------------------------- write
-const sansDir = "node_modules/@fontsource/ibm-plex-sans/files", monoDir = "node_modules/@fontsource/ibm-plex-mono/files";
+const interDir = "node_modules/@fontsource/inter/files", tightDir = "node_modules/@fontsource/inter-tight/files", monoDir = "node_modules/@fontsource/ibm-plex-mono/files";
 mkdirSync(`${OUT}/fonts`, { recursive: true });
-for (const [from, to] of [[`${sansDir}/ibm-plex-sans-latin-400-normal.woff2`, "plex-sans-400.woff2"], [`${sansDir}/ibm-plex-sans-latin-400-italic.woff2`, "plex-sans-400-italic.woff2"],
-  [`${sansDir}/ibm-plex-sans-latin-500-normal.woff2`, "plex-sans-500.woff2"], [`${sansDir}/ibm-plex-sans-latin-600-normal.woff2`, "plex-sans-600.woff2"],
+for (const [from, to] of [[`${interDir}/inter-latin-400-normal.woff2`, "inter-400.woff2"], [`${interDir}/inter-latin-400-italic.woff2`, "inter-400-italic.woff2"],
+  [`${interDir}/inter-latin-500-normal.woff2`, "inter-500.woff2"], [`${interDir}/inter-latin-600-normal.woff2`, "inter-600.woff2"],
+  [`${tightDir}/inter-tight-latin-500-normal.woff2`, "inter-tight-500.woff2"], [`${tightDir}/inter-tight-latin-600-normal.woff2`, "inter-tight-600.woff2"],
   [`${monoDir}/ibm-plex-mono-latin-400-normal.woff2`, "plex-mono-400.woff2"], [`${monoDir}/ibm-plex-mono-latin-500-normal.woff2`, "plex-mono-500.woff2"], [`${monoDir}/ibm-plex-mono-latin-600-normal.woff2`, "plex-mono-600.woff2"]]) cpSync(from, `${OUT}/fonts/${to}`);
-cpSync("node_modules/@fontsource/ibm-plex-sans/LICENSE", `${OUT}/fonts/LICENSE.txt`);
+// Each family's license travels with its files: Inter and Inter Tight, and IBM Plex Mono. All are SIL OFL-1.1.
+cpSync("node_modules/@fontsource/inter/LICENSE", `${OUT}/fonts/LICENSE-inter.txt`);
+cpSync("node_modules/@fontsource/inter-tight/LICENSE", `${OUT}/fonts/LICENSE-inter-tight.txt`);
+cpSync("node_modules/@fontsource/ibm-plex-mono/LICENSE", `${OUT}/fonts/LICENSE-ibm-plex-mono.txt`);
+// The logo set (site/BRAND.md). The icon and favicons also sit at the root, where browsers look for them.
+cpSync("site/brand", `${OUT}/brand`, { recursive: true });
+cpSync("site/brand/pfp-icon.svg", `${OUT}/icon.svg`);
+cpSync("site/brand/favicon.ico", `${OUT}/favicon.ico`);
+cpSync("site/brand/apple-touch-icon.png", `${OUT}/apple-touch-icon.png`);
 cpSync("site/style.css", `${OUT}/style.css`);
 cpSync("site/theme.js", `${OUT}/theme.js`);
+cpSync("site/demo.css", `${OUT}/demo.css`);
+cpSync("site/demo.js", `${OUT}/demo.js`);
+for (const slug of videosIndex.slugs.filter(videoBuilt)) { mkdirSync(`${OUT}/media`, { recursive: true }); for (const ext of ["webm", "mp4", "vtt", "png"]) if (existsSync(`out/videos/${slug}.${ext}`)) cpSync(`out/videos/${slug}.${ext}`, `${OUT}/media/${slug}.${ext}`); }
+// The eligibility explorer: the screening engine and its example data, bundled for a browser. No dependency is added.
+const explorer = await Bun.build({ entrypoints: ["site/explorer.ts"], target: "browser", minify: true, define: { __EXPLORER_DATA__: JSON.stringify(explorerData()) } });
+if (!explorer.success) throw new Error(`site/explorer.ts: ${explorer.logs.join("\n")}`);
+writeFileSync(`${OUT}/explorer.js`, await explorer.outputs[0].text());
+// The record validator: each published schema's check, compiled ahead of time and loaded when it is chosen.
+cpSync("site/validator.js", `${OUT}/validator.js`);
+await buildValidators(`${OUT}/validators`);
 cpSync("site/check.js", `${OUT}/check.js`);
 // the file check for the browser, which check.js loads only when someone checks files: it runs on the page
 writeFileSync(`${OUT}/check-files.js`, await buildCheckBundle());
@@ -454,6 +497,14 @@ writeFileSync(`${OUT}/llms.txt`, `# ${NAME}
 
 ${["/", "/quickstart/", "/kit/", "/overview/", "/spec/", "/schemas/", "/fields/", "/registry/", "/versioning/", "/conformance/", "/changelog/", "/contributing/", "/license/"].map((p) => `- [${doc(p).title}](${ORIGIN}${twinPath(p)}): ${doc(p).description}`).join("\n")}
 
+## Demos
+
+${demos.map((d) => `- [${d.title}](${ORIGIN}${twinPath(d.path)}): ${d.description}`).join("\n")}
+
+## Videos
+
+- [Videos](${ORIGIN}/videos.md): ${videosIndex.description}
+
 ## Capabilities
 
 - [All capabilities](${ORIGIN}${twinPath(`/spec/${CAPABILITY_VERSION}/`)})
@@ -474,7 +525,7 @@ writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<ur
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 
 // ---------------------------------------------------------------- checks
-const problems: string[] = [];
+const problems: string[] = styleIssues();   // site/DESIGN.md: every color a token, and text that can be read on its surface
 const ids = new Map<string, Set<string>>();
 const htmlFiles: string[] = [];
 (function walk(d: string) { for (const f of readdirSync(d)) { const p = `${d}/${f}`; statSync(p).isDirectory() ? walk(p) : p.endsWith(".html") && htmlFiles.push(p); } })(OUT);
@@ -483,7 +534,7 @@ for (const f of htmlFiles) ids.set(urlOf(f), new Set([...read(f).matchAll(/\sid=
 const PASSTHROUGH = /^\/(\.well-known\/|ucp\/)/;   // served by the Worker, not by this build
 for (const f of htmlFiles) {
   const html = read(f), here = urlOf(f);
-  for (const m of html.matchAll(/<(?:script|link|img|iframe|source)\b[^>]*\b(?:src|href)="([^"]+)"/g))
+  for (const m of html.matchAll(/<(?:script|link|img|iframe|source|video|track)\b[^>]*\b(?:src|href|poster)="([^"]+)"/g))
     if (/^(https?:)?\/\//.test(m[1]) && !m[0].includes('rel="canonical"') && !m[0].includes("og:")) problems.push(`${here}: loads ${m[1]} from another origin`);
   for (const m of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
     const href = m[1].replace(/&amp;/g, "&");
@@ -503,12 +554,17 @@ if (problems.length) { console.error(`${problems.length} problems:\n` + [...new 
 console.log(`site: ${pages.length} pages, ${tagged.length + 1} schema versions, links and anchors check, out/site`);
 
 if (process.argv.includes("--serve")) {
-  Bun.serve({ port: Number(process.env.PORT ?? 4322), async fetch(req) {
+  // The policy the Worker sends with the site, read from the Worker's own source so the two cannot drift: a page that
+  // would break under it on the live site breaks here first.
+  const siteCsp = /const SITE_CSP = "([^"]+)"/.exec(readFileSync("workers/api/src/index.ts", "utf8"))?.[1];
+  if (!siteCsp) throw new Error("workers/api/src/index.ts no longer sets SITE_CSP as a plain string: the preview can't send the site's policy");
+  // this machine only, unless HOST says otherwise
+  Bun.serve({ hostname: process.env.HOST ?? "127.0.0.1", port: Number(process.env.PORT ?? 4322), async fetch(req) {
     let p = decodeURIComponent(new URL(req.url).pathname);
     if (p.includes("..")) return new Response("no", { status: 400 });
     if (p.endsWith("/")) p += "index.html";
     const f = Bun.file(`${OUT}${p}`);
-    if (await f.exists()) return new Response(f);
+    if (await f.exists()) return new Response(f, { headers: { "content-security-policy": siteCsp } });
     const dir = Bun.file(`${OUT}${p}/index.html`);
     return (await dir.exists()) ? Response.redirect(new URL(p + "/", req.url).href, 301) : new Response(Bun.file(`${OUT}/404.html`), { status: 404, headers: { "content-type": "text/html" } });
   } });

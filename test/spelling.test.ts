@@ -12,7 +12,8 @@ const BRITISH = /\b\w*(licenc|modell|labell|honour|judgement|favour|colour|enrol
 /** fulfil, fulfils and fulfilment: 0.65.0 renamed the wire names, and only these files name the old ones, to accept or document them. */
 const FULFIL = /\b[A-Za-z_]*[Ff]ulfil(s|ment|ments)?(_request)?\b/g;
 const OLD_NAMES_OK = new Set(["CHANGELOG.md", "PROTOCOL.md", "src/core/infoRequests.ts", "src/core/fields.ts", "src/protocol/protocol.ts", "src/descriptions.ts", "conformance/info-request.json", "test/flow.test.ts"]);
-const WIRE = new Set<string>([]);
+// `aria-labelledby` is an attribute name the HTML standard fixes: the demo pages use it to name a region by its heading
+const WIRE = new Set<string>(["labelledby"]);
 
 const files = (await $`git ls-files`.text()).split("\n").filter((f) => f && !f.startsWith("research/") && !f.startsWith("json-schema/") && f !== "test/spelling.test.ts" && (/\.(ts|md|json|css|html|yml|yaml|sh|txt)$/.test(f) || ["NOTICE", "LICENSE"].includes(f)));
 const found: string[] = [];

@@ -1,39 +1,44 @@
-/* personalfinanceprotocol.org. A neutral identity:
-   IBM Plex Sans and Mono (OFL-1.1, self-hosted), one teal accent, every color a token, dark mode by system or toggle. */
-@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/plex-sans-400.woff2) format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: italic; font-display: swap; src: url(/fonts/plex-sans-400-italic.woff2) format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/plex-sans-500.woff2) format("woff2"); }
-@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/plex-sans-600.woff2) format("woff2"); }
+/* personalfinanceprotocol.org. The two-leaf identity: Inter for text, Inter Tight for headings and the wordmark, IBM Plex
+   Mono for code (all OFL-1.1, self-hosted), canopy green as the one accent on paper and ink, every color a token, dark
+   mode by system or toggle. site/BRAND.md has the identity, site/DESIGN.md the rules, and the build checks them. */
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/inter-400.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: italic; font-display: swap; src: url(/fonts/inter-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/inter-500.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/inter-600.woff2) format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/inter-tight-500.woff2) format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/inter-tight-600.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/plex-mono-400.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/plex-mono-500.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/plex-mono-600.woff2) format("woff2"); }
 
 :root {
-  --bg: oklch(0.99 0.003 200); --surface: oklch(1 0 0); --soft: oklch(0.965 0.004 230);
-  --ink: oklch(0.2 0.01 230); --ink-2: oklch(0.38 0.01 230); --line: oklch(0.9 0.005 230);
-  --accent: oklch(0.47 0.09 195); --accent-ink: oklch(0.99 0 0); --accent-soft: oklch(0.95 0.025 195);
-  --code-bg: oklch(0.2 0.015 230); --code-ink: oklch(0.93 0.01 230); --code-key: oklch(0.8 0.09 195); --code-str: oklch(0.85 0.08 90); --code-num: oklch(0.8 0.1 30);
-  --stable: oklch(0.42 0.1 150); --stable-bg: oklch(0.95 0.035 150); --experimental: oklch(0.45 0.1 70); --experimental-bg: oklch(0.95 0.05 85);
-  --review: oklch(0.45 0.13 25); --review-bg: oklch(0.95 0.03 25);
-  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --bg: oklch(0.964 0.012 92); --surface: oklch(0.988 0.006 92); --soft: oklch(0.935 0.014 100);
+  --ink: oklch(0.233 0.016 161); --ink-2: oklch(0.4 0.016 161); --line: oklch(0.88 0.012 110);
+  --accent: oklch(0.479 0.08 161); --accent-ink: oklch(0.988 0.006 92); --accent-soft: oklch(0.93 0.032 158);
+  --code-bg: oklch(0.207 0.017 160); --code-ink: oklch(0.93 0.01 150); --code-key: oklch(0.791 0.082 156); --code-str: oklch(0.85 0.08 90); --code-num: oklch(0.8 0.1 30);
+  --stable: oklch(0.44 0.09 250); --stable-bg: oklch(0.94 0.025 250); --experimental: oklch(0.45 0.1 70); --experimental-bg: oklch(0.95 0.05 85);
+  --review: oklch(0.45 0.13 25); --review-bg: oklch(0.95 0.03 25); --refused: oklch(0.5 0.17 25); --refused-bg: oklch(0.95 0.03 25);
+  --code-dim: oklch(0.7 0.012 150); --code-hl: oklch(0.479 0.08 161 / .4);
+  --radius-s: 4px; --radius-m: 8px; --radius-l: 10px; --t-fast: 120ms; --t: 200ms; --ease: cubic-bezier(.2, 0, 0, 1);
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --display: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: oklch(0.17 0.01 230); --surface: oklch(0.21 0.012 230); --soft: oklch(0.21 0.012 230); --ink: oklch(0.94 0.005 230); --ink-2: oklch(0.78 0.01 230);
-    --line: oklch(0.32 0.012 230); --accent: oklch(0.78 0.1 195); --accent-ink: oklch(0.18 0.02 230); --accent-soft: oklch(0.27 0.04 195);
-    --code-bg: oklch(0.13 0.01 230);
-    --stable: oklch(0.82 0.1 150); --stable-bg: oklch(0.27 0.04 150); --experimental: oklch(0.85 0.1 85); --experimental-bg: oklch(0.28 0.04 85);
-    --review: oklch(0.82 0.09 25); --review-bg: oklch(0.28 0.05 25);
+    --bg: oklch(0.19 0.015 160); --surface: oklch(0.225 0.016 160); --soft: oklch(0.225 0.016 160); --ink: oklch(0.94 0.008 150); --ink-2: oklch(0.79 0.014 155);
+    --line: oklch(0.33 0.016 160); --accent: oklch(0.791 0.082 156); --accent-ink: oklch(0.19 0.02 160); --accent-soft: oklch(0.29 0.04 158);
+    --code-bg: oklch(0.15 0.013 160);
+    --stable: oklch(0.83 0.07 250); --stable-bg: oklch(0.29 0.04 250); --experimental: oklch(0.85 0.1 85); --experimental-bg: oklch(0.28 0.04 85);
+    --review: oklch(0.82 0.09 25); --review-bg: oklch(0.28 0.05 25); --refused: oklch(0.8 0.11 25); --refused-bg: oklch(0.28 0.06 25);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: oklch(0.17 0.01 230); --surface: oklch(0.21 0.012 230); --soft: oklch(0.21 0.012 230); --ink: oklch(0.94 0.005 230); --ink-2: oklch(0.78 0.01 230);
-  --line: oklch(0.32 0.012 230); --accent: oklch(0.78 0.1 195); --accent-ink: oklch(0.18 0.02 230); --accent-soft: oklch(0.27 0.04 195);
-  --code-bg: oklch(0.13 0.01 230);
-  --stable: oklch(0.82 0.1 150); --stable-bg: oklch(0.27 0.04 150); --experimental: oklch(0.85 0.1 85); --experimental-bg: oklch(0.28 0.04 85);
-  --review: oklch(0.82 0.09 25); --review-bg: oklch(0.28 0.05 25);
+  --bg: oklch(0.19 0.015 160); --surface: oklch(0.225 0.016 160); --soft: oklch(0.225 0.016 160); --ink: oklch(0.94 0.008 150); --ink-2: oklch(0.79 0.014 155);
+  --line: oklch(0.33 0.016 160); --accent: oklch(0.791 0.082 156); --accent-ink: oklch(0.19 0.02 160); --accent-soft: oklch(0.29 0.04 158);
+  --code-bg: oklch(0.15 0.013 160);
+  --stable: oklch(0.83 0.07 250); --stable-bg: oklch(0.29 0.04 250); --experimental: oklch(0.85 0.1 85); --experimental-bg: oklch(0.28 0.04 85);
+  --review: oklch(0.82 0.09 25); --review-bg: oklch(0.28 0.05 25); --refused: oklch(0.8 0.11 25); --refused-bg: oklch(0.28 0.06 25);
   color-scheme: dark;
 }
 
@@ -43,6 +48,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/
 a { color: var(--accent); text-underline-offset: .15em; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 code { font-family: var(--mono); font-size: .9em; }
+:is(h1, h2) { font-family: var(--display); }
 .wrap { max-width: 72rem; margin: 0 auto; padding: 0 2rem; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: .5rem; background: var(--bg); padding: .25rem .5rem; z-index: 10; }
@@ -50,7 +56,8 @@ code { font-family: var(--mono); font-size: .9em; }
 /* Nav */
 .top { border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; gap: 2rem; min-height: 4rem; }
-.mark { font-weight: 600; color: var(--ink); text-decoration: none; letter-spacing: -.01em; white-space: nowrap; }
+.mark { display: inline-flex; align-items: center; gap: .55rem; font: 500 1.125rem/1 var(--display); color: var(--ink); text-decoration: none; letter-spacing: -.025em; text-transform: lowercase; white-space: nowrap; }
+.mark svg { width: 1.75rem; height: 1.75rem; flex: none; fill: var(--accent); }
 .mark .short { display: none; }
 .top nav { display: flex; gap: 1.5rem; font-size: .9375rem; margin-left: auto; }
 .top nav a { color: var(--ink); text-decoration: none; }
@@ -62,20 +69,20 @@ code { font-family: var(--mono); font-size: .9em; }
 pre { margin: 0 0 1rem; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 1.25rem; overflow-x: auto; font: 400 .875rem/1.65 var(--mono); max-width: 100%; }
 pre code { font-size: inherit; background: none; padding: 0; }
 pre .k { color: var(--code-key); } pre .s { color: var(--code-str); } pre .n { color: var(--code-num); }
-pre .hl { background: oklch(0.47 0.09 195 / .35); border-radius: 3px; }
+pre .hl { background: var(--code-hl); border-radius: 3px; }
 :not(pre) > code { background: var(--soft); border: 1px solid var(--line); padding: .05em .3em; border-radius: 4px; }
 
 /* Home */
 .hero { padding-top: 5rem; padding-bottom: 4rem; }
 .status { font: 500 .8125rem/1 var(--mono); color: var(--ink-2); margin: 0; }
 .status b { color: var(--accent); font-weight: 600; }
-.home h1 { font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1.05; letter-spacing: -.03em; font-weight: 600; margin: 1rem 0 0; max-width: 18ch; text-wrap: balance; }
+.home h1 { font-family: var(--display); font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1.05; letter-spacing: -.03em; font-weight: 600; margin: 1rem 0 0; max-width: 18ch; text-wrap: balance; }
 .home .lede { font-size: 1.25rem; line-height: 1.5; margin: 1.25rem 0 0; max-width: 34rem; color: var(--ink); }
 .acts { display: flex; gap: .75rem; margin-top: 2rem; flex-wrap: wrap; }
 .btn { display: inline-flex; align-items: center; height: 2.75rem; padding: 0 1.25rem; border-radius: 8px; font-weight: 500; font-size: 1rem; text-decoration: none; border: 1px solid var(--line); color: var(--ink); background: var(--surface); white-space: nowrap; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .home section { border-top: 1px solid var(--line); padding: 4rem 0; }
-.home h2 { font-size: 1.75rem; letter-spacing: -.02em; line-height: 1.2; font-weight: 600; margin: 0; }
+.home h2 { font-family: var(--display); font-size: 1.75rem; letter-spacing: -.02em; line-height: 1.2; font-weight: 600; margin: 0; }
 .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; margin-top: 2rem; }
 .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
 .steps li { counter-increment: s; display: grid; grid-template-columns: 2.25rem 1fr; gap: 0 .75rem; padding: 1rem 0; border-top: 1px solid var(--line); margin: 0; }
@@ -104,8 +111,8 @@ pre .hl { background: oklch(0.47 0.09 195 / .35); border-radius: 3px; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; padding-top: 2.5rem; padding-bottom: 4rem; }
 @media (min-width: 1100px) { .page.with-toc { grid-template-columns: 15rem minmax(0, 1fr); } }
 article { max-width: 48rem; min-width: 0; }
-article h1 { font-size: 2.25rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; margin: .5rem 0 1rem; }
-article h2 { font-size: 1.5rem; letter-spacing: -.01em; line-height: 1.25; font-weight: 600; margin: 2.75rem 0 .75rem; }
+article h1 { font-family: var(--display); font-size: 2.25rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; margin: .5rem 0 1rem; }
+article h2 { font-family: var(--display); font-size: 1.5rem; letter-spacing: -.01em; line-height: 1.25; font-weight: 600; margin: 2.75rem 0 .75rem; }
 article h3 { font-size: 1.1875rem; font-weight: 600; margin: 2rem 0 .5rem; }
 article h4 { font-size: 1.0625rem; font-weight: 600; margin: 1.5rem 0 .5rem; }
 article :is(h1, h2, h3, h4) { scroll-margin-top: 1rem; }
@@ -178,12 +185,12 @@ footer.site .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin
   .home .lede { font-size: 1.125rem; }
   .acts .btn { flex: 1 1 100%; justify-content: center; }
   .home section { padding: 2.75rem 0; }
-  .home h2 { font-size: 1.5rem; }
+  .home h2 { font-family: var(--display); font-size: 1.5rem; }
   .story, .who { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .codecard { position: static; }
   pre { font-size: .8125rem; padding: 1rem; }
   .built, .start { grid-template-columns: 1fr; gap: 1rem; }
-  article h1 { font-size: 1.875rem; }
+  article h1 { font-family: var(--display); font-size: 1.875rem; }
 }
 
 /* The integration check page: a domain field, then one row per check. Status uses the stability colors. */

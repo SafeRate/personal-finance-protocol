@@ -50,6 +50,7 @@ const SUITES = [
   "test/slack-relay.test.ts",
   "test/api.test.ts",
   "test/registry-api.test.ts",
+  "test/demos.test.ts",
   "test/kit.test.ts",
 ];
 

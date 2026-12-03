@@ -173,7 +173,7 @@ export class ReferenceProvider {
     // an id in the path is the request field it names ({closing.id}): a body about something else is refused
     if (target) {
       const names = [...rest.matchAll(/\{([A-Za-z.]+)\}/g)].map((m) => m[1]);
-      const re = new RegExp(`^${rest.split(" ")[1].replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\\{[A-Za-z.\\]+\\\}|\{[A-Za-z.]+\}/g, "([^/]+)")}$`);
+      const re = new RegExp(`^${rest.split(" ")[1].replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{[A-Za-z.\\]+\}/g, "([^/]+)")}$`);   // the dot in {closing.id} was escaped just before, so a placeholder may hold a backslash
       const m = re.exec(target.path.split("?")[0]);
       if (names.length && !m) return err(400, "protocol.invalid_request", `the path doesn't match ${rest}`);
       for (const [i, name] of names.entries()) {

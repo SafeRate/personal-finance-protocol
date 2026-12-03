@@ -129,6 +129,11 @@ const resp = (id: string, providerId: string, over: object = {}) => ({ id, schem
   report(rejected(call("assign_quote_request", "bank", { requestId: QR, personId: JANE }), /doesn't work for/), "assign_quote_request: nor someone who doesn't work for it (the router's check)");
   const mismatch = call("assign_quote_request", "broker", { requestId: QR, personId: JANE }, { method: "PUT", path: `/quote-requests/${encodeURIComponent(QR_A)}/assignment` });
   report(mismatch.httpStatus === 400 && /path's requestId/.test(mismatch.body.error?.detail ?? ""), "path: a path naming a different request from the body is 400", show(mismatch));
+  // an id the path takes from inside a record ({response.requestId}): matched like any other, and checked against the body
+  const nested = call("submit_quote_response", "broker", { response: resp("example:resp-b1", B) }, { method: "POST", path: `/quote-requests/${encodeURIComponent(QR)}/responses` });
+  report(nested.httpStatus === 200, "path: an id taken from inside a record is matched", show(nested));
+  const nestedWrong = call("submit_quote_response", "broker", { response: resp("example:resp-b1", B) }, { method: "POST", path: `/quote-requests/${encodeURIComponent(QR_A)}/responses` });
+  report(nestedWrong.httpStatus === 400 && /path's response\.requestId/.test(nestedWrong.body.error?.detail ?? ""), "path: and a path naming a different request from the record is 400", show(nestedWrong));
 }
 
 // ---- 3. the shopper sees, extends, keeps informed

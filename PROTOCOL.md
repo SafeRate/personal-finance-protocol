@@ -1566,6 +1566,8 @@ The reference router implements it with `requestSignatures`, `consentToEsign`, `
 
 ## 14. Routing
 
+A router stands between shoppers' agents and providers: it matches each request to the providers that may take it, and delivers it. The protocol names no central router. Any company may run one, with the reference router or its own: a shopping service, a marketplace, or a provider routing to its own network.
+
 The reference router is in `src/protocol/router.ts`. It:
 
 1. matches each provider's public profile and products

@@ -1,0 +1,252 @@
+/* Demo pages: the conversation, the messages behind it, and who knows what. site/DESIGN.md section 9 describes the
+   parts. Every color here is a token from style.css. */
+.demo { padding-top: 2.5rem; padding-bottom: 4rem; }
+.demo h1 { font-size: 2.25rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; margin: .25rem 0 .75rem; }
+.demo h2 { font-size: 1.5rem; letter-spacing: -.01em; line-height: 1.25; font-weight: 600; margin: 0 0 1rem; }
+.demo h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 600; margin: 0; }
+.demo h4 { font-size: .9375rem; font-weight: 600; margin: 1rem 0 .4rem; }
+.demo p { margin: 0; }
+.eyebrow { font: 600 .8125rem/1 var(--mono); color: var(--accent); }
+.eyebrow a { text-decoration: none; }
+.eyebrow a:hover { text-decoration: underline; }
+.demo .lede { font-size: 1.1875rem; line-height: 1.5; max-width: 40rem; }
+.notice { margin-top: 1rem !important; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--soft); font-size: .9375rem; max-width: 40rem; }
+.demo-head .meta { margin-top: .6rem; }
+
+/* The cast: the shopper's side on the left, the router between, lenders on the right */
+.cast { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2rem; }
+.card .intro { margin-top: .6rem; font-size: .9375rem; color: var(--ink-2); }
+.card .intro b { color: var(--ink); font-weight: 600; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2.5rem; }
+.sides h3 { font-size: .8125rem; color: var(--ink-2); font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+.sides dl { margin: 0; }
+.sides dl > div { padding: .75rem 0; }
+.sides dt { font-weight: 600; }
+.sides dd { margin: .15rem 0 0; font-size: .9375rem; }
+
+/* Story beside the ledger */
+.demo-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 2rem; }
+@media (min-width: 1100px) { .demo-body { grid-template-columns: minmax(0, 1fr) 27rem; } .ledger { position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow-y: auto; } }
+.dstory { min-width: 0; }
+
+.stepper { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .6rem 0; margin-bottom: 1rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+.stepper .btn { height: 2.5rem; padding: 0 1rem; font: 500 .9375rem/1 var(--sans); cursor: pointer; }
+.stepper .btn:disabled { color: var(--ink-2); background: var(--soft); cursor: default; }
+.stepper .btn.primary:disabled { background: var(--soft); color: var(--ink-2); border-color: var(--line); }
+.stepper .count { font-size: .9375rem; min-width: 7.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper [data-go="all"] { margin-left: auto; }
+
+/* Whose view of the story: a shopper's, a lender's or a developer's */
+.viewas { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .5rem; font-size: .9375rem; }
+.viewas .btn { height: 2.25rem; padding: 0 .8rem; font: 500 .9375rem/1 var(--sans); cursor: pointer; }
+.viewas .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.viewas-note { flex: 1 1 14rem; }
+.demo[data-view="shopper"] .card > pre { display: none; }
+
+.dsteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.dstep { margin: 0; min-width: 0; scroll-margin-top: 5rem; }
+
+/* A turn in the conversation: the speaker's name, then what was said */
+.turn { padding: .75rem 1rem; border-radius: var(--radius-l); }
+.turn.person { background: var(--soft); }
+.turn.agent { border: 1px solid var(--line); }
+.turn .speaker { font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
+.turn .said { margin-top: .15rem; }
+
+/* One protocol message */
+.card { border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); padding: 1rem; min-width: 0; }
+.card .route { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; font-size: .8125rem; color: var(--ink-2); margin-bottom: .35rem; }
+.card .route code { font-size: .8125rem; font-weight: 500; color: var(--ink); background: none; border: 0; padding: 0; }
+.card .route time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.card .marks { margin-top: .5rem; display: flex; flex-wrap: wrap; gap: .35rem; }
+.tmark { display: inline-block; font: 500 .8125rem/1.6 var(--sans); padding: 0 .55rem; border: 1px solid var(--ink-2); border-radius: 999px; color: var(--ink); white-space: nowrap; }
+.tmark.refused { color: var(--refused); border-color: var(--refused); background: var(--refused-bg); }
+a.tmark { text-decoration: none; }
+a.tmark:hover { border-color: var(--accent); color: var(--accent); }
+a.tmark.refused:hover { border-color: var(--refused); color: var(--refused); text-decoration: underline; }
+.card pre { margin: .75rem 0 0; font-size: .8125rem; padding: .9rem 1rem; }
+.card pre .gap { color: var(--code-dim); }
+.card .note { margin-top: .75rem; font-size: .9375rem; }
+.card .learned { margin-top: .5rem; font-size: .9375rem; font-weight: 500; padding-left: .75rem; border-left: 3px solid var(--accent); }
+.card details { margin-top: .75rem; font-size: .9375rem; }
+.card summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.card .links { margin-top: .6rem; font-size: .875rem; }
+.card.undelivered { border-style: dashed; }
+.card .table-wrap { margin: .75rem 0 .6rem; }
+table .num, .quotes td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quotes th { vertical-align: bottom; }
+.quotes .via { display: block; font-size: .8125rem; color: var(--ink-2); }
+.quotes tr.has-note td { border-bottom: 0; padding-bottom: .15rem; }
+.quotes tr.rownote td { padding-top: 0; font-size: .875rem; font-weight: 500; }
+
+/* What would have happened had something else been sent: the question, how it ended, the reference code's reasons */
+.whatifs { margin-top: .9rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.whatifs > h4 { margin: 0; font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
+.whatifs > details { margin-top: .4rem; }
+.whatifs > details[open] { padding-bottom: .6rem; }
+.whatif .outcome { margin-top: .5rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; }
+.whatif .reasons code { font-size: .8125rem; overflow-wrap: anywhere; }
+.whatif details { margin-left: 0; }
+
+/* Two Loan Estimates side by side, line by line */
+.card .verdict { margin-top: .5rem; font-weight: 500; }
+.compare { font-size: .9375rem; }
+.compare th[scope="row"] { font-weight: 400; text-align: left; min-width: 9.5rem; }
+.compare td.num { vertical-align: top; }
+.compare thead th.num, .compare td.num:last-child { white-space: normal; }
+.compare thead th.num { max-width: 7.5rem; }
+.compare .via { display: block; font-size: .8125rem; color: var(--ink-2); }
+.compare tr.total th, .compare tr.total td { font-weight: 600; }
+.compare thead th { vertical-align: bottom; }
+
+/* What a screen said about each product: the decision as a word, its reasons, then the working on demand */
+.dlist { list-style: none; margin: .75rem 0 0; padding: 0; }
+.decision { margin: 0; padding: .85rem 0; border-top: 1px solid var(--line); }
+.decision:first-child { border-top: 0; padding-top: 0; }
+.dhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem; }
+.dhead b { font-weight: 600; }
+.dlabel { display: inline-block; font: 600 .8125rem/1.6 var(--sans); padding: 0 .55rem; border: 1px solid var(--ink-2); border-radius: 999px; white-space: nowrap; }
+.dlabel.eligible { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.dlabel.ineligible { border-color: var(--refused); color: var(--refused); background: var(--refused-bg); }
+.demo .reasons { margin: .4rem 0 0; padding-left: 1.1rem; }
+.demo p.reasons { padding-left: 0; color: var(--ink-2); }
+.reasons li { margin: .15rem 0; }
+.used-one { margin-top: .4rem !important; font-size: .9375rem; }
+.said-all { margin: 0; padding-left: 1.1rem; }
+.said-all li { margin: .3rem 0; }
+.said-all code, .used code { overflow-wrap: anywhere; }
+.used { font-size: .875rem; }
+.used .plain { color: var(--ink-2); margin-left: .35rem; }
+
+/* The eligibility explorer: the loan on the left, what the screen says on the right */
+@media (min-width: 1100px) { .demo-body.explorer { grid-template-columns: 22rem minmax(0, 1fr); } }
+.x-fields { display: grid; gap: .3rem; }
+.x-fields label { font-size: .9375rem; font-weight: 500; margin-top: .6rem; }
+.x-fields input, .x-fields select { font: 400 1.0625rem/1.4 var(--sans); min-height: 2.75rem; padding: 0 .7rem; border: 1px solid var(--ink-2); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); width: 100%; }
+.explorer .meta { margin-top: 1rem; }
+.x-problem { padding: .6rem .9rem; border: 1px solid var(--refused); border-radius: var(--radius-m); background: var(--refused-bg); color: var(--refused); }
+.x-fields textarea { font: 400 .875rem/1.5 var(--mono); padding: .6rem .7rem; border: 1px solid var(--ink-2); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); width: 100%; resize: vertical; }
+.explorer .acts { margin-top: 1rem; }
+.explorer .acts .btn { cursor: pointer; font-family: var(--sans); }
+.explorer .acts .btn:disabled { color: var(--ink-2); background: var(--soft); border-color: var(--line); cursor: default; }
+.v-ok { padding: .6rem .9rem; border: 1px solid var(--accent); border-radius: var(--radius-m); background: var(--accent-soft); }
+.demo-list-h { margin-top: 2.5rem !important; }
+.demo-list-h + .demo-list { margin-top: 1rem; }
+
+/* Videos: a player when the file was built, and the narration */
+.vsection { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 2rem; max-width: 56rem; }
+.vsection h2 { margin-bottom: .25rem; }
+.vsection p { margin-top: .5rem; }
+.vsection video { display: block; width: 100%; height: auto; margin-top: 1rem; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--code-bg); }
+.vsection details { margin-top: 1rem; }
+.vsection summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.vsection ol { margin: .75rem 0 0; padding-left: 1.4rem; }
+.vsection li { margin: .4rem 0; }
+
+/* A demo page as a frame of a video (?video=1): the current step and the ledger, large, with nothing to click */
+.video-only { display: none; }
+html.video { font-size: 162.5%; }
+html.video body { overflow: hidden; }
+html.video .top, html.video footer.site, html.video .skip, html.video .demo-head, html.video .viewas, html.video .stepper, html.video .cast, html.video .dstory > h2,
+html.video .card .links, html.video .card details, html.video .card .intro, html.video .ledger .meta:not(#ledger-when) { display: none; }
+html.video .video-only { display: block; }
+html.video .demo { max-width: none; padding: 1.1rem 2rem 0; }
+html.video .video-title { font: 600 .8125rem/1.4 var(--mono); color: var(--accent); margin-bottom: 1.1rem; }
+html.video .video-foot { position: fixed; right: 2rem; top: 1.1rem; font-size: .6875rem; line-height: 1.6; color: var(--ink-2); }
+html.video .demo-body { border: 0; margin: 0; padding: 0; gap: 2rem; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+html.video .ledger { position: static; max-height: none; overflow: visible; }
+html.video .dstep.now > * { animation: none; }
+html.video .dstep.now .card, html.video .dstep.now.turn { outline: 0; }
+html.video.video-json .demo .card > pre { display: block; }
+html.video .card pre { font-size: .6875rem; line-height: 1.55; }
+html.video .turn .said { font-size: 1.25rem; line-height: 1.45; }
+html.video .quotes { font-size: .8125rem; }
+html.video .whatifs { display: none; }
+html.video .compare { font-size: .6875rem; }
+html.video .compare td, html.video .compare th { padding-top: .2rem; padding-bottom: .2rem; }
+html.video .quotes th { white-space: normal; }
+.video-card { display: grid; align-content: center; min-height: 100vh; padding: 0 4rem; }
+.video-card h1 { font-size: 2.5rem; line-height: 1.1; letter-spacing: -.02em; font-weight: 600; margin: .75rem 0; max-width: 22ch; }
+.video-card p { margin: .35rem 0; max-width: 34rem; }
+.video-card .video-cast-note { margin-top: 1.5rem; max-width: none; font-size: 1.125rem; font-weight: 500; }
+.cast .cast-note { margin-top: 1.25rem; font-weight: 500; }
+.video-lockup { margin-bottom: 1.75rem; }
+.video-lockup svg { display: block; height: 7.5rem; width: auto; }
+/* The cast card: who is in the story, one party lit at a time as it is introduced */
+.video-cast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 2rem; margin-top: 1.25rem; }
+.vparty { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: .9rem; align-items: center; padding: .55rem .7rem; border: 1px solid transparent; border-radius: var(--radius-l); }
+.vparty.on { border-color: var(--accent); background: var(--accent-soft); }
+.vparty.later { opacity: .4; }
+.vparty .vmark { display: grid; place-items: center; margin: 0; width: 3.25rem; height: 3.25rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--accent); font: 600 1.35rem/1 var(--sans); }
+.vparty .vmark svg { width: 78%; height: 78%; }
+.vparty .vmark { overflow: hidden; }
+.vparty .vmark img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vparty b { display: block; font-weight: 600; line-height: 1.25; }
+.vparty div span { display: block; margin-top: .1rem; font-size: .8125rem; line-height: 1.35; color: var(--ink-2); }
+
+/* The list of demos */
+.demo-list { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; max-width: 56rem; }
+.demo-list a { display: block; height: 100%; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); text-decoration: none; color: var(--ink); }
+.demo-list a:hover { border-color: var(--accent); }
+.demo-list b { display: block; color: var(--accent); font-weight: 600; }
+.demo-list span { display: block; margin-top: .25rem; font-size: .9375rem; }
+
+/* Who knows what */
+.ledger h2 { margin-bottom: .25rem; }
+.ledger .meta { margin-top: .6rem; }
+.ledger-table { margin: .75rem 0 0; }
+.ledger-none { margin-top: .75rem; font-size: .9375rem; }
+.ledger-table table { font-size: .8125rem; }
+.ledger-table th, .ledger-table td { padding: .45rem .5rem; }
+.ledger-table thead th { vertical-align: bottom; }
+.ledger-table tbody th { background: none; font-weight: 600; }
+.ledger td.yes { font-weight: 600; background: var(--accent-soft); }
+.ledger td.no { color: var(--ink-2); }
+.ledger td.changed { box-shadow: inset 0 0 0 2px var(--accent); }
+.ledger-list li.changed { background: var(--accent-soft); }
+.ledger-list { display: none; list-style: none; padding: 0; margin: .75rem 0 0; font-size: .9375rem; }
+.ledger-list li { padding: .5rem .6rem; border-top: 1px solid var(--line); }
+.ledger-list b { font-weight: 600; }
+
+/* A message arriving, the one thing that moves */
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.dstep.now > * { animation: arrive var(--t) var(--ease); }
+.dstep.now .card, .dstep.now.turn { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .dstep.now > * { animation: none; } }
+
+@media (max-width: 900px) {
+  .sides { gap: 1.25rem; }
+  .ledger-table { display: none; }
+  .ledger-list { display: block; }
+}
+@media (max-width: 760px) {
+  .demo h1 { font-size: 1.875rem; }
+  .stepper { gap: .4rem; }
+  .stepper .btn { min-height: 2.75rem; padding: 0 .8rem; }
+  .stepper .count { min-width: 0; flex: 1 1 auto; }
+  .stepper [data-go="all"] { margin-left: 0; flex: 1 1 100%; justify-content: center; }
+  .card { padding: .85rem; }
+  /* The comparison: each option is a block, the lender first, then one figure a line with its name */
+  .quotes, .quotes tbody, .quotes tr, .quotes td { display: block; }
+  .quotes thead { display: none; }
+  .quotes tr { padding: .6rem .75rem; border-top: 1px solid var(--line); }
+  .quotes tbody tr:first-child { border-top: 0; }
+  .quotes td { border: 0; padding: 0; }
+  .quotes td.lender { font-weight: 600; margin-bottom: .35rem; }
+  .quotes td.lender .via { font-weight: 400; }
+  .quotes td.num { display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
+  .quotes td.num::before { content: attr(data-label); color: var(--ink-2); }
+  /* Two Loan Estimates: each line is a block, its name first, then each lender's figure and the difference */
+  .compare, .compare tbody, .compare tr, .compare td, .compare th[scope="row"] { display: block; }
+  .compare thead { display: none; }
+  .compare tr { padding: .6rem .75rem; border-top: 1px solid var(--line); }
+  .compare tbody tr:first-child { border-top: 0; }
+  .compare td, .compare th[scope="row"] { border: 0; padding: 0; background: none; min-width: 0; }
+  .compare th[scope="row"] { font-weight: 600; margin-bottom: .35rem; }
+  .compare th[scope="row"] .via { font-weight: 400; }
+  .compare td.num { display: flex; justify-content: space-between; gap: 1rem; text-align: right; white-space: normal; }
+  .compare td.num::before { content: attr(data-label); color: var(--ink-2); text-align: left; }
+  .quotes tr.has-note { padding-bottom: .25rem; }
+  .quotes tr.has-note td { padding-bottom: 0; }
+  .quotes tr.rownote { border-top: 0; padding-top: 0; }
+}

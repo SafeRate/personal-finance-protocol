@@ -9,7 +9,7 @@ description: An open standard for shopping for loans and savings with your AI ag
 
 An open standard. Lenders answer in one format, and they don't learn who you are until you choose them.
 
-[Read the spec](/spec/) · [Quickstart](/quickstart/)
+[Read the spec](/spec/) · [Quickstart](/quickstart/) · [See a demo](/demos/)
 
 ## How it works for you
 

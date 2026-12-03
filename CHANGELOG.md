@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.67.1 — Demos: recorded stories, tools and videos
+
+Published 2026-12-03. Patch; no schema changes and no new rules: every record written for an earlier version stays valid.
+
+- **Fixed: signed calls to an operation whose path takes an id from inside a record.**
+  - A request signed under RFC 9421 covers the real method and path. For a route such as `/quote-requests/{response.requestId}/responses`, the reference provider never matched the path it was sent, and answered HTTP 400 with "the path doesn't match".
+  - Sixteen operations were affected, among them `submit_quote_response`, `issue_letter` and `respond_competing_offer`. A caller that gave no method and path was not affected.
+  - `test/routed-requests.test.ts` covers it.
+- **Demos.** `/demos/` has eleven stories. Each is played against the reference code when the site is built, with a fixed clock, and every message on the page is one that code produced. Requests are signed, as the protocol asks by default.
+  - **The stories:** three quotes with no name; the same request at a lender's desk; why a loan doesn't fit; applying with consent; two borrowers who each sign for themselves; a consent without a passkey; a mandate carried over Poppy; a Loan Estimate held against the first quote; an offer to beat; a prequalification letter anyone can check; and withdrawing consent.
+  - **Who knows what:** a table of what each party has learned, computed from the messages it received or sent.
+  - **What-ifs:** 31 attempts that could have been sent in a step's place. Each is played on the side and shown with the reasons the reference code gave.
+  - **View as:** a shopper, a lender or a developer.
+  - **The build stops** when a story no longer plays as its lines say, when a what-if is turned away for a different reason than its question is about, or when a link into the specification no longer resolves.
+  - **On every page:** a notice that it is a simulation, and a markdown twin. The companies are fictional, and their rates are examples.
+- **Tools that run in the browser.** Nothing entered leaves the page.
+  - **Eligibility explorer** (`/demos/explorer/`): the screening engine, on a loan the reader describes, against four example products.
+  - **Record validator** (`/demos/validator/`): a pasted record against the published JSON Schema for its type, with the checks compiled when the site is built.
+- **Videos.** `scripts/build-videos.ts` renders a video from a recorded story and a narration script in `site/videos/`, with captions and no sound. `/videos/` lists them and plays the ones whose files are present.
+  - The video files are not in the repository, and where they are hosted is not decided. Four of the eleven stories have a narration script.
+  - It needs a Chromium and ffmpeg on the machine. Neither is a dependency of the package.
+- **Design standard.** `site/DESIGN.md` sets out the site's identity, its writing rules and its components. The site build now checks part of it: colors only as tokens, contrast of 4.5 to 1 in both themes, and no dashes or inflated words in hand-written copy.
+- **Site build.** The header gains Demos. `scripts/build-site.ts --serve` listens on this machine only unless `HOST` is set, and sends the site's content security policy.
+- **Spelling check:** `aria-labelledby` is allowed, as a name the HTML standard fixes.
+- **Plan:** `docs/simulator-and-demos.md` records what was considered, what is built and what is not.
+- **Brand.** The project has a mark: two leaves on one stem, with a hole where they meet. `site/BRAND.md` has its story, its drawing, the colors and the type, and `site/brand/` has the files.
+  - **The site** takes it on: the mark and the lowercase wordmark in the header, a favicon, an app icon and a link preview image.
+  - **Colors:** canopy green replaces teal as the one accent, on paper and ink, and leaf green on night in the dark theme. Every text pair still reaches 4.5 to 1 in both themes. The "stable" label is blue, so it can't be mistaken for a link.
+  - **Type:** Inter for text and Inter Tight for headings and the wordmark, in place of IBM Plex Sans. IBM Plex Mono stays for code.
+- **Specification, section 14:** says what a router is, and that any company may run one. The protocol names no central router. No rule changes.
+- **Dependencies:** `@fontsource/inter` and `@fontsource/inter-tight` are added, both under the SIL Open Font License 1.1. `@fontsource/ibm-plex-sans` is removed. These are build-time fonts only; the package itself gains no dependency.
+
 ## 0.67.0 — Manifests that only publish keys, and evidence no one took part in
 
 Published 2026-12-02. Minor. Both changes loosen a rule, for records written for 0.67.0 or later. A record written for an earlier version is judged as before, and every record that was valid stays valid.
