@@ -165,18 +165,39 @@ export function deliveryKeyOf(env: { REGISTRY_DELIVERY_KEY?: string }): { key: K
  * Posts a key-change alert to each address (0.71.0), signed with the registry's delivery key (RFC 9421), and returns
  * what happened to each, for the publisher's public notices. One try, three seconds each: the notice is the record.
  */
+/**
+ * Why the registry won't post to an alert webhook, or undefined when it will (0.71.1): only https on the default port,
+ * to a host name (never an IP literal, which could reach an internal address), with no credentials in the URL, since
+ * the address is published in notices. A receiver relies on the registry's signature, not a secret in the URL.
+ */
+export function alertUrlIssue(url: string): string | undefined {
+  let u: URL;
+  try { u = new URL(url); } catch { return "not a URL"; }
+  if (u.protocol !== "https:") return "not https";
+  if (u.username || u.password) return "it carries credentials";
+  if (u.port) return "it names a port";
+  if (/^\[|^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname) || !u.hostname.includes(".")) return "its host isn't a domain name";
+  return undefined;
+}
+/** The address as shown publicly: never with credentials. */
+const shownUrl = (url: string) => { try { const u = new URL(url); u.username = ""; u.password = ""; return u.toString(); } catch { return "(not a URL)"; } };
+
 async function sendKeyAlert(env: RegistryEnv, publisherId: string, a: KeyAlert, at: string): Promise<KeyNotice[]> {
   const to = [...new Set(a.to.filter((u): u is string => !!u))];
+  const api = env.APP_ENV === "staging" ? "https://api-staging.personalfinanceprotocol.org" : "https://api.personalfinanceprotocol.org";
   const base = { at, status: a.status, set: a.set, ...(a.how ? { how: a.how } : {}) };
   if (!to.length) return [{ ...base, to: null, result: "not sent: the publisher names no keyAlerts webhook" }];
   const dk = deliveryKeyOf(env);
   const body = JSON.stringify({ type: "registry.key_change", status: a.status, publisherId, set: a.set, ...(a.how ? { how: a.how } : {}), ...(a.reasons ? { reasons: a.reasons } : {}), at,
-    keys: `https://api.personalfinanceprotocol.org/v1/registry/publishers/${encodeURIComponent(publisherId)}/keys` });
+    keys: `${api}/v1/registry/publishers/${encodeURIComponent(publisherId)}/keys` });
   return Promise.all(to.map(async (url): Promise<KeyNotice> => {
+    const bad = alertUrlIssue(url);
+    if (bad) return { ...base, to: shownUrl(url), result: `not sent: the webhook isn't one the registry posts to (${bad})` };
     if (!dk) return { ...base, to: url, result: "not sent: this registry has no delivery key" };
     try {
       const u = new URL(url), headers = signRequest({ method: "POST", path: u.pathname + u.search, authority: u.host, headers: { "content-type": "application/json", "agent-id": REGISTRY_AGENT, "idempotency-key": `${a.status}:${a.set}` }, body }, dk.key, dk.kid, Math.floor(Date.parse(at) / 1000));
       const r = await fetch(url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(3000) });
+      await r.body?.cancel().catch(() => {});   // only the status matters: don't leave the response stream open
       return { ...base, to: url, result: r.status >= 200 && r.status < 300 ? `delivered: HTTP ${r.status}` : `failed: HTTP ${r.status}` };
     } catch (e) { return { ...base, to: url, result: `failed: ${e instanceof Error ? e.name : "error"}` }; }
   }));

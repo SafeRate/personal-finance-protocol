@@ -736,6 +736,14 @@ report(limited.status === 429, "rate limit: publishing is limited per address");
     "alerts: the API's manifest lists the registry's delivery key, public half only", JSON.stringify(m.deliveryKeys));
 }
 
+// ---- which alert webhooks the registry posts to (0.71.1)
+{
+  const { alertUrlIssue } = await import("../workers/api/src/registry");
+  const refused = ["https://127.0.0.1/hook", "https://[::1]/hook", "https://alerts.example:8443/hook", "https://user:pass@alerts.example/hook", "http://alerts.example/hook", "https://localhost/hook"];
+  report(alertUrlIssue("https://alerts.example/pfp?x=1") === undefined && refused.every((u) => alertUrlIssue(u) !== undefined),
+    "alerts: the registry posts only to https host names on the default port with no credentials", JSON.stringify(refused.map((u) => [u, alertUrlIssue(u)])));
+}
+
 // ---- the audit of 0.69.0, end to end (0.70.0)
 limitAt = Number.POSITIVE_INFINITY;   // the rate-limit test above used up the allowance
 {

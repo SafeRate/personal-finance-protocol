@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.71.1 — Alert polish
+
+Published 2026-12-03. Patch; no schema changes. The auditor cleared v0.71.0 and noted three small things.
+
+- **Which webhooks get alerts.** The registry now posts only to https on the default port, to a domain name (never an IP literal, which could reach an internal address), with no credentials in the URL. For any other address the notice says why it wasn't sent, and credentials are never shown. The manifest schema is unchanged, so a record written for 0.71.0 stays valid. PROTOCOL section 11a notes that the address is public and receivers rely on the signature.
+- **Response bodies are closed:** after an alert is posted, the response body is cancelled, since only the status is read.
+- **Staging links:** a staging alert's link to the key history now points at the staging API.
+
 ## 0.71.0 — Key-change alerts, and how an approval was verified
 
 Published 2026-12-03. Minor. Two of the auditor's follow-up suggestions, chosen by the owner.
