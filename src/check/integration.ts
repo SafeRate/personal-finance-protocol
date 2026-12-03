@@ -9,6 +9,7 @@
  * no redirects, caps every response, and times out. `fetch` is passed in, so the same code runs from the command line
  * (scripts/check-integration.ts), from the API, and in tests.
  */
+import { PQ_ACCEPTED, PQ_REQUIRED_FROM, type SignatureAlg } from "../protocol/signatures";
 import { Manifest, OPERATIONS } from "../protocol/protocol";
 import { OPERATION_ACCESS } from "../protocol/security";
 import { PublishedRecord, keysFromManifest, hostFromManifest, hostedRecordList, hostedRecordsUrl, checkPublish } from "../protocol/registry";
@@ -110,6 +111,14 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   else if (!usable && !hostUsable) add("keys", "Signing keys", "fail", "every record key and the managed host's keys are expired, retired or compromised: nothing new can be signed");
   else add("keys", "Signing keys", usable < (man.recordKeys?.length ?? 0) ? "warn" : "pass",
     [man.recordKeys?.length ? `${usable} of ${man.recordKeys.length} record key${man.recordKeys.length === 1 ? "" : "s"} valid now` : "", man.host ? `managed host ${man.host.domain}${hostUsable ? "" : ", not valid now"}` : ""].filter(Boolean).join(", "));
+  // 0.68.0: every signature is hybrid, so the publisher (or its managed host) lists an ML-DSA-65 or ML-DSA-87 key valid now
+  const signerKeys = [...(man.recordKeys ?? []), ...(man.host?.keys ?? [])];
+  if (signerKeys.length) {
+    const live = (k: { validFrom?: string; validUntil?: string }) => (!k.validFrom || Date.parse(k.validFrom) <= Date.parse(now)) && (!k.validUntil || Date.parse(now) < Date.parse(k.validUntil));
+    const pq = signerKeys.filter((k) => (k.jwk as { kty?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg) && live(k));
+    add("pq", "Post-quantum key", pq.length ? "pass" : "fail", pq.length ? `${pq.map((k) => `${k.kid} (${(k.jwk as { alg: string }).alg})`).join(", ")}: records can be signed hybrid`
+      : `no ML-DSA-65 or ML-DSA-87 key valid now: from ${PQ_REQUIRED_FROM} a signature by ES256 alone is refused, so nothing this publisher signs would verify. Add an AKP key to recordKeys and cosign with it (PROTOCOL.md section 11a)`);
+  }
   // what a registry would check before storing a record from this publisher: schema, namespace, owner, date, signature
   const inst = man.publisher.institutionId;
   const asRegistry = (x: unknown) => !inst ? ["the manifest names no institution, so its records can't be checked as its own"]

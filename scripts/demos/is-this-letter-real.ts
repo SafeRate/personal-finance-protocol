@@ -17,6 +17,7 @@ import { ReferenceRouter } from "../../src/protocol/router";
 import { ReferenceRegistry, keysFromManifest, RecordKey } from "../../src/protocol/registry";
 import { signMandate, type MandateClaimsT } from "../../src/protocol/mandates";
 import { signLetter } from "../../src/protocol/prequal";
+import { generateMlDsa } from "../../src/protocol/signatures";
 import { verifyWebhook } from "../../src/protocol/events";
 import { CAPABILITY_VERSION } from "../../src/protocol/protocol";
 import { SCHEMA_VERSION } from "../../src/core/primitives";
@@ -48,6 +49,8 @@ export function record(): Recording {
   const { steps, push, facts, loanFields } = recorder(parties, { facts: ["Name", "Email", "Phone", "Income", "Assets", "Credit", "Social Security number", "Offer price", "The most the lender would lend"] });
   const SECRET = "broker-secret-0123456789";
   const wire: { url: string; headers: Record<string, string>; body: string; at: string }[] = [];
+  // the broker signs hybrid, ES256 and ML-DSA-65, as every signature must from 0.68.0
+  const brokerPq = generateMlDsa("ML-DSA-65"), BROKER_PQ = [{ key: brokerPq.secretKey, kid: "broker-pq-1" }];
   const pat = generateKeyPairSync("ec", { namedCurve: "P-256" }), brokerKey = generateKeyPairSync("ec", { namedCurve: "P-256" }), strangerKey = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwk = (k: KeyObject) => { const j = k.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
   const profile = { institutionId: BROKER, version: 1, updatedAt: "2026-11-01T00:00:00Z", hostedBy: "registry",
@@ -57,7 +60,7 @@ export function record(): Recording {
     profiles: [profile] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [BROKER]: SECRET },
     personKeys: { "pat-key": { key: pat.publicKey, personId: PAT, householdRef: HH } },
     // the keys the broker's own domain lists: a letter is checked against these
-    providerKeys: { [BROKER]: { keys: keysFromManifest([RecordKey.parse({ kid: "broker-1", jwk: jwk(brokerKey.publicKey) })]) } },
+    providerKeys: { [BROKER]: { keys: keysFromManifest([RecordKey.parse({ kid: "broker-1", jwk: jwk(brokerKey.publicKey) }), RecordKey.parse({ kid: "broker-pq-1", jwk: brokerPq.jwk })]) } },
     now: () => clock, transport: (url, headers, body) => { wire.push({ url, headers, body, at: clock }); return 200; }, notify: () => undefined,
     replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example",
   });
@@ -136,12 +139,12 @@ export function record(): Recording {
   const unsigned = { id: LETTER, schemaVersion: SCHEMA_VERSION, prequalificationId: PQ, providerId: BROKER, lender: { name: broker.legalName, nmlsId: brokerNmls }, loanOfficer: { name: "Example Officer", nmlsId: "0000101" },
     level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: offer.property, purchasePriceCents: offer.purchasePriceCents, loanAmountCents: offer.loanAmountCents,
     program: "Conventional 30-year fixed", occupancy: "primary", conditions: ["satisfactory appraisal"], issuedAt: clock, expiresAt: "2026-12-17T00:00:00Z" };
-  const letter = signLetter(unsigned as never, brokerKey.privateKey, "broker-1");
+  const letter = signLetter(unsigned as never, brokerKey.privateKey, "broker-1", BROKER_PQ);
   call("broker", BROKER, "issue_letter", `${brokerName} signs the letter`, { letter }, { marks: ["signed"], highlight: "purchasePriceCents",
     note: "The letter is signed with a key the broker's own domain lists. The publisher checks the signature, that the letter says what was asked for, and that it fits the preapproval.",
     whatIfs: [
       instead("broker", "What if the letter had been signed with a key the broker's domain does not list?", "refused", /signature doesn't verify/, "issue_letter", { letter: signLetter(unsigned as never, strangerKey.privateKey, "broker-1") }),
-      instead("broker", "What if the letter stated a higher price than Pat asked for?", "refused", /aren't the ones asked for/, "issue_letter", { letter: signLetter({ ...unsigned, purchasePriceCents: offer.purchasePriceCents + 2500000 } as never, brokerKey.privateKey, "broker-1") }),
+      instead("broker", "What if the letter stated a higher price than Pat asked for?", "refused", /aren't the ones asked for/, "issue_letter", { letter: signLetter({ ...unsigned, purchasePriceCents: offer.purchasePriceCents + 2500000 } as never, brokerKey.privateKey, "broker-1", BROKER_PQ) }),
     ] });
 
   // ---- 4. the letter goes with the offer, and the seller's agent checks it

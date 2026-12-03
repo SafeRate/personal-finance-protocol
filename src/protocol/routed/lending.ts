@@ -197,7 +197,7 @@ export const LENDING: Adapters = {
     if (!ctx.examKey) return { refused: ["this provider has no audit key to sign exam packages with (routing.examKey)"] };
     const b = ctx.body as { id: string; request: { authority: string; reference: string; requestedAt: string }; period: { from: string; to: string }; applicationIds?: string[] };
     const pkg = ctx.router.exportExamPackage({ id: b.id, schemaVersion: SCHEMA_VERSION, providerId: me(ctx), by: me(ctx), request: b.request, period: b.period,
-      ...(b.applicationIds ? { applicationIds: b.applicationIds } : {}) }, ctx.examKey.key, ctx.examKey.kid);
+      ...(b.applicationIds ? { applicationIds: b.applicationIds } : {}) }, ctx.examKey.key, ctx.examKey.kid, ctx.examKey.also ?? []);
     return { ok: { package: pkg } };
   },
 

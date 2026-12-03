@@ -113,7 +113,7 @@ export function checkPoppyMandate(operation: PoppyOperation, approval: PoppyAppr
   const carried = mandate ?? (PoppyMandateContent.safeParse(approval[POPPY_MANDATE_EXTENSION]).data as { mandate?: z.infer<typeof SignedMandate> } | undefined)?.mandate;
   if (!carried) issues.push("no signed mandate came with the approval");
   if (issues.length) return { ok: false, issues };
-  const v = verifyMandate(carried!, keys);
+  const v = verifyMandate(carried!, keys, now);
   if (!v.ok) return { ok: false, issues: [v.message.content ?? "the mandate's signature doesn't verify"] };
   // in force now, by the provider's clock: issued, not in the future, and not expired
   const basics = mandateBasics(v.claims, [v.claims.type], v.claims.subject, now).map((m) => m.content);

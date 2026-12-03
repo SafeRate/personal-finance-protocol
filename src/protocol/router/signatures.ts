@@ -74,7 +74,7 @@ export const signatureMethods = {
   signDocument(this: ReferenceRouter, mandate: z.infer<typeof SignedMandate>, householdRef: string): string[] {
     if (!this.liveKeyring()) return ["no person keys to verify the signature"];
     // the request names the provider, so its minimum assurance applies: read the request the claims name, then check
-    const peek = verifyMandate(mandate, this.liveKeyring() ?? {});
+    const peek = verifyMandate(mandate, this.liveKeyring() ?? {}, this.o.now());
     const named = peek.ok && peek.claims.type === "document_signature" ? this.signatureRequests.get(peek.claims.signatureRequestId) : undefined;
     const v = this.check(mandate, named?.providerId);
     if (!v.ok) return [v.message.content];
@@ -148,7 +148,7 @@ export const signatureMethods = {
       for (const m of s.mandates) {
         // verified without side effects first: a native signature is the person's own key, so a host attestation is
         // refused here before it could be logged as an accepted consent
-        const v = this.liveKeyring() ? verifyMandate(m, this.liveKeyring()!) : undefined;
+        const v = this.liveKeyring() ? verifyMandate(m, this.liveKeyring()!, this.o.now()) : undefined;
         const c = v?.ok && v.claims.type === "document_signature" ? v.claims : undefined;
         if (!c || c.personId !== s.personId || c.signatureRequestId !== r.id || !sameDigest(r.documents.find((d) => d.id === c.documentId)?.sha256, c.preSigningSha256)) {
           issues.push(`${s.personId}'s native signature doesn't verify for this request`); continue;

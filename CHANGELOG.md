@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.68.0 — Every signature is hybrid
+
+Published 2026-12-03. Minor. A breaking change for signers: from 2026-12-03T00:00:00Z, a signature by ES256 alone is refused. No records from outside the project had been published, so nothing published needs migrating; the project's registry index was already hybrid.
+
+- **ML-DSA is required, whatever the signer's keys say.** `checkSigned` refuses any signature set without an ML-DSA-65 or ML-DSA-87 signature when judged at or after `PQ_REQUIRED_FROM` (src/protocol/signatures.ts). ML-DSA-44 may be added but doesn't count. It covers published records (including those a managed host signs), prequalification letters and MCP `verify_letter`, wire instructions, exam packages, signing evidence, person-key bindings, vouches, attributions, and the registry index.
+  - The cutoff is the verifier's own time, never the record's version or a date it states: a forger able to make ES256 signatures could write any of those.
+  - Before, ML-DSA was required only once the signer's keyring marked an ML-DSA key `required`. That rule still applies, and still protects a signer from verifiers on older versions.
+- **Host attestations are cosigned.** A `host-attested` mandate gains `cosignatures`: the host's ML-DSA signatures over the same attestation. `signHostAttested` takes them as `also`, and `verifyMandate` takes the verifier's time and, from the cutoff, refuses an attestation without one by the same host. A host's ML-DSA keys go in its keyring like its ES256 key; the reference router now passes them through.
+- **The checks:** the file check and the integration check fail a manifest whose record keys (and managed host's keys) include no ML-DSA-65 or ML-DSA-87 key. The file check also recognizes a manifest that only publishes keys (0.67.0).
+- **Reference provider:** `routing.examKey` takes `also`, the audit key's ML-DSA cosigner.
+- **Not covered:** passkey and person-key mandates (authenticators don't offer ML-DSA yet; a mandate is short-lived and bound to one action), and RFC 9421 request, webhook and Web Bot Auth signatures (they authenticate a live call). Key substitution over TLS isn't covered either: pinning publishers' keys in the registry is planned.
+- **Spec:** PROTOCOL section 11a says all of this, with the migration path for a publisher without an ML-DSA key: generate one with `generateMlDsa`, or have a managed host sign for it. Section 17 is updated, and the kit's key steps now create both keys.
+- **Fixtures:** `hostAttestedWithPqCosignature` (valid) and `hostAttestedCosignatureNotAString` (invalid) in signed-mandate. Tests sign hybrid throughout, with new tests that ES256 alone is refused after the cutoff and accepted before it.
+
 ## 0.67.1 — Demos: recorded stories, tools and videos
 
 Published 2026-12-03. Patch; no schema changes and no new rules: every record written for an earlier version stays valid.

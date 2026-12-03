@@ -11,6 +11,7 @@
  *
  *   bun run scripts/demos/no-passkey-needed.ts     print the recording as JSON
  */
+import { generateMlDsa } from "../../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { ReferenceProvider } from "../../src/protocol/reference";
@@ -50,7 +51,9 @@ export function record(): Recording {
   const hostKey = generateKeyPairSync("ec", { namedCurve: "P-256" }), strangerKey = generateKeyPairSync("ec", { namedCurve: "P-256" });
   const jwk = (k: KeyObject) => { const j = k.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
   // the key the publisher's own domain lists for the statements it signs
-  const hostKeys = keysFromManifest([RecordKey.parse({ kid: "attest-1", jwk: jwk(hostKey.publicKey) })]);
+  // and its ML-DSA-65 key, which cosigns every statement, as 0.68.0 requires
+  const hostPq = generateMlDsa("ML-DSA-65"), HOST_PQ = [{ key: hostPq.secretKey, kid: "attest-pq-1" }];
+  const hostKeys = keysFromManifest([RecordKey.parse({ kid: "attest-1", jwk: jwk(hostKey.publicKey) }), RecordKey.parse({ kid: "attest-pq-1", jwk: hostPq.jwk })]);
   const profile = (id: string, host: string, over: object = {}) => ({ institutionId: id, version: 1, updatedAt: "2026-11-01T00:00:00Z", hostedBy: "registry", accepts: [{ requestType: "quote_request", verticals: ["mortgage"], states: ["IL"] }],
     delivery: { webhook: { url: `https://${host}/hooks`, signing: "standard-webhooks" }, fallback: { email: [`quotes@${host}`] } }, responseChannels: ["api"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4 }, ...over });
   const router = new ReferenceRouter({
@@ -78,7 +81,7 @@ export function record(): Recording {
   /** The same request with a different statement, or to a different lender, and how the router answers it. */
   const instead = (question: string, because: RegExp, o: { claims?: Record<string, unknown>; attestation?: Partial<HostAttestationT>; key?: KeyObject; providerId?: string }, note?: string) => () => {
     const id = `example:pq-aside-${++asks}`, to = o.providerId ?? BROKER;
-    const body = request(id, to, signHostAttested(claims({ prequalificationId: id, providerId: to, ...o.claims }), attestation(o.attestation), o.key ?? hostKey.privateKey, "attest-1"));
+    const body = request(id, to, signHostAttested(claims({ prequalificationId: id, providerId: to, ...o.claims }), attestation(o.attestation), o.key ?? hostKey.privateKey, "attest-1", HOST_PQ));
     return whatIf(SLUG, question, "refused", because, "request_prequalification", body, aside(shopper, "request_prequalification", body), note);
   };
 
@@ -87,7 +90,7 @@ export function record(): Recording {
   push({ kind: "say", from: PAT, text: `I'd like ${brokerName} to prequalify me. I haven't set up a passkey.` });
   push({ kind: "say", from: AGENT, text: `You don't need one for this. ${HOST.name} can record your consent itself: you agree on its page, where you are signed in, and it signs a statement of what you agreed to. I've opened the page.` });
   push({ kind: "say", from: PAT, text: "I've read it and clicked Share." });
-  const agreed = claims({ prequalificationId: PQ }), evidence = attestation(), statement = signHostAttested(agreed, evidence, hostKey.privateKey, "attest-1");
+  const agreed = claims({ prequalificationId: PQ }), evidence = attestation(), statement = signHostAttested(agreed, evidence, hostKey.privateKey, "attest-1", HOST_PQ);
   push({ kind: "message", from: PUBLISHER, to: AGENT, title: `${HOST.name} signs a statement of what Pat agreed to`, channel: "api", marks: ["consent", "signed"], at: clock, spec: "6-mandates", highlight: "verifiedBy",
     note: `The publisher signs as itself. It does not claim to be Pat's signature. The statement says how Pat was verified, when, that Pat was present, and the hash of the screen Pat agreed to. That screen read: "${SCREEN}"`,
     body: { claims: agreed, attestation: evidence, signed: statement } });
@@ -113,7 +116,7 @@ export function record(): Recording {
   if (wire.length - sentBefore !== 1 || wire.some((w) => w.url.includes("bank.example"))) throw new Error(`${SLUG}: expected one event, to the broker`);
 
   // what any verifier reads from the statement: the claims, the level and the host's evidence
-  const read = verifyMandate(statement, { "attest-1": { key: hostKey.publicKey, host: HOST.domain, kind: "host" as const } });
+  const read = verifyMandate(statement, { "attest-1": { key: hostKey.publicKey, host: HOST.domain, kind: "host" as const }, "attest-pq-1": { key: hostPq.publicKey, host: HOST.domain, kind: "host" as const } });
   if (!read.ok || read.assurance !== "host_attested") throw new Error(`${SLUG}: the statement does not verify as attested by the host`);
   push({ kind: "message", from: PUBLISHER, to: BROKER, title: `${brokerName} fetches what Pat agreed to share`, channel: "api", marks: ["consent"], at: clock, spec: "6-mandates", highlight: "assurance",
     note: "The reference code keeps the request and the consent it came with. It does not build the data the link returns, so the table shows what the consent covers. The level and the evidence are what a verifier reads from the statement.",

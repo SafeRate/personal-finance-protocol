@@ -1028,7 +1028,7 @@ export class ReferenceRouter {
   /** @internal */ liveKeyring(): Record<string, KeyObject | PersonKey | HostKey> | undefined {
     const now = this.o.now();
     // a host key outside its validity window (retired, or reported compromised) attests nothing
-    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return key instanceof KeyObject && !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // consents are ES256
+    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // ES256 signs a consent; ML-DSA cosigns it
     // a superseded binding stays superseded: revoking the binding that replaced it doesn't bring the old key back
     const t = Date.parse(now);
     const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && Date.parse(b.revokedAt) <= t) && !(b.validUntil && Date.parse(b.validUntil) <= t)
@@ -1048,7 +1048,7 @@ export class ReferenceRouter {
    */
   /** Verifies a mandate; `forProvider` names the provider it's for when its claims don't (a lock change, a signature). */
   /** @internal */ check(m: z.infer<typeof SignedMandate>, forProvider?: string): ReturnType<typeof verifyMandate> {
-    const v = verifyMandate(m, this.liveKeyring() ?? {});
+    const v = verifyMandate(m, this.liveKeyring() ?? {}, this.o.now());
     if (!v.ok || v.assurance !== "host_attested") return v;
     const providerId = (v.claims as { providerId?: string }).providerId ?? forProvider;
     const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };

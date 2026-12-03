@@ -217,7 +217,7 @@ export class ReferenceProvider {
   }
 
   private verify(m: unknown, types: MandateClaimsT["type"][], subject: string): { claims?: MandateClaimsT; messages: MessageT[] } {
-    const v = verifyMandate(m as never, this.o.personKeys);
+    const v = verifyMandate(m as never, this.o.personKeys, this.o.now());
     if (!v.ok) return { messages: [v.message] };
     // a bare key isn't tied to anyone until it signs: from then on it signs only for that person and household
     const kid = keyIdOf(m), entry = kid && Object.hasOwn(this.o.personKeys, kid) ? this.o.personKeys[kid] : undefined;

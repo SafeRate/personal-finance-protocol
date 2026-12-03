@@ -302,6 +302,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       authenticatorData: "Passkey: the authenticator data, base64url (relying party, user presence and verification).",
       clientDataJSON: "Passkey: the client data, base64url (type, challenge, origin).",
       signature: "Passkey: the assertion signature, base64url DER.",
+      cosignatures: "Host attestation: the host's ML-DSA signatures over the same attestation, as compact JWSs. Required from 0.68.0, when a signature by ES256 alone is refused.",
     } },
   "protocol-error": { title: "Protocol error", description: "Experimental. A protocol-level failure (missing header, bad signature, unsupported version, idempotency conflict), returned with an HTTP error status.", fields: {
       error: "The failure: a stable protocol.* code and a human-readable detail.",

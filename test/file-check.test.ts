@@ -32,10 +32,11 @@ const INST = "example:inst_harbor_lending", D = "harborlending.example";
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const pub = publicKey.export({ format: "jwk" }) as { x: string; y: string };
 const ecJwk = (k: { x: string; y: string }) => ({ kty: "EC", crv: "P-256", x: k.x, y: k.y });
+const lenderPq = generateMlDsa("ML-DSA-65"), LENDER_PQ = [{ key: lenderPq.secretKey, kid: "rk-pq-1" }];   // 0.68.0: every record is hybrid
 const institution = () => ({ id: INST, schemaVersion: "0.65.0", legalName: "Example Harbor Lending LLC", kind: "independent_mortgage_bank", identifiers: [{ scheme: "nmls", value: "0000099" }],
   charter: { type: "nonbank", charteringAuthority: "State LLC" }, domain: D });
 const manifest = (over: object = {}) => ({ ...fixture("protocol-manifest.json"), schemaVersion: "0.65.0", publisher: { name: "Example Harbor Lending", url: `https://${D}`, institutionId: INST },
-  recordKeys: [{ kid: "rk-1", jwk: ecJwk(pub) }], profile: `https://${D}/pfp/profile.json`, records: `https://${D}/pfp/records.json`, ...over });
+  recordKeys: [{ kid: "rk-1", jwk: ecJwk(pub) }, { kid: "rk-pq-1", jwk: lenderPq.jwk }], profile: `https://${D}/pfp/profile.json`, records: `https://${D}/pfp/records.json`, ...over });
 const profile = () => ({ ...fixture("provider-profile.json"), schemaVersion: "0.65.0", institutionId: INST, hostedBy: "provider",
   accepts: [{ requestType: "quote_request", verticals: ["mortgage"], purposes: ["purchase"], states: ["IL", "IN"] }],
   delivery: { webhook: { url: `https://api.${D}/hooks`, signing: "standard-webhooks" }, fallback: { email: [`quotes@${D}`] } } });
@@ -43,7 +44,7 @@ const license = (state: string) => ({ schemaVersion: "0.65.0", holder: { institu
   status: "approved", source: "nmls_consumer_access", verifiedAt: "2026-11-30T00:00:00Z", expiresAt: "2027-12-31" });
 const product = (over: object = {}) => ({ ...fixture("financing-product.json", "wholesaleConforming"), id: "example:harbor-conforming-30", institutionId: INST, ...over });
 const officer = () => ({ ...fixture("person-profile.json"), id: "example:harbor-lo-1", institutionId: INST });
-const signed = (record: object, kind = "financing-product", key = privateKey, kid = "rk-1") => signRecord({ kind, record, publisherId: INST, publishedAt: "2026-12-01T00:00:00Z" } as never, key, kid);
+const signed = (record: object, kind = "financing-product", key = privateKey, kid = "rk-1", also = LENDER_PQ) => signRecord({ kind, record, publisherId: INST, publishedAt: "2026-12-01T00:00:00Z" } as never, key, kid, also);
 const lenderSet = () => [institution(), manifest(), profile(), license("IL"), license("IN"), product(), officer(), signed(product({ id: "example:harbor-fha-30" }))];
 const run = (files: unknown, opts: Parameters<typeof verifyFiles>[1] = {}) => verifyFiles(files, { now: NOW, questionSets: QUESTION_SETS, ...opts });
 
@@ -139,8 +140,10 @@ const run = (files: unknown, opts: Parameters<typeof verifyFiles>[1] = {}) => ve
   const pq = generateMlDsa("ML-DSA-65");
   const hybrid = signRecord({ kind: "financing-product", record: product(), publisherId: INST, publishedAt: "2026-12-01T00:00:00Z" } as never, privateKey, "rk-1", [{ key: pq.secretKey, kid: "pq-1" }]);
   const pqManifest = manifest({ recordKeys: [{ kid: "rk-1", jwk: ecJwk(pub) }, { kid: "pq-1", jwk: pq.jwk, required: true }] });
-  report(statusOf(run([pqManifest, hybrid]), "cross:signature").join() === "pass" && statusOf(run([pqManifest, signed(product())]), "cross:signature").join() === "fail",
+  report(statusOf(run([pqManifest, hybrid]), "cross:signature").join() === "pass" && statusOf(run([pqManifest, signed(product(), "financing-product", privateKey, "rk-1", [])]), "cross:signature").join() === "fail",
     "across: a hybrid ES256 and ML-DSA record passes; ES256 alone fails once ML-DSA is required");
+  report(statusOf(run([manifest(), signed(product(), "financing-product", privateKey, "rk-1", [])], { now: "2026-12-04T00:00:00Z" }), "cross:signature").join() === "fail",
+    "across: from 0.68.0, ES256 alone fails even where no key is marked required");
   const offHook = run([institution(), { ...profile(), delivery: { webhook: { url: "https://hooks.elsewhere.example/x", signing: "standard-webhooks" }, fallback: { email: [] } } }]);
   report(statusOf(offHook, "cross:webhooks").join() === "fail", "across: a hosted profile's webhook off the institution's domain fails");
   report(statusOf(run([institution(), manifest({ publisher: { name: "X", url: `https://${D}`, institutionId: "example:inst_other" } })]), "cross:manifest").join() === "fail", "across: a manifest for another institution fails");
@@ -219,7 +222,7 @@ const run = (files: unknown, opts: Parameters<typeof verifyFiles>[1] = {}) => ve
     const s = signed(product());
     const pq = generateMlDsa("ML-DSA-44");
     const hybrid = signRecord({ kind: "financing-product", record: product({ id: "example:harbor-pq" }), publisherId: INST, publishedAt: "2026-12-01T00:00:00Z" } as never, privateKey, "rk-1", [{ key: pq.secretKey, kid: "pq-1" }]);
-    const m = manifest({ recordKeys: [{ kid: "rk-1", jwk: ecJwk(pub) }, { kid: "pq-1", jwk: pq.jwk }] });
+    const m = manifest({ recordKeys: [{ kid: "rk-1", jwk: ecJwk(pub) }, { kid: "pq-1", jwk: pq.jwk }, { kid: "rk-pq-1", jwk: lenderPq.jwk }] });
     r = (globalThis as unknown as { pfpVerifyFiles: typeof verifyFiles }).pfpVerifyFiles([institution(), m, profile(), license("IL"), license("IN"), s, hybrid, { ...s, record: { ...s.record, programName: "changed" } }], { now: NOW });
   } catch (e) { error = e instanceof Error ? e.stack ?? e.message : String(e); }
   finally { (globalThis as { Buffer?: unknown }).Buffer = saved; }

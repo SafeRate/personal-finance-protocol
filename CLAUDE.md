@@ -1,8 +1,8 @@
 # Personal Finance Protocol: working rules
 
-An open schema and agentic protocol for personal finance products, now at v0.67.1.
+An open schema and agentic protocol for personal finance products, now at v0.68.0.
 v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to v0.13.0 followed on
-2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 to v0.67.0 on 2026-12-02, and v0.67.1 on 2026-12-03. One commit and one `vX.Y.Z`
+2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 to v0.67.0 on 2026-12-02, and v0.67.1 to v0.68.0 on 2026-12-03. One commit and one `vX.Y.Z`
 tag per release: release the same way, with its changelog entry.
 
 Releasing (from 0.62.0; never a blanket find-and-replace of the version, which also
@@ -78,7 +78,9 @@ own words, under the name of the agency they come from (2026-11-28, kept 2026-12
 named, never converted, in this repository: MISMO's license doesn't allow its derivative works under Apache-2.0,
 so converters live in implementers' code (2026-12-02). No application-layer encryption before 1.0: the
 custodian and managed hosts hold keys, so it wouldn't change who can read data; PROTOCOL §18 says who sees what
-and reserves `encryptionKeys` and `encrypted` (2026-12-02).
+and reserves `encryptionKeys` and `encrypted` (2026-12-02). Every signature is hybrid from 0.68.0: verifiers refuse ES256 alone on records, letters, wires, exam packages,
+evidence, bindings, vouches, attributions and host attestations, judged at the verifier's time (`PQ_REQUIRED_FROM`); passkey
+mandates and request signatures stay ES256 until platforms offer ML-DSA (2026-12-03).
 
 Still open: how much of the schema is marked stable before 1.0, whether title loans and home-equity
 investments stay in, and when the repository becomes public. Do not build on a guess;

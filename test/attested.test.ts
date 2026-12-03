@@ -6,6 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
+import { generateMlDsa } from "../src/protocol/signatures";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signHostAttested, signMandate, verifyMandate, type MandateClaimsT, type HostAttestationT } from "../src/protocol/mandates";
 import { keysFromManifest, RecordKey } from "../src/protocol/registry";
@@ -18,7 +19,8 @@ const sha = (c: string) => `sha256:${c.repeat(64).slice(0, 64)}`;   // a digest 
 const kp = () => generateKeyPairSync("ec", { namedCurve: "P-256" });
 const host = kp(), other = kp(), pat = kp();
 const hj = host.publicKey.export({ format: "jwk" }) as { x: string; y: string };
-const hostKeys = keysFromManifest([RecordKey.parse({ kid: "attest-1", jwk: { kty: "EC", crv: "P-256", x: hj.x, y: hj.y } })]);
+const hostPq = generateMlDsa("ML-DSA-65"), HOST_PQ = [{ key: hostPq.secretKey, kid: "attest-pq-1" }];   // 0.68.0: the host cosigns with ML-DSA
+const hostKeys = keysFromManifest([RecordKey.parse({ kid: "attest-1", jwk: { kty: "EC", crv: "P-256", x: hj.x, y: hj.y } }), RecordKey.parse({ kid: "attest-pq-1", jwk: hostPq.jwk })]);
 
 const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
 const B = "example:inst_chicago_broker", A = "example:inst_first_bank";
@@ -45,10 +47,23 @@ const claims = (over: object = {}) => ({ id: `example:m-att-${++n}`, subject: HH
   type: "data_sharing_consent", providerId: B, applicationId: "example:app-att", fields: ["income"], ssn: false, ...over }) as MandateClaimsT;
 const att = (over: Partial<HostAttestationT> = {}): HostAttestationT => ({ host: { domain: "publisher.example", name: "Example Publisher" }, sessionId: "sess-123", verifiedBy: "email_verified", at: clock,
   personPresent: true, screenSha256: sha("5"), ...over });
-const attested = (c = claims(), a = att(), key = host, kid = "attest-1") => signHostAttested(c, a, key.privateKey, kid);
+const attested = (c = claims(), a = att(), key = host, kid = "attest-1", also = HOST_PQ) => signHostAttested(c, a, key.privateKey, kid, also);
 
 // ---- 1. verification
-const keyring = { "attest-1": { key: host.publicKey, host: "publisher.example", kind: "host" as const } };
+const keyring = { "attest-1": { key: host.publicKey, host: "publisher.example", kind: "host" as const }, "attest-pq-1": { key: hostPq.publicKey, host: "publisher.example", kind: "host" as const } };
+{
+  // 0.68.0: from PQ_REQUIRED_FROM an attestation needs the host's ML-DSA cosignature, by the verifier's clock
+  const es256Only = attested(claims(), att(), host, "attest-1", []);
+  report(verifyMandate(es256Only, keyring, "2026-12-02T00:00:00Z").ok && !verifyMandate(es256Only, keyring, "2026-12-04T00:00:00Z").ok,
+    "post-quantum: ES256 alone is accepted before the cutoff and refused after it");
+  const otherPq = generateMlDsa("ML-DSA-65");
+  const ring2 = { ...keyring, "elsewhere-pq": { key: otherPq.publicKey, host: "other.example", kind: "host" as const } };
+  report(!verifyMandate(attested(claims(), att(), host, "attest-1", [{ key: otherPq.secretKey, kid: "elsewhere-pq" }]), ring2).ok, "post-quantum: a cosignature by another host's key fails");
+  const a1 = attested(), a2 = attested(claims({ fields: ["income", "assets"] }));
+  report(!verifyMandate({ ...a1, cosignatures: a2.cosignatures }, keyring).ok, "post-quantum: a cosignature over a different attestation fails");
+  const weak = generateMlDsa("ML-DSA-44"), ring3 = { ...keyring, "attest-pq-44": { key: weak.publicKey, host: "publisher.example", kind: "host" as const } };
+  report(!verifyMandate(attested(claims(), att(), host, "attest-1", [{ key: weak.secretKey, kid: "attest-pq-44" }]), ring3, "2026-12-04T00:00:00Z").ok, "post-quantum: an ML-DSA-44 cosignature alone doesn't meet the requirement");
+}
 const v = verifyMandate(attested(), keyring);
 report(v.ok && v.assurance === "host_attested" && v.attestation?.verifiedBy === "email_verified", "verify: a host-attested consent verifies, labeled host_attested, with the host's evidence");
 report(!verifyMandate(attested(claims(), att(), other), keyring).ok, "verify: one not signed by the attesting host's key fails");

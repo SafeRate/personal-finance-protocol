@@ -179,6 +179,18 @@ export function unsignedFields(received: unknown, parsed: unknown, path = ""): s
     : unsignedFields((received as Record<string, unknown>)[k], (parsed as Record<string, unknown>)[k], path ? `${path}.${k}` : k));
 }
 
+/**
+ * From this time (0.68.0), every signature checked is hybrid: an ML-DSA-65 or ML-DSA-87 signature beside or instead of
+ * ES256, whatever the signer's keyring marks required. Judged at the verifier's time, never at a time the document
+ * states: a forger who could make ES256 signatures could also backdate one. A record signed with ES256 alone before then
+ * survives only where something post-quantum vouched for it first, such as the registry's hybrid-signed index.
+ */
+export const PQ_REQUIRED_FROM = "2026-12-03T00:00:00Z";
+/** The ML-DSA parameter sets that meet the requirement: NIST category 3 and above (FIPS 204). */
+export const PQ_ACCEPTED: readonly SignatureAlg[] = ["ML-DSA-65", "ML-DSA-87"];
+/** Whether a verifier at this time requires a post-quantum signature. */
+export const pqRequiredAt = (at: string) => Date.parse(at) >= Date.parse(PQ_REQUIRED_FROM);
+
 /** The algorithms a keyring requires at a time: those of its required keys valid then. */
 export function requiredAlgs(ring: Record<string, SigningKey>, at: string): (SignatureAlg | "unsupported-key")[] {
   const t = Date.parse(at);
@@ -226,6 +238,7 @@ export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, r
   if (new Set(all.map((c) => c.kid)).size !== all.length) return { ok: false, issue: "each signature is by a different key" };
   const missing = requiredAlgs(ring, at).filter((a) => !all.some((c) => c.alg === a));
   if (missing.length) return { ok: false, issue: `${whose} keys require an ${missing.join(" and an ")} signature, and this has none` };
+  if (pqRequiredAt(at) && !all.some((c) => PQ_ACCEPTED.includes(c.alg))) return { ok: false, issue: `a signature by ES256 alone is refused from ${PQ_REQUIRED_FROM}: it needs an ML-DSA-65 or ML-DSA-87 signature too` };
   return { ok: true, primary: all[0], all };
 }
 

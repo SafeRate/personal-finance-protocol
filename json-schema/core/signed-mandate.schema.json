@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.67/signed-mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.68/signed-mandate.schema.json",
   "title": "Signed mandate",
   "description": "A mandate as transmitted: a compact JWS (ES256 or ML-DSA), a host's attestation, or a passkey (WebAuthn) assertion.",
   "x-stability": "stable",
@@ -101,6 +101,13 @@
         "token": {
           "type": "string",
           "description": "The compact JWS: header, claims and signature."
+        },
+        "cosignatures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Host attestation: the host's ML-DSA signatures over the same attestation, as compact JWSs. Required from 0.68.0, when a signature by ES256 alone is refused."
         }
       },
       "required": [

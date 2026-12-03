@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
+import { generateMlDsa } from "../src/protocol/signatures";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate } from "../src/protocol/mandates";
 import { keysFromManifest, RecordKey } from "../src/protocol/registry";
@@ -63,7 +64,9 @@ const profile = { institutionId: B, version: 1, updatedAt: "2026-11-01T00:00:00Z
 const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
 const patK = generateKeyPairSync("ec", { namedCurve: "P-256" }), samK = generateKeyPairSync("ec", { namedCurve: "P-256" }), titleK = generateKeyPairSync("ec", { namedCurve: "P-256" }), fraudK = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const tj = titleK.publicKey.export({ format: "jwk" }) as { x: string; y: string };
-const titleKeys = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: { kty: "EC", crv: "P-256", x: tj.x, y: tj.y } })]);
+const titlePq = generateMlDsa("ML-DSA-65"), TITLE_PQ = [{ key: titlePq.secretKey, kid: "title-pq-1" }];   // 0.68.0: hybrid
+const titlePqKey = RecordKey.parse({ kid: "title-pq-1", jwk: titlePq.jwk });
+const titleKeys = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: { kty: "EC", crv: "P-256", x: tj.x, y: tj.y } }), titlePqKey]);
 const notes: { to: string; subject: string; body: string }[] = [];
 const router = new ReferenceRouter({
   profiles: [profile] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [B]: "secret-b-0123456789" },
@@ -119,10 +122,10 @@ const wire = (version: number, over: object = {}) => ({ id: `example:wire-${vers
   issuedBy: { institutionId: TITLE, name: "Example Title Co", partyId: "title" }, beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
   amountCents: 11000000, issuedAt: clock, validUntil: "2026-12-31T00:00:00Z", ...over });
 report(routingNumberValid("123456780") && !routingNumberValid("123456789"), "wires: routing numbers are checksummed");
-report(router.issueWireInstructions(signWireInstructions({ ...wire(1), issuedBy: { institutionId: TITLE, name: "Example Title Co", partyId: "buyer-agent" } }, titleK.privateKey, "title-1")).some((x) => x.includes("settlement agent")),
+report(router.issueWireInstructions(signWireInstructions({ ...wire(1), issuedBy: { institutionId: TITLE, name: "Example Title Co", partyId: "buyer-agent" } }, titleK.privateKey, "title-1", TITLE_PQ)).some((x) => x.includes("settlement agent")),
   "wires: only from the settlement agent, escrow officer, or closing attorney");
 report(router.issueWireInstructions(signWireInstructions(wire(1), fraudK.privateKey, "title-1")).some((x) => x.includes("don't send money")), "wires: refused when not signed with the title company's key");
-const w1 = signWireInstructions(wire(1), titleK.privateKey, "title-1");
+const w1 = signWireInstructions(wire(1), titleK.privateKey, "title-1", TITLE_PQ);
 report(router.issueWireInstructions({ ...w1, forFurtherCreditTo: "account 999" } as never).some((x) => x.includes("forFurtherCreditTo")),
   "wires: a field added after signing is refused by the router, not dropped and passed as verified");
 const n0 = notes.length;
@@ -133,13 +136,13 @@ report(verifyWireInstructions({ ...w1, beneficiary: { ...w1.beneficiary, further
 report(verifyWireInstructions({ ...w1, note: "call this number to confirm" }, titleKeys, clock).some((x) => x.includes("no signature covers")), "wires: an unsigned top-level note is refused");
 report(verifyWireInstructions(w1, titleKeys, "2027-01-01T00:00:00Z").some((x) => x.includes("expired")), "wires: expired instructions fail");
 // judged at the verifier's time: a key the title company has since reported compromised signs nothing, whatever date it states
-const compromised = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: { kty: "EC", crv: "P-256", x: tj.x, y: tj.y }, validUntil: "2026-12-01T00:00:00Z", compromised: true })]);
+const compromised = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: { kty: "EC", crv: "P-256", x: tj.x, y: tj.y }, validUntil: "2026-12-01T00:00:00Z", compromised: true }), titlePqKey]);
 report(verifyWireInstructions(w1, compromised, clock).some((x) => x.includes("stopped being valid") && x.includes("don't send money")), "wires: signed with a key reported compromised before now: don't send money");
-report(verifyWireInstructions(signWireInstructions(wire(1, { issuedAt: "2026-11-15T00:00:00Z" }), titleK.privateKey, "title-1"), compromised, clock).some((x) => x.includes("stopped being valid")),
+report(verifyWireInstructions(signWireInstructions(wire(1, { issuedAt: "2026-11-15T00:00:00Z" }), titleK.privateKey, "title-1", TITLE_PQ), compromised, clock).some((x) => x.includes("stopped being valid")),
   "wires: backdating issuedAt to when the key was good doesn't help");
-report(verifyWireInstructions(signWireInstructions(wire(1, { issuedAt: "2026-12-25T00:00:00Z" }), titleK.privateKey, "title-1"), titleKeys, clock).some((x) => x.includes("in the future")), "wires: instructions dated in the future fail");
+report(verifyWireInstructions(signWireInstructions(wire(1, { issuedAt: "2026-12-25T00:00:00Z" }), titleK.privateKey, "title-1", TITLE_PQ), titleKeys, clock).some((x) => x.includes("in the future")), "wires: instructions dated in the future fail");
 const n1 = notes.length;
-router.issueWireInstructions(signWireInstructions(wire(2, { beneficiary: { ...wire(1).beneficiary, accountNumber: "000987654321" } }), titleK.privateKey, "title-1"));
+router.issueWireInstructions(signWireInstructions(wire(2, { beneficiary: { ...wire(1).beneficiary, accountNumber: "000987654321" } }), titleK.privateKey, "title-1", TITLE_PQ));
 const warned = notes.slice(n1);
 report(warned.some((x) => x.subject.includes("WARNING") && x.to === "pat@home.example") && warned.some((x) => x.to === "+13125550111") && warned.some((x) => x.to === "sam@home.example"),
   "wires: a changed account is a WARNING, sent at once on every channel, texts included");

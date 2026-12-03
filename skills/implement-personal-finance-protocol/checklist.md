@@ -1,7 +1,7 @@
-# Requirements checklist (v0.67)
+# Requirements checklist (v0.68)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 247 statements:
-2 SHOULD NOT, 69 MUST NOT, 51 MUST, 7 SHOULD, 32 REFUSED, 49 ONLY, 37 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 252 statements:
+2 SHOULD NOT, 70 MUST NOT, 53 MUST, 7 SHOULD, 34 REFUSED, 49 ONLY, 37 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-d63a74`: A patch release (0.67.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-4dc395`: A patch release (0.68.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -284,7 +284,11 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST** `pfp-11a-e56b23`: Each must be by a different key, and all must be over one payload.
 - [ ] **MUST NOT** `pfp-11a-176e84`: So once a signer has gone hybrid, a record can't be stripped back to ES256 alone.
 - [ ] **ONLY** `pfp-11a-584f9c`: Mark a key required only once everything new carries it.
+- [ ] **REFUSED** `pfp-11a-007cc7`: From `PQ_REQUIRED_FROM`, 2026-12-03T00:00:00Z, a verifier refuses a signature by ES256 alone on everything listed above, whether or not the signer's keys mark ML-DSA required.
+- [ ] **MUST** `pfp-11a-306c7e`: At least one signature must be ML-DSA-65 or ML-DSA-87; ML-DSA-44 may be added but doesn't count.
+- [ ] **MUST NOT** `pfp-11a-2bc20b`: The cutoff is the verifier's own time, never the record's `schemaVersion` or a date it states.
 - [ ] **REQUIRED** `pfp-11a-075692`: In keys.json, the ML-DSA key is marked required from 2026-11-30T03:09:10Z.
+- [ ] **REFUSED** `pfp-11a-108157`: From the cutoff, an attestation without that cosignature is refused.
 - [ ] **MUST NOT** `pfp-11a-790701`: They're always shown as the publisher's statement, never the institution's own.
 - [ ] **MUST** `pfp-11a-0a7c14`: The address must be a subdomain of the host's verified domain.
 - [ ] **MUST** `pfp-11a-9d7c6b`: The manifest there must name the party, and name the host as its managed host.
@@ -377,6 +381,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **REFUSED** `pfp-18-470363`: Scenarios are anonymous and strict: identity fields are rejected.
 - [ ] **ONLY** `pfp-18-80cd1a`: Household data is shared only under consent, only the fields named, only with the provider named.
+- [ ] **MUST** `pfp-18-51bb46`: From 0.68.0, every signed record, letter, wire instruction, exam package, piece of signing evidence, key binding, vouch, attribution and host attestation must carry an ML-DSA-65 or ML-DSA-87 signature: one by ES256 alone is refused.
 - [ ] **MUST NOT** `pfp-18-aafbea`: It is never signed by the agent or the publisher acting as the person.
 - [ ] **ONLY** `pfp-18-2add43`: Every call and delivery goes over TLS, and personal data moves only under the person's consent, to the provider named, with the fields named.
 - [ ] **ONLY** `pfp-18-4ceae8`: The shopping service or publisher that holds a household's data keeps it, and releases it only under the person's consents.

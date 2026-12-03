@@ -4,6 +4,7 @@
  * Closing, underwriting, audit and the registry, for a broker, a bank the application wasn't shared with, the
  * household that shared it, another household, the title company and a buyer's agent. All fictional.
  */
+import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceProvider } from "../src/protocol/reference";
@@ -34,7 +35,9 @@ const profile = (id: string, host: string) => ({ institutionId: id, version: 1, 
 const patK = generateKeyPairSync("ec", { namedCurve: "P-256" }), samK = generateKeyPairSync("ec", { namedCurve: "P-256" }), oliveK = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const titleK = generateKeyPairSync("ec", { namedCurve: "P-256" }), examK = generateKeyPairSync("ec", { namedCurve: "P-256" }), lenderK = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const jwkOf = (k: typeof titleK) => { const j = k.publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
-const titleKeys = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: jwkOf(titleK) })]);
+// 0.68.0: every signature is hybrid, so each party has an ML-DSA-65 key beside its ES256 key
+const titlePq = generateMlDsa("ML-DSA-65"), examPq = generateMlDsa("ML-DSA-65"), lenderPq = generateMlDsa("ML-DSA-65");
+const titleKeys = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: jwkOf(titleK) }), RecordKey.parse({ kid: "title-pq-1", jwk: titlePq.jwk })]);
 const router = new ReferenceRouter({
   profiles: [profile(B, "broker.example"), profile(A, "bank.example")] as never, institutions: L.institutions, licenses: L.licenses, products: [],
   webhookSecrets: { [B]: "secret-b-0123456789", [A]: "secret-a-0123456789" },
@@ -60,7 +63,7 @@ report(router.putTransaction({ id: TX, schemaVersion: SV, kind: "purchase", hous
 const product = load("financing-product.json").valid.find((c: { name: string }) => c.name === "wholesaleConforming").record;
 const LENDER = product.institutionId as string;
 const registry = new ReferenceRegistry({ now: () => clock, hosts: ["financing-product", "provider-profile", "license"] });
-registry.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest([RecordKey.parse({ kid: "records-2026", jwk: jwkOf(lenderK) })]), domainVerified: true });
+registry.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest([RecordKey.parse({ kid: "records-2026", jwk: jwkOf(lenderK) }), RecordKey.parse({ kid: "records-pq", jwk: lenderPq.jwk })]), domainVerified: true });
 
 // ---- principals (in production these come from OAuth tokens) and the provider
 const UW = ["finance:read", "finance:underwrite", "finance:lock"];
@@ -77,7 +80,7 @@ const tokens: Record<string, Principal> = {
   lender: { role: "provider", subjectId: LENDER, scopes: ["finance:publish"] },
   "broker-publish": { role: "provider", subjectId: B, scopes: ["finance:publish"] },
 };
-const examKey = { key: examK.privateKey, kid: "broker-audit-1" };
+const examKey = { key: examK.privateKey, kid: "broker-audit-1", also: [{ key: examPq.secretKey, kid: "broker-audit-pq" }] };
 const mk = (o: { routing?: Routing; auth?: boolean } = {}) => new ReferenceProvider({ products: [], households: [], personKeys: {}, now: () => clock, requestSigning: "off",
   ...(o.auth === false ? {} : { authenticate: (h: Record<string, string>) => tokens[(h.authorization ?? "").replace("Bearer ", "")] ?? null }), ...(o.routing ? { routing: o.routing } : {}) });
 const p = mk({ routing: { router, registry, examKey } });
@@ -129,7 +132,7 @@ report(call("schedule_closing", "bank", { closing: closing({ providerId: A, stat
 
 const wire = (version: number, partyId = "title") => signWireInstructions({ id: `example:wire-${version}`, schemaVersion: SV, transactionId: TX, version,
   issuedBy: { institutionId: TITLE, name: "Example Title Co", partyId }, beneficiary: { name: "Example Title Co Escrow", bankName: "Example Bank", routingNumber: "123456780", accountNumber: "000123456789", reference: "File 2026-0001" },
-  amountCents: 11000000, issuedAt: clock, validUntil: "2026-12-31T00:00:00Z" } as never, titleK.privateKey, "title-1");
+  amountCents: 11000000, issuedAt: clock, validUntil: "2026-12-31T00:00:00Z" } as never, titleK.privateKey, "title-1", [{ key: titlePq.secretKey, kid: "title-pq-1" }]);
 const w1 = call("issue_wire_instructions", "title", { wireInstructions: wire(1) });
 report(ok(w1) && data(w1).version === 1 && router.wires.get(TX)?.length === 1, "issue_wire_instructions: the settlement agent issues signed instructions", show(w1));
 report(call("issue_wire_instructions", "buyer-agent", { wireInstructions: wire(2) }).httpStatus === 403 && router.wires.get(TX)?.length === 1,
@@ -236,14 +239,14 @@ const exam = { id: "example:exam-1", request: { authority: "Example State Depart
   period: { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" }, applicationIds: [APP] };
 const ex = call("export_exam_package", "broker-audit", exam);
 const pkg = data(ex)?.package as ExamPackageT;
-report(ok(ex) && pkg.providerId === B && pkg.entries.length > 0 && pkg.entries.every((e) => e.providerId === B) && verifyExamPackage(pkg, { "broker-audit-1": examK.publicKey }, clock).length === 0,
+report(ok(ex) && pkg.providerId === B && pkg.entries.length > 0 && pkg.entries.every((e) => e.providerId === B) && verifyExamPackage(pkg, { "broker-audit-1": examK.publicKey, "broker-audit-pq": { key: examPq.publicKey } }, clock).length === 0,
   "export_exam_package: signed with the broker's audit key, its own entries, and it checks", show(ex));
 const bankEx = call("export_exam_package", "bank-audit", { ...exam, id: "example:exam-bank" });
 report(ok(bankEx) && (data(bankEx).package as ExamPackageT).entries.every((e) => e.providerId === A), "export_exam_package: the bank's package holds only the bank's trail");
 report(refused(call("export_exam_package", "broker-audit", { ...exam, id: "example:exam-2" }, mk({ routing: { router, registry } })), "audit key"), "export_exam_package: refused when no audit key is configured");
 
 // ---- 4. the registry
-const published = signRecord({ kind: "financing-product", record: product, publisherId: LENDER, publishedAt: clock }, lenderK.privateKey, "records-2026");
+const published = signRecord({ kind: "financing-product", record: product, publisherId: LENDER, publishedAt: clock }, lenderK.privateKey, "records-2026", [{ key: lenderPq.secretKey, kid: "records-pq" }]);
 report(call("publish_record", "broker-publish", { published }).httpStatus === 403, "publish_record: a provider can't publish a record in another publisher's name");
 const pub = call("publish_record", "lender", { published });
 report(ok(pub) && data(pub).recordId === product.id && data(pub).revision === 1 && data(pub).receivedAt === clock, "publish_record: the lender publishes its signed product", show(pub));

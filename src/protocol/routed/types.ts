@@ -10,12 +10,13 @@ import type { ReferenceRouter } from "../router";
 import type { ReferenceRegistry } from "../registry";
 import type { Principal } from "../security";
 import type { OperationName } from "../protocol";
+import type { Signer } from "../signatures";
 
 export type Routing = {
   router: ReferenceRouter;
   registry?: ReferenceRegistry;
-  /** The provider's audit key, which signs exam packages (export_exam_package). */
-  examKey?: { key: KeyObject; kid: string };
+  /** The provider's audit key, which signs exam packages (export_exam_package), and its ML-DSA cosigner (`also`), which 0.68.0 requires. */
+  examKey?: { key: KeyObject; kid: string; also?: Signer[] };
 };
 
 export type RoutedCtx = Routing & {

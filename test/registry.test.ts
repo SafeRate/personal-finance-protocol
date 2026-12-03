@@ -3,6 +3,7 @@
  * rejects anything unsigned, tampered, or someone else's, and anyone (a mirror) can check the signatures without
  * trusting the registry.
  */
+import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRegistry, signRecord, verifyRecord, verifyPublished, keysFromManifest, hostFromManifest, RecordKey, hostedRecordsUrl, MAX_HOSTED_RECORDS, type PublishedRecordT } from "../src/protocol/registry";
@@ -128,15 +129,16 @@ const rot = new ReferenceRegistry({ now: () => clock, hosts: ["financing-product
 const { privateKey: newKey, publicKey: newPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const njwk = newPub.export({ format: "jwk" }) as { x: string; y: string };
 const newRecordKey = { kid: "records-2027", jwk: { kty: "EC" as const, crv: "P-256" as const, x: njwk.x, y: njwk.y } };
+const rotPq = generateMlDsa("ML-DSA-65"), rotPqKey = { kid: "records-pq", jwk: rotPq.jwk };   // 0.68.0: hybrid, across the rotation
 const reg = (keys: typeof recordKeys) => rot.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(keys), domainVerified: true });
-reg(recordKeys);
-const signAt = (record: Record<string, unknown>, at: string, key = lenderKey, kid = "records-2026") => signRecord({ kind: "financing-product", record, publisherId: LENDER, publishedAt: at }, key, kid);
+reg([...recordKeys, rotPqKey] as typeof recordKeys);
+const signAt = (record: Record<string, unknown>, at: string, key = lenderKey, kid = "records-2026") => signRecord({ kind: "financing-product", record, publisherId: LENDER, publishedAt: at }, key, kid, [{ key: rotPq.secretKey, kid: "records-pq" }]);
 const ver = (n: number) => ({ ...product, meta: { ...product.meta, version: n } });
 report(rot.publish(signAt(ver(1), NOW)).ok, "rotation: a record signed with the current key");
 report(!RecordKey.safeParse({ ...recordKeys[0], compromised: true }).success, "rotation: a compromised key must say from when it isn't trusted");
 report(!RecordKey.safeParse({ ...recordKeys[0], validFrom: LATER, validUntil: NOW }).success, "rotation: validUntil comes after validFrom");
 // the lender rotates: a new key, and the old one retired from LATER but still listed
-const rotated = [RecordKey.parse({ ...recordKeys[0], validUntil: LATER }), RecordKey.parse({ ...newRecordKey, validFrom: LATER })];
+const rotated = [RecordKey.parse({ ...recordKeys[0], validUntil: LATER }), RecordKey.parse({ ...newRecordKey, validFrom: LATER }), RecordKey.parse(rotPqKey)];
 reg(rotated);
 clock = MUCH_LATER;
 const oldAfter = rot.publish(signAt(ver(2), MUCH_LATER));
@@ -152,7 +154,7 @@ report(Manifest.safeParse({ ...lenderManifest.data, recordKeys: rotated.map((k) 
 const leakedAt = "2027-02-01T00:00:00Z";
 clock = "2027-02-10T00:00:00Z";
 const forged = signAt(ver(3), "2027-01-24T00:00:00Z", newKey, "records-2027");   // the attacker backdates
-const compromisedKeys = [rotated[0], RecordKey.parse({ ...rotated[1], compromised: true, validUntil: leakedAt })];
+const compromisedKeys = [rotated[0], RecordKey.parse({ ...rotated[1], compromised: true, validUntil: leakedAt }), rotated[2]];
 reg(compromisedKeys);
 const f = rot.publish(forged);
 report(!f.ok && f.issues.some((i) => i.includes("stopped being valid")), "compromise: a record signed with the leaked key and received after the leak is refused, backdated or not");

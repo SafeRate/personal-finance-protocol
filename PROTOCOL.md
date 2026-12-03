@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.67`.** A patch release (0.67.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.68`.** A patch release (0.68.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1243,8 +1243,14 @@ The protocol defines the role, and any party can run one. A provider can publish
   - Every signature present must verify. Each must be by a different key, and all must be over one payload.
   - A key marked `required` makes its algorithm mandatory for everything judged while that key is valid. So once a signer has gone hybrid, a record can't be stripped back to ES256 alone. Records from before the required key's `validFrom` are unaffected.
   - Mark a key required only once everything new carries it.
+  - **From 0.68.0, every signature is hybrid.** From `PQ_REQUIRED_FROM`, 2026-12-03T00:00:00Z, a verifier refuses a signature by ES256 alone on everything listed above, whether or not the signer's keys mark ML-DSA required. At least one signature must be ML-DSA-65 or ML-DSA-87; ML-DSA-44 may be added but doesn't count.
+    - The cutoff is the verifier's own time, never the record's `schemaVersion` or a date it states. A forger able to make ES256 signatures could write any version or date.
+    - A record signed with ES256 alone before the cutoff survives only where something post-quantum vouched for it first, such as the registry's hybrid-signed index or history.
+    - A publisher without an ML-DSA key has two ways in: generate one (`generateMlDsa` in the package makes a key from a 32-byte seed), list it in `recordKeys` and cosign with it; or let a managed host sign for it with the host's hybrid keys (section 11b). The file and integration checks fail a manifest with no ML-DSA-65 or ML-DSA-87 key.
+    - Requiring ML-DSA stops a record being stripped back to ES256. It doesn't stop key substitution: keys are found over TLS, whose certificates are ECC or RSA today. Pinning each publisher's keys in the registry's append-only history is the planned answer.
   - The project's own registry index is hybrid: signed with ES256, `index-2026-11`, and cosigned with ML-DSA-65, `index-pq-2026-11`. In keys.json, the ML-DSA key is marked required from 2026-11-30T03:09:10Z. So an index published after that without the ML-DSA signature fails.
-  - Mandates, passkeys, host attestations and webhook signatures stay ES256. That is because passkeys and the platforms they run on don't offer ML-DSA yet.
+  - **Host attestations** are signed with the host's ES256 key and, from 0.68.0, cosigned with one of the same host's ML-DSA keys, in the mandate's `cosignatures`. From the cutoff, an attestation without that cosignature is refused.
+  - Passkey and person-key mandates and webhook and request signatures stay ES256, or Ed25519 for request signatures. Passkeys and the platforms they run on don't offer ML-DSA yet. A mandate is short-lived and bound to one action, and a request signature authenticates a live call, so a forgery would have to be made at the time.
 - **Facts about others** use the schema `public-record`. A publisher may state facts about another institution from public sources: HMDA, NMLS Consumer Access, call reports, FDIC and NCUA.
   - Each fact carries its citation and retrieval date. The publisher files them in its own namespace, naming the subject, `subjectInstitutionId`.
   - They let a registry describe lenders that haven't joined. They're always shown as the publisher's statement, never the institution's own.
@@ -1648,7 +1654,7 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 - Scenarios are anonymous and strict: identity fields are rejected.
 - Household data is shared only under consent, only the fields named, only with the provider named.
 - `x-sensitivity` in the JSON Schema marks personal and sensitive fields. That lets agents keep them out of logs and model context.
-- Signatures are algorithm-agile, as section 11a describes. Some records would matter most if ES256 were ever broken: published records, the registry index, letters, and wire instructions. These can carry an ML-DSA signature beside the ES256 one, and a signer can require it.
+- Signatures are algorithm-agile, as section 11a describes. From 0.68.0, every signed record, letter, wire instruction, exam package, piece of signing evidence, key binding, vouch, attribution and host attestation must carry an ML-DSA-65 or ML-DSA-87 signature: one by ES256 alone is refused. Passkey mandates and request signatures are the exceptions, until the platforms offer ML-DSA.
 - A mandate is signed with a key held by the person: a passkey on their device, or a wallet. It is never signed by the agent or the publisher acting as the person.
 
   Alternatively, a host attests to what the person did in its session. It attests as itself, labeled `host_attested`.

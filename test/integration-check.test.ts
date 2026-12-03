@@ -1,6 +1,7 @@
 /**
  * The integration checker against a fake lender that serves everything correctly, then against broken variants.
  */
+import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { checkIntegration, type IntegrationReport } from "../src/check/integration";
@@ -16,13 +17,16 @@ const load = (f: string) => JSON.parse(readFileSync(`conformance/${f}`, "utf8"))
 const NOW = "2026-12-01T12:00:00Z", INST = "example:inst_first_bank", D = "lender.example";
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const jwk = publicKey.export({ format: "jwk" }) as { x: string; y: string };
+const lenderPq = generateMlDsa("ML-DSA-65");   // 0.68.0: a publisher lists an ML-DSA key
 const baseManifest = load("protocol-manifest.json").valid[0].record;
+const PQ = [{ key: lenderPq.secretKey, kid: "rk-pq-1" }];
+
 const manifest = (over: object = {}) => ({ ...baseManifest, publisher: { name: "Example Bank", url: `https://${D}`, institutionId: INST },
   bindings: [{ transport: "rest", endpoint: `https://api.${D}/pfp` }, { transport: "mcp", endpoint: `https://api.${D}/mcp` }],
-  recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }],
+  recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }, { kid: "rk-pq-1", jwk: lenderPq.jwk }],
   profile: `https://${D}/pfp/profile.json`, records: `https://${D}/pfp/records.json`, ...over });
-const profile = signRecord({ kind: "provider-profile", record: load("provider-profile.json").valid[0].record, publisherId: INST, publishedAt: NOW } as never, privateKey, "rk-1");
-const product = signRecord({ kind: "financing-product", record: { ...load("financing-product.json").valid[0].record, id: "example:p-hosted", institutionId: INST }, publisherId: INST, publishedAt: NOW } as never, privateKey, "rk-1");
+const profile = signRecord({ kind: "provider-profile", record: load("provider-profile.json").valid[0].record, publisherId: INST, publishedAt: NOW } as never, privateKey, "rk-1", PQ);
+const product = signRecord({ kind: "financing-product", record: { ...load("financing-product.json").valid[0].record, id: "example:p-hosted", institutionId: INST }, publisherId: INST, publishedAt: NOW } as never, privateKey, "rk-1", PQ);
 
 type Site = Record<string, (init?: RequestInit) => Response>;
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
@@ -158,10 +162,13 @@ report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("red
 
 // 0.67.0: a signing service's manifest only publishes keys; the operation checks have nothing to try
 const keysOnly = { protocol: "personal-finance", schemaVersion: "0.67.0", publisher: { name: "Example Sign", url: `https://${D}` },
-  recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }] };
+  recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }, { kid: "rk-pq-1", jwk: lenderPq.jwk }] };
 const ko = await checkIntegration(D, fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => json(keysOnly) }), NOW);
 report(status(ko, "manifest") === "pass" && ko.checks[ko.checks.findIndex((c) => c.id === "manifest")].detail.includes("keys only") && status(ko, "keys") === "pass"
   && status(ko, "signing") === "skip" && status(ko, "mcp") === "skip", "a manifest that only publishes keys passes, and the operation checks skip", JSON.stringify(ko.checks));
 
+// 0.68.0: a manifest whose keys are all ES256 fails the post-quantum check
+const noPq = await checkIntegration(D, fetcherFor(good(manifest({ recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }] }))), NOW);
+report(status(noPq, "pq") === "fail" && status(r, "pq") === "pass", "post-quantum: a manifest with no ML-DSA key fails; one with an ML-DSA-65 key passes");
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

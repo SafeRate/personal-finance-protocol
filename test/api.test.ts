@@ -3,6 +3,7 @@
  * the signed index verifies, files match their hashes, Range requests get 206 or 416, and every lookup agrees with the
  * same lookup run directly on the registry.
  */
+import { generateMlDsa } from "../src/protocol/signatures";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,9 +23,10 @@ const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : fa
 // ---- a distribution signed with a key made for this test
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const out = mkdtempSync(join(tmpdir(), "pfp-dist-"));
-const index = buildDistribution(out, { key: privateKey, kid: "test-key", publishedAt: "2026-11-27T12:00:00Z" });
+const indexPq = generateMlDsa("ML-DSA-65");   // 0.68.0: the index is hybrid
+const index = buildDistribution(out, { key: privateKey, kid: "test-key", also: [{ key: indexPq.secretKey, kid: "test-pq" }], publishedAt: "2026-11-27T12:00:00Z" });
 const jwk = publicKey.export({ format: "jwk" }) as { kty: string; crv: string; x: string; y: string };
-const keys = { keys: [{ kid: "test-key", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } }] };
+const keys = { keys: [{ kid: "test-key", jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } }, { kid: "test-pq", jwk: indexPq.jwk }] };
 report(verifyRegistryIndex(index as never, keys).length === 0, "index: the signature verifies against the public key");
 report(verifyRegistryIndex({ ...index, publishedAt: "2026-11-28T00:00:00Z" } as never, keys).some((x) => x.includes("changed")), "index: a changed index fails verification");
 report(!index.entries.some((e) => ["pfp:fannie-ami-2026", "pfp:freddie-ami-2026", "pfp:fhfa-ami-2026"].includes(e.id)) && index.entries.some((e) => e.id === "pfp:fhfa-conforming-2026"),

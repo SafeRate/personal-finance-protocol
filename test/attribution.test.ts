@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
+import { generateMlDsa } from "../src/protocol/signatures";
 import { Attribution, Placement } from "../src/core/attribution";
 import { signAttribution, verifyAttribution } from "../src/protocol/attribution";
 import { signMandate } from "../src/protocol/mandates";
@@ -37,8 +38,9 @@ const attr = Attribution.parse({
   touches: [{ kind: "agent", id: "agent:example-assistant", platform: "example-assistant", channel: "mcp", at: NOW }, { kind: "publisher", id: PUB, channel: "mcp", at: NOW }],
   placements: [rec, { providerId: B, basis: "shopper_selected", paid: true, compensationAffectedPlacement: false, affiliated: false, at: NOW }],
 });
-const signed = signAttribution(attr, "example:qr-attr", pubKey, "pub-1");
-const keys = { "pub-1": pubPublic };   // the originating publisher's keys, kid → key
+const pubPq = generateMlDsa("ML-DSA-65");   // 0.68.0: every signature is hybrid
+const signed = signAttribution(attr, "example:qr-attr", pubKey, "pub-1", [{ key: pubPq.secretKey, kid: "pub-pq-1" }]);
+const keys = { "pub-1": pubPublic, "pub-pq-1": { key: pubPq.publicKey } };   // the originating publisher's keys, kid → key
 report(verifyAttribution(signed, "example:qr-attr", keys).length === 0, "signature: verifies against the publisher's published key");
 report(verifyAttribution({ ...signed, placements: signed.placements.map((p) => (p.providerId === B ? { ...p, basis: "recommended", rank: 2, methodology: rec.methodology } : p)) }, "example:qr-attr", keys).some((x) => x.includes("placementsHash")),
   "signature: editing a placement afterwards is detected");

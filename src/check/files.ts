@@ -21,6 +21,7 @@ import { ROOTS } from "../roots";
 import type { Check, CheckStatus } from "./integration";
 import { checkPublish, keysFromManifest, hostFromManifest, recordIdOf, namespaceOf, type PublishedRecordT } from "../protocol/registry";
 import { Vouch, verifyVouch, underHostDomain } from "../protocol/vouch";
+import { PQ_ACCEPTED, PQ_REQUIRED_FROM, type SignatureAlg } from "../protocol/signatures";
 import { licenseIssues, type InstitutionT, type LicenseT } from "../core/institution";
 import { ruleIssues } from "../engine/ruleCheck";
 import { SCHEMA_VERSION, SINCE_0_50, writtenFor } from "../core/primitives";
@@ -111,7 +112,7 @@ const has = (o: Record<string, unknown>, ...k: string[]) => k.every((x) => o[x] 
  */
 export function detectType(v: unknown): string | undefined {
   if (!isObj(v)) return undefined;
-  if (v.protocol === "personal-finance" && has(v, "capabilities")) return "protocol-manifest";
+  if (v.protocol === "personal-finance" && (has(v, "capabilities") || has(v, "recordKeys"))) return "protocol-manifest";   // 0.67.0: a manifest may only publish keys
   if (typeof v.kind === "string" && has(v, "record", "signature", "publisherId")) return "published-record";
   if (has(v, "hostPublisherId", "method", "publisherId")) return "vouch";
   if (isObj(v.holder) && has(v, "state", "type", "number")) return "license";
@@ -447,6 +448,14 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
     }
   }
   for (const m of manifests) {
+    // 0.68.0: every signature is hybrid, so whoever signs for this publisher lists an ML-DSA-65 or ML-DSA-87 key
+    const signers = [...(m.data.recordKeys ?? []), ...(m.data.host?.keys ?? [])];
+    if (signers.length) {
+      const pq = signers.filter((k) => (k.jwk as { kty?: string; alg?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg));
+      cross(`pq:${m.name}`, `${m.name}: a post-quantum key`, pq.length ? "pass" : "fail", pq.length
+        ? `${plural(pq.length, "ML-DSA key")} (${pq.map((k) => k.kid).join(", ")}), so its records can be signed hybrid`
+        : `no ML-DSA-65 or ML-DSA-87 key${m.data.host ? ", here or in its managed host's keys" : ""}: from ${PQ_REQUIRED_FROM}, a signature by ES256 alone is refused, so nothing it signs would verify. Add an AKP key (generateMlDsa in the package) to recordKeys and cosign with it (PROTOCOL.md section 11a)`, m.name);
+    }
     const pub = m.data.publisher.institutionId;
     if (!pub) continue;
     if (institutions.length && !instById(pub)) cross(`manifest:${m.name}`, `${m.name}: its institution`, "fail", `the manifest publishes as ${pub}, but the institution given is ${institutions.map((i) => i.data.id).join(", ")}; a router refuses a manifest for another institution (PROTOCOL.md section 11)`, m.name);

@@ -3,6 +3,7 @@
  * their own domains: registering proves the domain and binds the namespace; publishing stores each signed record once
  * by its hash and appends revisions; reads, listing and snapshots work; a rotated key and a managed host take effect.
  */
+import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync, createHash } from "node:crypto";
 import worker from "../workers/api/src/index";
@@ -70,17 +71,19 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
   return realFetch(input as never);
 }) as typeof fetch;
 
-const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y } }; };
+let pqCount = 0;
+const key = () => { const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" }); const j = publicKey.export({ format: "jwk" }) as { x: string; y: string }; const pq = generateMlDsa("ML-DSA-65"), pqKid = `pq-${++pqCount}`;
+  return { privateKey, jwk: { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }, pq, pqKid, also: [{ key: pq.secretKey, kid: pqKid }] }; };   // 0.68.0: each party signs hybrid
 const k1 = key(), k2 = key(), hk = key(), stranger = key();
 const LENDER = "example:inst_wholesale";
 const manifest = (institutionId: string, over: object = {}) => ({ protocol: "personal-finance", schemaVersion: "0.61.1", publisher: { name: "Example", url: "https://wholesale.example", institutionId },
   capabilities: [{ name: "org.personalfinanceprotocol.registry", version: "2026-11-23", spec: "https://personalfinanceprotocol.org/spec/2026-11-23/registry" }],
   bindings: [{ transport: "rest", endpoint: "https://wholesale.example/pfp" }], auth: { scopes: ["finance:publish"] }, mandates: { formats: ["jws"], keyDiscovery: "n/a" },
-  requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }], ...over });
+  requestSigning: { standard: "rfc9421", algorithms: ["ecdsa-p256-sha256"] }, recordKeys: [{ kid: "records-1", jwk: k1.jwk }, { kid: k1.pqKid, jwk: k1.pq.jwk }], ...over });
 manifests.set("wholesale.example", manifest(LENDER));
 const product = load("financing-product.json").valid.find((c: { name: string }) => c.name === "wholesaleConforming").record;
 const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-const sign = (record: Record<string, unknown>, k = k1, kid = "records-1", over: object = {}) => signRecord({ kind: "financing-product", record, publisherId: LENDER, publishedAt: now(), ...over } as never, k.privateKey, kid);
+const sign = (record: Record<string, unknown>, k = k1, kid = "records-1", over: object = {}) => signRecord({ kind: "financing-product", record, publisherId: LENDER, publishedAt: now(), ...over } as never, k.privateKey, kid, k.also);
 const ver = (n: number, over: object = {}) => ({ ...product, meta: { ...product.meta, version: n }, ...over });
 
 // ---- 1. the registry
@@ -100,7 +103,7 @@ report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, dom
   "register: a manifest host must be the domain or its subdomain");
 const reg = await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", acceptLicense: "CC-BY-4.0" });
 report(reg.status === 201 && (reg.body.approval as { status: string }).status === "awaiting_approval", "approval: a registration proves the domain and waits for the registry's approval");
-const early = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: product, publisherId: LENDER, publishedAt: now() } as never, k1.privateKey, "records-1"));
+const early = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: product, publisherId: LENDER, publishedAt: now() } as never, k1.privateKey, "records-1", k1.also));
 report(early.status === 422 && JSON.stringify(early.body).includes("awaiting this registry's approval"), "approval: until approved, a publisher's records aren't published");
 report((await approve(LENDER, "wholesale.example", { approvedBy: "someone-else" })).status === 403 && (await approve(LENDER, "wholesale.example", {}, "wrong-token")).status === 401
   && (await approve(LENDER, "wholesale.example", { legalName: undefined })).status === 400, "approval: only with the admin token, by a listed approver, saying who the publisher is");
@@ -112,12 +115,12 @@ manifests.set("squatter.example", manifest("example:inst_squat"));
 const squat = await call("POST", "/v1/registry/publishers", { publisherId: "example:inst_squat", domain: "squatter.example", acceptLicense: "CC-BY-4.0" });
 report(squat.status === 409 && String(squat.body.error).includes("belongs to wholesale.example"), "register: the namespace stays with the domain the registry approved");
 const pubInfo = await call("GET", `/v1/registry/publishers/${encodeURIComponent(LENDER)}`);
-report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 1, "register: the registration can be read");
+report(pubInfo.status === 200 && pubInfo.body.domain === "wholesale.example" && (pubInfo.body.recordKeys as unknown[]).length === 2, "register: the registration can be read");
 const pubs = await call("GET", "/v1/registry/publishers");
 report(pubs.status === 200 && (pubs.body.publishers as { publisherId: string }[]).some((x) => x.publisherId === LENDER), "register: every publisher can be listed");
 
 // ---- 3. publishing
-const unreg = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "acme:p", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() }, stranger.privateKey, "x"));
+const unreg = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "acme:p", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() }, stranger.privateKey, "x", stranger.also));
 report(unreg.status === 422 && JSON.stringify(unreg.body).includes("isn't registered"), "publish: refused for a publisher that hasn't registered");
 const p1 = await call("POST", "/v1/registry/records", sign(ver(1)));
 report(p1.status === 201 && (p1.body.entry as { revision: number }).revision === 1, "publish: a signed record is listed as revision 1", JSON.stringify(p1.body).slice(0, 300));
@@ -131,7 +134,7 @@ const forged = await call("POST", "/v1/registry/records", sign(ver(3), stranger,
 report(forged.status === 422 && JSON.stringify(forged.body).includes("signature"), "publish: refused when signed with a key the lender's domain doesn't list");
 const tampered = { ...sign(ver(3)), record: ver(3, { borrower: { ...product.borrower, credit: { ...product.borrower.credit, minScore: 500 } } }) };
 report((await call("POST", "/v1/registry/records", tampered)).status === 422, "publish: refused when the record changed after signing");
-const guideline = signRecord({ kind: "guideline", record: { id: "example:g" }, publisherId: LENDER, publishedAt: now() }, k1.privateKey, "records-1");
+const guideline = signRecord({ kind: "guideline", record: { id: "example:g" }, publisherId: LENDER, publishedAt: now() }, k1.privateKey, "records-1", k1.also);
 const g = await call("POST", "/v1/registry/records", guideline);
 report(g.status === 422 && JSON.stringify(g.body).includes("doesn't host"), "publish: guidelines are the project's, not hosted for lenders");
 report((await call("POST", "/v1/registry/records", "x".repeat(300 * 1024))).status === 413, "publish: bodies over 256 KB are refused");
@@ -151,7 +154,7 @@ report((listed.body.records as unknown[]).length === 1 && (await call("GET", "/v
   && ((await call("GET", "/v1/registry/records?kind=deposit-product")).body.records as unknown[]).length === 0, "list: by publisher and by kind, latest revisions");
 const snap = await call("GET", "/v1/registry/snapshot");
 const entries = snap.text.trim().split("\n").map((l) => JSON.parse(l));
-report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk })])).length === 0,
+report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk }), RecordKey.parse({ kid: k1.pqKid, jwk: k1.pq.jwk })])).length === 0,
   "mirror: the snapshot has every revision, each verifying against the lender's own keys");
 { // a part of the snapshot resumes after the history a Link header named; a small registry needs only one part
   const firstHistory = [...store.keys()].filter((k) => k.startsWith("published/history/")).sort()[0];
@@ -176,7 +179,7 @@ report((await call("GET", "/v1/registry/records/example%3Anothing")).status === 
 await new Promise((r) => setTimeout(r, 1100));   // the old key retires after the revisions it signed arrived
 const retiredAt = now();
 await new Promise((r) => setTimeout(r, 1100));
-manifests.set("wholesale.example", manifest(LENDER, { recordKeys: [{ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }, { kid: "records-2", jwk: k2.jwk }] }));
+manifests.set("wholesale.example", manifest(LENDER, { recordKeys: [{ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }, { kid: k1.pqKid, jwk: k1.pq.jwk, validUntil: retiredAt }, { kid: "records-2", jwk: k2.jwk }, { kid: k2.pqKid, jwk: k2.pq.jwk }] }));
 const regKey = `published/publishers/${encodeURIComponent(LENDER)}.json`;
 const aged = (hoursAgo: number) => { const r = JSON.parse(store.get(regKey)!.text); r.fetchedAt = new Date(Date.now() - hoursAgo * 3600_000).toISOString(); store.set(regKey, { text: JSON.stringify(r), etag: `e${++etags}` }); };
 aged(2);
@@ -184,7 +187,7 @@ const oldKey = await call("POST", "/v1/registry/records", sign(ver(3)));
 report(oldKey.status === 422 && JSON.stringify(oldKey.body).includes("stopped being valid"), "rotation: after the manifest is fetched again, the retired key signs nothing new");
 report((await call("POST", "/v1/registry/records", sign(ver(3), k2, "records-2"))).status === 201, "rotation: the new key publishes");
 const snap2 = (await call("GET", "/v1/registry/snapshot")).text.trim().split("\n").map((l) => JSON.parse(l));
-report(ReferenceRegistry.verifySnapshot(snap2, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }), RecordKey.parse({ kid: "records-2", jwk: k2.jwk })])).length === 0,
+report(ReferenceRegistry.verifySnapshot(snap2, keysFromManifest([RecordKey.parse({ kid: "records-1", jwk: k1.jwk, validUntil: retiredAt }), RecordKey.parse({ kid: k1.pqKid, jwk: k1.pq.jwk, validUntil: retiredAt }), RecordKey.parse({ kid: "records-2", jwk: k2.jwk }), RecordKey.parse({ kid: k2.pqKid, jwk: k2.pq.jwk })])).length === 0,
   "rotation: mirrors still verify the revisions the old key signed while valid");
 manifests.delete("wholesale.example");
 aged(2);
@@ -195,17 +198,17 @@ report(down.status === 422 && JSON.stringify(down.body).includes("isn't register
 
 // ---- 6. a managed host signs for a lender on its own subdomain
 const HOSTED_LENDER = "hosted:inst_lender";
-manifests.set("pfp.hostedlender.example", manifest(HOSTED_LENDER, { recordKeys: undefined, host: { name: "Example Host", domain: "host.example", keys: [{ kid: "host-1", jwk: hk.jwk }], kinds: ["financing-product"] } }));
+manifests.set("pfp.hostedlender.example", manifest(HOSTED_LENDER, { recordKeys: undefined, host: { name: "Example Host", domain: "host.example", keys: [{ kid: "host-1", jwk: hk.jwk }, { kid: hk.pqKid, jwk: hk.pq.jwk }], kinds: ["financing-product"] } }));
 const hreg = await call("POST", "/v1/registry/publishers", { publisherId: HOSTED_LENDER, domain: "hostedlender.example", manifestHost: "pfp.hostedlender.example", acceptLicense: "CC-BY-4.0" });
 await approve(HOSTED_LENDER, "hostedlender.example", { legalName: "Example Hosted Lender" });
 report(hreg.status === 201 && (hreg.body.host as { domain: string }).domain === "host.example", "managed host: a lender registers with its manifest on its own subdomain, naming its host");
 const hrec = { ...product, id: "hosted:conforming", institutionId: HOSTED_LENDER };
-const hp = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: hrec, publisherId: HOSTED_LENDER, publishedAt: now(), host: "host.example" }, hk.privateKey, "host-1"));
+const hp = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: hrec, publisherId: HOSTED_LENDER, publishedAt: now(), host: "host.example" }, hk.privateKey, "host-1", hk.also));
 report(hp.status === 201 && (hp.body.entry as { published: { host: string } }).published.host === "host.example", "managed host: the host's signature publishes, and the record shows who signed it");
 
 // ---- 7. checking a prequalification letter against the lender's registered keys
 const lk = key(), LL = "letters:inst_lender";
-manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }] }));
+manifests.set("letters.example", manifest(LL, { recordKeys: [{ kid: "letters-1", jwk: lk.jwk }, { kid: lk.pqKid, jwk: lk.pq.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: LL, domain: "letters.example", acceptLicense: "CC-BY-4.0" });
 await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmlsId: "0000077" });
 {
@@ -224,7 +227,7 @@ await approve(LL, "letters.example", { legalName: "Example Letters Lender", nmls
 const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
 const letter = signLetter({ id: "letters:letter-1", schemaVersion: "0.61.1", prequalificationId: "letters:pq-1", providerId: LL, lender: { name: "Letters Lender", nmlsId: "0000077" },
   level: "preapproved", borrowers: [{ given: "Pat", family: "Shopper" }], property: "to_be_determined", purchasePriceCents: 50000000, loanAmountCents: 40000000,
-  program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1");
+  program: "Conventional 30-year fixed", occupancy: "primary", issuedAt: now(), expiresAt: inDays(30) }, lk.privateKey, "letters-1", lk.also);
 const ok = await call("POST", "/v1/registry/letters/verify", letter);
 report(ok.status === 200 && ok.body.valid === true && (ok.body.lender as { domain: string }).domain === "letters.example" && ok.body.purchasePriceCents === 50000000,
   "letters: a listing agent checks a letter against the lender's registered domain", JSON.stringify(ok.body).slice(0, 200));
@@ -238,13 +241,13 @@ const profileRec = { ...load("provider-profile.json").valid[0].record, instituti
   accepts: [{ requestType: "quote_request", verticals: ["mortgage"], purposes: ["purchase"], states: ["IL"], loanAmountCents: { min: 10000000, max: 200000000 }, minCreditScore: 620 },
     { requestType: "preapproval", verticals: ["mortgage"], states: ["IL"] }],
   features: { letters: true, signatures: { native: false, evidenceFrom: ["sign.example"] }, sharedDocuments: true, participants: false } };
-const signedProfile = signRecord({ kind: "provider-profile", record: profileRec, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1");
+const signedProfile = signRecord({ kind: "provider-profile", record: profileRec, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1", lk.also);
 const pubProfile = await call("POST", "/v1/registry/records", signedProfile);
 report(pubProfile.status === 201, "discovery: the lender publishes its profile", JSON.stringify(pubProfile.body).slice(0, 400));
-const staleProfile = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: { ...profileRec, languages: ["en-US", "es-US"] }, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"));
+const staleProfile = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: { ...profileRec, languages: ["en-US", "es-US"] }, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1", lk.also));
 report(staleProfile.status === 409 && (await call("GET", `/v1/registry/records/${encodeURIComponent(`${LL}/profile`)}`)).status === 200, "discovery: profiles are filed under <institution>/profile, and a change needs a higher version");
 const llProduct = { ...product, id: "letters:conforming", institutionId: LL };
-report((await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: llProduct, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "discovery: and a product");
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: llProduct, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1", lk.also))).status === 201, "discovery: and a product");
 const find = async (q: string) => ((await call("GET", `/v1/registry/providers?${q}`)).body.providers as { institutionId: string }[] | undefined) ?? [];
 report((await find("requestType=quote_request&vertical=mortgage&state=IL&amountCents=40000000&creditScore=740")).some((x) => x.institutionId === LL), "discovery: lenders taking anonymous mortgage quote requests in IL for $400,000 at 740");
 report(!(await find("requestType=quote_request&vertical=mortgage&state=WI")).some((x) => x.institutionId === LL), "discovery: not where it doesn't lend");
@@ -259,7 +262,7 @@ report(search.status === 200 && !!hit && ["eligible", "needs_info", "ineligible"
 report((await call("POST", "/v1/registry/products/search", { scenario: { ...scenario, name: "Pat" } })).status === 400, "products: a scenario carrying identity is refused; it stays anonymous");
 // insurance products are searched too, screened as screenInsuranceProduct screens them
 const homePolicy = { ...load("insurance-product.json").valid.find((c: { name: string }) => c.name === "homeowners").record, id: "letters:home-ho3", institutionId: LL };
-report((await call("POST", "/v1/registry/records", signRecord({ kind: "insurance-product", record: homePolicy, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "insurance: the provider publishes a signed homeowners policy");
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "insurance-product", record: homePolicy, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1", lk.also))).status === 201, "insurance: the provider publishes a signed homeowners policy");
 type Found = { productId: string; kind: string; decision: string; messages: { code: string; field?: string }[] };
 const homeScenario = { id: "example:sc_home", asOf: "2026-11-17", family: "insurance", vertical: "homeowners", geo: { state: "IL" } };
 const insSearch = await call("POST", "/v1/registry/products/search", { scenario: homeScenario });
@@ -281,16 +284,16 @@ report(!(search.body.results as Found[]).some((r) => r.kind === "insurance-produ
 report((await call("POST", "/v1/registry/products/search", { scenario: homeScenario, kinds: ["investment-product"] })).status === 400, "insurance: investment products have no screening engine, so they can't be searched");
 
 // ---- 9. host-vouched publishers, and facts stated about others
-const vouch = (over: object = {}) => signVouch({ publisherId: "letters:lo_jane", hostPublisherId: LL, method: "nmls_and_manual_review", nmlsId: "1000001", checkedAt: now(), acceptLicense: "CC-BY-4.0", ...over }, lk.privateKey, "letters-1");
+const vouch = (over: object = {}) => signVouch({ publisherId: "letters:lo_jane", hostPublisherId: LL, method: "nmls_and_manual_review", nmlsId: "1000001", checkedAt: now(), acceptLicense: "CC-BY-4.0", ...over }, lk.privateKey, "letters-1", lk.also);
 const v1 = await call("POST", "/v1/registry/publishers/vouched", vouch());
 report(v1.status === 201 && (v1.body.trust as { level: string }).level === "host_vouched", "vouched: a domain-verified host vouches for a loan officer with no domain", JSON.stringify(v1.body));
 report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "other:lo_x" }))).status === 422, "vouched: only in the host's own namespace");
 report((await call("POST", "/v1/registry/publishers/vouched", { ...vouch(), nmlsId: "9999999" })).status === 422, "vouched: a vouch altered after signing is refused");
 report((await call("POST", "/v1/registry/publishers/vouched", { ...vouch({ publisherId: "letters:lo_extra", nmlsId: "1000009" }), trustLevel: "domain_verified" })).status === 422, "vouched: a field added after the host signed is refused");
-report((await call("POST", "/v1/registry/publishers/vouched", signVouch({ publisherId: "letters:lo_bob", hostPublisherId: LL, method: "nmls_verified", nmlsId: "1000002", checkedAt: now(), acceptLicense: "CC-BY-4.0" }, stranger.privateKey, "letters-1"))).status === 422,
+report((await call("POST", "/v1/registry/publishers/vouched", signVouch({ publisherId: "letters:lo_bob", hostPublisherId: LL, method: "nmls_verified", nmlsId: "1000002", checkedAt: now(), acceptLicense: "CC-BY-4.0" }, stranger.privateKey, "letters-1", stranger.also))).status === 422,
   "vouched: one not signed by the host's key is refused");
 // a vouched party's own address under the host's domain
-const hostedBy = { name: "Letters", domain: "letters.example", keys: [{ kid: "letters-1", jwk: lk.jwk }], kinds: ["provider-profile", "financing-product"] };
+const hostedBy = { name: "Letters", domain: "letters.example", keys: [{ kid: "letters-1", jwk: lk.jwk }, { kid: lk.pqKid, jwk: lk.pq.jwk }], kinds: ["provider-profile", "financing-product"] };
 manifests.set("acme.hosted.letters.example", manifest("letters:lo_acme", { recordKeys: undefined, host: hostedBy }));
 const sub = await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_acme", nmlsId: "1000003", manifestHost: "acme.hosted.letters.example" }));
 report(sub.status === 201 && sub.body.manifestHost === "acme.hosted.letters.example", "vouched: a host gives the party its own address under the host's domain", JSON.stringify(sub.body));
@@ -299,7 +302,7 @@ manifests.set("acme.elsewhere.example", manifest("letters:lo_far", { recordKeys:
 report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_far", nmlsId: "1000004", manifestHost: "acme.elsewhere.example" }))).status === 422, "vouched: an address outside the host's domain is refused");
 manifests.set("other.hosted.letters.example", manifest("letters:lo_someone_else", { recordKeys: undefined, host: hostedBy }));
 report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_other", nmlsId: "1000005", manifestHost: "other.hosted.letters.example" }))).status === 422, "vouched: a manifest there for someone else is refused");
-manifests.set("nohost.hosted.letters.example", manifest("letters:lo_nohost", { recordKeys: [{ kid: "x-1", jwk: stranger.jwk }] }));
+manifests.set("nohost.hosted.letters.example", manifest("letters:lo_nohost", { recordKeys: [{ kid: "x-1", jwk: stranger.jwk }, { kid: stranger.pqKid, jwk: stranger.pq.jwk }] }));
 report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_nohost", nmlsId: "1000006", manifestHost: "nohost.hosted.letters.example" }))).status === 422, "vouched: a manifest there that doesn't name the host as managed host is refused");
 { // a vouch is a signed statement anyone can resend: an older one can't replace the one on file
   const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -311,9 +314,9 @@ report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherI
     "vouched: a vouch checked before the one on file is refused as a replay; a later one replaces it", [newer.status, replayed.status, fresher.status].join());
 }
 const janeProfile = { ...profileRec, institutionId: "letters:lo_jane", version: 1 };
-const jp = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: janeProfile, publisherId: "letters:lo_jane", publishedAt: now(), host: "letters.example" }, lk.privateKey, "letters-1"));
+const jp = await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: janeProfile, publisherId: "letters:lo_jane", publishedAt: now(), host: "letters.example" }, lk.privateKey, "letters-1", lk.also));
 report(jp.status === 201, "vouched: the host publishes the officer's profile, signed as host", JSON.stringify(jp.body).slice(0, 200));
-report((await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: { ...janeProfile, version: 2 }, publisherId: "letters:lo_jane", publishedAt: now() }, stranger.privateKey, "letters-1"))).status === 422,
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "provider-profile", record: { ...janeProfile, version: 2 }, publisherId: "letters:lo_jane", publishedAt: now() }, stranger.privateKey, "letters-1", stranger.also))).status === 422,
   "vouched: nobody else can publish for the officer");
 const janeReg = await call("GET", `/v1/registry/publishers/${encodeURIComponent("letters:lo_jane")}`);
 report((janeReg.body.trust as { level: string; host: string }).level === "host_vouched" && (janeReg.body.trust as { host: string }).host === LL, "vouched: its registration shows the lower trust level and who vouched");
@@ -322,7 +325,7 @@ report(found.some((x) => x.institutionId === "letters:lo_jane" && (x as { trust?
   "vouched: discovery shows each provider's trust level beside it");
 const facts = { id: "letters:facts-acme-2025", schemaVersion: "0.61.1", subjectInstitutionId: "acme:inst_acme", facts: [{ key: "hmda_originations", value: 1240, unit: "loans", period: "2025" }, { key: "nmls_id", value: "0000777" }],
   source: { kind: "hmda_lar", ref: "HMDA 2025 LAR", url: "https://ffiec.cfpb.gov/", retrievedAt: now() }, meta: { version: 1 } };
-report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1"))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
+report((await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: facts, publisherId: LL, publishedAt: now() }, lk.privateKey, "letters-1", lk.also))).status === 201, "facts: a publisher states sourced facts about a lender that hasn't joined");
 const about = await call("GET", "/v1/registry/institutions/acme%3Ainst_acme/facts");
 const stated = about.body.statedByOthers as { label: string; statedBy: string; source: { ref: string } }[];
 report((about.body.own as { registered: boolean }).registered === false && stated.length === 1 && stated[0].label === "not the institution's own" && stated[0].source.ref === "HMDA 2025 LAR",
@@ -469,32 +472,32 @@ report(badPath.status === 404, "data: a path with malformed percent-encoding is 
 
 // ---- 10d. moving a registered publisher's manifest takes the domain itself, not just a subdomain
 const TK = "takeover:inst_a", tk = key(), tk2 = key(), evil = key();
-manifests.set("takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }] }));
+manifests.set("takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }, { kid: tk.pqKid, jwk: tk.pq.jwk }] }));
 report((await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", acceptLicense: "CC-BY-4.0" })).status === 201, "move: a publisher registers at its own domain");
 await approve(TK, "takeover.example");
 // a forgotten CNAME serves a manifest listing the publisher's real public key (anyone can copy it) and the attacker's
-manifests.set("forgotten.takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }, { kid: "t-evil", jwk: evil.jwk }] }));
+manifests.set("forgotten.takeover.example", manifest(TK, { recordKeys: [{ kid: "t-1", jwk: tk.jwk }, { kid: tk.pqKid, jwk: tk.pq.jwk }, { kid: "t-evil", jwk: evil.jwk }, { kid: evil.pqKid, jwk: evil.pq.jwk }] }));
 const take = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "forgotten.takeover.example", acceptLicense: "CC-BY-4.0" });
 const tkNow = await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}`);
-report(take.status === 409 && (tkNow.body.recordKeys as { kid: string }[]).map((k) => k.kid).join() === "t-1" && tkNow.body.manifestHost === null,
+report(take.status === 409 && (tkNow.body.recordKeys as { kid: string }[]).map((k) => k.kid).join() === `t-1,${tk.pqKid}` && tkNow.body.manifestHost === null,
   "move: a subdomain can't replace a registered publisher's keys, even listing its current public key", JSON.stringify(take.body));
-const evilRec = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "takeover:p1", institutionId: TK }, publisherId: TK, publishedAt: now() } as never, evil.privateKey, "t-evil"));
+const evilRec = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "takeover:p1", institutionId: TK }, publisherId: TK, publishedAt: now() } as never, evil.privateKey, "t-evil", evil.also));
 report(evilRec.status === 422, "move: so the subdomain's key publishes nothing as the publisher");
 // the real move: the publisher points pfp.takeover.example at a host and says so from the domain itself
-const movedManifest = manifest(TK, { recordKeys: [{ kid: "t-2", jwk: tk2.jwk }] });
+const movedManifest = manifest(TK, { recordKeys: [{ kid: "t-2", jwk: tk2.jwk }, { kid: tk2.pqKid, jwk: tk2.pq.jwk }] });
 manifests.set("pfp.takeover.example", movedManifest);
 const noApex = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
 report(noApex.status === 409, "move: refused while the domain's own manifest lists different keys");
 manifests.set("takeover.example", movedManifest);
 const mv = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
-report(mv.status === 200 && (mv.body.keys as string[]).join() === "t-2" && mv.body.manifestHost === "pfp.takeover.example", "move: accepted once the domain itself lists the same keys", JSON.stringify(mv.body));
+report(mv.status === 200 && (mv.body.keys as string[]).join() === `t-2,${tk2.pqKid}` && mv.body.manifestHost === "pfp.takeover.example", "move: accepted once the domain itself lists the same keys", JSON.stringify(mv.body));
 
 // ---- 10b. races, and what a search reads
 const RC = "race:inst_race", rk = key();
-manifests.set("race.example", manifest(RC, { recordKeys: [{ kid: "r-1", jwk: rk.jwk }] }));
+manifests.set("race.example", manifest(RC, { recordKeys: [{ kid: "r-1", jwk: rk.jwk }, { kid: rk.pqKid, jwk: rk.pq.jwk }] }));
 await call("POST", "/v1/registry/publishers", { publisherId: RC, domain: "race.example", acceptLicense: "CC-BY-4.0" });
 await approve(RC, "race.example", { legalName: "Example Race Lender" });
-const rsign = (over: object) => signRecord({ kind: "financing-product", record: { ...product, id: "race:p1", institutionId: RC, ...over }, publisherId: RC, publishedAt: now() } as never, rk.privateKey, "r-1");
+const rsign = (over: object) => signRecord({ kind: "financing-product", record: { ...product, id: "race:p1", institutionId: RC, ...over }, publisherId: RC, publishedAt: now() } as never, rk.privateKey, "r-1", rk.also);
 const raced = [rsign({ programName: "Version A" }), rsign({ programName: "Version B" })];
 const answers = await Promise.all(raced.map((r) => call("POST", "/v1/registry/records", r)));
 const rh = (await call("GET", `/v1/registry/records/${encodeURIComponent("race:p1")}/history`)).body.revisions as { revision: number }[];
@@ -539,7 +542,7 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
 
 // ---- 10b. pulling a lender's hosted records
 {
-  const cur = manifest(LENDER, { recordKeys: [{ kid: "records-2", jwk: k2.jwk }] }), kid = "records-2", kk = k2;
+  const cur = manifest(LENDER, { recordKeys: [{ kid: "records-2", jwk: k2.jwk }, { kid: k2.pqKid, jwk: k2.pq.jwk }] }), kid = "records-2", kk = k2;
   const pullOf = (id = LENDER) => call("POST", `/v1/registry/publishers/${encodeURIComponent(id)}/pull`);
   const reRegister = (records: string) => { manifests.set("wholesale.example", { ...cur, records }); return call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example", acceptLicense: "CC-BY-4.0" }); };
   await reRegister("https://elsewhere.example/records.json");
@@ -548,7 +551,7 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const URL1 = "https://wholesale.example/pfp/records.json";
   await reRegister(URL1);
   const mine = sign({ ...product, id: "example:hosted-30", meta: { ...product.meta, version: 1 }, applyUrl: "https://wholesale.example/apply/hosted-30" }, kk, kid);
-  const someoneElses = signRecord({ kind: "financing-product", record: { ...product, id: "acme:p9", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() } as never, stranger.privateKey, "x");
+  const someoneElses = signRecord({ kind: "financing-product", record: { ...product, id: "acme:p9", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() } as never, stranger.privateKey, "x", stranger.also);
   hosted.set(URL1, [mine, someoneElses, { not: "a record" }]);
   const first = await pullOf();
   report(first.status === 200 && (first.body.added as string[])[0] === "example:hosted-30" && (first.body.refused as unknown[]).length === 2 && first.body.next === null,
@@ -568,8 +571,8 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   // ---- 10c. people: a loan officer's signed profile, found by NMLS id
   const person = { ...load("person-profile.json").valid[0].record, institutionId: LENDER, id: "example:jordan-lee" };
   const lic = { schemaVersion: person.schemaVersion, holder: { personId: person.id }, state: "IL", regulator: "IL regulator", type: "mortgage_loan_originator", number: "0000001", status: "approved", source: "nmls_consumer_access", verifiedAt: "2026-12-01T12:00:00Z" };
-  const pp = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: person, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
-  const pl = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  const pp = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: person, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid, kk.also));
+  const pl = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid, kk.also));
   report(pp.status === 201 && pl.status === 201, "people: an employer publishes a loan officer's profile and license", JSON.stringify([pp.body, pl.body]).slice(0, 300));
   const found = await call("GET", "/v1/registry/people?identifier=nmls:0000001");
   const people = found.body.people as { employer: { institutionId: string }; current: boolean; licenses: { state: string }[] }[];
@@ -586,7 +589,7 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const npn = await call("GET", "/v1/registry/people?identifier=npn:0000001");
   report(npn.status === 200 && (npn.body.people as unknown[]).length === 0, "people: the same digits as an NPN don't find the NMLS person; the scheme is part of the address");
   report((await call("GET", "/v1/registry/people?identifier=0000001")).status === 400, "people: a bare number is refused as ambiguous");
-  const otherNs = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "acme:jordan-lee" }, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  const otherNs = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "acme:jordan-lee" }, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid, kk.also));
   report(otherNs.status === 422, "people: an employer can't publish a person outside its own namespace");
   const viaMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-11-25" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "find_person", arguments: { identifier: "nmls:0000001" } } }) }), env, {} as never);
@@ -636,16 +639,16 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   report(!!licenseId && (await call("GET", `/v1/registry/records/${encodeURIComponent(licenseId)}`)).status === 410 && (er.body.alsoErased as { id: string }[] | undefined)?.[0]?.id === licenseId
     && ![...store.keys()].some((k) => k.startsWith("published/latest/license/") && k.includes(encodeURIComponent(licenseId))),
     "erase: at the person's request, the licenses their employer published for them (holder.personId) are erased too", JSON.stringify(er.body.alsoErased));
-  const relicensed = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid));
+  const relicensed = await call("POST", "/v1/registry/records", signRecord({ kind: "license", record: lic, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid, kk.also));
   report(relicensed.status === 409, "erase: and the erased license can't be published again", JSON.stringify(relicensed.body).slice(0, 200));
   // a new id carrying the same NMLS id, from the same employer, is the same person: refused
-  const newId = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "example:jl-2027" }, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid));
+  const newId = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, id: "example:jl-2027" }, publisherId: LENDER, publishedAt: later0() } as never, kk.privateKey, kid, kk.also));
   report(newId.status === 409 && JSON.stringify(newId.body).includes("nmls:0000001"), "erase: the employer can't bring the person back under a new id with the same NMLS id", JSON.stringify(newId.body).slice(0, 200));
   report(![...store.keys()].some((k) => k.startsWith("published/erased-identifiers/") && k.includes("0000001")), "erase: the closed identifier is kept as a hash, not the number");
   const replay = await call("POST", "/v1/registry/records", kept.published);
   report(replay.status === 409 && JSON.stringify(replay.body).includes("was erased"), "erase: a copy someone kept can't be published again", JSON.stringify(replay.body).slice(0, 200));
   const later = new Date(Date.now() + 2000).toISOString().replace(/\.\d{3}Z$/, "Z");
-  const resigned = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, meta: { ...person.meta, version: 2 } }, publisherId: LENDER, publishedAt: later } as never, kk.privateKey, kid));
+  const resigned = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...person, meta: { ...person.meta, version: 2 } }, publisherId: LENDER, publishedAt: later } as never, kk.privateKey, kid, kk.also));
   report(resigned.status === 409 && JSON.stringify(resigned.body).includes("person's request"), "erase: after the person asked, the employer can't sign it again with a new date", JSON.stringify(resigned.body).slice(0, 200));
   hosted.set(URL1, [kept.published]);
   const repulled = await pullOf();
@@ -653,13 +656,13 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
     "erase: a re-pull of the old copy is refused, and the stored copy of the list doesn't keep it", JSON.stringify(repulled.body).slice(0, 200));
   // an erasure the employer asked for leaves the id open to a genuinely new record
   const other = { ...person, id: "example:taylor-kim", identifiers: [{ scheme: "nmls", value: "0000009" }] };
-  await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: other, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: other, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid, kk.also));
   await erase(other.id, { reason: "publisher_request", approvedBy: "approver-1" });
-  const back = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...other, meta: { ...other.meta, version: 2 } }, publisherId: LENDER, publishedAt: later } as never, kk.privateKey, kid));
+  const back = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: { ...other, meta: { ...other.meta, version: 2 } }, publisherId: LENDER, publishedAt: later } as never, kk.privateKey, kid, kk.also));
   report(back.status === 201 && (back.body.entry as { revision: number }).revision === 2, "erase: after an employer's request, a profile published later is accepted as new", JSON.stringify(back.body).slice(0, 200));
   // an erase that stopped partway finishes when called again: a leftover revision is deleted, not answered 404
   const halfway = { ...person, id: "example:sam-half", identifiers: [{ scheme: "nmls", value: "0000012" }] };
-  const hp = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: halfway, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid));
+  const hp = await call("POST", "/v1/registry/records", signRecord({ kind: "person-profile", record: halfway, publisherId: LENDER, publishedAt: now() } as never, kk.privateKey, kid, kk.also));
   const hHash = (await call("GET", `/v1/registry/records/${encodeURIComponent(halfway.id)}/history`)).body as { revisions: unknown[] };
   const blobKeys = [...store.keys()].filter((k) => k.startsWith("published/records/"));
   await erase(halfway.id, { reason: "person_request", approvedBy: "approver-1" });

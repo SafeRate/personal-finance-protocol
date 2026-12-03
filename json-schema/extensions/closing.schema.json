@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.67/closing.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.68/closing.schema.json",
   "title": "Closing",
   "description": "Under review: records facts and indicative dates from Regulation Z, not a compliance determination. The closing: when, in person or by remote online notarization, the settlement agent, its status, consummation, the rescission notice, funding and disbursement.",
   "x-stability": "under_review",

@@ -8,8 +8,8 @@
 import { SchemaVersionTag, CreditPull, Digest, digestOf, digestMatches, digestsNameAlgorithm, digestProblem, writtenFor, SINCE_0_61, type DigestAlg } from "../core/primitives";
 import { z } from "zod";
 import { b64u } from "./es256";
-import { signWith, verifyWith, keyObjectAlg } from "./signatures";
-import { createHash, createVerify, type KeyObject } from "node:crypto";
+import { signWith, verifyWith, keyObjectAlg, signJws, pqRequiredAt, PQ_ACCEPTED, PQ_REQUIRED_FROM, ML_DSA, type MlDsaPublicKey, type MlDsaSecretKey, type SignatureAlg } from "./signatures";
+import { createHash, createVerify, KeyObject } from "node:crypto";
 import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
 import { evaluateRules } from "../engine/evaluate";
 import { msg, type MessageT } from "../core/messages";
@@ -187,7 +187,9 @@ export const WebAuthnMandate = z.object({
  * session, with how they were verified and the hash of exactly what they were shown. It never claims to be the
  * person's own signature, and carries the assurance level host_attested so everyone can see which it is.
  */
-export const HostAttestedMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.enum(["host-attested", "host-attested-es256"]), token: z.string() });
+export const HostAttestedMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.enum(["host-attested", "host-attested-es256"]), token: z.string(),
+  /** The host's ML-DSA signatures over the same attestation, as compact JWSs (0.68.0: required from PQ_REQUIRED_FROM). */
+  cosignatures: z.array(z.string()).optional() });
 export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate, HostAttestedMandate]);
 
 /** How the person was verified in the host's session, from weakest to strongest. */
@@ -269,7 +271,8 @@ export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: 
  * borrower's key can't consent for a coborrower. A bare key (no binding) is only for single-person reference setups.
  */
 /** A host's attestation key, from the host's manifest: it signs as the host, never as a person. */
-export type HostKey = { key: KeyObject; host: string; kind: "host" };
+/** ES256 signs the attestation; an ML-DSA key of the same host cosigns it. */
+export type HostKey = { key: KeyObject | MlDsaPublicKey; host: string; kind: "host" };
 
 export type PersonKey = { key: KeyObject; personId: string; householdRef: string;
   /** For a passkey: the relying party it was registered with, the origins allowed to collect signatures, and its binding. */
@@ -296,15 +299,17 @@ export function attestationIssue(c: MandateClaimsT, a: HostAttestationT): string
   return undefined;
 }
 
-/** A host signs an attested consent, as itself, with a key its domain lists. */
-export function signHostAttested(claims: MandateClaimsT, attestation: HostAttestationT, key: KeyObject, kid: string): z.infer<typeof HostAttestedMandate> {
+/** A host signs an attested consent, as itself, with a key its domain lists; `also` cosigns it with the host's ML-DSA keys. */
+export function signHostAttested(claims: MandateClaimsT, attestation: HostAttestationT, key: KeyObject, kid: string, also: { key: MlDsaSecretKey; kid: string }[] = []): z.infer<typeof HostAttestedMandate> {
   const header = b64u(JSON.stringify({ alg: "ES256", typ: "pf-attested+jwt", kid }));
-  const payload = b64u(JSON.stringify({ claims, attestation }));
-  return { format: "host-attested", token: `${header}.${payload}.${b64u(signWith(`${header}.${payload}`, key).sig)}` };
+  const body = JSON.stringify({ claims, attestation }), payload = b64u(body);
+  const cosignatures = also.map((a) => signJws({ typ: "pf-attested+jwt", kid: a.kid }, body, a.key));
+  return { format: "host-attested", token: `${header}.${payload}.${b64u(signWith(`${header}.${payload}`, key).sig)}`, ...(cosignatures.length ? { cosignatures } : {}) };
 }
 
 /** Verifies the signature against the subject's keys and parses the claims: a JWS, or a passkey (WebAuthn) mandate. */
-export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject | PersonKey | HostKey>):
+/** `at` is the verifier's time, which decides whether a host attestation must carry an ML-DSA cosignature (PQ_REQUIRED_FROM). */
+export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject | PersonKey | HostKey>, at: string = new Date().toISOString()):
   { ok: true; claims: MandateClaimsT; assurance: Assurance; attestation?: HostAttestationT } | { ok: false; message: MessageT } {
   const bad = (content?: string) => ({ ok: false as const, message: msg("mandate.invalid_signature", content ? { content } : undefined) });
   const bound = (entry: KeyObject | PersonKey, claims: MandateClaimsT) => ("personId" in entry && (claims.personId !== entry.personId || claims.subject !== entry.householdRef))
@@ -317,7 +322,18 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       const [h, p, s] = segments(m.token);
       const header = JSON.parse(Buffer.from(h, "base64url").toString()), entry = keyFor(header.kid);
       if (!entry || !("kind" in entry) || entry.kind !== "host" || header.alg !== "ES256" || header.typ !== "pf-attested+jwt") return bad("Not signed with an attesting host's key.");
-      if (!verifyWith("ES256", `${h}.${p}`, Buffer.from(s, "base64url"), entry.key)) return bad();   // refuses a key that isn't P-256
+      if (!(entry.key instanceof KeyObject) || !verifyWith("ES256", `${h}.${p}`, Buffer.from(s, "base64url"), entry.key)) return bad();   // refuses a key that isn't P-256
+      // the host's ML-DSA cosignatures: each by a key of the same host, over the same attestation
+      const pqAlgs: SignatureAlg[] = [];
+      for (const token of m.cosignatures ?? []) {
+        const [ch, cp, cs] = segments(token), cheader = JSON.parse(Buffer.from(ch, "base64url").toString()), centry = keyFor(cheader.kid);
+        if (!centry || !("kind" in centry) || centry.kind !== "host" || centry.host !== entry.host || centry.key instanceof KeyObject || cheader.typ !== "pf-attested+jwt"
+          || !(ML_DSA as readonly string[]).includes(cheader.alg) || cheader.alg !== centry.key.alg) return bad("A cosignature isn't by one of the attesting host's ML-DSA keys.");
+        if (cp !== p) return bad("A cosignature is over a different attestation.");
+        if (!verifyWith(cheader.alg, `${ch}.${cp}`, Buffer.from(cs, "base64url"), centry.key)) return bad("A cosignature doesn't verify.");
+        pqAlgs.push(cheader.alg);
+      }
+      if (pqRequiredAt(at) && !pqAlgs.some((a) => PQ_ACCEPTED.includes(a))) return bad(`An attestation signed by ES256 alone is refused from ${PQ_REQUIRED_FROM}: the host must cosign it with ML-DSA-65 or ML-DSA-87.`);
       const body = JSON.parse(Buffer.from(p, "base64url").toString());
       const claims = MandateClaims.safeParse(body.claims), att = HostAttestation.safeParse(body.attestation);
       if (!claims.success || !att.success) return bad("Attested consent is malformed.");

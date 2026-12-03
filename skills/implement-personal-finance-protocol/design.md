@@ -33,12 +33,14 @@ registry approves it ([section 11a](https://personalfinanceprotocol.org/spec/#11
 
 ### 3. Keys
 
-Records are signed ES256, optionally cosigned ML-DSA ([section 11a](https://personalfinanceprotocol.org/spec/#11a-registries)); requests are
-signed with RFC 9421 ([section 3](https://personalfinanceprotocol.org/spec/#3-headers)). Decide:
+Records are signed hybrid: ES256 and ML-DSA-65 (or ML-DSA-87), since from 0.68.0 a signature by ES256 alone is refused
+([section 11a](https://personalfinanceprotocol.org/spec/#11a-registries)); requests are signed with RFC 9421 ([section 3](https://personalfinanceprotocol.org/spec/#3-headers)). Decide:
 
-- where the record keys live (a KMS or HSM for production; never the repository) and who can use them;
-- the key ids, their validity windows, and how a key is rotated and retired;
-- whether to cosign with ML-DSA now or later; marking a key `required` is one-way for what's judged while it's valid.
+- where the ES256 and ML-DSA record keys live (a KMS or HSM for production; never the repository) and who can use them,
+  or whether a managed host signs for you with its own hybrid keys;
+- the key ids, their validity windows, and how each key is rotated and retired;
+- whether to mark the ML-DSA key `required` (it already is in effect from 0.68.0; marking it also protects you from
+  verifiers on older versions).
 
 ### 4. Hosting
 
@@ -86,7 +88,7 @@ Status: draft | approved by <name, role> on <date>
 Namespace: `<namespace>`
 
 ## Keys
-<where, key ids, rotation, ML-DSA now or later>
+<where the ES256 and ML-DSA keys live, key ids, rotation, or the managed host that signs>
 
 ## Hosting
 <self-hosted | managed host (name, subdomain, kinds it may sign) | registry-hosted>; registries: <...>

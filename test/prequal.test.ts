@@ -3,6 +3,7 @@
  * authorizing a credit pull; the broker preapproves them; they ask for a letter for one offer below their ceiling; the
  * broker signs it; anyone can check it against the broker's keys. Withdrawal, expiry, tampering, and a managed host.
  */
+import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
@@ -25,7 +26,8 @@ const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
 const kp = () => generateKeyPairSync("ec", { namedCurve: "P-256" });
 const patK = kp(), samK = kp(), brokerK = kp(), hostK = kp(), otherK = kp();
 const jwk = (k: ReturnType<typeof kp>) => { const j = k.publicKey.export({ format: "jwk" }) as { x: string; y: string }; return { kty: "EC" as const, crv: "P-256" as const, x: j.x, y: j.y }; };
-const brokerKeys = keysFromManifest([RecordKey.parse({ kid: "broker-1", jwk: jwk(brokerK) })]);
+const brokerPq = generateMlDsa("ML-DSA-65"), BROKER_PQ = [{ key: brokerPq.secretKey, kid: "broker-pq-1" }];   // 0.68.0: hybrid
+const brokerKeys = keysFromManifest([RecordKey.parse({ kid: "broker-1", jwk: jwk(brokerK) }), RecordKey.parse({ kid: "broker-pq-1", jwk: brokerPq.jwk })]);
 const sent: { url: string; body: string }[] = [];
 const notes: { to: string; body: string }[] = [];
 const router = new ReferenceRouter({
@@ -90,9 +92,9 @@ const letter = (over: object = {}) => ({ id: L1, schemaVersion: "0.61.1", prequa
   occupancy: "primary", conditions: ["satisfactory appraisal"], issuedAt: clock, expiresAt: "2026-12-17T00:00:00Z", ...over });
 report(!PrequalLetter.safeParse({ ...letter(), loanAmountCents: 60000000, signature: { format: "jws", token: "x.y.z" } }).success, "letter: the loan can't exceed the price");
 report(router.issueLetter(signLetter(letter() as never, otherK.privateKey, "broker-1")).some((x) => x.includes("doesn't verify")), "letter: refused when not signed with the broker's key");
-report(router.issueLetter(signLetter(letter({ purchasePriceCents: 55000000 }) as never, brokerK.privateKey, "broker-1")).some((x) => x.includes("amounts aren't the ones asked")), "letter: must say the price that was asked for");
-report(router.issueLetter(signLetter(letter({ occupancy: "investment" }) as never, brokerK.privateKey, "broker-1")).some((x) => x.includes("occupancy")), "letter: must fit the preapproval");
-const signed = signLetter(letter() as never, brokerK.privateKey, "broker-1");
+report(router.issueLetter(signLetter(letter({ purchasePriceCents: 55000000 }) as never, brokerK.privateKey, "broker-1", BROKER_PQ)).some((x) => x.includes("amounts aren't the ones asked")), "letter: must say the price that was asked for");
+report(router.issueLetter(signLetter(letter({ occupancy: "investment" }) as never, brokerK.privateKey, "broker-1", BROKER_PQ)).some((x) => x.includes("occupancy")), "letter: must fit the preapproval");
+const signed = signLetter(letter() as never, brokerK.privateKey, "broker-1", BROKER_PQ);
 report(router.issueLetter({ ...signed, guaranteed: true } as never).some((x) => x.includes("guaranteed")), "letter: a field added after signing is refused by the router");
 const n1 = notes.length;
 report(router.issueLetter(signed).length === 0 && notes.slice(n1).some((x) => x.body.includes("letter for an offer")), "letter: issued, signed by the broker, and the borrowers are told");

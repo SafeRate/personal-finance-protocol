@@ -11,9 +11,10 @@ the record signing keys it lists, and the signed `institution` record.
 
 ## Steps
 
-1. **Keys.** Create the record signing key or keys where the design says (a KMS or HSM in production; a local key
-   only for a test environment, kept out of the repository). Publish only public keys, as JWKs in `recordKeys`, each
-   with its key id and validity window.
+1. **Keys.** Create the record signing keys where the design says (a KMS or HSM in production; a local key only for a
+   test environment, kept out of the repository): an ES256 key and an ML-DSA-65 key, since from 0.68.0 everything you
+   sign must carry an ML-DSA signature (`generateMlDsa` in the package makes one from a 32-byte seed). Publish only
+   public keys, as JWKs in `recordKeys` (the ML-DSA key as an `AKP` JWK), each with its key id and validity window.
 2. **The manifest.** Fill in `protocol`, `schemaVersion`, `publisher`, `capabilities` and `bindings`, which are always
    required, and add `auth`, `mandates` and `requestSigning` once the design's capabilities need them (section 1 says
    when). Name `publisher.institutionId` so registries can tie records to it. List only the capabilities you will

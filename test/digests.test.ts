@@ -66,10 +66,11 @@ report(quoteTermsMatch(canonicalHash(quote, "sha512"), quote) && quoteTermsMatch
   // a host attestation of a consent written for 0.61.0 names its screen digest's algorithm
   const att = { host: { domain: "publisher.example", name: "Example Publisher" }, sessionId: "s-1", verifiedBy: "email_verified" as const, at: NOW, personPresent: true };
   const consent = { schemaVersion: "0.61.0", id: "m-2", subject: "example:hh", personId: "example:pat", issuedAt: NOW, expiresAt: "2026-12-02T12:00:00Z", humanPresent: true, type: "revocation" as const, revokesMandateId: "m-1" };
-  const ring = { "host-1": { key: ec.publicKey, host: "publisher.example", kind: "host" as const } };
-  report(verifyMandate(signHostAttested(consent, { ...att, screenSha256: digestOf("screen", "sha384") }, ec.privateKey, "host-1"), ring).ok
-    && !verifyMandate(signHostAttested(consent, { ...att, screenSha256: hex("sha256", "screen") }, ec.privateKey, "host-1"), ring).ok
-    && verifyMandate(signHostAttested({ ...consent, schemaVersion: "0.60.0" }, { ...att, screenSha256: hex("sha256", "screen") }, ec.privateKey, "host-1"), ring).ok,
+  const hostPq = generateMlDsa("ML-DSA-65"), HPQ = [{ key: hostPq.secretKey, kid: "host-pq" }];   // 0.68.0: the host cosigns
+  const ring = { "host-1": { key: ec.publicKey, host: "publisher.example", kind: "host" as const }, "host-pq": { key: hostPq.publicKey, host: "publisher.example", kind: "host" as const } };
+  report(verifyMandate(signHostAttested(consent, { ...att, screenSha256: digestOf("screen", "sha384") }, ec.privateKey, "host-1", HPQ), ring).ok
+    && !verifyMandate(signHostAttested(consent, { ...att, screenSha256: hex("sha256", "screen") }, ec.privateKey, "host-1", HPQ), ring).ok
+    && verifyMandate(signHostAttested({ ...consent, schemaVersion: "0.60.0" }, { ...att, screenSha256: hex("sha256", "screen") }, ec.privateKey, "host-1", HPQ), ring).ok,
   "attestation: a 0.61.0 consent's screen digest names its algorithm; a 0.60.0 one's may be bare");
 }
 
