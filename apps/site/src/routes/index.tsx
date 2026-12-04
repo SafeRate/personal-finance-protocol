@@ -94,8 +94,9 @@ function Home() {
     <main id="main" className="home">
       <div className="wrap hero">
         <div>
+          {/* how settled the protocol is; its version is beside the name in the header */}
           <p className="status">
-            <b>{shell.status}</b> · schema {shell.schemaVersion}
+            <b>{shell.status}</b>
           </p>
           <Html as="h1" html={home.h1Html} />
           <Html as="p" className="lede" html={home.ledeHtml} />

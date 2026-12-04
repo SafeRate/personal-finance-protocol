@@ -344,6 +344,11 @@ async function everything() {
     // record is after that. The list shows the stability by its label, so what it says starts there.
     const js = schemaOf(name), title = js.title ?? name, about = (js.description ?? "").replace(/^(?:Experimental\.|Under review:[^.]*\.)\s*/, "");
     const first = about.split(/(?<=\.)\s/)[0], ex = fixture(name), req = new Set(js.required ?? []), sens = js["x-sensitivity"] ?? {};
+    // The record's page shows its stability as a label, with a line saying what that promises, so its description does
+    // not open by stating it again. What an opening "Under review: ..." adds besides, such as where its facts come from,
+    // is kept, after what the record is; "not a compliance determination" is in the label's line already.
+    const opening = /^Under review:\s*([^.]*)\./.exec(js.description ?? "")?.[1]?.replace(/,?\s*not a compliance determination$/i, "").trim();
+    const pageAbout = opening ? `${about} ${opening[0].toUpperCase()}${opening.slice(1)}.` : about;
     const id = new URL(js.$id!).pathname;   // /schema/v<major>.<minor>/<name>.schema.json
     /** A schema that only points at a definition in the same file, followed to it. */
     const at = (x: JS | undefined): JS | undefined => { const def = /^#\/\$defs\/(.+)$/.exec(x?.$ref ?? "")?.[1]; return def ? js.$defs?.[def] : x; };
@@ -367,10 +372,10 @@ async function everything() {
           ...(values ? { values: values.map(String) } : {}), ...(eg ? { eg } : {}), ...(children.length ? { children } : {}), ...(shapes.length ? { shapes } : {}) };
       }); };
     const fields = fieldsOf(js, 0, ex), shapes = js.properties ? [] : shapesOf(js, 0);
-    records[name] = { ...meta(`/schemas/${name}/`, title, first || `${title} record`), name, stability, description: js.description ?? "", id, ...(ex ? { example: JSON.stringify(ex, null, 2) } : {}), fields, ...(shapes.length ? { shapes } : {}) };
+    records[name] = { ...meta(`/schemas/${name}/`, title, first || `${title} record`), name, stability, description: pageAbout, id, ...(ex ? { example: JSON.stringify(ex, null, 2) } : {}), fields, ...(shapes.length ? { shapes } : {}) };
     schemaList.push(`- [${title}](${ORIGIN}/schemas/${name}.md): ${first}`);
     inList[name] = { name, title, first, stability };
-    twins.set(`/schemas/${name}/`, `# ${title}\n\n${LABEL[stability]}. ${js.description ?? ""}\n\nJSON Schema: ${ORIGIN}${id}\n\n${ex ? "## Example\n\n```json\n" + JSON.stringify(ex, null, 2) + "\n```\n\n" : ""}## Fields\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n${
+    twins.set(`/schemas/${name}/`, `# ${title}\n\n${LABEL[stability]}. ${pageAbout}\n\nJSON Schema: ${ORIGIN}${id}\n\n${ex ? "## Example\n\n```json\n" + JSON.stringify(ex, null, 2) + "\n```\n\n" : ""}## Fields\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n${
       fields.map((f) => `| \`${f.name}\`${f.required ? " (required)" : ""} | ${(f.limit ? `${f.type}, ${f.limit}` : f.type).replace(/\|/g, "\\|")} | ${f.description.replace(/\|/g, "\\|")} |`).join("\n")}\n`);
   }
   // the list, under the subjects a reader looks for (scripts/site/subjects.ts), each record with its stability

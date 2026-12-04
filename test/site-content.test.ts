@@ -176,6 +176,8 @@ report(listedRecords.length === Object.keys(ROOTS).length && new Set(listedRecor
     && passed.length === names.length && refused.length >= 54 && Buffer.byteLength(text) === schemas.index.bundle.bytes && schemas.index.bundle.href === bundlePath(SCHEMA_MINOR),
     "site content: every schema is in one file, a bundle a validator loads once and checks records with by each schema's $id", `${names.length} schemas; valid examples pass for ${passed.length}, an invalid one is refused for ${refused.length}`);
 }
+report(Object.values(schemas.records).every((r) => r.description && !/^(Experimental|Under review)\b/.test(r.description)) && /Regulation Z/.test(schemas.records.closing.description),
+  "site content: a record's page doesn't open by stating its stability beside the label, and keeps what an opening said besides");
 report(listedRecords.every((r) => r.first && !/^(Experimental|Under review)\b/.test(r.first)),
   "site content: what the list says of each record is what it is, not only its stability");
 const scenario = schemas.records["quote-request"].fields.find((f) => f.name === "scenario");
