@@ -607,6 +607,9 @@ footer.site .footer-links p { margin: 0 0 .5rem; font-size: .8125rem; font-weigh
 .footer-small { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); font-size: .8125rem; color: var(--ink-2); }
 footer.site .footer-small p { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; }
 .footer-small a { color: inherit; }
+/* the end of the small print: the page's forms for a machine, then the theme, a copy of the header's with its words */
+.footer-end { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+@media (max-width: 760px) { .footer-small .theme-choice button { min-height: 2.75rem; padding: 0 .9rem; } }
 .footer-small a:hover { color: var(--accent); }
 @media (min-width: 900px) {
   .footer-top { grid-template-columns: minmax(0, 1fr) auto; gap: 4rem; }

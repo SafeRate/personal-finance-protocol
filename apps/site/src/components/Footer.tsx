@@ -2,10 +2,12 @@ import { MARK } from "#/lib/brand";
 import { SECTIONS } from "#/lib/sections";
 import type { Shell } from "#/model";
 import { SiteLink } from "./SiteLink";
+import { ThemeChoice } from "./ThemeToggle";
 
 /**
  * The foot of every page. On top, what the project is, beside every section in three lists, so the row spans the page.
- * Under a line, the small print: how settled the protocol is, the licenses, and the page's forms for a machine.
+ * Under a line, the small print: how settled the protocol is, the licenses, the page's forms for a machine, and the
+ * theme.
  * `twin` is the address of the current page's markdown twin, when it has one.
  */
 export function Footer({ shell, twin }: { shell: Shell; twin?: string }) {
@@ -51,11 +53,16 @@ export function Footer({ shell, twin }: { shell: Shell; twin?: string }) {
             <span>Code under Apache-2.0. Text under CC BY 4.0.</span>
             <span>No cookies, no analytics.</span>
           </p>
-          <p>
-            {twin ? <a href={twin}>This page as markdown</a> : null}
-            <a href="/llms.txt">llms.txt</a>
-            <a href="/changelog.xml">Changelog feed</a>
-          </p>
+          <div className="footer-end">
+            <p>
+              {twin ? <a href={twin}>This page as markdown</a> : null}
+              <a href="/llms.txt">llms.txt</a>
+              <a href="/changelog.xml">Changelog feed</a>
+            </p>
+            {/* the theme again, at the end of every page, so a reader on a phone need not open the menu for it; it
+                needs a script, so without one it is not shown */}
+            <ThemeChoice className="script-only" />
+          </div>
         </div>
       </div>
     </footer>

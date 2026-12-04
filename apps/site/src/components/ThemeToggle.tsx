@@ -64,14 +64,14 @@ function choose(choice: Choice) {
  * pictures only, so there the word is kept for a screen reader and as the tip a pointer brings up; the menu shows both.
  * A chosen theme is applied before the page paints by a few lines the document carries in its head (routes/__root.tsx).
  */
-export function ThemeChoice() {
+export function ThemeChoice({ className }: { className?: string } = {}) {
   // the server can't know the choice, so it draws "System" and the page settles once it is in a browser
   const current = useSyncExternalStore(subscribe, chosen, () => "system" as Choice);
   // a theme kept from an earlier visit was applied before the page painted; the bars are brought into line with it here
   useEffect(() => colorBars(chosen()), []);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a border and a legend the header has no room for
-    <div className="theme-choice" role="group" aria-label="Theme">
+    <div className={className ? `theme-choice ${className}` : "theme-choice"} role="group" aria-label="Theme">
       {CHOICES.map(([choice, label]) => (
         <button
           key={choice}
