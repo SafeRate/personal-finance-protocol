@@ -20,7 +20,14 @@ const found = <T>(value: T | undefined): T => {
   if (value === undefined) throw notFound();
   return value;
 };
-const text = (value: string) => value;
+/** A route's parameter, checked at run time: a server function can be called with anything, not just what its type says. */
+const text = (value: unknown): string => {
+  if (typeof value !== "string") throw notFound();
+  return value;
+};
+/** A page by its key, from the content build's own keys only: never `constructor` or `__proto__` from Object.prototype. */
+const own = <T>(table: Record<string, T>, key: string): T | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined;
 
 /** The name, the navigation and the schema version: what the header and footer show. */
 export const getShell = createServerFn({ method: "GET" }).handler(() => index().shell);
@@ -28,7 +35,7 @@ export const getShell = createServerFn({ method: "GET" }).handler(() => index().
 /** A page written in markdown, by its address, which always ends in a slash. */
 export const getDoc = createServerFn({ method: "GET" })
   .validator(text)
-  .handler(({ data }): DocData => found(docs()[data]));
+  .handler(({ data }): DocData => found(own(docs(), data)));
 /**
  * The same page without its text. The server renders a document's text straight into the page, so sending it a second
  * time among the data a browser starts from would double the size of the longest pages on the site.
@@ -36,7 +43,7 @@ export const getDoc = createServerFn({ method: "GET" })
 export const getDocOutline = createServerFn({ method: "GET" })
   .validator(text)
   .handler(({ data }): DocData => {
-    const { html: _html, ...doc } = found(docs()[data]);
+    const { html: _html, ...doc } = found(own(docs(), data));
     return doc;
   });
 /** A markdown page as a route holds it. `html` is absent on the page a document was first loaded with. */
@@ -61,20 +68,23 @@ export const getRegistry = createServerFn({ method: "GET" }).handler(() => regis
 export const getSchemas = createServerFn({ method: "GET" }).handler(() => schemas().index);
 export const getSchema = createServerFn({ method: "GET" })
   .validator(text)
-  .handler(({ data }) => found(schemas().records[data]));
+  .handler(({ data }) => found(own(schemas().records, data)));
 /** The capabilities as of one capability version. Only the current version is published. */
 export const getCapabilities = createServerFn({ method: "GET" })
   .validator(text)
   .handler(({ data }) => found(capabilities().index.version === data ? capabilities().index : undefined));
 export const getCapability = createServerFn({ method: "GET" })
-  .validator((input: { version: string; capability: string }) => input)
+  .validator((input: unknown) => {
+    const { version, capability } = (input ?? {}) as Record<string, unknown>;
+    return { version: text(version), capability: text(capability) };
+  })
   .handler(({ data }) =>
-    found(capabilities().index.version === data.version ? capabilities().items[data.capability] : undefined),
+    found(capabilities().index.version === data.version ? own(capabilities().items, data.capability) : undefined),
   );
 export const getDemos = createServerFn({ method: "GET" }).handler(() => demos().index);
 export const getStory = createServerFn({ method: "GET" })
   .validator(text)
-  .handler(({ data }) => found(demos().stories[data]));
+  .handler(({ data }) => found(own(demos().stories, data)));
 export const getExplorer = createServerFn({ method: "GET" }).handler(() => demos().explorer);
 export const getValidator = createServerFn({ method: "GET" }).handler(() => demos().validator);
 export const getVideos = createServerFn({ method: "GET" }).handler(() => videos());

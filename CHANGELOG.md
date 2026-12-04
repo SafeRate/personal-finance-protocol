@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.72.1 — The website app, hardened
+
+Published 2026-12-04. Patch; no schema changes. A review of the new app in `apps/site` found three things to fix before it goes live. It is still not deployed, so the live site is unchanged.
+
+- **A page is looked up by the content build's own keys only.** An address such as `/schemas/constructor/` or `/demos/toString/` found a function on `Object.prototype` and answered 500, and `/schemas/__proto__/` answered 200; each now answers 404. The server functions also check at run time that what they were given is a string, since they can be called with anything.
+- **Headers:** the app sends `strict-transport-security` and `x-content-type-options: nosniff`, as workers/api does.
+- **Record validator:** it fetches an example or a validator only for a record in its list. The check page's placeholder names the current schema version, not 0.66.0.
+
 ## 0.72.0 — The website as an app
 
 Published 2026-12-04. Minor, because `FIELDS.md` changes (the fix below); no schema changes and no new rules. The live site is unchanged: it is still built by `scripts/build-site.ts` and served by `workers/api`.

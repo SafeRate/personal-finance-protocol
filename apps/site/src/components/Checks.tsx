@@ -1,3 +1,4 @@
+import { getRouteApi } from "@tanstack/react-router";
 import { type DragEvent, type FormEvent, type ReactNode, useRef, useState } from "react";
 
 // The integration check's two forms. The domain form sends the domain to the API's checker. The files form checks
@@ -246,6 +247,7 @@ export function checker(): Promise<Verify> {
 
 /** Checks files before they are deployed, on the page. */
 export function FileCheck() {
+  const { schemaVersion } = getRouteApi("__root__").useLoaderData();
   const [text, setText] = useState(""),
     [role, setRole] = useState(""),
     [regulatory, setRegulatory] = useState(false);
@@ -322,7 +324,7 @@ export function FileCheck() {
           rows={10}
           autoComplete="off"
           spellCheck={false}
-          placeholder='{ "protocol": "personal-finance", "schemaVersion": "0.66.0", ... }'
+          placeholder={`{ "protocol": "personal-finance", "schemaVersion": "${schemaVersion}", ... }`}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

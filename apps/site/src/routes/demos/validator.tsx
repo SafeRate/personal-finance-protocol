@@ -222,8 +222,10 @@ function ValidatorPage() {
   const chosen = records.find((r) => r.name === name),
     problem = (text: ReactNode) => setResult(<p className="x-problem">{text}</p>);
 
-  const useExample = () =>
-    fetch(`/validators/${name}.example.json`)
+  // `name` comes from the list of records, but the files below are fetched by it, so it is checked against that list
+  const useExample = () => {
+    if (!chosen) return problem("Choose a record from the list.");
+    return fetch(`/validators/${name}.example.json`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.text();
@@ -233,9 +235,11 @@ function ValidatorPage() {
         setResult(<p className="meta">The example is in the box. Change it and check it.</p>);
       })
       .catch((e) => problem(`The example could not be loaded: ${message(e)}. Reload the page and try again.`));
+  };
 
   const check = () => {
     let value: unknown;
+    if (!chosen) return problem("Choose a record from the list.");
     if (!record.trim()) return problem("Paste a record first, or use the example.");
     try {
       value = JSON.parse(record);

@@ -26,6 +26,9 @@ const secure = createMiddleware().server(async ({ next }) => {
   // policy is sent by the built site only. `bun run preview` serves that build, policy and all.
   if (import.meta.env.PROD) result.response.headers.set("content-security-policy", policy(nonce));
   result.response.headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  // as workers/api sends with every response today
+  result.response.headers.set("strict-transport-security", "max-age=63072000; includeSubDomains; preload");
+  result.response.headers.set("x-content-type-options", "nosniff");
   return result;
 });
 

@@ -66,7 +66,7 @@ export function htmlOf(key: string): string {
   const at = key.indexOf(":"),
     kind = key.slice(0, at),
     id = key.slice(at + 1);
-  if (kind === "doc") return docs()[id]?.html ?? "";
+  if (kind === "doc") return Object.hasOwn(docs(), id) ? (docs()[id].html ?? "") : "";
   if (kind === "release") return changelog().releases.find((r) => r.id === id)?.html ?? "";
   return "";
 }
