@@ -61,10 +61,12 @@ export function SiteSearch({ id, hint = false }: { id: string; hint?: boolean })
         action="/search/"
         method="get"
         onSubmit={(e) => {
-          const chosen = results[active];
-          if (!chosen) return;
+          // with a result chosen, Enter goes to it; without one, to the search page for what was typed, without
+          // reloading. Where no script runs, the form loads that page itself.
           e.preventDefault();
-          go(chosen.href);
+          const chosen = results[active];
+          if (chosen) go(chosen.href);
+          else if (q) go(`/search/?q=${encodeURIComponent(q)}`);
         }}
       >
         <input

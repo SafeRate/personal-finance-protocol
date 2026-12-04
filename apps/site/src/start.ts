@@ -3,8 +3,9 @@ import { createMiddleware, createStart } from "@tanstack/react-start";
 /**
  * The site's content security policy: nothing is loaded from another origin, and the only requests that leave are the
  * integration check's and the WebMCP tools', to the project's own API. It is the policy workers/api sends with the
- * site today, with one addition. The server writes a few scripts into each page, which carry the data the page starts
- * from, so the policy names a nonce made for that response alone, and those scripts carry it.
+ * site today, with two changes. The server writes a few scripts into each page, which carry the data the page starts
+ * from, so the policy names a nonce made for that response alone, and those scripts carry it. And a form may go to this
+ * site, where workers/api allows none: the search field is a form for the search page.
  */
 const policy = (nonce: string) =>
   [
@@ -16,7 +17,8 @@ const policy = (nonce: string) =>
     "connect-src 'self' https://api.personalfinanceprotocol.org https://api-staging.personalfinanceprotocol.org",
     "frame-ancestors 'none'",
     "base-uri 'none'",
-    "form-action 'none'",
+    // the search field is a form for the search page, which answers without a script; a form may go nowhere else
+    "form-action 'self'",
   ].join("; ");
 
 const secure = createMiddleware().server(async ({ next }) => {

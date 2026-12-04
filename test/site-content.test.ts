@@ -169,6 +169,8 @@ report(listedRecords.length === Object.keys(ROOTS).length && new Set(listedRecor
   report(pagesIn && lost.length === 0 && found.some((i) => i.href === "/spec/#6-mandates") && served("search.json") && served("search.md"),
     "site content: the search looks through every page and the sections of those that have them, each section at an anchor on its page", lost.map((i) => i.href).join(", ") || `${found.length} pages and sections`);
 }
+// the search field is a form for the search page: the app's security policy must let a form go to the site itself
+report(/form-action 'self'/.test(readFileSync("apps/site/src/start.ts", "utf8")), "site content: the app's security policy lets the search form load the search page");
 // every schema in one file: a JSON Schema bundle that an independent validator loads once, then checks each record type's
 // valid example by the $id of its schema, and refuses an invalid one
 {
