@@ -119,7 +119,7 @@ Providers receive derived facts by default. Raw transactions are shared only und
 
 `conformance/` holds JSON fixtures — valid and invalid records for every type, plus order, rating, license, and regulatory cases. Any implementation, in any language, can run them. See [CONFORMANCE.md](CONFORMANCE.md).
 
-```
+```sh
 bun install --frozen-lockfile
 bun run test    # every suite, reporting all failures; `bun run test routing` runs only matching suites
 bun run build   # compiles, writes json-schema/, regenerates FIELDS.md, and rebuilds registry/index.json

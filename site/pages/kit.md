@@ -34,7 +34,7 @@ The repository is private until the project launches. Until then, these commands
 
 [Download the kit](/kit/provider.zip) and unzip it outside your company's repository. It holds one folder, `implement-personal-finance-protocol`. Tell your agent:
 
-```text
+```text Prompt
 Read implement-personal-finance-protocol/SKILL.md and follow it to implement
 the Personal Finance Protocol for this repository.
 ```

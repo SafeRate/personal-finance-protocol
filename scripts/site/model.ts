@@ -82,7 +82,10 @@ export type Release = { id: string; version?: string; title: string;
 export type Changelog = Meta & { introHtml: string; releases: Release[] };
 
 /** A field of a record. `children` are the fields of the object it holds, or holds a list of. `shapes` are those fields when it can be one of several objects. */
-export type Field = { name: string; type: string; required: boolean; description: string; sensitivity?: string;
+export type Field = { name: string; type: string;
+  /** Its limits in words, when it has some: "0 to 100", "not empty", "at least one, each at most 60 characters". */
+  limit?: string;
+  required: boolean; description: string; sensitivity?: string;
   /** The values it may take, when it takes one of a set, or a list of them. */
   values?: string[];
   /** Its value in the record's example, as JSON, when that is a short one: a string, a number, true or false, or a short list of them. */

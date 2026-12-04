@@ -78,7 +78,9 @@ const DOCS: Source[] = [
 /** Pages written for the site. Their title and description are in their own front matter. */
 const HAND: { src: string; path: string; toc?: boolean }[] = [{ src: "site/pages/license.md", path: "/license/" }, { src: "site/pages/quickstart.md", path: "/quickstart/", toc: true }, { src: "site/pages/kit.md", path: "/kit/" }];
 // [label, address, shown at phone width]
-const NAV: Shell["nav"] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Demos", "/demos/", false], ["Fields", "/fields/", false], ["Registry", "/registry/", false], ["Changelog", "/changelog/", false], ["Check", "/check/", false]];
+// The header's links: four, as docs sites keep it. The field dictionary, the changelog and the integration check are in
+// the footer and the menu, and the schema version beside the name links to the changelog.
+const NAV: Shell["nav"] = [["Spec", "/spec/", true], ["Schemas", "/schemas/", true], ["Demos", "/demos/", false], ["Registry", "/registry/", false]];
 const { render, twin } = markdown(new Map(DOCS.map((d) => [d.src, d.path])));
 
 // The home page's example loan: the amount and state of the conformance suite's first quote request, so it can't drift from the spec.
@@ -307,7 +309,26 @@ async function everything() {
 
   // ---- schemas
   type JS = { title?: string; description?: string; type?: string | string[]; enum?: unknown[]; const?: unknown; format?: string; $ref?: string; $id?: string;
-    anyOf?: JS[]; oneOf?: JS[]; items?: JS; properties?: Record<string, JS>; required?: string[]; "x-sensitivity"?: Record<string, string>; $defs?: Record<string, JS> };
+    anyOf?: JS[]; oneOf?: JS[]; items?: JS; properties?: Record<string, JS>; required?: string[]; "x-sensitivity"?: Record<string, string>; $defs?: Record<string, JS>;
+    minimum?: number; maximum?: number; exclusiveMinimum?: number; exclusiveMaximum?: number; minLength?: number; maxLength?: number; minItems?: number; maxItems?: number };
+  /**
+   * The limits a value has, in words: a number's range, a string's length, a list's length, and for a list, each item's
+   * own limits. A whole number's widest range, which only says it fits in a JavaScript number, is not a limit a reader
+   * needs, so it is left out. Patterns are left out too: a regular expression is not words.
+   */
+  const limitOf = (s: JS | undefined, list = false): string | undefined => {
+    if (!s) return undefined;
+    const n = (x: number) => (Math.abs(x) >= 10000 ? x.toLocaleString("en-US") : String(x)), wide = (x?: number) => x === undefined || Math.abs(x) >= Number.MAX_SAFE_INTEGER;
+    const lo = wide(s.minimum) ? undefined : s.minimum, hi = wide(s.maximum) ? undefined : s.maximum, gt = s.exclusiveMinimum, lt = s.exclusiveMaximum;
+    const range = lo !== undefined && hi !== undefined ? `${n(lo)} to ${n(hi)}`
+      : [gt !== undefined ? `more than ${n(gt)}` : lo !== undefined ? `at least ${n(lo)}` : "", lt !== undefined ? `less than ${n(lt)}` : hi !== undefined ? `at most ${n(hi)}` : ""].filter(Boolean).join(", ");
+    /** A length, of a string in characters or of a list in items. */
+    const length = (min: number | undefined, max: number | undefined, unit: string, one: string) => min !== undefined && min === max ? `exactly ${n(min)} ${min === 1 ? unit.slice(0, -1) : unit}`
+      : min !== undefined && max !== undefined ? `${n(min)} to ${n(max)} ${unit}` : max !== undefined ? `at most ${n(max)} ${unit}` : min === 1 ? one : min ? `at least ${n(min)} ${unit}` : "";
+    const own = s.type === "array" ? length(s.minItems, s.maxItems, "items", "at least one") : s.type === "string" ? length(s.minLength, s.maxLength, "characters", "not empty") : range;
+    const each = s.type === "array" && !list ? limitOf(s.items, true) : undefined;
+    return [own, each ? `each ${each}` : ""].filter(Boolean).join(", ") || undefined;
+  };
   const typeOf = (s: JS | undefined): string => !s ? "any" : s.enum ? (s.enum.length <= 6 ? `enum: ${s.enum.join(", ")}` : `enum, ${s.enum.length} values`) : s.const !== undefined ? `"${s.const}"`
     : s.anyOf || s.oneOf ? [...new Set((s.anyOf ?? s.oneOf)!.map(typeOf))].join(" or ") : s.type === "array" ? `array of ${typeOf(s.items)}` : s.format ? `${s.type} (${s.format})`
     : Array.isArray(s.type) ? s.type.join(" or ") : (s.type ?? (s.$ref ? "object" : "any"));
@@ -335,14 +356,15 @@ async function everything() {
         const v = at(raw) ?? raw, item = v.type === "array" ? at(v.items) : undefined, held = depth < 2 ? at(v.type === "array" ? v.items : v) : undefined, val = part?.[k];
         const children = held?.properties ? fieldsOf(held, depth + 1, Array.isArray(val) ? val[0] : val) : [], shapes = held && !held.properties ? shapesOf(held, depth + 1) : [];
         const values = v.enum ?? item?.enum, eg = v.const === undefined ? short(val) : undefined;
-        return { name: k, type: typeOf(v), required: need.has(k), description: v.description ?? raw.description ?? "", ...(sensitive[k] ? { sensitivity: sensitive[k] } : {}),
+        const limit = limitOf(v.type === "array" ? { ...v, items: item ?? v.items } : v);
+        return { name: k, type: typeOf(v), ...(limit ? { limit } : {}), required: need.has(k), description: v.description ?? raw.description ?? "", ...(sensitive[k] ? { sensitivity: sensitive[k] } : {}),
           ...(values ? { values: values.map(String) } : {}), ...(eg ? { eg } : {}), ...(children.length ? { children } : {}), ...(shapes.length ? { shapes } : {}) };
       }); };
     const fields = fieldsOf(js, 0, ex), shapes = js.properties ? [] : shapesOf(js, 0);
     records[name] = { ...meta(`/schemas/${name}/`, title, first || `${title} record`), name, stability, description: js.description ?? "", id, ...(ex ? { example: JSON.stringify(ex, null, 2) } : {}), fields, ...(shapes.length ? { shapes } : {}) };
     schemaList.push(`- [${title}](${ORIGIN}/schemas/${name}.md): ${first}`);
     twins.set(`/schemas/${name}/`, `# ${title}\n\n${LABEL[stability]}. ${js.description ?? ""}\n\nJSON Schema: ${ORIGIN}${id}\n\n${ex ? "## Example\n\n```json\n" + JSON.stringify(ex, null, 2) + "\n```\n\n" : ""}## Fields\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n${
-      fields.map((f) => `| \`${f.name}\`${f.required ? " (required)" : ""} | ${f.type.replace(/\|/g, "\\|")} | ${f.description.replace(/\|/g, "\\|")} |`).join("\n")}\n`);
+      fields.map((f) => `| \`${f.name}\`${f.required ? " (required)" : ""} | ${(f.limit ? `${f.type}, ${f.limit}` : f.type).replace(/\|/g, "\\|")} | ${f.description.replace(/\|/g, "\\|")} |`).join("\n")}\n`);
     return { name, title, first };
   }) })) };
   twins.set("/schemas/", `# Schemas\n\nEvery record the protocol defines, as JSON Schema 2020-12, v${SCHEMA_VERSION}.\n\n${schemaList.join("\n")}\n`);

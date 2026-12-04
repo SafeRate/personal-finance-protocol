@@ -102,20 +102,24 @@ function stackTables(html: string): string {
 }
 
 const SHELLS = new Set(["sh", "bash", "shell", "console"]);
+/** What a block in a language is called when its fence doesn't name it. */
+const LANGUAGES: Record<string, string> = { ts: "TypeScript", typescript: "TypeScript", js: "JavaScript", javascript: "JavaScript", json: "JSON",
+  yaml: "YAML", yml: "YAML", html: "HTML", css: "CSS", py: "Python", python: "Python", text: "Text" };
 /**
  * A fenced block of code. The fence's info line is its language, then, after a space, what to call it: ```ts check.ts
- * names a file, ```json Response names what a command answers. A shell block with no name is called "Terminal", and a
- * block that is one address and no language is called "URL". A block with a name has a strip over it that says the
- * name, and a Copy button, which shows only where a script runs (the app's noscript.css hides it otherwise). A block
- * named as a response has no Copy button.
+ * names a file, ```json Response names what a command answers. A block the fence doesn't name is called by its
+ * language: a shell block "Terminal", ```json "JSON". A block that is one address and no language is called "URL", and
+ * any other block with no language "Code". Every block has a strip over it that says what it is, and a Copy button,
+ * which shows only where a script runs (the app's noscript.css hides it otherwise). A block named as a response has no
+ * Copy button.
  */
 export function snippet(info: string, text: string, escaped = false): string {
   const lang = /^\S*/.exec(info.trim())![0], named = info.trim().slice(lang.length).trim();
   const body = `<pre><code${lang ? ` class="language-${esc(lang)}"` : ""}>${escaped ? text : esc(text)}\n</code></pre>\n`;
-  const label = named || (SHELLS.has(lang) ? "Terminal" : !lang && /^https?:\/\/\S+$/.test(text.trim()) ? "URL" : "");
+  const label = named || (SHELLS.has(lang) ? "Terminal" : lang ? (LANGUAGES[lang.toLowerCase()] ?? lang) : /^https?:\/\/\S+$/.test(text.trim()) ? "URL" : "Code");
   // what a command answers is read, not run, so it has no Copy button
   const copy = /^Response\b/.test(label) ? "" : '<button type="button" class="snippet-copy script-only">Copy</button>';
-  return label ? `<figure class="snippet"><figcaption><span>${esc(label)}</span>${copy}</figcaption>${body}</figure>\n` : body;
+  return `<figure class="snippet"><figcaption><span>${esc(label)}</span>${copy}</figcaption>${body}</figure>\n`;
 }
 
 /** JSON printed the way the home page shows it: small objects on one line. */

@@ -72,7 +72,14 @@ function Fields({ fields, path, view }: { fields: Field[]; path: string; view: V
         const deep = !!view.q && within(field, view.q),
           inner: View = deep ? view : { ...view, q: "" },
           open = view.all || deep || undefined;
-        const type = field.values ? (field.type.startsWith("array") ? "a list, each one of" : "one of") : field.type;
+        // the type carries its limits on the same line: "integer, 0 to 100", "a list (at least one), each one of"
+        const type = field.values
+          ? field.type.startsWith("array")
+            ? `a list${field.limit ? ` (${field.limit})` : ""}, each one of`
+            : "one of"
+          : field.limit
+            ? `${field.type}, ${field.limit}`
+            : field.type;
         return (
           <li key={field.name} id={id}>
             <p className="f-head">

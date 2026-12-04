@@ -115,6 +115,10 @@ const qsDoc = docs["/quickstart/"], qsBlocks = [...qsDoc.html.matchAll(/<figcapt
 report(qsDoc.toc && qsDoc.headings.length >= 5 && qsBlocks.length === (qsDoc.html.match(/<pre/g) ?? []).length && qsBlocks.filter((l) => l.startsWith("Response")).length === 3
   && (qsDoc.html.match(/class="snippet-copy/g) ?? []).length === qsBlocks.filter((l) => !l.startsWith("Response")).length,
   "site content: the quickstart lists its sections, names every block of code, shows three responses, and has Copy on each block but a response", qsBlocks.join(", "));
+// every document's blocks of code: each has a strip that names it, by its fence or its language, and a Copy button but a response
+const strips = [...every.matchAll(/<figure class="snippet"><figcaption><span>([^<]*)<\/span>/g)].map((m) => m[1]);
+report(strips.length === (every.match(/<pre/g) ?? []).length && !strips.includes("Code") && (every.match(/class="snippet-copy/g) ?? []).length === strips.filter((l) => !l.startsWith("Response")).length,
+  "site content: every block of code in the documents says what it is, and has Copy unless it shows a response", [...new Set(strips)].join(", "));
 const qsMd = readFileSync("site/pages/quickstart.md", "utf8").replaceAll("{{version}}", index.shell.schemaVersion).replaceAll("{{capability-version}}", index.shell.capabilityVersion);
 const drift = await Promise.all([qsMd, qsMd.replace("get_record\n```", "get_records\n```"), qsMd.replace('"protocol": "personal-finance"', '"protocol": "personal-banking"'), qsMd.replace("```text Response\nvalid", "```text Response\ninvalid"),
   qsMd.replace("```sh\nbun check.ts\n```", "```sh\nbun check.ts --quiet\n```")].map((md) => responseIssues(md, "quickstart")));

@@ -41,6 +41,11 @@ export function Header({ shell }: { shell: Shell }) {
           <span className="full">{shell.name}</span>
           <span className="short">PFP</span>
         </SiteLink>
+        {/* the schema version, where a reader looks first, and what changed in it */}
+        <SiteLink className="ver" href="/changelog/">
+          <span>v{shell.schemaVersion}</span>
+          <span className="unseen">, the changelog</span>
+        </SiteLink>
         <nav className="nav-wide" aria-label="Main">
           {shell.nav.map(([label, href, onNarrow]) => (
             <SiteLink key={href} href={href} className={onNarrow ? undefined : "d"} aria-current={current(href)}>
