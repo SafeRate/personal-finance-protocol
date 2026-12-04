@@ -83,9 +83,20 @@ function useReading(headings: Heading[], under?: number): Reading {
 /**
  * A page's sections, as "On this page". The one being read is marked, and its parts are listed under it. The parts of
  * every other section are in the page too, hidden, so with scripts off the list is the sections alone.
+ *
+ * With `filter`, a field over the list narrows it to the sections and parts whose titles say what is typed; a part
+ * that does is shown under its section, wherever the reader is. It needs a script, so without one it is not shown.
  */
-function Sections({ headings, at }: { headings: Heading[]; at: Reading }) {
+function Sections({ headings, at, filter }: { headings: Heading[]; at: Reading; filter?: boolean }) {
   const list = useRef<HTMLOListElement>(null);
+  const [typed, setTyped] = useState("");
+  const q = typed.trim().toLowerCase(),
+    says = (text: string) => text.toLowerCase().includes(q);
+  const shown = q
+    ? headings
+        .map((h) => ({ ...h, children: h.children?.filter((c) => says(c.text)) }))
+        .filter((h) => says(h.text) || h.children?.length)
+    : headings;
   // the list may be longer than the screen: what is being read is kept in sight inside it
   useEffect(() => {
     const box = list.current,
@@ -97,26 +108,47 @@ function Sections({ headings, at }: { headings: Heading[]; at: Reading }) {
     else if (n.bottom > b.bottom - 8) box.scrollTop += n.bottom - (b.bottom - 8);
   });
   return (
-    <ol ref={list} className="sections-list">
-      {headings.map((h) => (
-        <li key={h.id} className={at.section === h.id ? "reading" : undefined}>
-          <a href={`#${h.id}`} aria-current={at.section === h.id && !at.part ? "location" : undefined}>
-            {h.text}
-          </a>
-          {h.children?.length ? (
-            <ol>
-              {h.children.map((part) => (
-                <li key={part.id}>
-                  <a href={`#${part.id}`} aria-current={at.part === part.id ? "location" : undefined}>
-                    {part.text}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          ) : null}
-        </li>
-      ))}
-    </ol>
+    <>
+      {filter ? (
+        <p className="sections-filter script-only">
+          <input
+            type="search"
+            aria-label="Filter the sections"
+            placeholder="Filter the sections"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+        </p>
+      ) : null}
+      {q && !shown.length ? <p className="sections-none">No section is called “{typed.trim()}”.</p> : null}
+      <ol ref={list} className="sections-list">
+        {shown.map((h) => (
+          <li
+            key={h.id}
+            className={
+              [at.section === h.id ? "reading" : "", q && h.children?.length ? "found" : ""]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+          >
+            <a href={`#${h.id}`} aria-current={at.section === h.id && !at.part ? "location" : undefined}>
+              {h.text}
+            </a>
+            {h.children?.length ? (
+              <ol>
+                {h.children.map((part) => (
+                  <li key={part.id}>
+                    <a href={`#${part.id}`} aria-current={at.part === part.id ? "location" : undefined}>
+                      {part.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -130,10 +162,13 @@ export function DocLayout({
   path,
   headings = [],
   readUnder,
+  filter,
   children,
 }: {
   path: string;
   headings?: Heading[];
+  /** A field over "On this page" that narrows it by title, for a page with many sections, such as the specification. */
+  filter?: boolean;
   /** For a page whose sections are short rows: how far under the top of the reading area a row counts as being read. */
   readUnder?: number;
   children: ReactNode;
@@ -165,7 +200,7 @@ export function DocLayout({
         <aside className="toc sections">
           <nav className="toc-wide" aria-label="On this page">
             <p className="toc-title">On this page</p>
-            <Sections headings={headings} at={at} />
+            <Sections headings={headings} at={at} filter={filter} />
             <p className="to-top">
               <a href="#top">Back to top</a>
             </p>
@@ -174,7 +209,7 @@ export function DocLayout({
           <details className="toc-narrow" onClick={shut}>
             <summary>On this page{section ? <span className="now">: {section.text}</span> : null}</summary>
             <div className="sheet">
-              <Sections headings={headings} at={at} />
+              <Sections headings={headings} at={at} filter={filter} />
               <p className="to-top">
                 <a href="#top">Back to top</a>
               </p>

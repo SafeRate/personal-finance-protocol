@@ -343,6 +343,12 @@ footer.site .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin
 .sections-list .reading > ol { display: block; }
 .sections-list .reading > a { color: var(--ink); }
 .sections-list a[aria-current] { border-left-color: var(--accent); color: var(--accent); font-weight: 500; }
+/* the specification's filter over "On this page": a part whose title matches shows under its section */
+.sections-list .found > ol { display: block; }
+.sections-filter { margin: .5rem 0 0; }
+.sections-filter input { width: 100%; min-height: 2.25rem; font: inherit; font-size: .875rem; padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.sections-none { margin: .5rem 0 0; font-size: .8125rem; color: var(--ink-2); }
+@media (max-width: 1099px) { .sections-filter input { min-height: 2.75rem; font-size: 1rem; } }
 .sections-list ol a { margin-left: calc(-.75rem - 1px); padding-left: 1.5rem; }
 .to-top { margin: .5rem 0 0; }
 @media (min-width: 1100px) {

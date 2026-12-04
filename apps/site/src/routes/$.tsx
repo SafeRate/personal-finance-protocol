@@ -18,7 +18,8 @@ function Doc() {
   const doc = Route.useLoaderData(),
     key = `doc:${doc.path}`;
   return (
-    <DocLayout path={doc.path} headings={doc.toc ? doc.headings : []}>
+    // the specification's 25 sections and their parts are the most of any document, so they can be filtered by title
+    <DocLayout path={doc.path} headings={doc.toc ? doc.headings : []} filter={doc.path === "/spec/"}>
       {/* without scripts a block of code's Copy button is not shown: see noscript.css */}
       <noscript>
         <link rel="stylesheet" href={noscript} />
