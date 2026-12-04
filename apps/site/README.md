@@ -1,7 +1,9 @@
 # The website, as an app
 
-personalfinanceprotocol.org on [TanStack Start](https://tanstack.com/start), built to run as a Cloudflare Worker. It is
-not deployed. The live site is still built by `scripts/build-site.ts` and served by `workers/api`.
+personalfinanceprotocol.org on [TanStack Start](https://tanstack.com/start), built to run as a Cloudflare Worker,
+`pfp-site` (`pfp-site-staging` on staging). It has no route: `workers/api` keeps the bare domain and hands it every page
+request over a service binding. Until `workers/api` is deployed with that binding, the live site is still the old build
+(`scripts/build-site.ts`) that `workers/api` serves as static files.
 
 ## Run it
 
@@ -74,9 +76,19 @@ thing without them.
 
 ## Before it can replace the live site
 
-- **How it shares the domain.** `workers/api` serves the bare domain today: the manifest, the password gate and the
-  site's files. The app would sit behind it, and `workers/api` would pass the app's own security policy through,
-  since that policy names a nonce made for each response (`src/start.ts`).
+- **How it shares the domain.** `workers/api` keeps the bare domain: it answers the manifest, the UCP documents and
+  `security.txt` itself, runs the password gate, and hands every other request to this app over the service binding
+  `SITE`. It keeps adding CORS, HSTS and `nosniff`, and `noindex` and `no-store` while gated, and passes the app's own
+  security policy through, since that policy names a nonce made for each response (`src/start.ts`). Its setting
+  `SITE_SOURCE` set to `"files"` serves the old build instead, without a redeploy of the app.
+- **Deploying.** `scripts/deploy-site.ts staging|production`, under the `personal-finance-protocol-api` Doppler token:
+  the content build, the app built for that environment, then `wrangler deploy`. `scripts/deploy-data.ts` runs it
+  before it deploys `workers/api`, since a binding needs its Worker to exist. Nothing has been deployed yet.
+- **Both Workers on one machine.** Build the app, then from the repository's root run this app's Wrangler (the root's,
+  4.160, is too old for the compatibility date): `apps/site/node_modules/.bin/wrangler dev -c workers/api/wrangler.jsonc
+  -c apps/site/dist/server/wrangler.json --ip 127.0.0.1 --port 4325 --local-upstream personalfinanceprotocol.org
+  --var SITE_PASSWORD:<a test value>`. `bun run scripts/site/check.ts http://127.0.0.1:4325` checks every page through
+  both, with `--var SITE_PUBLIC:true` in place of the password.
 - **The videos.** `scripts/build-videos.ts` takes its frames from the site build's pages. The story pages here take the
   same `?video=1` address, so it can take them from the app.
 - **The old build.** `scripts/build-site.ts`, the page scripts in `site/` and the HTML in `site/pages/check.md` stay

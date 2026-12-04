@@ -15,7 +15,8 @@ const index = JSON.parse(readFileSync(`${process.env.SITE_DATA ?? "apps/site/src
 const ELSEWHERE = /^\/(\.well-known\/|ucp\/)/;
 
 const problems: string[] = [], html = new Map<string, string>();
-const get = async (path: string) => { const r = await fetch(base + path, { redirect: "manual" }); return { status: r.status, text: await r.text() }; };
+// It asks for HTML, as a browser does: through workers/api, / answers an agent's request with the project's JSON.
+const get = async (path: string) => { const r = await fetch(base + path, { redirect: "manual", headers: { accept: "text/html" } }); return { status: r.status, text: await r.text() }; };
 // a few at a time: the pages are rendered as they are asked for
 const queue = [...index.pages.map((p) => p.path)];
 await Promise.all(Array.from({ length: 6 }, async () => {

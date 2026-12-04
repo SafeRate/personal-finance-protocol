@@ -1,11 +1,31 @@
 // The website, as a Worker: the app in src/ renders each page, and the files the content build writes
-// (.generated/public) are served beside it. It is not deployed yet. personalfinanceprotocol.org is still served by
-// workers/api from out/site, and this Worker has no route.
+// (.generated/public) are served beside it. It has no route of its own and never will: workers/api keeps
+// personalfinanceprotocol.org, answers the protocol's own paths there, runs the password gate, and hands every other
+// request to this Worker over a service binding (SITE in workers/api/wrangler.jsonc). Until workers/api is deployed
+// with that binding, the bare domain is still served from out/site.
+// Deploys go through scripts/deploy-site.ts with the personal-finance-protocol-api Doppler token, never a personal login.
+// The environment is chosen when the app is built (CLOUDFLARE_ENV=staging), not when it is deployed.
 {
 	"$schema": "../../node_modules/wrangler/config-schema.json",
 	"name": "pfp-site",
+	"account_id": "5056399ef6d173a029f7e355967e7b23",
 	"main": "@tanstack/react-start/server-entry",
 	"compatibility_date": "2026-11-25",
 	"compatibility_flags": ["nodejs_compat"],
-	"observability": { "enabled": true }
+	// reached only through workers/api: no workers.dev or preview address, which would skip its gate
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": { "enabled": true },
+	// A page renders in 10 to 40 ms on a laptop once warm, about 100 ms cold (2026-12-04); a runaway render is stopped
+	// rather than billed, as in workers/api. To be measured on staging.
+	"limits": { "cpu_ms": 600 },
+	"env": {
+		// pfp-site-staging, bound to workers/api's staging Worker
+		"staging": {
+			"workers_dev": false,
+			"preview_urls": false,
+			"observability": { "enabled": true },
+			"limits": { "cpu_ms": 600 }
+		}
+	}
 }

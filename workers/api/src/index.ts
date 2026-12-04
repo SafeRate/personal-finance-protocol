@@ -36,9 +36,11 @@ import { getDomain } from "tldts";
 type Env = { DATA: R2Bucket; APP_ENV: string; COMPARE_LIMITER?: RateLimit; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; MCP_LIMITER?: RateLimit; CHECK_LIMITER?: RateLimit;
   REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string;   // publisher approvals (registry.ts); secrets from Doppler
   REGISTRY_DELIVERY_KEY?: string;   // signs key-change alerts (registry.ts); a secret from Doppler
-  // The website (out/site, built by scripts/build-site.ts). Until launch it's behind SITE_PASSWORD (any user name);
-  // SITE_PUBLIC "true" opens it. With neither, the bare domain serves only its JSON, as before the site existed.
-  ASSETS?: Fetcher; SITE_PASSWORD?: string; SITE_PUBLIC?: string };
+  // The website: the app (apps/site, the pfp-site Worker), reached over the SITE service binding, or the old build's
+  // static files (out/site, built by scripts/build-site.ts) as ASSETS. SITE_SOURCE "files" serves the old build even
+  // with the app bound, to go back without a redeploy of the app. Until launch it's behind SITE_PASSWORD (any user
+  // name); SITE_PUBLIC "true" opens it. With neither, the bare domain serves only its JSON, as before the site existed.
+  ASSETS?: Fetcher; SITE?: Fetcher; SITE_SOURCE?: string; SITE_PASSWORD?: string; SITE_PUBLIC?: string };
 type FileRef = { path: string; sha256: string; bytes: number };
 type Entry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string;
   checkedAt?: string; version?: string; nationalCents?: number; source?: unknown; files: { full: FileRef; csv?: FileRef; shards?: Record<string, FileRef> } };
@@ -362,7 +364,9 @@ const securityTxt = (env: Env) => [
   ...(env.SITE_PUBLIC === "true" ? ["Policy: https://personalfinanceprotocol.org/security/"] : []),
   "",
 ].join("\n");
-const siteOn = (env: Env) => !!env.ASSETS && (env.SITE_PUBLIC === "true" || !!env.SITE_PASSWORD);
+/** Where the website comes from: the app, when it's bound and not set aside, else the old build's files. */
+const siteFrom = (env: Env): Fetcher | undefined => (env.SITE && env.SITE_SOURCE !== "files" ? env.SITE : env.ASSETS);
+const siteOn = (env: Env) => !!siteFrom(env) && (env.SITE_PUBLIC === "true" || !!env.SITE_PASSWORD);
 /** Basic auth against SITE_PASSWORD, any user name, compared as SHA-256 digests in constant time. */
 async function passwordOk(header: string | undefined, password: string): Promise<boolean> {
   const m = /^Basic\s+([A-Za-z0-9+/=]+)$/.exec(header ?? "");
@@ -379,9 +383,12 @@ async function website(c: { env: Env; req: { raw: Request; header: (n: string) =
   const open = c.env.SITE_PUBLIC === "true";
   if (!open && !(await passwordOk(c.req.header("authorization"), c.env.SITE_PASSWORD!)))
     return new Response("A password is needed until launch.", { status: 401, headers: { ...SECURITY, "www-authenticate": 'Basic realm="Personal Finance Protocol preview", charset="UTF-8"', "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" } });
-  const r = await c.env.ASSETS!.fetch(c.req.raw);
+  const r = await siteFrom(c.env)!.fetch(c.req.raw);
   const res = new Response(r.body, r);
-  res.headers.set("content-security-policy", SITE_CSP);
+  // The app sends its own policy with each page, naming a nonce for the scripts that carry the page's starting data;
+  // this one has no nonce and would block them, so it is set only where the response has none (every old-build file,
+  // and the app's own static files).
+  if (!res.headers.has("content-security-policy")) res.headers.set("content-security-policy", SITE_CSP);
   res.headers.set("referrer-policy", "strict-origin-when-cross-origin");
   if (!open) { res.headers.set("cache-control", "private, no-store"); res.headers.set("x-robots-tag", "noindex, nofollow"); }
   return res;

@@ -11,7 +11,8 @@
  * R2 access is limited to those two buckets, and only reaches them through R2's S3 API, so uploads go that way.
  * Steps: build the distribution and sign its index; check the signature locally; upload every file not already
  * published (a file's path carries its content hash, so the same path is the same file, and nothing reads a new one
- * until the index names it); build the website and deploy the Worker, retrying while Cloudflare's API answers 5xx;
+ * until the index names it); deploy the website app (scripts/deploy-site.ts), then build the old website and deploy the
+ * Worker, retrying while Cloudflare's API answers 5xx;
  * only then keys.json and index.json, so readers never see an index pointing at files that aren't there yet, and a
  * failed Worker deploy leaves the old Worker reading the old index rather than new records it may not parse; fetch
  * the live index and check it's the one just signed.
@@ -25,6 +26,7 @@ import { join, relative } from "node:path";
 import { buildDistribution, indexSigners } from "./build-distribution";
 import { verifyRegistryIndex } from "../src/protocol/registryIndex";
 import { putObject } from "./s3";
+import { deploySite, type SiteTarget } from "./deploy-site";
 
 /** R2's S3 endpoint for the account in workers/api/wrangler.jsonc. Not secret. */
 const R2_ENDPOINT = "https://5056399ef6d173a029f7e355967e7b23.r2.cloudflarestorage.com";
@@ -81,7 +83,11 @@ const fresh = all.filter((k) => k.startsWith("registry/") && !published.has(k));
 for (const [i, k] of fresh.entries()) { await put(k); if ((i + 1) % 25 === 0) console.log(`  uploaded ${i + 1}/${fresh.length}`); }
 console.log(`uploaded ${fresh.length} new files (${all.length - 2 - fresh.length} already published) to ${TARGET.bucket}`);
 
-// 3. Build the website (the Worker's static files), then deploy the Worker, before the index that needs it.
+// 3. Build the website and deploy the Worker, before the index that needs it. The app (apps/site, scripts/deploy-site.ts)
+// goes first: the Worker reaches it over a service binding, which Cloudflare won't deploy to a Worker that doesn't
+// exist. The old build (scripts/build-site.ts) is still built as the Worker's static files, the fallback
+// SITE_SOURCE "files" serves, until the app has served production for a while.
+deploySite(env as SiteTarget);
 const site = Bun.spawnSync(["bun", "run", "scripts/build-site.ts"], { stdout: "inherit", stderr: "inherit" });
 if (site.exitCode !== 0) { console.error("the website build failed"); process.exit(1); }
 run(["deploy", "--config", "workers/api/wrangler.jsonc", TARGET.envFlag]);

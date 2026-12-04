@@ -6,3 +6,6 @@ scratch/
 dist/
 out/
 registry/limits/
+
+# Wrangler's local state, from running the Workers on this machine
+.wrangler/

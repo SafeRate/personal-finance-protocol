@@ -203,6 +203,32 @@ report(txt.includes("Policy: https://personalfinanceprotocol.org/security/"), "s
 report((await siteCall(`/schema/v${SCHEMA_MINOR}/quote-request.schema.json`, { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
 r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
 report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
+// ---- the website from the app (apps/site) over the SITE binding: the gate and its headers stay this Worker's, and the
+// app's own policy, which names a nonce for the page's starting data, passes through
+{
+  const APP_CSP = "default-src 'self'; script-src 'self' 'nonce-test0001'";
+  const asked: string[] = [];
+  const SITE = { fetch: async (req: Request) => { const path = new URL(req.url).pathname; asked.push(path);
+    return new Response(`<!doctype html>app${path}`, { headers: { "content-type": path.endsWith(".json") ? "application/json" : "text/html", ...(path.endsWith("/") ? { "content-security-policy": APP_CSP } : {}) } }); } };
+  let a = await siteCall("/spec/", { SITE, SITE_PASSWORD: PW }, basic(PW));
+  report(a.status === 200 && (await a.text()) === "<!doctype html>app/spec/" && a.headers.get("content-security-policy") === APP_CSP,
+    "site: with the app bound, a page comes from it, with the app's own policy");
+  report(a.headers.get("x-robots-tag")!.includes("noindex") && a.headers.get("cache-control") === "private, no-store" && a.headers.get("access-control-allow-origin") === "*"
+    && a.headers.get("strict-transport-security")!.includes("max-age") && a.headers.get("x-content-type-options") === "nosniff",
+    "site: the app's pages keep this Worker's headers: not indexed or cached while gated, CORS, HSTS, nosniff");
+  report((await siteCall("/spec/", { SITE, SITE_PASSWORD: PW })).status === 401 && (await siteCall("/spec/", { SITE, SITE_PASSWORD: PW }, basic("wrong"))).status === 401,
+    "site: the app is behind the same password, checked here before it is asked");
+  a = await siteCall(`/schema/v${SCHEMA_MINOR}/quote-request.schema.json`, { SITE, SITE_PUBLIC: "true" });
+  report(a.headers.get("access-control-allow-origin") === "*" && a.headers.get("content-security-policy")!.startsWith("default-src 'self'"),
+    "site: a schema file from the app may be fetched from any site, and a file with no policy of its own gets the site's");
+  a = await siteCall("/spec/", { SITE, SITE_SOURCE: "files", SITE_PASSWORD: PW }, basic(PW));
+  report((await a.text()) === "<!doctype html>/spec/", "site: SITE_SOURCE \"files\" serves the old build's files, with the app still bound");
+  asked.length = 0;
+  for (const path of ["/.well-known/personal-finance.json", "/.well-known/ucp", "/.well-known/security.txt"]) await siteCall(path, { SITE, SITE_PUBLIC: "true" });
+  await siteCall("/", { SITE, SITE_PUBLIC: "true" }, { accept: "application/json" });
+  report(asked.length === 0, "site: the protocol's own documents, and / for agents, are answered here and never reach the app");
+  report((await siteCall("/", { SITE, SITE_PUBLIC: "true" }, html)).status === 200 && asked.includes("/"), "site: / for a browser is the app's home page");
+}
 {
   // the integration checker, behind its rate limit; a value that isn't a domain fails without fetching anything
   const noDomain = await call("https://api.personalfinanceprotocol.org/v1/check");
