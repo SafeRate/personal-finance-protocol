@@ -1,0 +1,35 @@
+/* Pages without scripts. A page links this file inside <noscript>, so it applies only where no script runs. It is
+   not in a layer, so it wins over the site's styles, which are, whatever their selectors (styles.css). */
+
+/* Anything only a script can work is not shown, and a schema's example, which a script opens on a narrow screen, is
+   open. */
+.script-only {
+  display: none;
+}
+.schema-example pre,
+.schema-example .meta,
+.about .about-body {
+  display: block;
+}
+
+/* A story without scripts is the whole transcript, in order, with the ledger as it stands after the last step
+   (site/DESIGN.md: the page works without scripts, and scripts only add stepping). */
+.dsteps > .dstep[hidden] {
+  display: list-item;
+}
+.stepper,
+.viewas,
+.ledger.stepped {
+  display: none;
+}
+.dstep.now > * {
+  animation: none;
+}
+.dstep.now .card,
+.dstep.now.turn {
+  outline: 0;
+}
+/* The view that folds each message's JSON away is chosen by a control, so without scripts the JSON is shown. */
+.demo[data-view="shopper"] .card > pre {
+  display: block;
+}

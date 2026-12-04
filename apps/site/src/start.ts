@@ -1,0 +1,32 @@
+import { createMiddleware, createStart } from "@tanstack/react-start";
+
+/**
+ * The site's content security policy: nothing is loaded from another origin, and the only requests that leave are the
+ * integration check's and the WebMCP tools', to the project's own API. It is the policy workers/api sends with the
+ * site today, with one addition. The server writes a few scripts into each page, which carry the data the page starts
+ * from, so the policy names a nonce made for that response alone, and those scripts carry it.
+ */
+const policy = (nonce: string) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self' https://api.personalfinanceprotocol.org https://api-staging.personalfinanceprotocol.org",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+
+const secure = createMiddleware().server(async ({ next }) => {
+  const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+  const result = await next({ context: { nonce } });
+  // The dev server's own tooling writes scripts and styles into the page that no policy of ours could name, so the
+  // policy is sent by the built site only. `bun run preview` serves that build, policy and all.
+  if (import.meta.env.PROD) result.response.headers.set("content-security-policy", policy(nonce));
+  result.response.headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  return result;
+});
+
+export const startInstance = createStart(() => ({ requestMiddleware: [secure] }));

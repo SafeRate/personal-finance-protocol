@@ -86,7 +86,7 @@ export type RouterOptions = {
   depositProducts?: z.input<typeof DepositProduct>[];             // checking, savings, money market, and CDs, for deposit requests
   relationships?: z.input<typeof Relationship>[];                  // approvals, appointments, franchises, employment
   personKeys?: Record<string, KeyObject | PersonKey>;              // verify shoppers' mandates; bound keys name their person and household
-  publisherKeys?: Record<string, Record<string, KeyObject>>;       // each originating publisher's keys (publisher id → kid → key), to verify its attribution
+  publisherKeys?: Record<string, Record<string, SigningKey>>;     // each originating publisher's keys (publisher id → kid → key), to verify its attribution
   webhookSecrets: Record<string, string>;                          // per provider, exchanged privately
   transport: (url: string, headers: Record<string, string>, body: string) => number;   // returns HTTP status
   notify: (channel: "email" | "sms", to: string, subject: string, body: string) => void;

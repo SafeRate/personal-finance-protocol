@@ -26,10 +26,10 @@
 
 /* Story beside the ledger */
 .demo-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 2rem; }
-@media (min-width: 1100px) { .demo-body { grid-template-columns: minmax(0, 1fr) 27rem; } .ledger { position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow-y: auto; } }
+@media (min-width: 1100px) { .demo-body { grid-template-columns: minmax(0, 1fr) 27rem; } .ledger { position: sticky; top: calc(var(--head) + 1rem); align-self: start; max-height: calc(100vh - var(--head) - 2rem); overflow-y: auto; } }
 .dstory { min-width: 0; }
 
-.stepper { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .6rem 0; margin-bottom: 1rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+.stepper { position: sticky; top: var(--head); z-index: 2; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .6rem 0; margin-bottom: 1rem; background: var(--bg); border-bottom: 1px solid var(--line); }
 .stepper .btn { height: 2.5rem; padding: 0 1rem; font: 500 .9375rem/1 var(--sans); cursor: pointer; }
 .stepper .btn:disabled { color: var(--ink-2); background: var(--soft); cursor: default; }
 .stepper .btn.primary:disabled { background: var(--soft); color: var(--ink-2); border-color: var(--line); }
@@ -39,6 +39,7 @@
 /* Whose view of the story: a shopper's, a lender's or a developer's */
 .viewas { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .5rem; font-size: .9375rem; }
 .viewas .btn { height: 2.25rem; padding: 0 .8rem; font: 500 .9375rem/1 var(--sans); cursor: pointer; }
+@media (max-width: 760px) { .viewas .btn { height: 2.75rem; } }
 .viewas .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .viewas-note { flex: 1 1 14rem; }
 .demo[data-view="shopper"] .card > pre { display: none; }
@@ -101,6 +102,7 @@ table .num, .quotes td.num { text-align: right; font-variant-numeric: tabular-nu
 
 /* What a screen said about each product: the decision as a word, its reasons, then the working on demand */
 .dlist { list-style: none; margin: .75rem 0 0; padding: 0; }
+@media (max-width: 760px) { .dlist details > summary { padding: .65rem 0; } }
 .decision { margin: 0; padding: .85rem 0; border-top: 1px solid var(--line); }
 .decision:first-child { border-top: 0; padding-top: 0; }
 .dhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem; }
@@ -124,6 +126,28 @@ table .num, .quotes td.num { text-align: right; font-variant-numeric: tabular-nu
 .x-fields label { font-size: .9375rem; font-weight: 500; margin-top: .6rem; }
 .x-fields input, .x-fields select { font: 400 1.0625rem/1.4 var(--sans); min-height: 2.75rem; padding: 0 .7rem; border: 1px solid var(--ink-2); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); width: 100%; }
 .explorer .meta { margin-top: 1rem; }
+/* the validator's problems: where, what, what was expected and what was found; then the reference code's check */
+.v-problems .v-places { display: block; font-size: .8125rem; color: var(--ink-2); font-weight: 400; }
+.v-problems code { overflow-wrap: break-word; }
+/* a place can be long, and the site keeps a first column's code on one line: here it wraps */
+.table-wrap.v-problems:not(.stack-all) td:first-child code { white-space: normal; overflow-wrap: normal; }
+.v-place > span { white-space: nowrap; }
+@media (min-width: 761px) {
+  .v-problems table { table-layout: fixed; width: 100%; }
+  .v-problems th:nth-child(1) { width: 34%; } .v-problems th:nth-child(2), .v-problems th:nth-child(3) { width: 24%; } .v-problems th:nth-child(4) { width: 18%; }
+}
+.v-schema { margin: -.5rem 0 1rem; }
+.v-reference { margin-top: 2rem; }
+.v-reference h3 { margin: 0 0 .25rem; }
+/* what the screen worked out: under the amount as it is typed, and as rows above the products; and a count of the
+   decisions under the fields, which on a phone are a screen above them */
+.x-derived { margin: .15rem 0 0; min-height: 1.4em; font-size: .875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.x-count { margin: 1rem 0 0; font-size: .9375rem; }
+.x-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem 1.5rem; margin: 0 0 1.25rem; padding: .75rem 0; border-block: 1px solid var(--line); }
+.x-figures dt { font-size: .8125rem; color: var(--ink-2); }
+.x-figures dt a { color: inherit; text-decoration-color: var(--line); }
+.x-figures dd { margin: .1rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.x-figures dd span { font-weight: 400; font-size: .8125rem; color: var(--ink-2); }
 .x-problem { padding: .6rem .9rem; border: 1px solid var(--refused); border-radius: var(--radius-m); background: var(--refused-bg); color: var(--refused); }
 .x-fields textarea { font: 400 .875rem/1.5 var(--mono); padding: .6rem .7rem; border: 1px solid var(--ink-2); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); width: 100%; resize: vertical; }
 .explorer .acts { margin-top: 1rem; }
@@ -142,10 +166,29 @@ table .num, .quotes td.num { text-align: right; font-variant-numeric: tabular-nu
 .vsection summary { cursor: pointer; color: var(--accent); width: fit-content; }
 .vsection ol { margin: .75rem 0 0; padding-left: 1.4rem; }
 .vsection li { margin: .4rem 0; }
+/* the videos first: each its title, its length and what it shows, a row under a line */
+.vindex ul { list-style: none; padding: 0; margin: 1.5rem 0 0; max-width: 56rem; border-bottom: 1px solid var(--line); }
+.vindex li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1rem; margin: 0; padding: .6rem 0; border-top: 1px solid var(--line); }
+.vindex a { font-weight: 600; }
+.vindex .vlen { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.vindex .vwhat { grid-column: 1 / -1; font-size: .9375rem; color: var(--ink-2); }
+/* the narration in the story's parts, each line at its time; a time is a button once a script runs, and looks the same */
+.vnarration { margin-top: 1rem; }
+.vnarration > summary { cursor: pointer; color: var(--accent); width: fit-content; }
+@media (max-width: 760px) { .vnarration > summary { padding: .65rem 0; } }
+.vchapters { margin-top: .25rem; }
+.vchapter h3 { display: flex; align-items: baseline; gap: .6rem; margin: 1.25rem 0 .35rem; font-size: 1.0625rem; }
+.vchapter ul { list-style: none; padding: 0; margin: 0; }
+.vchapter li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: .75rem; margin: 0; padding: .3rem 0; }
+.vtime { justify-self: start; padding: 0; border: 0; background: none; color: var(--ink-2); font: 500 .875rem/1.6 var(--mono); font-variant-numeric: tabular-nums; }
+button.vtime { cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+/* on a phone a time is pressed with a finger: its area grows to 44px, and the margin keeps the row as it was */
+@media (max-width: 760px) { button.vtime { padding: .7rem .4rem; margin: -.7rem -.4rem; } }
+.vlinks { margin-top: 1.25rem; font-size: .9375rem; color: var(--ink-2); }
 
 /* A demo page as a frame of a video (?video=1): the current step and the ledger, large, with nothing to click */
 .video-only { display: none; }
-html.video { font-size: 162.5%; }
+html.video { font-size: 162.5%; --head: 0px; }
 html.video body { overflow: hidden; }
 html.video .top, html.video footer.site, html.video .skip, html.video .demo-head, html.video .viewas, html.video .stepper, html.video .cast, html.video .dstory > h2,
 html.video .card .links, html.video .card details, html.video .card .intro, html.video .ledger .meta:not(#ledger-when) { display: none; }
@@ -221,10 +264,14 @@ html.video .quotes th { white-space: normal; }
 }
 @media (max-width: 760px) {
   .demo h1 { font-size: 1.875rem; }
+  /* The stepper stays in view under the header, so on a phone it is one row: it wraps only where it cannot fit. */
   .stepper { gap: .4rem; }
-  .stepper .btn { min-height: 2.75rem; padding: 0 .8rem; }
+  .stepper .btn { min-height: 2.75rem; padding: 0 .7rem; }
   .stepper .count { min-width: 0; flex: 1 1 auto; }
-  .stepper [data-go="all"] { margin-left: 0; flex: 1 1 100%; justify-content: center; }
+  .stepper [data-go="all"] { margin-left: 0; }
+  /* With every step shown there is nothing to step to: both buttons are off, and on a phone they give up their room. */
+  .stepper:has([data-go="prev"]:disabled):has([data-go="next"]:disabled) :is([data-go="prev"], [data-go="next"]) { display: none; }
+  .stepper:has([data-go="prev"]:disabled):has([data-go="next"]:disabled) .count { text-align: left; }
   .card { padding: .85rem; }
   /* The comparison: each option is a block, the lender first, then one figure a line with its name */
   .quotes, .quotes tbody, .quotes tr, .quotes td { display: block; }
@@ -250,3 +297,52 @@ html.video .quotes th { white-space: normal; }
   .quotes tr.has-note td { padding-bottom: 0; }
   .quotes tr.rownote { border-top: 0; padding-top: 0; }
 }
+@media (max-width: 380px) { .stepper { gap: .3rem; } .stepper .btn { padding: 0 .55rem; } .stepper .count { font-size: .875rem; } }
+
+/* The story to start with, at the head of the demos list. */
+.demo-list li.first { grid-column: 1 / -1; }
+
+/* ---- The demos page as rows: what a story is called and what it is on the left, how long it is on the right. */
+.demo-list-h + .meta { margin: .25rem 0 0; }
+.demo-rows { list-style: none; padding: 0; margin: 1rem 0 0; }
+.demo-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 2rem; align-items: start; margin: 0; padding: .9rem 0; border-top: 1px solid var(--line); }
+.demo-rows li:last-child { border-bottom: 1px solid var(--line); }
+.demo-rows a { display: block; max-width: 46rem; text-decoration: none; color: var(--ink); }
+.demo-rows a b { display: block; color: var(--accent); font-weight: 600; font-size: 1.0625rem; }
+.demo-rows a:hover b { text-decoration: underline; text-underline-offset: .15em; }
+.demo-rows a span { display: block; margin-top: .2rem; font-size: .9375rem; }
+.demo-rows a .eyebrow { margin: 0 0 .4rem; }
+.demo-rows .demo-len { margin: .15rem 0 0; text-align: right; font-size: .875rem; white-space: nowrap; }
+.demo-len span { display: block; }
+@media (max-width: 760px) {
+  .demo-rows li { grid-template-columns: minmax(0, 1fr); }
+  .demo-rows .demo-len { text-align: left; white-space: normal; }
+  .demo-len span { display: inline; }
+  .demo-len span + span::before { content: ", "; }
+}
+
+/* ---- A story's parts, each a link to its first step, and under the step just read the way on, named. */
+.phases ol { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: .75rem 0 .5rem; padding: 0; counter-reset: part; font-size: .9375rem; }
+.phases li { margin: 0; counter-increment: part; }
+.phases a { display: inline-block; padding: .2rem 0; color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent; }
+.phases a::before { content: counter(part) ". "; }
+.phases a:hover { color: var(--accent); }
+.phases a[aria-current] { color: var(--accent); font-weight: 500; border-bottom-color: var(--accent); }
+.next-step { margin: 1.25rem 0 0; }
+.next-step .btn { height: auto; min-height: 2.75rem; padding: .6rem 1rem; white-space: normal; text-align: left; line-height: 1.35; font: 500 .9375rem/1.35 var(--sans); cursor: pointer; }
+html.video .phases, html.video .next-step { display: none; }
+
+/* ---- Where a story comes from and what it shows: on a phone, shut behind a button, so the story starts sooner. */
+.about-toggle { display: none; }
+@media (max-width: 760px) {
+  .about-toggle { display: inline-flex; align-items: center; height: 2.75rem; padding: 0 .9rem; margin-top: .75rem; font: 500 .9375rem/1 var(--sans); cursor: pointer; }
+  .about:not(.open) .about-body { display: none; }
+  /* A phone's first screen is for the story. Its heading and the line about the view chosen are kept for a screen
+     reader and not shown, and the space above the story is halved. */
+  .demo-body { margin-top: 1.25rem; padding-top: 1.25rem; }
+  .dstory > h2, .viewas-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .phases ol { margin: .5rem 0 .25rem; }
+}
+/* The table of who knows what: an empty cell says the party does not know, so the cells that fill in stand out. */
+.ledger .ledger-key { margin-top: .15rem; }
+.demo-list .eyebrow { margin: 0 0 .5rem; font-size: .8125rem; }

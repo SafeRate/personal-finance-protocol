@@ -28,7 +28,7 @@ const STORIES = [threeQuotes, lendersDesk, whyNotThisLoan, applyWithConsent, two
 /** Every story, played now. */
 export const recordings = (): Recording[] => STORIES.map((story) => story());
 
-const NOTICE = "Simulation. The companies are fictional. Rates are examples, not offers.";
+export const NOTICE = "Simulation. The companies are fictional. Rates are examples, not offers.";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** The specification's headings by id, without their section numbers. Set by demoPages. */
 let specHeadings = new Map<string, string>();
@@ -40,7 +40,7 @@ const DECISIONS: Record<Decision["decision"], string> = { eligible: "Eligible", 
 const ANSWERED_BY: Record<string, string> = { pricing_engine: "Pricing engine", portal: "Portal", email: "Email", api: "API" };
 const OUTCOMES: Record<WhatIf["outcome"], string> = { refused: "Refused", held: "Handed to the person", invalid: "Not valid" };
 const STABILITY: Record<Stability, string> = { stable: "Stable", experimental: "Experimental", under_review: "Under review" };
-const LOAN_FIELDS: Record<string, string> = { family: "the kind of product", vertical: "that it is a mortgage", purpose: "the purpose", state: "the state", amountCents: "the loan amount", termMonths: "the term",
+export const LOAN_FIELDS: Record<string, string> = { family: "the kind of product", vertical: "that it is a mortgage", purpose: "the purpose", state: "the state", amountCents: "the loan amount", termMonths: "the term",
   score: "the credit score", pull: "how the score was pulled", dti: "the debt-to-income ratio", occupancy: "the occupancy", kind: "that the collateral is a property", propertyType: "the property type",
   purchasePriceCents: "the purchase price", county: "the county", residency: "the residency status", units: "the number of units", estimatedValueCents: "the estimated value",
   appraisedValueCents: "the appraised value" };
@@ -116,7 +116,7 @@ function page(rec: Recording): { html: string; md: string } {
 <p class="outcome"><span class="tmark${w.outcome === "held" ? "" : " refused"}">${OUTCOMES[w.outcome]}</span> <span class="meta">The reference code said:</span></p>
 <ul class="reasons">${w.said.map((x) => `<li>${esc(x.content)}${x.code ? ` <code>${esc(x.code)}</code>` : ""}</li>`).join("")}</ul>
 ${w.note ? `<p class="note">${esc(w.note)}</p>` : ""}
-<details><summary>Show what was sent</summary>
+<details><summary><span class="when-shut">Show what was sent</span><span class="when-open">Hide what was sent</span></summary>
 ${[w.rest ? `<h4>Request</h4>\n<pre><code>${esc(w.rest)}</code></pre>` : "", `<h4>Body</h4>\n${block(w.body)}`, w.result !== undefined ? `<h4>Answer${w.httpStatus ? `: HTTP ${w.httpStatus}` : ""}</h4>\n${block(w.result)}` : ""].filter(Boolean).join("\n")}
 </details>
 </details>`).join("\n");
@@ -128,7 +128,7 @@ ${intro(inside ? [s.from] : [s.from, s.to])}
 <pre><code>${excerpt(s.body, s.highlight)}</code></pre>
 ${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
 ${learned(i).map((l) => `<p class="learned">${esc(l)}</p>`).join("\n")}
-<details><summary>Show the full message</summary>
+<details><summary><span class="when-shut">Show the full message</span><span class="when-open">Hide the full message</span></summary>
 ${full}
 </details>
 ${whatIfs ? `<div class="whatifs">\n<h4>What if</h4>\n${whatIfs}\n</div>\n` : ""}<p class="links">${specLink(s.spec)}</p>
@@ -176,7 +176,7 @@ ${d.items.map((item) => { const why = reasons(item), given = item.used.filter((u
 <p class="dhead"><b>${esc(item.name)}</b> <span class="dlabel ${item.decision}">${DECISIONS[item.decision]}</span></p>
 ${why.length ? `<ul class="reasons">${why.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : `<p class="reasons">The screen raised nothing.</p>`}
 ${(d.show ?? []).map((f) => item.used.find((u) => u.field === f)).filter((u) => u?.value !== undefined).map((u) => `<p class="used-one"><code>${esc(u!.field)}</code> is ${shown(u!.field, u!.value)}, from <code>${esc(u!.from)}</code></p>`).join("\n")}
-<details><summary>Show the working</summary>
+<details><summary><span class="when-shut">Show the working</span><span class="when-open">Hide the working</span></summary>
 <h4>Everything the screen said</h4>
 ${item.messages.length ? `<ul class="said-all">${item.messages.map((m) => `<li>${esc(m.content)} <code>${esc(m.code)}</code>${m.path ? ` <code>${esc(m.path)}</code>` : ""}</li>`).join("")}</ul>` : "<p>Nothing.</p>"}
 <h4>Values used</h4>
@@ -257,7 +257,7 @@ ${rec.castNote ? `<p class="cast-note">${esc(rec.castNote)}</p>\n` : ""}</sectio
 <button type="button" class="btn" data-go="prev">Previous</button>
 <span class="count" aria-live="polite"></span>
 <button type="button" class="btn primary" data-go="next">Next</button>
-<button type="button" class="btn" data-go="all">Show all steps</button>
+<button type="button" class="btn" data-go="all">All steps</button>
 </div>
 <ol class="dsteps">
 ${steps}
@@ -371,10 +371,13 @@ const explorerPage = (origin: string): DemoPage => ({ path: "/demos/explorer/", 
   markdown: `# Eligibility explorer\n\n${EXPLORER}\n\n${NOTICE}\n\nThis page runs the protocol's screening code in the reader's browser, on a purchase price, a loan amount, a credit score, an income, an appraised value, a purpose and an occupancy that the reader enters. It screens four example products from the conformance suite and gives each decision, its reasons and the values used. Nothing entered leaves the page.\n\nThe same screen, recorded with fixed inputs: [Why not this loan?](${origin}/demos/why-not-this-loan.md)\n` });
 const INDEX = "Stories played against the reference code. Each one shows the conversation, the messages behind it and who learns what.";
 
-/** Every demo page, the index first. `spec` is the specification's headings by id, and `origin` the site's address for links in the twins. */
-export function demoPages(spec: Map<string, string>, origin: string): DemoPage[] {
+/**
+ * Every demo page, the index first. `spec` is the specification's headings by id, and `origin` the site's address for
+ * links in the twins. `played` is the stories already played, when the caller has them: they are played here otherwise.
+ */
+export function demoPages(spec: Map<string, string>, origin: string, played?: Recording[]): DemoPage[] {
   specHeadings = new Map([...spec].map(([id, text]) => [id, text.replace(/^\d+[a-z]?\.\s*/, "")]));
-  const recordings = STORIES.map((story) => story());
+  const recordings = played ?? STORIES.map((story) => story());
   const messagesIn = (rec: Recording) => rec.steps.filter((s) => s.kind === "message").length;
   const whatIfsIn = (rec: Recording) => rec.steps.reduce((n, s) => n + (s.kind === "message" ? s.whatIfs?.length ?? 0 : 0), 0);
   const pages: DemoPage[] = [{ path: "/demos/", title: "Demos", description: INDEX,
@@ -388,7 +391,7 @@ ${recordings.map((rec) => `<li><a href="/demos/${rec.slug}/"><b>${esc(rec.title)
 </ul>
 <h2 class="demo-list-h">Watch</h2>
 <ul class="demo-list">
-<li><a href="/videos/"><b>Videos</b><span>Stories from this page, each set to a short narration.</span><span class="meta">Captions, no sound yet</span></a></li>
+<li><a href="/videos/"><b>Videos</b><span>Stories from this page, each set to a short narration.</span><span class="meta">With captions</span></a></li>
 </ul>
 <h2 class="demo-list-h">Try it yourself</h2>
 <ul class="demo-list">

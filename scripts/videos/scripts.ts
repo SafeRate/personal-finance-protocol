@@ -17,8 +17,8 @@ export const TITLE_SECONDS = 3, END_SECONDS = 4;
 const hold = (text: string) => Math.max(3.5, Math.round((text.split(/\s+/).length / 2.6 + 1.2) * 10) / 10);
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
-export function videos(): Video[] {
-  const played = recordings(), stories = new Map(played.map((r) => [r.slug, r]));
+export function videos(played: Recording[] = recordings()): Video[] {
+  const stories = new Map(played.map((r) => [r.slug, r]));
   // in the order the demos list their stories
   const order = (v: Video) => played.indexOf(v.recording);
   return readdirSync("site/videos").filter((f) => f.endsWith(".md")).sort().map((f): Video => {

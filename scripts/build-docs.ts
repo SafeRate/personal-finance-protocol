@@ -4,14 +4,21 @@ import { FIELDS, type FieldDef } from "../src/core/fields";
 import { MESSAGE_CODES } from "../src/core/messages";
 import { SCHEMA_MINOR } from "../src/core/primitives";
 
+/**
+ * A table cell's text. In a markdown table a "|" ends the cell, even inside code, so a path such as
+ * `[role=subject|_]` has to carry it escaped. Unescaped, the row gains cells, and a renderer drops the ones past the
+ * last column: the field's meaning among them.
+ */
+const cell = (text: string) => text.replace(/\|/g, "\\|");
+
 /** FIELDS.md as the build writes it. */
 export function fieldsMarkdown(): string {
   const rows = Object.entries(FIELDS as Record<string, FieldDef>).map(([id, d]) => {
     const src = d.resolve ? d.resolve.map((p) => "`" + p + "`").join("<br>") : d.derive ? `derived from ${(d.inputs ?? []).map((i) => "`" + i + "`").join(", ")}` : `provided by caller (${d.provided})`;
     const type = d.values ? `${d.type}: ${d.values.join(", ")}` : d.type;
-    return `| \`${id}\` | ${type} | ${d.mismo ? "`" + d.mismo + "`" : ""} | ${src} | ${d.description} |`;
+    return `| \`${id}\` | ${cell(type)} | ${d.mismo ? "`" + cell(d.mismo) + "`" : ""} | ${cell(src)} | ${cell(d.description)} |`;
   });
-  const codes = Object.entries(MESSAGE_CODES).map(([c, d]) => `| \`${c}\` | ${d} |`);
+  const codes = Object.entries(MESSAGE_CODES).map(([c, d]) => `| \`${c}\` | ${cell(d)} |`);
   return `# Field dictionary (v${SCHEMA_MINOR})
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from \`src/core/fields.ts\`.

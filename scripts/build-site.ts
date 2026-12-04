@@ -192,7 +192,7 @@ ${p.markdown ? `<link rel="alternate" type="text/markdown" href="${twinPath(p.pa
 <script src="/theme.js"></script>
 ${p.demo ? '<link rel="stylesheet" href="/demo.css">\n<script src="/demo.js" defer></script>\n' : ""}${p.script ? `<script src="${p.script}" defer></script>\n` : ""}<script src="/webmcp.js" defer></script>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="mark" href="/"><svg viewBox="10 14 44 40" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M10 14H18A14 14 0 0 1 32 28A14 14 0 0 1 46 14H54V22A14 14 0 0 1 40 36H36V54H28V36H24A14 14 0 0 1 10 22ZM32 29a3 3 0 1 0 0 6a3 3 0 1 0 0-6Z"/></svg><span class="full">${NAME}</span><span class="short">PFP</span></a>
@@ -272,7 +272,7 @@ for (const h of HAND) {
   pages.push({ path: h.path, title: meta.title, description: meta.description, body: colorJsonBlocks(r.html), headings: r.headings, markdown: twin(twinMd, h.src) });
 }
 
-/** The home page: hero, story beside its JSON, audiences, building blocks, start cards. */
+/** The home page: hero, the steps in words, audiences, start cards. */
 function home(md: string): string {
   const inline = (s: string) => (new Marked().parseInline(s) as string);
   const [intro, ...sections] = md.split(/^## /m);
@@ -280,11 +280,12 @@ function home(md: string): string {
   const h1 = lines.find((l) => l.startsWith("# "))!.slice(2);
   const after = lines.slice(lines.findIndex((l) => l.startsWith("# ")) + 1);
   const acts = [...after[1].matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)].map((m, i) => `<a class="btn${i === 0 ? " primary" : ""}" href="${m[2]}">${esc(m[1])}</a>`).join("");
-  let html = `<div class="wrap hero">
+  let html = `<div class="wrap hero"><div>
 <p class="status"><b>${Status}</b> · schema ${SCHEMA_VERSION}</p>
 <h1>${inline(h1)}</h1>
 <p class="lede">${inline(after[0])}</p>
 <div class="acts">${acts}</div>
+</div><div class="hero-card"><svg viewBox="-6 -2 76 72" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M10 14H18A14 14 0 0 1 32 28A14 14 0 0 1 46 14H54V22A14 14 0 0 1 40 36H36V54H28V36H24A14 14 0 0 1 10 22ZM32 29a3 3 0 1 0 0 6a3 3 0 1 0 0-6Z"/></svg></div>
 </div>`;
   const slug = slugger();
   for (const sec of sections) {
@@ -293,14 +294,12 @@ function home(md: string): string {
     let inner: string;
     if (/^1\. /m.test(body)) {
       const steps = body.split("\n").filter((l) => /^\d+\. /.test(l)).map((l) => l.replace(/^\d+\. /, ""));
-      const tail = body.split("\n").filter((l) => l.trim() && !/^\d+\. /.test(l));
-      const cap = tail.find((l) => !l.startsWith("{{") && !l.startsWith("["))!, more = tail.find((l) => l.startsWith("["));
-      const on = Number(/step (\d+)/.exec(cap)?.[1] ?? 0);
-      inner = `<div class="story"><ol class="steps">${steps.map((s, i) => `<li${i + 1 === on ? ' class="on"' : ""}><span>${inline(s)}</span></li>`).join("")}</ol>
-<div class="codecard"><p class="cap">${inline(cap)}</p><pre aria-label="Example quote request JSON"><code>${highlightJson(pretty(example), "amountCents")}</code></pre>${more ? `<p class="more">${inline(more)}</p>` : ""}</div></div>`;
+      const more = body.split("\n").find((l) => l.startsWith("["));
+      inner = `<ol class="steps">${steps.map((s) => `<li><span>${inline(s)}</span></li>`).join("")}</ol>${more ? `\n<p class="more">${inline(more)}</p>` : ""}`;
     } else if (/^### /m.test(body)) {
       inner = `<div class="who">${body.split(/^### /m).filter((b) => b.trim()).map((b) => { const [t, ...items] = b.trim().split("\n");
-        return `<div><h3>${inline(t)}</h3><ul>${items.filter((l) => l.startsWith("- ")).map((l) => `<li>${inline(l.slice(2))}</li>`).join("")}</ul></div>`; }).join("")}</div>`;
+        const more = items.find((l) => l.startsWith("["));
+        return `<div><h3>${inline(t)}</h3><ul>${items.filter((l) => l.startsWith("- ")).map((l) => `<li>${inline(l.slice(2))}</li>`).join("")}</ul>${more ? `<p class="more">${inline(more)}</p>` : ""}</div>`; }).join("")}</div>`;
     } else if (/^- \*\*/m.test(body)) {
       inner = `<dl class="built">${body.split("\n").filter((l) => l.startsWith("- ")).map((l) => { const m = /^- \*\*(.+?):\*\* (.+)$/.exec(l)!;
         return `<div><dt>${inline(m[1])}</dt><dd>${inline(m[2][0].toUpperCase() + m[2].slice(1))}</dd></div>`; }).join("")}</dl>`;
@@ -372,13 +371,27 @@ pages.push({ path: "/schemas/", title: "Schemas", description: "Every record typ
 // minor's latest release and, for this minor, from the working tree (scripts/schema-paths.ts).
 const current: Record<string, string> = {};
 for (const sub of ["core", "extensions"]) for (const f of readdirSync(`json-schema/${sub}`)) current[f] = read(`json-schema/${sub}/${f}`);
-const tagged = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" }).split("\n").filter((t) => /^v\d+\.\d+\.\d+$/.test(t))
-  .map((t) => t.slice(1)).filter((v) => semverAtLeast(v, "0.49.0") && v !== SCHEMA_VERSION).map((version) => {
-    const files: Record<string, string> = {};
-    for (const f of execFileSync("git", ["ls-tree", "-r", "--name-only", `v${version}`, "json-schema"], { encoding: "utf8" }).split("\n").filter((f) => f.endsWith(".schema.json")))
-      files[posix.basename(f)] = execFileSync("git", ["show", `v${version}:${f}`], { encoding: "utf8" });
-    return { version, files };
-  });
+// Each tag is asked once for the names of its schema files and the ids of their contents. One git process then reads
+// every content there is: most files are the same from one release to the next, and a process for each file at each
+// tag took most of the build's time.
+const listed = execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" }).split("\n").filter((t) => /^v\d+\.\d+\.\d+$/.test(t))
+  .map((t) => t.slice(1)).filter((v) => semverAtLeast(v, "0.49.0") && v !== SCHEMA_VERSION).map((version) => ({ version,
+    files: execFileSync("git", ["ls-tree", "-r", `v${version}`, "json-schema"], { encoding: "utf8" }).split("\n").map((l) => /^\d+ blob ([0-9a-f]+)\t(.+\.schema\.json)$/.exec(l))
+      .filter((m) => m !== null).map((m) => ({ name: posix.basename(m[2]), blob: m[1] })) }));
+const blobs = new Map<string, string>();
+{
+  const ids = [...new Set(listed.flatMap((r) => r.files.map((f) => f.blob)))];
+  // git answers each id with a line giving its size in bytes, then that many bytes, then a newline
+  const out = ids.length ? execFileSync("git", ["cat-file", "--batch"], { input: ids.join("\n") + "\n", maxBuffer: 1 << 30 }) : Buffer.alloc(0);
+  let at = 0;
+  for (const id of ids) {
+    const eol = out.indexOf(10, at), [got, kind, size] = out.toString("utf8", at, eol).split(" ");
+    if (got !== id || kind !== "blob") throw new Error(`git did not return the schema file ${id}: ${out.toString("utf8", at, eol)}`);
+    blobs.set(id, out.toString("utf8", eol + 1, eol + 1 + Number(size)));
+    at = eol + 1 + Number(size) + 1;
+  }
+}
+const tagged = listed.map((r) => ({ version: r.version, files: Object.fromEntries(r.files.map((f) => [f.name, blobs.get(f.blob)!])) as Record<string, string> }));
 const releases = new Map([...tagged, { version: SCHEMA_VERSION, files: current }].map((r) => [r.version, r.files]));
 for (const [dir, version] of schemaPlan(tagged, { version: SCHEMA_VERSION, files: current })) {
   mkdirSync(`${OUT}${dir}`, { recursive: true });

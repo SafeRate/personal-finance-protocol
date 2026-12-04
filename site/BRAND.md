@@ -65,11 +65,13 @@ Each color is a part of the plant or the page it grows on.
 | Name | Hex | OKLCH | Role |
 | --- | --- | --- | --- |
 | Canopy | #2E6B4E | 0.479 0.080 161 | The mark, links, the primary button. The one accent. |
-| Sprout | #9DC4A8 | 0.784 0.057 154 | Tints, fills, the second leaf in diagrams. Never text: 1.74 to 1 on paper. |
+| Sprout | #9DC4A8 | 0.784 0.057 154 | The second leaf in diagrams, and fills with ink text or none. Never text: 1.74 to 1 on paper. Never under canopy text: 3.27 to 1. |
+| Sprout tint | #D7EFE0 | 0.930 0.032 158 | The site's tint: behind a chosen control, a known fact in a ledger and the "Eligible" label. Pale enough to carry canopy text. |
 | Paper | #F6F3EA | 0.964 0.012 92 | The page in the light theme. |
 | Ink | #17201B | 0.233 0.016 161 | Text, tinted toward canopy. |
 | Night | #111A15 | 0.207 0.017 160 | The page in the dark theme, and the logo's dark ground. |
 | Leaf | #8FCBA5 | 0.791 0.082 156 | The accent and the mark in the dark theme. |
+| Sprout shade | #193124 | 0.290 0.040 158 | The tint in the dark theme: the same places, under ink or leaf text. |
 | Soil | #8A5A3B | 0.513 0.078 53 | Print and slides only. Not on the site, where its hue would sit beside the warning labels. |
 
 | Pair | Contrast |
@@ -78,9 +80,17 @@ Each color is a part of the plant or the page it grows on.
 | Canopy on paper | 5.69 to 1 |
 | Paper on canopy | 5.69 to 1 |
 | Leaf on night | 9.52 to 1 |
+| Ink on sprout tint | 13.73 to 1 |
+| Canopy on sprout tint | 5.19 to 1 |
+| Leaf on sprout shade | 7.45 to 1 |
 
 The ratios are WCAG 2 contrast computed from the hex values. The site's tokens in `site/style.css` are these colors in
 `oklch()`, and `scripts/design-checks.ts` checks every text pair at 4.5 to 1 in both themes when the site is built.
+The figures for the tint and the shade are that check's own.
+
+The tint and the shade are sprout's green made paler and darker, with the hue drawn four degrees toward canopy. They
+are the token `--accent-soft`. Sprout itself is too deep to sit under canopy text, so the site's fills use the tint.
+On the primary button the text is paper on canopy, and night on leaf in the dark theme.
 The stability label "stable" is blue, so a label is never mistaken for a link.
 
 ## 5. Type

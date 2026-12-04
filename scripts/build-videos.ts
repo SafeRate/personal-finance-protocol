@@ -1,6 +1,7 @@
 /**
  * Builds the videos. Each one is a recorded story, captured step by step from the built site and held for as long as
- * its narration takes to say (site/videos/<slug>.md). The narration is written out as captions; there is no sound yet.
+ * its narration takes to say (site/videos/<slug>.md). The narration is written out as captions, and spoken only when a
+ * voice is asked for (below).
  * Because a video is rendered from the same recording the demo page shows, it is made again when the protocol changes,
  * not filmed again.
  *
@@ -160,6 +161,8 @@ try {
     run(["ffmpeg", ...input, "-c:v", "libopenh264", "-b:v", "1500k", ...(sound ? ["-c:a", "aac", "-b:a", "96k"] : []), "-movflags", "+faststart", `${OUT}/${v.slug}.mp4`], `encoding ${v.slug}.mp4`);
     // the poster is the story's first step
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", shots[parts.findIndex((p) => p.beat)], "-vf", "scale=1280:-1", `${OUT}/${v.slug}.png`], `making the poster for ${v.slug}`);
+    // the same frame as WebP at the width a page shows it, for the videos page: the PNG is several times the weight
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", shots[parts.findIndex((p) => p.beat)], "-vf", "scale=960:-1", "-c:v", "libwebp", "-quality", "82", `${OUT}/${v.slug}.webp`], `making the small poster for ${v.slug}`);
     // a caption is on screen while its words are spoken, or for the whole part when nothing is spoken
     writeFileSync(`${OUT}/${v.slug}.vtt`, `WEBVTT\n\n${parts.flatMap((p, i) => p.text ? [`${stamp(starts[i] + (p.clip ? p.lead : 0))} --> ${stamp(starts[i] + p.seconds - 0.2)}\n${p.text}`] : []).join("\n\n")}\n`);
     rmSync(frames, { recursive: true, force: true });

@@ -58,7 +58,7 @@
     count.textContent = showAll ? "All " + list.length + " steps" : "Step " + (pos + 1) + " of " + list.length;
     prev.disabled = showAll || pos === 0;
     next.disabled = showAll || pos === list.length - 1;
-    all.textContent = showAll ? "Step through" : "Show all steps";
+    all.textContent = showAll ? "Step through" : "All steps";
     ledger(showAll ? total - 1 : cur);
     when.textContent = showAll ? "After the last step" : "At step " + (pos + 1) + " of " + list.length;
     if (!video && history.replaceState) history.replaceState(null, "", location.pathname + (view === "shopper" ? "" : "?view=" + view) + (showAll ? "" : "#step-" + (cur + 1)));

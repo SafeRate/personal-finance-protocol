@@ -1,0 +1,11 @@
+// The website, as a Worker: the app in src/ renders each page, and the files the content build writes
+// (.generated/public) are served beside it. It is not deployed yet. personalfinanceprotocol.org is still served by
+// workers/api from out/site, and this Worker has no route.
+{
+	"$schema": "../../node_modules/wrangler/config-schema.json",
+	"name": "pfp-site",
+	"main": "@tanstack/react-start/server-entry",
+	"compatibility_date": "2026-11-25",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": { "enabled": true }
+}

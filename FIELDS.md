@@ -1,4 +1,4 @@
-# Field dictionary (v0.71)
+# Field dictionary (v0.72)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -95,9 +95,9 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `monthsSinceListedForSale` | integer | `scenario.monthsSinceListedForSale` | Months since the subject property was last listed for sale (1200 if never). |
 | `rateType` | enum: fixed, arm, variable | `scenario.rateType` | The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type. |
 | `lockDays` | integer | provided by caller (quote) | Requested lock period. |
-| `purchasePriceCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents`<br>`household.assets[id=$scenario.subjectAssetId].purchasePriceCents`<br>`household.assets[kind=property][only].purchasePriceCents` |
-| `appraisedValueCents` | cents | `household.assets[id=$scenario.subjectAssetId].valuations[method=full_appraisal|desktop_appraisal|
-| `estimatedValueCents` | cents | `scenario.collateral[kind=property][role=subject|_][only].estimatedValueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` |
+| `purchasePriceCents` | cents | `scenario.collateral[kind=property][role=subject\|_][only].purchasePriceCents`<br>`household.assets[id=$scenario.subjectAssetId].purchasePriceCents`<br>`household.assets[kind=property][only].purchasePriceCents` | Contract purchase price. |
+| `appraisedValueCents` | cents | `household.assets[id=$scenario.subjectAssetId].valuations[method=full_appraisal\|desktop_appraisal\|hybrid_appraisal\|drive_by\|field_review\|desk_review][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=full_appraisal\|desktop_appraisal\|hybrid_appraisal\|drive_by\|field_review\|desk_review][latest:effectiveDate].valueCents`<br>`scenario.collateral[kind=property][role=subject\|_][only].appraisedValueCents` | Most recent appraised value of the subject property. |
+| `estimatedValueCents` | cents | `scenario.collateral[kind=property][role=subject\|_][only].estimatedValueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` | Estimated value before any appraisal. |
 | `ltvValueBasisCents` | cents | derived from `purpose`, `purchasePriceCents`, `appraisedValueCents`, `estimatedValueCents` | Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate. |
 | `ltv` | pct | derived from `loanAmountCents`, `ltvValueBasisCents` | Loan-to-value. |
 | `cltv` | pct | derived from `loanAmountCents`, `firstLienBalanceCents`, `ltvValueBasisCents`, `purpose` | Combined loan-to-value: the loan plus the first lien it sits behind (home equity and piggyback seconds); for a new first lien, the same as LTV. |
@@ -110,45 +110,45 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `countyFips` | string | `scenario.geo.county`<br>`household.assets[id=$scenario.subjectAssetId].fips`<br>`household.assets[kind=property][only].fips` | Five-digit county FIPS code of the property or shopper, e.g. 17031. Resolves county loan limits. |
 | `geoDesignation` | string | provided by caller (lookup) | Geographic designation (LMI tract, USDA rural...). |
 | `occupancy` | enum: primary, second_home, investment | `scenario.occupancy` | Occupancy. |
-| `propertyType` | enum: sfr, townhome, pud, condo, coop, two_to_four_unit, manufactured, mixed_use, five_plus_unit, land | `scenario.collateral[kind=property][role=subject|_][only].propertyType`<br>`household.assets[id=$scenario.subjectAssetId].propertyType`<br>`household.assets[kind=property][only].propertyType` |
+| `propertyType` | enum: sfr, townhome, pud, condo, coop, two_to_four_unit, manufactured, mixed_use, five_plus_unit, land | `scenario.collateral[kind=property][role=subject\|_][only].propertyType`<br>`household.assets[id=$scenario.subjectAssetId].propertyType`<br>`household.assets[kind=property][only].propertyType` | Property type, as in a product's collateral propertyTypes. |
 | `propertyStatus` | enum: existing, new_complete, proposed, under_construction | provided by caller (household) | Existing, new (complete), proposed, or under construction, as in a product's collateral propertyStatuses. |
-| `squareFeet` | integer | `scenario.collateral[kind=property][role=subject|_][only].squareFeet` |
-| `acres` | number | `scenario.collateral[kind=property][role=subject|_][only].acres` |
-| `decliningMarket` | boolean | `scenario.collateral[kind=property][role=subject|_][only].decliningMarket` |
-| `units` | integer | `scenario.collateral[kind=property][role=subject|_][only].units`<br>`household.assets[id=$scenario.subjectAssetId].units`<br>`household.assets[kind=property][only].units` |
-| `condoReasons` | enum_set: single_entity_concentration, commercial_space, litigation, hoa_delinquency, insufficient_reserves, budget_shortfall, incomplete_project, presale_shortfall, investor_concentration, condotel, short_term_rental, critical_repairs, deferred_maintenance, special_assessment, inadequate_insurance | `scenario.collateral[kind=property][role=subject|_][only].condo.reasons`<br>`condoProject.nonWarrantableReasons` |
-| `condoReserveBudgetPct` | pct | `scenario.collateral[kind=property][role=subject|_][only].condo.reserveBudgetPct`<br>`condoProject.facts.reserveBudgetPct.value` |
+| `squareFeet` | integer | `scenario.collateral[kind=property][role=subject\|_][only].squareFeet` | Gross living area of the subject property, square feet. |
+| `acres` | number | `scenario.collateral[kind=property][role=subject\|_][only].acres` | Lot size of the subject property, acres. |
+| `decliningMarket` | boolean | `scenario.collateral[kind=property][role=subject\|_][only].decliningMarket` | Whether the appraisal reports the subject property in a declining market. |
+| `units` | integer | `scenario.collateral[kind=property][role=subject\|_][only].units`<br>`household.assets[id=$scenario.subjectAssetId].units`<br>`household.assets[kind=property][only].units` | Units. |
+| `condoReasons` | enum_set: single_entity_concentration, commercial_space, litigation, hoa_delinquency, insufficient_reserves, budget_shortfall, incomplete_project, presale_shortfall, investor_concentration, condotel, short_term_rental, critical_repairs, deferred_maintenance, special_assessment, inadequate_insurance | `scenario.collateral[kind=property][role=subject\|_][only].condo.reasons`<br>`condoProject.nonWarrantableReasons` | Non-warrantable condo reasons. |
+| `condoReserveBudgetPct` | pct | `scenario.collateral[kind=property][role=subject\|_][only].condo.reserveBudgetPct`<br>`condoProject.facts.reserveBudgetPct.value` | Condo reserves as percent of budget. |
 | `condoLitigationType` | enum: construction_defect, structural_safety, personal_injury, collections, other | provided by caller (condo_project) | Most serious pending condo litigation type. |
 | `condotelUnitSqft` | number | provided by caller (condo_project) | Condotel unit size. |
 | `condoSpecialAssessmentPct` | pct | provided by caller (condo_project) | Special assessments as percent of unit value. |
-| `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle][role=subject|_][only].year`, `household.assets[id=$scenario.subjectAssetId].year` |
-| `vehicleMileage` | integer | `scenario.collateral[kind=vehicle][role=subject|_][only].mileage`<br>`household.assets[id=$scenario.subjectAssetId].mileage.value` |
+| `vehicleAgeYears` | integer | derived from `scenario.collateral[kind=vehicle][role=subject\|_][only].year`, `household.assets[id=$scenario.subjectAssetId].year` | Vehicle age. |
+| `vehicleMileage` | integer | `scenario.collateral[kind=vehicle][role=subject\|_][only].mileage`<br>`household.assets[id=$scenario.subjectAssetId].mileage.value` | Vehicle mileage. |
 | `vehicleEquityCents` | cents | provided by caller (household) | Vehicle value less liens. |
-| `vehicleOwnership` | enum: owned_free_and_clear, owned_with_lien, leased | `scenario.collateral[kind=vehicle][role=subject|_][only].ownership` |
-| `vehicleType` | enum: car, truck, suv, motorcycle, rv, ev | `scenario.collateral[kind=vehicle][role=subject|_][only].vehicleType`<br>`household.assets[id=$scenario.subjectAssetId].vehicleType` |
-| `vehicleCondition` | enum: new, used, certified_pre_owned | `scenario.collateral[kind=vehicle][role=subject|_][only].condition` |
-| `vehicleSellerType` | enum: dealer, private_party | `scenario.collateral[kind=vehicle][role=subject|_][only].sellerType` |
-| `vehicleTitleStatus` | enum: clean, salvage, rebuilt | `scenario.collateral[kind=vehicle][role=subject|_][only].titleStatus`<br>`household.assets[id=$scenario.subjectAssetId].titleStatus` |
-| `vehicleValueCents` | cents | `scenario.collateral[kind=vehicle][role=subject|_][only].valueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[latest:effectiveDate].valueCents` |
+| `vehicleOwnership` | enum: owned_free_and_clear, owned_with_lien, leased | `scenario.collateral[kind=vehicle][role=subject\|_][only].ownership` | Owned free and clear, owned with lien, or leased. |
+| `vehicleType` | enum: car, truck, suv, motorcycle, rv, ev | `scenario.collateral[kind=vehicle][role=subject\|_][only].vehicleType`<br>`household.assets[id=$scenario.subjectAssetId].vehicleType` | Vehicle type. |
+| `vehicleCondition` | enum: new, used, certified_pre_owned | `scenario.collateral[kind=vehicle][role=subject\|_][only].condition` | New, used, or certified pre-owned. |
+| `vehicleSellerType` | enum: dealer, private_party | `scenario.collateral[kind=vehicle][role=subject\|_][only].sellerType` | Who is selling the vehicle. |
+| `vehicleTitleStatus` | enum: clean, salvage, rebuilt | `scenario.collateral[kind=vehicle][role=subject\|_][only].titleStatus`<br>`household.assets[id=$scenario.subjectAssetId].titleStatus` | The vehicle's title status. |
+| `vehicleValueCents` | cents | `scenario.collateral[kind=vehicle][role=subject\|_][only].valueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[latest:effectiveDate].valueCents` | The vehicle's value. |
 | `vehicleLtv` | pct | derived from `loanAmountCents`, `vehicleValueCents` | Loan amount over the vehicle's value. |
-| `vesselLengthFt` | number | `scenario.collateral[kind=vessel][role=subject|_][only].lengthFt` |
-| `vesselAgeYears` | integer | derived from `scenario.collateral[kind=vessel][role=subject|_][only].year` |
-| `vesselType` | enum: powerboat, sailboat, pontoon, personal_watercraft, yacht | `scenario.collateral[kind=vessel][role=subject|_][only].vesselType` |
-| `vesselCondition` | enum: new, used | `scenario.collateral[kind=vessel][role=subject|_][only].condition` |
-| `vesselSellerType` | enum: dealer, private_party, broker | `scenario.collateral[kind=vessel][role=subject|_][only].sellerType` |
-| `vesselRegistration` | enum: state_titled, uscg_documented | `scenario.collateral[kind=vessel][role=subject|_][only].registration` |
-| `vesselValueCents` | cents | `scenario.collateral[kind=vessel][role=subject|_][only].valueCents` |
+| `vesselLengthFt` | number | `scenario.collateral[kind=vessel][role=subject\|_][only].lengthFt` | Vessel length. |
+| `vesselAgeYears` | integer | derived from `scenario.collateral[kind=vessel][role=subject\|_][only].year` | Vessel age. |
+| `vesselType` | enum: powerboat, sailboat, pontoon, personal_watercraft, yacht | `scenario.collateral[kind=vessel][role=subject\|_][only].vesselType` | Vessel type. |
+| `vesselCondition` | enum: new, used | `scenario.collateral[kind=vessel][role=subject\|_][only].condition` | New or used. |
+| `vesselSellerType` | enum: dealer, private_party, broker | `scenario.collateral[kind=vessel][role=subject\|_][only].sellerType` | Who is selling the vessel. |
+| `vesselRegistration` | enum: state_titled, uscg_documented | `scenario.collateral[kind=vessel][role=subject\|_][only].registration` | State titled or Coast Guard documented. |
+| `vesselValueCents` | cents | `scenario.collateral[kind=vessel][role=subject\|_][only].valueCents` | The vessel's value. |
 | `vesselLtv` | pct | derived from `loanAmountCents`, `vesselValueCents` | Loan amount over the vessel's value. |
-| `homeAgeYears` | integer | derived from `scenario.collateral[kind=manufactured_home][role=subject|_][only].year` |
-| `landArrangement` | enum: owned_land, family_land, leased_lot, land_lease_community | `scenario.collateral[kind=manufactured_home][role=subject|_][only].landArrangement` |
-| `titling` | enum: personal_property, real_property | `scenario.collateral[kind=manufactured_home][role=subject|_][only].titling` |
-| `homeSections` | enum: single, multi | `scenario.collateral[kind=manufactured_home][role=subject|_][only].sections` |
-| `homeSaleType` | enum: new_from_retailer, used_retailer, used_private, in_place_refinance | `scenario.collateral[kind=manufactured_home][role=subject|_][only].saleType` |
-| `homeValueCents` | cents | `scenario.collateral[kind=manufactured_home][role=subject|_][only].valueCents` |
+| `homeAgeYears` | integer | derived from `scenario.collateral[kind=manufactured_home][role=subject\|_][only].year` | Manufactured home age. |
+| `landArrangement` | enum: owned_land, family_land, leased_lot, land_lease_community | `scenario.collateral[kind=manufactured_home][role=subject\|_][only].landArrangement` | Manufactured home land arrangement. |
+| `titling` | enum: personal_property, real_property | `scenario.collateral[kind=manufactured_home][role=subject\|_][only].titling` | Manufactured home titling. |
+| `homeSections` | enum: single, multi | `scenario.collateral[kind=manufactured_home][role=subject\|_][only].sections` | Single- or multi-section manufactured home. |
+| `homeSaleType` | enum: new_from_retailer, used_retailer, used_private, in_place_refinance | `scenario.collateral[kind=manufactured_home][role=subject\|_][only].saleType` | How the manufactured home is being bought, or refinanced in place. |
+| `homeValueCents` | cents | `scenario.collateral[kind=manufactured_home][role=subject\|_][only].valueCents` | The manufactured home's value. |
 | `homeLtv` | pct | derived from `loanAmountCents`, `homeValueCents` | Loan amount over the manufactured home's value. |
-| `businessAssetTypes` | enum_set: equipment, inventory, receivables, commercial_real_estate, intangible, blanket_lien | `scenario.collateral[kind=business_assets][role=subject|additional|
-| `pledgedAccountType` | enum: savings, cd, share, share_certificate | `scenario.collateral[kind=account][role=subject|additional|
-| `pledgedBalanceCents` | cents | `scenario.collateral[kind=account][role=subject|additional|
+| `businessAssetTypes` | enum_set: equipment, inventory, receivables, commercial_real_estate, intangible, blanket_lien | `scenario.collateral[kind=business_assets][role=subject\|additional\|_][only].types` | The kinds of business assets offered as collateral. |
+| `pledgedAccountType` | enum: savings, cd, share, share_certificate | `scenario.collateral[kind=account][role=subject\|additional\|_][only].wrapper` | The kind of deposit account pledged as collateral. |
+| `pledgedBalanceCents` | cents | `scenario.collateral[kind=account][role=subject\|additional\|_][only].balanceCents` | The balance of the deposit account pledged as collateral. |
 | `depositLtv` | pct | derived from `loanAmountCents`, `pledgedBalanceCents` | Loan amount (or credit line) over the pledged deposit's balance. |
 | `installerId` | string | provided by caller (application) | Installer. |
 | `equipmentType` | string | provided by caller (application) | Financed equipment type. |

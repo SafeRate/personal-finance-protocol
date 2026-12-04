@@ -23,9 +23,9 @@ specification says, only how the site shows it.
 | Name | "Personal Finance Protocol", written in full in copy. The header shortens it at phone width; nothing else does. |
 | Type | Inter for text. Inter Tight for h1, h2 and the wordmark. IBM Plex Mono for code, field names and operation names. All three are OFL-1.1 and served from the site. Weights 400, 500 and 600 only. site/BRAND.md section 5 has the pairing. |
 | Color | Paper and ink with one accent, canopy green, which is leaf green on night in the dark theme. Light and dark themes are equals: every component is designed in both. site/BRAND.md section 4 has the values. |
-| Mark | Two leaves on one stem, with a hole where they meet. The header shows it beside the wordmark: the name in lowercase, in Inter Tight 500. site/BRAND.md has the story, the drawing, the files and the rules for using them. |
+| Mark | Two leaves on one stem, with a hole where they meet. The header shows it beside the wordmark: the name in lowercase, in Inter Tight 500. The home page also shows it alone, large, on a canopy card beside the heading. site/BRAND.md has the story, the drawing, the files and the rules for using them. |
 | Pictures | The site serves no images today. When it does, diagrams are inline SVG drawn with the color tokens, so they follow the theme. No stock photographs, no photographs or lifelike pictures of people, and screenshots only of this project's own pages. The cast's marks and portraits (section 9) are the one exception to drawing with tokens. Every picture has alt text and an equivalent in the markdown twin. |
-| Icons | None today. An icon earns a place only when it shows a state the reader acts on: done, needs attention, signed, opens elsewhere. It is inline SVG in `currentColor`, one stroke weight, and always has a word beside it. |
+| Icons | Three today, all on the theme choice: a screen, a sun and a moon. An icon earns a place only when it shows a state the reader acts on: done, needs attention, signed, opens elsewhere, the theme in force. It is inline SVG in `currentColor`, one stroke weight, and has a word beside it. The one exception is the theme choice in the header, which has room for the pictures only: there each word is kept for a screen reader and as the tip a pointer brings up. |
 
 ## 3. Tokens
 
@@ -40,6 +40,7 @@ raw value.
 | `--accent`, `--accent-ink`, `--accent-soft` | Links, the primary button, the current step; text on the accent; a tint |
 | `--code-bg`, `--code-ink`, `--code-key`, `--code-str`, `--code-num` | Code blocks, which stay dark in both themes |
 | `--code-dim`, `--code-hl` | A quiet note inside a code block; the highlighted line |
+| `--mark-ground`, `--mark-ink` | The mark on its own ground: paper on canopy, the app icon's colors, the same in both themes |
 | `--stable`, `--experimental`, `--review`, each with a `-bg` | Stability labels |
 | `--refused`, `--refused-bg` | A refusal or an error. `--review` is not used for this: it means "under review". |
 | `--radius-s` 4px, `--radius-m` 8px, `--radius-l` 10px | Corners. The pill is for labels only. |
@@ -68,8 +69,10 @@ Rules:
 | Label, status | 0.8125rem | The smallest size on the site |
 | Code | 0.875rem mono | 0.8125rem at phone width |
 
-- The page is 72rem wide with 2rem gutters, 1rem at phone width. An article is 48rem. The contents list is a 15rem rail
-  from 1100px and a closed disclosure below that.
+- The page is 72rem wide with 2rem gutters, 1rem at phone width. An article is 48rem at most.
+- A document has two rails from 1100px: every document in a 12.5rem rail on the left, and the page's own sections in an
+  11.5rem rail on the right. The text between them is about 39rem. Below 1100px each rail is a closed disclosure above
+  the page.
 - Breakpoints: 760px, 900px and 1100px.
 - Left-aligned. No centered sections.
 - A wide table or code block scrolls inside its own frame. The page never scrolls sideways.
@@ -156,13 +159,32 @@ Any payment or APR on the site is computed by code from the inputs shown. None i
 
 | Component | As built |
 | --- | --- |
-| Header | The name, the main links, GitHub and the theme switch. Two links stay at phone width. |
+| Header | The name, the main links, GitHub and the theme choice. Below 1100px two links stay, beside a menu that spans the page: every section in three lists, the source link and the theme. The menu is a disclosure, so it opens without scripts. Escape, a press outside it or a visit to one of its links closes it. It stays at the top of every screen as a page is read, on a phone too. It is `--head` tall. Whatever else stays in view sits that far down, under it: the lists beside a document, the bar that names its section, a schema's example, a story's stepper and ledger. A link into a page lands under it, by `scroll-padding-top` on the page. A frame of a video has no header, so there `--head` is nothing. What stays under the header is kept short on a phone, where the two share the screen: a story's stepper is one row, and with every step shown it drops the two buttons that have nothing to step to. |
+| Theme choice | Three choices: System, Light, Dark, each a picture with its word. The header shows the pictures alone and keeps the words for a screen reader and as a tip. The menu shows both. The one in force is marked, so the control says what is set and not what a press would do. A chosen theme is applied before the page paints. |
 | Buttons | One primary button a page, filled with the accent. Others are outlined. |
-| Code | Dark in both themes. Keys, strings and numbers are colored. One line may be highlighted to carry the point of the example. |
-| Tables | Ruled rows in a rounded frame. No zebra stripes. On a schema page at phone width, each field becomes a block. |
+| Code | Dark in both themes. Keys, strings and numbers are colored. One line may be highlighted to carry the point of the example. In a document a long line wraps, and what wraps hangs two characters under the line it belongs to, so no block of code scrolls sideways. A copy of the text has the lines as they were written. A block can be named by its fence's info line, after its language, as in a fence that opens `ts check.ts`; a shell command is named "Terminal" and a lone address "URL" without asking. A named block has a strip over it that says the name, and, unless it is a response, a Copy button. What a command answers follows it, named "Response", and the quickstart's are checked against the code that gives them when the site is built. A line breaks after a slash before it breaks anywhere else, so a long address wraps at a slash and not inside a name. An address written in a page's own text breaks the same way. |
+| Tables | Ruled rows in a rounded frame. No zebra stripes. On a phone a table of two or more columns becomes blocks: the first cell is the row's name, and each other cell is a line that starts with its column's heading. A table of five or more columns is blocks at every width. A name in a cell breaks only where it reads well: after an underscore, a dot, a slash or a colon, or before a capital inside a camel-case word. It never breaks in the middle of a word, and a copy of it is the name whole. A name in the first column stays on one line, except in a table of four columns, which has no room for that in a column of text. No table is wider than its frame. |
 | Stability label | "Stable", "Experimental" or "Under review": a tinted pill with the word. |
-| Contents list | "On this page", with the h2s word for word. |
-| Link cards | The "Start here" row: a name and one line each. |
+| Contents list | "On this page", with the h2s word for word. On the right of a document. |
+| Documents list | Every document, in four groups, on the left of each. The one being read is marked. Under the page are the documents before and after it. Below 1100px it is a bar across the page, of the same kind as the bar for the page's sections under it, so a document opens with two matching rows. |
+| Document head | The page sets a document's heading, with a link to the document as markdown beside it. The heading is the document's own first heading. The specification is the exception: its file is headed with the protocol's name, and its page is headed "Specification", so a reader who lands on it knows which document it is. Under that heading its status and scope are one line, in the style of the home page's status. The sentences that followed them in the file open the text. On a phone the link to the markdown has a line of its own under the heading, so the heading's font loading can't move the page. |
+| On this page | A document's sections, on the right of a wide screen. A line runs down the list and a bar on it marks the section being read. That section's parts are listed under it. The heading and "Back to top" stay put, and the list between them scrolls when it is longer than the screen, keeping what is being read in sight. With scripts off it is the plain list of sections. Below 1100px it is a closed bar that stays at the top of the screen as the page is read and names the section the reader is in. Opened, it lies over the page and moves nothing, and following a link shuts it. |
+| Schema page | What the record is and its fields, beside an example that stays in view from 1100px. Below that the example sits between the two, shut behind a button that says how long it is, so a long example does not put the fields screens away. Its long lines wrap, and it can be copied. A field is a block: name, type and "Required", then the values it may take, its meaning, and its value in the example when that is short. A field that holds an object opens to that object's fields, two levels down, under a toggle that says what pressing it does: "Show 8 fields", then "Hide fields". A record or a field that is one of several shapes lists each shape by what tells it apart. Each field has an address, `#field-` and its path, and its name is the link to it. A link to a field opens whatever holds it. Over the fields are a filter and "Open all". The label for how settled the record is leads to what that promises. |
+| Field dictionary | Its fields under the eight headings their source file sorts them by, each heading with its count and all of them in "On this page", then the message codes in a table. An entry is the field's name, which is the link to it, and its type on one line. Under that are the values it may take, its meaning at the small text size, and where its value comes from in smaller print. No entry repeats a label such as "Type:". What a derived field is worked out from links to that field. A filter and chips for the types narrow the list. The page is drawn from the same definitions `FIELDS.md` is generated from, and that file stays the page's markdown twin. A field named in a decision, in a story or in the explorer, links to its entry. |
+| Eligibility explorer | The loan's fields beside what the screen says about four example products, from 1100px; below that the fields come first. Above the products are the figures the screening engine worked out and used, loan-to-value, combined loan-to-value and the loan's size against the county's limits, each a link to its field, and debt-to-income marked as set by the example. The loan-to-value also sits under the loan amount as it is typed, and under the fields a line counts the decisions with a link to them, which on a phone are a screen further down. Every figure is the engine's own, not worked out again by the page. |
+| Record validator | The record beside its result, from 1100px. The result names the schema it was checked against, with a link to its page. A record that fails says how many problems, and at how many places, then a table of where, the validator's own words, what was expected and what was found there. A missing field comes first. A problem repeated across a list is one row that says how many places. Where a value may be one of several shapes, only the shape that came closest is reported. Then the reference code's own check of the same record, which also reports a field the schema doesn't define and a missing `schemaVersion`; its checker is loaded the first time it is needed. Reset empties the box and the result. |
+| Videos page | The four videos first, each its title, its length and one line, linking to its player. Then each video: its length and whether it has a voice, read from the built file by the content build, not the script's estimate; a video not built says its length is the script's. Its narration is behind "Read the narration", open where there is no video to play, in the story's named parts, each part and line with its start in the video, from the captions file. Where a script runs a time is a button that plays the video from there; without one it is the same text. Under each, its story and the records it shows. Which schema a video was made from is said on its last frame, not by the page. |
+| Not found | "Not found" in the heading and the tab, the server answering 404. Why it may be: schema and capability addresses carry a version, with the changelog linked. Then six places a reader most likely wanted, each a name and a line, as rows under a line, and a link to report a broken link on GitHub. |
+| Integration check | Two forms, each followed by its results. A result opens with its tally, failures first, then the time of the check as the protocol writes it, a line saying so when nothing failed, and "Download the results", the report as JSON in the checker's own order. In the list, failures come first, then warnings, then the rest in the checker's order. Each check is a word in a tinted label, its title and its detail: a failure is in the error color, `--refused`. The file check's results are under a heading for each document, its name, kind and id, with what the role needs after them; the tally links to each document that failed. Under the domain field a line names the exact address the check reads first, as the checker would read what was typed. |
+| Capability page | Headed by the capability's short name, with its id, version and, when it applies, "Under review" on the line under it, and a link back to the list above it. Its operations follow the specification's sections on it. An operation is its name, which is the link to it, and "Changes state" or "Reads only"; then its method and path; then what it requires, in the words of the specification's table of operations. It opens to its request and its response side by side, each field a name and a type in words, a field that may be left out saying "optional", a whole record a link to its schema page, and an object with no schema of its own listing its fields under it. A path breaks only after a slash. Under the page are the capabilities before and after it. The specification's table and the code are checked against each other when the site is built. |
+| Capabilities list | Every capability, with what it does, "Under review" where it applies, and how many operations it has and how many change state. Then every operation, two columns from 900px, each its name, its capability and its path, with a filter by name, path or capability. An operation leads to its entry on its capability's page. |
+| Registry | A catalog of what the registry holds, read from its own files, under a heading for each kind with its count: limit tables, guidelines, question sets, attributes. A record is its id, which is the link to it, and a row of facts under their names, in columns that line up down the list: who publishes it, when it is in effect, the day it was checked, how much it holds. Days are written as the protocol writes them and never break across lines. A limit table opens to its note and its source. A guideline shows its title and what the README says of it, and opens to its sources, its terms and its rules, each with its document, section, link and check date. A term reads in words: "At least 500", "No maximum", "At most the published limit". A figure in cents is also given in dollars. A question set opens to its questions, each a link to its attribute, or to a state's differences with their reason, review and source. The attributes are a table. First is "Get the data": the lookup API, the published files and the repository, each in its README's words. Each kind lists the requests the lookup API answers for it, as that API's README gives them. A request a browser can make is a link, and one that asks for a table outside the public distribution says so. Nothing on the page needs a script. |
+| Schemas list | Every record in a table for each stability, under a line that says what that stability promises. A filter over them narrows the tables as the reader types and says how many match. The three headings stay while it does. On a phone a row is the record's name and what it is, with no label before the second. |
+| Tools that need a script | A filter, "Open all", "Copy" on an example or a named block of code, and the button that opens an example on a phone carry the class `script-only`. Where no script runs they are not shown, and what they would open is open (`noscript.css`). They are in the page from the start, so nothing moves when a script takes the page over. |
+| Changelog | Every release is a line that opens: a mark that turns, its number, its title, and its date and kind at the end. On a phone the number, date and kind share a line and the title is under them. Only the newest release that is out arrives open; what it changed starts under its title. A release's text does not open by repeating the date it was published, and one with no recorded date says "No date recorded". "On this page" is the index: each minor version, newest first, with its patches listed under it as the reader reaches it. A minor version with one release leads straight to it. A link to a release opens it. "All", "Minor" and "Patch" are in the address, and a filter opens the newest release it shows. There is a feed. |
+| Footer | On top, the horizontal lockup, one sentence that says what the project is and the link to the source, beside every section in three lists, so the row spans the page. The lists' headings are labels. Under a line, the small print at the label size: how settled the protocol is with the schema version, linked to the changelog; the licenses; that the site sets no cookies and runs no analytics; and the page's markdown twin, llms.txt and the feed. Below 900px the parts stack. |
+| Link cards | The "Start here" row: a name and one line each. On the demos page the first story spans the row and says "Start here". |
+| Home page | For a reader who is only curious. A heading, a line and three actions. On a screen 900px or wider the mark stands beside them on a canopy card, with its clear space, so the room beside the heading is not empty. The card is decoration: it is hidden from a screen reader and absent on a phone. Then who it is for, first, so a reader finds their own side at once: each audience with a link to it. Then "How it works" as five steps in plain words, with one link to a story that shows them happen. On a screen 1100px or wider the steps run across the page, with a line from each number to the next, so the section fills its width. Below that they are a list at a reading measure. Each step opens with a whole sentence in bold, which stands as its heading when the steps run across. Then, under "For builders", the documents a developer works from, the quickstart first. The section names its reader: a list of documents headed "Start here" told no one whether it was for them. It has nothing to press and no JSON. The records are on the schema pages and in the demos. |
 
 ## 9. Components for the protocol
 
@@ -225,7 +247,9 @@ A mark is never added for emphasis. If none applies, the card has none.
 ### Who knows what
 
 A table. One row for each party and one column for each kind of fact, or turned the other way when a story has one or
-two parties. A cell says "Knows" or "Doesn't know", in words. A known fact sits on `--accent-soft`, and a cell that has
+two parties. A cell that is known says "Knows", in words, on `--accent-soft`. A cell that is not known is empty to the eye and
+says "Doesn't know" to a screen reader, and a line over the table says what an empty cell means: the few cells that
+fill in are the story, and a table of words in every cell hid them and ran taller than the screen. A cell that has
 just changed is outlined until the next step. The table is computed from the messages each party received or sent. A
 card says "now knows" of a party that received a fact, and "has" of one that sent it, since a sender had it already. A
 party that held the person's record before the story began is left out, and the page says so. A story may name its own
@@ -258,6 +282,24 @@ The verdict is the reference code's and never the page's. Its summary sits under
 ### Steps
 
 Previous, next, and "Step 4 of 14" in words. Every step has its own address. Nothing plays by itself.
+
+A story's steps fall into a few named parts, listed over the stepper as links to each part's first step, with the part
+the reader is in marked. Under the step just read is the way on, named by where it leads: "Next: The agent sends the
+quote request". The parts are named by hand in `scripts/site/stories.ts`, each by how its first step begins, and the
+content build stops if a part names a step the story no longer has.
+
+A toggle on a card says what pressing it does: "Show the full message", then "Hide the full message".
+
+On a phone the first screen is for the story: the lines on where it comes from and the records it shows are shut
+behind "About this story", and the heading "The story" and the line about the view chosen are kept for a screen reader
+and not shown.
+
+### The demos page
+
+The stories in rows, under a heading for what each group teaches, with a line saying so. A row has the story's name
+and what happens in it, the records it shows, and at the right how long it is. The first row is the one to start with
+and says so. The headings and which story is under each are written by hand in `scripts/site/stories.ts`. Then what to
+watch, and what a reader can try for themselves, as rows of the same kind.
 
 ### View as
 
@@ -331,7 +373,7 @@ These timings are a starting point. They are to be tuned on the first build.
 - A demo is read in order by a screen reader, with each speaker named.
 - Every video has captions and a transcript.
 
-Measured on 2026-12-01: every pair of text and surface tokens is above 4.5 to 1 in both themes. The lowest is
+Measured on 2026-12-04: every button, toggle, filter and field on 22 pages of every kind is at least 44px tall on a phone; a checkbox counts by its label, which is what is pressed, and a time in a video's narration by its press area. Measured on 2026-12-01: every pair of text and surface tokens is above 4.5 to 1 in both themes. The lowest is
 `--refused` on `--refused-bg` in the light theme, at 5.57 to 1. `bun run scripts/design-checks.ts` prints them all. The
 edges of controls have not been measured.
 
@@ -347,7 +389,8 @@ edges of controls have not been measured.
 - Made from the site's own pages, with its tokens and fonts, in the light theme. A demo page opened with `?video=1` is a
   frame: the current step and the ledger, large, with nothing to click.
 - 1920 by 1080. Text is large enough to read on a phone.
-- One story a video, one to three minutes. The four made so far run from 1:06 to 1:57.
+- One story a video, one to three minutes. The four made so far run from 1:19 to 2:28, measured from their files on
+  2026-12-04 with the synthetic voice.
 - Each frame is a still, held for the time its narration takes to say, then a cut.
 - The narration is a script in `site/videos/`. It is the captions and the transcript. The build checks every beat against
   the recording: the step it names, and each figure it states.
@@ -386,6 +429,8 @@ The build stops when any of these fails. The design checks are in `scripts/desig
 
 - Every internal link and anchor resolves.
 - No page loads from another origin.
+- Every document is in the documents list, and the home page holds no block of code and nothing to press
+  (`test/site-content.test.ts`, over the app's content build).
 - A markdown image is refused.
 - No color value sits outside the token blocks of the stylesheets.
 - Each pair of text and surface tokens reaches 4.5 to 1 in both themes.
@@ -407,8 +452,8 @@ Proposed:
 1. Settled 2026-12-02: the project has a mark and a wordmark, described in site/BRAND.md.
 2. Whether the short form in the phone-width header stays.
 3. The names of the trust marks, and whether six is the right set.
-4. Whether prose narrows. An article line runs to roughly 90 characters by estimate; 75 is the usual limit.
+4. Whether prose narrows everywhere. On a document with both rails the text is about 39rem, near 75 characters. A page with one rail or none still runs to 48rem, roughly 90.
 5. Whether videos are also made in the dark theme.
 6. Which passages of the project's own prose anchor the voice (section 6).
 7. Whether a stylesheet's class names get a prefix. The demo pages first reused `.story`, `.who` and `.mark`, which the
-   home page and the header already had, and the styles collided.
+   home page and the header already had, and the styles collided. On 2026-12-03 it happened again: a block of code given the class `wrap` took the page wrapper's padding, and was renamed `lines`.

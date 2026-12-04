@@ -1,0 +1,31 @@
+/* The site's look is in site/style.css and site/demo.css, which site/DESIGN.md governs and the content build checks.
+   They are imported here as one layer. Tailwind's utilities sit in a later layer, so a utility on an element wins over
+   those rules. Every utility is written with the prefix "tw:", as in tw:contents, because the site's own class names
+   were chosen without Tailwind in mind: a story's steps have a class "grid", which a bare utility of that name would
+   take over. Tailwind's own reset is left out: the site's styles were written without it. */
+@layer theme, site, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "../../../site/style.css" layer(site);
+@import "../../../site/demo.css" layer(site);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+
+/* The site's tokens, under Tailwind's names: tw:bg-surface, tw:text-ink-2, tw:border-line, tw:font-display and so on. Each one
+   points at the token, so a utility follows the light and dark themes as the rest of the site does. */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --font-sans: var(--sans);
+  --font-display: var(--display);
+  --font-mono: var(--mono);
+  --radius-sm: var(--radius-s);
+  --radius-md: var(--radius-m);
+  --radius-lg: var(--radius-l);
+}
