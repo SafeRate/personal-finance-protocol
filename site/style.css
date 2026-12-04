@@ -540,6 +540,17 @@ article .reg-questions > li { margin: 0; padding: .3rem 0; border-top: 1px solid
 
 .f-tools, .rec-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: 0 0 1rem; }
 .rec-filter { margin: 1.25rem 0 0; }
+/* The schemas list: a key to the three stability labels, each line an address a schema page's label links to; then
+   each subject's records, the name and its label on one line and what it is under them. */
+.stab-key { display: grid; gap: .4rem; margin: 1.25rem 0 0; }
+.stab-key > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .75rem; align-items: baseline; }
+.stab-key dt, .stab-key dd { margin: 0; }
+.stab-key dd { font-size: .9375rem; color: var(--ink-2); }
+.rec-rows { list-style: none; margin: .75rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.rec-rows li { padding: .65rem 0; border-bottom: 1px solid var(--line); }
+article .rec-rows p { margin: 0; }
+.rec-rows p:first-child a { font-weight: 600; margin-right: .35rem; }
+article .rec-rows p + p { margin-top: .2rem; font-size: .9375rem; color: var(--ink-2); }
 .f-tools input, .rec-filter input { flex: 1 1 14rem; min-width: 0; max-width: 24rem; min-height: 2.5rem; font: inherit; font-size: .9375rem; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .f-tools .btn, .ex-head .btn, .ex-toggle { height: 2.5rem; padding: 0 .9rem; font: 500 .9375rem/1 var(--sans); cursor: pointer; }
 .f-count { font-size: .875rem; color: var(--ink-2); }

@@ -146,7 +146,11 @@ report(unlisted.length === 0, "site content: every record type has a page", unli
 report(Object.values(schemas.records).every((r) => /^\/schema\/v\d+\.\d+\/[a-z-]+\.schema\.json$/.test(r.id)), "site content: every record type names where its JSON Schema is served");
 // a record that is one of several shapes, such as a mandate, has no fields of its own to list
 report(schemas.records["quote-request"].fields.some((f) => f.name === "scenario" && f.required) && Object.values(schemas.records).filter((r) => r.fields.length).length > 50, "site content: a record type lists its fields, and says which are required");
-report(schemas.index.groups.flatMap((g) => g.records).length === Object.keys(ROOTS).length, "site content: the schema list has them all, by stability");
+const listedRecords = schemas.index.subjects.flatMap((g) => g.records);
+report(listedRecords.length === Object.keys(ROOTS).length && new Set(listedRecords.map((r) => r.name)).size === listedRecords.length && schemas.index.subjects.every((g) => g.records.length),
+  "site content: the schema list has them all, each under one subject", `${schemas.index.subjects.length} subjects`);
+report(listedRecords.every((r) => r.first && !/^(Experimental|Under review)\b/.test(r.first)),
+  "site content: what the list says of each record is what it is, not only its stability");
 const scenario = schemas.records["quote-request"].fields.find((f) => f.name === "scenario");
 report(!!scenario?.children?.length && scenario.children.some((f) => f.name === "collateral" && (f.shapes?.length ?? 0) > 1), "site content: a field that holds an object lists that object's fields, and one that can be several shapes lists each");
 report((schemas.records.mandate.shapes?.length ?? 0) > 5 && schemas.records.mandate.shapes!.every((sh) => sh.label && sh.fields.length), "site content: a record that is one of several shapes, such as a mandate, lists every shape");

@@ -100,7 +100,11 @@ export type Schema = Meta & { name: string; stability: Stability; description: s
   /** For a record that is one of several objects, such as a mandate: each of them. */
   shapes?: Shape[] };
 /** The list of record types, by stability. */
-export type Schemas = Meta & { groups: { stability: Stability; records: { name: string; title: string; first: string }[] }[] };
+/**
+ * The list of record types, under the subjects a reader looks for (scripts/site/subjects.ts). Each record has its
+ * stability, and `first`, the first sentence of what it is, after any sentence that only states its stability.
+ */
+export type Schemas = Meta & { subjects: { id: string; title: string; records: { name: string; title: string; first: string; stability: Stability }[] }[] };
 
 /**
  * A field of an operation's request or response: its name, a word for its type, and whether it is required or a list.

@@ -336,8 +336,12 @@ async function everything() {
   const fixture = (name: string): unknown => { if (!existsSync(`conformance/${name}.json`)) return undefined; const f = JSON.parse(read(`conformance/${name}.json`)); return Array.isArray(f?.valid) ? f.valid[0]?.record : undefined; };
   const names = (stab: Stability) => Object.keys(ROOTS).filter((n) => ROOTS[n].stability === stab).sort();
   const records: Record<string, Schema> = {}, schemaList: string[] = [];
-  const schemas: Schemas = { ...meta("/schemas/", "Schemas", "Every record type in the Personal Finance Protocol, as JSON Schema, with its stability."), groups: ORDER.map((stability) => ({ stability, records: names(stability).map((name) => {
-    const js = schemaOf(name), title = js.title ?? name, first = (js.description ?? "").split(/(?<=\.)\s/)[0], ex = fixture(name), req = new Set(js.required ?? []), sens = js["x-sensitivity"] ?? {};
+  const inList: Record<string, { name: string; title: string; first: string; stability: Stability }> = {};
+  for (const stability of ORDER) for (const name of names(stability)) {
+    // A description that opens with the record's stability, "Experimental." or "Under review: ...", says what the
+    // record is after that. The list shows the stability by its label, so what it says starts there.
+    const js = schemaOf(name), title = js.title ?? name, about = (js.description ?? "").replace(/^(?:Experimental\.|Under review:[^.]*\.)\s*/, "");
+    const first = about.split(/(?<=\.)\s/)[0], ex = fixture(name), req = new Set(js.required ?? []), sens = js["x-sensitivity"] ?? {};
     const id = new URL(js.$id!).pathname;   // /schema/v<major>.<minor>/<name>.schema.json
     /** A schema that only points at a definition in the same file, followed to it. */
     const at = (x: JS | undefined): JS | undefined => { const def = /^#\/\$defs\/(.+)$/.exec(x?.$ref ?? "")?.[1]; return def ? js.$defs?.[def] : x; };
@@ -363,11 +367,18 @@ async function everything() {
     const fields = fieldsOf(js, 0, ex), shapes = js.properties ? [] : shapesOf(js, 0);
     records[name] = { ...meta(`/schemas/${name}/`, title, first || `${title} record`), name, stability, description: js.description ?? "", id, ...(ex ? { example: JSON.stringify(ex, null, 2) } : {}), fields, ...(shapes.length ? { shapes } : {}) };
     schemaList.push(`- [${title}](${ORIGIN}/schemas/${name}.md): ${first}`);
+    inList[name] = { name, title, first, stability };
     twins.set(`/schemas/${name}/`, `# ${title}\n\n${LABEL[stability]}. ${js.description ?? ""}\n\nJSON Schema: ${ORIGIN}${id}\n\n${ex ? "## Example\n\n```json\n" + JSON.stringify(ex, null, 2) + "\n```\n\n" : ""}## Fields\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n${
       fields.map((f) => `| \`${f.name}\`${f.required ? " (required)" : ""} | ${(f.limit ? `${f.type}, ${f.limit}` : f.type).replace(/\|/g, "\\|")} | ${f.description.replace(/\|/g, "\\|")} |`).join("\n")}\n`);
-    return { name, title, first };
-  }) })) };
-  twins.set("/schemas/", `# Schemas\n\nEvery record the protocol defines, as JSON Schema 2020-12, v${SCHEMA_VERSION}.\n\n${schemaList.join("\n")}\n`);
+  }
+  // the list, under the subjects a reader looks for (scripts/site/subjects.ts), each record with its stability
+  const { SUBJECTS, subjectIssues } = await import("./subjects");
+  const misplaced = subjectIssues(Object.keys(ROOTS));
+  if (misplaced.length) throw new Error(misplaced.join("\n"));
+  const schemas: Schemas = { ...meta("/schemas/", "Schemas", "Every record type in the Personal Finance Protocol, as JSON Schema, by subject, with its stability."),
+    subjects: SUBJECTS.map((s) => ({ id: s.id, title: s.title, records: s.records.map((n) => inList[n]) })) };
+  twins.set("/schemas/", `# Schemas\n\nEvery record the protocol defines, as JSON Schema 2020-12, v${SCHEMA_VERSION}, by subject. ${LABEL.stable}: within a minor version a record only gains fields. ${LABEL.experimental} and ${LABEL.under_review.toLowerCase()}: it may change in any version.\n\n${
+    schemas.subjects.map((s) => `## ${s.title}\n\n${s.records.map((r) => `- [${r.title}](${ORIGIN}/schemas/${r.name}.md) (${LABEL[r.stability].toLowerCase()}): ${r.first}`).join("\n")}`).join("\n\n")}\n`);
   data("schemas", { index: schemas, records });
 
   // ---- the quickstart's responses, checked against the code that gives them (scripts/site/quickstart.ts)
