@@ -1,5 +1,5 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { DocLayout } from "#/components/DocLayout";
 import { Html } from "#/components/Html";
 import { Prose } from "#/components/Prose";
@@ -18,10 +18,12 @@ import type {
   RegSet,
   RegTerm,
 } from "#/model";
+import noscript from "#/noscript.css?url";
 import { getRegistry } from "#/server/content.functions";
 
 // The registry. Its text is registry/README.md, and the page is drawn from the registry's own files: every record it
-// holds, by kind, each with where it comes from and the day it was checked. Nothing on it needs a script.
+// holds, by kind, each with where it comes from and the day it was checked. Only the filter over the records needs a
+// script, and without one it is not shown.
 export const Route = createFileRoute("/registry")({
   loader: () => getRegistry(),
   head: ({ loaderData }) => pageHead(loaderData),
@@ -466,6 +468,27 @@ function RegistryPage() {
   const shell = getRouteApi("__root__").useLoaderData();
   const { get, limits, guidelines, sets, attributes, rules } = page;
   const api = get.api.origin;
+  // A filter over the records of every kind, by id, name, publisher and source, as the reader types. Each kind's heading
+  // stays, and says so when none of its records matches. There is no filter by date: every fact was checked within a
+  // week of the others, so it would sort nothing.
+  const [typed, setTyped] = useState("");
+  const q = typed.trim().toLowerCase();
+  const says = (...parts: (string | undefined)[]) => !q || parts.filter(Boolean).join(" ").toLowerCase().includes(q);
+  const tables = limits.tables.filter((t) =>
+    says(t.id, t.limit, t.keyedBy, t.publisher, t.from, t.to, t.note, t.source.document),
+  );
+  const shownGuidelines = guidelines.records.filter((g) =>
+    says(g.id, g.title, g.version, g.vertical, g.from, ...g.sources.map((source) => source.document)),
+  );
+  const shownSets = sets.records.filter((s) => says(s.id, s.title, s.line, s.version, s.state));
+  const shownAttributes = attributes.records.filter((a) => says(a.id, a.label, a.subject, a.type, ...a.sources));
+  const total = limits.tables.length + guidelines.records.length + sets.records.length + attributes.records.length,
+    found = tables.length + shownGuidelines.length + shownSets.length + shownAttributes.length;
+  const none = (kind: string) => (
+    <p className="meta">
+      No {kind} says “{typed.trim()}”.
+    </p>
+  );
   const parts = (about: RegAbout) => [
     ...(about.lookups.length ? [{ id: `${about.id}-api`, text: "Ask the API" }] : []),
     ...(about.moreHtml.length ? [{ id: `${about.id}-more`, text: `More about ${about.title.toLowerCase()}` }] : []),
@@ -487,8 +510,23 @@ function RegistryPage() {
         <Html as="h1" html={page.headingHtml} />
         <a href={page.twin}>View as Markdown</a>
       </header>
+      <noscript>
+        <link rel="stylesheet" href={noscript} />
+      </noscript>
       <article className="reg">
         <Prose as="div" className="tw:contents" html={page.introHtml} />
+        <div className="rec-filter script-only">
+          <input
+            type="search"
+            aria-label="Filter the records"
+            placeholder={`Filter ${total} records`}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+          <span className="f-count" aria-live="polite">
+            {q ? `${found} of ${total} records ${found === 1 ? "matches" : "match"}` : ""}
+          </span>
+        </div>
 
         <section aria-labelledby={get.id}>
           <h2 id={get.id}>{get.title}</h2>
@@ -537,27 +575,39 @@ function RegistryPage() {
         </section>
 
         <Kind about={limits} count={limits.tables.length} api={api}>
-          <ul className="fieldlist">
-            {limits.tables.map((table) => (
-              <LimitTable key={table.id} table={table} />
-            ))}
-          </ul>
+          {tables.length ? (
+            <ul className="fieldlist">
+              {tables.map((table) => (
+                <LimitTable key={table.id} table={table} />
+              ))}
+            </ul>
+          ) : (
+            none("limit table")
+          )}
         </Kind>
 
         <Kind about={guidelines} count={guidelines.records.length} api={api}>
-          <ul className="fieldlist">
-            {guidelines.records.map((g) => (
-              <Guideline key={g.id} guideline={g} repo={shell.repo} />
-            ))}
-          </ul>
+          {shownGuidelines.length ? (
+            <ul className="fieldlist">
+              {shownGuidelines.map((g) => (
+                <Guideline key={g.id} guideline={g} repo={shell.repo} />
+              ))}
+            </ul>
+          ) : (
+            none("guideline")
+          )}
         </Kind>
 
         <Kind about={sets} count={sets.records.length} api={api}>
-          <ul className="fieldlist">
-            {sets.records.map((s) => (
-              <QuestionSet key={s.id} set={s} repo={shell.repo} />
-            ))}
-          </ul>
+          {shownSets.length ? (
+            <ul className="fieldlist">
+              {shownSets.map((s) => (
+                <QuestionSet key={s.id} set={s} repo={shell.repo} />
+              ))}
+            </ul>
+          ) : (
+            none("question set")
+          )}
         </Kind>
 
         <Kind
@@ -567,7 +617,8 @@ function RegistryPage() {
           file={{ href: `${shell.repo}/blob/main/${attributes.file}`, name: attributes.file }}
         >
           {/* An attribute and what it is, how it is typed, and how private it is. */}
-          <div className="table-wrap stack codes reg-attributes">
+          {shownAttributes.length ? null : none("attribute")}
+          <div className="table-wrap stack codes reg-attributes" hidden={!shownAttributes.length}>
             <table>
               <thead>
                 <tr>
@@ -577,7 +628,7 @@ function RegistryPage() {
                 </tr>
               </thead>
               <tbody>
-                {attributes.records.map((a) => (
+                {shownAttributes.map((a) => (
                   <tr key={a.id} id={a.id}>
                     <td>
                       <a href={`#${a.id}`}>

@@ -77,7 +77,7 @@ function Schemas() {
             onChange={(e) => setFilter(e.target.value)}
           />
           <span className="f-count" aria-live="polite">
-            {q ? `${found} of ${total} ${found === 1 ? "record matches" : "records match"}` : ""}
+            {q ? `${found} of ${total} records ${found === 1 ? "matches" : "match"}` : ""}
           </span>
         </div>
         {narrowed.map((group) => (
