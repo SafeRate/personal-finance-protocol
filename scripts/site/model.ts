@@ -30,6 +30,11 @@ export type Comparison = { kind: "comparison"; title: string; offeredBy: string;
 
 /** What every page has: its address, what its title and link preview say, and the address of its markdown twin. */
 export type Meta = { path: string; title: string; description: string; twin: string };
+/**
+ * One thing the site's search can find: a page, by its title and what it is, or a section of one, by its heading.
+ * `kind` is the page's kind for a page ("Schema", "Story") and the page's title for a section.
+ */
+export type SearchItem = { title: string; href: string; kind: string; about?: string };
 
 /** What the header and footer show. `nav` is label, address and whether it shows at phone width. */
 export type Shell = { name: string; origin: string; repo: string; schemaVersion: string; capabilityVersion: string;

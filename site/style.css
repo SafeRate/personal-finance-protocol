@@ -70,6 +70,30 @@ code { font-family: var(--mono); font-size: .9em; }
 .ver { display: inline-flex; align-items: center; min-height: 44px; margin-left: -1.25rem; text-decoration: none; }
 .ver > span:first-child { font: 400 .75rem/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: .3rem .55rem; white-space: nowrap; }
 .ver:hover > span:first-child, .ver:focus-visible > span:first-child { color: var(--accent); border-color: var(--accent); }
+/* The site's search: a field in the header on a wide screen, first in the menu on a narrow one, and the results under
+   it as a list of titles, each with what it is. */
+.site-search { display: block; position: relative; flex: none; }
+.site-search input { width: 11rem; min-height: 2rem; font: inherit; font-size: .875rem; padding: .3rem 1.9rem .3rem .65rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.site-search input::-webkit-search-cancel-button { display: none; }
+/* the "/" that brings the field, drawn by the stylesheet so a screen reader hears it as the field's shortcut instead */
+.site-search.hinted::after { content: "/"; position: absolute; right: .45rem; top: 1rem; translate: 0 -50%; font: 500 .75rem/1 var(--mono); color: var(--ink-2); border: 1px solid var(--line); border-radius: 4px; padding: .15rem .35rem; pointer-events: none; }
+.site-search.hinted:focus-within::after { display: none; }
+.search-results { position: absolute; z-index: 20; top: calc(100% + .35rem); right: 0; width: min(26rem, calc(100vw - 2rem)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: .35rem; }
+.search-option { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .45rem .6rem; border-radius: var(--radius-s); color: var(--ink); cursor: pointer; }
+.search-option[aria-selected="true"], .search-option:hover { background: var(--accent-soft); }
+.search-kind { flex: none; font-size: .8125rem; color: var(--ink-2); }
+.search-foot { margin: .25rem 0 0; padding: .45rem .6rem 0; border-top: 1px solid var(--line); font-size: .8125rem; color: var(--ink-2); }
+.top .wrap > .site-search { margin-left: -.5rem; }
+.nav-sheet > .site-search { margin-bottom: 1rem; }
+.nav-sheet > .site-search input { width: 100%; min-height: 2.75rem; font-size: 1rem; }
+.nav-sheet .search-results { position: static; width: auto; margin-top: .5rem; }
+/* the search page: every result, or every page and its sections */
+.search-found, .search-every { list-style: none; padding: 0; margin: 1rem 0 0; }
+.search-found li { padding: .6rem 0; border-top: 1px solid var(--line); }
+.search-found li > a { font-weight: 600; margin-right: .5rem; }
+.search-found li p { margin: .15rem 0 0; font-size: .9375rem; color: var(--ink-2); }
+.search-every > li { margin: .35rem 0; }
+.search-every ul { margin: .2rem 0 .5rem; padding-left: 1.1rem; font-size: .9375rem; }
 .top nav { display: flex; gap: 1.5rem; font-size: .9375rem; margin-left: auto; }
 .top nav a { color: var(--ink); text-decoration: none; }
 .top nav a:hover { color: var(--accent); }
@@ -290,7 +314,7 @@ footer.site .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin
    page under the header. */
 .nav-menu { display: none; }
 @media (max-width: 1099px) {
-  .nav-wide .d, .top .wrap > .theme-choice { display: none; }
+  .nav-wide .d, .top .wrap > .theme-choice, .top .wrap > .site-search { display: none; }
   .nav-menu { display: block; }
   .nav-menu summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 6px; font-size: .9375rem; cursor: pointer; list-style: none; }
   .nav-menu summary::-webkit-details-marker { display: none; }

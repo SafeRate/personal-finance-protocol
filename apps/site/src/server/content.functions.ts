@@ -12,6 +12,7 @@ import {
   index,
   registry,
   schemas,
+  search,
   videos,
 } from "./content.server";
 
@@ -65,6 +66,11 @@ export const getHome = createServerFn({ method: "GET" }).handler(() => home());
 export const getCheck = createServerFn({ method: "GET" }).handler(() => check());
 export const getFields = createServerFn({ method: "GET" }).handler(() => fields());
 export const getRegistry = createServerFn({ method: "GET" }).handler(() => registry());
+/** Every page and section the search looks through, with the search page's own title and description. */
+export const getSearch = createServerFn({ method: "GET" }).handler(() => ({
+  ...found(index().pages.find((p) => p.path === "/search/")),
+  items: search(),
+}));
 export const getSchemas = createServerFn({ method: "GET" }).handler(() => schemas().index);
 export const getSchema = createServerFn({ method: "GET" })
   .validator(text)

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { MARK } from "#/lib/brand";
 import { SECTIONS } from "#/lib/sections";
 import type { Shell } from "#/model";
+import { SiteSearch } from "./Search";
 import { SiteLink } from "./SiteLink";
 import { ThemeChoice } from "./ThemeToggle";
 
@@ -56,12 +57,16 @@ export function Header({ shell }: { shell: Shell }) {
             GitHub
           </a>
         </nav>
+        {/* the search, beside the links on a wide screen; "/" brings it from anywhere */}
+        <SiteSearch id="search-top" hint />
         <ThemeChoice />
         {/* On a narrow screen the header has room for two links, so every section is in a menu, with the theme. It is a
             disclosure, so it opens without scripts. */}
         <details className="nav-menu" ref={menu}>
           <summary>Menu</summary>
           <div className="nav-sheet">
+            {/* on a narrow screen the search is the first thing in the menu */}
+            <SiteSearch id="search-menu" />
             <nav aria-label="Every section">
               {SECTIONS.map(([name, links]) => (
                 <div key={name}>

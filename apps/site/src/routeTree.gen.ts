@@ -15,6 +15,7 @@ import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as CheckRouteImport } from './routes/check'
 import { Route as FieldsRouteImport } from './routes/fields'
 import { Route as RegistryRouteImport } from './routes/registry'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as DemosIndexRouteImport } from './routes/demos/index'
 import { Route as DemosStoryRouteImport } from './routes/demos/$story'
@@ -53,6 +54,11 @@ const FieldsRoute = FieldsRouteImport.update({
 const RegistryRoute = RegistryRouteImport.update({
   id: '/registry',
   path: '/registry',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VideosRoute = VideosRouteImport.update({
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/check': typeof CheckRoute
   '/fields': typeof FieldsRoute
   '/registry': typeof RegistryRoute
+  '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
   '/demos/$story': typeof DemosStoryRoute
   '/demos/explorer': typeof DemosExplorerRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/check': typeof CheckRoute
   '/fields': typeof FieldsRoute
   '/registry': typeof RegistryRoute
+  '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
   '/demos/$story': typeof DemosStoryRoute
   '/demos/explorer': typeof DemosExplorerRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/check': typeof CheckRoute
   '/fields': typeof FieldsRoute
   '/registry': typeof RegistryRoute
+  '/search': typeof SearchRoute
   '/videos': typeof VideosRoute
   '/demos/$story': typeof DemosStoryRoute
   '/demos/explorer': typeof DemosExplorerRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/check'
     | '/fields'
     | '/registry'
+    | '/search'
     | '/videos'
     | '/demos/$story'
     | '/demos/explorer'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/check'
     | '/fields'
     | '/registry'
+    | '/search'
     | '/videos'
     | '/demos/$story'
     | '/demos/explorer'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/check'
     | '/fields'
     | '/registry'
+    | '/search'
     | '/videos'
     | '/demos/$story'
     | '/demos/explorer'
@@ -214,6 +226,7 @@ export interface RootRouteChildren {
   CheckRoute: typeof CheckRoute
   FieldsRoute: typeof FieldsRoute
   RegistryRoute: typeof RegistryRoute
+  SearchRoute: typeof SearchRoute
   VideosRoute: typeof VideosRoute
   DemosStoryRoute: typeof DemosStoryRoute
   DemosExplorerRoute: typeof DemosExplorerRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/registry'
       fullPath: '/registry'
       preLoaderRoute: typeof RegistryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/videos': {
@@ -342,6 +362,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckRoute: CheckRoute,
   FieldsRoute: FieldsRoute,
   RegistryRoute: RegistryRoute,
+  SearchRoute: SearchRoute,
   VideosRoute: VideosRoute,
   DemosStoryRoute: DemosStoryRoute,
   DemosExplorerRoute: DemosExplorerRoute,

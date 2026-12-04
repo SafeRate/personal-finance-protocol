@@ -29,6 +29,7 @@ import { MESSAGE_CODES } from "../../src/core/messages";
 import { copyIssues, styleIssues } from "../design-checks";
 import { ORIGIN, REPO, esc, inline, markdown, pretty, slugger, unesc } from "./markdown";
 import { BUNDLE_FROM, bundle, bundlePath } from "./bundle";
+import { searchIndex, searchTwin } from "./search";
 import { registryPage } from "./registry";
 import { STORY_GROUPS, STORY_PARTS } from "./stories";
 import type { Capabilities, Capability, Changelog, Check, Demos, Doc, Explorer, Field, Fields, Heading, Home, HomeSection, Index, Meta, Release, Schema, Schemas, Shape, Shell, Stability, Story, StoryStep, Validator, Videos } from "./model";
@@ -254,7 +255,7 @@ function dictionary(doc: Doc): Fields {
 let specAll = new Map<string, string>();
 
 /** Every page written in markdown. Returns the specification's headings by id, which other pages link to. */
-function documents(capabilityVersion: string): { pages: Meta[]; spec: Map<string, string> } {
+function documents(capabilityVersion: string): { pages: Meta[]; spec: Map<string, string>; sections: Map<string, { id: string; text: string }[]> } {
   const docs: Record<string, Doc> = {};
   let changelog: Changelog | undefined;
   for (const d of DOCS) {
@@ -279,7 +280,8 @@ function documents(capabilityVersion: string): { pages: Meta[]; spec: Map<string
   const homePage = home(capabilityVersion), checkPage = check(capabilityVersion);
   if (!changelog) throw new Error("CHANGELOG.md is not among the documents");
   data("docs", docs);
-  data("fields", dictionary(docs["/fields/"]));
+  const dict = dictionary(docs["/fields/"]);
+  data("fields", dict);
   // the registry's page lists its records, so its twin does too: the document, then the records
   const registry = registryPage(docs["/registry/"]);
   data("registry", registry.page);
@@ -288,7 +290,13 @@ function documents(capabilityVersion: string): { pages: Meta[]; spec: Map<string
   data("check", checkPage);
   data("changelog", changelog);
   put(`${PUBLIC}/changelog.xml`, feed(changelog));
-  return { pages: [...Object.values(docs), homePage, checkPage, changelog].map(({ path, title, description, twin: t }) => ({ path, title, description, twin: t })), spec: specAll };
+  // the sections the search looks through: a document's headings, the dictionary's groups, the registry's kinds
+  const flat = (hs: Heading[]): { id: string; text: string }[] => hs.flatMap((h) => [{ id: h.id, text: h.text }, ...flat(h.children ?? [])]);
+  const sections = new Map<string, { id: string; text: string }[]>(Object.values(docs).filter((d) => d.toc).map((d) => [d.path, flat(d.headings)]));
+  sections.set("/fields/", dict.groups.map((g) => ({ id: g.id, text: g.title })));
+  const reg = registry.page;
+  sections.set("/registry/", [reg.get, reg.limits, reg.guidelines, reg.sets, reg.attributes, ...(reg.rules ? [reg.rules] : [])].map((k) => ({ id: k.id, text: k.title })));
+  return { pages: [...Object.values(docs), homePage, checkPage, changelog].map(({ path, title, description, twin: t }) => ({ path, title, description, twin: t })), spec: specAll, sections };
 }
 
 // ---------------------------------------------------------------- everything else
@@ -304,7 +312,7 @@ async function everything() {
   const { protocolRequirements } = await import("../requirements");
 
   const problems = styleIssues();   // site/DESIGN.md: every color a token, and text that can be read on its surface
-  const { pages, spec } = documents(CAPABILITY_VERSION);
+  const { pages, spec, sections } = documents(CAPABILITY_VERSION);
   // the requirements checklist links each entry to its section of the spec: each anchor must be a heading there
   for (const a of new Set(protocolRequirements().map((r) => r.anchor))) if (!spec.has(a)) problems.push(`kit checklist: no #${a} on /spec/`);
   if (problems.length) throw new Error(`${problems.length} problems:\n${[...new Set(problems)].join("\n")}`);
@@ -489,7 +497,13 @@ async function everything() {
 
   // ---- the index, and the files made from every page: twins, llms.txt and the sitemap
   const strip = ({ path, title, description, twin: t }: Meta): Meta => ({ path, title, description, twin: t });
-  const every = [...pages, schemas, ...Object.values(records), capIndex, ...Object.values(caps), demos, ...Object.values(stories), explorer, validator, videosData].map(strip);
+  const searchPage = meta("/search/", "Search", "Every page of the site and its sections, and a search through their titles.");
+  const every = [...pages, schemas, ...Object.values(records), capIndex, ...Object.values(caps), demos, ...Object.values(stories), explorer, validator, videosData, searchPage].map(strip);
+  // what the site's search looks through (scripts/site/search.ts): every page but the search page itself
+  const found = searchIndex(every.filter((p) => p.path !== searchPage.path), sections);
+  data("search", found);
+  put(`${PUBLIC}/search.json`, JSON.stringify(found));
+  twins.set(searchPage.path, searchTwin(ORIGIN, found));
   // The pages that read as documents, in the order a reader would take them. A document left out of every group
   // would be a page nothing leads to, so that stops the build.
   const GROUPS: [string, [string, string?][]][] = [

@@ -16,6 +16,7 @@ import type {
   Registry,
   Schema,
   Schemas,
+  SearchItem,
   Story,
   Validator,
   Videos,
@@ -30,6 +31,7 @@ import homeRaw from "../generated/home.json?raw";
 import indexRaw from "../generated/index.json?raw";
 import registryRaw from "../generated/registry.json?raw";
 import schemasRaw from "../generated/schemas.json?raw";
+import searchRaw from "../generated/search.json?raw";
 import videosRaw from "../generated/videos.json?raw";
 
 const parsed = <T>(raw: string) => {
@@ -56,6 +58,8 @@ export const demos = parsed<{ index: Demos; stories: Record<string, Story>; expl
 );
 export const videos = parsed<Videos>(videosRaw);
 export const changelog = parsed<Changelog>(changelogRaw);
+/** What the site's search looks through: every page and the sections of those that have them (scripts/site/search.ts). */
+export const search = parsed<SearchItem[]>(searchRaw);
 /** The start of the first story, for the home page. */
 
 /**

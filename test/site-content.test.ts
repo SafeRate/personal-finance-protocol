@@ -153,6 +153,22 @@ report(schemas.records["quote-request"].fields.some((f) => f.name === "scenario"
 const listedRecords = schemas.index.subjects.flatMap((g) => g.records);
 report(listedRecords.length === Object.keys(ROOTS).length && new Set(listedRecords.map((r) => r.name)).size === listedRecords.length && schemas.index.subjects.every((g) => g.records.length),
   "site content: the schema list has them all, each under one subject", `${schemas.index.subjects.length} subjects`);
+// the site's search: every page but the search page itself, and sections whose anchors are on their pages
+{
+  const found = data<{ title: string; href: string; kind: string }[]>("search"), hrefs = new Set(found.map((i) => i.href));
+  const pagesIn = index.pages.filter((p) => p.path !== "/search/").every((p) => hrefs.has(p.path)) && !hrefs.has("/search/");
+  const anchorsOf = (path: string): Set<string> => {
+    const d = docs[path];
+    if (d) { const flat = (hs: { id: string; children?: { id: string }[] }[]): string[] => hs.flatMap((h) => [h.id, ...flat(h.children ?? [])]); return new Set(flat(d.headings)); }
+    return new Set();
+  };
+  const fieldIds = new Set(data<{ groups: { id: string }[] }>("fields").groups.map((g) => g.id));
+  const reg = data<Registry>("registry"), regIds = new Set([reg.get, reg.limits, reg.guidelines, reg.sets, reg.attributes, reg.rules].filter(Boolean).map((k) => k!.id));
+  const lost = found.filter((i) => i.href.includes("#")).filter((i) => { const [path, id] = i.href.split("#");
+    return !(path === "/fields/" ? fieldIds : path === "/registry/" ? regIds : anchorsOf(path)).has(id); });
+  report(pagesIn && lost.length === 0 && found.some((i) => i.href === "/spec/#6-mandates") && served("search.json") && served("search.md"),
+    "site content: the search looks through every page and the sections of those that have them, each section at an anchor on its page", lost.map((i) => i.href).join(", ") || `${found.length} pages and sections`);
+}
 // every schema in one file: a JSON Schema bundle that an independent validator loads once, then checks each record type's
 // valid example by the $id of its schema, and refuses an invalid one
 {
