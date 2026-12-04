@@ -15,8 +15,10 @@ const index = JSON.parse(readFileSync(`${process.env.SITE_DATA ?? "apps/site/src
 const ELSEWHERE = /^\/(\.well-known\/|ucp\/)/;
 
 const problems: string[] = [], html = new Map<string, string>();
-// It asks for HTML, as a browser does: through workers/api, / answers an agent's request with the project's JSON.
-const get = async (path: string) => { const r = await fetch(base + path, { redirect: "manual", headers: { accept: "text/html" } }); return { status: r.status, text: await r.text() }; };
+// It asks for HTML, as a browser does: through workers/api, / answers an agent's request with the project's JSON. With
+// SITE_PASSWORD in its environment (doppler run -c stg, for staging) it gets past the gate; the password isn't printed.
+const gate: Record<string, string> = process.env.SITE_PASSWORD ? { authorization: `Basic ${btoa(`check:${process.env.SITE_PASSWORD}`)}` } : {};
+const get = async (path: string) => { const r = await fetch(base + path, { redirect: "manual", headers: { accept: "text/html", ...gate } }); return { status: r.status, text: await r.text() }; };
 // a few at a time: the pages are rendered as they are asked for
 const queue = [...index.pages.map((p) => p.path)];
 await Promise.all(Array.from({ length: 6 }, async () => {
@@ -48,7 +50,7 @@ for (const page of index.pages) {
 // an address the build never wrote is not found, and says so
 const missing = await get("/no-such-page/");
 if (missing.status !== 404 || !missing.text.includes("Not found")) problems.push(`/no-such-page/ answered ${missing.status}, and should be a 404 that says so`);
-const bare = await fetch(`${base}/spec`, { redirect: "manual" });
+const bare = await fetch(`${base}/spec`, { redirect: "manual", headers: gate });
 if (bare.status < 300 || bare.status > 399 || !bare.headers.get("location")?.endsWith("/spec/")) problems.push(`/spec answered ${bare.status}, and should send the reader to /spec/`);
 
 if (problems.length) { console.error(`${problems.length} problems:\n${[...new Set(problems)].join("\n")}`); process.exit(1); }
