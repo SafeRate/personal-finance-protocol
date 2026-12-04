@@ -125,6 +125,8 @@ table .num, .quotes td.num { text-align: right; font-variant-numeric: tabular-nu
 /* What a screen said about each product: the decision as a word, its reasons, then the working on demand */
 .dlist { list-style: none; margin: .75rem 0 0; padding: 0; }
 @media (max-width: 760px) { .dlist details > summary { padding: .65rem 0; } }
+/* a card's "Show the full message" and a "What if" question are 44px tall on a phone, as every control is there */
+@media (max-width: 760px) { .card > details > summary, .whatif > summary { padding-block: .65rem; } }
 .decision { margin: 0; padding: .85rem 0; border-top: 1px solid var(--line); }
 .decision:first-child { border-top: 0; padding-top: 0; }
 .dhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem; }

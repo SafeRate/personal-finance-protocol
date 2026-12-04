@@ -77,6 +77,7 @@ Rules:
 - Breakpoints: 760px, 900px and 1100px.
 - Left-aligned. No centered sections.
 - A wide table or code block scrolls inside its own frame. The page never scrolls sideways.
+- On a phone every control is at least 44px tall, a story card's "Show the full message" and "What if" questions too.
 - Headings, buttons, labels and navigation are in sentence case.
 
 ## 5. Restraint
