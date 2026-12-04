@@ -158,40 +158,91 @@ const WhatIf = ({ whatIf }: { whatIf: StoryWhatIf }) => (
 );
 
 /** A message: how it traveled, what it carried, what it changed in the ledger, and what else could have been sent. */
+/**
+ * What a message says was signed, in words, from what was recorded: the request (an HTTP message signature), the
+ * delivery (a webhook's signature), the record it carries (a signature inside it, which the "signed" mark records), or
+ * nothing. The record's signature links to the section of the specification the mark names.
+ */
+function Signed({ step }: { step: StoryMessage }) {
+  const mark = step.marks.indexOf("signed"),
+    carried = mark < 0 ? null : <SiteLink href={`/spec/#${step.markSections[mark]}`}>the record inside</SiteLink>;
+  const outer = step.headers?.signature ? "The request" : step.headers?.["webhook-signature"] ? "The delivery" : "";
+  if (outer && carried)
+    return (
+      <>
+        {outer}, and {carried}
+      </>
+    );
+  if (outer) return <>{outer}</>;
+  if (carried) return <SiteLink href={`/spec/#${step.markSections[mark]}`}>The record inside</SiteLink>;
+  return <>No</>;
+}
+
 export function MessageCard({ step, around }: { step: StoryMessage; around: Around }) {
   const { party } = around,
     inside = step.from === step.to,
     failed = step.delivered === false;
+  // the marks under the title, but "Signed", which the header says
+  const marks = step.marks
+    .map((mark, i) => ({ mark, section: step.markSections[i] }))
+    .filter((m) => m.mark !== "signed");
   return (
     <article className={failed ? "card undelivered" : "card"}>
-      <p className="route">
-        {step.operation ? <code>{step.operation}</code> : null}
-        <span>{CHANNELS[step.channel]}</span>
-        {inside ? null : (
-          <span>
-            {party(step.from).name} to {party(step.to).name}
-          </span>
-        )}
-        {step.operation && step.headers?.signature ? <span>Signed request</span> : null}
-        <time dateTime={step.at}>
-          {around.dated ? `${step.at.slice(0, 10)} ` : ""}
-          {step.at.slice(11, 16)} UTC
-        </time>
-      </p>
+      {/* the same header on every message: who sent it, to whom, how it traveled, what was signed and when */}
+      <div className="mhead">
+        <dl>
+          <div>
+            <dt>From</dt>
+            <dd>{party(step.from).name}</dd>
+          </div>
+          {inside ? null : (
+            <div>
+              <dt>To</dt>
+              <dd>{party(step.to).name}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Carried by</dt>
+            <dd>
+              {CHANNELS[step.channel]}
+              {step.operation ? (
+                <>
+                  , <code>{step.operation}</code>
+                </>
+              ) : null}
+            </dd>
+          </div>
+          <div>
+            <dt>Signed</dt>
+            <dd>
+              <Signed step={step} />
+            </dd>
+          </div>
+          <div>
+            <dt>When</dt>
+            <dd>
+              <time dateTime={step.at}>
+                {around.dated ? `${step.at.slice(0, 10)} ` : ""}
+                {step.at.slice(11, 16)} UTC
+              </time>
+            </dd>
+          </div>
+        </dl>
+      </div>
       <h3>{step.title}</h3>
-      {step.marks.length || failed ? (
+      {marks.length || failed ? (
         <p className="marks">
-          {step.marks.map((mark, i) => (
+          {marks.map(({ mark, section }, i) => (
             <Fragment key={mark}>
               {i ? " " : ""}
-              <SiteLink className={`tmark ${mark}`} href={`/spec/#${step.markSections[i]}`}>
+              <SiteLink className={`tmark ${mark}`} href={`/spec/#${section}`}>
                 {MARKS[mark]}
               </SiteLink>
             </Fragment>
           ))}
           {failed ? (
             <>
-              {step.marks.length ? " " : ""}
+              {marks.length ? " " : ""}
               <span className="tmark refused">Not delivered: HTTP {step.httpStatus}</span>
             </>
           ) : null}

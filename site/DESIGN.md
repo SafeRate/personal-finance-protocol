@@ -207,9 +207,13 @@ A transcript: the speaker's name, then what was said. No avatars and no speech b
 
 One protocol message:
 
-1. The operation in mono, such as `create_quote_request`.
-2. Sender and receiver: "agent to router". A request signed by its caller says "Signed request" here, in plain text.
-3. Up to two trust marks.
+1. The same header on every message, in this order, each label just before its value: From, To, Carried by (the
+   channel, and the operation in mono, such as `create_quote_request`), Signed and When. A message that stays inside
+   one party has no To. Signed says what was signed, from what was recorded: the request (an HTTP message signature),
+   the delivery (a webhook's signature), the record inside (a signature it carries, linked to its section of the
+   specification), both, or No. A grid of labels over values lined up card to card, but made a story a quarter longer.
+2. The title, one plain sentence.
+3. Up to two trust marks. "Signed" is not one: the header says it.
 4. The fields that matter, with one line highlighted.
 5. "Show the full message", which opens the whole body, the headers and the status.
 6. A link to its section of the specification and to its schema.

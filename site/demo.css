@@ -59,6 +59,15 @@
 .card .route { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; font-size: .8125rem; color: var(--ink-2); margin-bottom: .35rem; }
 .card .route code { font-size: .8125rem; font-weight: 500; color: var(--ink); background: none; border: 0; padding: 0; }
 .card .route time { margin-left: auto; font-variant-numeric: tabular-nums; }
+/* A message's header, the same on every card: From, To, Carried by, Signed and When, in that order, each label just
+   before its value, wrapping as the card's width needs. Labels over values in a grid made a story a quarter longer. */
+.card .mhead { margin-bottom: .6rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); font-size: .8125rem; }
+.card .mhead dl { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: 0; }
+.card .mhead dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .35rem; }
+.card .mhead dt { color: var(--ink-2); font-size: .75rem; }
+.card .mhead dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.card .mhead code { font-size: .8125rem; background: none; border: 0; padding: 0; }
+.card .mhead time { font-variant-numeric: tabular-nums; }
 .card .marks { margin-top: .5rem; display: flex; flex-wrap: wrap; gap: .35rem; }
 .tmark { display: inline-block; font: 500 .8125rem/1.6 var(--sans); padding: 0 .55rem; border: 1px solid var(--ink-2); border-radius: 999px; color: var(--ink); white-space: nowrap; }
 .tmark.refused { color: var(--refused); border-color: var(--refused); background: var(--refused-bg); }
