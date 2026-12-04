@@ -28,6 +28,19 @@
 .demo-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 2rem; }
 @media (min-width: 1100px) { .demo-body { grid-template-columns: minmax(0, 1fr) 27rem; } .ledger { position: sticky; top: calc(var(--head) + 1rem); align-self: start; max-height: calc(100vh - var(--head) - 2rem); overflow-y: auto; } }
 .dstory { min-width: 0; }
+/* The Developer view, stepping, on a wide screen: the wire beside the conversation, where the ledger is in the other
+   views, so the cards' own copy of the full message is not shown. Narrower, and with every step shown, the full
+   message is under each card as before. */
+.wire { display: none; min-width: 0; }
+.wire h3 { margin: .75rem 0 .25rem; font-size: 1rem; }
+.wire .meta code { font-size: .8125rem; }
+.wire h4 { margin: 1rem 0 .35rem; font-size: .8125rem; color: var(--ink-2); }
+.wire pre { font-size: .75rem; }
+@media (min-width: 1100px) {
+  .demo[data-wire] .ledger.stepped { display: none; }
+  .demo[data-wire] .wire { display: block; position: sticky; top: calc(var(--head) + 1rem); align-self: start; max-height: calc(100vh - var(--head) - 2rem); overflow-y: auto; }
+  .demo[data-wire] .card > details { display: none; }
+}
 
 .stepper { position: sticky; top: var(--head); z-index: 2; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .6rem 0; margin-bottom: 1rem; background: var(--bg); border-bottom: 1px solid var(--line); }
 .stepper .btn { height: 2.5rem; padding: 0 1rem; font: 500 .9375rem/1 var(--sans); cursor: pointer; }

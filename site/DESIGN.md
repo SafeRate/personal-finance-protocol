@@ -315,7 +315,7 @@ One recording, read three ways. The reader chooses, and the choice is in the pag
 | --- | --- |
 | Shopper | Every step, with each message in words. The JSON is one click away. This is the view a page opens in. |
 | Lender | Only what reaches a company or comes from one, and the router's own steps. |
-| Developer | Every step, with each message open in full: request line, headers, body and answer. |
+| Developer | Every step, with each message in full: request line, headers, body and answer. Stepping on a screen 1100px or wider, the message of the step being read is "On the wire" beside the conversation, in place of "Who knows what", which the other two views keep; at a step that sends nothing it is the last message before it, and says so. The panel stays in view and scrolls inside, and the cards' own copy of the message is not shown. Narrower, with every step shown, or without scripts, each message is open in full under its card. |
 
 ### Stability and the simulation notice
 

@@ -33,3 +33,12 @@
 .demo[data-view="shopper"] .card > pre {
   display: block;
 }
+
+/* The wire beside the Developer view follows the step, and nothing steps without scripts: the full message stays
+   under each card instead. */
+.wire {
+  display: none;
+}
+.demo[data-wire] .card > details {
+  display: block;
+}

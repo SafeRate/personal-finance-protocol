@@ -4,7 +4,15 @@ import { Label } from "#/components/Label";
 import { SiteLink } from "#/components/SiteLink";
 import { Cast } from "#/components/story/Cast";
 import { Ledger } from "#/components/story/Ledger";
-import { type Around, ComparisonCard, DecisionsCard, GridCard, MessageCard, Turn } from "#/components/story/Steps";
+import {
+  type Around,
+  ComparisonCard,
+  DecisionsCard,
+  GridCard,
+  MessageCard,
+  Turn,
+  WirePanel,
+} from "#/components/story/Steps";
 import { pageHead } from "#/lib/head";
 import type { StoryStep } from "#/model";
 import noscript from "#/noscript.css?url";
@@ -135,6 +143,14 @@ function StoryPage() {
   const part = story.phases.findLastIndex((p) => p.from - 1 <= current);
   const coming = all || shown[pos + 1] === undefined ? undefined : story.steps[shown[pos + 1]];
   const comingName = coming ? (coming.kind === "say" ? `${party(coming.from).name} speaks` : coming.title) : undefined;
+  // the message of the step being read, or the latest one before it, for the wire beside the Developer view
+  const wire = (() => {
+    for (let p = pos; p >= 0; p--) {
+      const step = story.steps[shown[p]];
+      if (step?.kind === "message") return { step, place: p };
+    }
+    return undefined;
+  })();
   const around: Around = {
     party,
     spec: story.spec,
@@ -144,7 +160,8 @@ function StoryPage() {
   };
 
   return (
-    <main id="main" className="wrap demo" data-view={view}>
+    // in the Developer view, while stepping, a wide screen shows the wire beside the conversation (demo.css)
+    <main id="main" className="wrap demo" data-view={view} data-wire={view === "developer" && !all ? "" : undefined}>
       <noscript>
         <link rel="stylesheet" href={noscript} />
       </noscript>
@@ -315,6 +332,7 @@ function StoryPage() {
           when={all ? "After the last step" : `At step ${pos + 1} of ${shown.length}`}
           className="ledger stepped"
         />
+        {view === "developer" && !all ? <WirePanel wire={wire} pos={pos} count={shown.length} party={party} /> : null}
         {/* without scripts nothing steps, so the ledger is the one after the last step */}
         <noscript>
           <Ledger story={story} at={total - 1} fresh={false} when="After the last step" id="ledger-last" />

@@ -119,6 +119,60 @@ function Sent({
 }
 
 /** A line of the conversation. */
+/**
+ * Beside the conversation in the Developer view, on a wide screen, in place of the ledger: the message of the step
+ * being read, as it went over the wire and as it was answered. At a step that sends nothing it is the latest message
+ * before it, and says which. `place` and `pos` count steps as the stepper does.
+ */
+export function WirePanel({
+  wire,
+  pos,
+  count,
+  party,
+}: {
+  wire?: { step: StoryMessage; place: number };
+  pos: number;
+  count: number;
+  party: Around["party"];
+}) {
+  return (
+    <aside className="wire" aria-labelledby="wire-title">
+      <h2 id="wire-title">On the wire</h2>
+      {wire ? (
+        <>
+          <p className="meta">
+            {wire.place === pos
+              ? `At step ${pos + 1} of ${count}`
+              : `Nothing is sent at step ${pos + 1}. The last message, at step ${wire.place + 1}:`}
+          </p>
+          <h3>{wire.step.title}</h3>
+          <p className="meta">
+            {/* a message that stays inside one party is named by where it stays: "Inside the router" */}
+            {wire.step.from === wire.step.to
+              ? CHANNELS[wire.step.channel]
+              : `${party(wire.step.from).name} to ${party(wire.step.to).name}, by ${CHANNELS[wire.step.channel]}`}
+            {wire.step.operation ? (
+              <>
+                , <code>{wire.step.operation}</code>
+              </>
+            ) : null}
+          </p>
+          <Sent
+            rest={wire.step.rest}
+            headers={wire.step.headers}
+            body={wire.step.body}
+            mark={wire.step.highlight}
+            result={wire.step.result}
+            httpStatus={wire.step.httpStatus}
+          />
+        </>
+      ) : (
+        <p className="meta">Nothing has been sent yet. The first message shows here when the story reaches it.</p>
+      )}
+    </aside>
+  );
+}
+
 export const Turn = ({ step, party }: { step: Say; party: Around["party"] }) => (
   <>
     <p className="speaker">{party(step.from).name}</p>
