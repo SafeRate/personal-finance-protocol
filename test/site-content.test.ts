@@ -4,7 +4,9 @@
  * has its data and its markdown twin, each kind of page holds what its component reads, and nothing is left for a
  * browser to work out that the build could have settled.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOTS } from "../src/roots";
@@ -13,6 +15,8 @@ import { CAPABILITIES, OPERATIONS } from "../src/protocol/protocol";
 import { GUIDELINES, QUESTION_SETS, REGISTRY_LIMITS } from "../src/registryData";
 import { mayRepublish } from "../scripts/build-distribution";
 import { responseIssues } from "../scripts/site/quickstart";
+import { bundle, bundlePath } from "../scripts/site/bundle";
+import { SCHEMA_MINOR } from "../src/core/primitives";
 import type { Capabilities, Capability, Changelog, Check, Demos, Doc, Explorer, Fields, Home, Index, Registry, Schema, Schemas, Story, Validator, Videos } from "../scripts/site/model";
 
 let failures = 0, passes = 0;
@@ -149,6 +153,29 @@ report(schemas.records["quote-request"].fields.some((f) => f.name === "scenario"
 const listedRecords = schemas.index.subjects.flatMap((g) => g.records);
 report(listedRecords.length === Object.keys(ROOTS).length && new Set(listedRecords.map((r) => r.name)).size === listedRecords.length && schemas.index.subjects.every((g) => g.records.length),
   "site content: the schema list has them all, each under one subject", `${schemas.index.subjects.length} subjects`);
+// every schema in one file: a JSON Schema bundle that an independent validator loads once, then checks each record type's
+// valid example by the $id of its schema, and refuses an invalid one
+{
+  // the content build writes it with the full build, and stops if it isn't served; here it is made the same way
+  const files = Object.fromEntries(["core", "extensions"].flatMap((sub) => readdirSync(`json-schema/${sub}`).map((f) => [f, readFileSync(`json-schema/${sub}/${f}`, "utf8")])));
+  const text = bundle(files, SCHEMA_MINOR), b = JSON.parse(text);
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  addFormats(ajv);
+  ajv.addSchema(b);
+  // every type's valid examples pass; most types also refuse one of their invalid examples by the schema alone (the rest
+  // are refused by rules only the reference code checks, as test/json-schema.test.ts says)
+  const names = Object.keys(b.$defs), passed: string[] = [], refused: string[] = [];
+  for (const name of names) {
+    const fx = existsSync(`conformance/${name}.json`) ? JSON.parse(readFileSync(`conformance/${name}.json`, "utf8")) : undefined, v = ajv.getSchema(b.$defs[name].$id);
+    if (!v || !Array.isArray(fx?.valid) || !fx.valid.length) continue;
+    if (fx.valid.every((c: { record: unknown }) => v(c.record) === true)) passed.push(name);
+    if (fx.invalid?.some((c: { record: unknown }) => v(c.record) === false)) refused.push(name);
+  }
+  report(b.$schema === "https://json-schema.org/draft/2020-12/schema" && b.$id.endsWith(schemas.index.bundle.href) && names.length === Object.keys(ROOTS).length
+    && names.every((n) => b.$defs[n].$id === JSON.parse(readFileSync(`json-schema/${ROOTS[n].stability === "stable" ? "core" : "extensions"}/${n}.schema.json`, "utf8")).$id)
+    && passed.length === names.length && refused.length >= 54 && Buffer.byteLength(text) === schemas.index.bundle.bytes && schemas.index.bundle.href === bundlePath(SCHEMA_MINOR),
+    "site content: every schema is in one file, a bundle a validator loads once and checks records with by each schema's $id", `${names.length} schemas; valid examples pass for ${passed.length}, an invalid one is refused for ${refused.length}`);
+}
 report(listedRecords.every((r) => r.first && !/^(Experimental|Under review)\b/.test(r.first)),
   "site content: what the list says of each record is what it is, not only its stability");
 const scenario = schemas.records["quote-request"].fields.find((f) => f.name === "scenario");

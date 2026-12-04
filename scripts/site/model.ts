@@ -104,7 +104,9 @@ export type Schema = Meta & { name: string; stability: Stability; description: s
  * The list of record types, under the subjects a reader looks for (scripts/site/subjects.ts). Each record has its
  * stability, and `first`, the first sentence of what it is, after any sentence that only states its stability.
  */
-export type Schemas = Meta & { subjects: { id: string; title: string; records: { name: string; title: string; first: string; stability: Stability }[] }[] };
+export type Schemas = Meta & { subjects: { id: string; title: string; records: { name: string; title: string; first: string; stability: Stability }[] }[];
+  /** Every schema of this minor in one file (scripts/site/bundle.ts): where it is served, its size and its size gzipped. */
+  bundle: { href: string; bytes: number; compressed: number } };
 
 /**
  * A field of an operation's request or response: its name, a word for its type, and whether it is required or a list.

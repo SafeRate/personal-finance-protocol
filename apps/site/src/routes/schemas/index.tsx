@@ -25,7 +25,7 @@ const STABILITIES: Stability[] = ["stable", "experimental", "under_review"];
  * whole.
  */
 function Schemas() {
-  const { subjects } = Route.useLoaderData();
+  const { subjects, bundle } = Route.useLoaderData();
   const shell = getRouteApi("__root__").useLoaderData();
   const [filter, setFilter] = useState("");
   const q = filter.trim().toLowerCase(),
@@ -50,6 +50,12 @@ function Schemas() {
         </p>
         <p className="meta">
           This is v{shell.schemaVersion}. Each schema's <code>$id</code> is its address on this site.
+        </p>
+        {/* every schema in one file, for a validator to load once */}
+        <p className="meta bundle-line">
+          Every schema in one file: <a href={bundle.href}>bundle.json</a>, {(bundle.bytes / 1e6).toFixed(1)} MB or{" "}
+          {Math.round(bundle.compressed / 1000)} KB compressed. Each schema is in it whole, with its own{" "}
+          <code>$id</code>, so a validator loads it once.
         </p>
         {/* what each label promises; a schema page's label links to its line here */}
         <dl className="stab-key">

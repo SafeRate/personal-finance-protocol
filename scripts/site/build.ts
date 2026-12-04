@@ -22,11 +22,13 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, posix } from "node:path";
 import { execFileSync } from "node:child_process";
+import { gzipSync } from "node:zlib";
 import { SCHEMA_VERSION, SCHEMA_MINOR } from "../../src/core/primitives";
 import { FIELDS, type FieldDef } from "../../src/core/fields";
 import { MESSAGE_CODES } from "../../src/core/messages";
 import { copyIssues, styleIssues } from "../design-checks";
 import { ORIGIN, REPO, esc, inline, markdown, pretty, slugger, unesc } from "./markdown";
+import { BUNDLE_FROM, bundle, bundlePath } from "./bundle";
 import { registryPage } from "./registry";
 import { STORY_GROUPS, STORY_PARTS } from "./stories";
 import type { Capabilities, Capability, Changelog, Check, Demos, Doc, Explorer, Field, Fields, Heading, Home, HomeSection, Index, Meta, Release, Schema, Schemas, Shape, Shell, Stability, Story, StoryStep, Validator, Videos } from "./model";
@@ -375,9 +377,12 @@ async function everything() {
   const { SUBJECTS, subjectIssues } = await import("./subjects");
   const misplaced = subjectIssues(Object.keys(ROOTS));
   if (misplaced.length) throw new Error(misplaced.join("\n"));
+  // every schema in one file (scripts/site/bundle.ts): the list says where it is and how big
+  const bundled = bundle(Object.fromEntries(["core", "extensions"].flatMap((sub) => readdirSync(`json-schema/${sub}`).map((f) => [f, read(`json-schema/${sub}/${f}`)]))), SCHEMA_MINOR);
   const schemas: Schemas = { ...meta("/schemas/", "Schemas", "Every record type in the Personal Finance Protocol, as JSON Schema, by subject, with its stability."),
-    subjects: SUBJECTS.map((s) => ({ id: s.id, title: s.title, records: s.records.map((n) => inList[n]) })) };
-  twins.set("/schemas/", `# Schemas\n\nEvery record the protocol defines, as JSON Schema 2020-12, v${SCHEMA_VERSION}, by subject. ${LABEL.stable}: within a minor version a record only gains fields. ${LABEL.experimental} and ${LABEL.under_review.toLowerCase()}: it may change in any version.\n\n${
+    subjects: SUBJECTS.map((s) => ({ id: s.id, title: s.title, records: s.records.map((n) => inList[n]) })),
+    bundle: { href: bundlePath(SCHEMA_MINOR), bytes: Buffer.byteLength(bundled), compressed: gzipSync(bundled).length } };
+  twins.set("/schemas/", `# Schemas\n\nEvery record the protocol defines, as JSON Schema 2020-12, v${SCHEMA_VERSION}, by subject. Every schema in one file: ${ORIGIN}${schemas.bundle.href}. ${LABEL.stable}: within a minor version a record only gains fields. ${LABEL.experimental} and ${LABEL.under_review.toLowerCase()}: it may change in any version.\n\n${
     schemas.subjects.map((s) => `## ${s.title}\n\n${s.records.map((r) => `- [${r.title}](${ORIGIN}/schemas/${r.name}.md) (${LABEL[r.stability].toLowerCase()}): ${r.first}`).join("\n")}`).join("\n\n")}\n`);
   data("schemas", { index: schemas, records });
 
@@ -524,6 +529,7 @@ ${Object.values(caps).map((c) => `- [${c.id}](${ORIGIN}${twinPath(c.path)}): ${c
 
 ## Schemas
 
+- [Every schema in one file](${ORIGIN}${schemas.bundle.href}): a JSON Schema bundle, each schema under $defs with its own $id.
 ${schemaList.join("\n")}
 
 ## Machine-readable
@@ -578,7 +584,11 @@ async function files(videoSlugs: string[]) {
   for (const [dir, version] of schemaPlan(tagged, { version: SCHEMA_VERSION, files: current })) {
     mkdirSync(`${PUBLIC}${dir}`, { recursive: true });
     for (const [name, text] of Object.entries(releases.get(version)!)) writeFileSync(`${PUBLIC}${dir}/${name}`, text);
+    // a minor's folder from 0.71 on also holds every schema in one file (scripts/site/bundle.ts)
+    const minor = /^\/schema\/v(\d+\.\d+)$/.exec(dir)?.[1];
+    if (minor && semverAtLeast(`${minor}.0`, BUNDLE_FROM)) writeFileSync(`${PUBLIC}${bundlePath(minor)}`, bundle(releases.get(version)!, minor));
   }
+  if (!existsSync(`${PUBLIC}${bundlePath(SCHEMA_MINOR)}`)) throw new Error(`every schema in one file is not served at ${bundlePath(SCHEMA_MINOR)}`);
   const unserved = Object.keys(current).filter((f) => !existsSync(`${PUBLIC}/schema/v${SCHEMA_MINOR}/${f}`) || !existsSync(`${PUBLIC}/schema/v${SCHEMA_VERSION}/${f}`));
   if (unserved.length) throw new Error(`schemas not served at /schema/v${SCHEMA_MINOR}/ and /schema/v${SCHEMA_VERSION}/: ${unserved.join(", ")}`);
 
