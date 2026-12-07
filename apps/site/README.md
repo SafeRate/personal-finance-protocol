@@ -89,7 +89,9 @@ thing without them.
   -c apps/site/dist/server/wrangler.json --ip 127.0.0.1 --port 4325 --local-upstream personalfinanceprotocol.org
   --var SITE_PASSWORD:<a test value>`. `bun run scripts/site/check.ts http://127.0.0.1:4325` checks every page through
   both, with `--var SITE_PUBLIC:true` in place of the password.
-- **The videos.** `scripts/build-videos.ts` takes its frames from the site build's pages. The story pages here take the
-  same `?video=1` address, so it can take them from the app.
+- **The videos.** `scripts/build-videos.ts` takes its frames from this app: it builds it, serves it with `vite preview`
+  on a free port, and puts a server of its own in front that answers the title and end cards and passes the rest to
+  the app, so the cards take the app's stylesheet and the app gains no route. The content build copies the finished
+  files from `out/videos/` into `/media/`.
 - **The old build.** `scripts/build-site.ts`, the page scripts in `site/` and the HTML in `site/pages/check.md` stay
   until the switch, so the live site keeps building.

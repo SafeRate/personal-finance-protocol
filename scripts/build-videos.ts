@@ -1,6 +1,6 @@
 /**
- * Builds the videos. Each one is a recorded story, captured step by step from the built site and held for as long as
- * its narration takes to say (site/videos/<slug>.md). The narration is written out as captions, and spoken only when a
+ * Builds the videos. Each one is a recorded story, captured step by step from the site's app (apps/site), built and
+ * served on this machine, and held for as long as its narration takes to say (site/videos/<slug>.md). The narration is written out as captions, and spoken only when a
  * voice is asked for (below).
  * Because a video is rendered from the same recording the demo page shows, it is made again when the protocol changes,
  * not filmed again.
@@ -8,8 +8,9 @@
  *   bun run scripts/build-videos.ts                 every video
  *   bun run scripts/build-videos.ts three-quotes    only the ones named
  *
- * Writes out/videos/<slug>.webm (VP9), .mp4 (H.264), .vtt (captions) and .png (poster). scripts/build-site.ts copies
- * them into the site when they are there. out/ is not in the repository: where the files are hosted is not yet decided.
+ * Writes out/videos/<slug>.webm (VP9), .mp4 (H.264), .vtt (captions), .png and .webp (posters). The site's content
+ * build (scripts/site/build.ts) copies them into the site when they are there, as scripts/build-site.ts does for the
+ * old build. out/ is not in the repository: where the files are hosted is not yet decided.
  *
  * Needs a Chromium and ffmpeg on this machine; neither is a dependency of the package. CHROME names the browser to use;
  * without it, a headless shell that Playwright has downloaded, or google-chrome or chromium on the path, is used.
@@ -32,7 +33,7 @@ import { SCHEMA_VERSION } from "../src/core/primitives";
 import { videos, TITLE_SECONDS, END_SECONDS, clock } from "./videos/scripts";
 import { markOf } from "./demos/cast";
 
-const SITE = "out/site", OUT = "out/videos", NOTICE = "Simulation. The companies are fictional. Rates are examples, not offers.";
+const APP = "apps/site", OUT = "out/videos", NOTICE = "Simulation. The companies are fictional. Rates are examples, not offers.";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const run = (cmd: string[], what: string) => {
   const r = Bun.spawnSync(cmd, { stdout: "pipe", stderr: "pipe" });
@@ -72,17 +73,42 @@ function chromium(): string {
 if (!Bun.which("ffmpeg")) throw new Error("ffmpeg is not on the path");
 const chrome = chromium();
 
-// ---- the site, built now, and served to the browser from this machine only
-const built = Bun.spawnSync(["bun", "run", "scripts/build-site.ts"], { stdout: "pipe", stderr: "inherit" });
+// ---- the app, built now and served by `vite preview` on this machine only. The browser reaches it through a server of
+// this process's own, which answers the title and end cards itself and passes every other request to the app: the
+// cards share the app's address, so they take its stylesheet and fonts as its pages do, and the app gains no route.
+const quiet = { ...process.env, WRANGLER_SEND_METRICS: "false" };
+const built = Bun.spawnSync(["bun", "run", "build"], { cwd: APP, env: quiet, stdout: "pipe", stderr: "inherit" });
 if (built.exitCode !== 0) process.exit(built.exitCode ?? 1);
+const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+const appPort = probe.port;
+probe.stop(true);
+const preview = Bun.spawn(["node_modules/.bin/vite", "preview", "--port", String(appPort), "--strictPort"], { cwd: APP, env: quiet, stdout: "ignore", stderr: "inherit" });
+const app = `http://127.0.0.1:${appPort}`;
+/** The cards, by address, written as each video needs them. */
+const cards = new Map<string, string>();
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
-  let p = decodeURIComponent(new URL(req.url).pathname);
-  if (p.includes("..")) return new Response("no", { status: 400 });
-  if (p.endsWith("/")) p += "index.html";
-  const f = Bun.file(`${SITE}${p}`);
-  return (await f.exists()) ? new Response(f) : new Response("not found", { status: 404 });
+  const url = new URL(req.url), cardPage = cards.get(url.pathname);
+  if (cardPage) return new Response(cardPage, { headers: { "content-type": "text/html; charset=utf-8" } });
+  const res = await fetch(`${app}${url.pathname}${url.search}`, { headers: req.headers, redirect: "manual" });
+  // fetch has already undone any compression, so the length and encoding the app sent no longer describe the body
+  const headers = new Headers(res.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  return new Response(res.body, { status: res.status, headers });
 } });
 const base = `http://127.0.0.1:${server.port}`;
+/** The app's stylesheets, as its pages link them: the cards link the same ones. */
+let styles: string[] = [];
+for (let tries = 0; !styles.length; tries++) {
+  if (tries === 60 || preview.exitCode !== null) {
+    server.stop(true);
+    preview.kill();
+    throw new Error(`the app's preview server didn't start on ${app}, or its pages link no stylesheet`);
+  }
+  const page = await fetch(`${app}/demos/`).then((r) => (r.ok ? r.text() : ""), () => "");
+  styles = [...page.matchAll(/<link[^>]*rel="stylesheet"[^>]*>/g)].map((m) => /href="([^"]+)"/.exec(m[0])?.[1]).filter((h): h is string => !!h);
+  if (!styles.length) await Bun.sleep(500);
+}
 mkdirSync(OUT, { recursive: true });
 const profile = `${OUT}/.browser`;
 /** One page as a 1920 by 1080 picture. The browser is awaited, not run in step, because this process is also the server it loads the page from. */
@@ -96,9 +122,9 @@ const shoot = async (url: string, file: string) => {
 };
 /** A title or end card: a page of its own in the site's type and colors. */
 const card = (slug: string, name: string, lines: string[]) => {
-  mkdirSync(`${SITE}/_video`, { recursive: true });
-  writeFileSync(`${SITE}/_video/${slug}-${name}.html`, `<!doctype html>\n<html lang="en" class="video">\n<head><meta charset="utf-8"><title>${name}</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/demo.css"></head>\n<body><main class="video-card">\n${lines.join("\n")}\n</main></body>\n</html>\n`);
-  return `${base}/_video/${slug}-${name}.html`;
+  const path = `/_video/${slug}-${name}.html`;
+  cards.set(path, `<!doctype html>\n<html lang="en" class="video">\n<head><meta charset="utf-8"><title>${name}</title>${styles.map((h) => `<link rel="stylesheet" href="${esc(h)}">`).join("")}</head>\n<body><main class="video-card">\n${lines.join("\n")}\n</main></body>\n</html>\n`);
+  return `${base}${path}`;
 };
 const stamp = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${(s % 60).toFixed(3).padStart(6, "0")}`;
 
@@ -170,7 +196,8 @@ try {
   }
 } finally {
   server.stop(true);
+  preview.kill();
+  await preview.exited;
   rmSync(profile, { recursive: true, force: true });
-  rmSync(`${SITE}/_video`, { recursive: true, force: true });
 }
-console.log(`videos in ${OUT}. Run scripts/build-site.ts again to put them on the /videos/ page.`);
+console.log(`videos in ${OUT}. Build the site again (in ${APP}, bun run build) to put them on the /videos/ page.`);
