@@ -1,292 +1,292 @@
 {
   "apply-with-consent": {
-    "seconds": 110,
-    "voice": false,
+    "seconds": 95.8,
+    "voice": true,
     "cues": [
       {
-        "start": 3,
+        "start": 3.25,
         "text": "In this story. Pat. Buying a home."
       },
       {
-        "start": 6.3,
+        "start": 6.983,
         "text": "Pat's agent. Pat's own AI assistant. It speaks for Pat."
       },
       {
-        "start": 10.7,
+        "start": 11.75,
         "text": "Weathervane Loan Marketplace. The service Pat's agent signs in to. It holds Pat's application and delivers it to the lender Pat chooses."
       },
       {
-        "start": 19.8,
+        "start": 20.05,
         "text": "Pine Tree Bank. The lender Pat chose."
       },
       {
-        "start": 23.1,
+        "start": 23.7,
         "text": "Pat has chosen a lender and wants to apply."
       },
       {
-        "start": 27.8,
+        "start": 27.467,
         "text": "First the agent asks for an estimate. An estimate is marked as an estimate. Only a lender's quote can be locked."
       },
       {
-        "start": 37.1,
+        "start": 35,
         "text": "The agent starts an application. It is a draft, and the lender has not seen it."
       },
       {
-        "start": 44.5,
+        "start": 40.767,
         "text": "To send it, Pat signs a consent. It names one lender, one application and the kinds of data shared. It includes a Social Security number, so Pat has to be present to sign."
       },
       {
-        "start": 58.4,
+        "start": 52.267,
         "text": "The agent submits. The answer says Pat has to verify their identity first, on the bank's own page. The agent cannot do that step."
       },
       {
-        "start": 68.8,
+        "start": 61.3,
         "text": "After Pat verifies, the application is delivered. The table shows what the consent covers."
       },
       {
-        "start": 75.4,
+        "start": 67.93299999999999,
         "text": "The bank's quote arrives with a Loan Estimate. The quote names that document by the hash of its content."
       },
       {
-        "start": 83.9,
+        "start": 74.633,
         "text": "Pat acknowledges the Loan Estimate."
       },
       {
-        "start": 87.4,
+        "start": 78.133,
         "text": "Then Pat accepts the quote. The acceptance carries a hash of the quote's terms and the length of the lock."
       },
       {
-        "start": 96.3,
+        "start": 84.833,
         "text": "The agent asks for the lock, and the bank grants it for 45 days. A changed quote would need a new signature."
       }
     ],
     "files": {
-      "webm": "apply-with-consent.92cfd13b88ff.webm",
-      "mp4": "apply-with-consent.e60cedadcbed.mp4",
-      "vtt": "apply-with-consent.7088e7e1a881.vtt",
+      "webm": "apply-with-consent.143ddfb5f582.webm",
+      "mp4": "apply-with-consent.cac457021f30.mp4",
+      "vtt": "apply-with-consent.b9a9102db5ca.vtt",
       "png": "apply-with-consent.093c2f5ff9f4.png",
       "webp": "apply-with-consent.b996f4c75bf0.webp"
     }
   },
   "lenders-desk": {
-    "seconds": 119.2,
-    "voice": false,
+    "seconds": 100.2,
+    "voice": true,
     "cues": [
       {
-        "start": 3,
+        "start": 3.25,
         "text": "In this story. Jane. A loan officer at Copper Kettle Mortgage Brokers."
       },
       {
-        "start": 8.2,
+        "start": 8.583,
         "text": "A shopper's agent. A shopper's own AI assistant. It speaks for the shopper, and the lenders are not told who that is."
       },
       {
-        "start": 17.3,
+        "start": 15.583,
         "text": "Router. A service in the middle. Matches the request to lenders and delivers it. Any company can run one."
       },
       {
-        "start": 25.2,
+        "start": 22.583,
         "text": "Copper Kettle Mortgage Brokers. A mortgage broker. Its systems take requests by webhook."
       },
       {
-        "start": 30.8,
+        "start": 28.783,
         "text": "Pine Tree Bank. A bank. It declines this request."
       },
       {
-        "start": 34.9,
+        "start": 33.383,
         "text": "The agent talks to the router for a shopper. The router talks to the lenders, and Jane answers for one of them."
       },
       {
-        "start": 44,
+        "start": 40.467,
         "text": "A quote request reaches a mortgage broker as a signed webhook. It holds the loan's details and a deadline. It holds no name and no way to reach the shopper."
       },
       {
-        "start": 56.7,
+        "start": 50.633,
         "text": "A loan officer takes it. The broker tells the router who has it, and the router checks that she works there and is licensed in the state."
       },
       {
-        "start": 68.3,
+        "start": 58.633,
         "text": "She needs one more fact to price the loan: the number of units. She asks for it by its field name."
       },
       {
-        "start": 77.6,
+        "start": 65.333,
         "text": "The shopper's agent answers with that value alone. An answer that also carried an email address would be refused."
       },
       {
-        "start": 86.1,
+        "start": 72.6,
         "text": "She quotes. The quote is indicative, which means it is real pricing that a lender can still change."
       },
       {
-        "start": 94.2,
+        "start": 79.4,
         "text": "A bank declines the same request. A decline must carry a reason from a fixed list."
       },
       {
-        "start": 101.6,
+        "start": 85.633,
         "text": "Three hours later the shopper chooses the broker and signs a consent that names it."
       },
       {
-        "start": 108.6,
+        "start": 91.06700000000001,
         "text": "Now the broker learns who the shopper is. The bank that declined never does."
       }
     ],
     "files": {
-      "webm": "lenders-desk.7a73bd242da9.webm",
-      "mp4": "lenders-desk.8f90c6f42df6.mp4",
-      "vtt": "lenders-desk.58c17f06f610.vtt",
+      "webm": "lenders-desk.205e307fabde.webm",
+      "mp4": "lenders-desk.8cb064acd716.mp4",
+      "vtt": "lenders-desk.c16cfd43e941.vtt",
       "png": "lenders-desk.64b09d2722ff.png",
       "webp": "lenders-desk.eed78f2b56cb.webp"
     }
   },
   "three-quotes": {
-    "seconds": 161.9,
-    "voice": false,
+    "seconds": 147.534,
+    "voice": true,
     "cues": [
       {
-        "start": 3,
+        "start": 3.25,
         "text": "In this story. Pat. Buying a home."
       },
       {
-        "start": 6.3,
+        "start": 6.983,
         "text": "Pat's agent. Pat's own AI assistant. It speaks for Pat."
       },
       {
-        "start": 10.7,
+        "start": 11.75,
         "text": "Router. A service in the middle. Matches the request to lenders and delivers it. Any company can run one."
       },
       {
-        "start": 18.6,
+        "start": 18.75,
         "text": "Pine Tree Bank. A bank. Answers from its pricing engine."
       },
       {
-        "start": 23,
+        "start": 23.617,
         "text": "Copper Kettle Mortgage Brokers. A mortgage broker. Answers through the router's lender portal."
       },
       {
-        "start": 28.6,
+        "start": 29.683,
         "text": "Paper Lantern Home Loans. A mortgage broker. Answers by email."
       },
       {
-        "start": 33,
+        "start": 34.95,
         "text": "Snowshoe Lending. A lender with no Illinois license."
       },
       {
-        "start": 36.7,
+        "start": 39.25,
         "text": "Pat's agent talks to the router for Pat. The router talks to the lenders."
       },
       {
-        "start": 42.7,
+        "start": 44.733,
         "text": "Pat is buying a house in Illinois and wants quotes. Pat's agent will ask lenders for them."
       },
       {
-        "start": 50.4,
+        "start": 51.133,
         "text": "The agent sends one quote request. It carries the loan amount, the price, the state and a 742 credit score. It carries no name."
       },
       {
-        "start": 60.8,
+        "start": 60.5,
         "text": "The router matches the request to lenders licensed in Illinois. A lender with no Illinois license is left out, and the router records why."
       },
       {
-        "start": 71.2,
+        "start": 69.6,
         "text": "Pine Tree Bank receives the request as a signed webhook. Look at the table on the right. The bank now knows the loan's details and nothing else."
       },
       {
-        "start": 82.8,
+        "start": 78.467,
         "text": "The broker's webhook is down. After four failed attempts, the router sends an email and a text. Each carries a signed link and none of the request."
       },
       {
-        "start": 94.4,
+        "start": 87.733,
         "text": "Pine Tree Bank's pricing engine answers with two options."
       },
       {
-        "start": 99.1,
+        "start": 92.36699999999999,
         "text": "Copper Kettle Mortgage Brokers answers through the router's lender portal. It priced a 760 score where the request said 742, and it has to say so."
       },
       {
-        "start": 110.3,
+        "start": 103,
         "text": "Paper Lantern Home Loans answers by email, in plain words."
       },
       {
-        "start": 115.3,
+        "start": 107.967,
         "text": "The router reads the email into a draft. Pat's agent cannot see a draft until the broker confirms it."
       },
       {
-        "start": 123.8,
+        "start": 115,
         "text": "Three lenders answered through three channels. The router returns their answers in one format, and the agent shows them in one table."
       },
       {
-        "start": 133.5,
+        "start": 122.6,
         "text": "Pat picks Pine Tree Bank. To share contact details, Pat signs a consent that names this lender and this request."
       },
       {
-        "start": 142.4,
+        "start": 130.2,
         "text": "Only Pine Tree Bank receives Pat's name, email and phone."
       },
       {
-        "start": 147.4,
+        "start": 135.067,
         "text": "Another lender asks for them and is refused."
       },
       {
-        "start": 151.7,
+        "start": 139.133,
         "text": "Three lenders priced the loan, and one of them knows who Pat is."
       }
     ],
     "files": {
-      "webm": "three-quotes.925ffa77d342.webm",
-      "mp4": "three-quotes.b34f3ef3bf13.mp4",
-      "vtt": "three-quotes.e6a4ca6c4b61.vtt",
+      "webm": "three-quotes.6a31f002c881.webm",
+      "mp4": "three-quotes.f31608bf3dd0.mp4",
+      "vtt": "three-quotes.96f5e9e1c698.vtt",
       "png": "three-quotes.60cd2841eead.png",
       "webp": "three-quotes.3eae048e6b94.webp"
     }
   },
   "why-not-this-loan": {
-    "seconds": 79.9,
-    "voice": false,
+    "seconds": 78.567,
+    "voice": true,
     "cues": [
       {
-        "start": 3,
+        "start": 3.25,
         "text": "In this story. Pat. Buying a home."
       },
       {
-        "start": 6.3,
+        "start": 6.983,
         "text": "Pat's agent. Pat's own AI assistant. It speaks for Pat."
       },
       {
-        "start": 10.7,
+        "start": 11.75,
         "text": "Weathervane Loan Marketplace. Lists loan products from several lenders and screens them against a scenario."
       },
       {
-        "start": 17.1,
+        "start": 18.433,
         "text": "Pat wants to know which loans fit. The agent asks a publisher that lists products from several lenders."
       },
       {
-        "start": 25.2,
+        "start": 25.467,
         "text": "This search needs no sign-in. The publisher sees the loan's details and is not told who is asking."
       },
       {
-        "start": 33.3,
+        "start": 32.1,
         "text": "The screen answers for each product: eligible, not eligible, or needs information. Each answer comes with its reason."
       },
       {
-        "start": 41.4,
+        "start": 40.433,
         "text": "One product needs Pat's income, so Pat gives it."
       },
       {
-        "start": 46.1,
+        "start": 44.9,
         "text": "That product is now ruled out, and the screen says why. Pat's $90,000 is 90% of the median income used for the county. The program stops at 80%."
       },
       {
-        "start": 58.1,
+        "start": 56.333,
         "text": "Nine days later the appraisal comes back at $490,000, below the $500,000 price."
       },
       {
-        "start": 64.3,
+        "start": 63.933,
         "text": "The first loan still fits. The loan is now 81.633% of the home's value, up from 80%, because the screen uses the lower of price and appraisal."
       }
     ],
     "files": {
-      "webm": "why-not-this-loan.6439256f40a1.webm",
-      "mp4": "why-not-this-loan.716ec417a92b.mp4",
-      "vtt": "why-not-this-loan.cfd9e483d57c.vtt",
+      "webm": "why-not-this-loan.2613f5bcf9b9.webm",
+      "mp4": "why-not-this-loan.39ff9d1923a1.mp4",
+      "vtt": "why-not-this-loan.b1cca5246694.vtt",
       "png": "why-not-this-loan.df97a57879a4.png",
       "webp": "why-not-this-loan.b85b7e643555.webp"
     }

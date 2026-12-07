@@ -15,7 +15,8 @@
  * Needs a Chromium and ffmpeg on this machine; neither is a dependency of the package. CHROME names the browser to use;
  * without it, a headless shell that Playwright has downloaded, or google-chrome or chromium on the path, is used.
  *
- * A spoken narration is a trial, off unless asked for:
+ * The published videos are narrated, by the voice Russell (chosen 2026-12-02). Without VOICE the video is silent, and
+ * scripts/deploy-videos.ts refuses to publish it unless told --silent:
  *
  *   VOICE=Russell PTTS=/path/to/ptts bun run scripts/build-videos.ts three-quotes
  *

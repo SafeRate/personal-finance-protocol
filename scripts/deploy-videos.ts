@@ -10,6 +10,9 @@
  * lacks, from this machine's renders, and stops when a file is in neither (ensureVideos, below). So publish to staging,
  * look at the videos there, commit published.json, and production follows with its next deploy.
  *
+ * The videos are narrated (scripts/build-videos.ts with VOICE and PTTS), so a render with no sound track is refused:
+ * it was most likely made without the voice by mistake. `--silent` publishes one on purpose.
+ *
  * It needs R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY from Doppler, the S3 pair of the deploy token, whose R2 access is
  * limited to the two data buckets. A file already in the bucket is not uploaded again: its name is its content.
  */
@@ -39,13 +42,18 @@ async function upload(target: DataTarget, creds: Credentials, name: string, path
 }
 
 /** Uploads the renders of `slugs` (every render on this machine when none are named) and records them in published.json. */
-export async function publishVideos(target: DataTarget, slugs: string[] = []) {
+export async function publishVideos(target: DataTarget, slugs: string[] = [], silentOk = false) {
   const creds = credentials(target), published = readPublished();
   const here = (existsSync(RENDERS) ? readdirSync(RENDERS) : []).filter((f) => f.endsWith(".mp4")).map((f) => f.slice(0, -4));
   const chosen = slugs.length ? slugs : here;
   const missing = chosen.filter((s) => !render(s));
   if (!chosen.length || missing.length) {
     console.error(chosen.length ? `no complete render in ${RENDERS} for: ${missing.join(", ")} (run scripts/build-videos.ts first)` : `no renders in ${RENDERS}: run scripts/build-videos.ts first`);
+    process.exit(1);
+  }
+  const mute = chosen.filter((s) => !videoFacts(s, RENDERS)!.voice);
+  if (mute.length && !silentOk) {
+    console.error(`no narration in: ${mute.join(", ")}. Render them with the voice (VOICE=Russell PTTS=<path to ptts> bun run scripts/build-videos.ts), or pass --silent to publish them without it.`);
     process.exit(1);
   }
   for (const slug of chosen) {
@@ -87,6 +95,7 @@ export async function ensureVideos(target: DataTarget) {
 
 if (import.meta.main) {
   const target = process.argv[2];
-  if (target !== "staging" && target !== "production") { console.error("usage: bun run scripts/deploy-videos.ts staging|production [video ...]"); process.exit(1); }
-  await publishVideos(target, process.argv.slice(3));
+  if (target !== "staging" && target !== "production") { console.error("usage: bun run scripts/deploy-videos.ts staging|production [video ...] [--silent]"); process.exit(1); }
+  const args = process.argv.slice(3);
+  await publishVideos(target, args.filter((a) => !a.startsWith("--")), args.includes("--silent"));
 }
