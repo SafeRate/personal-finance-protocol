@@ -91,7 +91,12 @@ thing without them.
   both, with `--var SITE_PUBLIC:true` in place of the password.
 - **The videos.** `scripts/build-videos.ts` takes its frames from this app: it builds it, serves it with `vite preview`
   on a free port, and puts a server of its own in front that answers the title and end cards and passes the rest to
-  the app, so the cards take the app's stylesheet and the app gains no route. The content build copies the finished
-  files from `out/videos/` into `/media/`.
+  the app, so the cards take the app's stylesheet and the app gains no route. It writes the files to `out/videos/`,
+  which isn't in git. `scripts/deploy-videos.ts staging` uploads them to R2 (the data bucket, under `media/`) and
+  records each in `site/videos/published.json`, committed, with its length and caption times; `workers/api` serves
+  them at `/media/<name>`, where a name carries its content's hash. A deployed build (`PFP_SITE_DEPLOY`, set by
+  `scripts/deploy-site.ts`) shows only the published videos and copies none into the app; a build here also shows a
+  render not yet published, and copies the files it shows into `/media/` so they play offline.
+  `scripts/deploy-data.ts` uploads any published file a bucket lacks before it deploys, so production follows staging.
 - **The old build.** `scripts/build-site.ts`, the page scripts in `site/` and the HTML in `site/pages/check.md` stay
   until the switch, so the live site keeps building.

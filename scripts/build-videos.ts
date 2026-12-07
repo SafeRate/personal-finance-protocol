@@ -8,9 +8,9 @@
  *   bun run scripts/build-videos.ts                 every video
  *   bun run scripts/build-videos.ts three-quotes    only the ones named
  *
- * Writes out/videos/<slug>.webm (VP9), .mp4 (H.264), .vtt (captions), .png and .webp (posters). The site's content
- * build (scripts/site/build.ts) copies them into the site when they are there, as scripts/build-site.ts does for the
- * old build. out/ is not in the repository: where the files are hosted is not yet decided.
+ * Writes out/videos/<slug>.webm (VP9), .mp4 (H.264), .vtt (captions), .png and .webp (posters). out/ is not in the
+ * repository. scripts/deploy-videos.ts publishes them to R2, which workers/api serves at /media/, and records them in
+ * site/videos/published.json; until then a build of the site on this machine shows them, and a deployed one doesn't.
  *
  * Needs a Chromium and ffmpeg on this machine; neither is a dependency of the package. CHROME names the browser to use;
  * without it, a headless shell that Playwright has downloaded, or google-chrome or chromium on the path, is used.
@@ -200,4 +200,4 @@ try {
   await preview.exited;
   rmSync(profile, { recursive: true, force: true });
 }
-console.log(`videos in ${OUT}. Build the site again (in ${APP}, bun run build) to put them on the /videos/ page.`);
+console.log(`videos in ${OUT}. A build of the site here shows them on /videos/; scripts/deploy-videos.ts publishes them.`);

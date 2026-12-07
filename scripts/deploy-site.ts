@@ -43,8 +43,9 @@ export function deploySite(target: SiteTarget) {
     console.error(`CLOUDFLARE_API_TOKEN is not set. Run under: doppler run -p personal-finance-protocol-api -c prd -- bun run scripts/deploy-site.ts ${target}`);
     process.exit(1);
   }
-  step("the site's content build", ["bun", "run", "scripts/site/build.ts"]);
-  step("the app's build", ["bun", "run", "build"], { cwd: "apps/site", env: { WRANGLER_SEND_METRICS: "false", ...(target === "staging" ? { CLOUDFLARE_ENV: "staging" } : {}) } });
+  // PFP_SITE_DEPLOY: the content build shows only the published videos, never a render that is only on this machine
+  step("the site's content build", ["bun", "run", "scripts/site/build.ts"], { env: { PFP_SITE_DEPLOY: "1" } });
+  step("the app's build", ["bun", "run", "build"], { cwd: "apps/site", env: { WRANGLER_SEND_METRICS: "false", PFP_SITE_DEPLOY: "1", ...(target === "staging" ? { CLOUDFLARE_ENV: "staging" } : {}) } });
   // the build wrote the Worker's own configuration, named for the environment it was built for: check it before deploying
   const built = JSON.parse(readFileSync("apps/site/dist/server/wrangler.json", "utf8")) as { name: string };
   if (built.name !== siteWorker(target)) { console.error(`the app was built for ${built.name}, not ${siteWorker(target)}`); process.exit(1); }

@@ -39,8 +39,9 @@ export function videoEntries(built: (slug: string) => boolean, all = videos(), p
 }
 
 /** `built` says whether a video's files were made (scripts/build-videos.ts) and can be served from /media/. */
-export function videosPage(origin: string, built: (slug: string) => boolean, all = videos(), phases?: (story: string) => { title: string; from: number }[]) {
-  const entries = videoEntries(built, all, phases), any = entries.some((e) => e.built), voiced = entries.some((e) => e.voice);
+export function videosPage(origin: string, built: (slug: string) => boolean, all = videos(), phases?: (story: string) => { title: string; from: number }[],
+  facts?: (slug: string) => VideoFacts | undefined) {
+  const entries = videoEntries(built, all, phases, facts), any = entries.some((e) => e.built), voiced = entries.some((e) => e.voice);
   const length = (e: VideoEntry) => `${e.estimated ? "About " : ""}${clock(e.seconds)}${e.estimated ? ", by the script" : ""}`;
   const at = (s?: number) => (s === undefined ? "" : `${clock(s)} `);
   const body = `<header class="demo-head">

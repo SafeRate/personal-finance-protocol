@@ -30,6 +30,7 @@ import { a2aAgentCard } from "../../../src/protocol/a2a";
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
 import { checkIntegration, checkedDomain } from "../../../src/check/integration";
 import { getDomain } from "tldts";
+import { MEDIA, MEDIA_NAME, kindOf, mediaKey } from "./media";
 
 /** COMPARE_LIMITER: Workers rate limiting for POST compare, per client IP (namespace 8101 production, 8102 staging). */
 /** CHECK_LIMITER: integration checks, per client IP (namespace 8109 production, 8110 staging). */
@@ -100,24 +101,14 @@ const corsFor = (methods: string[], headers: string[]) => cors({ origin: "*", al
   exposeHeaders: ["retry-after", "etag", "content-range", "accept-ranges", "content-length"], maxAge: 86400 });
 const API_HEADERS = ["content-type", "accept", "signature", "signature-input", "content-digest", "mcp-protocol-version", "mcp-session-id", "mcp-method", "mcp-name"];   // MCP 2026-07-28 adds Mcp-Method and Mcp-Name
 
-// ---- data.*: the files
-const data = new Hono<{ Bindings: Env }>();
-data.use("*", secure);
-data.use("*", corsFor(["GET", "HEAD"], ["range", "if-none-match", "if-match", "if-modified-since"]));
-data.get("/robots.txt", (c) => c.text("User-agent: *\nAllow: /\n"));
-data.on(["GET", "HEAD"], "/*", async (c) => {
-  let key: string;
-  try { key = decodeURIComponent(new URL(c.req.url).pathname.slice(1)) || "index.json"; } catch { return c.json({ error: "not found" }, 404); }
-  if (!/^(index\.json|keys\.json|registry\/[a-z0-9./-]+)$/.test(key)) return c.json({ error: "not found" }, 404);
-  const head = await c.env.DATA.head(key);
-  if (!head) return c.json({ error: "not found" }, 404);
-  const headers: Record<string, string> = { ...SECURITY, etag: head.httpEtag, "accept-ranges": "bytes", "access-control-allow-origin": "*",
-    "cache-control": key === "index.json" || key === "keys.json" ? "public, max-age=300" : "public, max-age=31536000, immutable",
-    // A .gz file is served as the file it is (application/gzip, no Content-Encoding), so a client gets exactly the bytes
-    // whose sha256 the index lists, and a byte range is a range of that file. With Content-Encoding: gzip, the Workers
-    // runtime would compress the body again.
-    "content-type": key.endsWith(".gz") ? "application/gzip" : "application/json" };
-  const rangeHeader = c.req.header("range");
+/**
+ * One object of the bucket, as a GET or HEAD asks for it: whole, or the one byte range a Range header names. Undefined
+ * when the bucket has no such object. `headers` are the response's own; the object's ETag and Accept-Ranges are added.
+ */
+async function fromBucket(bucket: R2Bucket, key: string, method: string, rangeHeader: string | undefined, own: Record<string, string>): Promise<Response | undefined> {
+  const head = await bucket.head(key);
+  if (!head) return undefined;
+  const headers = { ...own, etag: head.httpEtag, "accept-ranges": "bytes" };
   let range: { offset: number; length: number } | undefined;
   if (rangeHeader) {
     const m = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
@@ -127,11 +118,29 @@ data.on(["GET", "HEAD"], "/*", async (c) => {
     range = start === undefined ? { offset: Math.max(0, head.size - end!), length: Math.min(end!, head.size) }
       : { offset: start, length: Math.min(end ?? head.size - 1, head.size - 1) - start + 1 };
   }
-  if (c.req.method === "HEAD") return new Response(null, { status: 200, headers: { ...headers, "content-length": String(head.size) } });
-  const obj = await c.env.DATA.get(key, range ? { range } : undefined);
-  if (!obj) return c.json({ error: "not found" }, 404);
+  if (method === "HEAD") return new Response(null, { status: 200, headers: { ...headers, "content-length": String(head.size) } });
+  const obj = await bucket.get(key, range ? { range } : undefined);
+  if (!obj) return undefined;
   if (range) return new Response(obj.body, { status: 206, headers: { ...headers, "content-range": `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}`, "content-length": String(range.length) } });
   return new Response(obj.body, { status: 200, headers: { ...headers, "content-length": String(head.size) } });
+}
+
+// ---- data.*: the files
+const data = new Hono<{ Bindings: Env }>();
+data.use("*", secure);
+data.use("*", corsFor(["GET", "HEAD"], ["range", "if-none-match", "if-match", "if-modified-since"]));
+data.get("/robots.txt", (c) => c.text("User-agent: *\nAllow: /\n"));
+data.on(["GET", "HEAD"], "/*", async (c) => {
+  let key: string;
+  try { key = decodeURIComponent(new URL(c.req.url).pathname.slice(1)) || "index.json"; } catch { return c.json({ error: "not found" }, 404); }
+  if (!/^(index\.json|keys\.json|registry\/[a-z0-9./-]+)$/.test(key)) return c.json({ error: "not found" }, 404);
+  const headers: Record<string, string> = { ...SECURITY, "access-control-allow-origin": "*",
+    "cache-control": key === "index.json" || key === "keys.json" ? "public, max-age=300" : "public, max-age=31536000, immutable",
+    // A .gz file is served as the file it is (application/gzip, no Content-Encoding), so a client gets exactly the bytes
+    // whose sha256 the index lists, and a byte range is a range of that file. With Content-Encoding: gzip, the Workers
+    // runtime would compress the body again.
+    "content-type": key.endsWith(".gz") ? "application/gzip" : "application/json" };
+  return (await fromBucket(c.env.DATA, key, c.req.method, c.req.header("range"), headers)) ?? c.json({ error: "not found" }, 404);
 });
 
 // ---- api.*: lookups
@@ -383,6 +392,14 @@ async function website(c: { env: Env; req: { raw: Request; header: (n: string) =
   const open = c.env.SITE_PUBLIC === "true";
   if (!open && !(await passwordOk(c.req.header("authorization"), c.env.SITE_PASSWORD!)))
     return new Response("A password is needed until launch.", { status: 401, headers: { ...SECURITY, "www-authenticate": 'Basic realm="Personal Finance Protocol preview", charset="UTF-8"', "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" } });
+  // The videos' files, published to the bucket (scripts/deploy-videos.ts) under names that carry their content's hash,
+  // so one may be kept for a year once the site is open. A name the bucket lacks goes on to the site like any address.
+  const media = /^\/media\/([^/]+)$/.exec(new URL(c.req.raw.url).pathname)?.[1];
+  if (media && MEDIA_NAME.test(media)) {
+    const r = await fromBucket(c.env.DATA, mediaKey(media), c.req.raw.method, c.req.header("range"), { ...SECURITY, "content-type": MEDIA[kindOf(media)],
+      "content-security-policy": SITE_CSP, ...(open ? { "cache-control": "public, max-age=31536000, immutable" } : { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" }) });
+    if (r) return r;
+  }
   const r = await siteFrom(c.env)!.fetch(c.req.raw);
   const res = new Response(r.body, r);
   // The app sends its own policy with each page, naming a nonce for the scripts that carry the page's starting data;

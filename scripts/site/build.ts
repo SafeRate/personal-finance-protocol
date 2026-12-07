@@ -32,6 +32,8 @@ import { BUNDLE_FROM, bundle, bundlePath } from "./bundle";
 import { searchIndex, searchTwin } from "./search";
 import { registryPage } from "./registry";
 import { STORY_GROUPS, STORY_PARTS } from "./stories";
+import { KINDS, MEDIA_NAME, PUBLISHED, readPublished, render as renderHere, type MediaKind } from "../videos/published";
+import { videoFacts, type VideoFacts } from "../videos/files";
 import type { Capabilities, Capability, Changelog, Check, Demos, Doc, Explorer, Field, Fields, Heading, Home, HomeSection, Index, Meta, Release, Schema, Schemas, Shape, Shell, Stability, Story, StoryStep, Validator, Videos } from "./model";
 
 const NAME = "Personal Finance Protocol";
@@ -471,9 +473,28 @@ async function everything() {
   if (grouped.length !== new Set(grouped).size || slugs.some((s) => !grouped.includes(s)) || grouped.some((s) => !slugs.includes(s)) || grouped[0] !== slugs[0])
     throw new Error(`scripts/site/stories.ts: its headings must hold each story once, starting with ${slugs[0]}. Stories: ${slugs.join(", ")}`);
 
-  // ---- the videos, made by scripts/build-videos.ts into out/videos; what is said of a built one is read from its files
-  const built = (slug: string) => existsSync(`out/videos/${slug}.webm`);
-  const all = videos(played), videoTwin = videosPage(ORIGIN, built, all, (story) => stories[story]?.phases ?? []);
+  // ---- the videos. A published one (site/videos/published.json) has its files in R2, which workers/api serves at
+  // /media/<name>, and published.json says what they hold. A build for this machine alone also shows a render here
+  // (out/videos, scripts/build-videos.ts) that isn't published yet, and copies the files it shows into /media/, so they
+  // play without the network. A build to deploy (PFP_SITE_DEPLOY, set by scripts/deploy-site.ts) shows only what's published.
+  const all = videos(played), published = readPublished(), forDeploy = process.env.PFP_SITE_DEPLOY === "1";
+  type VideoSource = { facts: VideoFacts; names: Record<MediaKind, string>; copies: [from: string, to: string][] };
+  const videoSources = new Map<string, VideoSource>();
+  for (const { slug } of all) {
+    const pub = published[slug], here = forDeploy ? undefined : renderHere(slug);
+    const facts = pub && { seconds: pub.seconds, voice: pub.voice, cues: pub.cues };
+    if (pub && here && KINDS.every((k) => here.files[k] === pub.files[k]))
+      videoSources.set(slug, { facts: facts!, names: pub.files, copies: KINDS.map((k) => [here.paths[k], pub.files[k]]) });
+    else if (here) {
+      const names = Object.fromEntries(KINDS.map((k) => [k, `${slug}.${k}`])) as Record<MediaKind, string>;
+      videoSources.set(slug, { facts: videoFacts(slug)!, names, copies: KINDS.map((k) => [here.paths[k], names[k]]) });
+    } else if (pub) videoSources.set(slug, { facts: facts!, names: pub.files, copies: [] });
+  }
+  for (const [slug, pub] of Object.entries(published))
+    if (!all.some((v) => v.slug === slug) || !KINDS.every((k) => MEDIA_NAME.test(pub.files?.[k] ?? "") && pub.files[k].startsWith(`${slug}.`) && pub.files[k].endsWith(`.${k}`)))
+      throw new Error(`${PUBLISHED}: "${slug}" is not one of the videos (site/videos/), or its files aren't named as scripts/deploy-videos.ts names them`);
+  const built = (slug: string) => videoSources.has(slug);
+  const videoTwin = videosPage(ORIGIN, built, all, (story) => stories[story]?.phases ?? [], (slug) => videoSources.get(slug)?.facts);
   const demos: Demos = { ...meta("/demos/", "Demos", describe("/demos/")), explorer: describe("/demos/explorer/"), validator: describe("/demos/validator/"),
     voicedVideos: videoTwin.entries.some((e) => e.voice),
     groups: STORY_GROUPS,
@@ -490,8 +511,8 @@ async function everything() {
     videos: videoTwin.entries.map((e) => ({ slug: e.video.slug, title: e.video.title, summary: e.video.summary, length: clock(e.seconds), estimated: e.estimated, voice: e.voice,
       lines: e.video.beats.length, chapters: e.chapters, story: { slug: e.video.recording.slug, title: e.video.recording.title },
       records: (stories[e.video.recording.slug]?.records ?? []).map((r) => ({ name: r.name, title: schemaOf(r.name).title ?? r.name })), built: e.built,
-      // the small poster is used where the video script made one
-      poster: `/media/${e.video.slug}.${existsSync(`out/videos/${e.video.slug}.webp`) ? "webp" : "png"}` })) };
+      // the page shows the small poster, the WebP
+      ...(videoSources.has(e.video.slug) ? { media: (({ webm, mp4, vtt, webp }) => ({ webm: `/media/${webm}`, mp4: `/media/${mp4}`, vtt: `/media/${vtt}`, poster: `/media/${webp}` }))(videoSources.get(e.video.slug)!.names) } : {}) })) };
   twins.set("/videos/", videoTwin.markdown);
   data("videos", videosData);
 
@@ -560,7 +581,7 @@ ${schemaList.join("\n")}
 `);
   put(`${PUBLIC}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${index.pages.map((p) => `<url><loc>${ORIGIN}${p.path}</loc></url>`).join("\n")}\n</urlset>\n`);
   put(`${PUBLIC}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-  return { pages: index.pages.length, videoSlugs: all.map((v) => v.slug).filter(built) };
+  return { pages: index.pages.length, videoCopies: [...videoSources.values()].flatMap((v) => v.copies) };
 }
 
 // ---------------------------------------------------------------- the files served as they are
@@ -570,7 +591,7 @@ function clear() {
   mkdirSync(PUBLIC, { recursive: true });
 }
 
-async function files(videoSlugs: string[]) {
+async function files(videoCopies: [from: string, name: string][]) {
   const { schemaPlan, semverAtLeast } = await import("../schema-paths");
   const { SKILL_NAME, skillFiles, zipEntries } = await import("../build-kit");
   const { zip } = await import("../zip");
@@ -626,7 +647,8 @@ async function files(videoSlugs: string[]) {
   cpSync("site/brand/pfp-icon.svg", `${PUBLIC}/icon.svg`);
   cpSync("site/brand/favicon.ico", `${PUBLIC}/favicon.ico`);
   cpSync("site/brand/apple-touch-icon.png", `${PUBLIC}/apple-touch-icon.png`);
-  for (const slug of videoSlugs) { mkdirSync(`${PUBLIC}/media`, { recursive: true }); for (const ext of ["webm", "mp4", "vtt", "png", "webp"]) if (existsSync(`out/videos/${slug}.${ext}`)) cpSync(`out/videos/${slug}.${ext}`, `${PUBLIC}/media/${slug}.${ext}`); }
+  // the video files a build for this machine shows; a build to deploy copies none, since workers/api serves them from R2
+  for (const [from, name] of videoCopies) { mkdirSync(`${PUBLIC}/media`, { recursive: true }); cpSync(from, `${PUBLIC}/media/${name}`); }
   // The record validator: each published schema's check, compiled ahead of time and loaded when it is chosen.
   await buildValidators(`${PUBLIC}/validators`);
   // the file check for the browser, which the check page loads only when someone checks files: it runs on the page
@@ -646,7 +668,7 @@ if (mode === "docs") {
   console.log(`site content: the markdown pages, in ${Math.round(performance.now() - started)} ms`);
 } else {
   if (mode === "all") clear();
-  const { pages, videoSlugs } = await everything();
-  if (mode === "all") await files(videoSlugs);
+  const { pages, videoCopies } = await everything();
+  if (mode === "all") await files(videoCopies);
   console.log(`site content: ${pages} pages${mode === "all" ? " and the files served as they are" : ""}, in ${((performance.now() - started) / 1000).toFixed(1)} s`);
 }

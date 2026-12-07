@@ -15,7 +15,8 @@ Built so far:
 - The "view as" switch: shopper, lender or developer.
 - Two tools that run in the browser: the eligibility explorer and the record validator.
 - Four videos with captions and no sound, made by `scripts/build-videos.ts` from narration scripts in `site/videos/`,
-  and a `/videos/` page. The video files are not in the repository.
+  and a `/videos/` page. The video files are not in the repository: they are published to R2 by
+  `scripts/deploy-videos.ts` and listed in `site/videos/published.json`.
 
 Not built: branches the reader chooses between, the other six stories, videos for stories 5, 6, 7, 8, 11, 16 and 17, the
 loan-limit and letter-check pages (the site's content security policy allows requests only to the site itself, so they

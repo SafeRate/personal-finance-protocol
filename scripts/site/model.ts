@@ -264,8 +264,8 @@ export type Validator = Meta & { groups: { stability: Stability; records: { name
 export type Videos = Meta & { any: boolean; voiced: boolean; videos: { slug: string; title: string; summary: string; length: string; estimated: boolean; voice: boolean;
   lines: number; chapters: { title: string; start?: number; lines: { text: string; start?: number }[] }[];
   story: { slug: string; title: string }; records: { name: string; title: string }[]; built: boolean;
-  /** The still shown before the video plays. */
-  poster: string }[] };
+  /** Where its files are, when it was built: the published ones in R2, or a render on this machine. `poster` is the still shown before it plays. */
+  media?: { webm: string; mp4: string; vtt: string; poster: string } }[] };
 
 /** Every page's address and kind, so an address can be told from one that doesn't exist. */
 export type Index = { shell: Shell; pages: Meta[] };

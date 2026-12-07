@@ -1,13 +1,14 @@
 # Data and lookup API
 
-One Cloudflare Worker (Hono) on two hostnames:
+One Cloudflare Worker (Hono) on three hostnames:
 
 | Hostname | Serves |
 | --- | --- |
 | `data.personalfinanceprotocol.org` | The published registry: `index.json` (signed), `keys.json`, and every file the index lists, from a private R2 bucket. Files are named by a hash of their content and cached for good, and `.gz` files are served as `application/gzip` (decompress them yourself), so you get exactly the bytes whose sha256 the index lists. Byte ranges are supported, and a bad range gets 416. |
 | `api.personalfinanceprotocol.org` | Read-only lookups, answered by the protocol's own code from the same files. |
+| `personalfinanceprotocol.org` | The project's manifest, UCP and A2A documents and `security.txt`, answered here. The website behind a password until launch: its pages from the app (`apps/site`) over the `SITE` binding, and its videos' files at `/media/<name>` from the same bucket, under `media/` (`scripts/deploy-videos.ts` publishes them). A video file's name carries its content's hash, so it is cached for a year once the site is open, and byte ranges are supported so a player can seek. |
 
-Staging is `data-staging.` and `api-staging.`.
+Staging is `data-staging.`, `api-staging.` and `staging.`.
 
 ## Lookups
 

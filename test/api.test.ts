@@ -229,6 +229,27 @@ report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.
   report(asked.length === 0, "site: the protocol's own documents, and / for agents, are answered here and never reach the app");
   report((await siteCall("/", { SITE, SITE_PUBLIC: "true" }, html)).status === 200 && asked.includes("/"), "site: / for a browser is the app's home page");
 }
+// ---- the videos' files: from the bucket under media/ (scripts/deploy-videos.ts), behind the same password as the pages
+{
+  const name = "three-quotes.0123456789ab.webm", bytes = new Uint8Array(1000).map((_, i) => i % 251);
+  files.set(`media/${name}`, bytes);
+  let m = await siteCall(`/media/${name}`, { SITE_PASSWORD: PW });
+  report(m.status === 401, "media: a video file is behind the password until launch, as the pages are");
+  m = await siteCall(`/media/${name}`, { SITE_PASSWORD: PW }, basic(PW));
+  report(m.status === 200 && m.headers.get("content-type") === "video/webm" && (await m.arrayBuffer()).byteLength === 1000 && m.headers.get("cache-control") === "private, no-store"
+    && m.headers.get("x-content-type-options") === "nosniff", "media: with the password, a video file comes from the bucket, as a video, not cached while gated");
+  m = await siteCall(`/media/${name}`, { SITE_PUBLIC: "true" }, { range: "bytes=100-199" });
+  const part = new Uint8Array(await m.arrayBuffer());
+  report(m.status === 206 && m.headers.get("content-range") === "bytes 100-199/1000" && part.length === 100 && part[0] === 100 && m.headers.get("accept-ranges") === "bytes"
+    && m.headers.get("cache-control")!.includes("immutable"), "media: a byte range, so a player can seek, and kept for a year once the site is open");
+  report((await siteCall(`/media/${name}`, { SITE_PUBLIC: "true" }, { range: "bytes=5000-" })).status === 416, "media: a range past the end is refused");
+  m = await siteCall("/media/three-quotes.ffffffffffff.webm", { SITE_PUBLIC: "true" });
+  const plain = await siteCall("/media/three-quotes.webm", { SITE_PUBLIC: "true" });
+  report((await m.text()) === "<!doctype html>/media/three-quotes.ffffffffffff.webm" && (await plain.text()) === "<!doctype html>/media/three-quotes.webm",
+    "media: a name the bucket lacks, or one without a hash, goes on to the site like any address");
+  report((await call(`https://data.personalfinanceprotocol.org/media/${name}`)).status === 404, "media: data.* serves the registry only, not the website's videos");
+  files.delete(`media/${name}`);
+}
 {
   // the integration checker, behind its rate limit; a value that isn't a domain fails without fetching anything
   const noDomain = await call("https://api.personalfinanceprotocol.org/v1/check");

@@ -11,7 +11,8 @@
  * R2 access is limited to those two buckets, and only reaches them through R2's S3 API, so uploads go that way.
  * Steps: build the distribution and sign its index; check the signature locally; upload every file not already
  * published (a file's path carries its content hash, so the same path is the same file, and nothing reads a new one
- * until the index names it); deploy the website app (scripts/deploy-site.ts), then build the old website and deploy the
+ * until the index names it); upload any published video file the bucket lacks (scripts/deploy-videos.ts); deploy the
+ * website app (scripts/deploy-site.ts), then build the old website and deploy the
  * Worker, retrying while Cloudflare's API answers 5xx;
  * only then keys.json and index.json, so readers never see an index pointing at files that aren't there yet, and a
  * failed Worker deploy leaves the old Worker reading the old index rather than new records it may not parse; fetch
@@ -27,9 +28,7 @@ import { buildDistribution, indexSigners } from "./build-distribution";
 import { verifyRegistryIndex } from "../src/protocol/registryIndex";
 import { putObject } from "./s3";
 import { deploySite, type SiteTarget } from "./deploy-site";
-
-/** R2's S3 endpoint for the account in workers/api/wrangler.jsonc. Not secret. */
-const R2_ENDPOINT = "https://5056399ef6d173a029f7e355967e7b23.r2.cloudflarestorage.com";
+import { ensureVideos, R2_ENDPOINT } from "./deploy-videos";
 
 const env = process.argv[2];
 const TARGET = ({ staging: { bucket: "pfp-data-staging", data: "data-staging", api: "api-staging", envFlag: "--env=staging" },
@@ -87,6 +86,8 @@ console.log(`uploaded ${fresh.length} new files (${all.length - 2 - fresh.length
 // goes first: the Worker reaches it over a service binding, which Cloudflare won't deploy to a Worker that doesn't
 // exist. The old build (scripts/build-site.ts) is still built as the Worker's static files, the fallback
 // SITE_SOURCE "files" serves, until the app has served production for a while.
+// The videos the site links (site/videos/published.json) go into the bucket first, so no page links a file that isn't there.
+await ensureVideos(env as SiteTarget);
 deploySite(env as SiteTarget);
 const site = Bun.spawnSync(["bun", "run", "scripts/build-site.ts"], { stdout: "inherit", stderr: "inherit" });
 if (site.exitCode !== 0) { console.error("the website build failed"); process.exit(1); }

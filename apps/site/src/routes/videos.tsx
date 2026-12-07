@@ -82,11 +82,18 @@ function Videos() {
             <SiteLink href={`/demos/${video.story.slug}/`}>{video.story.title}</SiteLink>.
           </p>
           <p>{video.summary}</p>
-          {video.built ? (
-            <video id={`player-${video.slug}`} controls preload="none" width={1920} height={1080} poster={video.poster}>
-              <source src={`/media/${video.slug}.webm`} type="video/webm" />
-              <source src={`/media/${video.slug}.mp4`} type="video/mp4" />
-              <track kind="captions" src={`/media/${video.slug}.vtt`} srcLang="en" label="English" default />
+          {video.media ? (
+            <video
+              id={`player-${video.slug}`}
+              controls
+              preload="none"
+              width={1920}
+              height={1080}
+              poster={video.media.poster}
+            >
+              <source src={video.media.webm} type="video/webm" />
+              <source src={video.media.mp4} type="video/mp4" />
+              <track kind="captions" src={video.media.vtt} srcLang="en" label="English" default />
             </video>
           ) : null}
           {/* The narration in the story's parts, each line at the time it is said. It is one press away where the

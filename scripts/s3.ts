@@ -50,3 +50,21 @@ export async function putObject(endpoint: string, bucket: string, key: string, b
   }
   throw new Error(`PUT ${bucket}/${key}: ${last}`);
 }
+
+/** Whether an object is in the bucket. A 5xx or a network error is retried as for putObject; any answer but 200 or 404 throws. */
+export async function headObject(endpoint: string, bucket: string, key: string, creds: Credentials): Promise<boolean> {
+  const url = `${endpoint}/${bucket}/${key.split("/").map(enc).join("/")}`;
+  let last = "";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+    const signed = signV4("HEAD", url, {}, sha256(""), creds, now());
+    let r: Response;
+    try { r = await fetch(url, { method: "HEAD", headers: signed }); }
+    catch (e) { last = `network error: ${e instanceof Error ? e.message : String(e)}`; continue; }
+    if (r.status === 200) return true;
+    if (r.status === 404) return false;
+    last = `HTTP ${r.status}`;
+    if (r.status < 500) break;
+  }
+  throw new Error(`HEAD ${bucket}/${key}: ${last}`);
+}
