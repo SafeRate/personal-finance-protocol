@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.73/person-key-binding.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.74/person-key-binding.schema.json",
   "title": "Person key binding",
   "description": "Experimental. An enroller's signed statement that a key (a passkey's credential, or a raw P-256 key) speaks for a person and household: its relying party and the origins allowed to collect signatures, the identity check behind it, when, and any revocation. Travels with the mandates it vouches for; not published to a public registry.",
   "x-stability": "experimental",
@@ -41,7 +41,7 @@
     "personId": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
-      "description": "The person the key speaks for."
+      "description": "The person the key speaks for: an id, or from 0.74.0 the person's DID (did:plc, or did:web on a domain they control)."
     },
     "householdRef": {
       "type": "string",
@@ -202,6 +202,11 @@
         ]
       },
       "description": "More signatures by the enroller over the same claims with other keys, for a hybrid ES256 and ML-DSA record."
+    },
+    "didProof": {
+      "type": "string",
+      "minLength": 1,
+      "description": "For a person identified by a DID (0.74.0): a JWS by the DID's pfp_custodian key over the binding, so only the DID's custodian can vouch for keys under it."
     }
   },
   "required": [

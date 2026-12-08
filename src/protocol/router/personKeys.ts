@@ -5,7 +5,8 @@
 import { z } from "zod";
 import { canonicalHash } from "../mandates";
 import { ShopperChannel } from "../shopper";
-import { PersonKeyBinding, verifyKeyBinding, type PersonKeyBindingT } from "../keyBindings";
+import { PersonKeyBinding, verifyKeyBinding, didBindingIssues, didBindingProvisional, type PersonKeyBindingT } from "../keyBindings";
+import { isDid, PLC_RECOVERY_HOURS } from "../did";
 import type { ReferenceRouter } from "../router";
 import { zodIssues } from "../../core/primitives";
 
@@ -30,7 +31,9 @@ export const personKeyMethods = {
     const parsed = PersonKeyBinding.safeParse(input);
     if (!parsed.success) return zodIssues(parsed.error);
     const b = parsed.data, keys = this.o.enrollerKeys?.[b.enroller.domain];
-    const issues = verifyKeyBinding(input, keys, undefined, this.o.now());   // as received: unknown fields refused, not dropped
+    // a binding for a DID is checked against the DID as this router last resolved it (0.74.0); a revocation needs no DID
+    const did = isDid(b.personId) && !b.revokedAt ? this.o.didDocuments?.(b.personId) : undefined;
+    const issues = verifyKeyBinding(input, keys, undefined, this.o.now(), did);   // as received: unknown fields refused, not dropped
     if (issues.length) return issues;
     const prev = this.keyBindings.get(b.id);
     if (b.revokedAt) {
@@ -52,8 +55,32 @@ export const personKeyMethods = {
     // only the enroller that made a binding can replace it; another enroller adds its own binding instead
     if (superseded && superseded.enroller.domain !== b.enroller.domain) return [`only ${superseded.enroller.domain}, which made that binding, can supersede it`];
     this.keyBindings.set(b.id, b);
+    if (did) this.didChecks.set(b.id, { did: did.did, checkedAt: this.o.now(), ...(did.opAt ? { didOpAt: did.opAt } : {}), provisional: didBindingProvisional(b, did, this.o.now()) });
     this.alertPerson(b.personId, b.householdRef, "A new signing key was added to your account",
       `${b.enroller.name} added a ${b.key.format === "webauthn" ? "passkey" : "signing key"} that can sign consents for you (identity check: ${b.identityCheck.level.replace(/_/g, " ")}). If this wasn't you, contact ${b.enroller.name} at once, at a number you already have.`);
     return [];
+  },
+
+  /**
+   * Checks again each binding accepted while its DID's last change was inside did:plc's 72-hour recovery window, once
+   * the window has passed (0.74.0). If the DID still vouches for it, through the same operation, it's final. If the change
+   * was undone, or the DID no longer vouches for it, the binding is suspended: its key signs nothing more, and the
+   * person is told. Returns the ids of bindings suspended. Run it on a schedule, after refreshing the DIDs it reads.
+   */
+  recheckDids(this: ReferenceRouter): string[] {
+    const now = this.o.now(), suspended: string[] = [];
+    for (const [id, c] of this.didChecks) {
+      if (!c.provisional || c.suspended || !c.didOpAt || Date.parse(now) - Date.parse(c.didOpAt) < PLC_RECOVERY_HOURS * 3600_000) continue;
+      const b = this.keyBindings.get(id);
+      if (!b || b.revokedAt) { this.didChecks.set(id, { ...c, provisional: false }); continue; }
+      const did = this.o.didDocuments?.(c.did);
+      if (!did) continue;   // not refreshed yet: still provisional
+      if (did.opAt === c.didOpAt && !didBindingIssues(b, did).length) { this.didChecks.set(id, { ...c, provisional: false, checkedAt: now }); continue; }
+      this.didChecks.set(id, { ...c, provisional: false, suspended: true, checkedAt: now });
+      suspended.push(id);
+      this.alertPerson(b.personId, b.householdRef, "A signing key was suspended",
+        `A recent change to your digital identity (${c.did}) was undone or no longer vouches for a key ${b.enroller.name} added, so that key can't sign anything for you. If you didn't expect this, contact ${b.enroller.name} at a number you already have.`);
+    }
+    return suspended;
   },
 };

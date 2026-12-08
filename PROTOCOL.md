@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.73`.** A patch release (0.73.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.74`.** A patch release (0.74.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -576,6 +576,19 @@ Bindings are revoked by sending them again with `revokedAt`. A key already bound
 A binding links a person to a household, so it isn't published to a public registry. It travels with the mandates it vouches for, and the enroller answers for its status.
 
 Every new or revoked binding is announced to the person at once, on every channel they have. So a key bound by a dishonest or breached enroller is loud. The manifest's `mandates.keyDiscovery` says how a publisher's verifiers get bindings.
+
+**People identified by a DID (0.74.0).** A person's `personId` may be a DID, so their identity outlives any one custodian, as a provider's does across hosts. It's optional: every other person id stays valid.
+
+- **Which DIDs.** `did:plc`, atproto's method (`did:plc:` and 24 base32 characters), or `did:web` on a bare domain the person controls: no port, path, IP address or `localhost`. A `did:web` on the enroller's own registrable domain is refused, since it would name the custodian forever and could never move.
+- **The custodian manages it.** A custodian that makes a DID for someone uses `did:plc` and holds its rotation keys, as a Bluesky host does for its users. No recovery key is asked of the person. By default it's a new DID, with no handle and no services, so a person's financial identity isn't their social one unless they choose it. Each person's rotation keys and custodian key are the custodian's for that person alone, so its customers can't be grouped by key in the public directory.
+- **A DID is an identity field.** It is never in a scenario.
+- **The custodian key.** The DID's document lists one verification method, `pfp_custodian`: a P-256 key the custodian made for this person alone. The public document so never says which company holds someone's finances, as a service entry with the custodian's address would.
+- **The proof on a binding.** A binding for a DID carries `didProof`: a compact JWS, ES256, `typ: pf-did-proof+jwt`, by the `pfp_custodian` key, over the DID, the binding's id, the enroller's domain, and the hash of the binding without its signatures or the proof. The enroller's own hybrid signature covers the proof. So vouching for a key under a DID takes both a registered enroller's hybrid signature and the DID's custodian key. An enroller revokes its own binding without a proof, even after handing the DID on.
+- **Checked once, when received.** A verifier resolves the DID (`resolveDid`): for `did:plc`, the PLC directory's audit log, `https://plc.directory/<did>/log/audit`; for `did:web`, `https://<domain>/.well-known/did.json`. It never follows a redirect, reads at most 64 KB, and waits at most 5 seconds. It records what it found and when, and judges the binding as it was then, as registries judge records by `pinnedAt`. A DID changed later doesn't rewrite consents already given. Verifiers cache what they resolve, so nothing needs the directory to be up for every check.
+- **The 72-hour window.** A `did:plc` operation can be undone within 72 hours by a rotation key that ranked above the one that made it (did:plc v0.3.0, checked 2026-12-08). A binding whose DID changed less than 72 hours before is accepted at once, provisionally, so a person isn't locked out for three days. Once the window has passed it is checked again. If the same operation is still in force and the DID still vouches for it, it's final. Otherwise it's suspended, signs nothing more, and the person is told. A provider may require a finalized DID, with `minimumAssurance` `{ "finalizedDid": true }` for a kind of consent.
+- **Deactivated DIDs.** A tombstoned DID takes no new bindings. Mandates already given keep the standing they had when checked.
+- **Post-quantum.** `did:plc` keys are secp256k1 or P-256 only, so a DID's own control is classical. The binding stays hybrid-signed by its enroller, and each binding is judged as checked when received, so a DID broken into later can't forge past consents.
+- **One custodian at a time** in 0.74.0.
 
 Other protocols can carry a mandate. Providers verify the mandate, not the carrier, so one format works with every agent.
 
@@ -1703,6 +1716,8 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
   - A custodian accepts a household in the same formats, from the person or from another custodian the person names.
   - Signed records keep their value when they move. A mandate signed with a passkey enrolled at the old custodian still verifies against the binding the old custodian signed for that passkey. Providers judge each mandate by its signature, not by which custodian holds it now. The new custodian enrolls a new passkey for anything the person signs from then on.
   - A custodian doesn't make it harder to leave than to join: no export held back until an account is closed, and no format only its own software reads.
+  - **The person's DID moves too (0.74.0).** When the person is identified by a DID their custodian manages, the old custodian signs the `did:plc` operation that replaces its rotation keys and `pfp_custodian` key with the new custodian's, and revokes its own bindings for the person, which the person is told about as every revocation.
+  - **Within seven days** of the person's request, the custodian completes the handover of the DID and the export. A handover that the old custodian then undoes within did:plc's 72-hour window breaches this section, and the directory's public history shows it.
 - **No application-layer encryption in 1.0.** Personal data is protected by TLS in transit and by each holder at rest.
   - **Recorded traffic:** a party that recorded traffic today could read it if TLS were later broken. Implementations should offer TLS with a post-quantum hybrid key exchange (such as X25519MLKEM768) where their platform supports it.
   - **Why not end to end:** an encryption layer would protect data only from parties that hold no keys. In the deployments the protocol expects, the custodian and the managed host hold keys, so it would add cost without changing who can read the data.

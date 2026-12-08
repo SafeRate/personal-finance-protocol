@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.74.0 — A person's identity that moves with them
+
+Published 2026-12-08. Minor. A person may be identified by a DID their custodian manages, so their identity and their history of consents follow them from one custodian to another. Also six property attributes for estimates from aerial imagery, and two fixes from the review of 0.73.0. No record valid under 0.73 becomes invalid.
+
+- **A person's DID (PROTOCOL §6).** `personId` may be a `did:plc` or a `did:web` on a domain the person controls; it's optional, and every other id stays valid. A custodian that makes a DID for someone uses `did:plc` and manages it, as a Bluesky host does, with no recovery key asked of the person. The DID's document lists a `pfp_custodian` key, made for that person alone, so it never names the custodian. A binding for a DID carries `didProof`, a JWS by that key (`pf-did-proof+jwt`) under the enroller's hybrid signature. A `did:web` on the enroller's own registrable domain is refused. Rules from `SINCE_0_74`.
+- **Resolving and checking (`src/protocol/did.ts`).** `resolveDid` reads a `did:plc` from the PLC directory's audit log and a `did:web` from its domain, with no redirects, at most 64 KB and 5 seconds; custodian keys are P-256 only. `verifyKeyBinding` takes the resolved DID, and a verifier judges a binding as it was checked when received. The parser was checked against the live directory on 2026-12-08.
+- **The 72-hour window.** A `did:plc` change can be undone for 72 hours. A binding whose DID changed within that time is accepted provisionally, so no one is locked out, and the reference router's `recheckDids` checks it again after the window: final if the same operation still stands, suspended and the person told if not. A provider may require a finalized DID with `minimumAssurance` `{ "finalizedDid": true }`.
+- **Moving custodians (PROTOCOL §18).** The old custodian hands over the DID's rotation and custodian keys and revokes its bindings, with the export, within seven days of the person's request. An enroller revokes its own binding without a `didProof`, even after the handover.
+- **Property attributes.** `roof_shape`, `has_solar_panels`, `has_detached_structures`, `stories`, `tree_canopy_overhang_pct` and `defensible_space_veg_pct`, written in our own words, each preferring `third_party_estimate` among its sources. `has_pool`, `roof_material`, `roof_age_years` and `wildfire_risk_score` add `third_party_estimate` to theirs, each at its next version. An attribute's `unit` may be `pct`.
+- **Fixed: the site's password stopped at the gate.** `workers/api` forwarded the browser's `Authorization` header, which carries the site password while it's gated, to the site app. It now removes it first.
+- **Fixed: a qualified custodian that's a SIPC member names it.** `sipcMemberId` is required for `qualified_custodian` when `sipcMember` is true, as for self-clearing and introducing brokers.
+- Tests: `test/shopper-dids.test.ts`, 53 checks. Fixtures: `didPlcWithProof`, `didWebOnPersonsDomain`, `didRevocationWithoutProof`, `didWithoutProof`, `didWebOnEnrollerDomain`, `didWebWithPort`, `didKeyAsPerson` and `didProofOnPlainId` (person-key binding); `requiresFinalizedDid` and `finalizedDidNotBoolean` (provider profile); `percentEstimatedFromImagery` and `unknownUnit` (attribute).
+
 ## 0.73.0 — Advisers, estimates, and a person's data that moves with them
 
 Published 2026-12-08. Minor. Additions only: four enum values, one rule that applies only to one of them, and three privacy rules in PROTOCOL §18. No record valid under 0.72 becomes invalid.

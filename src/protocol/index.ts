@@ -15,6 +15,7 @@ export * from "./competing";
 export * from "./deidentified";
 export * from "./es256";
 export * from "./keyBindings";
+export * from "./did";
 export * from "./prequal";
 export * from "./publicRecord";
 export * from "./people";

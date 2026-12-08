@@ -400,7 +400,10 @@ async function website(c: { env: Env; req: { raw: Request; header: (n: string) =
       "content-security-policy": SITE_CSP, ...(open ? { "cache-control": "public, max-age=31536000, immutable" } : { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" }) });
     if (r) return r;
   }
-  const r = await siteFrom(c.env)!.fetch(c.req.raw);
+  // the site never needs the gate's credentials: the password stops here, not in the app's Worker or its logs
+  const forwarded = new Request(c.req.raw);
+  forwarded.headers.delete("authorization");
+  const r = await siteFrom(c.env)!.fetch(forwarded);
   const res = new Response(r.body, r);
   // The app sends its own policy with each page, naming a nonce for the scripts that carry the page's starting data;
   // this one has no nonce and would block them, so it is set only where the response has none (every old-build file,

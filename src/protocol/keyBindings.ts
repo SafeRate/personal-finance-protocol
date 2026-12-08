@@ -14,7 +14,8 @@
  */
 import { z } from "zod";
 import { createHash, createSign, type KeyObject, createPublicKey } from "node:crypto";
-import { Hostname, IsoDateTime, RecordId, SchemaVersion, zodIssues } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, SchemaVersion, zodIssues, writtenFor, SINCE_0_74 } from "../core/primitives";
+import { didIssue, didProofIssues, didWebOnEnrollerDomain, isDid, withinRecoveryWindow, type DidProofClaims, type ResolvedDid } from "./did";
 import { JwsMandate, canonicalHash, canonicalHashMatches, canonicalJson, mandateChallenge, type MandateClaimsT, type PersonKey } from "./mandates";
 import { b64u } from "./es256";
 import { EcJwk, checkSigned, signClaims, signedIssue, unsignedFields, Cosignatures, type SignKey, type Signer } from "./signatures";
@@ -46,7 +47,18 @@ export const PersonKeyBinding = z.object({
    * one must verify, and an enroller whose keyring requires ML-DSA must have signed with it here or in `signature`.
    */
   cosignatures: Cosignatures.optional(),
+  /**
+   * For a person identified by a DID (0.74.0): a JWS by the DID's `pfp_custodian` key over the binding (src/protocol/did.ts),
+   * so only the DID's custodian can vouch for keys under it. The enroller's signature covers it.
+   */
+  didProof: z.string().min(1).optional(),
 }).superRefine((b, ctx) => {
+  if (writtenFor(b.schemaVersion, SINCE_0_74) && isDid(b.personId)) {
+    const bad = didIssue(b.personId);
+    if (bad) ctx.addIssue({ code: "custom", path: ["personId"], message: bad });
+    else if (didWebOnEnrollerDomain(b.personId, b.enroller.domain)) ctx.addIssue({ code: "custom", path: ["personId"], message: "a did:web on the enroller's own domain names the custodian forever and can't move with the person: use did:plc" });
+    if (!b.didProof && !b.revokedAt) ctx.addIssue({ code: "custom", path: ["didProof"], message: "a binding for a DID carries a didProof by the DID's custodian key" });
+  } else if (b.didProof) ctx.addIssue({ code: "custom", path: ["didProof"], message: "only a binding for a person identified by a DID (0.74.0) carries a didProof" });
   if (b.key.format === "webauthn" && !b.key.rpId) ctx.addIssue({ code: "custom", path: ["key", "rpId"], message: "a passkey names its relying party" });
   if (b.key.format === "jws" && (b.key.rpId || b.key.origins)) ctx.addIssue({ code: "custom", path: ["key"], message: "only a passkey has a relying party and origins" });
 });
@@ -55,6 +67,12 @@ export type PersonKeyBindingT = z.infer<typeof PersonKeyBinding>;
 /** The binding as signed: everything but its signatures. */
 const bindingBody = (b: Omit<PersonKeyBindingT, "signature" | "cosignatures">) => ({ ...b, signature: undefined, cosignatures: undefined });
 const bindingClaims = (b: Omit<PersonKeyBindingT, "signature" | "cosignatures">) => ({ typ: "pf-person-key-binding", id: b.id, personId: b.personId, hash: canonicalHash(bindingBody(b)) });
+
+/** What a DID's custodian signs for a binding: the binding without its signatures or the proof itself. */
+export const didProofClaims = (b: Omit<z.input<typeof PersonKeyBinding>, "signature" | "cosignatures" | "didProof">): DidProofClaims => ({
+  typ: "pf-did-proof", did: b.personId, bindingId: b.id, enroller: b.enroller.domain,
+  bindingHash: canonicalHash({ ...b, signature: undefined, cosignatures: undefined, didProof: undefined }),
+});
 
 /** The enroller signs a binding with a key its own domain lists (ES256 or ML-DSA); `also` cosigns it with more keys. */
 export function signKeyBinding(b: Omit<z.input<typeof PersonKeyBinding>, "signature">, key: SignKey, kid: string, also: Signer[] = []): PersonKeyBindingT {
@@ -67,7 +85,7 @@ export function signKeyBinding(b: Omit<z.input<typeof PersonKeyBinding>, "signat
  * unaltered, and (if `at` is given) neither revoked nor expired then. A registry taking in a revocation checks the
  * enroller's key now, without `at`: the revocation is what it's recording.
  */
-export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, SigningKey> | undefined, at?: string, keysValidAt: string = at ?? new Date().toISOString()): string[] {
+export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, SigningKey> | undefined, at?: string, keysValidAt: string = at ?? new Date().toISOString(), did?: ResolvedDid): string[] {
   const parsed = PersonKeyBinding.safeParse(input);
   if (!parsed.success) return zodIssues(parsed.error);
   const b = parsed.data;
@@ -79,8 +97,29 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
   if (!canonicalHashMatches(r.primary.claims.hash, bindingBody(b))) return ["the binding changed after the enroller signed it"];
   if (at && b.revokedAt && Date.parse(b.revokedAt) <= Date.parse(at)) return [`the binding was revoked at ${b.revokedAt}`];
   if (at && b.validUntil && Date.parse(b.validUntil) <= Date.parse(at)) return [`the binding expired at ${b.validUntil}`];
-  return [];
+  return didBindingIssues(b, did);
 }
+
+/**
+ * Problems with a binding's DID (0.74.0), against the DID as the verifier resolved it. A revocation needs no proof: the
+ * enroller that made a binding can always withdraw it, even after it has handed the DID to another custodian.
+ */
+export function didBindingIssues(b: PersonKeyBindingT, did: ResolvedDid | undefined): string[] {
+  if (!writtenFor(b.schemaVersion, SINCE_0_74) || !isDid(b.personId) || b.revokedAt) return [];
+  if (!did) return [`resolve ${b.personId} first (resolveDid) and check the binding against what it says`];
+  if (did.did !== b.personId) return [`the DID resolved is ${did.did}, not the binding's ${b.personId}`];
+  if (did.tombstoned) return [`${b.personId} was deactivated: it takes no new bindings`];
+  const { signature: _s, cosignatures: _c, didProof, ...rest } = b;
+  return didProofIssues(didProof, didProofClaims(rest), did.custodianKey);
+}
+
+/**
+ * Whether a binding's DID changed less than 72 hours before the verifier checked it, when a key that ranked above the
+ * custodian's could still undo the change (did:plc only). Such a binding is accepted provisionally and checked again
+ * once the window has passed.
+ */
+export const didBindingProvisional = (b: PersonKeyBindingT, did: ResolvedDid | undefined, at: string) =>
+  writtenFor(b.schemaVersion, SINCE_0_74) && isDid(b.personId) && !b.revokedAt && !!did && withinRecoveryWindow(did, at);
 
 /** The person key a valid binding vouches for, keyed by its kid (a passkey's credential id). */
 export function personKeyFromBinding(b: PersonKeyBindingT): [string, PersonKey] {

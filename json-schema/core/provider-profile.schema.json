@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.73/provider-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.74/provider-profile.schema.json",
   "title": "Provider profile",
   "description": "A provider's public settings: what it accepts, where requests go (signed webhook, fallback email or SMS), how it can respond, and its response commitments. Internal team settings are not part of it.",
   "x-stability": "stable",
@@ -327,13 +327,16 @@
               },
               "stepUp": {
                 "type": "boolean"
+              },
+              "finalizedDid": {
+                "type": "boolean"
               }
             },
             "additionalProperties": false
           }
         ]
       },
-      "description": "The lowest assurance it accepts for a consent, by kind of consent or what's shared: a person's own key, or a host's attestation with a verification level and/or step-up."
+      "description": "The lowest assurance it accepts for a consent, by kind of consent or what's shared: a person's own key, or a host's attestation with a verification level and/or step-up; or, from 0.74.0, a DID that changed more than 72 hours before."
     },
     "features": {
       "default": {

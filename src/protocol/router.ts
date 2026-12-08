@@ -40,6 +40,7 @@ import { type PrequalificationT, type PrequalLetterT } from "./prequal";
 import { MILESTONES, type PurchaseTransactionT } from "./transaction";
 import { watchLink } from "./shopper";
 import { personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
+import type { ResolvedDid } from "./did";
 import { type RateWatchT, type RateObservationT } from "./watches";
 import { type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
 import { ApplicationStatus } from "../core/shopper";
@@ -105,6 +106,12 @@ export type RouterOptions = {
   attestingHosts?: Record<string, Record<string, SigningKey>>;
   /** Enrollers' signing keys (by domain, from their manifests): what person-key bindings are checked against. */
   enrollerKeys?: Record<string, Record<string, SigningKey>>;
+  /**
+   * People's DIDs as this router last resolved them (src/protocol/did.ts, resolveDid), by DID (0.74.0). Resolving is the
+   * caller's, and cached: a binding for a DID is checked against what this returns, and nothing here needs the PLC
+   * directory or a did:web host to be up.
+   */
+  didDocuments?: (did: string) => ResolvedDid | undefined;
   /** Providers' signing keys and managed host, from their manifests: what letters are checked against. */
   providerKeys?: Record<string, { keys: Record<string, SigningKey>; host?: HostGrant }>;
   /** Signing services whose evidence this router accepts: by domain, the keys each lists at its own domain (its manifest's recordKeys). */
@@ -204,6 +211,12 @@ export class ReferenceRouter {
   watches = new Map<string, RateWatchT>();
   /** Person-key bindings the router holds, by id: which key speaks for which person, vouched for by its enroller. */
   keyBindings = new Map<string, PersonKeyBindingT>();
+  /**
+   * For each binding of a person identified by a DID: what the router found when it checked the DID, and when (0.74.0).
+   * A binding is judged as it was checked when received. `provisional` while the DID's last change could still be undone
+   * (did:plc's 72 hours); `suspended` when the check after the window found the DID no longer vouching for it.
+   */
+  didChecks = new Map<string, { did: string; checkedAt: string; didOpAt?: string; provisional: boolean; suspended?: boolean }>();
   /** Every host-attested consent accepted: the evidence, for the person to see (consentRecord). */
   private consentLog: { householdRef: string; personId: string; consentId: string; type: string; providerId?: string; attestation: HostAttestationT; acceptedAt: string }[] = [];
   /** Host-attested consents waiting to be announced together: one alert per attested action (person, session, screen). */
@@ -1031,7 +1044,7 @@ export class ReferenceRouter {
     const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // ES256 signs a consent; ML-DSA cosigns it
     // a superseded binding stays superseded: revoking the binding that replaced it doesn't bring the old key back
     const t = Date.parse(now);
-    const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && Date.parse(b.revokedAt) <= t) && !(b.validUntil && Date.parse(b.validUntil) <= t)
+    const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && Date.parse(b.revokedAt) <= t) && !(b.validUntil && Date.parse(b.validUntil) <= t) && !this.didChecks.get(b.id)?.suspended
       && ![...this.keyBindings.values()].some((x) => x.supersedes === b.id));
     if (!this.o.personKeys && !live.length && !hosts.length) return undefined;
     // one key per id: a kid that two sources claim names neither, rather than whichever was merged last
@@ -1049,10 +1062,21 @@ export class ReferenceRouter {
   /** Verifies a mandate; `forProvider` names the provider it's for when its claims don't (a lock change, a signature). */
   /** @internal */ check(m: z.infer<typeof SignedMandate>, forProvider?: string): ReturnType<typeof verifyMandate> {
     const v = verifyMandate(m, this.liveKeyring() ?? {}, this.o.now());
-    if (!v.ok || v.assurance !== "host_attested") return v;
+    if (!v.ok) return v;
     const providerId = (v.claims as { providerId?: string }).providerId ?? forProvider;
     const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };
     const keys = [c.type, ...(c.ssn ? ["ssn"] : []), ...(c.transactions ? ["transactions"] : []), ...(c.type === "credit_authorization" && c.pull === "hard" ? ["hard_pull"] : [])];
+    if (v.assurance === "person_key") {
+      // a provider may require a finalized DID (0.74.0): a key vouched for under a DID whose last change is still inside
+      // did:plc's 72-hour window doesn't sign for it yet
+      const kid = "credentialId" in m ? m.credentialId : (() => { try { return JSON.parse(Buffer.from(m.token.split(".")[0], "base64url").toString()).kid as string; } catch { return undefined; } })();
+      const binding = kid ? [...this.keyBindings.values()].find((b) => b.key.kid === kid && !b.revokedAt) : undefined;
+      const pending = binding ? this.didChecks.get(binding.id)?.provisional : false;
+      const wants = keys.find((k) => { const min = providerId ? this.profiles.get(providerId)?.minimumAssurance?.[k] : undefined; return typeof min === "object" && min.finalizedDid; });
+      if (pending && wants) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a DID that changed more than 72 hours ago for ${wants.replace(/_/g, " ")}; this person's key was vouched for under a DID changed more recently.` }) };
+      return v;
+    }
+    if (v.assurance !== "host_attested") return v;
     const levels = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"];
     // the protocol's own rule: an SSN, raw transactions or a hard pull under a host's attestation needs a step-up that's
     // fresh when the router first receives the consent, whatever the provider's profile says

@@ -1,7 +1,7 @@
-# Requirements checklist (v0.73)
+# Requirements checklist (v0.74)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 268 statements:
-2 SHOULD NOT, 77 MUST NOT, 55 MUST, 10 SHOULD, 34 REFUSED, 50 ONLY, 40 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 275 statements:
+2 SHOULD NOT, 83 MUST NOT, 55 MUST, 10 SHOULD, 34 REFUSED, 50 ONLY, 41 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-53dc5e`: A patch release (0.73.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-22e003`: A patch release (0.74.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -111,6 +111,13 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **SHOULD** `pfp-6-920646`: Verification beyond email is recommended, not required.
 - [ ] **MUST NOT** `pfp-6-db65dd`: Texts never name lenders.
 - [ ] **REFUSED** `pfp-6-869078`: A key already bound to someone else is refused.
+- [ ] **MUST NOT** `pfp-6-19bdba`: A `did:web` on the enroller's own registrable domain is refused, since it would name the custodian forever and could never move.
+- [ ] **MUST NOT** `pfp-6-5f1e27`: Each person's rotation keys and custodian key are the custodian's for that person alone, so its customers can't be grouped by key in the public directory.
+- [ ] **MUST NOT** `pfp-6-24b8b0`: It is never in a scenario.
+- [ ] **MUST NOT** `pfp-6-898650`: The public document so never says which company holds someone's finances, as a service entry with the custodian's address would.
+- [ ] **MUST NOT** `pfp-6-ffd64f`: It never follows a redirect, reads at most 64 KB, and waits at most 5 seconds.
+- [ ] **REQUIRED** `pfp-6-7eadb5`: Verifiers cache what they resolve, so nothing needs the directory to be up for every check.
+- [ ] **MUST NOT** `pfp-6-466de6`: The binding stays hybrid-signed by its enroller, and each binding is judged as checked when received, so a DID broken into later can't forge past consents.
 - [ ] **REQUIRED** `pfp-6-5f0aeb`: So a provider that needs the person's own signature over Poppy uses this protocol's Poppy extension, `personalfinanceprotocol.org/mandate`, version 1.
 - [ ] **MUST NOT** `pfp-6-120ca3`: A required disclosure with no text, such as a Loan Estimate bound only by its hash, can't travel as a Poppy disclosure, since Poppy's items are text.
 - [ ] **ONLY** `pfp-6-d02243`: Only Company messages carry disclosures.

@@ -66,6 +66,30 @@
         "status": "registered",
         "version": 1
       }
+    },
+    {
+      "name": "percentEstimatedFromImagery",
+      "record": {
+        "id": "tree_canopy_overhang_pct",
+        "label": "Share of the roof under tree canopy",
+        "subject": "property",
+        "type": "number",
+        "unit": "pct",
+        "range": {
+          "min": 0,
+          "max": 100
+        },
+        "preferredSources": [
+          "third_party_estimate"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "registered",
+        "version": 1,
+        "schemaVersion": "0.74.0"
+      }
     }
   ],
   "invalid": [
@@ -107,6 +131,26 @@
         ],
         "status": "registered",
         "version": 1
+      }
+    },
+    {
+      "name": "unknownUnit",
+      "record": {
+        "id": "roof_pitch",
+        "label": "Roof pitch",
+        "subject": "property",
+        "type": "number",
+        "unit": "degrees",
+        "preferredSources": [
+          "third_party_estimate"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "registered",
+        "version": 1,
+        "schemaVersion": "0.74.0"
       }
     }
   ]

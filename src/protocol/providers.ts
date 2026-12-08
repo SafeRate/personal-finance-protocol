@@ -78,7 +78,9 @@ export const ProviderProfile = z.object({
   minimumAssurance: z.record(z.string(), z.union([
     z.enum(["person_key", "host_attested"]),
     /** Or, for host-attested consents, what the host must have done: verified the person at least this well, and/or a step-up. */
-    z.object({ verifiedAtLeast: z.enum(["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"]).optional(), stepUp: z.boolean().optional() }).strict(),
+    z.object({ verifiedAtLeast: z.enum(["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"]).optional(), stepUp: z.boolean().optional(),
+      /** 0.74.0: a person's own key counts only when the DID it was vouched for under changed more than 72 hours before (did:plc's recovery window). */
+      finalizedDid: z.boolean().optional() }).strict(),
   ])).optional(),
   /** What else the provider supports, so agents and publishers can find it: letters, signatures, shared documents, transaction participants. */
   features: z.object({

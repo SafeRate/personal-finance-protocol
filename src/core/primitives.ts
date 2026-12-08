@@ -90,7 +90,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.73.0" as const;
+export const SCHEMA_VERSION = "0.74.0" as const;
 /** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
 export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
 /** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
@@ -131,7 +131,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67 } from "./fields";
+export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67, SINCE_0_74 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
@@ -482,7 +482,7 @@ export const Attribute = z.object({
   label: z.string(),
   subject: z.enum(["property", "vehicle", "vessel", "person", "business"]),
   type: z.enum(["number", "boolean", "enum", "date"]),
-  unit: z.enum(["ft", "mi", "years", "sqft", "cents", "score", "count"]).optional(),
+  unit: z.enum(["ft", "mi", "years", "sqft", "cents", "score", "count", "pct"]).optional(),   // pct 0.74.0
   values: z.array(z.string()).optional(),               // required for enums
   range: Range.optional(),
   preferredSources: z.array(FactSource.shape.kind).min(1),

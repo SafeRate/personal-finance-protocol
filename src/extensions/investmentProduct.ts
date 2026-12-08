@@ -48,7 +48,7 @@ export const InvestmentProduct = z.object({
   if (c.model === "introducing_broker" && !c.clearingFirmId) ctx.addIssue({ code: "custom", path: ["custody", "clearingFirmId"], message: "an introducing broker names its clearing firm" });
   if (c.model === "bank_custodian" && !c.custodianId) ctx.addIssue({ code: "custom", path: ["custody", "custodianId"], message: "a bank custodian is named" });
   if (c.model === "qualified_custodian" && !c.custodianId) ctx.addIssue({ code: "custom", path: ["custody", "custodianId"], message: "a qualified custodian is named" });
-  if (p.sipcMember && !c.sipcMemberId && ["self_clearing", "introducing_broker"].includes(c.model)) ctx.addIssue({ code: "custom", path: ["custody", "sipcMemberId"], message: "say which SIPC member carries the accounts" });
+  if (p.sipcMember && !c.sipcMemberId && ["self_clearing", "introducing_broker", "qualified_custodian"].includes(c.model)) ctx.addIssue({ code: "custom", path: ["custody", "sipcMemberId"], message: "say which SIPC member carries the accounts" });
   if (c.model === "treasurydirect" && c.holdingMethods.some((m) => m !== "treasurydirect")) ctx.addIssue({ code: "custom", path: ["custody", "holdingMethods"], message: "TreasuryDirect holds securities directly with the Treasury" });
 });
 

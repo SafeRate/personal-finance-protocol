@@ -207,12 +207,13 @@ report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.
 // app's own policy, which names a nonce for the page's starting data, passes through
 {
   const APP_CSP = "default-src 'self'; script-src 'self' 'nonce-test0001'";
-  const asked: string[] = [];
-  const SITE = { fetch: async (req: Request) => { const path = new URL(req.url).pathname; asked.push(path);
+  const asked: string[] = [], credentials: (string | null)[] = [];
+  const SITE = { fetch: async (req: Request) => { const path = new URL(req.url).pathname; asked.push(path); credentials.push(req.headers.get("authorization"));
     return new Response(`<!doctype html>app${path}`, { headers: { "content-type": path.endsWith(".json") ? "application/json" : "text/html", ...(path.endsWith("/") ? { "content-security-policy": APP_CSP } : {}) } }); } };
   let a = await siteCall("/spec/", { SITE, SITE_PASSWORD: PW }, basic(PW));
   report(a.status === 200 && (await a.text()) === "<!doctype html>app/spec/" && a.headers.get("content-security-policy") === APP_CSP,
     "site: with the app bound, a page comes from it, with the app's own policy");
+  report(credentials.length > 0 && credentials.every((x) => x === null), "site: the gate's password isn't passed on to the app");
   report(a.headers.get("x-robots-tag")!.includes("noindex") && a.headers.get("cache-control") === "private, no-store" && a.headers.get("access-control-allow-origin") === "*"
     && a.headers.get("strict-transport-security")!.includes("max-age") && a.headers.get("x-content-type-options") === "nosniff",
     "site: the app's pages keep this Worker's headers: not indexed or cached while gated, CORS, HSTS, nosniff");

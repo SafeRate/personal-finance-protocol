@@ -67,6 +67,117 @@
         },
         "revokedAt": "2026-11-18T15:00:00Z"
       }
+    },
+    {
+      "name": "didPlcWithProof",
+      "record": {
+        "id": "example:bind-did-1",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "did:plc:abcdefghijklmnopqrstuvwx",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "didProof": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+      }
+    },
+    {
+      "name": "didWebOnPersonsDomain",
+      "record": {
+        "id": "example:bind-did-2",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "did:web:pat-lee.example.com",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "didProof": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+      }
+    },
+    {
+      "name": "didRevocationWithoutProof",
+      "record": {
+        "id": "example:bind-did-3",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "did:plc:abcdefghijklmnopqrstuvwx",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "revokedAt": "2026-12-10T12:00:00Z"
+      }
     }
   ],
   "invalid": [
@@ -171,6 +282,190 @@
           "at": "2026-11-17T15:00:00Z"
         },
         "issuedAt": "2026-11-17T15:00:00Z"
+      }
+    },
+    {
+      "name": "didWithoutProof",
+      "record": {
+        "id": "example:bind-did-1",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "did:plc:abcdefghijklmnopqrstuvwx",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      }
+    },
+    {
+      "name": "didWebOnEnrollerDomain",
+      "record": {
+        "id": "example:bind-did-1",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "did:web:people.publisher.example",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "didProof": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+      }
+    },
+    {
+      "name": "didWebWithPort",
+      "record": {
+        "id": "example:bind-did-1",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "did:web:pat-lee.example.com%3A8443",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "didProof": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+      }
+    },
+    {
+      "name": "didKeyAsPerson",
+      "record": {
+        "id": "example:bind-did-1",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "did:key:zDnaerDaTF5BXEavCrfRZEk316dpbLsfPDZ3WJ5hRTPFU2169",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "didProof": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+      }
+    },
+    {
+      "name": "didProofOnPlainId",
+      "record": {
+        "id": "example:bind-did-1",
+        "schemaVersion": "0.74.0",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "example:pat",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        },
+        "didProof": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
       }
     }
   ]

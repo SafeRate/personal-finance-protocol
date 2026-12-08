@@ -95,14 +95,15 @@ export const ATTRIBUTES_DATA: unknown[] = [
       "max": 100
     },
     "preferredSources": [
-      "publisher_derived"
+      "publisher_derived",
+      "third_party_estimate"
     ],
     "sensitivity": "public",
     "usableIn": [
       "insurance"
     ],
     "status": "registered",
-    "version": 1
+    "version": 2
   },
   {
     "id": "roof_material",
@@ -119,14 +120,15 @@ export const ATTRIBUTES_DATA: unknown[] = [
     ],
     "preferredSources": [
       "publisher_derived",
-      "self_reported"
+      "self_reported",
+      "third_party_estimate"
     ],
     "sensitivity": "public",
     "usableIn": [
       "insurance"
     ],
     "status": "core",
-    "version": 1
+    "version": 2
   },
   {
     "id": "roof_age_years",
@@ -141,14 +143,15 @@ export const ATTRIBUTES_DATA: unknown[] = [
     "preferredSources": [
       "self_reported",
       "document",
-      "publisher_derived"
+      "publisher_derived",
+      "third_party_estimate"
     ],
     "sensitivity": "public",
     "usableIn": [
       "insurance"
     ],
     "status": "core",
-    "version": 1
+    "version": 2
   },
   {
     "id": "roof_impact_rating",
@@ -223,14 +226,15 @@ export const ATTRIBUTES_DATA: unknown[] = [
     "type": "boolean",
     "preferredSources": [
       "publisher_derived",
-      "self_reported"
+      "self_reported",
+      "third_party_estimate"
     ],
     "sensitivity": "public",
     "usableIn": [
       "insurance"
     ],
     "status": "registered",
-    "version": 1
+    "version": 2
   },
   {
     "id": "pool_fenced",
@@ -526,6 +530,129 @@ export const ATTRIBUTES_DATA: unknown[] = [
     ],
     "preferredSources": [
       "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "roof_shape",
+    "label": "Roof shape",
+    "subject": "property",
+    "type": "enum",
+    "values": [
+      "gable",
+      "hip",
+      "flat",
+      "mansard",
+      "gambrel",
+      "shed",
+      "complex"
+    ],
+    "preferredSources": [
+      "third_party_estimate",
+      "self_reported",
+      "document"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "has_solar_panels",
+    "label": "Solar panels on the structure",
+    "subject": "property",
+    "type": "boolean",
+    "preferredSources": [
+      "third_party_estimate",
+      "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance",
+      "financing"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "has_detached_structures",
+    "label": "Detached structures on the lot, such as a garage or shed",
+    "subject": "property",
+    "type": "boolean",
+    "preferredSources": [
+      "third_party_estimate",
+      "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "stories",
+    "label": "Stories above ground",
+    "subject": "property",
+    "type": "number",
+    "unit": "count",
+    "range": {
+      "min": 1,
+      "max": 10
+    },
+    "preferredSources": [
+      "public_record",
+      "third_party_estimate",
+      "self_reported"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance",
+      "financing"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "tree_canopy_overhang_pct",
+    "label": "Share of the roof under tree canopy",
+    "subject": "property",
+    "type": "number",
+    "unit": "pct",
+    "range": {
+      "min": 0,
+      "max": 100
+    },
+    "preferredSources": [
+      "third_party_estimate"
+    ],
+    "sensitivity": "public",
+    "usableIn": [
+      "insurance"
+    ],
+    "status": "registered",
+    "version": 1
+  },
+  {
+    "id": "defensible_space_veg_pct",
+    "label": "Share of the ground within 30 feet of the structure covered by vegetation",
+    "subject": "property",
+    "type": "number",
+    "unit": "pct",
+    "range": {
+      "min": 0,
+      "max": 100
+    },
+    "preferredSources": [
+      "third_party_estimate",
+      "publisher_derived"
     ],
     "sensitivity": "public",
     "usableIn": [

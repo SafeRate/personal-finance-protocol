@@ -357,7 +357,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     capacity: "Optional. The most requests a day it takes.",
     network: "For principals (wholesale lenders, carriers, franchise brands): deliver to itself, to agents with an active relationship of the kinds listed, or both.",
     languages: "Languages it serves, as BCP 47 tags. Default en-US.",
-    minimumAssurance: "The lowest assurance it accepts for a consent, by kind of consent or what's shared: a person's own key, or a host's attestation with a verification level and/or step-up.",
+    minimumAssurance: "The lowest assurance it accepts for a consent, by kind of consent or what's shared: a person's own key, or a host's attestation with a verification level and/or step-up; or, from 0.74.0, a DID that changed more than 72 hours before.",
     features: "What else it supports: signed letters, signatures (native, or evidence from signing services by domain), shared documents, transaction participants.",
     routes: "Optional. How each kind of event reaches it: the first route whose events and condition on the scenario match is used, trying its channels in order (webhook, email, SMS, portal, pull). Unmatched events go by delivery.",
   } },
@@ -661,12 +661,13 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
   "person-key-binding": { title: "Person key binding", description: "Experimental. An enroller's signed statement that a key (a passkey's credential, or a raw P-256 key) speaks for a person and household: its relying party and the origins allowed to collect signatures, the identity check behind it, when, and any revocation. Travels with the mandates it vouches for; not published to a public registry.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,
       enroller: "Who enrolled the key and signs this binding: its domain, institution, and name.",
-      personId: "The person the key speaks for.", householdRef: "The person's household.",
+      personId: "The person the key speaks for: an id, or from 0.74.0 the person's DID (did:plc, or did:web on a domain they control).", householdRef: "The person's household.",
       key: "The bound key: a passkey or a raw ES256 key, its key id and JWK, and a passkey's relying party and origins.",
       identityCheck: "The identity check behind the binding: its level, when, and how.",
       issuedAt: "When it was issued.", validUntil: "When it ends, if it does.", supersedes: "The binding this one replaces.",
       revokedAt: "When it was revoked.", signature: "The enroller's JWS over the binding.",
       cosignatures: "More signatures by the enroller over the same claims with other keys, for a hybrid ES256 and ML-DSA record.",
+      didProof: "For a person identified by a DID (0.74.0): a JWS by the DID's pfp_custodian key over the binding, so only the DID's custodian can vouch for keys under it.",
     } },
   "watch": { title: "Watch", description: "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,
