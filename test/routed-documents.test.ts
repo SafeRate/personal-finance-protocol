@@ -53,6 +53,8 @@ const tokens: Record<string, Principal> = {
   "other-shopper": { role: "shopper", subjectId: OTHER_HH, scopes: SCOPES },
   broker: { role: "provider", subjectId: B, scopes: SCOPES },
   bank: { role: "provider", subjectId: A, scopes: SCOPES },
+  sign: { role: "service", subjectId: "sign.example", scopes: SCOPES },          // 0.75.0: the signing service itself
+  othersign: { role: "service", subjectId: "othersign.example", scopes: SCOPES },
   publisher: { role: "publisher", subjectId: "example:pub_holder", scopes: SCOPES },
   title: { role: "participant", subjectId: `participant:${TX}:title`, scopes: SCOPES },
   "listing-agent": { role: "participant", subjectId: `participant:${TX}:listing-agent`, scopes: SCOPES },
@@ -174,16 +176,23 @@ report(call("void_signature_request", "broker", { signatureRequestId: "example:s
 // submit_signature_evidence
 call("request_signatures", "broker", { request: request("example:sr-r6") });
 at(30);
-const evidence = signEvidence({ schemaVersion: "0.50.2", signatureRequestId: "example:sr-r6", outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-r6",
+const evBody = { schemaVersion: "0.50.2", signatureRequestId: "example:sr-r6", outcome: "completed", test: false, service: { name: "Example Sign", domain: "sign.example" }, envelopeId: "env-r6",
   documents: [{ documentId: "disclosures", preSigningSha256: sha("a"), sealedSha256: sha("f") }, { documentId: "auth", preSigningSha256: sha("b"), sealedSha256: sha("1") }],
   signers: [
     { personId: PAT, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T15:10:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T15:12:00Z" },
     { personId: SAM, authenticatedBy: ["email_code"], consentedAt: "2026-11-17T15:20:00Z", consentDisclosure: DISCLOSURE, signedAt: "2026-11-17T15:21:00Z" }],
-  seal: { format: "pades", timestamped: true, sealedAt: "2026-11-17T15:22:00Z" }, auditTrail: { headSha256: sha("3"), records: 9 }, endedAt: "2026-11-17T15:22:00Z" } as never, svc.privateKey, "svc-1");
+  seal: { format: "pades", timestamped: true, sealedAt: "2026-11-17T15:22:00Z" }, auditTrail: { headSha256: sha("3"), records: 9 }, endedAt: "2026-11-17T15:22:00Z" };
+const evidence = signEvidence(evBody as never, svc.privateKey, "svc-1");
+r = call("submit_signature_evidence", "othersign", { evidence });
+report(r.httpStatus === 403 && router.signatureRequests.get("example:sr-r6")!.status === "sent", "submit_signature_evidence: a service can't submit evidence another service signed", show(r));
 r = call("submit_signature_evidence", "bank", { evidence });
 report(r.httpStatus === 403 && router.signatureRequests.get("example:sr-r6")!.status === "sent", "submit_signature_evidence: another provider can't submit evidence for the broker's request", show(r));
 r = call("submit_signature_evidence", "broker", { evidence });
 report(ok(r) && r.body.data?.status === "completed", "submit_signature_evidence: the broker passes on the service's evidence, and the request completes", show(r));
+// the signing service submits its own evidence directly, as a service (0.75.0)
+call("request_signatures", "broker", { request: request("example:sr-r7") });
+r = call("submit_signature_evidence", "sign", { evidence: signEvidence({ ...JSON.parse(JSON.stringify(evBody).replaceAll("2026-11-17T15:", "2026-11-17T16:")), signatureRequestId: "example:sr-r7", envelopeId: "env-r7" } as never, svc.privateKey, "svc-1") });
+report(ok(r) && r.body.data?.status === "completed", "submit_signature_evidence: the signing service submits its own evidence as a service", show(r));
 report(call("submit_signature_evidence", "broker", { evidence: { ...evidence, signatureRequestId: "example:sr-unknown" } }).httpStatus === 404, "submit_signature_evidence: an unknown request is not found");
 
 // ---- 2. shared documents

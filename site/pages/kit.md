@@ -5,7 +5,7 @@ description: A skill for your coding agent that walks your engineers through imp
 
 # Provider implementation kit
 
-The kit is a skill for a coding agent. Point your own agent at it, in your own repository, and it walks your engineer through making your company a Personal Finance Protocol provider: a lender, broker, bank, credit union, insurance carrier or agency that AI agents can find, ask for quotes and send applications to under the person's consent.
+The kit is a skill for a coding agent. Point your own agent at it, in your own repository, and it walks your engineer through making your company a Personal Finance Protocol provider: a lender, broker, bank, credit union, insurance carrier or agency that people and their AI agents can find, ask for quotes and send applications to under the person's consent.
 
 It works in five steps:
 

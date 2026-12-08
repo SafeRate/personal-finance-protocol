@@ -38,7 +38,7 @@ export const personKeyMethods = {
     const prev = this.keyBindings.get(b.id);
     if (b.revokedAt) {
       // A revocation is the same binding with revokedAt added, from the same enroller: it can't carry another key or household.
-      const same = (x: PersonKeyBindingT) => canonicalHash({ ...x, revokedAt: undefined, signature: undefined, cosignatures: undefined });
+      const same = (x: PersonKeyBindingT) => canonicalHash({ ...x, revokedAt: undefined, signature: undefined, cosignatures: undefined, didProof: undefined });   // a revocation needs no didProof
       if (!prev || same(prev) !== same(b) || prev.enroller.domain !== b.enroller.domain) return ["no such binding to revoke"];
       if (Date.parse(b.revokedAt) > Date.parse(this.o.now()) + 5 * 60_000) return ["a revocation takes effect when it's sent: revokedAt can't be in the future"];
       this.keyBindings.set(b.id, b);
@@ -63,9 +63,10 @@ export const personKeyMethods = {
 
   /**
    * Checks again each binding accepted while its DID's last change was inside did:plc's 72-hour recovery window, once
-   * the window has passed (0.74.0). If the DID still vouches for it, through the same operation, it's final. If the change
-   * was undone, or the DID no longer vouches for it, the binding is suspended: its key signs nothing more, and the
-   * person is told. Returns the ids of bindings suspended. Run it on a schedule, after refreshing the DIDs it reads.
+   * the window has passed (0.74.0), from a resolution made after it closed (0.74.1). If the DID still vouches for it,
+   * it's final once the operation in force is 72 hours old; a later operation that kept the custodian key restarts the
+   * window. If the DID no longer vouches for it, the binding is suspended: its key signs nothing more, and the person is
+   * told. Returns the ids of bindings suspended. Run it on a schedule, after refreshing the DIDs it reads.
    */
   recheckDids(this: ReferenceRouter): string[] {
     const now = this.o.now(), suspended: string[] = [];
@@ -74,8 +75,15 @@ export const personKeyMethods = {
       const b = this.keyBindings.get(id);
       if (!b || b.revokedAt) { this.didChecks.set(id, { ...c, provisional: false }); continue; }
       const did = this.o.didDocuments?.(c.did);
-      if (!did) continue;   // not refreshed yet: still provisional
-      if (did.opAt === c.didOpAt && !didBindingIssues(b, did).length) { this.didChecks.set(id, { ...c, provisional: false, checkedAt: now }); continue; }
+      // only a resolution made after the window closed can say the change stood: an older cached one can't (0.74.1)
+      if (!did || Date.parse(did.resolvedAt) - Date.parse(c.didOpAt) < PLC_RECOVERY_HOURS * 3600_000) continue;
+      if (!didBindingIssues(b, did).length) {
+        // the DID still vouches for the binding. A later operation that kept the custodian key (a benign update) restarts
+        // the window from that operation; the binding is final once the operation in force is 72 hours old.
+        const settled = !did.opAt || Date.parse(did.resolvedAt) - Date.parse(did.opAt) >= PLC_RECOVERY_HOURS * 3600_000;
+        this.didChecks.set(id, { ...c, ...(did.opAt ? { didOpAt: did.opAt } : {}), provisional: !settled, checkedAt: now });
+        continue;
+      }
       this.didChecks.set(id, { ...c, provisional: false, suspended: true, checkedAt: now });
       suspended.push(id);
       this.alertPerson(b.personId, b.householdRef, "A signing key was suspended",

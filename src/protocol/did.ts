@@ -96,6 +96,7 @@ function decompress(c: Uint8Array): { x: Uint8Array; y: Uint8Array } {
 export function didKeyToJwk(didKey: string): JsonWebKey {
   const mb = didKey.startsWith("did:key:") ? didKey.slice(8) : didKey;
   if (!mb.startsWith("z")) throw new Error("a did:key is base58btc multibase, starting with z");
+  if (mb.length > 64) throw new Error("a P-256 did:key is under 64 characters");   // before any big-number work on untrusted input
   const raw = b58decode(mb.slice(1));
   if (raw.length !== 35 || raw[0] !== P256_PUB[0] || raw[1] !== P256_PUB[1]) throw new Error("a pfp_custodian key is a compressed P-256 key");
   const { x, y } = decompress(raw.subarray(2));   // throws off the curve

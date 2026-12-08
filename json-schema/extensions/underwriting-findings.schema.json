@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.74/underwriting-findings.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.75/underwriting-findings.schema.json",
   "title": "Underwriting findings",
   "description": "Experimental. An automated underwriting run (Desktop Underwriter, Loan Product Advisor, GUS, FHA TOTAL Scorecard): its submission number, recommendation, eligibility, and the conditions it raised, which an application's conditions can point back to.",
   "x-stability": "experimental",

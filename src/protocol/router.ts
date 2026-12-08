@@ -40,7 +40,7 @@ import { type PrequalificationT, type PrequalLetterT } from "./prequal";
 import { MILESTONES, type PurchaseTransactionT } from "./transaction";
 import { watchLink } from "./shopper";
 import { personKeyFromBinding, type PersonKeyBindingT } from "./keyBindings";
-import type { ResolvedDid } from "./did";
+import { isDid, withinRecoveryWindow, type ResolvedDid } from "./did";
 import { type RateWatchT, type RateObservationT } from "./watches";
 import { type CreditReportT, type VerificationT, type UnderwritingFindingsT, type AppraisalT, type RateLockT } from "./underwriting";
 import { ApplicationStatus } from "../core/shopper";
@@ -1066,15 +1066,23 @@ export class ReferenceRouter {
     const providerId = (v.claims as { providerId?: string }).providerId ?? forProvider;
     const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };
     const keys = [c.type, ...(c.ssn ? ["ssn"] : []), ...(c.transactions ? ["transactions"] : []), ...(c.type === "credit_authorization" && c.pull === "hard" ? ["hard_pull"] : [])];
-    if (v.assurance === "person_key") {
-      // a provider may require a finalized DID (0.74.0): a key vouched for under a DID whose last change is still inside
-      // did:plc's 72-hour window doesn't sign for it yet
-      const kid = "credentialId" in m ? m.credentialId : (() => { try { return JSON.parse(Buffer.from(m.token.split(".")[0], "base64url").toString()).kid as string; } catch { return undefined; } })();
-      const binding = kid ? [...this.keyBindings.values()].find((b) => b.key.kid === kid && !b.revokedAt) : undefined;
-      const pending = binding ? this.didChecks.get(binding.id)?.provisional : false;
-      const wants = keys.find((k) => { const min = providerId ? this.profiles.get(providerId)?.minimumAssurance?.[k] : undefined; return typeof min === "object" && min.finalizedDid; });
-      if (pending && wants) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a DID that changed more than 72 hours ago for ${wants.replace(/_/g, " ")}; this person's key was vouched for under a DID changed more recently.` }) };
-      return v;
+    // a provider may require a finalized DID (0.74.0), at every assurance level (0.74.1): a person identified by a DID whose
+    // last change is still inside did:plc's 72-hour window can't consent for it yet, by their own key or a host's attestation
+    const minFor = (k: string) => providerId ? this.profiles.get(providerId)?.minimumAssurance?.[k] : undefined;
+    const wantsFinal = keys.find((k) => { const min = minFor(k); return typeof min === "object" && min.finalizedDid; });
+    if (wantsFinal && isDid(v.claims.personId)) {
+      let pending: boolean;
+      if (v.assurance === "person_key") {
+        // the binding behind the very key that signed, as the live keyring has it: not a superseded, expired or suspended one
+        const kid = "credentialId" in m ? m.credentialId : (() => { try { return JSON.parse(Buffer.from(m.token.split(".")[0], "base64url").toString()).kid as string; } catch { return undefined; } })();
+        const entry = kid ? (this.liveKeyring() ?? {})[kid] : undefined;
+        const bindingId = entry && "bindingId" in entry ? entry.bindingId : undefined;
+        pending = !bindingId || this.didChecks.get(bindingId)?.provisional !== false;
+      } else {
+        const did = this.o.didDocuments?.(v.claims.personId);
+        pending = !did || did.tombstoned || withinRecoveryWindow(did, this.o.now());
+      }
+      if (pending) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a DID that changed more than 72 hours ago for ${wantsFinal.replace(/_/g, " ")}; this person's DID changed more recently, or hasn't been checked.` }) };
     }
     if (v.assurance !== "host_attested") return v;
     const levels = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"];
@@ -1089,7 +1097,7 @@ export class ReferenceRouter {
       const min = providerId ? this.profiles.get(providerId)?.minimumAssurance?.[k] : undefined;
       if (!min || min === "host_attested") continue;
       const what = k.replace(/_/g, " ");
-      if (min === "person_key") return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person's own key (a passkey or wallet) for ${what}.` }) };
+      if (min === "person_key" || min.assurance === "person_key") return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person's own key (a passkey or wallet) for ${what}.` }) };
       if (min.verifiedAtLeast && levels.indexOf(v.attestation!.verifiedBy) < levels.indexOf(min.verifiedAtLeast)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires the person verified at least by ${min.verifiedAtLeast.replace(/_/g, " ")} for ${what}.` }) };
       // a step-up is fresh: within STEP_UP_WINDOW_MINUTES before the attested action, not any step-up at all
       const gap = v.attestation!.stepUp ? (Date.parse(v.attestation!.at) - Date.parse(v.attestation!.stepUp.at)) / 60000 : Infinity;

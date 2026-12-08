@@ -11,7 +11,7 @@ lender, broker, bank or credit union, insurance carrier or agency that personal 
 send applications to, under the person's signed consent. You survey, propose a design, wait for approval, build one
 milestone at a time, check each one, and draft a report. You recommend; the engineer decides.
 
-This kit follows schema v0.74 and capability version 2026-11-18. The spec is the authority.
+This kit follows schema v0.75 and capability version 2026-11-18. The spec is the authority.
 This kit only points into it, and where the two seem to disagree, the spec wins: say so in the feedback log.
 
 **Done** means: the file checks and the live check pass for everything in the approved design, every checklist item in
@@ -32,7 +32,7 @@ the design's sections is marked done, not applicable (with why), or open, and th
 | `reporting.md` | Step 5. |
 
 **Where the reference material is.** The spec, field dictionary and JSON Schemas are published at
-[https://personalfinanceprotocol.org/spec/](https://personalfinanceprotocol.org/spec/), [https://personalfinanceprotocol.org/fields/](https://personalfinanceprotocol.org/fields/) and `https://personalfinanceprotocol.org/schema/v0.74/<name>.schema.json`. For
+[https://personalfinanceprotocol.org/spec/](https://personalfinanceprotocol.org/spec/), [https://personalfinanceprotocol.org/fields/](https://personalfinanceprotocol.org/fields/) and `https://personalfinanceprotocol.org/schema/v0.75/<name>.schema.json`. For
 offline work, use the first of these that exists:
 
 1. `<skill-dir>/reference/` (PROTOCOL.md, FIELDS.md, CONFORMANCE.md, an example manifest) and `<skill-dir>/schemas/`:

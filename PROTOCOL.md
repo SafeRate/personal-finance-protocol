@@ -1,10 +1,10 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.74`.** A patch release (0.74.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.75`.** A patch release (0.75.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
-The Personal Finance Protocol lets a personal AI agent shop for financial products on a person's behalf. The agent can:
+The Personal Finance Protocol lets a person shop for financial products, directly or through a personal AI agent acting for them. Either can:
 
 - find products a scenario qualifies for, and understand why;
 - get estimates;
@@ -64,7 +64,7 @@ Only `protocol`, `schemaVersion`, `publisher`, `capabilities`, and `bindings` ar
 
 A publisher listing only products and estimates needs none of the three. Those are open operations.
 
-**A manifest that only publishes keys.** From 0.67.0, a publisher that serves no operations lists no `capabilities` and no `bindings`, and must list `recordKeys`. A signing service is the usual case: it publishes the keys its evidence is signed with, at `/.well-known/personal-finance.json` on its own domain, so routers can verify that evidence. A manifest written for an earlier version still needs at least one capability and one binding.
+**A manifest that only publishes keys.** From 0.67.0, a publisher that serves no operations lists no `capabilities` and no `bindings`, and must list `recordKeys`. A data or verification service is the usual case, such as a signing service ([section 16](#16-roles-and-access)): it publishes the keys its evidence is signed with, at `/.well-known/personal-finance.json` on its own domain, so routers can verify that evidence. A manifest written for an earlier version still needs at least one capability and one binding.
 
 Example: `examples/well-known/personal-finance.json`.
 
@@ -584,10 +584,11 @@ Every new or revoked binding is announced to the person at once, on every channe
 - **A DID is an identity field.** It is never in a scenario.
 - **The custodian key.** The DID's document lists one verification method, `pfp_custodian`: a P-256 key the custodian made for this person alone. The public document so never says which company holds someone's finances, as a service entry with the custodian's address would.
 - **The proof on a binding.** A binding for a DID carries `didProof`: a compact JWS, ES256, `typ: pf-did-proof+jwt`, by the `pfp_custodian` key, over the DID, the binding's id, the enroller's domain, and the hash of the binding without its signatures or the proof. The enroller's own hybrid signature covers the proof. So vouching for a key under a DID takes both a registered enroller's hybrid signature and the DID's custodian key. An enroller revokes its own binding without a proof, even after handing the DID on.
-- **Checked once, when received.** A verifier resolves the DID (`resolveDid`): for `did:plc`, the PLC directory's audit log, `https://plc.directory/<did>/log/audit`; for `did:web`, `https://<domain>/.well-known/did.json`. It never follows a redirect, reads at most 64 KB, and waits at most 5 seconds. It records what it found and when, and judges the binding as it was then, as registries judge records by `pinnedAt`. A DID changed later doesn't rewrite consents already given. Verifiers cache what they resolve, so nothing needs the directory to be up for every check.
-- **The 72-hour window.** A `did:plc` operation can be undone within 72 hours by a rotation key that ranked above the one that made it (did:plc v0.3.0, checked 2026-12-08). A binding whose DID changed less than 72 hours before is accepted at once, provisionally, so a person isn't locked out for three days. Once the window has passed it is checked again. If the same operation is still in force and the DID still vouches for it, it's final. Otherwise it's suspended, signs nothing more, and the person is told. A provider may require a finalized DID, with `minimumAssurance` `{ "finalizedDid": true }` for a kind of consent.
+- **Checked once, when received.** A verifier resolves the DID (`resolveDid`): for `did:plc`, the PLC directory's audit log, `https://plc.directory/<did>/log/audit`; for `did:web`, `https://<domain>/.well-known/did.json`. It never follows a redirect, reads at most 64 KB, and waits at most 5 seconds. A DID resolved before the binding was issued is resolved again first. The verifier records what it found and when, and judges the binding as it was then, as registries judge records by `pinnedAt`. A DID changed later doesn't rewrite consents already given. Verifiers cache what they resolve, so nothing needs the directory to be up for every check.
+- **The 72-hour window.** A `did:plc` operation can be undone within 72 hours by a rotation key that ranked above the one that made it (did:plc v0.3.0, checked 2026-12-08). A binding whose DID changed less than 72 hours before is accepted at once, provisionally, so a person isn't locked out for three days. Once the window has passed it is checked again. If the same operation is still in force and the DID still vouches for it, it's final. Otherwise it's suspended, signs nothing more, and the person is told. Only a resolution made after the window closed can make a binding final; a later operation that keeps the custodian key restarts the window rather than suspending it (0.75.0). A provider may require a finalized DID, with `minimumAssurance` `{ "finalizedDid": true }` for a kind of consent. It applies however the consent was given, by the person's own key or a host's attestation (0.75.0), and `{ "assurance": "person_key", "finalizedDid": true }` asks for both.
 - **Deactivated DIDs.** A tombstoned DID takes no new bindings. Mandates already given keep the standing they had when checked.
 - **Post-quantum.** `did:plc` keys are secp256k1 or P-256 only, so a DID's own control is classical. The binding stays hybrid-signed by its enroller, and each binding is judged as checked when received, so a DID broken into later can't forge past consents.
+- **Whatever version a binding states.** Every one of these checks applies to every binding whose `personId` is a DID, whatever its `schemaVersion` says (0.75.0). A security check never rests on a version the signer chose.
 - **One custodian at a time** in 0.74.0.
 
 Other protocols can carry a mandate. Providers verify the mandate, not the carrier, so one format works with every agent.
@@ -1658,8 +1659,18 @@ Each operation names the roles that may call it and the scope it needs, in `OPER
 | `provider` | A lender, bank, insurer, broker, or agency | respond to quote requests, open and review conditions, confirm deletion |
 | `publisher` | A shopping service for personal finance products, or a registry | search, send quote requests, maintain provider profiles, publish records |
 | `participant` | A party to a shopper's transaction: a real estate agent, a settlement agent, a closing attorney | see the milestones, letters, contract, and documents the buyers granted it |
+| `service` | A data or verification service: a signing service, and identity, credit, income and employment, and property data services (0.75.0) | submit the signature evidence it signed |
 
 Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, `finance:lock`, `finance:message`, `finance:respond`, `finance:underwrite`, `finance:profile`, `finance:privacy`, `finance:publish`, `finance:audit`.
+
+**Data and verification services** add facts or proof to a shopper's transaction: a signing service's evidence, an identity check, a credit report, an income or employment verification, a property's flood zone or roof read from public records or aerial imagery. They are not providers, which offer the products, and the protocol's verifiers are whoever checks a signature, which a service's own customers do. A service:
+
+- is identified by its domain, and publishes the keys it signs with in a manifest that only publishes keys ([section 1](#1-discovery)), which registries pin like any publisher's ([section 11a](#11a-registries));
+- signs what it produces, and says where each fact came from: signature evidence, a `verification`, or a fact whose source is `third_party_verification` or, for an estimate, `third_party_estimate`;
+- receives personal data only under the person's consent, whether a provider orders it (a credit report) or the person chooses it (linking their own account);
+- submits only what it signed: a service calling `submit_signature_evidence` must be the evidence's own service.
+
+Before 0.75.0 a signing service submitted evidence as a `publisher`, which is still accepted.
 
 There's no regulator or auditor role. A lender's compliance staff act as the `provider`, under `finance:audit` alone. That scope reads the lender's audit trail and exports exam packages, and does nothing else.
 

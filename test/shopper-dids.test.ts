@@ -10,7 +10,7 @@ import { keysFromManifest, RecordKey } from "../src/protocol/registry";
 import { PersonKeyBinding, signKeyBinding, verifyKeyBinding, didProofClaims } from "../src/protocol/keyBindings";
 import { didIssue, didKeyToJwk, jwkToDidKey, resolveDid, resolvedFromPlcLog, resolvedFromWebDocument, signDidProof, didWebOnEnrollerDomain, type ResolvedDid } from "../src/protocol/did";
 import { ReferenceRouter } from "../src/protocol/router";
-import { signMandate, type MandateClaimsT } from "../src/protocol/mandates";
+import { signMandate, signHostAttested, type MandateClaimsT } from "../src/protocol/mandates";
 import { ProviderProfile } from "../src/protocol/providers";
 
 let passes = 0, failures = 0;
@@ -96,7 +96,15 @@ const resolved = (over: Partial<ResolvedDid> = {}): ResolvedDid => ({ did: DID, 
 const b1 = bind();
 report(PersonKeyBinding.safeParse(b1).success && verifyKeyBinding(b1, enrollerKeys, clock, clock, resolved()).length === 0, "binding: a DID's custodian vouches for a key, with the enroller's hybrid signature and the DID's custodian key");
 report(!PersonKeyBinding.safeParse({ ...b1, didProof: undefined }).success && throws(() => signKeyBinding(body() as never, enroller.privateKey, "enroll-1", ALSO)), "binding: one for a DID without a didProof is refused (0.74.0), and can't be signed");
-report(PersonKeyBinding.safeParse(signKeyBinding(body({ schemaVersion: "0.73.0" }) as never, enroller.privateKey, "enroll-1", ALSO)).success, "binding: one written for 0.73 keeps its old rules, so a DID there is just an id");
+// 0.74.1: the DID checks don't rest on a version the signer chose
+report(throws(() => signKeyBinding(body({ schemaVersion: "0.73.0" }) as never, enroller.privateKey, "enroll-1", ALSO))
+  && !PersonKeyBinding.safeParse({ ...b1, schemaVersion: "0.73.0", didProof: undefined }).success,
+  "downgrade: a binding for a DID marked 0.73.0 without a didProof is refused, not taken under older rules");
+const downgraded = bind({ schemaVersion: "0.73.0" });
+report(verifyKeyBinding(downgraded, enrollerKeys, clock, clock).some((x) => x.includes("resolve")) && verifyKeyBinding(bind({ schemaVersion: "0.73.0" }, other.privateKey), enrollerKeys, clock, clock, resolved()).some((x) => x.includes("custodian key")),
+  "downgrade: one marked 0.73.0 still needs the DID resolved and the custodian's own proof");
+report(verifyKeyBinding(b1, enrollerKeys, clock, clock, resolved({ resolvedAt: "2026-12-01T00:00:00Z" })).some((x) => x.includes("resolve it again")), "binding: a DID resolved before the binding was issued is resolved again first");
+report(throws(() => didKeyToJwk(`did:key:z${"2".repeat(5000)}`)), "did:key: an overlong string is refused before any big-number work");
 report(!PersonKeyBinding.safeParse({ ...b1, personId: "example:pat" }).success, "binding: only a binding for a DID carries a didProof");
 report(throws(() => bind({ personId: "did:web:people.publisher.example" })) && !PersonKeyBinding.safeParse({ ...b1, personId: "did:web:people.publisher.example" }).success, "binding: a did:web on the enroller's own domain is refused, since it could never move");
 report(verifyKeyBinding(b1, enrollerKeys, clock, clock).some((x) => x.includes("resolve")), "binding: a verifier must resolve the DID before it can accept a binding for it");
@@ -152,6 +160,48 @@ const before = notes.length;
 report(JSON.stringify(rolled.recheckDids()) === JSON.stringify([b1.id]) && rolled.didChecks.get(b1.id)?.suspended === true, "rollback: when the change was undone, the binding is suspended");
 report(!rolled.check(consent("example:m-did-4")).ok, "rollback: a suspended binding's key signs nothing");
 report(notes.slice(before).some((n) => n.to === "pat@home.example" && n.subject.includes("suspended")), "rollback: the person is told");
+
+// ---- 6. the audit of 0.74.0
+// a DID binding's revocation, with no proof, is taken by the router
+clock = "2026-12-14T12:00:00Z";
+dids.set(DID, resolved({ opAt: "2026-12-01T00:00:00Z", resolvedAt: "2026-12-10T12:00:00Z" }));
+const rv = routerFor();
+report(rv.registerKeyBinding(b1).length === 0, "revoke: the router holds Pat's DID binding");
+const { signature: _s1, cosignatures: _c1, didProof: _d1, ...b1Fields } = b1;
+const revokeNow = signKeyBinding({ ...b1Fields, revokedAt: clock } as never, enroller.privateKey, "enroll-1", ALSO);
+const rvIssues = rv.registerKeyBinding(revokeNow);
+report(rvIssues.length === 0 && !!rv.keyBindings.get(b1.id)?.revokedAt, "revoke: the enroller's revocation without a didProof is taken, after the handover too", rvIssues.join("; "));
+
+// a finalized DID is required whoever signs: a host's attestation for a DID changed within 72 hours is refused too
+const host = kp(), hostPq = generateMlDsa("ML-DSA-65"), HOST_PQ = [{ key: hostPq.secretKey, kid: "attest-pq-1" }];
+const hostKeys = keysFromManifest([RecordKey.parse({ kid: "attest-1", jwk: jwk(host) }), RecordKey.parse({ kid: "attest-pq-1", jwk: hostPq.jwk })]);
+const attRouter = (min: object) => new ReferenceRouter({ profiles: [profile(min)], institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [PROVIDER]: "secret-b-0123456789" },
+  enrollerKeys: { [ENROLLER]: enrollerKeys }, attestingHosts: { [ENROLLER]: hostKeys }, didDocuments: (d: string) => dids.get(d), now: () => clock, transport: () => 200,
+  notify: () => {}, replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example" } as never);
+const hostConsent = (id: string) => signHostAttested({ id, type: "data_sharing_consent", subject: HH, personId: DID, issuedAt: clock, expiresAt: "2027-01-31T00:00:00Z", humanPresent: true,
+  providerId: PROVIDER, applicationId: "example:app-1", fields: ["income"], ssn: false } as MandateClaimsT,
+  { host: { domain: ENROLLER, name: "Example Publisher" }, sessionId: "sess-1", verifiedBy: "email_verified", at: clock, personPresent: true, screenSha256: "sha256:" + "5".repeat(64) } as never, host.privateKey, "attest-1", HOST_PQ);
+dids.set(DID, resolved({ opAt: "2026-12-14T00:00:00Z", resolvedAt: clock }));
+const fin = attRouter({ data_sharing_consent: { finalizedDid: true } });
+report(!fin.check(hostConsent("example:m-att-1")).ok, "finalized: a host's attestation for a DID changed within 72 hours is refused where a finalized DID is required");
+dids.set(DID, resolved({ opAt: "2026-12-01T00:00:00Z", resolvedAt: clock }));
+report(fin.check(hostConsent("example:m-att-2")).ok, "finalized: and taken once the DID's change is older than 72 hours");
+report(!attRouter({ data_sharing_consent: { assurance: "person_key", finalizedDid: true } }).check(hostConsent("example:m-att-3")).ok,
+  "finalized: a provider can require the person's own key and a finalized DID together");
+
+// re-checking: a stale cache can't finalize, and a benign later operation doesn't suspend
+clock = "2026-12-10T12:00:00Z";
+dids.set(DID, resolved({ opAt: "2026-12-10T00:00:00Z", resolvedAt: clock }));
+const rc = routerFor();
+report(rc.registerKeyBinding(b1).length === 0 && rc.didChecks.get(b1.id)?.provisional === true, "recheck: provisional when taken in");
+clock = "2026-12-14T12:00:00Z";   // past the window, but the cache still holds the resolution from when it was taken in
+report(rc.recheckDids().length === 0 && rc.didChecks.get(b1.id)?.provisional === true, "recheck: a resolution from before the window closed can't make it final");
+dids.set(DID, resolved({ opAt: "2026-12-12T00:00:00Z", resolvedAt: clock }));   // a later operation that kept the custodian key
+report(rc.recheckDids().length === 0 && rc.didChecks.get(b1.id)?.provisional === true && rc.didChecks.get(b1.id)?.didOpAt === "2026-12-12T00:00:00Z" && !rc.didChecks.get(b1.id)?.suspended,
+  "recheck: a later operation that kept the custodian key isn't suspended; its window starts again");
+clock = "2026-12-16T12:00:00Z";
+dids.set(DID, resolved({ opAt: "2026-12-12T00:00:00Z", resolvedAt: clock }));
+report(rc.recheckDids().length === 0 && rc.didChecks.get(b1.id)?.provisional === false, "recheck: final once the operation in force is 72 hours old");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

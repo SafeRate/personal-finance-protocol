@@ -14,12 +14,14 @@ import type { OperationName } from "./protocol";
 
 /**
  * "shopper" covers the person and the agent acting for them. "publisher" is a shopping service for personal finance products, or a registry. "participant" is a party to a shopper's transaction (a
- * real estate agent, a settlement agent, a closing attorney): it sees only what the buyers grant it.
+ * real estate agent, a settlement agent, a closing attorney): it sees only what the buyers grant it. "service" (0.75.0) is a data or
+ * verification service, identified by its domain: a signing service, and identity, credit, income and property data services. It
+ * submits what it signed and nothing else.
  *
  * There's no regulator role. A lender's compliance staff are the provider, under the finance:audit scope; a
  * regulator gets a signed exam package from the lender when it asks (audit.ts), and never a connection of its own.
  */
-export type Role = "shopper" | "provider" | "publisher" | "participant";
+export type Role = "shopper" | "provider" | "publisher" | "participant" | "service";
 export type Principal = { role: Role; subjectId: string; scopes: string[] };
 
 /** open: anyone may call it without credentials (registry reads, so records can be read and mirrored freely). */
@@ -49,15 +51,15 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   put_provider_profile: { roles: ["provider", "publisher"], scope: "finance:profile" },
   revoke_consent: { roles: ["shopper"], scope: "finance:apply" },
   confirm_deletion: { roles: ["provider"], scope: "finance:privacy" },
-  find_providers: { roles: ["shopper", "provider", "publisher", "participant"], scope: "finance:read", open: true },
-  discover_products: { roles: ["shopper", "provider", "publisher", "participant"], scope: "finance:read", open: true },
+  find_providers: { roles: ["shopper", "provider", "publisher", "participant", "service"], scope: "finance:read", open: true },
+  discover_products: { roles: ["shopper", "provider", "publisher", "participant", "service"], scope: "finance:read", open: true },
   set_notifications: { roles: ["shopper", "publisher"], scope: "finance:apply" },
   confirm_forwarded_quote: { roles: ["shopper"], scope: "finance:apply" },
   request_prequalification: { roles: ["shopper"], scope: "finance:apply" },
   issue_prequalification: { roles: ["provider"], scope: "finance:respond" },
   request_letter: { roles: ["shopper"], scope: "finance:apply" },
   issue_letter: { roles: ["provider"], scope: "finance:respond" },
-  verify_letter: { roles: ["shopper", "provider", "publisher", "participant"], scope: "finance:read", open: true },
+  verify_letter: { roles: ["shopper", "provider", "publisher", "participant", "service"], scope: "finance:read", open: true },
   request_competing_offer: { roles: ["shopper"], scope: "finance:apply" },
   respond_competing_offer: { roles: ["provider"], scope: "finance:respond" },
   get_competing_offer: { roles: ["shopper", "provider"], scope: "finance:read" },
@@ -71,7 +73,7 @@ export const OPERATION_ACCESS: Record<OperationName, { roles: Role[]; scope: str
   sign_document: { roles: ["shopper"], scope: "finance:sign" },
   decline_signature: { roles: ["shopper"], scope: "finance:sign" },
   void_signature_request: { roles: ["provider"], scope: "finance:sign" },
-  submit_signature_evidence: { roles: ["provider", "publisher"], scope: "finance:sign" },
+  submit_signature_evidence: { roles: ["provider", "publisher", "service"], scope: "finance:sign" },
   share_documents: { roles: ["shopper"], scope: "finance:apply" },
   fetch_document: { roles: ["provider", "participant"], scope: "finance:read" },
   list_document_access: { roles: ["shopper"], scope: "finance:read" },

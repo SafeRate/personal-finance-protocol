@@ -14,7 +14,7 @@
  */
 import { z } from "zod";
 import { createHash, createSign, type KeyObject, createPublicKey } from "node:crypto";
-import { Hostname, IsoDateTime, RecordId, SchemaVersion, zodIssues, writtenFor, SINCE_0_74 } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, SchemaVersion, zodIssues } from "../core/primitives";
 import { didIssue, didProofIssues, didWebOnEnrollerDomain, isDid, withinRecoveryWindow, type DidProofClaims, type ResolvedDid } from "./did";
 import { JwsMandate, canonicalHash, canonicalHashMatches, canonicalJson, mandateChallenge, type MandateClaimsT, type PersonKey } from "./mandates";
 import { b64u } from "./es256";
@@ -53,12 +53,14 @@ export const PersonKeyBinding = z.object({
    */
   didProof: z.string().min(1).optional(),
 }).superRefine((b, ctx) => {
-  if (writtenFor(b.schemaVersion, SINCE_0_74) && isDid(b.personId)) {
+  // A DID person id gets every DID check whatever schemaVersion the binding states (0.74.1): a security check never
+  // rests on a version the signer chose, or a binding marked 0.73.0 could vouch for a DID without its custodian.
+  if (isDid(b.personId)) {
     const bad = didIssue(b.personId);
     if (bad) ctx.addIssue({ code: "custom", path: ["personId"], message: bad });
     else if (didWebOnEnrollerDomain(b.personId, b.enroller.domain)) ctx.addIssue({ code: "custom", path: ["personId"], message: "a did:web on the enroller's own domain names the custodian forever and can't move with the person: use did:plc" });
     if (!b.didProof && !b.revokedAt) ctx.addIssue({ code: "custom", path: ["didProof"], message: "a binding for a DID carries a didProof by the DID's custodian key" });
-  } else if (b.didProof) ctx.addIssue({ code: "custom", path: ["didProof"], message: "only a binding for a person identified by a DID (0.74.0) carries a didProof" });
+  } else if (b.didProof) ctx.addIssue({ code: "custom", path: ["didProof"], message: "only a binding for a person identified by a DID carries a didProof" });
   if (b.key.format === "webauthn" && !b.key.rpId) ctx.addIssue({ code: "custom", path: ["key", "rpId"], message: "a passkey names its relying party" });
   if (b.key.format === "jws" && (b.key.rpId || b.key.origins)) ctx.addIssue({ code: "custom", path: ["key"], message: "only a passkey has a relying party and origins" });
 });
@@ -105,8 +107,10 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
  * enroller that made a binding can always withdraw it, even after it has handed the DID to another custodian.
  */
 export function didBindingIssues(b: PersonKeyBindingT, did: ResolvedDid | undefined): string[] {
-  if (!writtenFor(b.schemaVersion, SINCE_0_74) || !isDid(b.personId) || b.revokedAt) return [];
+  if (!isDid(b.personId) || b.revokedAt) return [];
   if (!did) return [`resolve ${b.personId} first (resolveDid) and check the binding against what it says`];
+  // resolved before the binding was made, the DID may have named another custodian key since: resolve it again
+  if (Date.parse(did.resolvedAt) < Date.parse(b.issuedAt) - 5 * 60_000) return [`${b.personId} was resolved at ${did.resolvedAt}, before the binding was issued: resolve it again`];
   if (did.did !== b.personId) return [`the DID resolved is ${did.did}, not the binding's ${b.personId}`];
   if (did.tombstoned) return [`${b.personId} was deactivated: it takes no new bindings`];
   const { signature: _s, cosignatures: _c, didProof, ...rest } = b;
@@ -119,7 +123,7 @@ export function didBindingIssues(b: PersonKeyBindingT, did: ResolvedDid | undefi
  * once the window has passed.
  */
 export const didBindingProvisional = (b: PersonKeyBindingT, did: ResolvedDid | undefined, at: string) =>
-  writtenFor(b.schemaVersion, SINCE_0_74) && isDid(b.personId) && !b.revokedAt && !!did && withinRecoveryWindow(did, at);
+  isDid(b.personId) && !b.revokedAt && !!did && withinRecoveryWindow(did, at);
 
 /** The person key a valid binding vouches for, keyed by its kid (a passkey's credential id). */
 export function personKeyFromBinding(b: PersonKeyBindingT): [string, PersonKey] {

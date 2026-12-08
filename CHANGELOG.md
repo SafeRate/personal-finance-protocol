@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.75.0 — Services, people first, and the audit of 0.74.0
+
+Published 2026-12-08. Minor. A new role for data and verification services, wording that puts people before their agents, and fixes for what the external audit of 0.74.0 found in shopper DIDs. A provider's `minimumAssurance` gains one optional field, which is why this is a minor and not a patch.
+
+- **Data and verification services (PROTOCOL §16).** A new role, `service`: signing services, and identity, credit, income and employment, and property data services. A service is identified by its domain, publishes its keys in a keys-only manifest that registries pin, signs what it produces, and receives personal data only under the person's consent. It may call `submit_signature_evidence` only for evidence it signed itself; a signing service submitting as a `publisher`, as before, is still accepted. Services may use the open reads (`find_providers`, `discover_products`, `verify_letter`). They aren't called verifiers, which in this protocol means whoever checks a signature, or providers, which offer the products.
+- **People first.** The README, the specification's opening, the package description, the home page and the kit now say the protocol is for people and the AI agents they choose: "Shop for loans and savings, yourself or with your AI agent." The home page lists data and verification services among who it's for.
+- **Audit, high: a version downgrade skipped every DID check.** A binding for a DID marked `schemaVersion` 0.73.0 was taken under the older rules, with no `didProof`, so any registered enroller could vouch for a key under anyone's DID. Every DID check now applies to every binding whose `personId` is a DID, whatever version it states.
+- **Audit, high: a DID binding's revocation was refused by the reference router.** It compared the revocation with the binding it withdraws including `didProof`, which a revocation leaves out. It no longer does.
+- **Audit, high: `finalizedDid` was skipped for a host's attestation**, and couldn't be asked for together with the person's own key. It now applies at every assurance level: a host-attested consent for a DID changed within 72 hours, or never resolved, is refused where a finalized DID is required. `minimumAssurance` may say `{ "assurance": "person_key", "finalizedDid": true }`. The router finds the binding through the key that actually signed, as its live keyring holds it, not any binding with that key id.
+- **Audit, medium: re-checking after the window.** `recheckDids` makes a binding final only from a resolution made after the window closed, not a cached one from before. A later operation that kept the custodian key restarts the window instead of suspending the binding. A DID resolved before a binding was issued is resolved again first.
+- **Audit, nit:** a `did:key` longer than 64 characters is refused before any big-number work.
+- The audit found the hand-written P-256 point decompression correct, and the property attributes, the site-password fix and the SIPC rule clean.
+- Tests: `test/shopper-dids.test.ts` grows to 65 checks; `test/routed-documents.test.ts` covers a service submitting its own evidence and refuses another service's. Fixtures: `didMarkedOlderWithoutProof` (person-key binding); `personKeyAndFinalizedDid` and `unknownAssurance` (provider profile).
+
 ## 0.74.0 — A person's identity that moves with them
 
 Published 2026-12-08. Minor. A person may be identified by a DID their custodian manages, so their identity and their history of consents follow them from one custodian to another. Also six property attributes for estimates from aerial imagery, and two fixes from the review of 0.73.0. No record valid under 0.73 becomes invalid.

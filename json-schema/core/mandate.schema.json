@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.74/mandate.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.75/mandate.schema.json",
   "title": "Mandate claims",
   "description": "What a person authorized: an intent with limits, data-sharing consent, a disclosure acknowledgment, or a lock acceptance bound to a quote hash.",
   "x-stability": "stable",

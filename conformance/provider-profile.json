@@ -211,6 +211,59 @@
           }
         }
       }
+    },
+    {
+      "name": "personKeyAndFinalizedDid",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "minimumAssurance": {
+          "data_sharing_consent": {
+            "assurance": "person_key",
+            "finalizedDid": true
+          }
+        }
+      }
     }
   ],
   "invalid": [
@@ -446,6 +499,58 @@
         "minimumAssurance": {
           "data_sharing_consent": {
             "finalizedDid": "yes"
+          }
+        }
+      }
+    },
+    {
+      "name": "unknownAssurance",
+      "record": {
+        "institutionId": "example:inst_first_bank",
+        "version": 1,
+        "updatedAt": "2026-11-01T00:00:00Z",
+        "hostedBy": "registry",
+        "accepts": [
+          {
+            "requestType": "quote_request",
+            "verticals": [
+              "mortgage"
+            ],
+            "purposes": [
+              "purchase"
+            ],
+            "states": [
+              "IL"
+            ],
+            "loanAmountCents": {
+              "min": 10000000,
+              "max": 200000000
+            },
+            "minCreditScore": 620
+          }
+        ],
+        "delivery": {
+          "webhook": {
+            "url": "https://bank.example/hooks",
+            "signing": "standard-webhooks"
+          },
+          "fallback": {
+            "email": [
+              "mortgage@bank.example"
+            ]
+          }
+        },
+        "responseChannels": [
+          "api",
+          "pricing_engine"
+        ],
+        "commitments": {
+          "acknowledgeWithinMinutes": 5,
+          "respondWithinHours": 1
+        },
+        "minimumAssurance": {
+          "data_sharing_consent": {
+            "assurance": "wallet"
           }
         }
       }
