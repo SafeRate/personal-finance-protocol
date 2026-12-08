@@ -186,6 +186,8 @@ const fin = attRouter({ data_sharing_consent: { finalizedDid: true } });
 report(!fin.check(hostConsent("example:m-att-1")).ok, "finalized: a host's attestation for a DID changed within 72 hours is refused where a finalized DID is required");
 dids.set(DID, resolved({ opAt: "2026-12-01T00:00:00Z", resolvedAt: clock }));
 report(fin.check(hostConsent("example:m-att-2")).ok, "finalized: and taken once the DID's change is older than 72 hours");
+dids.set(DID, resolved({ opAt: "2026-12-01T00:00:00Z", resolvedAt: "2026-12-01T12:00:00Z" }));   // cached from inside the window, never refreshed
+report(!fin.check(hostConsent("example:m-att-2b")).ok, "finalized: a cached resolution from inside the window doesn't show the change stood");
 report(!attRouter({ data_sharing_consent: { assurance: "person_key", finalizedDid: true } }).check(hostConsent("example:m-att-3")).ok,
   "finalized: a provider can require the person's own key and a finalized DID together");
 

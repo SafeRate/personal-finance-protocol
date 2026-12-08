@@ -1,11 +1,10 @@
-# Field dictionary (v0.75)
+# Field dictionary (v0.76)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
 - **cents** fields are integer cents; **pct** fields are 0–100 percentages.
 - Resolution: the first path that has a value wins; otherwise the field is derived; otherwise the caller provides it in `inputs`. A field with no value makes its rule *unknown* (decision `needs_info`), never a silent pass or fail.
 - Path selectors, applied left to right: `[key=a|b]` filters an array (`_` matches a missing key); `[key=$path]` matches a value elsewhere in the context; `[key~value]` matches arrays containing a value; `[latest:key]` takes the most recent; `[only]` takes the single match, or nothing when there are several.
-- MISMO names are references to MISMO 3.4 data points for mapping; definitions remain MISMO's.
 
 | Field | Type | Source | Meaning |
 | --- | --- | --- | --- |

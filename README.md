@@ -5,12 +5,12 @@
 An open schema and agentic protocol for financial products — mortgages, home equity, deposits, Treasuries and funds — together with the institutions that offer them, the shopper's scenario, and the quotes they receive. Written in [Zod](https://zod.dev) and published as JSON Schema, with a language-neutral conformance suite.
 
 - **The schema** describes products, shoppers, quotes, and institutions.
-- **The [field dictionary](FIELDS.md)** names every value a rule or screener can test, with its type, MISMO term, and where to find it.
+- **The [field dictionary](FIELDS.md)** names every value a rule or screener can test, with its type and where to find it.
 - **The evaluator** screens a product against a shopper's data and explains each decision: loans of every vertical (purpose, credit by bureau and model, collateral, county loan limits, income as a share of area median income), deposits (APY for the amount, interest, minimums, penalties), and insurance (risk appetite, coverages, and each driver's, vehicle's, and home's risk questions as asked in the shopper's state).
 - **The [registry](registry/README.md)** is reference data the protocol maintains, as versioned JSON: FHFA's and HUD's county loan limits, the attribute registry of risk questions, and shared insurance question sets, each citing its source and when it was checked.
 - **The [protocol](PROTOCOL.md)** carries all of it between people, the AI agents they choose, providers, and the data and verification services they rely on: discovery, operations over REST and MCP, signed mandates, and human handoff, plus anonymous quote requests, routing to providers by signed webhook or fallback, and one response format from any channel, including brokers quoting for wholesale lenders and agents for their carriers or franchise brands; then choosing a provider, Loan Estimates, and underwriting conditions that a borrower's agent can work through, with the person attesting to anything said in their name. Deposit account openings use the same application flow, and signed attribution records which source originated each request and how every provider was placed, through to outcomes. Requests can go to chosen providers, the best matches, or every qualifying provider until a deadline. Providers say how each kind of event reaches them (webhook, email, text, portal, or a queue they pull) in a signed profile hosted on their own domain, and publish signed products to any registry that implements the protocol's registrar rules, themselves or through a managed host, and become findable by any AI assistant through the project's public MCP connector over the registry. Each borrower on a request hears about it by email, text, or their own agent, and can forward quotes from lenders who reached them directly; consents, contact releases, and joint applications need each person's own signature.
 
-**Status: draft v0.75** (every 0.75.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
+**Status: draft v0.76** (every 0.76.x release has the same schemas). Core records are stable within a minor version; extensions are experimental. Before 1.0, the core will be validated against production product data.
 
 **Scope: United States.** Version 1.0 covers financial products offered in the US. Its checks follow US rules: state codes, NMLS ids, FIPS counties, federal disclosures.
 
@@ -87,7 +87,7 @@ const result = screenFinancingProduct(product, { scenario, household });
 // result.fieldsUsed: [{ field: "appraisedValueCents", value: 9500000, from: "household.assets[kind=property].valuations[method=full_appraisal|…][latest:effectiveDate].valueCents" }]
 ```
 
-Rules name fields from the dictionary (`appraisedValueCents`, `ltv`, `purchasePriceCents`, …), never raw paths, and are type-checked: money must be integer cents, enum values must exist, unknown fields are rejected. Property values are kept apart: appraised value (with method and effective date), purchase price, and estimated value are distinct, and LTV uses the lesser of price and appraisal on a purchase. CLTV adds the first lien only for a second lien (home equity, piggyback); a refinance pays the first lien off. A rule's cap, like every other check, asks for a value it doesn't have rather than passing.
+Rules name fields from the dictionary (`appraisedValueCents`, `ltv`, `purchasePriceCents`, …), never raw paths, and are type-checked: money must be integer cents, enum values must exist, unknown fields are rejected. Property values are kept apart: the appraised value (with its method and effective date), the purchase price, and the shopper's estimated value are distinct, and LTV uses the lesser of price and appraisal on a purchase. CLTV adds the first lien only for a second lien (home equity, piggyback); a refinance pays the first lien off. A rule's cap, like every other check, asks for a value it doesn't have rather than passing.
 
 ## Transactions
 
@@ -113,7 +113,7 @@ Providers receive derived facts by default. Raw transactions are shared only und
 ## Interoperability
 
 - **schema.org:** `financingToSchemaOrg`, `depositToSchemaOrg`, and `instrumentToSchemaOrg` emit JSON-LD (`MortgageLoan`, `CreditCard`, `LoanOrCredit`, `DepositAccount`, `InvestmentFund`) for product pages. Examples in `examples/schema-org/`.
-- **Designed to map to:** MISMO 3.4 (mortgage applications), openIDS (property risk), FIGI and CUSIP (securities), Australia's CDR product reference data (structural model). Formal mappings are planned.
+- **Designed to map to:** the industry's mortgage application formats, openIDS (property risk), FIGI and CUSIP (securities), Australia's CDR product reference data (structural model). Formal mappings are planned.
 
 ## Conformance
 
@@ -134,5 +134,6 @@ Registry data is rebuilt from its public sources with `bash research/fetch.sh` (
 - [CHANGELOG.md](CHANGELOG.md).
 - [GOVERNANCE.md](GOVERNANCE.md): who steers the protocol. [SECURITY.md](SECURITY.md): reporting a vulnerability.
 - Code, the JSON Schemas and the conformance fixtures are under [Apache 2.0](LICENSE). The specification, other documentation and the registry data are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [NOTICE](NOTICE) lists which folders are which. Neither license covers the name Personal Finance Protocol, its logo, or the design of the website.
+- Other names are their owners'. MISMO is a trademark of the Mortgage Industry Standards Maintenance Organization; this project names MISMO formats only to say which an export uses, and isn't affiliated with or endorsed by MISMO. It includes none of MISMO's schemas or data dictionary.
 
 Created and maintained by [Safe Rate](https://saferate.com).

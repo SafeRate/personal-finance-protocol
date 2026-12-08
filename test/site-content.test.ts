@@ -169,6 +169,19 @@ report(listedRecords.length === Object.keys(ROOTS).length && new Set(listedRecor
   report(pagesIn && lost.length === 0 && found.some((i) => i.href === "/spec/#6-mandates") && served("search.json") && served("search.md"),
     "site content: the search looks through every page and the sections of those that have them, each section at an anchor on its page", lost.map((i) => i.href).join(", ") || `${found.length} pages and sections`);
 }
+// 0.76.0: the search finds every field of every schema and every attribute, in a reader's words too
+{
+  const deeper = data<{ title: string; href: string; kind: string; about?: string }[]>("search-fields");
+  const reg = data<Registry>("registry"), attrIds = new Set(reg.attributes.records.map((a) => a.id));
+  const find = (w: string) => deeper.filter((i) => `${i.title} ${i.about ?? ""}`.toLowerCase().includes(w));
+  report(deeper.filter((i) => i.kind === "Attribute").every((i) => attrIds.has(i.href.split("#")[1])) && deeper.filter((i) => i.kind === "Attribute").length === attrIds.size,
+    "site content: every attribute is searchable, each at its place on the registry page");
+  report(find("flood").some((i) => i.href === "/registry/#flood_zone") && find("pool").some((i) => i.href === "/registry/#has_pool"),
+    "site content: a search for a flood zone or a pool finds the attribute");
+  report(find("house").some((i) => i.href === "/schemas/household/#field-assets/kind-property") && find("boat").some((i) => i.href.endsWith("#field-assets/kind-vessel"))
+    && find("car").some((i) => i.href.endsWith("#field-assets/kind-vehicle")), "site content: a search for a house, a boat or a car finds what a household holds");
+  report(deeper.some((i) => i.href === "/schemas/household/#field-assets/kind-property.purchasePriceCents"), "site content: a field deep inside a record is searchable at its own address");
+}
 // the search field is a form for the search page: the app's security policy must let a form go to the site itself
 report(/form-action 'self'/.test(readFileSync("apps/site/src/start.ts", "utf8")), "site content: the app's security policy lets the search form load the search page");
 // every schema in one file: a JSON Schema bundle that an independent validator loads once, then checks each record type's

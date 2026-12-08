@@ -1080,7 +1080,8 @@ export class ReferenceRouter {
         pending = !bindingId || this.didChecks.get(bindingId)?.provisional !== false;
       } else {
         const did = this.o.didDocuments?.(v.claims.personId);
-        pending = !did || did.tombstoned || withinRecoveryWindow(did, this.o.now());
+        // as in recheckDids: only a resolution made after the window closed shows the change stood (0.76.0)
+        pending = !did || did.tombstoned || withinRecoveryWindow(did, did.resolvedAt) || withinRecoveryWindow(did, this.o.now());
       }
       if (pending) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a DID that changed more than 72 hours ago for ${wantsFinal.replace(/_/g, " ")}; this person's DID changed more recently, or hasn't been checked.` }) };
     }

@@ -172,7 +172,7 @@ export type Story = Meta & { slug: string; summary: string; schemaVersion: strin
   spec: Record<string, string> };
 
 /** One field of the dictionary. Where its value comes from is one of: paths tried in order, the things it is derived from, or who provides it. */
-export type DictField = { name: string; type: string; values?: string[]; mismo?: string; meaningHtml: string;
+export type DictField = { name: string; type: string; values?: string[]; meaningHtml: string;
   paths?: string[];
   /** What a derived field is worked out from. `field` says whether one of them is itself a field of the dictionary. */
   from?: { name: string; field: boolean }[];

@@ -47,6 +47,12 @@ for (const page of index.pages) {
     if (frag && !ids.get(target)!.has(decodeURIComponent(frag))) problems.push(`${here}: no #${frag} on ${target}`);
   }
 }
+// every result the site's search can give leads somewhere: each page, and each anchor on it, fields and attributes included (0.76.0)
+for (const item of JSON.parse(readFileSync(`${PUBLIC}/search.json`, "utf8")) as { href: string }[]) {
+  const [path, frag] = item.href.split("#");
+  if (!ids.has(path)) { problems.push(`search: ${item.href} leads to a page that wasn't read`); continue; }
+  if (frag && !ids.get(path)!.has(frag)) problems.push(`search: no #${frag} on ${path}`);
+}
 // an address the build never wrote is not found, and says so
 const missing = await get("/no-such-page/");
 if (missing.status !== 404 || !missing.text.includes("Not found")) problems.push(`/no-such-page/ answered ${missing.status}, and should be a 404 that says so`);
@@ -54,4 +60,4 @@ const bare = await fetch(`${base}/spec`, { redirect: "manual", headers: gate });
 if (bare.status < 300 || bare.status > 399 || !bare.headers.get("location")?.endsWith("/spec/")) problems.push(`/spec answered ${bare.status}, and should send the reader to /spec/`);
 
 if (problems.length) { console.error(`${problems.length} problems:\n${[...new Set(problems)].join("\n")}`); process.exit(1); }
-console.log(`site check: ${index.pages.length} pages at ${base}, links and anchors resolve, nothing is loaded from another origin`);
+console.log(`site check: ${index.pages.length} pages at ${base}, links and anchors resolve, every search result leads somewhere, nothing is loaded from another origin`);

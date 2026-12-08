@@ -15,7 +15,8 @@ import { getSearch } from "#/server/content.functions";
 export const Route = createFileRoute("/search")({
   validateSearch: (s: Record<string, unknown>): { q?: string } =>
     typeof s.q === "string" && s.q.trim() ? { q: s.q } : {},
-  loader: () => getSearch(),
+  loaderDeps: ({ search: s }) => ({ q: s.q ?? "" }),
+  loader: ({ deps }) => getSearch({ data: { q: deps.q } }),
   head: ({ loaderData }) => pageHead(loaderData),
   component: SearchPage,
 });
@@ -62,14 +63,15 @@ function Everything({ items }: { items: SearchItem[] }) {
 }
 
 function SearchPage() {
-  const { items, title } = Route.useLoaderData();
+  const { items, title, fields, results } = Route.useLoaderData();
   const { q = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [typed, setTyped] = useState(q);
   // the words in the address are the words asked, when the reader comes back or follows a link here
   useEffect(() => setTyped(q), [q]);
+  // the server's results, over every field too, for the words in the address; while typing, the pages and sections here
   const asked = typed.trim(),
-    found = search(items, asked);
+    found = results && asked === q.trim() ? results : search(items, asked);
   return (
     <DocLayout path="/search/">
       <header className="doc-head">
@@ -77,8 +79,9 @@ function SearchPage() {
       </header>
       <article>
         <p className="lede">
-          The titles of every page and of their sections. A word that is only in a page’s text is for the browser’s own
-          find, on that page.
+          The titles of every page and of their sections, and every field of every schema, at every depth, with the
+          attribute registry: search for a house, a boat or a flood zone. A word that is only in a page’s text is for
+          the browser’s own find, on that page.
         </p>
         <search>
           <form
@@ -94,7 +97,7 @@ function SearchPage() {
               type="search"
               name="q"
               aria-label="Search the site"
-              placeholder={`Search ${items.length} titles`}
+              placeholder={`Search ${items.length + fields} titles and fields`}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
             />
@@ -118,7 +121,7 @@ function SearchPage() {
               ))}
             </ul>
           ) : (
-            <p>No page or section is called “{asked}”. Every page and section is listed below.</p>
+            <p>No page, section or field is called “{asked}”. Every page and section is listed below.</p>
           )
         ) : null}
         {!asked || !found.length ? <Everything items={items} /> : null}

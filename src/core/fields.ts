@@ -1,7 +1,6 @@
 /**
  * The field dictionary: every field a product rule, screener, watch, or intent mandate can test.
- * Rules name fields; this dictionary says exactly what each one means: its type, its MISMO term where one
- * exists, and how to find its value in a context (scenario, household, condo project, application inputs).
+ * Rules name fields; this dictionary says exactly what each one means: its type and how to find its value in a context (scenario, household, condo project, application inputs).
  *
  * Resolution order: the first `resolve` path that yields a value wins; otherwise `derive`; otherwise the
  * caller must provide it in `inputs`. An unresolved field makes a rule "unknown", never a silent pass or fail.
@@ -32,7 +31,6 @@ export type FieldDef = {
   provided?: "household" | "application" | "condo_project" | "identity_check" | "quote" | "lookup";   // caller supplies in inputs
   /** For a derived field: the inputs to ask the caller for when it can't be derived, instead of the field itself. */
   askFor?: string[];
-  mismo?: string;                      // MISMO 3.4 data point name, where one exists
 };
 
 const RESIDENCY = ["us_citizen", "permanent_resident", "non_permanent_resident", "daca", "itin", "foreign_national"] as const;
@@ -166,9 +164,12 @@ export const FIELDS = {
   monthsSinceListedForSale: { type: "integer", description: "Months since the subject property was last listed for sale (1200 if never).", resolve: ["scenario.monthsSinceListedForSale"] },
   rateType: { type: "enum", values: ["fixed", "arm", "variable"], description: "The rate wanted: fixed, adjustable (ARM), or variable, as in a product's terms.rate.type.", resolve: ["scenario.rateType"] },
   lockDays: { type: "integer", description: "Requested lock period.", provided: "quote" },
-  purchasePriceCents: { type: "cents", description: "Contract purchase price.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents", "household.assets[id=$scenario.subjectAssetId].purchasePriceCents", "household.assets[kind=property][only].purchasePriceCents"] },
-  appraisedValueCents: { type: "cents", description: "Most recent appraised value of the subject property.", resolve: [`household.assets[id=$scenario.subjectAssetId].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, `household.assets[kind=property][only].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, "scenario.collateral[kind=property][role=subject|_][only].appraisedValueCents"] },
-  estimatedValueCents: { type: "cents", description: "Estimated value before any appraisal.", resolve: ["scenario.collateral[kind=property][role=subject|_][only].estimatedValueCents", "household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents", "household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents"] },
+  purchasePriceCents: { type: "cents", description: "Contract purchase price.",
+    resolve: ["scenario.collateral[kind=property][role=subject|_][only].purchasePriceCents", "household.assets[id=$scenario.subjectAssetId].purchasePriceCents", "household.assets[kind=property][only].purchasePriceCents"] },
+  appraisedValueCents: { type: "cents", description: "Most recent appraised value of the subject property.",
+    resolve: [`household.assets[id=$scenario.subjectAssetId].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, `household.assets[kind=property][only].valuations[method=${APPRAISAL}][latest:effectiveDate].valueCents`, "scenario.collateral[kind=property][role=subject|_][only].appraisedValueCents"] },
+  estimatedValueCents: { type: "cents", description: "Estimated value before any appraisal.",
+    resolve: ["scenario.collateral[kind=property][role=subject|_][only].estimatedValueCents", "household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents", "household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents"] },
   ltvValueBasisCents: { type: "cents", description: "Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate.",
     derive: "ltvValueBasis", inputs: ["purpose", "purchasePriceCents", "appraisedValueCents", "estimatedValueCents"] },
   ltv: { type: "pct", description: "Loan-to-value.", derive: "ltv", inputs: ["loanAmountCents", "ltvValueBasisCents"] },

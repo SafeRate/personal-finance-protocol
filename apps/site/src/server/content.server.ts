@@ -32,6 +32,7 @@ import indexRaw from "../generated/index.json?raw";
 import registryRaw from "../generated/registry.json?raw";
 import schemasRaw from "../generated/schemas.json?raw";
 import searchRaw from "../generated/search.json?raw";
+import searchFieldsRaw from "../generated/search-fields.json?raw";
 import videosRaw from "../generated/videos.json?raw";
 
 const parsed = <T>(raw: string) => {
@@ -60,6 +61,8 @@ export const videos = parsed<Videos>(videosRaw);
 export const changelog = parsed<Changelog>(changelogRaw);
 /** What the site's search looks through: every page and the sections of those that have them (scripts/site/search.ts). */
 export const search = parsed<SearchItem[]>(searchRaw);
+/** Every field of every schema and every attribute, which the search page finds for the words asked (0.76.0). */
+export const searchFields = parsed<SearchItem[]>(searchFieldsRaw);
 /** The start of the first story, for the home page. */
 
 /**

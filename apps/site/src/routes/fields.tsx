@@ -18,15 +18,7 @@ export const Route = createFileRoute("/fields")({
 
 /** Whether a field says what is being looked for: in its name, its meaning, its values, or where its value comes from. */
 const says = (f: DictField, q: string) =>
-  [
-    f.name,
-    f.type,
-    f.meaningHtml,
-    f.mismo,
-    ...(f.values ?? []),
-    ...(f.paths ?? []),
-    ...(f.from ?? []).map((x) => x.name),
-  ]
+  [f.name, f.type, f.meaningHtml, ...(f.values ?? []), ...(f.paths ?? []), ...(f.from ?? []).map((x) => x.name)]
     .join(" ")
     .toLowerCase()
     .includes(q);
@@ -84,11 +76,6 @@ const Entry = ({ field }: { field: DictField }) => (
         <code>{field.name}</code>
       </a>{" "}
       <span className="f-type">{typed(field)}</span>
-      {field.mismo ? (
-        <span className="f-type">
-          MISMO <code>{field.mismo}</code>
-        </span>
-      ) : null}
     </p>
     {field.values ? (
       <p className="f-values">

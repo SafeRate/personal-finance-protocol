@@ -1,5 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { search as findIn } from "#/lib/search";
 import type { Changelog, Doc, Release } from "#/model";
 import {
   capabilities,
@@ -13,6 +14,7 @@ import {
   registry,
   schemas,
   search,
+  searchFields,
   videos,
 } from "./content.server";
 
@@ -66,11 +68,22 @@ export const getHome = createServerFn({ method: "GET" }).handler(() => home());
 export const getCheck = createServerFn({ method: "GET" }).handler(() => check());
 export const getFields = createServerFn({ method: "GET" }).handler(() => fields());
 export const getRegistry = createServerFn({ method: "GET" }).handler(() => registry());
-/** Every page and section the search looks through, with the search page's own title and description. */
-export const getSearch = createServerFn({ method: "GET" }).handler(() => ({
-  ...found(index().pages.find((p) => p.path === "/search/")),
-  items: search(),
-}));
+/**
+ * Every page and section the search looks through, with the search page's own title and description, and for the words
+ * asked, the best results among those and every field and attribute (0.76.0). The fields stay on the server: there are
+ * thousands, and a page that listed them all would be a megabyte.
+ */
+export const getSearch = createServerFn({ method: "GET" })
+  .validator((input: unknown) => {
+    const q = (input as { q?: unknown } | undefined)?.q;
+    return { q: typeof q === "string" ? q.slice(0, 200) : "" };
+  })
+  .handler(({ data }) => ({
+    ...found(index().pages.find((p) => p.path === "/search/")),
+    items: search(),
+    fields: searchFields().length,
+    ...(data.q.trim() ? { results: findIn([...search(), ...searchFields()], data.q).slice(0, 60) } : {}),
+  }));
 export const getSchemas = createServerFn({ method: "GET" }).handler(() => schemas().index);
 export const getSchema = createServerFn({ method: "GET" })
   .validator(text)

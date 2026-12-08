@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.76.0 — Everything findable, and fewer MISMO names
+
+Published 2026-12-08. Minor: the field dictionary loses a column. No schema changes.
+
+- **The site's search finds every field of every schema, at every depth,** and every attribute in the registry: 5,206 more results, each leading to its own address. A search for a house, a car or a boat finds the `property`, `vehicle` and `vessel` a household holds and a scenario finances; one for a flood zone or a pool finds the attribute. The schema page opens whatever holds the field. The header's search reads them from `/search.json`; the search page lists pages and sections, and the server finds fields for the words asked, so the page stays small. The site check now follows every search result to an anchor on a rendered page.
+- **Fewer MISMO names.** The field dictionary no longer maps 11 fields to MISMO data points: `FieldDef.mismo` is gone, and `FIELDS.md` and the site's field dictionary lose their MISMO column. Code comments no longer name MISMO data points, and the README and the specification name MISMO only where a delivered application's export format must be named (`mismo_3_4`, `mismo_3_6`), which stay as they are, as do the `mismo` submission channel and attribute mapping scheme. The README acknowledges MISMO's trademark and says the project includes none of MISMO's schemas or data dictionary.
+- **Audit, low: a stale DID cache on a host's attestation.** Where a provider requires a finalized DID, a host-attested consent is taken only from a resolution made after the 72-hour window closed, as `recheckDids` already required, not from a cached one made inside it.
+- Tests: `test/site-content.test.ts` checks that a house, a boat, a car, a flood zone and a pool are found, and that a field deep in a record is searchable at its own address; `test/shopper-dids.test.ts` grows to 66 checks.
+
 ## 0.75.0 — Services, people first, and the audit of 0.74.0
 
 Published 2026-12-08. Minor. A new role for data and verification services, wording that puts people before their agents, and fixes for what the external audit of 0.74.0 found in shopper DIDs. A provider's `minimumAssurance` gains one optional field, which is why this is a minor and not a patch.

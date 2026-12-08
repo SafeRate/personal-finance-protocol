@@ -19,9 +19,7 @@ import { Peril } from "./propertyInsurance";
 /** Appraisal methods: the ones that count as an appraised value. */
 export const APPRAISAL_METHODS = ["full_appraisal", "desktop_appraisal", "hybrid_appraisal", "drive_by", "field_review", "desk_review"] as const;
 
-/**
- * A value for an asset.
- */
+/** A value for an asset: the amount, the date it was true, how it was reached, and for an appraisal its form. */
 export const Valuation = z.object({
   valueCents: Cents,
   effectiveDate: IsoDate,
@@ -68,7 +66,7 @@ const PropertyAsset = z.object({
   address: z.string(), apn: z.string().optional(), fips: CountyFips,
   propertyType: z.string(), units: z.number().int().optional(),
   condoProjectId: z.string().optional(),
-  purchasePriceCents: Cents.optional(),       // when being purchased
+  purchasePriceCents: Cents.optional(),       // the contract price, when being purchased
   salesContractDate: IsoDate.optional(),
   valuations: z.array(Valuation),
 });
@@ -125,7 +123,7 @@ export const AssetDescription = z.discriminatedUnion("kind", [
              squareFeet: z.number().int().positive().optional(), acres: z.number().positive().optional(),   // gross living area; lot size
              decliningMarket: z.boolean().optional(),   // the appraisal reports a declining market
              estimatedValueCents: Cents.optional(),   // the shopper's estimate
-             purchasePriceCents: Cents.optional(),
+             purchasePriceCents: Cents.optional(),    // the contract price
              appraisedValueCents: Cents.optional(),   // if already appraised
              condo: z.object({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
   z.strictObject({ ...role, kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),

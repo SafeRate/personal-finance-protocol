@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.75`.** A patch release (0.75.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.76`.** A patch release (0.76.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -376,7 +376,7 @@ Message codes are stable and listed in [FIELDS.md](FIELDS.md#message-codes). Age
 - `messages`: why, with the values used. For example: "Minimum appraised value $100,000: appraisedValueCents = $95,000".
 - `fieldsUsed`: each value and where it came from, a schema path, a derivation, or a caller input. For example, the appraised value came from the household's most recent full appraisal.
 
-Rules and screeners name fields from the dictionary, never raw paths. The dictionary defines each field's type, MISMO term, and resolution.
+Rules and screeners name fields from the dictionary, never raw paths. The dictionary defines each field's type and resolution.
 
 For example, `ltvValueBasisCents` resolves this way:
 
@@ -1208,7 +1208,7 @@ Profiles are versioned. A provider's own manifest at `/.well-known/personal-fina
   That provider fetches the application itself through the API while the consent lasts. It never travels in a webhook, email, or text.
 
   If the shopper withdraws the consent, the application can't be fetched from that moment. The provider is told when it must delete the data, with `consent.revoked`.
-- **Shared documents.** A shopper keeps documents with a holder, the publisher they shop with. Documents include the 1003 they built, pay stubs, statements, and so on. The 1003 is `loan_application`, as a PDF or MISMO file.
+- **Shared documents.** A shopper keeps documents with a holder, the publisher they shop with. Documents include the 1003 they built, pay stubs, statements, and so on. The 1003 is `loan_application`, as a PDF or in an industry format.
 
   Each `document` record gives its hash, its media type, whose personal data it holds, in `people`, and its `version`. The bytes stay with the holder at `storageRef`.
 
@@ -1774,6 +1774,6 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 - **RFC 9421 verification** is built into the reference provider, as `agentKeys`, checked by `verifyRequest`. A deployment can plug in its own instead, `verifyRequestSignature`. What isn't specified is how agents' keys are registered, as covered under token issuance below.
 - **Order, deposit, and insurance application operations.**
 - **Token issuance and key distribution:** the reference implementation verifies roles, scopes, and signatures, and tokens come from the OAuth 2.1 issuer the manifest names. How agent and person keys are registered belongs to the sign-in layer, such as Poppy or OAuth.
-- The full MISMO Loan Estimate and Closing Disclosure datasets are out of scope. The closing records, in section 9, are under review.
+- The full Loan Estimate and Closing Disclosure datasets are out of scope. The closing records, in section 9, are under review.
 - **A2A binding** details: the Agent Card is defined (section 1), but how each operation maps to A2A messages and tasks over an A2A endpoint isn't yet.
 - **UCP:** UCP 2026-08-25 needs no central registration for a vendor namespace, so PFP is declared in UCP profiles as `org.personalfinanceprotocol.finance`, per section 1. Recognition by UCP's maintainers, or a UCP extension for finance, remains to be discussed with them.

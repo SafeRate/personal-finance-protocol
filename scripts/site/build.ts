@@ -29,7 +29,7 @@ import { MESSAGE_CODES } from "../../src/core/messages";
 import { copyIssues, styleIssues } from "../design-checks";
 import { ORIGIN, REPO, esc, inline, markdown, pretty, slugger, unesc } from "./markdown";
 import { BUNDLE_FROM, bundle, bundlePath } from "./bundle";
-import { searchIndex, searchTwin } from "./search";
+import { attributeItems, fieldItems, searchIndex, searchTwin } from "./search";
 import { registryPage } from "./registry";
 import { STORY_GROUPS, STORY_PARTS } from "./stories";
 import { KINDS, MEDIA_NAME, PUBLISHED, readPublished, render as renderHere, type MediaKind } from "../videos/published";
@@ -235,7 +235,7 @@ function dictionary(doc: Doc): Fields {
       const d = defs[key], group = groups.at(-1);
       if (!group) throw new Error(`${SRC}: ${key} comes before the first "// ----" heading, so the website can't say which group it is in`);
       seen.add(key);
-      group.fields.push({ name: key, type: d.type, ...(d.values ? { values: [...d.values] } : {}), ...(d.mismo ? { mismo: d.mismo } : {}), meaningHtml: inline(d.description),
+      group.fields.push({ name: key, type: d.type, ...(d.values ? { values: [...d.values] } : {}), meaningHtml: inline(d.description),
         ...(d.resolve ? { paths: d.resolve } : d.derive ? { from: (d.inputs ?? []).map((name) => ({ name, field: name in defs })) } : { provided: d.provided ?? "" }) });
     }
   }
@@ -522,8 +522,12 @@ async function everything() {
   const every = [...pages, schemas, ...Object.values(records), capIndex, ...Object.values(caps), demos, ...Object.values(stories), explorer, validator, videosData, searchPage].map(strip);
   // what the site's search looks through (scripts/site/search.ts): every page but the search page itself
   const found = searchIndex(every.filter((p) => p.path !== searchPage.path), sections);
+  // and every field of every schema, at every depth, with the attribute registry (0.76.0): the header's search reads
+  // them all from /search.json; the search page lists pages and sections, and the server finds fields for what's asked
+  const deeper = [...attributeItems(JSON.parse(read("registry/attributes.json"))), ...fieldItems(Object.values(records))];
   data("search", found);
-  put(`${PUBLIC}/search.json`, JSON.stringify(found));
+  data("search-fields", deeper);
+  put(`${PUBLIC}/search.json`, JSON.stringify([...found, ...deeper]));
   twins.set(searchPage.path, searchTwin(ORIGIN, found));
   // The pages that read as documents, in the order a reader would take them. A document left out of every group
   // would be a page nothing leads to, so that stops the build.
