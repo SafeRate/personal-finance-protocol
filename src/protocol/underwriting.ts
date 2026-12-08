@@ -45,8 +45,9 @@ export const Verification = z.object({
   providerId: RecordId,
   applicationId: RecordId,
   personId: RecordId,
-  kind: z.enum(["income", "employment", "assets", "identity"]),
-  method: z.enum(["payroll_connection", "bank_connection", "employment_database", "tax_transcript", "written_verification", "verbal_verification", "documents"]),
+  kind: z.enum(["income", "employment", "assets", "identity", "address", "property"]),   // address, property: 0.73.0
+  method: z.enum(["payroll_connection", "bank_connection", "employment_database", "tax_transcript", "written_verification", "verbal_verification", "documents",
+    "address_verification_service", "public_records", "property_data_service"]),   // 0.73.0
   source: z.string().min(1).optional(),                 // e.g. the employer or institution, as the provider records it
   result: z.enum(["verified", "partially_verified", "unable_to_verify", "discrepancy"]),
   verifiedAt: IsoDateTime,

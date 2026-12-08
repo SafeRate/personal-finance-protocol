@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.72/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.73/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, or other provider.",
   "x-stability": "stable",
@@ -60,7 +60,8 @@
         "insurance_broker",
         "managing_general_agent",
         "wholesale_broker",
-        "agency_network"
+        "agency_network",
+        "investment_adviser"
       ],
       "description": "Institution kind, e.g. bank, credit_union, mortgage_broker."
     },

@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.72`.** A patch release (0.72.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.73`.** A patch release (0.73.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -816,7 +816,7 @@ The protocol records facts and dates. Compliance judgments stay with the provide
   - It gives the vendor's reference for reissue, when it was pulled, the scores, and the authorizations it rests on.
   - Each person needs an authorization of their own covering that pull. It must be for that provider and application or prequalification, unexpired and unwithdrawn.
   - Withdrawing an authorization stops further pulls and tells the provider. The household can list every pull.
-- **Verifications**: the schema is `verification`. It covers income, employment, assets, or identity, for an applicant who consented.
+- **Verifications**: the schema is `verification`. It covers income, employment, assets, identity, or, from 0.73.0, an address or a property, for an applicant who consented. An address or property may be verified by an address verification service, public records, or a property data service.
   - The method is a payroll or bank connection, an employment database, or a tax transcript. It can also be written or verbal verification, or documents.
   - It records the result, including a discrepancy.
 - **Automated underwriting**: the schema is `underwriting-findings`. The system is Desktop Underwriter, Loan Product Advisor, GUS, FHA TOTAL Scorecard, or another system.
@@ -1097,7 +1097,8 @@ An investment product says who actually holds the customer's assets, in `custody
 - a bank custodian;
 - a fund's transfer agent, `fund_direct`;
 - the Treasury, `treasurydirect`;
-- a digital-asset custodian.
+- a digital-asset custodian;
+- a qualified custodian that holds an adviser's clients' assets, `qualified_custodian`, naming `custodianId` (0.73.0). An investment adviser that places its clients' accounts at a broker-dealer or bank it doesn't control uses this, since it is neither the clearing firm nor an introducing broker.
 
 It also says:
 
@@ -1668,6 +1669,11 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 ## 18. Security and privacy
 
 - Scenarios are anonymous and strict: identity fields are rejected.
+- **An anonymous request carries only what the product asks for (0.73.0).** Removing the name and street address isn't enough on its own: a census tract with a year built, a floor area and a pool, or a ZIP code with a birth date, can point to one home or one person through public records. So a scenario sent to a provider:
+  - should carry only the fields and attributes the provider's product rules and questionnaire name, and no others;
+  - should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;
+  - should leave out what a provider will ask for later in the application, under consent.
+  An agent that enriches a scenario from a property data service, for example with facts estimated from aerial imagery, filters it the same way before it leaves. Such facts are labeled `third_party_estimate` (0.73.0), with the provider and the capture date as `asOf`, so a rule can tell an estimate from a verification or the person's own answer.
 - Household data is shared only under consent, only the fields named, only with the provider named.
 - `x-sensitivity` in the JSON Schema marks personal and sensitive fields. That lets agents keep them out of logs and model context.
 - Signatures are algorithm-agile, as section 11a describes. From 0.68.0, every signed record, letter, wire instruction, exam package, piece of signing evidence, key binding, vouch, attribution and host attestation must carry an ML-DSA-65 or ML-DSA-87 signature: one by ES256 alone is refused. Passkey mandates and request signatures are the exceptions, until the platforms offer ML-DSA.
@@ -1692,10 +1698,16 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
     - scenarios stay anonymous until the person consents;
     - each holder deletes on withdrawal and on erasure (section 17).
   - An implementation should say plainly to the people it serves which of these roles it plays.
+- **A person can take their data to another custodian (0.73.0).** The custodian holds a household for the person; it doesn't own it. Registries and routers already let a provider move between hosts without losing its keys or records, and the person gets the same:
+  - On the person's request, a custodian hands over everything it holds for them in this protocol's own formats: the household, its applications, the person's signed mandates and their history, and the documents the person gave it. It does so without charge beyond its cost, and without making the person ask more than once.
+  - A custodian accepts a household in the same formats, from the person or from another custodian the person names.
+  - Signed records keep their value when they move. A mandate signed with a passkey enrolled at the old custodian still verifies against the binding the old custodian signed for that passkey. Providers judge each mandate by its signature, not by which custodian holds it now. The new custodian enrolls a new passkey for anything the person signs from then on.
+  - A custodian doesn't make it harder to leave than to join: no export held back until an account is closed, and no format only its own software reads.
 - **No application-layer encryption in 1.0.** Personal data is protected by TLS in transit and by each holder at rest.
   - **Recorded traffic:** a party that recorded traffic today could read it if TLS were later broken. Implementations should offer TLS with a post-quantum hybrid key exchange (such as X25519MLKEM768) where their platform supports it.
   - **Why not end to end:** an encryption layer would protect data only from parties that hold no keys. In the deployments the protocol expects, the custodian and the managed host hold keys, so it would add cost without changing who can read the data.
   - **Reserved names:** a later version may add encryption for data that passes through an independent router. It would be optional and additive, so nothing written for 1.0 breaks. The names `encryptionKeys` (on manifests and provider profiles) and `encrypted` (for an envelope in place of a payload) are reserved for it, and implementations shouldn't use them for anything else.
+  - **Post-quantum from the start (0.73.0).** Encryption added later, by this protocol or by an implementation alongside it, uses a hybrid key encapsulation: ML-KEM-768 or ML-KEM-1024 combined with a classical key exchange (X25519 or P-256), as signatures have been hybrid since 0.68.0. Recorded traffic is the realistic quantum threat to personal financial data: data encrypted only with classical keys today could be read once those keys are broken.
 
 ## 19. Conformance
 

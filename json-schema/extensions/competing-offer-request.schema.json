@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.72/competing-offer-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.73/competing-offer-request.schema.json",
   "title": "Competing offer request",
   "description": "Experimental. A shopper asks a lender they chose to beat another lender's Loan Estimate: the shopper's application (which the lender holds or receives with it, under the same consents), the Loan Estimate whole with its hash and issuer or as figures only with the issuer withheld, its comparable figures, and a deadline.",
   "x-stability": "experimental",

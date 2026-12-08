@@ -28,7 +28,7 @@ export const InvestmentProduct = z.object({
    * the securities, usually in street name, with equities at the central depository and Treasuries as book entries.
    */
   custody: z.object({
-    model: z.enum(["self_clearing", "introducing_broker", "bank_custodian", "fund_direct", "treasurydirect", "digital_asset_custodian"]),
+    model: z.enum(["self_clearing", "introducing_broker", "bank_custodian", "fund_direct", "treasurydirect", "digital_asset_custodian", "qualified_custodian"]),   // qualified_custodian 0.73.0: an adviser's clients' assets at a qualified custodian
     clearingFirmId: RecordId.optional(),                 // for an introducing broker: the firm that clears and carries the accounts
     custodianId: RecordId.optional(),                    // the institution that holds the assets, when not the clearing firm
     holdingMethods: z.array(z.enum(["street_name", "direct_registration", "book_entry_fed", "fund_transfer_agent", "treasurydirect", "segregated_digital", "omnibus_digital"])).min(1),
@@ -47,6 +47,7 @@ export const InvestmentProduct = z.object({
   if (!c) return;
   if (c.model === "introducing_broker" && !c.clearingFirmId) ctx.addIssue({ code: "custom", path: ["custody", "clearingFirmId"], message: "an introducing broker names its clearing firm" });
   if (c.model === "bank_custodian" && !c.custodianId) ctx.addIssue({ code: "custom", path: ["custody", "custodianId"], message: "a bank custodian is named" });
+  if (c.model === "qualified_custodian" && !c.custodianId) ctx.addIssue({ code: "custom", path: ["custody", "custodianId"], message: "a qualified custodian is named" });
   if (p.sipcMember && !c.sipcMemberId && ["self_clearing", "introducing_broker"].includes(c.model)) ctx.addIssue({ code: "custom", path: ["custody", "sipcMemberId"], message: "say which SIPC member carries the accounts" });
   if (c.model === "treasurydirect" && c.holdingMethods.some((m) => m !== "treasurydirect")) ctx.addIssue({ code: "custom", path: ["custody", "holdingMethods"], message: "TreasuryDirect holds securities directly with the Treasury" });
 });

@@ -66,6 +66,7 @@ export const Institution = z.object({
     "insurer", "captive_agency", "independent_agency", "broker_dealer", "fund_sponsor", "government",
     "real_estate_brokerage", "title_company", "escrow_company", "law_firm", "appraisal_management_company",
     "insurance_broker", "managing_general_agent", "wholesale_broker", "agency_network",
+    "investment_adviser",                                   // 0.73.0: a registered investment adviser (SEC or state)
   ]),
   identifiers: z.array(z.object({
     scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),

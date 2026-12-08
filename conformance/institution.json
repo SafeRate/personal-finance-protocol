@@ -217,6 +217,24 @@
         },
         "website": "https://www.bank.example"
       }
+    },
+    {
+      "name": "investmentAdviser",
+      "record": {
+        "id": "example:inst_adviser",
+        "legalName": "Example Advisory LLC",
+        "kind": "investment_adviser",
+        "identifiers": [
+          {
+            "scheme": "crd",
+            "value": "000000001"
+          }
+        ],
+        "charter": {
+          "type": "nonbank",
+          "charteringAuthority": "State LLC"
+        }
+      }
     }
   ],
   "invalid": [

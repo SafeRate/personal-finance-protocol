@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.72/holding.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.73/holding.schema.json",
   "title": "Holding",
   "description": "A position in an instrument inside an account.",
   "x-stability": "stable",
@@ -97,7 +97,8 @@
                 "third_party_verification",
                 "publisher_derived",
                 "public_record",
-                "hoa_questionnaire"
+                "hoa_questionnaire",
+                "third_party_estimate"
               ]
             },
             "ref": {

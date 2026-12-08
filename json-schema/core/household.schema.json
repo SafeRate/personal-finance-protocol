@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.72/household.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.73/household.schema.json",
   "title": "Household",
   "description": "A shopper's private picture: people, income, assets, accounts, holdings, businesses. Values are Facts with as-of dates, sources, and verification.",
   "x-stability": "stable",
@@ -223,7 +223,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -393,7 +394,8 @@
                         "third_party_verification",
                         "publisher_derived",
                         "public_record",
-                        "hoa_questionnaire"
+                        "hoa_questionnaire",
+                        "third_party_estimate"
                       ]
                     },
                     "ref": {
@@ -480,7 +482,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -565,7 +568,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -650,7 +654,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -754,7 +759,8 @@
                         "third_party_verification",
                         "publisher_derived",
                         "public_record",
-                        "hoa_questionnaire"
+                        "hoa_questionnaire",
+                        "third_party_estimate"
                       ]
                     },
                     "ref": {
@@ -871,7 +877,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -1089,7 +1096,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -1214,7 +1222,8 @@
                           "third_party_verification",
                           "publisher_derived",
                           "public_record",
-                          "hoa_questionnaire"
+                          "hoa_questionnaire",
+                          "third_party_estimate"
                         ]
                       },
                       "ref": {
@@ -1402,7 +1411,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -1621,7 +1631,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -1833,7 +1844,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -1963,7 +1975,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -2075,7 +2088,8 @@
                           "third_party_verification",
                           "publisher_derived",
                           "public_record",
-                          "hoa_questionnaire"
+                          "hoa_questionnaire",
+                          "third_party_estimate"
                         ]
                       },
                       "ref": {
@@ -2183,7 +2197,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -2316,7 +2331,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -2428,7 +2444,8 @@
                           "third_party_verification",
                           "publisher_derived",
                           "public_record",
-                          "hoa_questionnaire"
+                          "hoa_questionnaire",
+                          "third_party_estimate"
                         ]
                       },
                       "ref": {
@@ -2536,7 +2553,8 @@
                             "third_party_verification",
                             "publisher_derived",
                             "public_record",
-                            "hoa_questionnaire"
+                            "hoa_questionnaire",
+                            "third_party_estimate"
                           ]
                         },
                         "ref": {
@@ -2705,7 +2723,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -2792,7 +2811,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -3012,7 +3032,8 @@
                       "third_party_verification",
                       "publisher_derived",
                       "public_record",
-                      "hoa_questionnaire"
+                      "hoa_questionnaire",
+                      "third_party_estimate"
                     ]
                   },
                   "ref": {
@@ -3460,7 +3481,8 @@
                         "third_party_verification",
                         "publisher_derived",
                         "public_record",
-                        "hoa_questionnaire"
+                        "hoa_questionnaire",
+                        "third_party_estimate"
                       ]
                     },
                     "ref": {

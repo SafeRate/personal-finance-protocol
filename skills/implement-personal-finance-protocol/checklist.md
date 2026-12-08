@@ -1,7 +1,7 @@
-# Requirements checklist (v0.72)
+# Requirements checklist (v0.73)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 264 statements:
-2 SHOULD NOT, 77 MUST NOT, 55 MUST, 7 SHOULD, 34 REFUSED, 49 ONLY, 40 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 268 statements:
+2 SHOULD NOT, 77 MUST NOT, 55 MUST, 10 SHOULD, 34 REFUSED, 50 ONLY, 40 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-290ded`: A patch release (0.72.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-53dc5e`: A patch release (0.73.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -392,6 +392,9 @@ the section as well. Each id is stable while the sentence's wording is.
 ## [18. Security and privacy](https://personalfinanceprotocol.org/spec/#18-security-and-privacy)
 
 - [ ] **REFUSED** `pfp-18-470363`: Scenarios are anonymous and strict: identity fields are rejected.
+- [ ] **SHOULD** `pfp-18-a01099`: should carry only the fields and attributes the provider's product rules and questionnaire name, and no others;
+- [ ] **SHOULD** `pfp-18-543368`: should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;
+- [ ] **SHOULD** `pfp-18-560b22`: should leave out what a provider will ask for later in the application, under consent.
 - [ ] **ONLY** `pfp-18-80cd1a`: Household data is shared only under consent, only the fields named, only with the provider named.
 - [ ] **MUST** `pfp-18-51bb46`: From 0.68.0, every signed record, letter, wire instruction, exam package, piece of signing evidence, key binding, vouch, attribution and host attestation must carry an ML-DSA-65 or ML-DSA-87 signature: one by ES256 alone is refused.
 - [ ] **MUST NOT** `pfp-18-aafbea`: It is never signed by the agent or the publisher acting as the person.
@@ -402,6 +405,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **SHOULD** `pfp-18-7b5298`: Implementations should offer TLS with a post-quantum hybrid key exchange (such as X25519MLKEM768) where their platform supports it.
 - [ ] **ONLY** `pfp-18-ea85d4`: Why not end to end: an encryption layer would protect data only from parties that hold no keys.
 - [ ] **SHOULD NOT** `pfp-18-18056c`: The names `encryptionKeys` (on manifests and provider profiles) and `encrypted` (for an envelope in place of a payload) are reserved for it, and implementations shouldn't use them for anything else.
+- [ ] **ONLY** `pfp-18-d81049`: Recorded traffic is the realistic quantum threat to personal financial data: data encrypted only with classical keys today could be read once those keys are broken.
 
 ## [19. Conformance](https://personalfinanceprotocol.org/spec/#19-conformance)
 

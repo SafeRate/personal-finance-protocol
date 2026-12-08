@@ -52,6 +52,50 @@
           "securitiesLending": "fully_paid_opt_in"
         }
       }
+    },
+    {
+      "name": "adviserWithQualifiedCustodian",
+      "record": {
+        "id": "example:advisory",
+        "schemaVersion": "0.73.0",
+        "institutionId": "example:inst_adviser",
+        "programName": "Example Managed Treasury Ladder",
+        "effectiveDate": "2026-11-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "lender_api",
+              "ref": "example",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "monthly",
+            "staleAfterHours": 800
+          }
+        },
+        "wrappers": [
+          "taxable"
+        ],
+        "kind": "managed_portfolio",
+        "eligibleAssetClasses": [
+          "treasury"
+        ],
+        "sipcMember": true,
+        "custody": {
+          "model": "qualified_custodian",
+          "custodianId": "example:inst_custodian",
+          "holdingMethods": [
+            "street_name",
+            "book_entry_fed"
+          ],
+          "sipcMemberId": "example:inst_custodian"
+        },
+        "advisoryFeePct": 0.25
+      }
     }
   ],
   "invalid": [
@@ -107,6 +151,49 @@
         }
       },
       "expectIssue": "clearingFirmId"
+    },
+    {
+      "name": "qualifiedCustodianNotNamed",
+      "record": {
+        "id": "example:advisory-bad",
+        "schemaVersion": "0.73.0",
+        "institutionId": "example:inst_adviser",
+        "programName": "Example Managed Treasury Ladder",
+        "effectiveDate": "2026-11-01",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "lender_api",
+              "ref": "example",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "monthly",
+            "staleAfterHours": 800
+          }
+        },
+        "wrappers": [
+          "taxable"
+        ],
+        "kind": "managed_portfolio",
+        "eligibleAssetClasses": [
+          "treasury"
+        ],
+        "sipcMember": true,
+        "custody": {
+          "model": "qualified_custodian",
+          "holdingMethods": [
+            "street_name",
+            "book_entry_fed"
+          ],
+          "sipcMemberId": "example:inst_custodian"
+        },
+        "advisoryFeePct": 0.25
+      }
     }
   ]
 }

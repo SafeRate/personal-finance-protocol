@@ -90,7 +90,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.72.1" as const;
+export const SCHEMA_VERSION = "0.73.0" as const;
 /** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
 export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
 /** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
@@ -271,6 +271,7 @@ export const FactSource = z.object({
   kind: z.enum([
     "self_reported", "linked_account", "document", "credit_bureau",
     "third_party_verification", "publisher_derived", "public_record", "hoa_questionnaire",
+    "third_party_estimate",   // 0.73.0: a third party's estimate, not a verification (aerial imagery, a valuation model, a hazard model)
   ]),
   ref: z.string().optional(),
   provider: z.string().optional(),

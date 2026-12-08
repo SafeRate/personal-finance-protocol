@@ -30,6 +30,38 @@
         "documentIds": [],
         "note": "large deposit"
       }
+    },
+    {
+      "name": "addressByVerificationService",
+      "record": {
+        "id": "example:ver-addr",
+        "schemaVersion": "0.73.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "personId": "example:pat",
+        "kind": "address",
+        "method": "address_verification_service",
+        "result": "verified",
+        "verifiedAt": "2026-11-17T15:00:00Z",
+        "documentIds": [],
+        "source": "Example Geo"
+      }
+    },
+    {
+      "name": "propertyByPublicRecords",
+      "record": {
+        "id": "example:ver-prop",
+        "schemaVersion": "0.73.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "personId": "example:pat",
+        "kind": "property",
+        "method": "public_records",
+        "result": "verified",
+        "verifiedAt": "2026-11-17T15:00:00Z",
+        "documentIds": [],
+        "source": "Example County Assessor"
+      }
     }
   ],
   "invalid": [
@@ -44,6 +76,21 @@
         "personId": "example:pat",
         "kind": "income",
         "method": "psychic",
+        "result": "verified",
+        "verifiedAt": "2026-11-17T15:00:00Z",
+        "documentIds": []
+      }
+    },
+    {
+      "name": "unknownKind",
+      "record": {
+        "id": "example:ver-bad",
+        "schemaVersion": "0.73.0",
+        "providerId": "example:inst_chicago_broker",
+        "applicationId": "example:app-1",
+        "personId": "example:pat",
+        "kind": "residence",
+        "method": "payroll_connection",
         "result": "verified",
         "verifiedAt": "2026-11-17T15:00:00Z",
         "documentIds": []
