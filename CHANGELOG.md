@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.76.1 — A cheap search
+
+Published 2026-12-08. Patch; no schema changes. The auditor cleared 0.76.0 and found one low item.
+
+- **A long search no longer costs the server.** The site's search compiled a pattern for every word against every matching result, so one 199-character query (`a a a …`) over the 5,405 titles and fields compiled about 500,000 and took 170 ms of the Worker's time, on a page anyone can ask for. Words are now deduplicated and at most eight are used, each pattern is compiled once per search, and the server joins the pages and fields once rather than per request. Two such queries now take about 16 ms together; `test/site-content.test.ts` holds it there.
+
 ## 0.76.0 — Everything findable, and fewer MISMO names
 
 Published 2026-12-08. Minor: the field dictionary loses a column. No schema changes.

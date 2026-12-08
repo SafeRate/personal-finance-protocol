@@ -14,6 +14,7 @@ import {
   registry,
   schemas,
   search,
+  searchAll,
   searchFields,
   videos,
 } from "./content.server";
@@ -82,7 +83,7 @@ export const getSearch = createServerFn({ method: "GET" })
     ...found(index().pages.find((p) => p.path === "/search/")),
     items: search(),
     fields: searchFields().length,
-    ...(data.q.trim() ? { results: findIn([...search(), ...searchFields()], data.q).slice(0, 60) } : {}),
+    ...(data.q.trim() ? { results: findIn(searchAll(), data.q).slice(0, 60) } : {}),
   }));
 export const getSchemas = createServerFn({ method: "GET" }).handler(() => schemas().index);
 export const getSchema = createServerFn({ method: "GET" })

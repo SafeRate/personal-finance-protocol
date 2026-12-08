@@ -18,6 +18,7 @@ import { responseIssues } from "../scripts/site/quickstart";
 import { bundle, bundlePath } from "../scripts/site/bundle";
 import { SCHEMA_MINOR } from "../src/core/primitives";
 import type { Capabilities, Capability, Changelog, Check, Demos, Doc, Explorer, Fields, Home, Index, Registry, Schema, Schemas, Story, Validator, Videos } from "../scripts/site/model";
+import { search as searchSite } from "../apps/site/src/lib/search";
 
 let failures = 0, passes = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -181,6 +182,10 @@ report(listedRecords.length === Object.keys(ROOTS).length && new Set(listedRecor
   report(find("house").some((i) => i.href === "/schemas/household/#field-assets/kind-property") && find("boat").some((i) => i.href.endsWith("#field-assets/kind-vessel"))
     && find("car").some((i) => i.href.endsWith("#field-assets/kind-vehicle")), "site content: a search for a house, a boat or a car finds what a household holds");
   report(deeper.some((i) => i.href === "/schemas/household/#field-assets/kind-property.purchasePriceCents"), "site content: a field deep inside a record is searchable at its own address");
+  // 0.76.1: a long query costs the server little, since words are deduplicated, capped and compiled once
+  const all = [...data<{ title: string; href: string; kind: string; about?: string }[]>("search"), ...deeper];
+  const t0 = performance.now(); searchSite(all, "a ".repeat(100)); searchSite(all, Array.from({ length: 60 }, (_, i) => `w${i}`).join(" ")); const ms = performance.now() - t0;
+  report(ms < 60 && searchSite(all, "boat boat boat").length === searchSite(all, "boat").length, "site search: a 200-character query takes milliseconds, not a regex per item and word", `${ms.toFixed(1)} ms`);
 }
 // the search field is a form for the search page: the app's security policy must let a form go to the site itself
 report(/form-action 'self'/.test(readFileSync("apps/site/src/start.ts", "utf8")), "site content: the app's security policy lets the search form load the search page");

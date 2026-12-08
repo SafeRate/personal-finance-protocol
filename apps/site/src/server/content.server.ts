@@ -63,6 +63,9 @@ export const changelog = parsed<Changelog>(changelogRaw);
 export const search = parsed<SearchItem[]>(searchRaw);
 /** Every field of every schema and every attribute, which the search page finds for the words asked (0.76.0). */
 export const searchFields = parsed<SearchItem[]>(searchFieldsRaw);
+/** Both, joined once rather than for every search. */
+let joined: SearchItem[] | undefined;
+export const searchAll = () => (joined ??= [...search(), ...searchFields()]);
 /** The start of the first story, for the home page. */
 
 /**
