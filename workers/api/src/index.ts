@@ -432,12 +432,28 @@ const site = new Hono<{ Bindings: Env }>()
   .on(["GET", "HEAD"], "*", (c) => (siteOn(c.env) ? website(c) : c.json({ error: "not found" }, 404)))
   .notFound((c) => c.json({ error: "not found" }, 404));
 
+/**
+ * Anything but production is never indexed: every staging host answers robots.txt with "Disallow: /" and sends
+ * X-Robots-Tag on every response, whether or not the site's gate is up, so staging can be opened to people without
+ * being found by search engines or competing with the live site.
+ */
+const NOINDEX = "noindex, nofollow, noarchive";
+function unindexed(req: Request, res: Response): Response {
+  if (new URL(req.url).pathname === "/robots.txt")
+    return new Response("User-agent: *\nDisallow: /\n", { status: 200, headers: { ...SECURITY, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": NOINDEX } });
+  const out = new Response(res.body, res);
+  out.headers.set("x-robots-tag", NOINDEX);
+  return out;
+}
+
 export default {
-  fetch(req: Request, env: Env, ctx: ExecutionContext) {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(req.url);
-    if (url.hostname.startsWith("data")) return data.fetch(req, env, ctx);
-    if (url.hostname === "personalfinanceprotocol.org" || url.hostname === "staging.personalfinanceprotocol.org") return site.fetch(req, env, ctx);
-    return (url.pathname === "/mcp" || url.pathname.startsWith("/mcp/") ? mcp : api).fetch(req, env, ctx);
+    const app = url.hostname.startsWith("data") ? data
+      : url.hostname === "personalfinanceprotocol.org" || url.hostname === "staging.personalfinanceprotocol.org" ? site
+      : url.pathname === "/mcp" || url.pathname.startsWith("/mcp/") ? mcp : api;
+    const res = await app.fetch(req, env, ctx);
+    return env.APP_ENV === "production" ? res : unindexed(req, res);
   },
 };
 export { api, data };

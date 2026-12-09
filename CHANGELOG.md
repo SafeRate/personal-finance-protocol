@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.76.2 — Staging open to people, closed to search engines
+
+Published 2026-12-08. Patch; no schema changes.
+
+- **The staging site is open without a password** (`SITE_PUBLIC` "true" on staging), so it can be shared before launch. Production's site stays closed.
+- **Nothing but production is ever indexed.** On every staging host, the site, the API and the data host, `robots.txt` answers `Disallow: /` and every response carries `X-Robots-Tag: noindex, nofollow, noarchive`, whether or not the site's gate is up. Before, the site said `noindex` only while gated, so opening staging would have let search engines in. Production's responses and `robots.txt` are unchanged.
+
 ## 0.76.1 — A cheap search
 
 Published 2026-12-08. Patch; no schema changes. The auditor cleared 0.76.0 and found one low item.

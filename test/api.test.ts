@@ -201,8 +201,19 @@ report(r.status === 200 && /^Contact: mailto:maintainers@personalfinanceprotocol
 txt = await (await siteCall("/.well-known/security.txt", { SITE_PUBLIC: "true" })).text();
 report(txt.includes("Policy: https://personalfinanceprotocol.org/security/"), "site: at launch security.txt links its policy page");
 report((await siteCall(`/schema/v${SCHEMA_MINOR}/quote-request.schema.json`, { SITE_PASSWORD: PW })).status === 401, "site: the schema files open with the site, not before");
-r = await siteCall("/", { SITE_PUBLIC: "true" }, html);
+r = await siteCall("/", { SITE_PUBLIC: "true", APP_ENV: "production" }, html);
 report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && !r.headers.get("x-robots-tag"), "site: at launch (SITE_PUBLIC) it's open to all and indexable");
+// staging opened to people is still never indexed, on any of its hosts
+r = await siteCall("/", { SITE_PUBLIC: "true", APP_ENV: "staging" }, html);
+report(r.status === 200 && (await r.text()).startsWith("<!doctype html>") && r.headers.get("x-robots-tag")?.includes("noindex") === true, "staging: open without a password, and every page says noindex");
+const stagingRobots = await Promise.all(["https://staging.personalfinanceprotocol.org", "https://api-staging.personalfinanceprotocol.org", "https://data-staging.personalfinanceprotocol.org"]
+  .map((origin) => worker.fetch(new Request(`${origin}/robots.txt`), { DATA, APP_ENV: "staging", ASSETS, SITE_PUBLIC: "true" } as never, {} as never)));
+report((await Promise.all(stagingRobots.map((x) => x.text()))).every((t) => t.includes("Disallow: /\n") && !t.includes("Allow: /\n")) && stagingRobots.every((x) => x.headers.get("strict-transport-security")),
+  "staging: robots.txt disallows everything on the site, the API and the data host");
+const apiStaging = await worker.fetch(new Request("https://api-staging.personalfinanceprotocol.org/health"), { DATA, APP_ENV: "staging" } as never, {} as never);
+report(apiStaging.status === 200 && apiStaging.headers.get("x-robots-tag")?.includes("noindex") === true, "staging: the API says noindex too");
+const prodRobots = await (await worker.fetch(new Request("https://api.personalfinanceprotocol.org/robots.txt"), { DATA, APP_ENV: "production" } as never, {} as never)).text();
+report(prodRobots.includes("Disallow: /v1/"), "production: robots.txt is its own, unchanged");
 // ---- the website from the app (apps/site) over the SITE binding: the gate and its headers stay this Worker's, and the
 // app's own policy, which names a nonce for the page's starting data, passes through
 {

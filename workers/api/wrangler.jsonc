@@ -54,7 +54,7 @@
 				{ "name": "SEARCH_LIMITER", "namespace_id": "8108", "simple": { "limit": 60, "period": 60 } },
 				{ "name": "CHECK_LIMITER", "namespace_id": "8110", "simple": { "limit": 10, "period": 60 } }],
 			"services": [{ "binding": "SITE", "service": "pfp-site-staging" }],
-			"vars": { "APP_ENV": "staging", "SITE_PUBLIC": "false", "SITE_SOURCE": "app" },
+			"vars": { "APP_ENV": "staging", "SITE_PUBLIC": "true", "SITE_SOURCE": "app" },   // open to people, never indexed (index.ts, unindexed)
 			"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-staging" }],
 			"routes": [
 				{ "pattern": "api-staging.personalfinanceprotocol.org", "custom_domain": true },
