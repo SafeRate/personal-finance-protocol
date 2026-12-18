@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.82.2 — Downloaded tables stay out of the package
+
+Published 2026-12-18. Patch: packaging only. No code or schema changes.
+
+- **The package leaves out `registry/limits/`.** The tests download those tables, and git ignores them, but `"files"` packed them anyway: 15 MB of third-party loan limit tables the package doesn't read. The package's `registry/` now holds only the committed files.
+
 ## 0.82.1 — The audit of 0.82.0
 
 Published 2026-12-18. Patch: fixes from the audit of 0.80.3 to 0.82.0. No schema changes; records valid before stay valid.
