@@ -1356,7 +1356,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         status: prof ? "on_pfp" : covering.length ? "reachable_via_service" : "listed",
         ...(prof ? { onPfp: { accepts: prof.accepts, features: prof.features, responseChannels: prof.responseChannels, note: "the institution's own signed profile; it takes precedence over what others say" } } : {}),
         statedBy: [...new Set(rows.filter((r) => !r.own).map((r) => r.p))],
-        ...(covering.length ? { reachableVia: covering.map((r) => ({ serviceId: r.institutionId, serviceName: r.serviceName, mode: r.mode, states: r.states, verticals: r.verticals, requestTypes: r.requestTypes, startUrl: r.startUrl, disclosure: r.disclosure,
+        ...(covering.length ? { reachableVia: covering.map((r) => ({ serviceId: r.institutionId, serviceName: r.serviceName, mode: r.mode, states: r.states, verticals: r.verticals, requestTypes: r.requestTypes, startUrl: r.startUrl, disclosure: r.disclosure, ...(r.fee ? { fee: r.fee } : {}),
           note: `Not on PFP itself. ${r.serviceName} says it can contact this institution for you by hand and relay its answer, in ${r.states.join(", ")}; that's ${r.serviceName}'s statement, not the institution's.${state ? "" : " Give state (where the home or the person is) to see only services that work there."}` })) } : {}),
       });
     }

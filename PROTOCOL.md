@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.85`.** A patch release (0.85.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.86`.** A patch release (0.86.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -255,6 +255,8 @@ Everything else holds:
 - Anything that commits the person still needs its mandate.
 
 Open operations need no credentials on either transport. They are search, estimates, discovery, registry reads, and letter checks. So an anonymous MCP endpoint and a signed-in one can sit side by side.
+
+**OpenAPI (0.86.0).** The project's registry also describes its open, read-only operations as OpenAPI 3.1, at `https://api.personalfinanceprotocol.org/openapi.json`, for tools that read OpenAPI rather than MCP. It's generated from the connector's tool definitions (`openApiDocument` in `src/protocol/openapi.ts`), so each operation's parameters, body and result are its MCP tool's.
 
 RFC 9421 stays required for credentialed REST calls, such as an autonomous agent calling a provider. See `callIssues` in `src/protocol/security.ts`. It's on by default.
 
@@ -1105,7 +1107,7 @@ This is the `discover_products` operation. Its `kinds` are `financing-product`, 
 **The lender directory (0.85.0).** A person, or the AI tool they use, needs to know whether a given lender is on PFP, and if not, whether they can reach it some other way. `GET /v1/registry/lenders` (the `lookup_lender` tool) answers by name (`q`) or by an identifier: `nmls:<digits>`, `fdic_cert:<digits>`, `ncua_charter:<digits>` or `domain:<host>`. Each identifier carries its scheme, so numbers from different registers never match. `state` is where the home or the person is: it narrows which services can reach a lender there, never which lenders are found, since a buyer in one state uses lenders based in others. `hqState` filters by where the lender is based. Every result has one of three statuses:
 
 - **`on_pfp`.** The institution publishes its own signed provider profile here, and the registry approved it. `onPfp` says what it accepts (anonymous quote requests, applications and so on) and its features. Only this status means the lender is on PFP.
-- **`reachable_via_service`.** It isn't on PFP, but a service says it can reach it for the person. That's a `service-reach` record, signed by the service in its own namespace. It names the states the service works in (a hard scope), the verticals, what it can carry (`quote_request`, `application`), the institutions it covers (a list, or every listed institution less `excludes`), where to start, and the service's disclosure. `mode: "manual_outreach"` is a person contacting the institution and relaying its answer. The result labels it as the service's statement, not the institution's.
+- **`reachable_via_service`.** It isn't on PFP, but a service says it can reach it for the person. That's a `service-reach` record, signed by the service in its own namespace. It names the states the service works in (a hard scope), the verticals, what it can carry (`quote_request`, `application`), the institutions it covers (a list, or every listed institution less `excludes`), where to start, and the service's disclosure. `mode: "manual_outreach"` is a person contacting the institution and relaying its answer. From 0.86.0 its `fee` says what it charges in structured form: `none`, or a flat `amountCents`, who pays it (`person` or `institution`), what it's `per` (`application` or `request`), and whether it's `contingentOnClosing`. The lookup passes the fee through, so an assistant can say it plainly. The result labels it as the service's statement, not the institution's.
 - **`listed`.** It isn't on PFP, and only facts others state describe it.
 
 Nobody but the institution can make it `on_pfp`: a directory never shows a provider profile for a lender that didn't publish one. When an institution's own approved profile appears, it takes the place of every listing and service reach. Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.

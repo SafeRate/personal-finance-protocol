@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.85/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.86/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, data publisher, or other provider.",
   "x-stability": "stable",

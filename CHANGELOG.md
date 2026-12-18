@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.86.0 — Service fees, and the registry in OpenAPI
+
+Published 2026-12-18. Minor: a new optional field on service reach, and a new document the registry serves. Records written for earlier versions stay valid.
+
+- **`service-reach.fee`.** What a service charges, structured: `none`, or a flat `amountCents`, who pays it (`person` or `institution`), what it's `per` (`application` or `request`), and whether it's `contingentOnClosing`. `lookup_lender` passes it through in each `reachableVia` entry, so an assistant can say who pays and whether the fee depends on a loan closing without reading the disclosure's free text. The disclosure still says it in words.
+- **`/openapi.json`.** The registry's open, read-only operations as OpenAPI 3.1, for tools that read OpenAPI: ChatGPT actions, SDK generators, API directories. It's generated from the connector's own tool definitions (`openApiDocument`), so its parameters, bodies and results are the MCP tools' and can't drift. It's served with CORS.
+- **`llms.txt`** now links the OpenAPI document and the A2A agent card.
+
 ## 0.85.1 — The audit of 0.84.0 to 0.85.0
 
 Published 2026-12-18. Patch: no schema changes.

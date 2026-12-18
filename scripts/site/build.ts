@@ -580,7 +580,9 @@ ${schemaList.join("\n")}
 
 - [Manifest](${ORIGIN}/.well-known/personal-finance.json): the project's own PFP manifest
 - [UCP profile](${ORIGIN}/.well-known/ucp)
+- [A2A agent card](${ORIGIN}/.well-known/agent-card.json)
 - [MCP connector](https://api.personalfinanceprotocol.org/mcp): the public connector over the registry
+- [OpenAPI](https://api.personalfinanceprotocol.org/openapi.json): the registry's public operations, OpenAPI 3.1
 - [Registry API](https://api.personalfinanceprotocol.org/v1/registry)
 `);
   put(`${PUBLIC}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${index.pages.map((p) => `<url><loc>${ORIGIN}${p.path}</loc></url>`).join("\n")}\n</urlset>\n`);

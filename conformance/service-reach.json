@@ -87,6 +87,70 @@
           "bigbank:inst"
         ]
       }
+    },
+    {
+      "name": "flatFeePaidByThePerson",
+      "record": {
+        "id": "example-concierge:reach-fee",
+        "schemaVersion": "0.86.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "fee": {
+          "structure": "flat",
+          "amountCents": 4900,
+          "paidBy": "person",
+          "per": "application",
+          "contingentOnClosing": false
+        }
+      }
+    },
+    {
+      "name": "noFee",
+      "record": {
+        "id": "example-concierge:reach-free",
+        "schemaVersion": "0.86.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "fee": {
+          "structure": "none"
+        }
+      }
     }
   ],
   "invalid": [
@@ -321,6 +385,72 @@
         }
       },
       "expectIssue": "disclosure"
+    },
+    {
+      "name": "flatFeeWithoutAmount",
+      "record": {
+        "id": "example-concierge:reach-fee",
+        "schemaVersion": "0.86.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "fee": {
+          "structure": "flat",
+          "paidBy": "person",
+          "per": "application",
+          "contingentOnClosing": false
+        }
+      },
+      "expectIssue": "amountCents"
+    },
+    {
+      "name": "noFeeWithAnAmount",
+      "record": {
+        "id": "example-concierge:reach-free",
+        "schemaVersion": "0.86.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "fee": {
+          "structure": "none",
+          "amountCents": 100
+        }
+      },
+      "expectIssue": "amountCents"
     }
   ]
 }

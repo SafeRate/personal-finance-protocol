@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.85/service-reach.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.86/service-reach.schema.json",
   "title": "Service reach",
   "description": "Experimental. A service saying which institutions that aren't on the protocol it can reach on a person's behalf, and how (manual_outreach: a person contacts the institution and relays its answer). Signed by the service in its own namespace, never the institution's; an institution's own approved provider profile takes its place.",
   "x-stability": "experimental",
@@ -93,6 +93,63 @@
       "minLength": 1,
       "maxLength": 2000,
       "description": "What a person should know first, in the service's words: who it is, what it does and doesn't do, and what it's paid."
+    },
+    "fee": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "structure": {
+              "type": "string",
+              "const": "none"
+            }
+          },
+          "required": [
+            "structure"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "structure": {
+              "type": "string",
+              "const": "flat"
+            },
+            "amountCents": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "paidBy": {
+              "type": "string",
+              "enum": [
+                "person",
+                "institution"
+              ]
+            },
+            "per": {
+              "type": "string",
+              "enum": [
+                "application",
+                "request"
+              ]
+            },
+            "contingentOnClosing": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "structure",
+            "amountCents",
+            "paidBy",
+            "per",
+            "contingentOnClosing"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "From 0.86.0, what it charges, structured: none, or a flat amountCents, who pays it (person or institution), what it's per (application or request), and whether it depends on a loan closing (contingentOnClosing)."
     },
     "meta": {
       "type": "object",

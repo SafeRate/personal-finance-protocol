@@ -661,6 +661,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
     verticals: "The verticals it covers, e.g. mortgage.", requestTypes: "What it can carry to an institution: quote_request, application.",
     institutions: "The institutions it can reach, by record id; absent, every institution the directory lists.", excludes: "Institutions it can't reach, with a reach over every listed institution.",
     startUrl: "Where a person starts: the service's own https page.", disclosure: "What a person should know first, in the service's words: who it is, what it does and doesn't do, and what it's paid.",
+    fee: "From 0.86.0, what it charges, structured: none, or a flat amountCents, who pays it (person or institution), what it's per (application or request), and whether it depends on a loan closing (contingentOnClosing).",
     meta: "Its version, when it was recorded, and its status: active, paused or withdrawn." } },
   "public-record": { title: "Public-record facts", description: "Experimental. Facts a publisher states about an institution from public sources (HMDA, NMLS, call reports, FDIC, NCUA), each with its citation and retrieval date. Always labeled as the publisher's statement, never the institution's own; the institution's own records take precedence.", fields: {
       id: "Record id, in the publisher's own namespace.", schemaVersion: common.schemaVersion,

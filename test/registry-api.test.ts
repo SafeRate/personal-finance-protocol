@@ -428,11 +428,13 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
     facts: [{ key: "legal_name", value: `Acme Holdings ${n}` }], source: { kind: "other", ref: "a list", retrievedAt: now() }, meta: { version: 1 } }, publisherId: RV, publishedAt: now() } as never, rk.privateKey, "k-1", rk.also));
   report([r1, r2, r3].every((r) => r.status === 201), "directory: a data publisher lists institutions from public sources", JSON.stringify([r1.body, r2.body, r3.body]).slice(0, 300));
   const reach = { id: "svc:reach-mortgage", schemaVersion: "0.85.0", institutionId: SVC, serviceName: "Example Concierge", mode: "manual_outreach", states: ["IL"], verticals: ["mortgage"], requestTypes: ["quote_request"],
-    startUrl: "https://svc.example/start", disclosure: "Example Concierge contacts lenders for you by hand. It isn't a lender.", meta: { version: 1, recordedAt: now(), status: "active" } };
+    startUrl: "https://svc.example/start", disclosure: "Example Concierge contacts lenders for you by hand. It isn't a lender.", meta: { version: 1, recordedAt: now(), status: "active" },
+    fee: { structure: "flat", amountCents: 4900, paidBy: "person", per: "application", contingentOnClosing: false } };
   report((await call("POST", "/v1/registry/records", signRecord({ kind: "service-reach", record: reach, publisherId: SVC, publishedAt: now() } as never, sk.privateKey, "k-1", sk.also))).status === 201, "directory: a service says, in its own namespace, which institutions it can reach and where");
   type L = { institutionId: string; name: string; status: string; identifiers: string[]; onPfp?: { accepts: unknown }; reachableVia?: { serviceName: string; startUrl: string; note: string }[]; statedBy: string[] };
   const look = async (qs: string) => { const r = await call("GET", `/v1/registry/lenders?${qs}`); return { status: r.status, results: (r.body.results ?? []) as L[], body: r.body }; };
   const acme = await look("q=acme%20credit");
+  report(JSON.stringify((acme.results[0]?.reachableVia?.[0] as { fee?: unknown } | undefined)?.fee) === JSON.stringify(reach.fee), "directory: the service's fee is passed through as it states it: who pays, and that it doesn't depend on closing (0.86.0)");
   report(acme.results.length === 1 && acme.results[0].name === "Acme Community Credit Union" && acme.results[0].status === "reachable_via_service" && acme.results[0].reachableVia?.[0].startUrl === "https://svc.example/start"
     && acme.results[0].reachableVia[0].note.includes("not the institution's") && acme.results[0].statedBy.join() === DP,
     "directory: a lender found by name that isn't on PFP shows the service that can reach it, labeled as the service's statement", JSON.stringify(acme.body).slice(0, 400));
@@ -495,6 +497,20 @@ report(((lender.structuredContent.registration as { domain: string }).domain ===
 const rec = await tool("get_record", { id: "letters:conforming" });
 report(!!(rec.structuredContent as { published?: { signature?: unknown } }).published?.signature, "MCP: get_record returns the record with the lender's signature");
 report((await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "send_quote_request", arguments: {} } })).body!.error?.message.includes("unknown tool") === true, "MCP: it sends nothing to lenders: no such tool");
+// 0.86.0: the registry's operations as OpenAPI 3.1, generated from the same tool definitions MCP serves
+{
+  const res = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/openapi.json"), env, {} as never);
+  const doc = (await res.json()) as { openapi: string; servers: { url: string }[]; paths: Record<string, Record<string, { operationId: string; parameters?: { name: string; in: string }[]; requestBody?: unknown; responses: Record<string, unknown> }>> };
+  const ops = Object.values(doc.paths).flatMap((p) => Object.values(p));
+  const ids = ops.map((o) => o.operationId).sort(), want = CONNECTOR_TOOLS.map((t) => t.name).filter((n) => n !== "find_lenders").sort();
+  report(res.status === 200 && res.headers.get("access-control-allow-origin") === "*" && doc.openapi === "3.1.0" && doc.servers[0].url === "https://api.personalfinanceprotocol.org" && JSON.stringify(ids) === JSON.stringify(want),
+    "openapi: every connector tool is an operation (find_lenders is find_providers under its earlier name), served with CORS", JSON.stringify(ids));
+  const look = doc.paths["/v1/registry/lenders"]?.get, toolArgs = Object.keys((CONNECTOR_TOOLS.find((t) => t.name === "lookup_lender")!.args as unknown as { shape: Record<string, unknown> }).shape);
+  report(JSON.stringify(look?.parameters?.map((p) => p.name).sort()) === JSON.stringify(toolArgs.sort()) && look?.parameters?.every((p) => p.in === "query") === true,
+    "openapi: an operation's parameters are its tool's arguments, so the two can't drift");
+  report(!!doc.paths["/v1/registry/products/search"]?.post?.requestBody && doc.paths["/v1/registry/records/{id}"]?.get?.parameters?.some((p) => p.name === "id" && p.in === "path") === true,
+    "openapi: a POST tool takes a JSON body, and a record id is a path parameter");
+}
 const getMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp"), env, {} as never);
 report(getMcp.status === 405, "MCP: no event stream on GET");
 const postMcp = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "ping" }) }), env, {} as never);

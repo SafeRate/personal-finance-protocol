@@ -9,9 +9,24 @@
  * the directory lists, less any it excludes.
  */
 import { z } from "zod";
-import { HttpsUrl, IsoDateTime, RecordId, SchemaVersionTag, UsState } from "../core/primitives";
+import { Cents, HttpsUrl, IsoDateTime, RecordId, SchemaVersionTag, UsState } from "../core/primitives";
 
 export const REACH_MODES = ["manual_outreach"] as const;
+
+/**
+ * 0.86.0: what the service charges, structured so an assistant can say it plainly: nothing, or a flat amount, who pays
+ * it (the person, or the institution reached), what it's per, and whether it depends on a loan closing.
+ */
+export const ReachFee = z.discriminatedUnion("structure", [
+  z.strictObject({ structure: z.literal("none") }),
+  z.strictObject({
+    structure: z.literal("flat"),
+    amountCents: Cents.positive(),
+    paidBy: z.enum(["person", "institution"]),
+    per: z.enum(["application", "request"]),
+    contingentOnClosing: z.boolean(),
+  }),
+]);
 
 export const ServiceReach = z.object({
   id: RecordId,                                          // in the service's own namespace
@@ -34,6 +49,8 @@ export const ServiceReach = z.object({
   startUrl: HttpsUrl,
   /** What the person should know before using it, in the service's words: who it is, what it does and doesn't do, what it's paid. */
   disclosure: z.string().min(1).max(2000),
+  /** 0.86.0: what it charges, structured; the disclosure still says it in words. */
+  fee: ReachFee.optional(),
   meta: z.object({ version: z.number().int().min(1), recordedAt: IsoDateTime, status: z.enum(["active", "paused", "withdrawn"]) }),
 }).superRefine((r, ctx) => {
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
