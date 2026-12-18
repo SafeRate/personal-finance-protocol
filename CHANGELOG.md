@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.85.1 — The audit of 0.84.0 to 0.85.0
+
+Published 2026-12-18. Patch: no schema changes.
+
+- **`state` in the lender lookup is where the home or the person is.** It only narrows which services can reach a lender. Before, it also filtered lenders by their headquarters, so an Illinois buyer looking for a lender based in Michigan found nothing. The new `hqState` filters by headquarters. When `state` isn't given, each service reach says which states it covers.
+- **A revoked publisher's rows no longer crowd out approved ones in a name search.** Approval is now checked before a row counts toward the result cap.
+- **Smaller fixes:**
+  - The directory snapshot is loaded or rebuilt once per isolate, however many searches arrive at once.
+  - A kind asked for twice in a product search is listed once.
+  - A directory `hq_state` that isn't a two-letter code is left out of index metadata, so it can't overflow R2's limit.
+
 ## 0.85.0 — The lender directory
 
 Published 2026-12-18. Minor: a new record type, a new endpoint and MCP tool, and faster institution facts. Records written for earlier versions stay valid.

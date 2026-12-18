@@ -235,7 +235,7 @@ export const REQUESTS: Adapters = {
    */
   discover_products: (ctx) => {
     const { scenario, limit } = ctx.body as Body;
-    const kinds: string[] = (ctx.body as Body).kinds ?? defaultDiscoveryKinds(scenario.family);
+    const kinds: string[] = [...new Set<string>((ctx.body as Body).kinds ?? defaultDiscoveryKinds(scenario.family))];
     const v = ctx.router.catalog();
     // 0.83.0: a program's participating lenders are found among the financing products, searched for them or not
     const dpaAsked = kinds.includes("down-payment-assistance"), scanKinds = dpaAsked && !kinds.includes("financing-product") ? [...kinds, "financing-product"] : kinds;

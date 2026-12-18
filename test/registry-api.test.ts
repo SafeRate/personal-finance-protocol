@@ -419,6 +419,13 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
   const r1 = await call("POST", "/v1/registry/records", pr("dirdata:acme-cu", "acmecu:inst", { legal_name: "Acme Community Credit Union", ncua_charter: "12345", hq_state: "IL", domain: "www.AcmeCU.example" }));
   const r2 = await call("POST", "/v1/registry/records", pr("dirdata:bigbank", "bigbank:inst", { legal_name: "Example Big Bank", fdic_cert: "00042", hq_state: "WI" }));
   const r3 = await call("POST", "/v1/registry/records", pr("dirdata:letters", LL, { legal_name: "Example Letters Lender", nmls_id: "0000077", hq_state: "IL" }));
+  // 0.85.1: a second data publisher, listed first, with five rows matching "acme", whose approval is revoked below
+  const RV = "aaarevoked:inst_data", rk = key();
+  manifests.set("revoked.example", manifest(RV, { recordKeys: [{ kid: "k-1", jwk: rk.jwk }, { kid: rk.pqKid, jwk: rk.pq.jwk }] }));
+  await call("POST", "/v1/registry/publishers", { publisherId: RV, domain: "revoked.example", acceptLicense: "CC-BY-4.0" });
+  await approve(RV, "revoked.example", { legalName: "Example Revoked Data" });
+  for (let n = 1; n <= 5; n++) await call("POST", "/v1/registry/records", signRecord({ kind: "public-record", record: { id: `aaarevoked:acme-${n}`, schemaVersion: "0.85.0", subjectInstitutionId: `acmeholding${n}:inst`,
+    facts: [{ key: "legal_name", value: `Acme Holdings ${n}` }], source: { kind: "other", ref: "a list", retrievedAt: now() }, meta: { version: 1 } }, publisherId: RV, publishedAt: now() } as never, rk.privateKey, "k-1", rk.also));
   report([r1, r2, r3].every((r) => r.status === 201), "directory: a data publisher lists institutions from public sources", JSON.stringify([r1.body, r2.body, r3.body]).slice(0, 300));
   const reach = { id: "svc:reach-mortgage", schemaVersion: "0.85.0", institutionId: SVC, serviceName: "Example Concierge", mode: "manual_outreach", states: ["IL"], verticals: ["mortgage"], requestTypes: ["quote_request"],
     startUrl: "https://svc.example/start", disclosure: "Example Concierge contacts lenders for you by hand. It isn't a lender.", meta: { version: 1, recordedAt: now(), status: "active" } };
@@ -434,7 +441,13 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
     "directory: exact lookups by NCUA charter, domain (lowercased, without www) and FDIC cert", JSON.stringify([byCharter.body, byDomain.body, byFdic.body]).slice(0, 300));
   report((await look("identifier=nmls:12345")).results.length === 0, "directory: identifiers carry their scheme, so an NCUA charter's digits don't match an NMLS id");
   const wi = await look("q=big%20bank&state=WI");
-  report(wi.results[0]?.status === "listed" && !wi.results[0].reachableVia, "directory: outside the service's states, a lender not on PFP is listed only");
+  report(wi.results[0]?.status === "listed" && !wi.results[0].reachableVia, "directory: for a home outside the service's states, a lender not on PFP is listed only");
+  const ilBuyer = await look("q=big%20bank&state=IL");
+  report(ilBuyer.results[0]?.name === "Example Big Bank" && ilBuyer.results[0].status === "reachable_via_service", "directory: an Illinois buyer finds a lender based in Wisconsin; state is where the home is, not the lender (0.85.1)", JSON.stringify(ilBuyer.body).slice(0, 300));
+  report((await look("q=big%20bank&hqState=IL")).results.length === 0 && (await look("q=big%20bank&hqState=WI")).results.length === 1, "directory: hqState filters by where the lender is based (0.85.1)");
+  await approve(RV, "revoked.example", { revoke: true });
+  const crowd = await look("q=acme&limit=1");
+  report(crowd.results[0]?.institutionId === "acmecu:inst", "directory: a revoked publisher's matching rows can't take the places of an approved one's (0.85.1)", JSON.stringify(crowd.body).slice(0, 300));
   const letters = await look("q=letters%20lender");
   report(letters.results[0]?.status === "on_pfp" && Array.isArray(letters.results[0].onPfp?.accepts) && !letters.results[0].reachableVia, "directory: a lender with its own approved profile is on PFP, with what it accepts, and no service stands in for it", JSON.stringify(letters.body).slice(0, 300));
   report((await look("q=x")).status === 400 && (await look("")).status === 400 && (await look(`q=${"a".repeat(101)}`)).status === 400, "directory: a name of two letters or more, at most 100, or an identifier");

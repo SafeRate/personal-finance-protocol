@@ -1641,6 +1641,17 @@
       "url": "https://personalfinanceprotocol.org/spec/#finding-providers-and-products"
     },
     {
+      "id": "pfp-9-55c800",
+      "level": "MUST NOT",
+      "text": "`state` is where the home or the person is: it narrows which services can reach a lender there, never which lenders are found, since a buyer in one state uses lenders based in others.",
+      "section": "9",
+      "heading": "9. Quote requests and responses",
+      "subheading": "Finding providers and products",
+      "anchor": "finding-providers-and-products",
+      "line": 1105,
+      "url": "https://personalfinanceprotocol.org/spec/#finding-providers-and-products"
+    },
+    {
       "id": "pfp-9-8d9a27",
       "level": "ONLY",
       "text": "Only this status means the lender is on PFP.",

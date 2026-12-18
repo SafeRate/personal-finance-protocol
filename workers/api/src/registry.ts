@@ -261,7 +261,7 @@ function indexMetadata(p: PublishedRecordT): Record<string, string> {
   if (p.kind === "license") { const holder = r.holder?.personId ?? ""; return holder.length <= 512 ? { personId: holder } : {}; }
   // 0.85.0: what the directory needs about an institution, so it builds from listings alone
   const d = directoryFacts(p);
-  if (d) return { subject: d.subject.slice(0, 300), name: d.name.slice(0, 200), state: d.state, ids: d.ids.join(" ").slice(0, 800) };
+  if (d) return { subject: d.subject.slice(0, 300), name: d.name.slice(0, 200), state: /^[A-Z]{2}$/.test(d.state) ? d.state : "", ids: d.ids.join(" ").slice(0, 800) };
   if (p.kind === "provider-profile") return { subject: String((p.record as { institutionId?: unknown }).institutionId ?? "").slice(0, 300) };
   return {};
 }
@@ -312,6 +312,7 @@ function directoryFacts(p: PublishedRecordT): { subject: string; name: string; s
 async function latestOfKind(env: RegistryEnv, kinds: readonly string[], keep: (publisherId: string) => boolean | Promise<boolean> = () => true,
   pick: (l: Latest) => boolean = () => true): Promise<{ entries: RegistryEntryT[]; truncated: boolean }> {
   const listed: (Latest & { kind: string })[] = [];
+  kinds = [...new Set(kinds)];   // 0.85.1: a kind asked for twice is listed once
   for (const kind of kinds) {
     let cursor: string | undefined;
     do {
@@ -776,8 +777,14 @@ const DIRECTORY_TTL_MS = 10 * 60_000;
 type DirRow = { s: string; n: string; st: string; i: string[]; p: string; own: boolean };
 type Dir = { builtAt: string; rows: DirRow[] };
 let dirCache: { at: number; dir: Dir; lower: string[] } | undefined;
-async function directory(env: RegistryEnv): Promise<{ dir: Dir; lower: string[] }> {
-  if (dirCache && Date.now() - dirCache.at < 60_000) return dirCache;
+let dirLoading: Promise<{ dir: Dir; lower: string[] }> | undefined;
+/** 0.85.1: concurrent searches in one isolate share one load or rebuild. */
+function directory(env: RegistryEnv): Promise<{ dir: Dir; lower: string[] }> {
+  if (dirCache && Date.now() - dirCache.at < 60_000) return Promise.resolve(dirCache);
+  dirLoading ??= loadDirectory(env).finally(() => { dirLoading = undefined; });
+  return dirLoading;
+}
+async function loadDirectory(env: RegistryEnv): Promise<{ dir: Dir; lower: string[] }> {
   let dir = (await readJson<Dir>(env, K.directory))?.value;
   if (!dir || Date.now() - Date.parse(dir.builtAt) >= DIRECTORY_TTL_MS) {
     const rows: DirRow[] = [];
@@ -1196,7 +1203,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if ("error" in b) return c.json({ error: b.error }, b.status);
     const q = OPERATIONS.discover_products.request.safeParse(b.body);
     if (!q.success) return c.json({ error: "invalid search", details: q.error.issues.slice(0, 20) }, 400);
-    const { scenario, limit } = q.data, kinds = q.data.kinds ?? defaultDiscoveryKinds(scenario.family);
+    const { scenario, limit } = q.data, kinds = [...new Set(q.data.kinds ?? defaultDiscoveryKinds(scenario.family))];
     const sets = kinds.includes("insurance-product") ? await projectQuestionSets(c.env) : [];
     // 0.84.0: the project's limit tables for the scenario's state, so income and loan limits are checked, not unknown
     const limits = kinds.some((k) => k === "financing-product" || k === "down-payment-assistance") ? await projectLimitTables(c.env, scenario.asOf ?? nowIso().slice(0, 10), scenario.geo) : [];
@@ -1300,9 +1307,11 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const slow = await searchLimited(c);
     if (slow) return slow;
     const p = z.object({ q: z.string().trim().min(2).max(100).optional(), identifier: z.string().regex(/^(nmls|fdic_cert|ncua_charter):\d{1,12}$|^domain:[a-z0-9.-]{3,253}$/i, "nmls:<digits>, fdic_cert:<digits>, ncua_charter:<digits> or domain:<host>").optional(),
-      state: z.string().regex(/^[A-Z]{2}$/).optional(), limit: z.coerce.number().int().min(1).max(25).default(10) }).safeParse(c.req.query());
+      state: z.string().regex(/^[A-Z]{2}$/).optional(), hqState: z.string().regex(/^[A-Z]{2}$/).optional(), limit: z.coerce.number().int().min(1).max(25).default(10) }).safeParse(c.req.query());
     if (!p.success) return c.json({ error: "invalid lookup", details: p.error.issues.slice(0, 5) }, 400);
-    const { q, identifier, state, limit } = p.data;
+    // 0.85.1: state is where the home or the person is, and scopes only which services can reach a lender there; a
+    // lender's headquarters is hqState, a separate filter (an Illinois buyer still finds a lender based in Michigan)
+    const { q, identifier, state, hqState, limit } = p.data;
     if (!q && !identifier) return c.json({ error: "give a name (q) or an identifier (nmls:, fdic_cert:, ncua_charter:, domain:)" }, 400);
     const lookup = publisherLookup(c.env), okPub = async (pub: string) => !!(await lookup(pub)).ok;
     // the institutions to describe, with what each row says of them
@@ -1317,6 +1326,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         if (!subj || !pub || !kind || !rid || !(await okPub(pub))) continue;
         const rec = await latestRecord(c.env, kind, rid), d = rec ? directoryFacts(rec) : undefined;
         if (!d || d.subject !== subj || !d.ids.includes(idf)) continue;   // the index is a hint; the record decides
+        if (hqState && d.state !== hqState) continue;
         subjects.set(subj, [...(subjects.get(subj) ?? []), { s: subj, n: d.name, st: d.state, i: d.ids, p: pub, own: kind === "institution" && subj === pub }]);
       }
     } else {
@@ -1326,12 +1336,12 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       const { dir, lower } = await directory(c.env);
       for (let i = 0; i < dir.rows.length; i++) {
         const r = dir.rows[i];
-        if (state && r.st && r.st !== state) continue;
+        if (hqState && r.st !== hqState) continue;
         if (!terms.every((t) => lower[i].includes(t))) continue;
+        if (!(await okPub(r.p))) continue;   // 0.85.1: a revoked publisher's rows never take a place (publisherLookup asks once per publisher)
         if (!subjects.has(r.s) && subjects.size >= limit * 4) { incomplete = true; continue; }
         subjects.set(r.s, [...(subjects.get(r.s) ?? []), r]);
       }
-      for (const [s, rows] of subjects) { const kept = []; for (const r of rows) if (await okPub(r.p)) kept.push(r); if (kept.length) subjects.set(s, kept); else subjects.delete(s); }
     }
     // services that say they can reach institutions not on PFP: few records, read once
     const reach = (await latestOfKind(c.env, ["service-reach"], okPub)).entries.flatMap((e) => { const r = ServiceReach.safeParse(e.published.record); return r.success && r.data.meta.status === "active" ? [r.data] : []; });
@@ -1347,7 +1357,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         ...(prof ? { onPfp: { accepts: prof.accepts, features: prof.features, responseChannels: prof.responseChannels, note: "the institution's own signed profile; it takes precedence over what others say" } } : {}),
         statedBy: [...new Set(rows.filter((r) => !r.own).map((r) => r.p))],
         ...(covering.length ? { reachableVia: covering.map((r) => ({ serviceId: r.institutionId, serviceName: r.serviceName, mode: r.mode, states: r.states, verticals: r.verticals, requestTypes: r.requestTypes, startUrl: r.startUrl, disclosure: r.disclosure,
-          note: `Not on PFP itself. ${r.serviceName} says it can contact this institution for you by hand and relay its answer; that's ${r.serviceName}'s statement, not the institution's.` })) } : {}),
+          note: `Not on PFP itself. ${r.serviceName} says it can contact this institution for you by hand and relay its answer, in ${r.states.join(", ")}; that's ${r.serviceName}'s statement, not the institution's.${state ? "" : " Give state (where the home or the person is) to see only services that work there."}` })) } : {}),
       });
     }
     return c.json({ results, ...(incomplete || subjects.size > limit ? { incomplete: true } : {}) });
