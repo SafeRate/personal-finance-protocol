@@ -38,6 +38,8 @@ import { ProviderProfile, meetsMinimumScore } from "../../../src/protocol/provid
 import { parsePersonAddress, personActive, type PersonProfileT } from "../../../src/protocol/people";
 import { FinancingProduct } from "../../../src/core/financingProduct";
 import { DepositProduct } from "../../../src/core/depositProduct";
+import { DownPaymentAssistance } from "../../../src/core/downPaymentAssistance";
+import { screenDownPaymentAssistance, participatingProducts } from "../../../src/engine/downPaymentAssistance";
 import { screenFinancingProduct } from "../../../src/engine/evaluate";
 import { screenDepositProduct } from "../../../src/engine/deposits";
 import { InsuranceProduct } from "../../../src/extensions/insurance";
@@ -53,7 +55,7 @@ import { screenInsuranceProduct } from "../../../src/engine/insurance";
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string; REGISTRY_DELIVERY_KEY?: string };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
-export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile", "instrument", "instrument-price"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
+export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
 export const LICENSE = "CC-BY-4.0";
 const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD = 256 * 1024, MAX_MANIFEST = 64 * 1024;
 
@@ -124,6 +126,22 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, 
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); } }));
   return out;
+}
+/**
+ * 0.83.0: ingests a batch of a pull's records, INGEST_CONCURRENCY at a time, looking each publisher's registration up
+ * once for the batch rather than once a record. Records with the same id run in order, one after another, so two
+ * revisions of one record land as they would one at a time. Results keep the batch's order.
+ */
+const INGEST_CONCURRENCY = 8;
+async function ingestAll(env: RegistryEnv, items: readonly { rec: unknown; rid: string }[]): Promise<Awaited<ReturnType<typeof ingest>>[]> {
+  const regs = new Map<string, Promise<Registration | undefined>>();
+  const regOf = (id: string) => { let r = regs.get(id); if (!r) { r = currentRegistration(env, id); regs.set(id, r); } return r; };
+  const after = new Map<string, Promise<unknown>>();
+  return mapLimit(items, INGEST_CONCURRENCY, (x) => {
+    const run = (after.get(x.rid) ?? Promise.resolve()).then(() => ingest(env, x.rec, regOf));
+    if (x.rid) after.set(x.rid, run.catch(() => undefined));
+    return run;
+  });
 }
 const sha256Hex = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 /**
@@ -428,9 +446,9 @@ async function closedIdentifierIssue(env: RegistryEnv, p: PublishedRecordT): Pro
  * Publishes one signed record, pushed or pulled: the publisher is registered and approved, the record passes every
  * check (checkPublish), and it becomes the next revision of its id, or nothing new if it's the same as the latest.
  */
-async function ingest(env: RegistryEnv, body: unknown): Promise<{ json: Record<string, unknown>; status: 200 | 201 | 409 | 422 }> {
+async function ingest(env: RegistryEnv, body: unknown, regOf: (id: string) => Promise<Registration | undefined> = (id) => currentRegistration(env, id)): Promise<{ json: Record<string, unknown>; status: 200 | 201 | 409 | 422 }> {
   const publisherId = (body as { publisherId?: unknown })?.publisherId;
-  const reg = typeof publisherId === "string" ? await currentRegistration(env, publisherId) : undefined;
+  const reg = typeof publisherId === "string" ? await regOf(publisherId) : undefined;
   if (reg && !(await approved(env, reg))) return { json: { error: "refused", issues: [`${String(publisherId)} is awaiting this registry's approval`] }, status: 422 };
   const at = nowIso();
   const checked = checkPublish(body, () => (reg ? toRegistration(reg) : undefined), at, HOSTED);
@@ -588,7 +606,7 @@ async function adminDenied(env: RegistryEnv, authorization: string | undefined):
  * last reached on that version of the page, starting at 0, and a page is marked read only once every record on it has
  * been. A fetch that fails is remembered for PULL_COOLDOWN_MS like the index's, so calls can't multiply fetches.
  */
-async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: string, source: string, fetchedAt: string, pages: HostedPageT[]) {
+async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: string, source: string, fetchedAt: string, pages: HostedPageT[], started = Date.now()) {
   type Progress = { sha256: string; from: number };
   type State = { done: Record<string, string>; ids: Record<string, string>; at: Record<string, Progress> };
   const bare = <T,>(o: Record<string, T> | undefined): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, o ?? {});
@@ -623,6 +641,8 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
     return c.json({ ...base, page: n, ...out, refused: [{ index: -1, page: page.url, issues: cached.failed }], next: nextAfterThis() }, 422);
   }
   const records = cached, batch = records.slice(from, from + PULL_BATCH);
+  // checks that need no storage first, then the rest ingested together (0.83.0), then the results in the page's order
+  const todo: { index: number; rec: unknown; rid: string }[] = [];
   for (const [i, rec] of batch.entries()) {
     const index = from + i, refuse = (issues: string[], id?: string) => out.refused.push({ index, page: page.url, ...(id ? { id } : {}), issues });
     const pub = (rec as { publisherId?: unknown })?.publisherId;
@@ -634,19 +654,24 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
     const rid = typeof pr.kind === "string" && pr.record && typeof pr.record === "object" ? recordIdOf(pr.kind, pr.record as Record<string, unknown>) : "";
     const elsewhere = rid ? own(state.ids, rid) : undefined;
     if (elsewhere && elsewhere !== page.url && live.has(elsewhere)) { refuse([`${rid} is also on ${elsewhere}: a record is on one page only`], rid); continue; }
-    const r = await ingest(env, rec);
+    todo.push({ index, rec, rid });
+  }
+  const done = await ingestAll(env, todo);
+  todo.forEach(({ index, rid }, k) => {
+    const r = done[k];
     const id = (r.json.entry as RegistryEntryT | undefined) ? recordIdOf((r.json.entry as RegistryEntryT).published.kind, (r.json.entry as RegistryEntryT).published.record) : undefined;
     if (r.status === 201) out.added.push(id!);
     else if (r.status === 200) out.unchanged.push(id!);
-    else { refuse((r.json.issues as string[] | undefined) ?? [String(r.json.error)]); continue; }
+    else { out.refused.push({ index, page: page.url, issues: (r.json.issues as string[] | undefined) ?? [String(r.json.error)] }); return; }
     if (rid) state.ids[rid] = page.url;
-  }
+  });
+  out.refused.sort((x, y) => x.index - y.index);
   let next: { page: number; from: number } | null;
   const reached = from + batch.length;
   if (reached < records.length) { state.at[page.url] = { sha256: page.sha256, from: reached }; next = { page: n, from: reached }; }
   else { state.done[page.url] = page.sha256; delete state.at[page.url]; await env.DATA.delete(K.pullPage(publisherId, page.sha256)); next = nextAfterThis(); }
   await put(env, K.pullPages(publisherId), { done: { ...state.done }, ids: { ...state.ids }, at: { ...state.at } });
-  return c.json({ ...base, page: n, total: records.length, from, ...out, next });
+  return c.json({ ...base, page: n, total: records.length, from, ...out, next, elapsedMs: Date.now() - started });
 }
 
 export const registry = new Hono<{ Bindings: RegistryEnv }>()
@@ -854,6 +879,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    * signed by the publisher, so a pull adds only what the publisher published. Records missing from the list stay.
    */
   .post("/publishers/:id/pull", async (c) => {
+    const started = Date.now();   // 0.83.0: the response says how long the registry took (elapsedMs)
     if (await limited(c.env, c.req.header("cf-connecting-ip"))) { c.header("retry-after", "60"); return c.json({ error: "too many requests from this address" }, 429); }
     const publisherId = c.req.param("id");
     const reg = await currentRegistration(c.env, publisherId);
@@ -879,24 +905,31 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     }
     const listing = hostedListing(pulled.body, reg.domain, where.url);
     if (!listing.ok) return c.json({ error: listing.issues[0] }, 422);
-    if ("pages" in listing) return pullPage(c, publisherId, where.url, pulled.fetchedAt, listing.pages);
+    if ("pages" in listing) return pullPage(c, publisherId, where.url, pulled.fetchedAt, listing.pages, started);
     const list = listing;
     // At most PULL_BATCH records per call, from the offset `from`, so one call stays within a Worker's subrequests; `next` says where to resume.
     const from = Math.max(0, Number(c.req.query("from") ?? 0) | 0), batch = list.records.slice(from, from + PULL_BATCH);
     const out: PullResult = { added: [], unchanged: [], refused: [] };
+    const todo: { index: number; rec: unknown; rid: string }[] = [];
     for (const [i, rec] of batch.entries()) {
       const index = from + i;
       const pub = (rec as { publisherId?: unknown })?.publisherId;
       if (pub !== publisherId) { out.refused.push({ index, issues: [`the record is ${String(pub)}'s, not ${publisherId}'s`] }); continue; }
       if (new TextEncoder().encode(JSON.stringify(rec)).length > MAX_RECORD) { out.refused.push({ index, issues: [`the record is over ${MAX_RECORD} bytes`] }); continue; }
-      const r = await ingest(c.env, rec);
+      const pr = rec as { kind?: unknown; record?: unknown };
+      todo.push({ index, rec, rid: typeof pr.kind === "string" && pr.record && typeof pr.record === "object" ? recordIdOf(pr.kind, pr.record as Record<string, unknown>) : "" });
+    }
+    const done = await ingestAll(c.env, todo);
+    todo.forEach(({ index }, k) => {
+      const r = done[k];
       const id = (r.json.entry as RegistryEntryT | undefined) ? recordIdOf((r.json.entry as RegistryEntryT).published.kind, (r.json.entry as RegistryEntryT).published.record) : undefined;
       if (r.status === 201) out.added.push(id!);
       else if (r.status === 200) out.unchanged.push(id!);
       else out.refused.push({ index, issues: (r.json.issues as string[] | undefined) ?? [String(r.json.error)] });
-    }
+    });
+    out.refused.sort((x, y) => x.index - y.index);
     const next = from + PULL_BATCH < list.records.length ? from + PULL_BATCH : null;
-    return c.json({ publisherId, source: where.url, fetchedAt: pulled.fetchedAt, total: list.records.length, ...out, next });
+    return c.json({ publisherId, source: where.url, fetchedAt: pulled.fetchedAt, total: list.records.length, ...out, next, elapsedMs: Date.now() - started });
   })
 
   .get("/records", async (c) => {
@@ -1036,14 +1069,23 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const rank = { eligible: 0, needs_info: 1, ineligible: 2 } as Record<string, number>;
     const results = [];
     const lookup = publisherLookup(c.env);
-    const scanned = await latestOfKind(c.env, kinds, async (pub) => !!(await lookup(pub)).ok);   // only publishers this registry approved
-    for (const e of scanned.entries) {
+    // 0.83.0: a down payment assistance program's participating lenders are found among the financing products, searched for them or not
+    const dpaAsked = kinds.includes("down-payment-assistance"), scanKinds = dpaAsked && !kinds.includes("financing-product") ? [...kinds, "financing-product" as const] : kinds;
+    const scanned = await latestOfKind(c.env, scanKinds, async (pub) => !!(await lookup(pub)).ok);   // only publishers this registry approved
+    const parsed = scanned.entries.map((e) => ({ e, fp: e.published.kind === "financing-product" ? FinancingProduct.safeParse(e.published.record) : undefined }));
+    const offeredBy = dpaAsked ? participatingProducts(parsed.flatMap((x) => (x.fp?.success ? [x.fp.data] : []))) : new Map<string, string[]>();
+    for (const { e, fp } of parsed) {
       const rec = e.published.record;
-      const fp = e.published.kind === "financing-product" ? FinancingProduct.safeParse(rec) : undefined, dp = e.published.kind === "deposit-product" ? DepositProduct.safeParse(rec) : undefined;
+      if (e.published.kind === "financing-product" && !kinds.includes("financing-product")) continue;
+      const dp = e.published.kind === "deposit-product" ? DepositProduct.safeParse(rec) : undefined;
       const ip = e.published.kind === "insurance-product" ? InsuranceProduct.safeParse(rec) : undefined;
+      const ap = e.published.kind === "down-payment-assistance" ? DownPaymentAssistance.safeParse(rec) : undefined;
+      const aev = ap?.success ? screenDownPaymentAssistance(ap.data, { scenario }) : undefined;
       const ev = fp?.success ? screenFinancingProduct(fp.data, { scenario }) : dp?.success ? screenDepositProduct(dp.data, { scenario })
-        : ip?.success ? screenInsuranceProduct(ip.data, { scenario }, sets) : undefined;
-      if (ev) results.push({ productId: recordIdOf(e.published.kind, rec), institutionId: String(rec.institutionId), kind: e.published.kind, decision: ev.decision, messages: ev.messages, revision: e.revision });
+        : ip?.success ? screenInsuranceProduct(ip.data, { scenario }, sets) : aev;
+      const id = recordIdOf(e.published.kind, rec), ext = fp?.success && fp.data.extension.vertical === "mortgage" ? fp.data.extension.downPaymentAssistance : undefined;
+      if (ev) results.push({ productId: id, institutionId: String(rec.institutionId), kind: e.published.kind, decision: ev.decision, messages: ev.messages, revision: e.revision,
+        ...(ext ? { downPaymentAssistance: ext } : {}), ...(aev ? { assistance: aev.assistance, participatingProducts: offeredBy.get(id) ?? [] } : {}) });
     }
     results.sort((a, b) => (rank[a.decision] ?? 3) - (rank[b.decision] ?? 3));
     return c.json({ results: results.slice(0, limit), searched: results.length, ...(scanned.truncated ? { incomplete: true } : {}) });

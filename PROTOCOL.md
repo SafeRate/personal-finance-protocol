@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.82`.** A patch release (0.82.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.83`.** A patch release (0.83.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -464,6 +464,18 @@ The APY of a blended balance comes from Appendix A's formula, using a year's int
 Deposit quotes state their minimum to open too, and may state the `interestRate` beside the APY. A deposit quote request goes only to banks insured by the FDIC and credit unions insured by the NCUA. These take deposits under their charter rather than a state license.
 
 Profiles filter a deposit quote request by `depositAmountCents`.
+
+**Down payment assistance (0.83.0, experimental).** A `down-payment-assistance` record is a program that puts money toward a home buyer's down payment or closing costs. Whoever runs it publishes it: a state or local housing finance agency, a city, or a nonprofit. The program isn't the mortgage:
+
+- **Its form.** A `grant` is never repaid. A `forgivable_second` is forgiven if the buyer keeps the home long enough, all at once or a share each month or year. A `deferred_second` has no payment until the home is sold or refinanced. A `repayable_second` is paid monthly beside the first mortgage. A second lien gives its `repayment` terms: rate, term, forgiveness, and what makes it due. A grant gives none.
+- **Its amount.** A percentage of the purchase price, the loan amount, or the lesser of price and appraised value, up to a cap; or a flat amount.
+- **What it pairs with.** The first mortgages it goes with (`pairsWith.mortgageTypes`, and any first-mortgage `programs` it requires) and whether only participating lenders may close it.
+- **Who qualifies.** `eligibility` uses a loan's qualifier shapes for first-time buyers, veterans and income limits, and adds a minimum credit score, a maximum DTI and purchase price, occupancies, property types, homebuyer education, and the buyer's minimum contribution.
+- **Whether it's open.** Funding runs out and comes back, so `meta.status` says whether it's taking reservations: `active`, or `paused` or `closed_to_new`.
+
+A lender that participates names the program on its own mortgage product, in `extension.downPaymentAssistance`, by the program's record id. That only goes on a first-lien purchase mortgage. This way a program is published once, by the one who runs it, and each lender offering it points to it.
+
+`screenDownPaymentAssistance` screens a program the way products are screened. It checks purpose (buying a home), occupancy, property type, the area, the qualifiers (the income limit by the same check a loan's uses), the credit score, DTI and purchase price, the program's rules, and whether it's open now. A program that isn't open is refused with `eligibility.program_not_open`. Each result carries `assistance`: the form, what it may pay for, the amount when the figure it's a share of is known, what it pairs with, and whether homebuyer education is required. The amount never decides eligibility. Homebuyer education, the buyer's contribution and the mortgages it pairs with are reported for the buyer to act on.
 
 ## 6. Mandates
 
@@ -1081,7 +1093,7 @@ A registry can answer both questions across everyone it hosts. The project's reg
 - `GET /v1/registry/providers?requestType=&vertical=&state=` returns each matching provider's accepted terms, response channels, commitments, and features. `amountCents`, `creditScore`, `purpose`, and `feature` narrow it.
 - `POST /v1/registry/products/search` screens an anonymous scenario against every published financing, deposit, or insurance product. It returns each product's decision, `eligible`, `needs_info`, or `ineligible`, with the reasons, eligible first. A scenario carrying identity is refused, and nothing is stored.
 
-This is the `discover_products` operation. Its `kinds` are `financing-product`, `deposit-product`, and `insurance-product`. Without `kinds`, it searches the scenario's family: deposit products for `deposit`, insurance products for `insurance` and `annuity`, and financing products otherwise. An insurance product is screened as `screenInsuranceProduct` screens it. That covers the line (the scenario's `vertical`), the state, the coverages wanted, and the risk questions as asked in that state, using the question sets the registry has. An anonymous scenario carries no answers to those questions, so a policy that asks them comes back `needs_info`, naming each one. Investment products aren't searched: there is no screening engine for them yet.
+This is the `discover_products` operation. Its `kinds` are `financing-product`, `deposit-product`, `insurance-product`, and, from 0.83.0, `down-payment-assistance`. Without `kinds`, it searches the scenario's family: deposit products for `deposit`, insurance products for `insurance` and `annuity`, and financing products otherwise. Programs are searched only when asked for. Each program's result carries `assistance` and `participatingProducts`, the financing products that name it, which is how a buyer finds who offers it. A mortgage's result carries the programs it pairs with, in `downPaymentAssistance`. An insurance product is screened as `screenInsuranceProduct` screens it. That covers the line (the scenario's `vertical`), the state, the coverages wanted, and the risk questions as asked in that state, using the question sets the registry has. An anonymous scenario carries no answers to those questions, so a policy that asks them comes back `needs_info`, naming each one. Investment products aren't searched: there is no screening engine for them yet.
 
 Provider profiles are filed under `<institutionId>/profile`, and licenses under their holder, state, type, and number. This is because neither has an id of its own. A changed profile needs a higher `version`.
 
@@ -1231,7 +1243,7 @@ Profiles are versioned. A provider's own manifest at `/.well-known/personal-fina
 
 ## 11a. Registries
 
-A **registry** hosts records that providers publish. These are financing, deposit and insurance products, provider profiles, institutions and licenses. They also include public-record facts, person profiles, and the protocol's own guidelines, limit tables and question sets. From 0.77.0 they include instruments and their end-of-day prices, which a data publisher publishes (below).
+A **registry** hosts records that providers publish. These are financing, deposit and insurance products, provider profiles, institutions and licenses. They also include public-record facts, person profiles, and the protocol's own guidelines, limit tables and question sets. From 0.77.0 they include instruments and their end-of-day prices, which a data publisher publishes (below). From 0.83.0 they include down payment assistance programs, which the program's administrator publishes ([section 5](#5-screening-and-explanations)). A government administrator's institution record needs no charter.
 
 The protocol defines the role, and any party can run one. A provider can publish to several. Its own manifest and records take precedence over any registry's copy.
 
@@ -1370,7 +1382,7 @@ Its endpoints work like this:
 - `POST /publishers/{id}/pull` fetches a publisher's hosted records and publishes them. It runs at most once every five minutes per publisher, with 100 records per call. It resumes at `?from=`.
   - **Pages (0.81.0).** `records` may serve a `hosted-record-index` instead of one array: a list of pages, each with its URL, kind, record count, size and SHA-256. A bare array is still a one-page list.
   - Each page is a JSON array under the caps a whole list had: 1,000 records and 8 MB. An index lists up to 1,000 pages, each on the publisher's domain under the same rule as `records`.
-  - A pull reads one page per call, 100 records at a time: `?page=`, or else the first page whose SHA-256 isn't the one last read in full. The registry keeps where it got to on each page and reads on from there, so a caller can't skip records; a page counts as read only once every record on it has been. The response's `next` names the page and offset it will read next. A page whose fetch fails isn't fetched again for five minutes, like the index.
+  - A pull reads one page per call, 100 records at a time: `?page=`, or else the first page whose SHA-256 isn't the one last read in full. The registry keeps where it got to on each page and reads on from there, so a caller can't skip records; a page counts as read only once every record on it has been. The response's `next` names the page and offset it will read next. A page whose fetch fails isn't fetched again for five minutes, like the index. From 0.83.0 a call ingests its records several at a time, revisions of one record still in order, and its response gives `elapsedMs`, how long the registry took.
   - A page is checked against its entry: its size, its hash and its count. One that changed without the index changing is refused, never mixed.
   - Since unchanged pages are skipped, a publisher keeps old pages unchanged: reference data in stable shards (by identifier), and prices by date.
   - A record id belongs to one page. One already on another page of the index is refused, and so is a record of another kind than its page names.

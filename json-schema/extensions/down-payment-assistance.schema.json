@@ -1,0 +1,1598 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.83/down-payment-assistance.schema.json",
+  "title": "Down payment assistance",
+  "description": "Experimental. A down payment assistance program: money toward a home buyer's down payment or closing costs, published by whoever runs it, such as a housing finance agency, a city or a nonprofit. It's a grant or a second lien behind the first mortgage. Lenders that participate name it on their mortgage products (extension.downPaymentAssistance), so a search finds the program and who offers it.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
+    },
+    "institutionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The program's administrator, which publishes it: a housing finance agency, a city, a nonprofit."
+    },
+    "programName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The administrator's name for the program."
+    },
+    "effectiveDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "First day these terms apply."
+    },
+    "expirationDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "The last day it takes reservations, when it has one."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "supersedes": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "paused",
+            "closed_to_new",
+            "withdrawn"
+          ]
+        },
+        "sources": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lender_api",
+                  "rate_sheet",
+                  "published_page",
+                  "regulator_file",
+                  "publisher_derived",
+                  "shopper_reported"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "retrievedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "hash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "retrievedAt"
+            ]
+          }
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "freshness": {
+          "type": "object",
+          "properties": {
+            "expected": {
+              "type": "string",
+              "enum": [
+                "business_daily",
+                "weekly",
+                "monthly",
+                "quarterly",
+                "annual",
+                "event"
+              ]
+            },
+            "staleAfterHours": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "expected",
+            "staleAfterHours"
+          ]
+        },
+        "externalIds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scheme",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "recordedAt",
+        "status",
+        "sources",
+        "freshness"
+      ],
+      "description": "Monitoring metadata: version, status, sources, freshness, external ids."
+    },
+    "geo": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "country"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "subdivision"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "state"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "county"
+                  },
+                  "fips": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "fips"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "cbsa"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "census_tract"
+                  },
+                  "geoid": {
+                    "type": "string",
+                    "pattern": "^\\d{11}$"
+                  },
+                  "vintage": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "geoid",
+                  "vintage"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "zip"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "designation"
+                  },
+                  "set": {
+                    "type": "string",
+                    "enum": [
+                      "ffiec_lmi_tract",
+                      "ffiec_majority_minority_tract",
+                      "usda_rural",
+                      "gse_high_cost_area",
+                      "fema_disaster_area",
+                      "opportunity_zone",
+                      "lender_assessment_area",
+                      "custom"
+                    ]
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "set"
+                ]
+              }
+            ]
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "country"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "subdivision"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "state"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "county"
+                  },
+                  "fips": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "fips"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "cbsa"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "census_tract"
+                  },
+                  "geoid": {
+                    "type": "string",
+                    "pattern": "^\\d{11}$"
+                  },
+                  "vintage": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "geoid",
+                  "vintage"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "zip"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "code"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "designation"
+                  },
+                  "set": {
+                    "type": "string",
+                    "enum": [
+                      "ffiec_lmi_tract",
+                      "ffiec_majority_minority_tract",
+                      "usda_rural",
+                      "gse_high_cost_area",
+                      "fema_disaster_area",
+                      "opportunity_zone",
+                      "lender_assessment_area",
+                      "custom"
+                    ]
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "ref": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "set"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Where it is offered: include and exclude lists of countries, subdivisions, US states, counties, tracts, or designations."
+    },
+    "form": {
+      "type": "string",
+      "enum": [
+        "grant",
+        "forgivable_second",
+        "deferred_second",
+        "repayable_second"
+      ],
+      "description": "grant (never repaid), forgivable_second (forgiven if the buyer keeps the home), deferred_second (no payment until sale or refinance), or repayable_second (paid monthly)."
+    },
+    "uses": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "down_payment",
+          "closing_costs",
+          "prepaid_items",
+          "rate_buydown"
+        ]
+      },
+      "description": "What it may pay for: down_payment, closing_costs, prepaid_items, rate_buydown."
+    },
+    "amount": {
+      "type": "object",
+      "properties": {
+        "pct": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "of": {
+          "type": "string",
+          "enum": [
+            "purchase_price",
+            "loan_amount",
+            "lesser_of_price_and_value"
+          ]
+        },
+        "flatCents": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxCents": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false,
+      "description": "How much: pct of the purchase_price, loan_amount or lesser_of_price_and_value, up to maxCents; or flatCents."
+    },
+    "repayment": {
+      "type": "object",
+      "properties": {
+        "rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "termMonths": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "monthlyPayment": {
+          "type": "boolean"
+        },
+        "forgiveness": {
+          "type": "object",
+          "properties": {
+            "afterMonths": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "schedule": {
+              "type": "string",
+              "enum": [
+                "all_at_end",
+                "monthly_pro_rata",
+                "annual_pro_rata"
+              ]
+            }
+          },
+          "required": [
+            "afterMonths",
+            "schedule"
+          ],
+          "additionalProperties": false
+        },
+        "dueOn": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "refinance",
+              "transfer_of_title",
+              "no_longer_primary_residence",
+              "first_mortgage_paid_off",
+              "maturity"
+            ]
+          }
+        }
+      },
+      "required": [
+        "rate",
+        "monthlyPayment",
+        "dueOn"
+      ],
+      "additionalProperties": false,
+      "description": "A second lien's terms: rate, termMonths, whether it's paid monthly, forgiveness (after how long, and on what schedule), and what makes it due (dueOn). A grant has none."
+    },
+    "pairsWith": {
+      "type": "object",
+      "properties": {
+        "mortgageTypes": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "conventional",
+              "fha",
+              "va",
+              "usda"
+            ]
+          }
+        },
+        "programs": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "lenders": {
+          "type": "string",
+          "enum": [
+            "participating",
+            "any"
+          ]
+        }
+      },
+      "required": [
+        "mortgageTypes",
+        "lenders"
+      ],
+      "additionalProperties": false,
+      "description": "The first mortgages it goes with (mortgageTypes, and programs it requires) and whether only participating lenders may close it."
+    },
+    "eligibility": {
+      "type": "object",
+      "properties": {
+        "qualifiers": {
+          "type": "object",
+          "properties": {
+            "firstTimeBuyer": {
+              "type": "string",
+              "enum": [
+                "required",
+                "allowed",
+                "excluded"
+              ]
+            },
+            "veteranRequired": {
+              "type": "boolean"
+            },
+            "incomeLimit": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "const": "area_median_income"
+                    },
+                    "basis": {
+                      "type": "string",
+                      "enum": [
+                        "county",
+                        "census_tract",
+                        "area"
+                      ]
+                    },
+                    "pctOfAmi": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "max": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "publisher": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "basis",
+                    "pctOfAmi"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "enum": [
+                        "income_limit_low",
+                        "income_limit_very_low",
+                        "income_limit_extremely_low"
+                      ]
+                    },
+                    "publisher": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ref"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "minCreditScore": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 900
+        },
+        "maxDti": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxPurchasePriceCents": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "occupancies": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "second_home",
+              "investment"
+            ]
+          }
+        },
+        "propertyTypes": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sfr",
+              "townhome",
+              "pud",
+              "condo",
+              "coop",
+              "two_to_four_unit",
+              "manufactured",
+              "mixed_use",
+              "five_plus_unit",
+              "land"
+            ]
+          }
+        },
+        "homebuyerEducation": {
+          "type": "object",
+          "properties": {
+            "required": {
+              "type": "boolean"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "required"
+          ],
+          "additionalProperties": false
+        },
+        "minBuyerContributionCents": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "occupancies",
+        "homebuyerEducation"
+      ],
+      "additionalProperties": false,
+      "description": "Who and what qualifies: qualifiers (first-time buyer, veteran, an income limit), a minimum credit score, a maximum DTI and purchase price, occupancies, property types, whether homebuyer education is required, and the buyer's minimum contribution."
+    },
+    "applyUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "The program's own page, where a person learns more or reserves the assistance."
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "creditScore",
+                          "coborrowerCreditScore",
+                          "cosignerCreditScore",
+                          "creditPull",
+                          "dti",
+                          "annualIncomeCents",
+                          "zip",
+                          "censusTract",
+                          "countySubdivision",
+                          "vaEntitlementUsedCents",
+                          "vaAvailableGuarantyCents",
+                          "vaResidualReduction",
+                          "grossResidualIncomeCents",
+                          "residualIncomeCents",
+                          "householdSize",
+                          "residency",
+                          "incomeDocType",
+                          "incomeDocMonths",
+                          "incomeAccountType",
+                          "dscr",
+                          "rentalType",
+                          "firstTimeInvestor",
+                          "borrowerCount",
+                          "businessOwnershipPct",
+                          "housingLates30In12",
+                          "housingLates30In24",
+                          "housingLates60In12",
+                          "housingLates60In24",
+                          "housingLates90In24",
+                          "housingLates120In12",
+                          "housingLates120In36",
+                          "mortgageLates30In12",
+                          "mortgageLates30In24",
+                          "mortgageLates60In12",
+                          "mortgageLates60In24",
+                          "mortgageLates90In24",
+                          "mortgageLates120In12",
+                          "mortgageLates120In36",
+                          "monthsSinceCreditEvent",
+                          "monthsSinceBankruptcy",
+                          "bankruptciesIn84",
+                          "creditEventCount",
+                          "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
+                          "monthsSinceBankruptcyCh13",
+                          "monthsSinceForeclosure",
+                          "monthsSinceShortSale",
+                          "monthsSinceDeedInLieu",
+                          "monthsSinceNoticeOfDefault",
+                          "monthsSinceForbearance",
+                          "monthsSinceLoanModification",
+                          "monthsSinceMortgageChargeOff",
+                          "reservesMonths",
+                          "financedProperties",
+                          "youngestBorrowerAge",
+                          "nonOccupantBorrower",
+                          "nonOccupantFamily",
+                          "firstTimeBuyer",
+                          "veteran",
+                          "profession",
+                          "careerStage",
+                          "studentBorrowerType",
+                          "mlaCoveredBorrower",
+                          "newAccounts24mo",
+                          "heldProductBefore",
+                          "degreeLevel",
+                          "enrollment",
+                          "schoolId",
+                          "eligibleDepletionAssetsCents",
+                          "loanAmountCents",
+                          "termMonths",
+                          "purpose",
+                          "underwritingMethod",
+                          "usdaEligibleArea",
+                          "usdaIncomeEligible",
+                          "identityOfInterest",
+                          "occupiedMonths",
+                          "interestOnly",
+                          "cashOutCents",
+                          "ownFundsPct",
+                          "sellerConcessionPct",
+                          "seasoningMonths",
+                          "monthsOnTitle",
+                          "monthsSinceListedForSale",
+                          "rateType",
+                          "lockDays",
+                          "purchasePriceCents",
+                          "appraisedValueCents",
+                          "estimatedValueCents",
+                          "ltvValueBasisCents",
+                          "ltv",
+                          "cltv",
+                          "hcltv",
+                          "firstLienType",
+                          "firstLienBalanceCents",
+                          "homeEquityLoansLast12mo",
+                          "state",
+                          "loanLimitClass",
+                          "countyFips",
+                          "geoDesignation",
+                          "occupancy",
+                          "propertyType",
+                          "propertyStatus",
+                          "squareFeet",
+                          "acres",
+                          "decliningMarket",
+                          "units",
+                          "condoReasons",
+                          "condoReserveBudgetPct",
+                          "condoLitigationType",
+                          "condotelUnitSqft",
+                          "condoSpecialAssessmentPct",
+                          "vehicleAgeYears",
+                          "vehicleMileage",
+                          "vehicleEquityCents",
+                          "vehicleOwnership",
+                          "vehicleType",
+                          "vehicleCondition",
+                          "vehicleSellerType",
+                          "vehicleTitleStatus",
+                          "vehicleValueCents",
+                          "vehicleLtv",
+                          "vesselLengthFt",
+                          "vesselAgeYears",
+                          "vesselType",
+                          "vesselCondition",
+                          "vesselSellerType",
+                          "vesselRegistration",
+                          "vesselValueCents",
+                          "vesselLtv",
+                          "homeAgeYears",
+                          "landArrangement",
+                          "titling",
+                          "homeSections",
+                          "homeSaleType",
+                          "homeValueCents",
+                          "homeLtv",
+                          "businessAssetTypes",
+                          "pledgedAccountType",
+                          "pledgedBalanceCents",
+                          "depositLtv",
+                          "installerId",
+                          "equipmentType",
+                          "businessAgeMonths",
+                          "naics",
+                          "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
+                          "quoteNoteRate",
+                          "quoteApr",
+                          "quoteDiscountPoints",
+                          "quoteTotalLoanCostsCents",
+                          "balanceCents",
+                          "depositAccountType",
+                          "directDepositCents",
+                          "avgMonthlyDepositsCents",
+                          "spendByCategoryCents",
+                          "nsfCount12mo",
+                          "recurringDebtPaymentsCents",
+                          "balanceLowCents"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                      }
+                    ]
+                  },
+                  "checks": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte",
+                            "in",
+                            "not_in",
+                            "between"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": [
+                                  "number",
+                                  "string"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "checks"
+                ]
+              },
+              {
+                "$ref": "#/$defs/__schema0"
+              }
+            ]
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "ineligible",
+              "cap",
+              "adjust"
+            ]
+          },
+          "caps": {
+            "type": "object",
+            "properties": {
+              "maxLtv": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxCltv": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxLoanAmountCents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxDti": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minCreditScore": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minReservesMonths": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxCashOutCents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "maxConcessionPct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "exclusive": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "exclusive"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "adjust": {
+            "type": "object",
+            "properties": {
+              "maxLtv": {
+                "type": "number",
+                "exclusiveMaximum": 0
+              },
+              "maxCltv": {
+                "type": "number",
+                "exclusiveMaximum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "when",
+          "effect"
+        ]
+      },
+      "description": "Matrix rules: when a condition matches, the scenario is ineligible, capped, or has a limit adjusted."
+    }
+  },
+  "required": [
+    "id",
+    "institutionId",
+    "programName",
+    "effectiveDate",
+    "meta",
+    "geo",
+    "form",
+    "uses",
+    "amount",
+    "pairsWith",
+    "eligibility"
+  ],
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "join": {
+          "type": "string",
+          "enum": [
+            "and",
+            "or"
+          ]
+        },
+        "conditions": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "creditScore",
+                          "coborrowerCreditScore",
+                          "cosignerCreditScore",
+                          "creditPull",
+                          "dti",
+                          "annualIncomeCents",
+                          "zip",
+                          "censusTract",
+                          "countySubdivision",
+                          "vaEntitlementUsedCents",
+                          "vaAvailableGuarantyCents",
+                          "vaResidualReduction",
+                          "grossResidualIncomeCents",
+                          "residualIncomeCents",
+                          "householdSize",
+                          "residency",
+                          "incomeDocType",
+                          "incomeDocMonths",
+                          "incomeAccountType",
+                          "dscr",
+                          "rentalType",
+                          "firstTimeInvestor",
+                          "borrowerCount",
+                          "businessOwnershipPct",
+                          "housingLates30In12",
+                          "housingLates30In24",
+                          "housingLates60In12",
+                          "housingLates60In24",
+                          "housingLates90In24",
+                          "housingLates120In12",
+                          "housingLates120In36",
+                          "mortgageLates30In12",
+                          "mortgageLates30In24",
+                          "mortgageLates60In12",
+                          "mortgageLates60In24",
+                          "mortgageLates90In24",
+                          "mortgageLates120In12",
+                          "mortgageLates120In36",
+                          "monthsSinceCreditEvent",
+                          "monthsSinceBankruptcy",
+                          "bankruptciesIn84",
+                          "creditEventCount",
+                          "monthsSinceBankruptcyCh7",
+                          "monthsSinceBankruptcyCh11",
+                          "monthsSinceBankruptcyCh13",
+                          "monthsSinceForeclosure",
+                          "monthsSinceShortSale",
+                          "monthsSinceDeedInLieu",
+                          "monthsSinceNoticeOfDefault",
+                          "monthsSinceForbearance",
+                          "monthsSinceLoanModification",
+                          "monthsSinceMortgageChargeOff",
+                          "reservesMonths",
+                          "financedProperties",
+                          "youngestBorrowerAge",
+                          "nonOccupantBorrower",
+                          "nonOccupantFamily",
+                          "firstTimeBuyer",
+                          "veteran",
+                          "profession",
+                          "careerStage",
+                          "studentBorrowerType",
+                          "mlaCoveredBorrower",
+                          "newAccounts24mo",
+                          "heldProductBefore",
+                          "degreeLevel",
+                          "enrollment",
+                          "schoolId",
+                          "eligibleDepletionAssetsCents",
+                          "loanAmountCents",
+                          "termMonths",
+                          "purpose",
+                          "underwritingMethod",
+                          "usdaEligibleArea",
+                          "usdaIncomeEligible",
+                          "identityOfInterest",
+                          "occupiedMonths",
+                          "interestOnly",
+                          "cashOutCents",
+                          "ownFundsPct",
+                          "sellerConcessionPct",
+                          "seasoningMonths",
+                          "monthsOnTitle",
+                          "monthsSinceListedForSale",
+                          "rateType",
+                          "lockDays",
+                          "purchasePriceCents",
+                          "appraisedValueCents",
+                          "estimatedValueCents",
+                          "ltvValueBasisCents",
+                          "ltv",
+                          "cltv",
+                          "hcltv",
+                          "firstLienType",
+                          "firstLienBalanceCents",
+                          "homeEquityLoansLast12mo",
+                          "state",
+                          "loanLimitClass",
+                          "countyFips",
+                          "geoDesignation",
+                          "occupancy",
+                          "propertyType",
+                          "propertyStatus",
+                          "squareFeet",
+                          "acres",
+                          "decliningMarket",
+                          "units",
+                          "condoReasons",
+                          "condoReserveBudgetPct",
+                          "condoLitigationType",
+                          "condotelUnitSqft",
+                          "condoSpecialAssessmentPct",
+                          "vehicleAgeYears",
+                          "vehicleMileage",
+                          "vehicleEquityCents",
+                          "vehicleOwnership",
+                          "vehicleType",
+                          "vehicleCondition",
+                          "vehicleSellerType",
+                          "vehicleTitleStatus",
+                          "vehicleValueCents",
+                          "vehicleLtv",
+                          "vesselLengthFt",
+                          "vesselAgeYears",
+                          "vesselType",
+                          "vesselCondition",
+                          "vesselSellerType",
+                          "vesselRegistration",
+                          "vesselValueCents",
+                          "vesselLtv",
+                          "homeAgeYears",
+                          "landArrangement",
+                          "titling",
+                          "homeSections",
+                          "homeSaleType",
+                          "homeValueCents",
+                          "homeLtv",
+                          "businessAssetTypes",
+                          "pledgedAccountType",
+                          "pledgedBalanceCents",
+                          "depositLtv",
+                          "installerId",
+                          "equipmentType",
+                          "businessAgeMonths",
+                          "naics",
+                          "annualRevenueCents",
+                          "businessEmployees",
+                          "businessMeetsSizeStandard",
+                          "businessTangibleNetWorthCents",
+                          "businessNetIncomeCents",
+                          "businessOccupancyPct",
+                          "businessNewConstruction",
+                          "businessPropertyType",
+                          "businessSpecialPurposeProperty",
+                          "quoteNoteRate",
+                          "quoteApr",
+                          "quoteDiscountPoints",
+                          "quoteTotalLoanCostsCents",
+                          "balanceCents",
+                          "depositAccountType",
+                          "directDepositCents",
+                          "avgMonthlyDepositsCents",
+                          "spendByCategoryCents",
+                          "nsfCount12mo",
+                          "recurringDebtPaymentsCents",
+                          "balanceLowCents"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^attr:[a-z0-9_]+(:[a-z0-9_]+)?$"
+                      }
+                    ]
+                  },
+                  "checks": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "lte",
+                            "gt",
+                            "gte",
+                            "in",
+                            "not_in",
+                            "between"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": [
+                                  "number",
+                                  "string"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "value"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "field",
+                  "checks"
+                ]
+              },
+              {
+                "$ref": "#/$defs/__schema0"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "join",
+        "conditions"
+      ]
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { Hostname, IsoDateTime, RecordId, SchemaVersionTag } from "../core/primi
 import { Cosignatures, Jws, PublicJwk } from "./signatures";
 
 /** Record types a provider can publish to a registry. */
-export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile", "instrument", "instrument-price"] as const;   // instrument, instrument-price: 0.77.0
+export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance"] as const;   // instrument, instrument-price: 0.77.0; down-payment-assistance: 0.83.0
 
 import { STANDALONE } from "./recordClaims";
 export { STANDALONE };

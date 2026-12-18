@@ -24,6 +24,7 @@ const SUITES = [
   "test/signing-vectors.test.ts",
   "test/kit-scripts.test.ts",
   "test/batch.test.ts",
+  "test/down-payment-assistance.test.ts",
   "test/poppy.test.ts",
   "test/poppy-bridges.test.ts",
   "test/integration-check.test.ts",

@@ -1,7 +1,7 @@
-# Requirements checklist (v0.82)
+# Requirements checklist (v0.83)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 301 statements:
-2 SHOULD NOT, 99 MUST NOT, 56 MUST, 10 SHOULD, 35 REFUSED, 57 ONLY, 42 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 306 statements:
+2 SHOULD NOT, 101 MUST NOT, 56 MUST, 10 SHOULD, 36 REFUSED, 58 ONLY, 43 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-494229`: A patch release (0.82.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-d6bbf8`: A patch release (0.83.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -91,6 +91,10 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REQUIRED** `pfp-5-71042c`: CBSAs and designations, such as a USDA rural area or a FEMA disaster area, need a lookup the screener doesn't make.
 - [ ] **MUST NOT** `pfp-5-ec7e42`: Each fee waiver is reported in `feeWaivers` as met, not met, or unknown, and never decides eligibility.
 - [ ] **MUST** `pfp-5-578d2c`: A stated APY must be within 0.05 of the APY its rate gives at the product's compounding (12 CFR 1030.3(f)(2)).
+- [ ] **MUST NOT** `pfp-5-52fdec`: A `grant` is never repaid.
+- [ ] **REFUSED** `pfp-5-2832b9`: A program that isn't open is refused with `eligibility.program_not_open`.
+- [ ] **REQUIRED** `pfp-5-df7c9c`: Each result carries `assistance`: the form, what it may pay for, the amount when the figure it's a share of is known, what it pairs with, and whether homebuyer education is required.
+- [ ] **MUST NOT** `pfp-5-46f3f5`: The amount never decides eligibility.
 
 ## [6. Mandates](https://personalfinanceprotocol.org/spec/#6-mandates)
 
@@ -245,6 +249,7 @@ the section as well. Each id is stable while the sentence's wording is.
 ## [9. Quote requests and responses › Finding providers and products](https://personalfinanceprotocol.org/spec/#finding-providers-and-products)
 
 - [ ] **REFUSED** `pfp-9-b12f7a`: A scenario carrying identity is refused, and nothing is stored.
+- [ ] **ONLY** `pfp-9-d44caa`: Programs are searched only when asked for.
 - [ ] **REQUIRED** `pfp-9-86d3ca`: A changed profile needs a higher `version`.
 
 ## [9. Quote requests and responses › What a shopper can share, and how exactly](https://personalfinanceprotocol.org/spec/#what-a-shopper-can-share-and-how-exactly)

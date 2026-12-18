@@ -3,7 +3,7 @@ export const WEBMCP_TOOL_DEFINITIONS = [
   {
     "name": "discover_products",
     "title": "Discover products",
-    "description": "Screens an anonymous scenario against every loan, deposit account or insurance policy providers have published, eligible first, each with the reasons (what fits, what doesn't, what's needed to decide). By default it searches the scenario's family: financing products for loans, deposit products for savings, insurance products for insurance and annuities (give the line, e.g. homeowners or auto, as the vertical). Investment products aren't searched. Not approval, a quote, a premium, or a rate.",
+    "description": "Screens an anonymous scenario against every loan, deposit account or insurance policy providers have published, eligible first, each with the reasons (what fits, what doesn't, what's needed to decide). By default it searches the scenario's family: financing products for loans, deposit products for savings, insurance products for insurance and annuities (give the line, e.g. homeowners or auto, as the vertical). For a home purchase, ask for kinds [\"down-payment-assistance\"] to find down payment assistance programs (grants and second loans from housing finance agencies, cities and nonprofits), each with the amount it would give and the mortgages that offer it. Investment products aren't searched. Not approval, a quote, a premium, or a rate.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -64,7 +64,8 @@ export const WEBMCP_TOOL_DEFINITIONS = [
             "enum": [
               "financing-product",
               "deposit-product",
-              "insurance-product"
+              "insurance-product",
+              "down-payment-assistance"
             ]
           }
         },

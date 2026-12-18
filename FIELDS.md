@@ -1,4 +1,4 @@
-# Field dictionary (v0.82)
+# Field dictionary (v0.83)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -220,6 +220,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `eligibility.limit_unknown` | No published limit table covers this county, unit count, and date, so the amount can't be checked. |
 | `eligibility.concessions_reduce_price` | Interested-party contributions above the product's limit were taken off the price before LTV was measured. |
 | `eligibility.value_is_estimate` | A decision used an estimated value, not an appraisal. |
+| `eligibility.program_not_open` | The program isn't taking reservations now: it's paused, closed to new buyers, or its funds are spent (0.83.0). |
 | `mandate.required` | This operation needs a signed mandate. |
 | `mandate.invalid_signature` | The mandate's signature doesn't verify. |
 | `mandate.expired` | The mandate has expired. |

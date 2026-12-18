@@ -383,6 +383,11 @@ export const MortgageExtension = z.object({
     "construction_to_perm", "construction_only", "lot", "renovation",
   ])).min(1),
   miType: z.enum(["none", "borrower_paid", "lender_paid", "fha_mip", "va_funding_fee", "usda_guarantee_fee"]),
+  /**
+   * 0.83.0: the down payment assistance programs a buyer can pair with this mortgage, by the programs' record ids. The
+   * lender participates in each; the program itself is the record its administrator publishes (down-payment-assistance).
+   */
+  downPaymentAssistance: z.array(RecordId).min(1).max(100).optional(),
   construction: z
     .object({
       closingType: z.enum(["single", "two"]),
@@ -882,6 +887,13 @@ export const FinancingProduct = z
       if (m.purposes.includes("purchase_piggyback") && (m.lienPosition !== "second" || !m.homeEquity?.simultaneousWithFirst))
         issue(["extension"], "piggybacks are second liens closed simultaneously with the first");
       if (m.temporaryBuydowns && p.terms.structure !== "installment") issue(["extension", "temporaryBuydowns"], "temporary buydowns apply to closed-end loans");
+      // 0.83.0: a new field, so its rules apply whatever schemaVersion the record states
+      const dpa = m.downPaymentAssistance;
+      if (dpa) {
+        if (!m.purposes.some((x) => x === "purchase" || x === "construction_to_perm")) issue(["extension", "downPaymentAssistance"], "down payment assistance goes with a purchase");
+        if (m.lienPosition !== "first") issue(["extension", "downPaymentAssistance"], "down payment assistance pairs with a first mortgage");
+        dpa.forEach((id, i) => { if (dpa.indexOf(id) !== i) issue(["extension", "downPaymentAssistance", i], `${id} is listed twice`); });
+      }
       if (m.locks == null && p.terms.structure === "installment") issue(["extension", "locks"], "closed-end mortgages state their lock options");
       const frc = m.homeEquity?.fixedRateConversion;
       if (frc) {   // the conversion fee is cents or a percent, never both; fee is for records written before 0.63.0, feePercent for 0.63.x

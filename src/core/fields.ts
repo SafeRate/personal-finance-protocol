@@ -34,7 +34,7 @@ export type FieldDef = {
 };
 
 const RESIDENCY = ["us_citizen", "permanent_resident", "non_permanent_resident", "daca", "itin", "foreign_national"] as const;
-const OCCUPANCY = ["primary", "second_home", "investment"] as const;
+export const OCCUPANCY = ["primary", "second_home", "investment"] as const;
 /**
  * Value lists the schemas share with the dictionary. The schemas build their enums from these (this module imports
  * nothing, since primitives.ts imports it, so the lists live here rather than in the schemas).
@@ -68,6 +68,8 @@ export const SINCE_0_67 = "0.67.0";
 export const SINCE_0_74 = "0.74.0";
 /** 0.77.0's rules (address matches, Treasury auctions, data publishers) are on fields no earlier version had, so they apply whatever schemaVersion a record states. */
 export const SINCE_0_77 = "0.77.0";
+/** 0.83.0 added down payment assistance: a new record and a new mortgage field, so its rules apply whatever schemaVersion a record states. */
+export const SINCE_0_83 = "0.83.0";
 /**
  * Commercial real estate an SBA loan can finance as the business's own premises. SBA SOP 50 10 has the program's own
  * lists (not modeled here); whether a building is limited or single purpose, which raises a 504 borrower's

@@ -68,12 +68,13 @@ export const Institution = z.object({
     "insurance_broker", "managing_general_agent", "wholesale_broker", "agency_network",
     "investment_adviser",                                   // 0.73.0: a registered investment adviser (SEC or state)
     "data_publisher",                                       // 0.77.0: publishes market, reference or property data and offers no financial product
+    "nonprofit",                                            // 0.83.0: a nonprofit, such as one that runs down payment assistance
   ]),
   identifiers: z.array(z.object({
     scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),
     value: z.string(),
   })),
-  /** Required for every kind but data_publisher (0.77.0), an ordinary company with no charter to name, and government (0.78.0). */
+  /** Required for every kind but data_publisher (0.77.0), an ordinary company with no charter to name, government (0.78.0), and nonprofit (0.83.0). */
   charter: Charter.optional(),
   depositInsurance: DepositInsurance.optional(),
   exemptions: z.array(Exemption).default([]),
@@ -95,7 +96,9 @@ export const Institution = z.object({
   if (i.kind === "data_publisher") {   // 0.77.0
     if (i.depositInsurance && i.depositInsurance.insurer !== "none") issue(["depositInsurance"], "a data publisher holds no deposits");
     if (i.exemptions.length) issue(["exemptions"], "a data publisher offers no product a licensing exemption would cover");
-  } else if (!i.charter && i.kind !== "government") issue(["charter"], "an institution names its charter (only a data publisher or a government may leave it out)");
+  } else if (i.kind === "nonprofit") {   // 0.83.0
+    if (i.depositInsurance && i.depositInsurance.insurer !== "none") issue(["depositInsurance"], "a nonprofit holds no insured deposits");
+  } else if (!i.charter && i.kind !== "government") issue(["charter"], "an institution names its charter (only a data publisher, a government or a nonprofit may leave it out)");
   const charterType: string = i.charter?.type ?? "";
   if (i.manifestHost && (!i.domain || (i.manifestHost !== i.domain && !i.manifestHost.endsWith(`.${i.domain}`))))
     issue(["manifestHost"], "the manifest host is the domain or one of its subdomains");

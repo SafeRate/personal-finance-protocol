@@ -309,6 +309,15 @@ const CO = "example:co-1", APP = "example:app_1";
   report(ok(auto) && auto.body.data.results[0]?.decision === "ineligible", "discover_products: a homeowners policy isn't for an auto scenario", show(auto));
   report(!call("discover_products", null, { scenario }).body.data.results.some((x: any) => x.productId === policy.id), "discover_products: a loan scenario doesn't search policies unless asked");
   report(call("discover_products", null, { scenario: home, kinds: ["investment-product"] }).httpStatus === 400, "discover_products: investment products have no screening engine, so they aren't searched");
+  // 0.83.0: down payment assistance programs, from the registry, screened, with the mortgages that name them
+  const program = load("down-payment-assistance.json").valid[0].record, hfaK = kp();
+  registry.registerPublisher({ publisherId: program.institutionId, domain: "hfa.example", keys: keysFromManifest([RecordKey.parse({ kid: "hfa-1", jwk: jwk(hfaK) })]), domainVerified: true });
+  const pubDpa = registry.publish(signRecord({ kind: "down-payment-assistance", record: program, publisherId: program.institutionId, publishedAt: clock } as never, hfaK.privateKey, "hfa-1"));
+  const dpa = call("discover_products", null, { scenario, kinds: ["down-payment-assistance"] });
+  const dpaHit = dpa.body.data?.results.find((x: any) => x.productId === program.id);
+  report(pubDpa.ok && ok(dpa) && !!dpaHit && dpaHit.assistance?.form === "forgivable_second" && Array.isArray(dpaHit.participatingProducts) && !dpa.body.data.results.some((x: any) => x.productId === conforming.id),
+    "discover_products: down payment assistance programs when asked, each with what it gives and who offers it", show(dpa));
+  report(!call("discover_products", null, { scenario }).body.data.results.some((x: any) => x.productId === program.id), "discover_products: a loan scenario doesn't list programs unless asked");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

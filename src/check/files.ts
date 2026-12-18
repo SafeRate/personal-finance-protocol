@@ -93,7 +93,7 @@ const ALIASES: Record<string, string> = { manifest: "protocol-manifest", profile
 /** How a type is named in a report. */
 const LABEL: Record<string, string> = {
   "protocol-manifest": "PFP manifest", "provider-profile": "provider profile", institution: "institution", license: "license", "person-profile": "person profile",
-  relationship: "relationship", "financing-product": "financing product", "deposit-product": "deposit product", "insurance-product": "insurance product",
+  relationship: "relationship", "financing-product": "financing product", "deposit-product": "deposit product", "insurance-product": "insurance product", "down-payment-assistance": "down payment assistance program",
   quote: "quote", "published-record": "published record", vouch: "vouch", scenario: "scenario",
 };
 const label = (t: string) => LABEL[t] ?? t;
@@ -126,6 +126,7 @@ export function detectType(v: unknown): string | undefined {
   if (["estimate", "indicative", "provider_quote"].includes(String(v.kind)) && has(v, "headline", "provider")) return "quote";
   if (has(v, "extension", "collateral", "terms")) return "financing-product";
   if (has(v, "accountType", "rate", "insurance")) return "deposit-product";
+  if (has(v, "form", "amount", "pairsWith")) return "down-payment-assistance";
   if (typeof v.line === "string" && has(v, "market")) return "insurance-product";
   if (has(v, "family", "asOf", "geo") && !has(v, "headline")) return "scenario";
   // the record id says what some records are: a profile's derived id, a license's

@@ -257,6 +257,16 @@
         "kind": "government",
         "identifiers": []
       }
+    },
+    {
+      "name": "nonprofitNoCharter",
+      "record": {
+        "id": "example-nonprofit:institution",
+        "schemaVersion": "0.83.0",
+        "legalName": "Example Housing Partnership",
+        "kind": "nonprofit",
+        "identifiers": []
+      }
     }
   ],
   "invalid": [
@@ -405,6 +415,23 @@
         }
       },
       "expectIssue": "a data publisher holds no deposits"
+    },
+    {
+      "name": "nonprofitWithInsuredDeposits",
+      "record": {
+        "id": "example-nonprofit:institution",
+        "schemaVersion": "0.83.0",
+        "legalName": "Example Housing Partnership",
+        "kind": "nonprofit",
+        "identifiers": [],
+        "depositInsurance": {
+          "insurer": "fdic",
+          "status": "active",
+          "source": "self_reported",
+          "verifiedAt": "2026-12-18T12:00:00Z"
+        }
+      },
+      "expectIssue": "a nonprofit holds no insured deposits"
     }
   ]
 }

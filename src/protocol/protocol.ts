@@ -210,7 +210,7 @@ const Screening = z.object({
  * The kinds of product discover_products screens: those with a screening engine. Investment products have none, so
  * they aren't searched.
  */
-export const DISCOVERABLE_PRODUCTS = ["financing-product", "deposit-product", "insurance-product"] as const;
+export const DISCOVERABLE_PRODUCTS = ["financing-product", "deposit-product", "insurance-product", "down-payment-assistance"] as const;   // down-payment-assistance: 0.83.0
 /** The kinds searched when a request names none: the scenario's family's (insurance and annuities are insurance products). */
 export const defaultDiscoveryKinds = (family: string): (typeof DISCOVERABLE_PRODUCTS)[number][] =>
   family === "deposit" ? ["deposit-product"] : family === "insurance" || family === "annuity" ? ["insurance-product"] : ["financing-product"];
@@ -295,7 +295,12 @@ export const OPERATIONS = {
     response: z.object({ providers: z.array(z.object({ institutionId: RecordId, accepts: z.array(z.unknown()), responseChannels: z.array(z.string()), commitments: z.unknown(), features: z.unknown() })) }) },
   discover_products: { capability: "org.personalfinanceprotocol.discovery", rest: "POST /registry/products/search", mutating: false,
     request: z.object({ scenario: Scenario, kinds: z.array(z.enum(DISCOVERABLE_PRODUCTS)).optional(), limit: z.number().int().min(1).max(100).default(25) }),
-    response: z.object({ results: z.array(z.object({ productId: RecordId, institutionId: RecordId, decision: z.string(), messages: z.array(Message) })) }) },
+    response: z.object({ results: z.array(z.object({ productId: RecordId, institutionId: RecordId, decision: z.string(), messages: z.array(Message),
+      /** 0.83.0: on a mortgage, the down payment assistance programs it pairs with, by record id. */
+      downPaymentAssistance: z.array(RecordId).optional(),
+      /** 0.83.0: on a down payment assistance program, what it would give, and the financing products that name it, by record id. */
+      assistance: z.object({ form: z.string(), uses: z.array(z.string()), amountCents: z.number().int().optional(), homebuyerEducationRequired: z.boolean() }).passthrough().optional(),
+      participatingProducts: z.array(RecordId).optional() })) }) },
   // notifications and forwarded quotes
   set_notifications: { capability: "org.personalfinanceprotocol.notifications", rest: "PUT /quote-requests/{notifications.requestId}/notifications", mutating: true,
     request: z.object({ notifications: ShopperNotifications }), response: z.object({ requestId: RecordId }) },

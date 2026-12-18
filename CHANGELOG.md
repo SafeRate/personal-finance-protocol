@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.83.0 — Down payment assistance
+
+Published 2026-12-18. Minor: a new record type, a new mortgage field, a new institution kind, and faster pulls. Records written for earlier versions stay valid.
+
+- **`down-payment-assistance` (experimental): a program that helps a buyer with the down payment or closing costs.**
+  - **Who publishes it:** whoever runs it, such as a housing finance agency, a city or a nonprofit.
+  - **Its form:** a grant, or a forgivable, deferred or repayable second lien, with its repayment terms.
+  - **Its amount:** a percentage of the price, the loan or the lesser of price and value, up to a cap; or a flat amount.
+  - **What it pairs with, and who qualifies:** the first mortgages it goes with, plus eligibility in a loan's own qualifier shapes (first-time buyer, veteran, income limit), credit score, DTI, purchase price, occupancy, property type, homebuyer education and the buyer's contribution.
+  - **Funding:** `meta.status` says whether it's taking reservations.
+  - **Fixtures:** `conformance/down-payment-assistance.json` has the four forms and a case for each rule.
+- **A lender's mortgage names the programs it offers: `extension.downPaymentAssistance`.** It lists program record ids, on first-lien purchase mortgages only, with no id listed twice. A program is published once, by whoever runs it, and each participating lender points to it.
+- **Screening.** `screenDownPaymentAssistance` checks:
+  - that the purpose is buying a home, plus occupancy, property type and area;
+  - the qualifiers, with the income limit checked by the same function a loan uses (`incomeLimitCheck`, now shared);
+  - the credit score, DTI and purchase price;
+  - the program's rules, and whether it's open now.
+
+  A program that isn't open is refused with the new code `eligibility.program_not_open`. Results carry the amount when its base is known, and never fail on the amount.
+- **Discovery.** `discover_products` takes `kinds: ["down-payment-assistance"]`, in the registry's `/products/search` and the reference router. Each program comes back with `assistance` and `participatingProducts`, the mortgages that name it. A mortgage's result carries `downPaymentAssistance`. Programs are listed only when asked for, so a plain mortgage search is unchanged. The MCP and WebMCP tool descriptions say how to ask.
+- **Institution kind `nonprofit`.** Like `government`, it needs no charter, and it holds no insured deposits.
+- **Registries host down payment assistance programs.**
+- **Faster pulls.** An early batch-signed pull showed the registry spending about 0.25 s per record on storage round trips, not on signatures. A pull call now looks each publisher's registration up once and ingests eight records at a time; revisions of one record still land in order. Pull responses give `elapsedMs`.
+
 ## 0.82.2 — Downloaded tables stay out of the package
 
 Published 2026-12-18. Patch: packaging only. No code or schema changes.

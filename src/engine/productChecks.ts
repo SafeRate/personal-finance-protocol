@@ -46,6 +46,42 @@ const label = (v: unknown) => String(v).replace(/_/g, " ");
 export const creditEventField = (e: string): FieldId => (e === "major" ? "monthsSinceCreditEvent" : e === "bankruptcy" ? "monthsSinceBankruptcy"
   : "monthsSince" + e.split("_").map((w) => /^ch\d+$/.test(w) ? "Ch" + w.slice(2) : w[0].toUpperCase() + w.slice(1)).join("")) as FieldId;
 
+/**
+ * An income limit (BorrowerQualifiers.incomeLimit): the household's income against a share of area median income, or
+ * against a published limit for its size, where the home is. A loan's qualifiers use it, and so does down payment
+ * assistance (0.83.0).
+ */
+export function incomeLimitCheck(il: NonNullable<NonNullable<Product["borrower"]["qualifiers"]>["incomeLimit"]>, k: CheckKit) {
+  const { get, need, block } = k, income = get("annualIncomeCents");
+  if (income.value === undefined) need(income);
+  // Where the limit applies: a census tract, a county, or a HUD area (a county, or a town in New England).
+  const basis = il.ref === "area_median_income" ? il.basis : "area";
+  const where = get(basis === "census_tract" ? "censusTract" : "countyFips");
+  if (where.value === undefined) need(where);
+  const sub = basis === "area" ? get("countySubdivision").value as string | undefined : undefined;
+  const size = il.ref === "area_median_income" ? undefined : get("householdSize");
+  if (size && size.value === undefined) need(size);
+  const place = basis === "census_tract" ? `census tract ${where.value}` : `county ${where.value}${sub ? `, subdivision ${sub}` : ""}`;
+  if (income.value !== undefined && where.value !== undefined && (!size || size.value !== undefined)) {
+    const tract = basis === "census_tract" ? String(where.value) : undefined;
+    const lim = lookupLimit(k.limits, il.ref, k.asOf, tract ? undefined : String(where.value), undefined,
+      { keyedBy: basis === "area" && il.ref !== "area_median_income" ? "area_household" : basis, tract, publisher: il.publisher, subdivision: sub, householdSize: size?.value as number | undefined });
+    const who = il.publisher ? `${il.publisher} ` : "";
+    if (!lim) {
+      // HUD publishes household sizes 1 to 8; in New England its areas are towns, so a county alone may not be enough.
+      const why = size && (size.value as number) > 8 ? " (published for households of 1 to 8)" : basis === "area" && !sub ? " (in New England, give the town as countySubdivision)" : "";
+      k.flag("eligibility.limit_unknown", `No ${who}${il.ref.replace(/_/g, " ")} table covers ${place}${size ? ` for ${size.value} people` : ""} on ${k.asOf}${why}.`);
+    } else if (il.ref === "area_median_income") {
+      const pct = pctUp(income.value as number, lim.valueCents), r = il.pctOfAmi;
+      const of = `${dollars(income.value as number)} is ${pct}% of the ${dollars(lim.valueCents)} area median income (${lim.key}, ${lim.tableId})`;
+      if (r.max != null && pct > r.max) block("eligibility.qualifier_not_met", income, `${of}, above the ${r.max}% limit.`);
+      if (r.min != null && pct < r.min) block("eligibility.qualifier_not_met", income, `${of}, below the ${r.min}% minimum.`);
+    } else if ((income.value as number) > lim.valueCents) {
+      block("eligibility.qualifier_not_met", income, `${dollars(income.value as number)} is above the ${dollars(lim.valueCents)} ${il.ref.replace(/_/g, " ")} for ${size!.value} people (${lim.key}, ${lim.tableId}).`);
+    }
+  }
+}
+
 /** The value must be one of a set, at most, or at least a limit; each asks for the value when it's missing. */
 function kitHelpers(k: CheckKit) {
   const { get, need, block } = k;
@@ -134,36 +170,7 @@ export function productChecks(p: Product, k: CheckKit) {
     atLeast("businessAgeMonths", q.businessAgeMonths?.min, "eligibility.qualifier_not_met", "Business age", " months");
     atMost("businessAgeMonths", q.businessAgeMonths?.max, "eligibility.qualifier_not_met", "Business age", " months");
     atMost("financedProperties", q.maxFinancedProperties, "eligibility.qualifier_not_met", "Financed properties");
-    if (q.incomeLimit) {
-      const il = q.incomeLimit, income = get("annualIncomeCents");
-      if (income.value === undefined) need(income);
-      // Where the limit applies: a census tract, a county, or a HUD area (a county, or a town in New England).
-      const basis = il.ref === "area_median_income" ? il.basis : "area";
-      const where = get(basis === "census_tract" ? "censusTract" : "countyFips");
-      if (where.value === undefined) need(where);
-      const sub = basis === "area" ? get("countySubdivision").value as string | undefined : undefined;
-      const size = il.ref === "area_median_income" ? undefined : get("householdSize");
-      if (size && size.value === undefined) need(size);
-      const place = basis === "census_tract" ? `census tract ${where.value}` : `county ${where.value}${sub ? `, subdivision ${sub}` : ""}`;
-      if (income.value !== undefined && where.value !== undefined && (!size || size.value !== undefined)) {
-        const tract = basis === "census_tract" ? String(where.value) : undefined;
-        const lim = lookupLimit(k.limits, il.ref, k.asOf, tract ? undefined : String(where.value), undefined,
-          { keyedBy: basis === "area" && il.ref !== "area_median_income" ? "area_household" : basis, tract, publisher: il.publisher, subdivision: sub, householdSize: size?.value as number | undefined });
-        const who = il.publisher ? `${il.publisher} ` : "";
-        if (!lim) {
-          // HUD publishes household sizes 1 to 8; in New England its areas are towns, so a county alone may not be enough.
-          const why = size && (size.value as number) > 8 ? " (published for households of 1 to 8)" : basis === "area" && !sub ? " (in New England, give the town as countySubdivision)" : "";
-          k.flag("eligibility.limit_unknown", `No ${who}${il.ref.replace(/_/g, " ")} table covers ${place}${size ? ` for ${size.value} people` : ""} on ${k.asOf}${why}.`);
-        } else if (il.ref === "area_median_income") {
-          const pct = pctUp(income.value as number, lim.valueCents), r = il.pctOfAmi;
-          const of = `${dollars(income.value as number)} is ${pct}% of the ${dollars(lim.valueCents)} area median income (${lim.key}, ${lim.tableId})`;
-          if (r.max != null && pct > r.max) block("eligibility.qualifier_not_met", income, `${of}, above the ${r.max}% limit.`);
-          if (r.min != null && pct < r.min) block("eligibility.qualifier_not_met", income, `${of}, below the ${r.min}% minimum.`);
-        } else if ((income.value as number) > lim.valueCents) {
-          block("eligibility.qualifier_not_met", income, `${dollars(income.value as number)} is above the ${dollars(lim.valueCents)} ${il.ref.replace(/_/g, " ")} for ${size!.value} people (${lim.key}, ${lim.tableId}).`);
-        }
-      }
-    }
+    if (q.incomeLimit) incomeLimitCheck(q.incomeLimit, k);
     if (q.residualIncome?.ref === "table") {
       // The lender's own residual income table, on gross income less total debt.
       const r = q.residualIncome, dti = r.atOrAboveDti != null ? get("dti") : undefined;

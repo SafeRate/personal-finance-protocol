@@ -296,6 +296,27 @@ report(insSearch.status === 200 && homeHit?.kind === "insurance-product" && home
 const autoSearch = await call("POST", "/v1/registry/products/search", { scenario: { ...homeScenario, vertical: "auto" }, kinds: ["insurance-product"] });
 report((autoSearch.body.results as Found[]).find((r) => r.productId === "letters:home-ho3")?.messages.some((m) => m.code === "eligibility.line_not_offered") === true
   && (autoSearch.body.results as Found[]).find((r) => r.productId === "letters:home-ho3")?.decision === "ineligible", "insurance: a homeowners policy is ineligible for an auto scenario, with the reason");
+// 0.83.0: down payment assistance: the administrator's program, found with the lenders whose mortgages name it
+{
+  const dpa = { ...load("down-payment-assistance.json").valid[0].record, id: "letters:dpa-first-home", institutionId: LL };
+  const pubDpa = await call("POST", "/v1/registry/records", signRecord({ kind: "down-payment-assistance", record: dpa, publisherId: LL, publishedAt: now() } as never, lk.privateKey, "letters-1", lk.also));
+  report(pubDpa.status === 201, "assistance: a program's administrator publishes it, signed", JSON.stringify(pubDpa.body).slice(0, 300));
+  const fha = { ...load("financing-product.json").valid.find((c: { name: string }) => c.name === "fhaWithAssistance").record, id: "letters:fha-dpa", institutionId: LL, extension: { ...load("financing-product.json").valid.find((c: { name: string }) => c.name === "fhaWithAssistance").record.extension, downPaymentAssistance: ["letters:dpa-first-home"] } };
+  report((await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: fha, publisherId: LL, publishedAt: now() } as never, lk.privateKey, "letters-1", lk.also))).status === 201, "assistance: a lender publishes a mortgage that names the program");
+  const buyer = { id: "example:sc_dpa", asOf: "2026-11-17", family: "financing", vertical: "mortgage", purpose: "purchase", geo: { state: "IL", county: "17031" }, occupancy: "primary",
+    creditScore: { score: 700, pull: "soft" }, dti: 38, residency: "us_citizen", termMonths: 360, amountCents: 33775000, borrower: { firstTimeBuyer: true }, annualIncomeCents: 9000000,
+    collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: 35000000, appraisedValueCents: 34000000 }] };
+  type DpaFound = Found & { assistance?: { amountCents?: number }; participatingProducts?: string[]; downPaymentAssistance?: string[] };
+  const dSearch = await call("POST", "/v1/registry/products/search", { scenario: buyer, kinds: ["down-payment-assistance"] });
+  const dHit = (dSearch.body.results as DpaFound[] | undefined)?.find((r) => r.productId === "letters:dpa-first-home");
+  report(dSearch.status === 200 && dHit?.kind === "down-payment-assistance" && dHit.assistance?.amountCents === 1351000 && JSON.stringify(dHit.participatingProducts) === JSON.stringify(["letters:fha-dpa"])
+    && !(dSearch.body.results as DpaFound[]).some((r) => r.kind === "financing-product"),
+    "assistance: a search for programs screens them, works out the amount, and names the mortgages that offer each; products weren't asked for, so none are listed", JSON.stringify(dSearch.body).slice(0, 400));
+  const both = await call("POST", "/v1/registry/products/search", { scenario: buyer, kinds: ["financing-product", "down-payment-assistance"] });
+  report((both.body.results as DpaFound[]).find((r) => r.productId === "letters:fha-dpa")?.downPaymentAssistance?.join() === "letters:dpa-first-home", "assistance: a mortgage's result names the programs it pairs with");
+  const plain = await call("POST", "/v1/registry/products/search", { scenario: buyer });
+  report(!(plain.body.results as DpaFound[]).some((r) => r.kind === "down-payment-assistance"), "assistance: a mortgage search that doesn't ask for programs lists products only, as before");
+}
 const wiSearch = await call("POST", "/v1/registry/products/search", { scenario: { ...homeScenario, geo: { state: "WI" } } });
 report((wiSearch.body.results as Found[]).find((r) => r.productId === "letters:home-ho3")?.decision === "ineligible", "insurance: not in a state the policy isn't written in");
 const mixed = await call("POST", "/v1/registry/products/search", { scenario, kinds: ["financing-product", "insurance-product"] });
@@ -680,6 +701,18 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
       const back = await pullAt("?page=0&from=0");
       report(back.status === 200 && back.body.from === 100 && (back.body.added as string[]).join() === "example:many-100" && back.body.next === null,
         "pull index: the next call reads on from 100, and only then is the page marked read", JSON.stringify(back.body).slice(0, 300));
+      // 0.83.0: a batch is ingested concurrently, but two revisions of one record on a page still land in order
+      const PO = "https://wholesale.example/pfp/page-o.json";
+      const revs = [1, 2, 3].map((v) => sign({ ...product, id: "example:ordered-1", meta: { ...product.meta, version: v } }, kk, kid));
+      const oText = JSON.stringify(revs), oBytes = new TextEncoder().encode(oText);
+      hosted.set(PO, oText);
+      hosted.set(IDX, { schemaVersion: "0.82.0", pages: [{ url: PO, kind: "financing-product", count: 3, bytes: oBytes.length, sha256: digestOf(oBytes), updatedAt: now() }] });
+      store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+      const ordered = await pullAt();
+      const hist = await call("GET", `/v1/registry/records/${encodeURIComponent("example:ordered-1")}/history`);
+      const versions = ((hist.body.revisions ?? []) as { published: { record: { meta: { version: number } } } }[]).map((e) => e.published.record.meta.version);
+      report(ordered.status === 200 && (ordered.body.added as string[]).length === 3 && JSON.stringify(versions) === "[1,2,3]" && typeof ordered.body.elapsedMs === "number",
+        "pull index: revisions of one record on a page land in order, though a batch is ingested concurrently; the response says how long it took", JSON.stringify(ordered.body).slice(0, 300) + " " + JSON.stringify(versions));
       // a page that fails is fetched at most once per five minutes, like the index
       const PE = "https://wholesale.example/pfp/page-e.json";
       hosted.set(PE, "REDIRECT");

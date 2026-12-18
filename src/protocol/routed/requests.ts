@@ -11,6 +11,8 @@
 import type { z } from "zod";
 import { FinancingProduct } from "../../core/financingProduct";
 import { DepositProduct } from "../../core/depositProduct";
+import { DownPaymentAssistance, type DownPaymentAssistanceT } from "../../core/downPaymentAssistance";
+import { screenDownPaymentAssistance, participatingProducts } from "../../engine/downPaymentAssistance";
 import { ProviderProfile, meetsMinimumScore } from "../providers";
 import { verifyLetter, letterFitsIssues, PrequalLetter } from "../prequal";
 import { recordIdOf } from "../registry";
@@ -235,22 +237,29 @@ export const REQUESTS: Adapters = {
     const { scenario, limit } = ctx.body as Body;
     const kinds: string[] = (ctx.body as Body).kinds ?? defaultDiscoveryKinds(scenario.family);
     const v = ctx.router.catalog();
-    const financing = new Map(kinds.includes("financing-product") ? v.financing.map((p) => [p.id, p]) : []);
+    // 0.83.0: a program's participating lenders are found among the financing products, searched for them or not
+    const dpaAsked = kinds.includes("down-payment-assistance"), scanKinds = dpaAsked && !kinds.includes("financing-product") ? [...kinds, "financing-product"] : kinds;
+    const financing = new Map(scanKinds.includes("financing-product") ? v.financing.map((p) => [p.id, p]) : []);
+    const assistance = new Map<string, DownPaymentAssistanceT>();
     const deposit = new Map(kinds.includes("deposit-product") ? v.deposit.map((p) => [p.id, p]) : []);
     const insurance = new Map<string, z.infer<typeof InsuranceProduct>>();
-    for (const kind of kinds) for (const e of ctx.registry?.list({ kind }) ?? []) {
+    for (const kind of scanKinds) for (const e of ctx.registry?.list({ kind }) ?? []) {
       const id = recordIdOf(kind, e.published.record);
       if (kind === "financing-product" && !financing.has(id)) { const x = FinancingProduct.safeParse(e.published.record); if (x.success) financing.set(id, x.data); }
       if (kind === "deposit-product" && !deposit.has(id)) { const x = DepositProduct.safeParse(e.published.record); if (x.success) deposit.set(id, x.data); }
       if (kind === "insurance-product" && !insurance.has(id)) { const x = InsuranceProduct.safeParse(e.published.record); if (x.success) insurance.set(id, x.data); }
+      if (kind === "down-payment-assistance" && !assistance.has(id)) { const x = DownPaymentAssistance.safeParse(e.published.record); if (x.success) assistance.set(id, x.data); }
     }
+    const offeredBy = participatingProducts(financing.values());
     const sets = insurance.size ? (ctx.registry?.list({ kind: "question-set" }) ?? []).flatMap((e) => { const s = QuestionSet.safeParse(e.published.record); return s.success ? [s.data] : []; }) : [];
     const rank: Record<string, number> = { eligible: 0, needs_info: 1, ineligible: 2 };
+    const dpaOf = (p: { extension?: unknown }) => { const e = p.extension as { vertical?: string; downPaymentAssistance?: string[] } | undefined; return e?.vertical === "mortgage" && e.downPaymentAssistance ? { downPaymentAssistance: e.downPaymentAssistance } : {}; };
     const results = [
-      ...[...financing.values()].map((p) => ({ p, ev: screenFinancingProduct(p, { scenario }) })),
-      ...[...deposit.values()].map((p) => ({ p, ev: screenDepositProduct(p, { scenario }) })),
-      ...[...insurance.values()].map((p) => ({ p, ev: screenInsuranceProduct(p, { scenario }, sets) })),
-    ].map(({ p, ev }) => ({ productId: p.id, institutionId: p.institutionId, decision: ev.decision, messages: ev.messages }))
+      ...(kinds.includes("financing-product") ? [...financing.values()] : []).map((p) => ({ p, ev: screenFinancingProduct(p, { scenario }), extra: dpaOf(p) })),
+      ...[...deposit.values()].map((p) => ({ p, ev: screenDepositProduct(p, { scenario }), extra: {} })),
+      ...[...insurance.values()].map((p) => ({ p, ev: screenInsuranceProduct(p, { scenario }, sets), extra: {} })),
+      ...[...assistance.values()].map((p) => { const ev = screenDownPaymentAssistance(p, { scenario }); return { p, ev, extra: { assistance: ev.assistance, participatingProducts: offeredBy.get(p.id) ?? [] } }; }),
+    ].map(({ p, ev, extra }) => ({ productId: p.id, institutionId: p.institutionId, decision: ev.decision, messages: ev.messages, ...extra }))
       .sort((a, b) => (rank[a.decision] ?? 3) - (rank[b.decision] ?? 3));
     return { ok: { results: results.slice(0, limit) } };
   },
