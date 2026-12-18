@@ -90,7 +90,18 @@ export type HostedRecordIndexT = z.infer<typeof HostedRecordIndex>;
 export const SignedPage = z.object({
   batch: z.object(PageSignature).strict(),
   records: z.array(z.object({ kind: z.enum(PUBLISHABLE), record: z.record(z.string(), z.unknown()), publisherId: RecordId, publishedAt: IsoDateTime, host: Hostname.optional() }).strict()).min(1).max(1000),
-}).strict();
+}).strict().superRefine((x, ctx) => {
+  // 0.82.1: what verifying each record would refuse, refused when the page is read
+  const e = x.batch.envelope, issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (e.leafCount !== x.records.length) issue(["batch", "envelope", "leafCount"], `the page signs ${e.leafCount} records and holds ${x.records.length}`);
+  x.records.forEach((r, i) => {
+    if ((STANDALONE as readonly string[]).includes(r.kind)) issue(["records", i, "kind"], `${r.kind} records stand alone: they're signed on their own, never in a batch`);
+    if (e.kind !== "mixed" && r.kind !== e.kind) issue(["records", i, "kind"], `the page holds ${e.kind} records`);
+    if (r.publisherId !== e.publisherId) issue(["records", i, "publisherId"], "the record is another publisher's than the page's");
+    if (r.publishedAt !== e.publishedAt) issue(["records", i, "publishedAt"], "the record was published at another time than the page");
+    if ((r.host ?? "") !== (e.host ?? "")) issue(["records", i, "host"], "the record names another host than the page");
+  });
+});
 export type SignedPageT = z.infer<typeof SignedPage>;
 export type HostedPageT = HostedRecordIndexT["pages"][number];
 

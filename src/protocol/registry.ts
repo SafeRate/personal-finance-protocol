@@ -46,6 +46,7 @@ const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
  * holding a leaked key would backdate (section 11a).
  */
 export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string): string[] {
+  if (p.batch && (p.signature || p.cosignatures)) return ["a published record carries its own signature or a batch signature, one of them"];
   if (p.batch) return verifyBatched(p, keys, at);
   if (!p.signature) return ["the record carries no signature"];
   const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's", RECORD_TYP);

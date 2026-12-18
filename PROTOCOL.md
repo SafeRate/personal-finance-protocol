@@ -1370,7 +1370,7 @@ Its endpoints work like this:
 - `POST /publishers/{id}/pull` fetches a publisher's hosted records and publishes them. It runs at most once every five minutes per publisher, with 100 records per call. It resumes at `?from=`.
   - **Pages (0.81.0).** `records` may serve a `hosted-record-index` instead of one array: a list of pages, each with its URL, kind, record count, size and SHA-256. A bare array is still a one-page list.
   - Each page is a JSON array under the caps a whole list had: 1,000 records and 8 MB. An index lists up to 1,000 pages, each on the publisher's domain under the same rule as `records`.
-  - A pull reads one page per call, 100 records at a time, from `?page=&from=`, or else from the first page whose SHA-256 isn't the one last read in full. The response's `next` names the page and offset to resume at.
+  - A pull reads one page per call, 100 records at a time: `?page=`, or else the first page whose SHA-256 isn't the one last read in full. The registry keeps where it got to on each page and reads on from there, so a caller can't skip records; a page counts as read only once every record on it has been. The response's `next` names the page and offset it will read next. A page whose fetch fails isn't fetched again for five minutes, like the index.
   - A page is checked against its entry: its size, its hash and its count. One that changed without the index changing is refused, never mixed.
   - Since unchanged pages are skipped, a publisher keeps old pages unchanged: reference data in stable shards (by identifier), and prices by date.
   - A record id belongs to one page. One already on another page of the index is refused, and so is a record of another kind than its page names.

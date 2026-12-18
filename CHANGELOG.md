@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.82.1 — The audit of 0.82.0
+
+Published 2026-12-18. Patch: fixes from the audit of 0.80.3 to 0.82.0. No schema changes; records valid before stay valid.
+
+- **A paged pull keeps its own place.** Before, a caller's `?from=` past the end of a page skipped every record on it and still marked the page read, hiding it from later pulls until its hash changed. Now the registry tracks how far it has read each version of a page, starting at 0. It ignores `from`, and marks a page read only after it has read every record on it.
+- **A failed page fetch is remembered for five minutes**, like the index. Repeated calls can no longer turn into repeated 8 MB fetches at a publisher's site.
+- **An erasure forgets the pages a pull read.** Before, it left the pull's page state behind, so an erased record's id stayed remembered and read pages stayed skipped.
+- **The `signed-page` schema checks what verification would.** The record count must equal `leafCount`; no record may be a kind that stands alone; every record must match the envelope's publisher, publishedAt, host and kind. `conformance/signed-page.json` has a case for each.
+- **`verifyRecord` refuses a record carrying both a batch and its own signature**, for callers that skip the schema.
+- **A page's signature is checked once per page.** A signature that verified under a public key is remembered by its token, algorithm and key bytes (never the kid), so a registry pulling a signed page checks its ES256 and ML-DSA signatures once instead of once per record. Key windows, token type, claims and each record's proof are still checked every time.
+
 ## 0.82.0 — Batch signing
 
 Published 2026-12-18. Minor: a new record type, and a published record may be batch-signed. Records written for earlier versions stay valid.

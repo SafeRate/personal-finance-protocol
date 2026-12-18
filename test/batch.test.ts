@@ -6,7 +6,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { generateMlDsa } from "../src/protocol/signatures";
-import { keysFromManifest, RecordKey, ReferenceRegistry, verifyRecord, signPage, expandPage, hostedPage, signRecord, type PageRecordT } from "../src/protocol/registry";
+import { keysFromManifest, RecordKey, SignedPage, ReferenceRegistry, verifyRecord, signPage, expandPage, hostedPage, signRecord, type PageRecordT } from "../src/protocol/registry";
 import { leafHash, treeRoot, inclusionPath, verifyInclusion, hexOf } from "../src/protocol/merkle";
 import { digestOf } from "../src/core/digest";
 import { createEdgeSigner } from "../src/signer";
@@ -56,6 +56,14 @@ const perRecordInPage = JSON.stringify(big).length / 100, alone = JSON.stringify
 report(perRecordInPage < 600 && alone > 5000, "batch: a page of 100 costs a few hundred bytes a record; signed one by one, each carries ~5 KB of signatures", `${Math.round(perRecordInPage)} vs ${alone}`);
 report(!expandPage(page, "https://markets.example/pfp/other.json").ok, "batch: a page is checked against the URL it's served at");
 report(!expandPage({ ...page, records: [...recs.slice(1), recs[0]] }, URL1).ok, "batch: records reordered don't hash to the signed root");
+// 0.82.1: the page's schema refuses what verifying each record would
+const sp = (b: unknown) => SignedPage.safeParse(b);
+report(!sp({ ...page, records: recs.slice(1) }).success, "batch: a signed page's leafCount is its number of records");
+report(!sp({ ...page, records: [...recs.slice(1), { kind: "institution", publisherId: PUB, publishedAt: AT, record: { id: PUB } }] }).success, "batch: a signed page can't hold a record that stands alone");
+report(!sp({ ...page, records: [...recs.slice(1), { ...recs[0], publisherId: "example:other" }] }).success, "batch: a signed page's records are its publisher's");
+report(!sp({ ...page, records: [...recs.slice(1), { ...recs[0], publishedAt: "2026-12-18T12:00:01Z" }] }).success, "batch: a signed page's records share its publishedAt");
+report(!sp({ ...page, records: [...recs.slice(1), { ...recs[0], host: "host.example" }] }).success, "batch: a signed page's records share its host");
+report(!sp({ ...page, records: [...recs.slice(1), { ...recs[0], kind: "financing-product" }] }).success, "batch: a signed page's records are the kind it names");
 let threw = "";
 try { signPage([price(1), { ...price(2), publishedAt: "2026-12-18T22:00:00Z" }], URL1, ec.privateKey, "rk-es256"); } catch (e) { threw = String(e); }
 report(threw.includes("same publisherId, publishedAt"), "batch: a page's records share one publisher, time and host");
@@ -66,6 +74,7 @@ if (ex.ok) {
   const one = ex.records[2];
   report(verifyRecord({ ...one, record: { ...one.record, endOfDay: 1 } }, ring, NOW).some((i) => i.includes("inclusion proof")), "batch: a record changed after signing fails its proof");
   report(verifyRecord({ ...one, batch: { ...one.batch!, cosignatures: undefined } }, ring, NOW).some((i) => i.includes("ES256 alone")), "batch: a page signed by ES256 alone is refused");
+  report(verifyRecord({ ...one, signature: page.batch.signature } as never, ring, NOW).some((i) => i.includes("one of them")), "batch: verifyRecord refuses a record carrying both its own and a batch signature");
 }
 
 // the edge signer signs the same pages

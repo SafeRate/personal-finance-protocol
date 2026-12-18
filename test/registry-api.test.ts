@@ -666,6 +666,30 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
     report(rs.status === 200 && (rs.body.added as string[]).length === 3 && (rs.body.refused as unknown[]).length === 0, "pull index: a signed page's records are published, each with its proof", JSON.stringify(rs.body).slice(0, 300));
     const stored = await call("GET", `/v1/registry/records/${encodeURIComponent("example:batched-2")}`);
     report(stored.status === 200 && JSON.stringify(stored.body).includes('"leafIndex":1'), "pull index: a batched record reads back with its page signature and proof");
+    // 0.82.1: where a page's reading has got to is the registry's; a caller's offset can't skip records or mark a page read
+    {
+      const PD = "https://wholesale.example/pfp/page-d.json";
+      const many = signPage(Array.from({ length: 101 }, (_, n) => ({ kind: "financing-product" as const, publisherId: LENDER, publishedAt: now(), record: { ...product, id: `example:many-${n}`, meta: { ...product.meta, version: 1 } } })), PD, kk.privateKey, kid, kk.also);
+      const dText = JSON.stringify(many), dBytes = new TextEncoder().encode(dText);
+      hosted.set(PD, dText);
+      hosted.set(IDX, { schemaVersion: "0.82.0", pages: [{ url: PD, kind: "financing-product", count: 101, bytes: dBytes.length, sha256: digestOf(dBytes), updatedAt: now() }] });
+      store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+      const skip = await pullAt("?page=0&from=1000");
+      report(skip.status === 200 && skip.body.from === 0 && (skip.body.added as string[]).length === 100 && JSON.stringify(skip.body.next) === JSON.stringify({ page: 0, from: 100 }),
+        "pull index: an offset in the query is ignored; reading starts where the registry got to (0)", JSON.stringify(skip.body).slice(0, 300));
+      const back = await pullAt("?page=0&from=0");
+      report(back.status === 200 && back.body.from === 100 && (back.body.added as string[]).join() === "example:many-100" && back.body.next === null,
+        "pull index: the next call reads on from 100, and only then is the page marked read", JSON.stringify(back.body).slice(0, 300));
+      // a page that fails is fetched at most once per five minutes, like the index
+      const PE = "https://wholesale.example/pfp/page-e.json";
+      hosted.set(PE, "REDIRECT");
+      hosted.set(IDX, { schemaVersion: "0.82.0", pages: [{ url: PE, kind: "financing-product", count: 1, bytes: 10, sha256: digestOf("y"), updatedAt: now() }] });
+      store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+      const f0 = hostedFetches;
+      const fail1 = await pullAt("?page=0"), fail2 = await pullAt("?page=0"), fail3 = await pullAt("?page=0");
+      report(fail1.status === 422 && fail2.status === 422 && fail3.status === 422 && hostedFetches - f0 === 2,
+        "pull index: a page whose fetch failed isn't fetched again within five minutes, so calls can't multiply fetches at a publisher", `${hostedFetches - f0} fetches`);
+    }
     await reRegister(URL1);
   }
 
@@ -713,6 +737,7 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   hosted.set(URL1, [kept.published]);
   await pullOf();   // the pull cache now holds a copy of the profile
   const er = await erase(person.id, { reason: "person_request", approvedBy: "approver-1" });
+  report(!store.has(`published/pulls/${encodeURIComponent(LENDER)}/pages.json`), "erase: the pages a pull read are forgotten too, so no erased id is remembered and every page is read again");
   report(er.status === 200 && (er.body.erased as { revisions: number }).revisions === 1 && !JSON.stringify(er.body).includes("approver-1"), "erase: the operator erases a person's profile at their request; who approved isn't published", JSON.stringify(er.body));
   const gone = await call("GET", `/v1/registry/records/${encodeURIComponent(person.id)}`);
   const goneHist = await call("GET", `/v1/registry/records/${encodeURIComponent(person.id)}/history`);

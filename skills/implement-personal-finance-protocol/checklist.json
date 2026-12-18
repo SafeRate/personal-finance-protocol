@@ -2287,6 +2287,16 @@
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
+      "id": "pfp-11a-fcd2c7",
+      "level": "MUST NOT",
+      "text": "The registry keeps where it got to on each page and reads on from there, so a caller can't skip records; a page counts as read only once every record on it has been.",
+      "section": "11a",
+      "heading": "11a. Registries",
+      "anchor": "11a-registries",
+      "line": 1373,
+      "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
+    },
+    {
       "id": "pfp-11a-553f44",
       "level": "MUST NOT",
       "text": "One that changed without the index changing is refused, never mixed.",

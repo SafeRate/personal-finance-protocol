@@ -75,6 +75,11 @@ writeFileSync("conformance/signed-page.json", JSON.stringify({
     { name: "noRecords", record: { ...page, records: [] }, expectIssue: "records" },
     { name: "proofOnARecord", record: { ...page, records: [{ ...records[0], proof: [] }] }, expectIssue: "records" },
     { name: "unknownKind", record: { ...page, batch: { ...page.batch, envelope: { ...page.batch.envelope, kind: "rate-sheet" } } }, expectIssue: "kind" },
+    // 0.82.1: the schema refuses what verifying each record would
+    { name: "leafCountOff", record: { ...page, records: records.slice(1) }, expectIssue: "signs 3 records and holds 2" },
+    { name: "standaloneRecord", record: { ...page, records: [...records.slice(0, 2), { kind: "institution", publisherId: records[0].publisherId, publishedAt: records[0].publishedAt, record: { id: records[0].publisherId } }] }, expectIssue: "stand alone" },
+    { name: "recordFromAnotherPublisher", record: { ...page, records: [...records.slice(0, 2), { ...records[2], publisherId: "acme:institution" }] }, expectIssue: "another publisher" },
+    { name: "recordAtAnotherTime", record: { ...page, records: [...records.slice(0, 2), { ...records[2], publishedAt: "2026-12-18T21:00:01Z" }] }, expectIssue: "another time" },
   ],
 }, null, 2) + "\n");
 

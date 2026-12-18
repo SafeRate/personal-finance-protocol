@@ -6,7 +6,7 @@
  * ES256 goes through node:crypto (es256.ts). ML-DSA goes through @noble/post-quantum (MIT), because Cloudflare Workers
  * and older Node can't verify it natively yet; Bun's native ML-DSA produces and accepts the same bytes.
  */
-import { createPublicKey, KeyObject } from "node:crypto";
+import { createHash, createPublicKey, KeyObject } from "node:crypto";
 import { z } from "zod";
 import { ml_dsa44, ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { signEs256, verifyEs256, b64u } from "./es256";
@@ -133,6 +133,24 @@ export const windowOf = (k: SigningKey): { validFrom?: string; validUntil?: stri
 
 export type JwsCheck = { ok: true; kid: string; alg: SignatureAlg; entry: SigningKey; header: Record<string, unknown>; claims: Record<string, unknown>; payload: string } | { ok: false; why: "unknown_key" | "bad_signature" | "malformed" };
 
+/**
+ * 0.82.1: a token that verified under a public key verifies under it again, so a check is remembered: a page's one
+ * signature, carried by each of its records, is checked once per page rather than once per record. Only a signature
+ * that verified is remembered, by its whole token, its algorithm and the public key's bytes (never a kid), and the
+ * memory is small. Each use still judges the key's window, typ, claims and proof.
+ */
+const VERIFIED = new Map<string, true>(), VERIFIED_MAX = 256;
+function verifiedBefore(alg: string, token: string, key: VerifyKey, verify: () => boolean): boolean {
+  let pub: string;
+  try { pub = key instanceof KeyObject ? JSON.stringify(key.export({ format: "jwk" })) : Buffer.from(key.pub).toString("base64url"); } catch { return verify(); }
+  const k = createHash("sha256").update(`${alg}\n${pub}\n${token}`).digest("hex");
+  if (VERIFIED.has(k)) return true;
+  if (!verify()) return false;
+  if (VERIFIED.size >= VERIFIED_MAX) VERIFIED.delete(VERIFIED.keys().next().value!);
+  VERIFIED.set(k, true);
+  return true;
+}
+
 /** Checks one compact JWS against a keyring: a key it lists, of the algorithm the header names, and a signature that verifies. */
 export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck {
   try {
@@ -144,7 +162,7 @@ export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck 
     const key = keyOf(entry);
     const keyAlg = algOf(key);
     if (!keyAlg || keyAlg !== header.alg) return { ok: false, why: "unknown_key" };
-    if (!verifyWith(header.alg, `${h}.${p}`, Buffer.from(s, "base64url"), key)) return { ok: false, why: "bad_signature" };
+    if (!verifiedBefore(header.alg, sig.token, key, () => verifyWith(header.alg, `${h}.${p}`, Buffer.from(s, "base64url"), key))) return { ok: false, why: "bad_signature" };
     return { ok: true, kid: header.kid, alg: header.alg, entry, header, claims: JSON.parse(Buffer.from(p, "base64url").toString()), payload: p };
   } catch { return { ok: false, why: "malformed" }; }
 }

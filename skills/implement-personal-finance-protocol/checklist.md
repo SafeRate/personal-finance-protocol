@@ -1,7 +1,7 @@
 # Requirements checklist (v0.82)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 300 statements:
-2 SHOULD NOT, 98 MUST NOT, 56 MUST, 10 SHOULD, 35 REFUSED, 57 ONLY, 42 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 301 statements:
+2 SHOULD NOT, 99 MUST NOT, 56 MUST, 10 SHOULD, 35 REFUSED, 57 ONLY, 42 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -333,6 +333,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REQUIRED** `pfp-11a-90e286`: A registry isn't required: two parties can pin each other's keys directly.
 - [ ] **ONLY** `pfp-11a-41e536`: Only the publisher's key can produce a valid published record.
 - [ ] **REQUIRED** `pfp-11a-7c6aac`: It needs the registry's admin credential.
+- [ ] **MUST NOT** `pfp-11a-fcd2c7`: The registry keeps where it got to on each page and reads on from there, so a caller can't skip records; a page counts as read only once every record on it has been.
 - [ ] **MUST NOT** `pfp-11a-553f44`: One that changed without the index changing is refused, never mixed.
 - [ ] **REFUSED** `pfp-11a-100632`: One already on another page of the index is refused, and so is a record of another kind than its page names.
 - [ ] **MUST NOT** `pfp-11a-44b89e`: A published record carries its own `signature` or a `batch`, never both.
