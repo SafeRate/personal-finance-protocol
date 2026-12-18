@@ -5,7 +5,7 @@ import { ReferenceIndex, Observation } from "./core/referenceIndex";
 import { Institution, License } from "./core/institution";
 import { FinancingProduct } from "./core/financingProduct";
 import { DepositProduct } from "./core/depositProduct";
-import { Instrument } from "./core/instrument";
+import { Instrument, InstrumentPrice } from "./core/instrument";
 import { Scenario, Household, Holding, Application, CondoProject, Transaction } from "./core/shopper";
 import { Quote } from "./core/quote";
 import { InsuranceProduct } from "./extensions/insurance";
@@ -47,6 +47,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "financing-product": { schema: FinancingProduct, stability: "stable" },
   "deposit-product": { schema: DepositProduct, stability: "stable" },
   "instrument": { schema: Instrument, stability: "stable" },
+  "instrument-price": { schema: InstrumentPrice, stability: "experimental" },   // 0.77.0
   "institution": { schema: Institution, stability: "stable" },
   "license": { schema: License, stability: "stable" },
   "reference-index": { schema: ReferenceIndex, stability: "stable" },

@@ -367,6 +367,7 @@ export function FileCheck() {
           <option value="bank_or_credit_union">Bank or credit union</option>
           <option value="insurance_carrier_or_agency">Insurance carrier or agency</option>
           <option value="managed_host">Managed host</option>
+          <option value="data_publisher">Data publisher</option>
         </select>
         <label className="check-option">
           <input

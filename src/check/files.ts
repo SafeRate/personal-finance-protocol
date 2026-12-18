@@ -52,7 +52,7 @@ export type { CheckStatus } from "./integration";
 /** A check, as the integration checker reports one. `file` names the document it's about; `info` marks a sample screen, never a verdict. */
 export type FileCheck = Check & { file?: string; info?: true };
 /** The roles a set of documents can be checked for. */
-export const FILE_ROLES = ["lender", "broker", "bank_or_credit_union", "insurance_carrier_or_agency", "managed_host"] as const;
+export const FILE_ROLES = ["lender", "broker", "bank_or_credit_union", "insurance_carrier_or_agency", "managed_host", "data_publisher"] as const;   // data_publisher 0.77.0
 export type FileRole = (typeof FILE_ROLES)[number];
 /** A document to check: its name (a file name, or "pasted"), and its JSON as text or already parsed. */
 export type FileInput = { name: string; content: unknown; type?: string };
@@ -275,6 +275,7 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
       else if (i.kind === "independent_mortgage_bank" || i.kind === "nonbank_lender") role("lender", `${i.id} is ${an(i.kind)}`);
       else if (i.kind === "mortgage_broker") role("broker", `${i.id} is a mortgage broker`);
       else if (INSURANCE_KINDS.includes(i.kind)) role("insurance_carrier_or_agency", `${i.id} is ${an(i.kind)}`);
+      else if (i.kind === "data_publisher") role("data_publisher", `${i.id} is a data publisher`);
     }
     for (const { data: q } of quotes) {
       if (q.provider.role === "broker") role("broker", `quote ${q.id} is a broker's`);
@@ -288,7 +289,7 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
     }
     if (vouches.length) role("managed_host", "it vouches for publishers");
   }
-  add({ id: "role", title: "Role", status: roles.size ? "pass" : "skip", detail: roles.size ? `checked as ${why.join(", ")}${opts.role ? "" : "; pass a role to check as another"}` : "no role shows in these documents: give the institution record, or pass a role (lender, broker, bank_or_credit_union, insurance_carrier_or_agency, managed_host)" });
+  add({ id: "role", title: "Role", status: roles.size ? "pass" : "skip", detail: roles.size ? `checked as ${why.join(", ")}${opts.role ? "" : "; pass a role to check as another"}` : "no role shows in these documents: give the institution record, or pass a role (lender, broker, bank_or_credit_union, insurance_carrier_or_agency, managed_host, data_publisher)" });
 
   /** The states a profile serves for some verticals; else the states the products name. */
   const servedStates = (verticals: (v: string) => boolean) => {
@@ -396,6 +397,14 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
     const own = licenses.filter((l) => l.holder.personId === p.id && l.status === "approved" && (!l.expiresAt || l.expiresAt >= today));
     add({ id: `people:licenses:${p.id}`, file: name, title: `Licensed to serve (${p.id})`, status: own.length ? "pass" : "warn",
       detail: own.length ? `active in ${[...new Set(own.map((l) => l.state))].sort().join(", ")}` : "no active license record for this person was given: a person responding for a provider holds an active license in the request's state (PROTOCOL.md section 10). The states a person may serve come from their licenses, not the profile" });
+  }
+
+  // data publisher (0.77.0): an institution record of its kind with its domain; no licenses, since it offers no product
+  if (roles.has("data_publisher")) {
+    const firms = institutions.filter((x) => x.data.kind === "data_publisher");
+    if (!firms.length) needInstitution("data_publisher", "Data publisher");
+    for (const { data: i } of firms) add({ id: `data_publisher:${i.id}`, title: `${i.id}: a data publisher's institution record`, status: i.domain ? "pass" : "fail",
+      detail: i.domain ? `names its domain, ${i.domain}, where its manifest publishes its record keys` : "a data publisher names its domain, where its manifest publishes the keys its records are signed with (PROTOCOL.md section 11a)" });
   }
 
   // managed host

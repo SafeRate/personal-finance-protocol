@@ -10,7 +10,7 @@ const upToDate = (path: string, text: string) => {
   return existsSync(path) && readFileSync(path, "utf8") === text;
 };
 import { ROOTS } from "../src/roots";
-import { AttributeValue, Attribute, EligibilityRule, CREDIT_EVENTS } from "../src/core/primitives";
+import { AttributeValue, Attribute, EligibilityRule, CREDIT_EVENTS, FactSource } from "../src/core/primitives";
 import { creditEventField } from "../src/engine/productChecks";
 import { screenFinancingProduct, evaluateRules, type Evaluation } from "../src/engine/evaluate";
 import { FIELDS, FIELD_IDS, SCENARIO_CONTEXT_FIELDS, type FieldDef } from "../src/core/fields";
@@ -139,6 +139,19 @@ const AV = load("attribute-values.json");
 report(checkAttributeValue(REGISTRY, AttributeValue.parse(AV.enumValue)).length > 0, "attribute: invalid enum value rejected");
 report(checkReferences(REGISTRY, "financing", AV.financingRuleOnInsuranceAttr).length > 0, "attribute: insurance attribute in a lending rule rejected");
 report(checkReferences(REGISTRY, "insurance", AV.unknownAttrRule).length > 0, "attribute: unknown attribute rejected");
+// 0.77.0: special values, the method beside an accuracy figure, and regulated determinations naming their document
+const est = (attributeId: string, value: unknown, extra: Record<string, unknown> = {}) => ({ value: { attributeId, value, ...extra }, asOf: "2026-12-16", recordedAt: "2026-12-16T12:00:00Z",
+  source: { kind: "third_party_estimate", provider: "example property data" }, verification: { status: "unverified" } });
+report(checkAttributeValue(REGISTRY, AttributeValue.parse(est("roof_aspect_deg", "flat"))).length === 0, "attribute: a number attribute takes its special value (a flat roof)");
+report(checkAttributeValue(REGISTRY, AttributeValue.parse(est("roof_aspect_deg", "north"))).length > 0, "attribute: a word that isn't a special value is refused");
+report(checkAttributeValue(REGISTRY, AttributeValue.parse(est("roof_aspect_deg", -1))).length > 0, "attribute: -1 for 'not computed' is out of range, so a provider leaves the value out");
+report(checkAttributeValue(REGISTRY, AttributeValue.parse(est("flood_zone", "OPEN WATER"))).length === 0, "attribute: FEMA's OPEN WATER is a flood zone value of its own");
+report(!AttributeValue.safeParse(est("lot_slope_deg", 4, { accuracy: { figure: 0.9, metric: "r2" } })).success, "attribute: an accuracy figure carries its method");
+report(AttributeValue.safeParse(est("lot_slope_deg", 4, { accuracy: { figure: 0.9, metric: "r2", method: "cross_validated", scope: "17031" } })).success, "attribute: an accuracy figure with its method and scope is accepted");
+report(!AttributeValue.safeParse({ ...est("flood_zone", "AE"), source: { kind: "regulated_determination" } }).success, "attribute: a regulated determination names its document");
+report(!FactSource.safeParse({ kind: "regulated_determination", ref: " " }).success && FactSource.safeParse({ kind: "regulated_determination", ref: "doc:sfhd-1" }).success,
+  "fact source: every regulated determination, on any fact, names its document");
+report(REGISTRY.filter((a) => a.regulatedBy).every((a) => a.caveat), "attribute lint: an attribute a regulated document settles says so in its caveat");
 report(REGISTRY.every((a) => !NOT_COLLECTED.test(a.id)), "attribute lint: nothing in the never-collected list");
 report(REGISTRY.filter((a) => a.usableIn.includes("financing")).every((a) => !LENDING_PROHIBITED.test(a.id)), "attribute lint: no prohibited lending basis usable in financing");
 const ins = load("insurance-product.json").valid;

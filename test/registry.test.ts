@@ -57,6 +57,17 @@ report(r2.ok && r2.entry.revision === 2, "publish: a new version is revision 2",
 const stale = registry.publish(sign({ ...v2rec, borrower: { ...v2rec.borrower, dti: { max: 45 } } }));
 report(!stale.ok && stale.issues.some((i) => i.includes("doesn't follow")), "publish: a change without a higher version is refused", stale.ok ? "" : stale.issues.join("; "));
 
+// 0.77.0: a data publisher publishes Treasury reference data and end-of-day prices, in its own namespace
+const note = load("instrument.json").valid.find((c: { name: string }) => c.name === "noteWithAuctions").record;
+const price = load("instrument-price.json").valid.find((c: { name: string }) => c.name === "noteWithComputed").record;
+const dataReg = new ReferenceRegistry({ now: () => NOW, hosts: ["instrument", "instrument-price"] });
+dataReg.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true });
+const pi = dataReg.publish(signRecord({ kind: "instrument", record: note, publisherId: LENDER, publishedAt: NOW }, lenderKey, "records-2026"));
+const pp = dataReg.publish(signRecord({ kind: "instrument-price", record: price, publisherId: LENDER, publishedAt: NOW }, lenderKey, "records-2026"));
+report(pi.ok && pp.ok, "publish: an instrument with its auctions, and its end-of-day prices, are publishable kinds", [pi, pp].flatMap((r) => r.ok ? [] : r.issues).join("; "));
+const badPrice = dataReg.publish(signRecord({ kind: "instrument-price", record: { ...price, id: "example:px-zero", buy: 0 }, publisherId: LENDER, publishedAt: NOW }, lenderKey, "records-2026"));
+report(!badPrice.ok, "refused: a price record giving 0 for a side the source didn't quote");
+
 // ---- 3. what a registry refuses
 const tampered = { ...sign(v2rec), record: { ...v2rec, meta: { ...v2rec.meta, version: v2rec.meta.version + 1 }, borrower: { ...v2rec.borrower, credit: { ...v2rec.borrower.credit, minScore: 500 } } } };
 const rt = registry.publish(tampered);

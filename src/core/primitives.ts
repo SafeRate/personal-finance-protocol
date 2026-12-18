@@ -90,7 +90,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.76.2" as const;
+export const SCHEMA_VERSION = "0.77.0" as const;
 /** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
 export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
 /** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
@@ -131,7 +131,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67, SINCE_0_74 } from "./fields";
+export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67, SINCE_0_74, SINCE_0_77 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);
@@ -272,10 +272,12 @@ export const FactSource = z.object({
     "self_reported", "linked_account", "document", "credit_bureau",
     "third_party_verification", "publisher_derived", "public_record", "hoa_questionnaire",
     "third_party_estimate",   // 0.73.0: a third party's estimate, not a verification (aerial imagery, a valuation model, a hazard model)
+    "regulated_determination",   // 0.77.0: the regulated document itself (a standard flood hazard determination, an appraisal), named in ref
   ]),
   ref: z.string().optional(),
   provider: z.string().optional(),
-});
+}).refine((s) => s.kind !== "regulated_determination" || !!s.ref?.trim(),   // 0.77.0
+  { path: ["ref"], message: "a regulated determination names the document it comes from" });
 
 export const Verification = z.object({
   status: z.enum(["unverified", "verified", "failed", "expired"]),
@@ -482,9 +484,27 @@ export const Attribute = z.object({
   label: z.string(),
   subject: z.enum(["property", "vehicle", "vessel", "person", "business"]),
   type: z.enum(["number", "boolean", "enum", "date"]),
-  unit: z.enum(["ft", "mi", "years", "sqft", "cents", "score", "count", "pct"]).optional(),   // pct 0.74.0
+  unit: z.enum(["ft", "mi", "years", "sqft", "cents", "score", "count", "pct", "deg"]).optional(),   // pct 0.74.0; deg 0.77.0 (compass bearings and slopes)
   values: z.array(z.string()).optional(),               // required for enums
   range: Range.optional(),
+  /** What the attribute means, in plain words (0.77.0). */
+  description: z.string().min(1).optional(),
+  /**
+   * A warning a reader must not miss (0.77.0): what the attribute doesn't measure, or how it's easily misread. Kept apart
+   * from the description so a consumer can't show one and silently drop the other.
+   */
+  caveat: z.string().min(1).optional(),
+  /**
+   * Answers a number attribute may give that aren't numbers (0.77.0), such as a roof's bearing being "flat". A real
+   * answer, never a code for a missing one: a value that wasn't measured is left out, never sent as -1 or 0.
+   */
+  specialValues: z.array(z.object({ value: z.string().regex(/^[a-z0-9_]+$/), label: z.string().min(1) })).min(1).optional(),
+  /**
+   * The regulated document that settles this attribute (0.77.0), such as a standard flood hazard determination for a
+   * flood zone. A value from any other source is an estimate of it, never it: only a value whose source is
+   * regulated_determination stands for the document.
+   */
+  regulatedBy: z.object({ document: z.string().min(1), citation: z.string().min(1) }).optional(),
   preferredSources: z.array(FactSource.shape.kind).min(1),
   sensitivity: Sensitivity,
   usableIn: z.array(z.enum(["financing", "insurance", "deposit"])).min(1),
@@ -497,12 +517,25 @@ export const Attribute = z.object({
   // the namespace is "x_<carrier>:" with its colon: x_ray_count is an ordinary id, and x_acme alone isn't a namespace
   if ((a.status === "carrier_specific") !== /^x_[a-z0-9]+:/.test(a.id))
     ctx.addIssue({ code: "custom", path: ["id"], message: "carrier-specific attributes, and only they, use the x_<carrier>: namespace" });
+  if (a.specialValues && a.type !== "number") ctx.addIssue({ code: "custom", path: ["specialValues"], message: "only number attributes list special values; an enum lists its values" });
+  if (a.regulatedBy && !a.preferredSources.includes("regulated_determination"))
+    ctx.addIssue({ code: "custom", path: ["preferredSources"], message: "an attribute a regulated document settles lists regulated_determination among its sources" });
 });
 
 /** An answer to a registered attribute, with provenance like every other fact. */
 export const AttributeValue = fact(z.object({
   attributeId: z.string(),
   value: z.union([z.number(), z.boolean(), z.string()]),
+  /**
+   * How accurate the source says this kind of value is where it was measured (0.77.0): the figure, what it measures,
+   * how it was measured and where. The method travels with the figure: a cross-validated figure isn't a real-world one.
+   */
+  accuracy: z.object({
+    figure: z.number(),
+    metric: z.string().min(1),                          // e.g. "precision", "recall", "mean_absolute_error_ft"
+    method: z.enum(["hand_checked", "cross_validated", "real_world_corrected"]),
+    scope: z.string().min(1).optional(),                // where the figure holds, e.g. a county FIPS code
+  }).optional(),
 }));
 
 /** What a product needs answered, and when. Lets a publisher ask each question once across providers. */

@@ -53,7 +53,7 @@ import { screenInsuranceProduct } from "../../../src/engine/insurance";
 export type RegistryEnv = { DATA: R2Bucket; APP_ENV: string; PUBLISH_LIMITER?: RateLimit; SEARCH_LIMITER?: RateLimit; REGISTRY_ADMIN_TOKEN?: string; REGISTRY_APPROVERS?: string; REGISTRY_DELIVERY_KEY?: string };
 
 /** What this registry hosts: providers' own records. Guidelines, limit tables and question sets are the project's. */
-export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
+export const HOSTED = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "public-record", "person-profile", "instrument", "instrument-price"] as const satisfies readonly (typeof PUBLISHABLE)[number][];
 export const LICENSE = "CC-BY-4.0";
 const MANIFEST_TTL_MS = 3600_000, MANIFEST_STALE_MS = 24 * 3600_000, MAX_RECORD = 256 * 1024, MAX_MANIFEST = 64 * 1024;
 

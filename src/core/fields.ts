@@ -66,6 +66,8 @@ export const SINCE_0_65 = "0.65.0";
 export const SINCE_0_67 = "0.67.0";
 /** 0.74.0 added the rules for a person identified by a DID. From 0.74.1 they apply to every binding for a DID, whatever its schemaVersion: they're security checks. */
 export const SINCE_0_74 = "0.74.0";
+/** 0.77.0's rules (address matches, Treasury auctions, data publishers) are on fields no earlier version had, so they apply whatever schemaVersion a record states. */
+export const SINCE_0_77 = "0.77.0";
 /**
  * Commercial real estate an SBA loan can finance as the business's own premises. SBA SOP 50 10 has the program's own
  * lists (not modeled here); whether a building is limited or single purpose, which raises a 504 borrower's

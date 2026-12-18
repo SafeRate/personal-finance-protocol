@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/attribute.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/attribute.schema.json",
   "title": "Attribute",
   "description": "Experimental. A registered risk question: type, unit, sources, sensitivity, where it may be used, state restrictions.",
   "x-stability": "experimental",
@@ -51,7 +51,8 @@
         "cents",
         "score",
         "count",
-        "pct"
+        "pct",
+        "deg"
       ],
       "description": "Unit for numbers, e.g. years, sqft, cents."
     },
@@ -81,6 +82,56 @@
       "additionalProperties": false,
       "description": "Allowed range for numbers."
     },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it means, in plain words (0.77.0)."
+    },
+    "caveat": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A warning not to miss: what it doesn't measure, or how it's misread (0.77.0). Shown with the description, never folded into it."
+    },
+    "specialValues": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "description": "Answers a number attribute may give that aren't numbers, such as flat for a roof's bearing (0.77.0). Never a code for a missing value."
+    },
+    "regulatedBy": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "citation": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "document",
+        "citation"
+      ],
+      "description": "The regulated document that settles it, such as a standard flood hazard determination (0.77.0). A value from any other source is an estimate of it."
+    },
     "preferredSources": {
       "minItems": 1,
       "type": "array",
@@ -95,7 +146,8 @@
           "publisher_derived",
           "public_record",
           "hoa_questionnaire",
-          "third_party_estimate"
+          "third_party_estimate",
+          "regulated_determination"
         ]
       },
       "description": "Where an answer should come from, e.g. self_reported, document, or credit_bureau."

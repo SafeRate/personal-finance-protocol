@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/household.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/household.schema.json",
   "title": "Household",
   "description": "A shopper's private picture: people, income, assets, accounts, holdings, businesses. Values are Facts with as-of dates, sources, and verification.",
   "x-stability": "stable",
@@ -224,7 +224,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -395,7 +396,8 @@
                         "publisher_derived",
                         "public_record",
                         "hoa_questionnaire",
-                        "third_party_estimate"
+                        "third_party_estimate",
+                        "regulated_determination"
                       ]
                     },
                     "ref": {
@@ -483,7 +485,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -569,7 +572,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -655,7 +659,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -729,6 +734,35 @@
                         "boolean",
                         "string"
                       ]
+                    },
+                    "accuracy": {
+                      "type": "object",
+                      "properties": {
+                        "figure": {
+                          "type": "number"
+                        },
+                        "metric": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "hand_checked",
+                            "cross_validated",
+                            "real_world_corrected"
+                          ]
+                        },
+                        "scope": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "figure",
+                        "metric",
+                        "method"
+                      ]
                     }
                   },
                   "required": [
@@ -760,7 +794,8 @@
                         "publisher_derived",
                         "public_record",
                         "hoa_questionnaire",
-                        "third_party_estimate"
+                        "third_party_estimate",
+                        "regulated_determination"
                       ]
                     },
                     "ref": {
@@ -878,7 +913,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -1066,6 +1102,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -1097,7 +1162,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -1223,7 +1289,8 @@
                           "publisher_derived",
                           "public_record",
                           "hoa_questionnaire",
-                          "third_party_estimate"
+                          "third_party_estimate",
+                          "regulated_determination"
                         ]
                       },
                       "ref": {
@@ -1381,6 +1448,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -1412,7 +1508,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -1601,6 +1698,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -1632,7 +1758,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -1814,6 +1941,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -1845,7 +2001,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -1945,6 +2102,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -1976,7 +2162,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -2089,7 +2276,8 @@
                           "publisher_derived",
                           "public_record",
                           "hoa_questionnaire",
-                          "third_party_estimate"
+                          "third_party_estimate",
+                          "regulated_determination"
                         ]
                       },
                       "ref": {
@@ -2167,6 +2355,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -2198,7 +2415,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -2301,6 +2519,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -2332,7 +2579,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -2445,7 +2693,8 @@
                           "publisher_derived",
                           "public_record",
                           "hoa_questionnaire",
-                          "third_party_estimate"
+                          "third_party_estimate",
+                          "regulated_determination"
                         ]
                       },
                       "ref": {
@@ -2523,6 +2772,35 @@
                             "boolean",
                             "string"
                           ]
+                        },
+                        "accuracy": {
+                          "type": "object",
+                          "properties": {
+                            "figure": {
+                              "type": "number"
+                            },
+                            "metric": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "hand_checked",
+                                "cross_validated",
+                                "real_world_corrected"
+                              ]
+                            },
+                            "scope": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "figure",
+                            "metric",
+                            "method"
+                          ]
                         }
                       },
                       "required": [
@@ -2554,7 +2832,8 @@
                             "publisher_derived",
                             "public_record",
                             "hoa_questionnaire",
-                            "third_party_estimate"
+                            "third_party_estimate",
+                            "regulated_determination"
                           ]
                         },
                         "ref": {
@@ -2724,7 +3003,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -2812,7 +3092,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -3033,7 +3314,8 @@
                       "publisher_derived",
                       "public_record",
                       "hoa_questionnaire",
-                      "third_party_estimate"
+                      "third_party_estimate",
+                      "regulated_determination"
                     ]
                   },
                   "ref": {
@@ -3482,7 +3764,8 @@
                         "publisher_derived",
                         "public_record",
                         "hoa_questionnaire",
-                        "third_party_estimate"
+                        "third_party_estimate",
+                        "regulated_determination"
                       ]
                     },
                     "ref": {

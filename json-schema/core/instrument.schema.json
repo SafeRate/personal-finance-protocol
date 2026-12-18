@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/instrument.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/instrument.schema.json",
   "title": "Instrument",
   "description": "Something a person can own: a Treasury, MBS pool, bond, brokered CD, fund, stock, or digital asset. Reference data, not a recommendation; listing is a publisher's choice.",
   "x-stability": "stable",
@@ -330,6 +330,81 @@
                 "indexId",
                 "spread"
               ]
+            },
+            "auctions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "announcementDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "competitiveAuctionCloseDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "issueDate": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "reopening": {
+                    "type": "boolean"
+                  },
+                  "offeringAmountCents": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "highYield": {
+                    "type": "number"
+                  },
+                  "highRate": {
+                    "type": "number"
+                  },
+                  "investmentRate": {
+                    "type": "number"
+                  },
+                  "highDiscountMargin": {
+                    "type": "number"
+                  },
+                  "highPrice": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "grandTotalParRecognizedCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "grandTotalParAwardedCents": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "bidToCoverRatio": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "indexRatioOnIssueDate": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "referenceCpiOnIssueDate": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "announcementDate",
+                  "competitiveAuctionCloseDate",
+                  "issueDate",
+                  "reopening"
+                ]
+              }
             }
           },
           "required": [

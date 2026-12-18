@@ -1,7 +1,7 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/verification.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/verification.schema.json",
   "title": "Verification",
-  "description": "Experimental. How a provider verified a borrower's income, employment, assets, or identity (a payroll or bank connection, an employment database, a tax transcript, a written or verbal verification, documents), and the result.",
+  "description": "Experimental. How a provider verified a borrower's income, employment, assets, identity, address or property (a payroll or bank connection, an employment database, a tax transcript, a written or verbal verification, documents), and the result.",
   "x-stability": "experimental",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
@@ -41,7 +41,7 @@
         "address",
         "property"
       ],
-      "description": "income, employment, assets, or identity."
+      "description": "income, employment, assets, identity, address, or property."
     },
     "method": {
       "type": "string",
@@ -92,6 +92,45 @@
     "note": {
       "type": "string",
       "description": "Free-text note."
+    },
+    "address": {
+      "type": "object",
+      "properties": {
+        "matchPrecision": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "interpolated",
+            "nearest",
+            "street",
+            "street_prefix",
+            "ambiguous"
+          ]
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "deliverable": {
+          "type": "boolean"
+        },
+        "deliverabilitySource": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "matchPrecision",
+        "latitude",
+        "longitude"
+      ],
+      "description": "For an address or property: how the address matched (exact, interpolated, or looser), its coordinates, and deliverability only when checked (0.77.0). Only an exact match verifies an address."
     }
   },
   "required": [

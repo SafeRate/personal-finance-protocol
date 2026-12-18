@@ -9,7 +9,7 @@
 export type Subject = { id: string; title: string; records: string[] };
 
 export const SUBJECTS: Subject[] = [
-  { id: "products", title: "Products", records: ["financing-product", "deposit-product", "insurance-product", "investment-product", "instrument"] },
+  { id: "products", title: "Products", records: ["financing-product", "deposit-product", "insurance-product", "investment-product", "instrument", "instrument-price"] },
   { id: "providers", title: "Providers", records: ["institution", "license", "provider-profile", "person-profile", "relationship", "public-record", "rating", "rating-methodology"] },
   { id: "shopper", title: "The shopper", records: ["scenario", "household", "holding", "transaction", "application", "deidentified-application", "condo-project", "identity-check"] },
   { id: "quotes", title: "Quotes", records: ["quote-request", "quote-response", "quote", "info-request", "forwarded-quote", "competing-offer-request", "competing-offer-response", "attribution", "shopper-notifications"] },

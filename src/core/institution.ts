@@ -67,12 +67,14 @@ export const Institution = z.object({
     "real_estate_brokerage", "title_company", "escrow_company", "law_firm", "appraisal_management_company",
     "insurance_broker", "managing_general_agent", "wholesale_broker", "agency_network",
     "investment_adviser",                                   // 0.73.0: a registered investment adviser (SEC or state)
+    "data_publisher",                                       // 0.77.0: publishes market, reference or property data and offers no financial product
   ]),
   identifiers: z.array(z.object({
     scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),
     value: z.string(),
   })),
-  charter: Charter,
+  /** Required for every kind but data_publisher (0.77.0), an ordinary company with no charter to name. */
+  charter: Charter.optional(),
   depositInsurance: DepositInsurance.optional(),
   exemptions: z.array(Exemption).default([]),
   parentId: z.string().optional(),                          // holding company (FFIEC NIC)
@@ -90,22 +92,27 @@ export const Institution = z.object({
     i.identifiers.forEach((x, n) => { if (x.scheme === "nmls" && !/^\d{1,12}$/.test(x.value)) ctx.addIssue({ code: "custom", path: ["identifiers", n, "value"], message: "an NMLS id is digits" }); });
   }
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (i.kind === "data_publisher") {   // 0.77.0
+    if (i.depositInsurance && i.depositInsurance.insurer !== "none") issue(["depositInsurance"], "a data publisher holds no deposits");
+    if (i.exemptions.length) issue(["exemptions"], "a data publisher offers no product a licensing exemption would cover");
+  } else if (!i.charter) issue(["charter"], "an institution names its charter (only a data publisher may leave it out)");
+  const charterType: string = i.charter?.type ?? "";
   if (i.manifestHost && (!i.domain || (i.manifestHost !== i.domain && !i.manifestHost.endsWith(`.${i.domain}`))))
     issue(["manifestHost"], "the manifest host is the domain or one of its subdomains");
   const depository = ["national_bank", "state_member_bank", "state_nonmember_bank", "federal_savings", "state_savings",
-    "federal_credit_union", "state_credit_union", "industrial_loan_company"].includes(i.charter.type);
-  if (i.charter.type === "federal_credit_union" && i.depositInsurance?.insurer !== "ncua")
+    "federal_credit_union", "state_credit_union", "industrial_loan_company"].includes(charterType);
+  if (charterType === "federal_credit_union" && i.depositInsurance?.insurer !== "ncua")
     issue(["depositInsurance"], "federal credit unions are NCUA-insured");
-  if (i.depositInsurance?.insurer === "private_share_insurance" && i.charter.type !== "state_credit_union")
+  if (i.depositInsurance?.insurer === "private_share_insurance" && charterType !== "state_credit_union")
     issue(["depositInsurance"], "private share insurance is only for state-chartered credit unions");
-  if (["national_bank", "federal_savings", "state_member_bank", "state_nonmember_bank", "state_savings", "industrial_loan_company"].includes(i.charter.type)
+  if (["national_bank", "federal_savings", "state_member_bank", "state_nonmember_bank", "state_savings", "industrial_loan_company"].includes(charterType)
       && i.depositInsurance?.insurer !== "fdic")
     issue(["depositInsurance"], "deposit-taking banks are expected to show FDIC insurance (verify via BankFind)");
   if (!depository && i.depositInsurance && i.depositInsurance.insurer !== "none")
     issue(["depositInsurance"], "non-depositories don't hold deposit insurance; sweep products name their program banks");
-  if (i.exemptions.some((e) => e.reason === "federally_chartered_depository") && !["national_bank", "federal_savings", "federal_credit_union"].includes(i.charter.type))
+  if (i.exemptions.some((e) => e.reason === "federally_chartered_depository") && !["national_bank", "federal_savings", "federal_credit_union"].includes(charterType))
     issue(["exemptions"], "the federal-charter exemption needs a federal charter");
-  if (i.kind === "credit_union" && !i.charter.type.endsWith("credit_union")) issue(["kind"], "credit unions hold a credit union charter");
+  if (i.kind === "credit_union" && !charterType.endsWith("credit_union")) issue(["kind"], "credit unions hold a credit union charter");
 });
 
 export type InstitutionT = z.infer<typeof Institution>;

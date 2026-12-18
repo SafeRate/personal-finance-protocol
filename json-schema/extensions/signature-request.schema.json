@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/signature-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/signature-request.schema.json",
   "title": "Signature request",
   "description": "Experimental. A provider asks borrowers to sign documents: each document bound by the hash of the exact file to be signed, who signs which fields (placed as page fractions), parallel or sequential order, copies, the E-SIGN disclosure to consent to first, expiry, and whether it was declined or voided.",
   "x-stability": "experimental",

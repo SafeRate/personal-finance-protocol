@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/condo-project.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/condo-project.schema.json",
   "title": "Condo project",
   "description": "Facts about a condominium project shared by every unit, from the HOA questionnaire, and the non-warrantable reasons derived from them.",
   "x-stability": "stable",
@@ -67,7 +67,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -153,7 +154,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -239,7 +241,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -325,7 +328,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -411,7 +415,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -520,7 +525,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -629,7 +635,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -735,7 +742,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -840,7 +848,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {
@@ -945,7 +954,8 @@
                     "publisher_derived",
                     "public_record",
                     "hoa_questionnaire",
-                    "third_party_estimate"
+                    "third_party_estimate",
+                    "regulated_determination"
                   ]
                 },
                 "ref": {

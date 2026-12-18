@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -493,7 +493,9 @@
               "limit-table",
               "question-set",
               "public-record",
-              "person-profile"
+              "person-profile",
+              "instrument",
+              "instrument-price"
             ]
           }
         },
@@ -650,7 +652,9 @@
               "limit-table",
               "question-set",
               "public-record",
-              "person-profile"
+              "person-profile",
+              "instrument",
+              "instrument-price"
             ]
           }
         },

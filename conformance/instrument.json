@@ -380,6 +380,72 @@
           "market": "new_issue"
         }
       }
+    },
+    {
+      "name": "noteWithAuctions",
+      "record": {
+        "id": "example:ust-note-91282cyy0",
+        "schemaVersion": "0.77.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "identifiers": {
+          "cusip": "91282CYY0"
+        },
+        "issuerId": "example:inst_us_treasury",
+        "taxTreatment": {
+          "federal": "taxable",
+          "state": "exempt"
+        },
+        "listing": {
+          "listed": true
+        },
+        "detail": {
+          "assetClass": "treasury",
+          "kind": "note",
+          "couponRate": 4.0,
+          "datedDate": "2026-11-15",
+          "maturityDate": "2031-11-15",
+          "paymentFrequency": "semiannual",
+          "dayCount": "actual_actual",
+          "auctions": [
+            {
+              "announcementDate": "2026-11-05",
+              "competitiveAuctionCloseDate": "2026-11-10",
+              "issueDate": "2026-11-15",
+              "reopening": false,
+              "offeringAmountCents": 7000000000000,
+              "highYield": 4.012,
+              "highPrice": 99.945,
+              "grandTotalParRecognizedCents": 17500000000000,
+              "grandTotalParAwardedCents": 7000000000000,
+              "bidToCoverRatio": 2.5
+            },
+            {
+              "announcementDate": "2026-12-03",
+              "competitiveAuctionCloseDate": "2026-12-08",
+              "issueDate": "2026-12-15",
+              "reopening": true,
+              "offeringAmountCents": 4000000000000,
+              "highYield": 3.98,
+              "highPrice": 100.08
+            }
+          ]
+        }
+      }
     }
   ],
   "invalid": [
@@ -426,6 +492,342 @@
           "dayCount": "actual_actual"
         }
       }
+    },
+    {
+      "name": "auctionFirstIsReopening",
+      "record": {
+        "id": "example:ust-note-91282cyy0",
+        "schemaVersion": "0.77.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "identifiers": {
+          "cusip": "91282CYY0"
+        },
+        "issuerId": "example:inst_us_treasury",
+        "taxTreatment": {
+          "federal": "taxable",
+          "state": "exempt"
+        },
+        "listing": {
+          "listed": true
+        },
+        "detail": {
+          "assetClass": "treasury",
+          "kind": "note",
+          "couponRate": 4.0,
+          "datedDate": "2026-11-15",
+          "maturityDate": "2031-11-15",
+          "paymentFrequency": "semiannual",
+          "dayCount": "actual_actual",
+          "auctions": [
+            {
+              "announcementDate": "2026-11-05",
+              "competitiveAuctionCloseDate": "2026-11-10",
+              "issueDate": "2026-11-15",
+              "reopening": true,
+              "offeringAmountCents": 7000000000000,
+              "highYield": 4.012,
+              "highPrice": 99.945,
+              "grandTotalParRecognizedCents": 17500000000000,
+              "grandTotalParAwardedCents": 7000000000000,
+              "bidToCoverRatio": 2.5
+            },
+            {
+              "announcementDate": "2026-12-03",
+              "competitiveAuctionCloseDate": "2026-12-08",
+              "issueDate": "2026-12-15",
+              "reopening": true,
+              "offeringAmountCents": 4000000000000,
+              "highYield": 3.98,
+              "highPrice": 100.08
+            }
+          ]
+        }
+      },
+      "expectIssue": "a security's first auction isn't a reopening"
+    },
+    {
+      "name": "auctionIssuedBeforeHeld",
+      "record": {
+        "id": "example:ust-note-91282cyy0",
+        "schemaVersion": "0.77.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "identifiers": {
+          "cusip": "91282CYY0"
+        },
+        "issuerId": "example:inst_us_treasury",
+        "taxTreatment": {
+          "federal": "taxable",
+          "state": "exempt"
+        },
+        "listing": {
+          "listed": true
+        },
+        "detail": {
+          "assetClass": "treasury",
+          "kind": "note",
+          "couponRate": 4.0,
+          "datedDate": "2026-11-15",
+          "maturityDate": "2031-11-15",
+          "paymentFrequency": "semiannual",
+          "dayCount": "actual_actual",
+          "auctions": [
+            {
+              "announcementDate": "2026-11-05",
+              "competitiveAuctionCloseDate": "2026-11-10",
+              "issueDate": "2026-11-09",
+              "reopening": false,
+              "offeringAmountCents": 7000000000000,
+              "highYield": 4.012,
+              "highPrice": 99.945,
+              "grandTotalParRecognizedCents": 17500000000000,
+              "grandTotalParAwardedCents": 7000000000000,
+              "bidToCoverRatio": 2.5
+            },
+            {
+              "announcementDate": "2026-12-03",
+              "competitiveAuctionCloseDate": "2026-12-08",
+              "issueDate": "2026-12-15",
+              "reopening": true,
+              "offeringAmountCents": 4000000000000,
+              "highYield": 3.98,
+              "highPrice": 100.08
+            }
+          ]
+        }
+      },
+      "expectIssue": "announced, then held, then issued"
+    },
+    {
+      "name": "auctionAwardedMoreThanTendered",
+      "record": {
+        "id": "example:ust-note-91282cyy0",
+        "schemaVersion": "0.77.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "identifiers": {
+          "cusip": "91282CYY0"
+        },
+        "issuerId": "example:inst_us_treasury",
+        "taxTreatment": {
+          "federal": "taxable",
+          "state": "exempt"
+        },
+        "listing": {
+          "listed": true
+        },
+        "detail": {
+          "assetClass": "treasury",
+          "kind": "note",
+          "couponRate": 4.0,
+          "datedDate": "2026-11-15",
+          "maturityDate": "2031-11-15",
+          "paymentFrequency": "semiannual",
+          "dayCount": "actual_actual",
+          "auctions": [
+            {
+              "announcementDate": "2026-11-05",
+              "competitiveAuctionCloseDate": "2026-11-10",
+              "issueDate": "2026-11-15",
+              "reopening": false,
+              "offeringAmountCents": 7000000000000,
+              "highYield": 4.012,
+              "highPrice": 99.945,
+              "grandTotalParRecognizedCents": 17500000000000,
+              "grandTotalParAwardedCents": 18000000000000,
+              "bidToCoverRatio": 2.5
+            },
+            {
+              "announcementDate": "2026-12-03",
+              "competitiveAuctionCloseDate": "2026-12-08",
+              "issueDate": "2026-12-15",
+              "reopening": true,
+              "offeringAmountCents": 4000000000000,
+              "highYield": 3.98,
+              "highPrice": 100.08
+            }
+          ]
+        }
+      },
+      "expectIssue": "more can't be awarded than was tendered"
+    },
+    {
+      "name": "auctionNoteWithBillRate",
+      "record": {
+        "id": "example:ust-note-91282cyy0",
+        "schemaVersion": "0.77.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "identifiers": {
+          "cusip": "91282CYY0"
+        },
+        "issuerId": "example:inst_us_treasury",
+        "taxTreatment": {
+          "federal": "taxable",
+          "state": "exempt"
+        },
+        "listing": {
+          "listed": true
+        },
+        "detail": {
+          "assetClass": "treasury",
+          "kind": "note",
+          "couponRate": 4.0,
+          "datedDate": "2026-11-15",
+          "maturityDate": "2031-11-15",
+          "paymentFrequency": "semiannual",
+          "dayCount": "actual_actual",
+          "auctions": [
+            {
+              "announcementDate": "2026-11-05",
+              "competitiveAuctionCloseDate": "2026-11-10",
+              "issueDate": "2026-11-15",
+              "reopening": false,
+              "offeringAmountCents": 7000000000000,
+              "highYield": 4.012,
+              "highPrice": 99.945,
+              "grandTotalParRecognizedCents": 17500000000000,
+              "grandTotalParAwardedCents": 7000000000000,
+              "bidToCoverRatio": 2.5,
+              "highRate": 4.0
+            },
+            {
+              "announcementDate": "2026-12-03",
+              "competitiveAuctionCloseDate": "2026-12-08",
+              "issueDate": "2026-12-15",
+              "reopening": true,
+              "offeringAmountCents": 4000000000000,
+              "highYield": 3.98,
+              "highPrice": 100.08
+            }
+          ]
+        }
+      },
+      "expectIssue": "only a bill auction gives a high rate"
+    },
+    {
+      "name": "auctionRulesWhateverVersionStated",
+      "record": {
+        "id": "example:ust-note-91282cyy0",
+        "schemaVersion": "0.76.0",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-11-17T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "rate_sheet",
+              "ref": "illustrative",
+              "retrievedAt": "2026-11-17T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "business_daily",
+            "staleAfterHours": 36
+          }
+        },
+        "identifiers": {
+          "cusip": "91282CYY0"
+        },
+        "issuerId": "example:inst_us_treasury",
+        "taxTreatment": {
+          "federal": "taxable",
+          "state": "exempt"
+        },
+        "listing": {
+          "listed": true
+        },
+        "detail": {
+          "assetClass": "treasury",
+          "kind": "note",
+          "couponRate": 4.0,
+          "datedDate": "2026-11-15",
+          "maturityDate": "2031-11-15",
+          "paymentFrequency": "semiannual",
+          "dayCount": "actual_actual",
+          "auctions": [
+            {
+              "announcementDate": "2026-11-05",
+              "competitiveAuctionCloseDate": "2026-11-10",
+              "issueDate": "2026-11-15",
+              "reopening": false,
+              "offeringAmountCents": 7000000000000,
+              "highYield": 4.012,
+              "highPrice": 99.945,
+              "grandTotalParRecognizedCents": 17500000000000,
+              "grandTotalParAwardedCents": 18000000000000,
+              "bidToCoverRatio": 2.5
+            },
+            {
+              "announcementDate": "2026-12-03",
+              "competitiveAuctionCloseDate": "2026-12-08",
+              "issueDate": "2026-12-15",
+              "reopening": true,
+              "offeringAmountCents": 4000000000000,
+              "highYield": 3.98,
+              "highPrice": 100.08
+            }
+          ]
+        }
+      },
+      "expectIssue": "more can't be awarded than was tendered"
     }
   ]
 }

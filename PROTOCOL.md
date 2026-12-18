@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.76`.** A patch release (0.76.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.77`.** A patch release (0.77.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -831,6 +831,9 @@ The protocol records facts and dates. Compliance judgments stay with the provide
   - Each person needs an authorization of their own covering that pull. It must be for that provider and application or prequalification, unexpired and unwithdrawn.
   - Withdrawing an authorization stops further pulls and tells the provider. The household can list every pull.
 - **Verifications**: the schema is `verification`. It covers income, employment, assets, identity, or, from 0.73.0, an address or a property, for an applicant who consented. An address or property may be verified by an address verification service, public records, or a property data service.
+  - From 0.77.0 an address or property verification can say how the address matched, in `address`: `exact` (matched to an address point in an authoritative file), `interpolated` (placed along a street's address range, an estimate), or looser (`nearest`, `street`, `street_prefix`, `ambiguous`), with the coordinates. Only an exact match verifies an address; any other is at most `partially_verified`.
+  - Matching an address doesn't mean mail reaches it. `deliverable` is given only with the check that found it, `deliverabilitySource`.
+  - A record saved for later keys on the address and the coordinates, never on a provider's building or address id, which can change when the provider's data is refreshed.
   - The method is a payroll or bank connection, an employment database, or a tax transcript. It can also be written or verbal verification, or documents.
   - It records the result, including a discrepancy.
 - **Automated underwriting**: the schema is `underwriting-findings`. The system is Desktop Underwriter, Loan Product Advisor, GUS, FHA TOTAL Scorecard, or another system.
@@ -1228,7 +1231,7 @@ Profiles are versioned. A provider's own manifest at `/.well-known/personal-fina
 
 ## 11a. Registries
 
-A **registry** hosts records that providers publish. These are financing, deposit and insurance products, provider profiles, institutions and licenses. They also include public-record facts, person profiles, and the protocol's own guidelines, limit tables and question sets.
+A **registry** hosts records that providers publish. These are financing, deposit and insurance products, provider profiles, institutions and licenses. They also include public-record facts, person profiles, and the protocol's own guidelines, limit tables and question sets. From 0.77.0 they include instruments and their end-of-day prices, which a data publisher publishes (below).
 
 The protocol defines the role, and any party can run one. A provider can publish to several. Its own manifest and records take precedence over any registry's copy.
 
@@ -1292,6 +1295,13 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Links for people.** Records can link to pages for people. These links are https URLs, signed with the rest of the record.
   - An institution can name its `website`.
   - A financing, deposit or insurance product can name its `applyUrl`. That is the page where a person applies, opens the account or starts a quote.
+- **Market data (0.77.0).** A data publisher, an institution of kind `data_publisher` that publishes market, reference or property data and offers no financial product, publishes `instrument` and `instrument-price` records like any publisher. Its institution record needs no charter, carries no deposit insurance or licensing exemption, and may list no identifiers. Its manifest is the keys-only kind ([section 1](#1-discovery)) and names its institution in `publisher.institutionId`, which registration requires.
+  - **Treasury auctions.** A Treasury instrument lists its auctions, oldest first, in `detail.auctions`, under the names TreasuryDirect's Marketable Securities API uses (`/TA_WS/securities/`, read 2026-12-17): `announcementDate`, `competitiveAuctionCloseDate` (the auction date), `issueDate`, `offeringAmount`, `highYield` (notes, bonds, TIPS), `highRate` and `investmentRate` (bills), `highDiscountMargin` (FRNs), `highPrice`, `grandTotalParRecognized` (tendered), `grandTotalParAwarded` (accepted), `bidToCoverRatio`, `reopening`, and for TIPS `indexRatioOnIssueDate` and `referenceCpiOnIssueDate`. Amounts are in cents, as everywhere in the protocol, so they end in `Cents`. TreasuryDirect's `pricePerAmount` is the 100 a price is per, not a price, and isn't carried.
+  - A security's first auction isn't a reopening and every later one is. An auction is announced, held, then issued, and awards no more than was tendered. Only a bill's auction gives a high rate and an investment rate, only an FRN's a discount margin, and only a TIPS auction an index ratio.
+  - **End-of-day prices.** An `instrument-price` record gives a security's prices on one day as its source published them. For Treasuries the source is `fedinvest`, TreasuryDirect's daily "Prices for Treasury Marketable Securities": `buy`, `sell` and `endOfDay`, all clean (no accrued interest) and per 100 of face. The names are the dealer's side: `buy` is the offer and `sell` the bid. `endOfDay` is a third price, not a mid or a close.
+  - A side the source didn't quote is left out, never 0 and never inferred from the other side. The offer is often missing close to maturity. A day whose prices aren't published yet has no record.
+  - TIPS prices are real. A record may give the `indexRatio` for the settlement date: what a buyer pays is the price times the ratio. Computed accrued interest and dirty price are real too, before the ratio.
+  - Figures the publisher computes, which the source doesn't publish, go in `computed`: yield to maturity, accrued interest, the dirty price and analytics. They name their `method`, the published price they start from (`fromPrice`) and the `settlementDate` they assume. The dirty price is the clean price plus accrued interest. A yield is left out where the method doesn't apply, such as an FRN.
 - **People.** An employer can publish a profile for a loan officer or agent, schema `person-profile`. The employer signs it, which says the person works there.
   - The profile gives a name, title, role, languages, an optional photo, bio, page, apply link and business contact. Links are https.
   - Its id is in the employer's namespace, the same id licenses and `preferredOriginators` use.
@@ -1698,6 +1708,13 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
   - should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;
   - should leave out what a provider will ask for later in the application, under consent.
   An agent that enriches a scenario from a property data service, for example with facts estimated from aerial imagery, filters it the same way before it leaves. Such facts are labeled `third_party_estimate` (0.73.0), with the provider and the capture date as `asOf`, so a rule can tell an estimate from a verification or the person's own answer.
+
+  - **Estimates aren't determinations (0.77.0).** Some attributes are settled by a regulated document: a flood zone by the standard flood hazard determination a lender obtains (42 U.S.C. 4104b). The registry names it in the attribute's `regulatedBy`. Only a value whose source is `regulated_determination`, naming that document in `ref`, stands for it. A flood zone read from a map at a geocoded point is an estimate, however exact it looks.
+  - Where a map has no single date, as FEMA's flood maps don't (they're revised one community at a time), `asOf` is the date the map was read, and the source says which panel answered when it knows. It's never the date the provider loaded its data.
+  - A value that wasn't measured is left out, never sent as a code such as -1. A number attribute may list `specialValues`, real answers that aren't numbers: a roof's bearing is `flat`.
+  - An attribute's `caveat` says what it doesn't measure or how it's misread, apart from its `description`, so a reader can't show one and drop the other.
+  - A value may carry the source's `accuracy` for that kind of value, and the method travels with the figure: `hand_checked`, `cross_validated` or `real_world_corrected`, with where it holds. A cross-validated figure isn't a real-world one.
+  - What a service can answer varies by place and by attribute; its own coverage, not the registry, says where.
 - Household data is shared only under consent, only the fields named, only with the provider named.
 - `x-sensitivity` in the JSON Schema marks personal and sensitive fields. That lets agents keep them out of logs and model context.
 - Signatures are algorithm-agile, as section 11a describes. From 0.68.0, every signed record, letter, wire instruction, exam package, piece of signing evidence, key binding, vouch, attribution and host attestation must carry an ML-DSA-65 or ML-DSA-87 signature: one by ES256 alone is refused. Passkey mandates and request signatures are the exceptions, until the platforms offer ML-DSA.

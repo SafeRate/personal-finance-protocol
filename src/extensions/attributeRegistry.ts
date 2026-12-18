@@ -30,7 +30,9 @@ export function checkAttributeValue(registry: AttributeT[], av: z.infer<typeof A
   if (!a) return [{ path, message: `unknown attribute ${av.value.attributeId}` }];
   const v = av.value.value;
   const issues: Issue[] = [];
-  const typeOk = a.type === "number" ? typeof v === "number" : a.type === "boolean" ? typeof v === "boolean"
+  // 0.77.0: a number attribute may answer with one of its special values ("flat" for a roof's bearing)
+  const special = a.type === "number" && typeof v === "string" && !!a.specialValues?.some((x) => x.value === v);
+  const typeOk = a.type === "number" ? typeof v === "number" || special : a.type === "boolean" ? typeof v === "boolean"
     : a.type === "date" ? typeof v === "string" && isCalendarDate(v) : typeof v === "string";
   if (!typeOk) issues.push({ path, message: `${a.id} expects ${a.type}` });
   if (a.type === "enum" && typeof v === "string" && !a.values!.includes(v)) issues.push({ path, message: `${a.id} must be one of ${a.values!.join(", ")}` });

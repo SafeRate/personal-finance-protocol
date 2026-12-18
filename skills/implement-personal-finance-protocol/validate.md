@@ -30,7 +30,8 @@ bun run check --file /abs/path/to/records/ --role lender --regulatory
   so on) and checked against its schema and the rules only this package's code can check (sums that must agree,
   unique keys, dates in order, signatures). Give the whole set together, so records are checked against each other:
   institutions agree, signed records verify against the manifest's keys, licenses cover the states served.
-- `--role` is `lender`, `broker`, `bank_or_credit_union`, `insurance_carrier_or_agency` or `managed_host`, and checks
+- `--role` is `lender`, `broker`, `bank_or_credit_union`, `insurance_carrier_or_agency`, `managed_host` or
+  `data_publisher`, and checks
   what that role needs to ship. Without it, the role is read from the files.
 - Each product is also screened against a few sample shoppers, for information: a product that turns away a plain
   single-family purchase probably has a mistake.

@@ -4,7 +4,7 @@
  *   bun run check <domain>                     the live check: what the domain serves
  *   bun run check --file <path> [--file ...]   the file check, before anything is deployed: JSON files, directories of
  *                                              them, or a JSON array of documents. Nothing is sent anywhere.
- *       --role lender|broker|bank_or_credit_union|insurance_carrier_or_agency|managed_host   check as this role
+ *       --role lender|broker|bank_or_credit_union|insurance_carrier_or_agency|managed_host|data_publisher   check as this role
  *       --type <schema>                        every file is this type (provider-profile, manifest, ...), not detected
  *       --regulatory                           also run the opt-in US regulatory rules, as warnings
  *       --no-samples                           skip the sample screens of each product

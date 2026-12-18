@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.77.0 — Market data, and estimates that say so
+
+Published 2026-12-17. Minor: new schema fields and one new record type. Records written for earlier versions stay valid.
+
+- **Data publishers.** An institution may be a `data_publisher`: it publishes market, reference or property data and offers no financial product. It needs no `charter` (every other kind still does), and carries no deposit insurance or licensing exemption.
+- **Treasury auctions.** A Treasury `instrument` lists its auctions in `detail.auctions`, under the field names of TreasuryDirect's Marketable Securities API (read 2026-12-17), with amounts in cents. Rules: the first auction isn't a reopening and later ones are; announced, held, then issued; no more awarded than tendered; bill, FRN and TIPS fields only on those securities.
+- **End-of-day prices: `instrument-price` (experimental).** A security's prices on one day as its source published them: for Treasuries, TreasuryDirect's FedInvest `buy` (the offer), `sell` (the bid) and `endOfDay`, clean and per 100 of face. A side the source didn't quote is left out, never 0. Figures the publisher computes (yield, accrued interest, dirty price, analytics) sit in `computed`, with the method, the price they start from and the settlement date. TIPS may give the `indexRatio`.
+- **Registries host `instrument` and `instrument-price`.**
+- **The new rules apply whatever version a record states.** Address matches and Treasury auctions are fields no earlier version had, so a record can't skip their rules by naming an older `schemaVersion`.
+- **TIPS computed figures are real.** Accrued interest and the dirty price are before the index ratio, like the prices.
+- **Address matches.** An address or property `verification` can give `address`: the match precision (`exact`, `interpolated`, or looser), the coordinates, and deliverability only with the check that found it. Only an exact match verifies an address. Saved records key on the address and coordinates, never on a provider's building id.
+- **Estimates aren't determinations.** A new fact source, `regulated_determination`, for the regulated document itself, which must be named in `ref` on any fact. An attribute names the document that settles it in `regulatedBy`; `flood_zone` names the standard flood hazard determination (42 U.S.C. 4104b).
+- **Attributes say more.** An attribute can carry a `description`, a separate `caveat`, and `specialValues` for answers that aren't numbers (a roof's bearing is `flat`). A value can carry `accuracy`, whose method (`hand_checked`, `cross_validated`, `real_world_corrected`) travels with the figure. The unit `deg` is added. A value that wasn't measured is left out, never sent as -1.
+- **Seventeen property attributes**, from aerial imagery and elevation data: building height, roof footprint and surface area, roof slope and the direction it faces, roof faces, lot slope, relief and aspect, whether the ground slopes toward the structure, tree canopy, the tallest tree, low and medium vegetation, ladder fuels, canopy over the structure, and whether an address belongs to one building. `flood_zone` (version 2) adds FEMA's `OPEN WATER` and `unmapped`, accepts estimates, and says in its caveat that zone D means undetermined, not low. `roof_shape` (version 2) adds `pitched`.
+
 ## 0.76.2 — Staging open to people, closed to search engines
 
 Published 2026-12-08. Patch; no schema changes.

@@ -1,0 +1,122 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/instrument-price.schema.json",
+  "title": "Instrument price",
+  "description": "Experimental. A security's end-of-day prices on one day, as a source published them, with any figures the publisher computed from them. Prices are clean, per 100 of face; a side the source didn't quote is left out.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "Publisher-scoped record id, \"<namespace>:<local>\"."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
+    },
+    "instrumentId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The instrument record these prices are for."
+    },
+    "cusip": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9,
+      "description": "The security's CUSIP."
+    },
+    "asOf": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "The day the prices are for."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "fedinvest"
+      ],
+      "description": "Where the prices come from: fedinvest is TreasuryDirect's daily Prices for Treasury Marketable Securities."
+    },
+    "retrievedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+      "description": "When the publisher retrieved them."
+    },
+    "buy": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The source's buy price: the offer, named from the dealer's side. Clean, per 100 of face."
+    },
+    "sell": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The source's sell price: the bid. Clean, per 100 of face."
+    },
+    "endOfDay": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The source's end-of-day price. Clean, per 100 of face. Not a mid or a close."
+    },
+    "indexRatio": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "For TIPS: the index ratio for the settlement date. The prices are real; a buyer pays the price times this ratio."
+    },
+    "computed": {
+      "type": "object",
+      "properties": {
+        "settlementDate": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromPrice": {
+          "type": "string",
+          "enum": [
+            "buy",
+            "sell",
+            "endOfDay"
+          ]
+        },
+        "yieldToMaturity": {
+          "type": "number"
+        },
+        "accruedInterest": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dirtyPrice": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "modifiedDuration": {
+          "type": "number"
+        },
+        "convexity": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "settlementDate",
+        "method",
+        "fromPrice"
+      ],
+      "description": "Figures the publisher computed, not the source: yield to maturity, accrued interest, dirty price and analytics, with the method, the price they start from and the settlement date they assume. For TIPS, accrued interest and the dirty price are real, before the index ratio."
+    }
+  },
+  "required": [
+    "id",
+    "instrumentId",
+    "asOf",
+    "source",
+    "retrievedAt"
+  ]
+}

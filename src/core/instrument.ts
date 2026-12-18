@@ -1,5 +1,5 @@
 /** Instrument: something a person can own. Reference data, not a recommendation. Stable (core). */
-import { writtenFor, SINCE_0_50, SINCE_0_59, referenceShapeIssues, ordered, digestsNameAlgorithm } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, IsoDateTime, referenceShapeIssues, ordered, digestsNameAlgorithm } from "./primitives";
 import { z } from "zod";
 import {
   Cents, IsoDate, RecordMeta,
@@ -7,6 +7,30 @@ import {
 
 
 // ---------------------------------------------------------------- instruments
+
+/**
+ * One auction of a Treasury security (0.77.0), under the names TreasuryDirect's Marketable Securities API gives them
+ * (/TA_WS/securities/, read 2026-12-17), with amounts in cents as everywhere in the protocol. Rates and yields are
+ * percents. A security's first auction has reopening false; each later one of the same CUSIP is a reopening.
+ */
+export const TreasuryAuction = z.object({
+  announcementDate: IsoDate,
+  competitiveAuctionCloseDate: IsoDate,                 // the auction date (formerly auctionDate)
+  issueDate: IsoDate,
+  reopening: z.boolean(),
+  offeringAmountCents: Cents.positive().optional(),
+  highYield: z.number().optional(),                     // notes, bonds and TIPS
+  highRate: z.number().optional(),                      // bills: the discount rate
+  investmentRate: z.number().optional(),                // bills: the bond-equivalent rate
+  highDiscountMargin: z.number().optional(),            // FRNs
+  /** The price per 100 of face at the high yield or rate. TreasuryDirect's pricePerAmount is the 100, not a price. */
+  highPrice: z.number().positive().optional(),
+  grandTotalParRecognizedCents: Cents.optional(),       // tendered (formerly totalTendered)
+  grandTotalParAwardedCents: Cents.optional(),          // accepted (formerly totalAccepted)
+  bidToCoverRatio: z.number().nonnegative().optional(),
+  indexRatioOnIssueDate: z.number().positive().optional(),   // TIPS
+  referenceCpiOnIssueDate: z.number().positive().optional(), // TIPS
+});
 
 const TreasuryDetail = z.object({
   assetClass: z.literal("treasury"),
@@ -17,6 +41,7 @@ const TreasuryDetail = z.object({
   dayCount: z.enum(["actual_360_discount", "actual_actual"]),
   tips: z.object({ indexId: z.literal("cpi_u_nsa"), refCpiDatedDate: z.number() }).optional(),
   frn: z.object({ indexId: z.literal("ust_13w_high_rate"), spread: z.number() }).optional(),
+  auctions: z.array(TreasuryAuction).optional(),        // 0.77.0, oldest first
 });
 const MbsDetail = z.object({
   assetClass: z.literal("agency_mbs"),
@@ -91,6 +116,63 @@ export const Instrument = z.object({
     if ((d.kind === "frn") !== (d.frn != null)) issue(["detail", "frn"], "FRNs, and only FRNs, carry index terms");
     if (d.kind === "bill" && d.dayCount !== "actual_360_discount") issue(["detail", "dayCount"], "bills use actual/360 discount");
     if (i.taxTreatment.state !== "exempt") issue(["taxTreatment", "state"], "Treasury interest is exempt from state income tax");
+    // 0.77.0's auction rules apply whatever schemaVersion a record states: no earlier version had the field
+    d.auctions?.forEach((a, n) => {
+      const at = (f: string) => ["detail", "auctions", String(n), f];
+      if (!(a.announcementDate <= a.competitiveAuctionCloseDate && a.competitiveAuctionCloseDate <= a.issueDate))
+        issue(at("issueDate"), "an auction is announced, then held, then issued");
+      if (a.reopening !== (n > 0)) issue(at("reopening"), "a security's first auction isn't a reopening, and every later one is");
+      if (n > 0 && a.issueDate < d.auctions![n - 1].issueDate) issue(at("issueDate"), "auctions are listed oldest first");
+      if (a.grandTotalParAwardedCents != null && a.grandTotalParRecognizedCents != null && a.grandTotalParAwardedCents > a.grandTotalParRecognizedCents)
+        issue(at("grandTotalParAwardedCents"), "more can't be awarded than was tendered");
+      if (d.kind === "bill" && a.highYield != null) issue(at("highYield"), "a bill auction gives a high rate and an investment rate, not a high yield");
+      if (d.kind !== "bill" && (a.highRate != null || a.investmentRate != null)) issue(at("highRate"), "only a bill auction gives a high rate and an investment rate");
+      if (d.kind !== "frn" && a.highDiscountMargin != null) issue(at("highDiscountMargin"), "only an FRN auction gives a discount margin");
+      if (d.kind !== "tips" && (a.indexRatioOnIssueDate != null || a.referenceCpiOnIssueDate != null)) issue(at("indexRatioOnIssueDate"), "only a TIPS auction gives an index ratio and reference CPI");
+    });
+  }
+});
+
+/**
+ * A security's end-of-day prices on one day (0.77.0), as a source published them: for a Treasury, TreasuryDirect's
+ * daily "Prices for Treasury Marketable Securities" (FedInvest), whose buy is the offer and sell the bid, named from
+ * the dealer's side, and endOfDay a third price. Prices are clean (no accrued interest), per 100 of face. A side the
+ * source didn't quote is left out, never 0 and never inferred from the other side. Figures the publisher computed from
+ * them (a yield, accrued interest) sit in `computed`, with the method and the settlement date they assume.
+ */
+export const InstrumentPrice = z.object({
+  id: RecordId, schemaVersion: SchemaVersion,
+  instrumentId: RecordId,
+  cusip: z.string().length(9).optional(),
+  asOf: IsoDate,                                        // the day the prices are for
+  source: z.enum(["fedinvest"]),
+  retrievedAt: IsoDateTime,
+  buy: z.number().positive().optional(),                // the offer
+  sell: z.number().positive().optional(),               // the bid
+  endOfDay: z.number().positive().optional(),
+  /** For TIPS: the index ratio for the settlement date. The prices are real; what a buyer pays is the price times this ratio. */
+  indexRatio: z.number().positive().optional(),
+  computed: z.object({
+    settlementDate: IsoDate,
+    method: z.string().min(1),                          // e.g. "street-convention YTM (coupons), 31 CFR 356 App. B (bills)"
+    fromPrice: z.enum(["buy", "sell", "endOfDay"]),     // which published price the figures start from
+    yieldToMaturity: z.number().optional(),             // percent; left out where the method doesn't apply, such as an FRN
+    accruedInterest: z.number().nonnegative().optional(),   // per 100 of face; for TIPS real, before the index ratio
+    dirtyPrice: z.number().positive().optional(),       // per 100 of face: the clean price plus accrued interest; for TIPS real, before the index ratio
+    modifiedDuration: z.number().optional(),
+    convexity: z.number().optional(),
+  }).optional(),
+}).superRefine((p, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (p.buy == null && p.sell == null && p.endOfDay == null) issue(["endOfDay"], "a price record gives at least one price; a day with none isn't published yet");
+  if (p.retrievedAt.slice(0, 10) < p.asOf) issue(["retrievedAt"], "prices are retrieved on or after the day they're for");
+  if (p.computed) {
+    if (p.computed.settlementDate < p.asOf) issue(["computed", "settlementDate"], "settlement is on or after the price date");
+    if (p[p.computed.fromPrice] == null) issue(["computed", "fromPrice"], "computed figures start from a price the record gives");
+    const base = p[p.computed.fromPrice];
+    if (base != null && p.computed.dirtyPrice != null && p.computed.accruedInterest != null
+        && Math.abs(base + p.computed.accruedInterest - p.computed.dirtyPrice) > 1e-6)
+      issue(["computed", "dirtyPrice"], "the dirty price is the clean price plus accrued interest");
   }
 });
 

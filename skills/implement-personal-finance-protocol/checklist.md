@@ -1,7 +1,7 @@
-# Requirements checklist (v0.76)
+# Requirements checklist (v0.77)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 279 statements:
-2 SHOULD NOT, 84 MUST NOT, 56 MUST, 10 SHOULD, 34 REFUSED, 52 ONLY, 41 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 288 statements:
+2 SHOULD NOT, 89 MUST NOT, 56 MUST, 10 SHOULD, 34 REFUSED, 56 ONLY, 41 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-ddc5de`: A patch release (0.76.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-c83db6`: A patch release (0.77.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -205,6 +205,9 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REQUIRED** `pfp-9-8c1346`: It's soft or hard, and a hard one needs the person present.
 - [ ] **REQUIRED** `pfp-9-135289`: Each person needs an authorization of their own covering that pull.
 - [ ] **MUST** `pfp-9-dd19c9`: It must be for that provider and application or prequalification, unexpired and unwithdrawn.
+- [ ] **ONLY** `pfp-9-aa79cc`: Only an exact match verifies an address; any other is at most `partially_verified`.
+- [ ] **ONLY** `pfp-9-08484e`: `deliverable` is given only with the check that found it, `deliverabilitySource`.
+- [ ] **MUST NOT** `pfp-9-12d18b`: A record saved for later keys on the address and the coordinates, never on a provider's building or address id, which can change when the provider's data is refreshed.
 - [ ] **MUST** `pfp-9-adc279`: One from automated underwriting names the findings and the condition key, which must exist.
 - [ ] **ONLY** `pfp-9-fe9e6b`: The copy goes electronically only under E-SIGN consent, under 1002.14(a)(5).
 - [ ] **REQUIRED** `pfp-9-1711ec`: A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms.
@@ -307,6 +310,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-11a-242da4`: So re-posting an older signed record can't roll it back.
 - [ ] **MUST NOT** `pfp-11a-315e8e`: For example, it can't turn a revoked license back to approved, or restore an institution's old domain.
 - [ ] **REFUSED** `pfp-11a-c2d6a5`: A record for another publisher is refused.
+- [ ] **ONLY** `pfp-11a-bb765f`: Only a bill's auction gives a high rate and an investment rate, only an FRN's a discount margin, and only a TIPS auction an index ratio.
+- [ ] **MUST NOT** `pfp-11a-8ee51a`: A side the source didn't quote is left out, never 0 and never inferred from the other side.
 - [ ] **MUST NOT** `pfp-11a-e2a885`: A copy someone kept can't be published again, pushed or pulled.
 - [ ] **MUST NOT** `pfp-11a-297417`: When the person asked, the id stays closed: the employer can't sign it again with a new date.
 - [ ] **MUST NOT** `pfp-11a-0418e2`: Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
@@ -406,6 +411,10 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **SHOULD** `pfp-18-a01099`: should carry only the fields and attributes the provider's product rules and questionnaire name, and no others;
 - [ ] **SHOULD** `pfp-18-543368`: should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;
 - [ ] **SHOULD** `pfp-18-560b22`: should leave out what a provider will ask for later in the application, under consent.
+- [ ] **ONLY** `pfp-18-b6d73a`: Only a value whose source is `regulated_determination`, naming that document in `ref`, stands for it.
+- [ ] **MUST NOT** `pfp-18-d132ea`: It's never the date the provider loaded its data.
+- [ ] **MUST NOT** `pfp-18-1d16f5`: A value that wasn't measured is left out, never sent as a code such as -1.
+- [ ] **MUST NOT** `pfp-18-96ab5f`: An attribute's `caveat` says what it doesn't measure or how it's misread, apart from its `description`, so a reader can't show one and drop the other.
 - [ ] **ONLY** `pfp-18-80cd1a`: Household data is shared only under consent, only the fields named, only with the provider named.
 - [ ] **MUST** `pfp-18-51bb46`: From 0.68.0, every signed record, letter, wire instruction, exam package, piece of signing evidence, key binding, vouch, attribution and host attestation must carry an ML-DSA-65 or ML-DSA-87 signature: one by ES256 alone is refused.
 - [ ] **MUST NOT** `pfp-18-aafbea`: It is never signed by the agent or the publisher acting as the person.

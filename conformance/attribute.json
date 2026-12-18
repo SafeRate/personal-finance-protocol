@@ -90,6 +90,68 @@
         "version": 1,
         "schemaVersion": "0.74.0"
       }
+    },
+    {
+      "name": "roofAspectFlat",
+      "record": {
+        "schemaVersion": "0.77.0",
+        "id": "roof_aspect_deg",
+        "label": "Direction the roof faces",
+        "subject": "property",
+        "type": "number",
+        "unit": "deg",
+        "range": {
+          "min": 0,
+          "max": 360
+        },
+        "description": "The compass bearing the sloped part of the roof faces.",
+        "specialValues": [
+          {
+            "value": "flat",
+            "label": "Flat roof"
+          }
+        ],
+        "preferredSources": [
+          "third_party_estimate"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "registered",
+        "version": 1
+      }
+    },
+    {
+      "name": "floodZoneRegulated",
+      "record": {
+        "schemaVersion": "0.77.0",
+        "id": "flood_zone",
+        "label": "FEMA flood zone",
+        "subject": "property",
+        "type": "enum",
+        "values": [
+          "A",
+          "AE",
+          "X"
+        ],
+        "caveat": "A map-based estimate isn't a flood determination.",
+        "regulatedBy": {
+          "document": "standard flood hazard determination",
+          "citation": "42 U.S.C. 4104b"
+        },
+        "preferredSources": [
+          "regulated_determination",
+          "third_party_estimate"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance",
+          "financing"
+        ],
+        "status": "core",
+        "version": 1
+      }
     }
   ],
   "invalid": [
@@ -152,6 +214,64 @@
         "version": 1,
         "schemaVersion": "0.74.0"
       }
+    },
+    {
+      "name": "specialValuesOnBoolean",
+      "record": {
+        "schemaVersion": "0.77.0",
+        "id": "roof_aspect_deg",
+        "label": "Direction the roof faces",
+        "subject": "property",
+        "type": "boolean",
+        "description": "The compass bearing the sloped part of the roof faces.",
+        "specialValues": [
+          {
+            "value": "flat",
+            "label": "Flat roof"
+          }
+        ],
+        "preferredSources": [
+          "third_party_estimate"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance"
+        ],
+        "status": "registered",
+        "version": 1
+      },
+      "expectIssue": "only number attributes list special values"
+    },
+    {
+      "name": "regulatedWithoutDeterminationSource",
+      "record": {
+        "schemaVersion": "0.77.0",
+        "id": "flood_zone",
+        "label": "FEMA flood zone",
+        "subject": "property",
+        "type": "enum",
+        "values": [
+          "A",
+          "AE",
+          "X"
+        ],
+        "caveat": "A map-based estimate isn't a flood determination.",
+        "regulatedBy": {
+          "document": "standard flood hazard determination",
+          "citation": "42 U.S.C. 4104b"
+        },
+        "preferredSources": [
+          "third_party_estimate"
+        ],
+        "sensitivity": "public",
+        "usableIn": [
+          "insurance",
+          "financing"
+        ],
+        "status": "core",
+        "version": 1
+      },
+      "expectIssue": "lists regulated_determination among its sources"
     }
   ]
 }

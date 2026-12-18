@@ -235,6 +235,18 @@
           "charteringAuthority": "State LLC"
         }
       }
+    },
+    {
+      "name": "dataPublisher",
+      "record": {
+        "id": "example:inst_data_publisher",
+        "schemaVersion": "0.77.0",
+        "legalName": "Example Market Data Inc.",
+        "kind": "data_publisher",
+        "identifiers": [],
+        "domain": "data.example",
+        "website": "https://data.example"
+      }
     }
   ],
   "invalid": [
@@ -344,6 +356,45 @@
         },
         "website": "http://www.bank.example"
       }
+    },
+    {
+      "name": "bankWithoutCharter",
+      "record": {
+        "id": "example:inst_first_bank",
+        "legalName": "Example Bank, N.A.",
+        "kind": "bank",
+        "identifiers": [
+          {
+            "scheme": "fdic_cert",
+            "value": "00000"
+          },
+          {
+            "scheme": "nmls",
+            "value": "000001"
+          }
+        ],
+        "exemptions": []
+      },
+      "expectIssue": "an institution names its charter"
+    },
+    {
+      "name": "dataPublisherWithDeposits",
+      "record": {
+        "id": "example:inst_data_publisher",
+        "schemaVersion": "0.77.0",
+        "legalName": "Example Market Data Inc.",
+        "kind": "data_publisher",
+        "identifiers": [],
+        "domain": "data.example",
+        "website": "https://data.example",
+        "depositInsurance": {
+          "insurer": "fdic",
+          "status": "active",
+          "source": "self_reported",
+          "verifiedAt": "2026-12-01T00:00:00Z"
+        }
+      },
+      "expectIssue": "a data publisher holds no deposits"
     }
   ]
 }

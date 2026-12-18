@@ -53,6 +53,30 @@ export const Verification = z.object({
   verifiedAt: IsoDateTime,
   documentIds: z.array(RecordId).default([]),
   note: z.string().optional(),
+  /**
+   * How an address was matched (0.77.0). Saved records key on the address and these coordinates, never on a
+   * provider's building or address id, which can change when its data is refreshed.
+   */
+  address: z.object({
+    /**
+     * exact: matched to an address point in an authoritative file; interpolated: placed along a street's address range;
+     * nearest, street, street_prefix: matched less closely; ambiguous: more than one candidate.
+     */
+    matchPrecision: z.enum(["exact", "interpolated", "nearest", "street", "street_prefix", "ambiguous"]),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    /** Whether mail can be delivered there, only when a deliverability check was made, and what made it. Never implied by a match. */
+    deliverable: z.boolean().optional(),
+    deliverabilitySource: z.string().min(1).optional(),
+  }).optional(),
+}).superRefine((v, ctx) => {
+  // 0.77.0's address rules apply whatever schemaVersion a record states: no earlier version had the field
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (v.address && !["address", "property"].includes(v.kind)) issue(["address"], "only an address or property verification says how the address matched");
+  if (v.address && v.address.matchPrecision !== "exact" && v.result === "verified")
+    issue(["result"], "only an exact address match verifies an address; an interpolated or looser match is at most partially verified");
+  if (v.address && (v.address.deliverable === undefined) !== (v.address.deliverabilitySource === undefined))
+    issue(["address", "deliverabilitySource"], "deliverability comes with the check that found it, and only with one");
 });
 export type VerificationT = z.infer<typeof Verification>;
 

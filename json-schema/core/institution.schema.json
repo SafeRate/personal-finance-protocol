@@ -1,7 +1,7 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.76/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.77/institution.schema.json",
   "title": "Institution",
-  "description": "A bank, credit union, lender, broker, insurer, agency, or other provider.",
+  "description": "A bank, credit union, lender, broker, insurer, agency, data publisher, or other provider.",
   "x-stability": "stable",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
@@ -61,7 +61,8 @@
         "managing_general_agent",
         "wholesale_broker",
         "agency_network",
-        "investment_adviser"
+        "investment_adviser",
+        "data_publisher"
       ],
       "description": "Institution kind, e.g. bank, credit_union, mortgage_broker."
     },
@@ -130,7 +131,7 @@
         "type",
         "charteringAuthority"
       ],
-      "description": "Charter type, chartering authority, primary federal regulator."
+      "description": "Charter type, chartering authority, primary federal regulator. A data publisher may have none."
     },
     "depositInsurance": {
       "type": "object",
@@ -284,7 +285,6 @@
     "id",
     "legalName",
     "kind",
-    "identifiers",
-    "charter"
+    "identifiers"
   ]
 }

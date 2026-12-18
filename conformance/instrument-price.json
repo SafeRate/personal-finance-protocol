@@ -1,0 +1,150 @@
+{
+  "valid": [
+    {
+      "name": "noteWithComputed",
+      "record": {
+        "id": "example:px-91282cyy0-2026-12-16",
+        "schemaVersion": "0.77.0",
+        "instrumentId": "example:ust-note-91282cyy0",
+        "cusip": "91282CYY0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "retrievedAt": "2026-12-16T22:00:00Z",
+        "buy": 100.15625,
+        "sell": 100.125,
+        "endOfDay": 100.109375,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "street-convention yield to maturity, computed by the publisher from the source's clean prices",
+          "fromPrice": "endOfDay",
+          "yieldToMaturity": 3.975,
+          "accruedInterest": 0.351648,
+          "dirtyPrice": 100.461023
+        }
+      }
+    },
+    {
+      "name": "billNoOffer",
+      "record": {
+        "id": "example:px-912797aa1-2026-12-16",
+        "schemaVersion": "0.77.0",
+        "instrumentId": "example:ust-bill-912797aa1",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "retrievedAt": "2026-12-16T22:00:00Z",
+        "sell": 99.95,
+        "endOfDay": 99.951
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "noPrices",
+      "record": {
+        "id": "example:px-91282cyy0-2026-12-16",
+        "schemaVersion": "0.77.0",
+        "instrumentId": "example:ust-note-91282cyy0",
+        "cusip": "91282CYY0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "retrievedAt": "2026-12-16T22:00:00Z"
+      },
+      "expectIssue": "at least one price"
+    },
+    {
+      "name": "zeroForUnquoted",
+      "record": {
+        "id": "example:px-91282cyy0-2026-12-16",
+        "schemaVersion": "0.77.0",
+        "instrumentId": "example:ust-note-91282cyy0",
+        "cusip": "91282CYY0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "retrievedAt": "2026-12-16T22:00:00Z",
+        "buy": 0,
+        "sell": 100.125,
+        "endOfDay": 100.109375,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "street-convention yield to maturity, computed by the publisher from the source's clean prices",
+          "fromPrice": "endOfDay",
+          "yieldToMaturity": 3.975,
+          "accruedInterest": 0.351648,
+          "dirtyPrice": 100.461023
+        }
+      },
+      "expectIssue": "buy"
+    },
+    {
+      "name": "dirtyNotCleanPlusAccrued",
+      "record": {
+        "id": "example:px-91282cyy0-2026-12-16",
+        "schemaVersion": "0.77.0",
+        "instrumentId": "example:ust-note-91282cyy0",
+        "cusip": "91282CYY0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "retrievedAt": "2026-12-16T22:00:00Z",
+        "buy": 100.15625,
+        "sell": 100.125,
+        "endOfDay": 100.109375,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "street-convention yield to maturity, computed by the publisher from the source's clean prices",
+          "fromPrice": "endOfDay",
+          "yieldToMaturity": 3.975,
+          "accruedInterest": 0.351648,
+          "dirtyPrice": 101
+        }
+      },
+      "expectIssue": "clean price plus accrued interest"
+    },
+    {
+      "name": "computedFromMissingPrice",
+      "record": {
+        "id": "example:px-91282cyy0-2026-12-16",
+        "schemaVersion": "0.77.0",
+        "instrumentId": "example:ust-note-91282cyy0",
+        "cusip": "91282CYY0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "retrievedAt": "2026-12-16T22:00:00Z",
+        "buy": 100.15625,
+        "sell": 100.125,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "street-convention yield to maturity, computed by the publisher from the source's clean prices",
+          "fromPrice": "endOfDay",
+          "yieldToMaturity": 3.975,
+          "accruedInterest": 0.351648,
+          "dirtyPrice": 100.461023
+        }
+      },
+      "expectIssue": "computed figures start from a price the record gives"
+    },
+    {
+      "name": "settlesBeforePriceDate",
+      "record": {
+        "id": "example:px-91282cyy0-2026-12-16",
+        "schemaVersion": "0.77.0",
+        "instrumentId": "example:ust-note-91282cyy0",
+        "cusip": "91282CYY0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "retrievedAt": "2026-12-16T22:00:00Z",
+        "buy": 100.15625,
+        "sell": 100.125,
+        "endOfDay": 100.109375,
+        "computed": {
+          "settlementDate": "2026-12-15",
+          "method": "street-convention yield to maturity, computed by the publisher from the source's clean prices",
+          "fromPrice": "endOfDay",
+          "yieldToMaturity": 3.975,
+          "accruedInterest": 0.351648,
+          "dirtyPrice": 100.461023
+        }
+      },
+      "expectIssue": "settlement is on or after"
+    }
+  ]
+}

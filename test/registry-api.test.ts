@@ -94,8 +94,8 @@ const ver = (n: number, over: object = {}) => ({ ...product, meta: { ...product.
 
 // ---- 1. the registry
 const info = await call("GET", "/v1/registry");
-report(info.status === 200 && info.body.listing === "every_valid_signed_record" && info.body.history === "append_only" && info.body.license === "CC-BY-4.0" && !(info.body.hosts as string[]).includes("guideline"),
-  "registry: lists every valid signed record, keeps history, CC BY 4.0, hosts providers' own records");
+report(info.status === 200 && info.body.listing === "every_valid_signed_record" && info.body.history === "append_only" && info.body.license === "CC-BY-4.0" && !(info.body.hosts as string[]).includes("guideline") && ["instrument", "instrument-price"].every((k) => (info.body.hosts as string[]).includes(k)),
+  "registry: lists every valid signed record, keeps history, CC BY 4.0, hosts providers' own records and, from 0.77.0, data publishers' instruments and prices");
 
 // ---- 2. registering
 report((await call("POST", "/v1/registry/publishers", { publisherId: LENDER, domain: "wholesale.example" })).status === 400, "register: the publisher accepts the license records are published under");
