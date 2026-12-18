@@ -14,7 +14,7 @@ import {
  * percents. A security's first auction has reopening false; each later one of the same CUSIP is a reopening.
  */
 export const TreasuryAuction = z.object({
-  announcementDate: IsoDate,
+  announcementDate: IsoDate.optional(),                 // optional from 0.80.0: TreasuryDirect has recorded it only since October 2026
   competitiveAuctionCloseDate: IsoDate,                 // the auction date (formerly auctionDate)
   issueDate: IsoDate,
   reopening: z.boolean(),
@@ -38,7 +38,9 @@ const TreasuryDetail = z.object({
   couponRate: z.number().optional(), datedDate: IsoDate, maturityDate: IsoDate,
   minDenominationCents: Cents.positive().default(10000), denominationIncrementCents: Cents.positive().default(10000),   // $100
   firstInterestDate: IsoDate.optional(), paymentFrequency: z.enum(["none", "quarterly", "semiannual"]),
-  dayCount: z.enum(["actual_360_discount", "actual_actual"]),
+  /** actual_360 (0.80.0) is for FRNs: interest accrues daily at the index rate plus the spread, divided by 360 (31 CFR 356
+   * App. B, I.C.3, GovInfo 2025 edition, unchanged by FR Doc. 2026-21069; read 2026-12-18). */
+  dayCount: z.enum(["actual_360_discount", "actual_actual", "actual_360"]),
   tips: z.object({ indexId: z.literal("cpi_u_nsa"), refCpiDatedDate: z.number() }).optional(),
   frn: z.object({ indexId: z.literal("ust_13w_high_rate"), spread: z.number() }).optional(),
   auctions: z.array(TreasuryAuction).optional(),        // 0.77.0, oldest first
@@ -115,11 +117,12 @@ export const Instrument = z.object({
     if ((d.kind === "tips") !== (d.tips != null)) issue(["detail", "tips"], "TIPS, and only TIPS, carry CPI terms");
     if ((d.kind === "frn") !== (d.frn != null)) issue(["detail", "frn"], "FRNs, and only FRNs, carry index terms");
     if (d.kind === "bill" && d.dayCount !== "actual_360_discount") issue(["detail", "dayCount"], "bills use actual/360 discount");
+    if (d.dayCount === "actual_360" && d.kind !== "frn") issue(["detail", "dayCount"], "only an FRN accrues actual/360");
     if (i.taxTreatment.state !== "exempt") issue(["taxTreatment", "state"], "Treasury interest is exempt from state income tax");
     // 0.77.0's auction rules apply whatever schemaVersion a record states: no earlier version had the field
     d.auctions?.forEach((a, n) => {
       const at = (f: string) => ["detail", "auctions", String(n), f];
-      if (!(a.announcementDate <= a.competitiveAuctionCloseDate && a.competitiveAuctionCloseDate <= a.issueDate))
+      if (!((a.announcementDate == null || a.announcementDate <= a.competitiveAuctionCloseDate) && a.competitiveAuctionCloseDate <= a.issueDate))
         issue(at("issueDate"), "an auction is announced, then held, then issued");
       if (a.reopening !== (n > 0)) issue(at("reopening"), "a security's first auction isn't a reopening, and every later one is");
       if (n > 0 && a.issueDate < d.auctions![n - 1].issueDate) issue(at("issueDate"), "auctions are listed oldest first");

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.79/guideline.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.80/guideline.schema.json",
   "title": "Guideline",
   "description": "Experimental. A program's standard terms, such as an agency's conventional eligibility, as facts at paths in a financing product. Each term says which way a product can be stricter and cites the document, section, and date checked. Products name the guideline they follow in basedOn. Limits that vary by units, occupancy, purpose, rate type, or loan size are rules over the field dictionary, each cited like a term; compareRules shows a product's differences cell by cell.",
   "x-stability": "experimental",

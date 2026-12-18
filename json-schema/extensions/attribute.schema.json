@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.79/attribute.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.80/attribute.schema.json",
   "title": "Attribute",
   "description": "Experimental. A registered risk question: type, unit, sources, sensitivity, where it may be used, state restrictions.",
   "x-stability": "experimental",

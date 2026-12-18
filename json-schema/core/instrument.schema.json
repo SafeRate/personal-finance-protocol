@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.79/instrument.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.80/instrument.schema.json",
   "title": "Instrument",
   "description": "Something a person can own: a Treasury, MBS pool, bond, brokered CD, fund, stock, or digital asset. Reference data, not a recommendation; listing is a publisher's choice.",
   "x-stability": "stable",
@@ -296,7 +296,8 @@
               "type": "string",
               "enum": [
                 "actual_360_discount",
-                "actual_actual"
+                "actual_actual",
+                "actual_360"
               ]
             },
             "tips": {
@@ -399,7 +400,6 @@
                   }
                 },
                 "required": [
-                  "announcementDate",
                   "competitiveAuctionCloseDate",
                   "issueDate",
                   "reopening"

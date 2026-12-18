@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.80.0 — FRNs, and older Treasury auctions
+
+Published 2026-12-18. Minor: a new enum value and a field made optional. Records written for earlier versions stay valid.
+
+- **FRNs accrue actual/360.** A Treasury `instrument`'s `dayCount` may be `actual_360`, and only on an FRN (31 CFR part 356, Appendix B, I.C.3, read 2026-12-18 in the GovInfo 2025 edition; the 2026-10-15 amendment, FR Doc. 2026-21069, doesn't change it).
+- **An auction's `announcementDate` is optional.** TreasuryDirect has recorded it only since October 2026, so older securities can list their auctions. The dates given must still be in order.
+
 ## 0.79.0 — Property facts without a city or ZIP
 
 Published 2026-12-18. Minor: a schema loosens. Records written for earlier versions stay valid.
