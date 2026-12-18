@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.80.1 — Signing anywhere, and a kit for keys
+
+Published 2026-12-18. Patch; no schema changes.
+
+- **The edge signer: `personal-finance-protocol/signer`.** `createEdgeSigner` signs published records and property facts in a Cloudflare Worker (no `nodejs_compat`), Deno or any runtime with Web Crypto. It uses Web Crypto and `@noble/post-quantum` only, with no `node:` import and no `Buffer`.
+  - It signs with the verifiers' own canonical JSON, claims and schema defaults, so a partner never re-implements the step that produced v0.78.0's `"test": false` finding.
+  - It's hybrid only: an ES256 key on P-256, imported non-extractable, plus ML-DSA-65 or -87. ML-DSA-44 is refused.
+  - When it loads, it checks each key against the manifest's published key under the same kid: valid now, not compromised, and carrying no private field. A rotated secret beside a stale public key file fails at startup.
+  - Tested in Bun and inside workerd.
+- **Signing test vectors: `conformance/signing.json`.** Canonical JSON cases, the claims over a published record and over property facts, and signed examples to accept or refuse (ES256 alone, a changed record, the wrong token type, an unsigned field, a hash taken without the schema's defaults). They use published test keys, so a signer in any language can check itself. CONFORMANCE.md lists them.
+- **Kit: keys and rotation.** `kit/provider/keys.md` covers:
+  - the rules for keys: private halves never on a command line or disk, a strictly parsed public key file, no silent replacement, a key declared before it exists, separate keys per environment, and rehearsing on staging;
+  - the edge signer, and signing in another language;
+  - what partners most often get wrong.
+
+  `kit/provider/rotation.md` walks through the two-step rotation, and covers lost and compromised keys. Milestone 1 now says not to register until the file check passes, and that a staging registration is a free rehearsal.
+- **`bun run keygen` and `bun run keychange`.** Keygen makes a first key set. The private halves go only to a command's stdin, and it refuses to overwrite an existing set. `--dry-run` writes nothing. Keychange signs a rotation with the pinned keys and refuses any change the registry's own rule would hold. `test/kit-scripts.test.ts` rehearses a full rotation.
+- **The live check names login gates.** A manifest that redirects to Cloudflare Access or a similar login fails with that named. An optional path the domain doesn't offer, such as `poppy.json`, is skipped, not failed.
+- **Hashing needs no `node:crypto`.** Digests use `@noble/hashes` (MIT), now a direct dependency, at the version `@noble/post-quantum` already used. Canonical JSON, the JWS shapes, the property facts schema and the claims over records moved into modules with no `node:` import. Their old import paths still export them.
+
 ## 0.80.0 — FRNs, and older Treasury auctions
 
 Published 2026-12-18. Minor: a new enum value and a field made optional. Records written for earlier versions stay valid.

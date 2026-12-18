@@ -81,6 +81,12 @@ report(status(noExt, "poppy-mandate") === (baseManifest.mandates ? "warn" : "ski
 }
 const redirect = fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => new Response(null, { status: 302, headers: { location: "https://evil.example/" } }) });
 report((await checkIntegration(D, redirect, NOW)).checks[0].detail.includes("redirects"), "a manifest that redirects fails, and the redirect isn't followed");
+// a login gate (0.80.1): named on the manifest, and only a skip on optional paths the domain never claimed
+const gate = () => new Response(null, { status: 302, headers: { location: "https://example.cloudflareaccess.com/cdn-cgi/access/login/x" } });
+const gatedManifest = await checkIntegration(D, fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: gate }), NOW);
+report(gatedManifest.checks[0].status === "fail" && gatedManifest.checks[0].detail.includes("login gate"), "a manifest behind a login gate fails, and says it's a login gate");
+const gatedOptional = await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/.well-known/poppy.json`]: gate, [`https://${D}/.well-known/http-message-signatures-directory`]: gate }), NOW);
+report(status(gatedOptional, "poppy") === "skip" && status(gatedOptional, "web-bot-auth") === "skip", "poppy.json and a key directory behind a login gate are skipped, not failed");
 
 {
   // a manifest pointing its endpoints at someone else's server: nothing is sent there

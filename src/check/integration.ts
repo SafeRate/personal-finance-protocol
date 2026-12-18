@@ -52,12 +52,21 @@ async function readCapped(res: Response, max: number): Promise<string | undefine
 }
 
 /** Fetches with no redirects, a timeout and a size cap in bytes; JSON parsed when it parses. A GET or HEAD carries no body. */
-async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ status: number; json?: unknown; text: string; error?: string; contentType?: string }> {
+/** A redirect target that looks like a login page (Cloudflare Access, an SSO provider): the path is gated, not missing. */
+export const looksLikeLoginGate = (location: string | null | undefined): boolean =>
+  !!location && /cloudflareaccess\.com|\/cdn-cgi\/access\/|okta\.com|auth0\.com|accounts\.google\.com|login\.microsoftonline\.com|\/(login|signin|sso|oauth2?\/authorize)\b/i.test(location);
+const GATE_HINT = ": that looks like a login gate (Cloudflare Access or similar). A registry and agents fetch without logging in, so exempt this path from the gate; a path-exact exemption is enough";
+
+async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ status: number; json?: unknown; text: string; error?: string; contentType?: string; location?: string }> {
   let res: Response;
   const method = (init.method ?? "GET").toUpperCase(), { body, ...rest } = init;
   try { res = await f(url, { ...rest, ...(method === "GET" || method === "HEAD" ? {} : { body }), method, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "application/json", ...(init.headers ?? {}) } }); }
   catch (e) { return { status: 0, text: "", error: `couldn't reach ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
-  if (res.status >= 300 && res.status < 400) { await res.body?.cancel(); return { status: res.status, text: "", error: `${url} redirects to ${res.headers.get("location") ?? "somewhere else"}; it must be served at that address` }; }
+  if (res.status >= 300 && res.status < 400) {
+    await res.body?.cancel();
+    const location = res.headers.get("location") ?? undefined;
+    return { status: res.status, text: "", location, error: `${url} redirects to ${location ?? "somewhere else"}${looksLikeLoginGate(location) ? GATE_HINT : "; it must be served at that address"}` };
+  }
   // the body can stall or break after the headers, and the timeout fires mid-read: that's a failed check, not an exception
   let text: string | undefined;
   try { text = await readCapped(res, MAX_BYTES); }
@@ -230,7 +239,8 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   // 7c. Web Bot Auth, for information: a key directory, if the domain publishes one, is a JWK Set its bots sign with
   const dirUrl = `https://${domain}${HTTP_SIGNATURES_DIRECTORY_PATH}`;
   const wd = await get(f, dirUrl, { headers: { accept: `${HTTP_SIGNATURES_DIRECTORY_MEDIA_TYPE}, application/json` } });
-  if (wd.status === 404 || (wd.error && wd.status === 0)) add("web-bot-auth", "Web Bot Auth key directory", "skip", `no ${HTTP_SIGNATURES_DIRECTORY_PATH}: only needed by a domain whose agents sign requests to websites`);
+  if (looksLikeLoginGate(wd.location)) add("web-bot-auth", "Web Bot Auth key directory", "skip", `${HTTP_SIGNATURES_DIRECTORY_PATH} isn't served: it redirects to a login gate (fine if the domain doesn't publish one)`);
+  else if (wd.status === 404 || (wd.error && wd.status === 0)) add("web-bot-auth", "Web Bot Auth key directory", "skip", `no ${HTTP_SIGNATURES_DIRECTORY_PATH}: only needed by a domain whose agents sign requests to websites`);
   else if (wd.error || wd.status !== 200 || wd.json === undefined) add("web-bot-auth", "Web Bot Auth key directory", "warn", wd.error ?? (wd.status !== 200 ? `${dirUrl} returned HTTP ${wd.status}` : `${dirUrl} isn't JSON`));
   else {
     const issues = httpMessageSignaturesDirectoryIssues(wd.json, Math.floor(Date.parse(now) / 1000));
@@ -242,7 +252,8 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
 
   // 8. Poppy, and this protocol's mandate extension
   const pp = await get(f, `https://${domain}/.well-known/poppy.json`);
-  if (pp.status === 404 || (pp.error && pp.status === 0)) add("poppy", "Poppy", "skip", "no /.well-known/poppy.json");
+  if (looksLikeLoginGate(pp.location)) add("poppy", "Poppy", "skip", "/.well-known/poppy.json isn't served: it redirects to a login gate (fine if the domain doesn't offer Poppy)");
+  else if (pp.status === 404 || (pp.error && pp.status === 0)) add("poppy", "Poppy", "skip", "no /.well-known/poppy.json");
   else if (pp.error || pp.status !== 200 || !pp.json) add("poppy", "Poppy", "fail", pp.error ?? `poppy.json returned HTTP ${pp.status}`);
   else {
     const doc = pp.json as { protocol_version?: string; organization?: { name?: string; domain?: string }; agent?: unknown; apis?: unknown; web?: unknown; extensions?: Record<string, unknown[]> };

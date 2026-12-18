@@ -10,6 +10,8 @@ import { createPublicKey, KeyObject } from "node:crypto";
 import { z } from "zod";
 import { ml_dsa44, ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { signEs256, verifyEs256, b64u } from "./es256";
+import { Jws, Cosignatures, type JwsT } from "./jws";
+export { Jws, Cosignatures, type JwsT };
 
 export const ML_DSA = ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"] as const;
 export type MlDsaAlg = (typeof ML_DSA)[number];
@@ -128,13 +130,6 @@ export const keyOf = (k: SigningKey): VerifyKey => (k instanceof KeyObject ? k :
 export const windowOf = (k: SigningKey): { validFrom?: string; validUntil?: string; required?: boolean } => (k instanceof KeyObject ? {} : k);
 
 /** A compact JWS. Its header names the algorithm, ES256 or ML-DSA, and the key it cites must be of that algorithm. */
-export const Jws = z.object({ format: z.literal("jws"), token: z.string() });
-export type JwsT = z.infer<typeof Jws>;
-/**
- * More signatures over the same claims, by other keys: a hybrid record carries ES256 and ML-DSA. Every signature on a
- * record must verify; none can be dropped once its algorithm is required.
- */
-export const Cosignatures = z.array(Jws).min(1).max(3);
 
 export type JwsCheck = { ok: true; kid: string; alg: SignatureAlg; entry: SigningKey; header: Record<string, unknown>; claims: Record<string, unknown>; payload: string } | { ok: false; why: "unknown_key" | "bad_signature" | "malformed" };
 

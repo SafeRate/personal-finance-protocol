@@ -40,7 +40,9 @@ bun run check --file /abs/path/to/records/ --role lender --regulatory
 - Run it without arguments to see the usage line for the version you have. The website's
   [check page](https://personalfinanceprotocol.org/check/) can also take a pasted file.
 
-Check every file the design produces, after every change, and fix every failure before deploying.
+Check every file the design produces, after every change, and fix every failure before deploying. Run it first: it
+needs no deployment and sends nothing, so it's the cheapest place to find a mistake. Don't register with a registry
+until the file check passes on the manifest and the signed institution record.
 
 ## 2. The staging domain, after deploying
 
@@ -55,7 +57,9 @@ passed, failed, a warning, or skipped with the reason ([section 19](https://pers
 the checked domain and its subdomains. Prefer staging; checking production is fine, since it only reads, but tell the
 engineer first.
 
-What it skips is not verified: say so in the report.
+What it skips is not verified: say so in the report. A path that redirects to a login gate (Cloudflare Access or
+similar) fails if it's the manifest, since registries and agents can't log in. An optional path the domain doesn't
+offer, such as `poppy.json`, is only skipped.
 
 ## 3. What no checker sees
 

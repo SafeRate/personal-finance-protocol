@@ -11,7 +11,7 @@ the record signing keys it lists, and the signed `institution` record.
 
 ## Steps
 
-1. **Keys.** Create the record signing keys where the design says (a KMS or HSM in production; a local key only for a
+1. **Keys.** Read `keys.md` first: the rules for keys, `bun run keygen`, and the edge signer for a Worker. Create the record signing keys where the design says (a KMS or HSM in production; a local key only for a
    test environment, kept out of the repository): an ES256 key and an ML-DSA-65 key, since from 0.68.0 everything you
    sign must carry an ML-DSA signature (`generateMlDsa` in the package makes one from a 32-byte seed). Publish only
    public keys, as JWKs in `recordKeys` (the ML-DSA key as an `AKP` JWK), each with its key id and validity window.
@@ -25,8 +25,14 @@ the record signing keys it lists, and the signed `institution` record.
 4. **The institution record.** Write it (legal name, NMLS id where there is one, `domain`, and `manifestHost` if a
    managed host serves the manifest), sign it as a `published-record` with a record key, and keep the signed JSON.
    A managed host can never sign this one.
-5. **Register with the staging registry** if the design names one: the engineer runs the registration, since it ties
-   the company's namespace to its domain.
+5. **Don't register until the file check passes.** Run `bun run check --file` on the manifest and the signed
+   institution record (`validate.md`), then `bun run check <staging-domain>` once it's deployed. Register only when
+   both pass.
+6. **Register with the staging registry** if the design names one: the engineer runs the registration, since it ties
+   the company's namespace to its domain. **A registration isn't binding until the registry's operator approves it,
+   so a staging registration is a free rehearsal:** until approval, registering again replaces it at no cost. Find
+   the mistakes on staging, and register production once staging is approved. Registration fetches only the manifest,
+   so if the domain sits behind a login gate, exempting that one path is enough.
 
 ## Check
 
@@ -41,6 +47,8 @@ Introduction, 1, 11a, 11b, 18.
 
 ## Reference code
 
-`signRecord` and `verifyPublished` in `src/protocol/registry.ts` sign and check a published record; `Manifest` in
+`createEdgeSigner` in `src/signer` (imported as `personal-finance-protocol/signer`) signs in a Worker or other edge
+runtime; `signRecord` and `verifyPublished` in `src/protocol/registry.ts` sign and check a published record in Node or Bun;
+`conformance/signing.json` has test vectors for a signer in another language; `Manifest` in
 `src/protocol/protocol.ts` is the manifest's schema. Both are Apache-2.0, so the company may use them directly or port
 them.

@@ -26,6 +26,8 @@ the design's sections is marked done, not applicable (with why), or open, and th
 | `survey.md` | Step 1: what to look for, and the template for `plan/survey.md`. |
 | `design.md` | Step 2: the decisions, and the template for `plan/design.md`. |
 | `milestones/*.md` | Step 3, one milestone at a time. |
+| `keys.md` | Milestone 1, before creating any key: the rules for keys, `bun run keygen`, the edge signer, and signing in another language. |
+| `rotation.md` | Before the first key rotation: the two-step rotation, `bun run keychange`, and lost or compromised keys. |
 | `validate.md` | At the end of each milestone, and in step 4. |
 | `checklist.md` | At the end of each milestone, and in step 4. Every normative statement in the spec, by section, with a stable id. `checklist.json` is the same list for tools. |
 | `schemas.md` | When you build a record: each record type, its stability, and where its JSON Schema is. |

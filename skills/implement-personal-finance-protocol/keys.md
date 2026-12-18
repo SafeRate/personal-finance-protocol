@@ -1,0 +1,97 @@
+# Keys and signing
+
+Read this in milestone 1, before creating any key, and again before the first signature in production.
+
+Everything a company publishes is signed twice: once with ES256 and once with ML-DSA-65 or ML-DSA-87. A verifier
+refuses ES256 alone ([section 11a](https://personalfinanceprotocol.org/spec/#11a-registries)). Registries pin the keys a company registers, so
+replacing them later is a signed change ([rotation.md](rotation.md)). Getting keys right the first time saves the
+hardest part of the build.
+
+## Rules for keys
+
+Each of these is something you can check. The design names how the company meets each one.
+
+1. **Private keys never touch a command line or a disk.** Create them straight into the secret store: a KMS, an HSM,
+   or a secrets manager reading from stdin. Never put them in an argument, a file, a log or the repository.
+   `bun run keygen` does this (below).
+2. **The public key file is committed and parsed strictly.** The manifest's `recordKeys` come from a committed file,
+   checked against the `RecordKey` schema, which has no private fields. If the file ever carries one (`d`, a seed),
+   parsing fails and the manifest stops being served. A leaked key turns the page off instead of publishing the secret.
+   The same goes for an environment with no keys: serve no manifest rather than a half-built one.
+3. **A key set is never silently replaced.** Making keys refuses to overwrite an existing set. Rotation keeps the old
+   keys listed with a `validUntil` and is signed by them, which is a separate and deliberate change.
+4. **Write down that a key may exist before you create it.** Before a signing key is created, record that it will
+   exist, in whatever register the company keeps of its secrets. A key that exists before that record does is one
+   nobody is responsible for.
+5. **Use separate keys and separate namespaces for each environment.** Staging and production each have their own key
+   set and publisher id (for example `acme-staging:institution` and `acme:institution`). Set up only the environment
+   you're using now, so tooling refuses a production key made too early.
+6. **Rehearse on staging.** A registration means nothing until the registry's operator approves it, and until then it
+   can be replaced at no cost. Register on staging first, find the mistakes there, and register production once
+   staging is approved.
+
+## Making the first keys
+
+From the protocol checkout (see `validate.md` to set it up):
+
+```sh
+bun run keygen --kid-prefix acme-2026-12 --dry-run
+bun run keygen --kid-prefix acme-2026-12 --public-out /abs/path/keys.public.json \
+  --secret-cmd "<your secret store's command that reads a value from stdin>"
+```
+
+The private halves go to `--secret-cmd` on its stdin, as one JSON object: `{ es256: { kid, jwk }, mlDsa: { kid, alg,
+seed } }`. That is the shape the edge signer loads. The public halves go to `--public-out`. Keygen refuses an existing
+file. Before handing anything off, it proves the two halves agree. The ML-DSA public key comes from the protocol's
+own FIPS 204 key generation (`mlDsaFromSeed`): don't write your own.
+
+## Signing in a Worker or other edge runtime
+
+The package's main signing code uses `node:crypto`, which a Cloudflare Worker (without `nodejs_compat`), Deno Deploy
+or a Vercel edge function can't load. Use the edge signer:
+
+```ts
+import { createEdgeSigner } from "personal-finance-protocol/signer";
+
+const signer = await createEdgeSigner(JSON.parse(env.PFP_SIGNING_KEYS), publicKeys);   // publicKeys: your committed recordKeys
+const published = await signer.signRecord({ kind: "instrument-price", record, publisherId, publishedAt });
+const facts = await signer.signPropertyFacts(factsRecord);
+```
+
+- It uses only Web Crypto and `@noble/post-quantum`, and imports nothing from `node:`. The protocol's tests run it
+  inside workerd.
+- It signs with the same code the verifiers check with: the same canonical JSON, the same claims, and for property
+  facts the same schema defaults (`test: false`). A hand-written signer can get these wrong without any test catching
+  it.
+- It needs both keys, refuses ML-DSA-44, accepts P-256 only, and imports the ES256 key as non-extractable.
+- **When it loads, it checks each key against the public key file.** The public halves must match `publicKeys` under
+  the same kid, be valid now, and not be marked compromised. This catches the likeliest deployment mistake: a rotated
+  secret beside a stale public key file. Keep this check even if you write your own signer, because no signing library
+  can see that mismatch for you.
+
+Load the signer once per Worker instance, not once per request. Signing speed has been measured once: about 17 ms per
+ML-DSA-65 signature in Bun, by one partner. Nobody has measured workerd or cold starts, so measure your own before you
+size a batch.
+
+## Signing in another language
+
+If the company signs in Python, Java, Go or anything else, `conformance/signing.json` holds test vectors. Your code
+must reproduce each one:
+
+- the canonical JSON, and its SHA-256, for each case;
+- the claims for a published record and for property facts, including the `"test": false` that the schema's default
+  adds before hashing;
+- verification: the signed examples must verify, and each invalid one must be refused for the reason given.
+
+The vectors' keys are test keys, published on purpose. Signatures are randomized, so don't compare your signatures
+byte for byte. Sign with the test keys and run your output through `bun run check --file`.
+
+## What partners get wrong
+
+1. **The manifest isn't publicly reachable.** It sits behind a login gate (Cloudflare Access or similar), or an
+   environment's key list is empty, so it returns 404. Registries and agents fetch without logging in. Exempt the
+   manifest's exact path from the gate.
+2. **Something that must match doesn't.** `publisher.institutionId` must equal the publisher id you register.
+   Hand-written signers hash a slightly different record from the one the verifier hashes; a default field is the
+   usual cause.
+3. **One signature, not two.** ES256 gets wired up first, and the record fails at verification, not at signing.

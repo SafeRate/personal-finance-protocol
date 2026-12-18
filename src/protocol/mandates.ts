@@ -7,6 +7,10 @@
  */
 import { SchemaVersionTag, CreditPull, Digest, digestOf, digestMatches, digestsNameAlgorithm, digestProblem, writtenFor, SINCE_0_61, type DigestAlg } from "../core/primitives";
 import { z } from "zod";
+import { canonicalJson, canonicalHash, canonicalHashMatches } from "../core/canonical";
+export { canonicalJson, canonicalHash, canonicalHashMatches };
+import { JwsMandate } from "./jws";
+export { JwsMandate };
 import { b64u } from "./es256";
 import { signWith, verifyWith, keyObjectAlg, signJws, pqRequiredAt, PQ_ACCEPTED, PQ_REQUIRED_FROM, ML_DSA, type MlDsaPublicKey, type MlDsaSecretKey, type SignatureAlg } from "./signatures";
 import { createHash, createVerify, KeyObject } from "node:crypto";
@@ -14,21 +18,6 @@ import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primit
 import { evaluateRules } from "../engine/evaluate";
 import { msg, type MessageT } from "../core/messages";
 import { PARTICIPANT_SCOPES } from "./transaction";
-
-/**
- * A digest over canonical JSON (sorted keys, no whitespace), "<alg>:<hex>", sha256 unless asked otherwise. Binds a
- * mandate to exactly what the person saw.
- */
-export function canonicalHash(value: unknown, alg: DigestAlg = "sha256"): string {
-  return digestOf(canonicalJson(value), alg);
-}
-/**
- * Whether a value's canonical JSON hashes to a digest, by the algorithm the digest names (bare hex is sha256). A
- * verifier uses this, never canonicalHash(value) === digest, so a signer may have used any registered algorithm.
- */
-export function canonicalHashMatches(digest: unknown, value: unknown): boolean {
-  return digestMatches(digest, canonicalJson(value));
-}
 
 const Base = {
   schemaVersion: SchemaVersionTag,            // the version it was written for (from 0.50.0; optional)
@@ -162,12 +151,7 @@ export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSh
   .superRefine((c, ctx) => digestsNameAlgorithm(c, MANDATE_DIGESTS, ctx));
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
 
-/** What travels in a request: the signed token. Claims are read only after verification. */
-/**
- * Format names don't name an algorithm; the signature does. The names from before 0.54, ending in -es256, stay valid,
- * since signed mandates are stable, and mean what they always meant: ES256 only. New mandates use the short names.
- */
-export const JwsMandate = z.object({ schemaVersion: SchemaVersionTag, format: z.enum(["jws", "jws-es256"]), token: z.string() });
+/** JwsMandate, the signed token a request carries, is in ./jws. */
 /**
  * A mandate signed with a passkey (WebAuthn, ES256). The claims are carried as canonical JSON (base64url); their sha256
  * is the WebAuthn challenge, so the passkey's signature over authenticatorData || sha256(clientDataJSON) commits to
@@ -212,30 +196,6 @@ export const STEP_UP_WINDOW_MINUTES = 15;
 export type HostAttestationT = z.infer<typeof HostAttestation>;
 export type Assurance = "person_key" | "host_attested";
 
-
-/**
- * Canonical JSON: keys sorted by UTF-16 code units, as RFC 8785 (JCS) sorts them, no whitespace, undefined dropped, numbers
- * as ECMAScript prints them. It's what hashes and challenges are taken over. The string is built here rather than by
- * JSON.stringify of a rebuilt object, because a JavaScript object puts integer-like keys ("2", "17031") first in numeric
- * order whatever order they were added in, so its output wouldn't be sorted the way another language sorts it.
- */
-export function canonicalJson(value: unknown): string {
-  // only what JSON holds: a Date or Map would hash as {}, and NaN, Infinity and null alike, so two different values could share a hash
-  const ser = (v: unknown, at: string): string => {
-    if (v === null || typeof v === "string" || typeof v === "boolean") return JSON.stringify(v);
-    if (typeof v === "number") { if (!Number.isFinite(v)) throw new TypeError(`${at || "the value"} is ${v}, which JSON can't hold`); return JSON.stringify(v); }
-    if (Array.isArray(v)) return `[${v.map((x, i) => ser(x === undefined ? null : x, `${at}[${i}]`)).join(",")}]`;
-    if (typeof v === "object") {
-      const proto = Object.getPrototypeOf(v);
-      if (proto !== Object.prototype && proto !== null) throw new TypeError(`${at || "the value"} is a ${(v as object).constructor?.name ?? "non-plain object"}, not plain JSON`);
-      const o = v as Record<string, unknown>;
-      const keys = Object.keys(o).filter((k) => o[k] !== undefined).sort();   // the default sort compares UTF-16 code units
-      return `{${keys.map((k) => `${JSON.stringify(k)}:${ser(o[k], at ? `${at}.${k}` : k)}`).join(",")}}`;
-    }
-    throw new TypeError(`${at || "the value"} is a ${typeof v}, which JSON can't hold`);
-  };
-  return ser(value, "");
-}
 
 /** The WebAuthn challenge for a mandate: base64url of sha256 over its canonical claims. */
 export function mandateChallenge(claims: unknown): string {

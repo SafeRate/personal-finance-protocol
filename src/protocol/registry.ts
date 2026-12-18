@@ -17,6 +17,8 @@ import { z } from "zod";
 import { checkSigned, keyFromJwk, signClaims, type SignKey, type Signer, type SigningKey } from "./signatures";
 import { ROOTS } from "../roots";
 import { canonicalHash, canonicalHashMatches } from "./mandates";
+import { publishedRecordClaims, recordIdOf, RECORD_TYP } from "./recordClaims";
+export { publishedRecordClaims, recordIdOf, RECORD_TYP };
 
 export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
 export { ManagedHost, type ManagedHostT } from "./registryRecords";
@@ -24,12 +26,11 @@ import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntry
 import { zodIssues } from "../core/primitives";
 
 const namespace = (id: string) => id.split(":")[0];
-const claims = (p: Omit<PublishedRecordT, "signature">) =>
-  ({ kind: p.kind, recordId: recordIdOf(p.kind, p.record), recordHash: canonicalHash(p.record), publisherId: p.publisherId, publishedAt: p.publishedAt, ...(p.host ? { host: p.host } : {}) });
+const claims = (p: Omit<PublishedRecordT, "signature">) => publishedRecordClaims(p);
 
 /** Signs a record for publishing, with an ES256 or ML-DSA key; `also` cosigns it with more keys (a hybrid record). */
 export function signRecord(p: Omit<PublishedRecordT, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = []): PublishedRecordT {
-  return { ...p, ...signClaims("pf-record+jwt", claims(p), { key, kid }, also) };
+  return { ...p, ...signClaims(RECORD_TYP, claims(p), { key, kid }, also) };
 }
 
 export type { SigningKey } from "./signatures";
@@ -42,7 +43,7 @@ const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
  * holding a leaked key would backdate (section 11a).
  */
 export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string): string[] {
-  const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's", "pf-record+jwt");
+  const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's", RECORD_TYP);
   if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the signature doesn't verify" : r.issue];
    // (each key's validity window at `at` is checked by checkSigned)
   const got = r.primary.claims, want = claims(p);
@@ -129,21 +130,6 @@ export function nextRevision(last: RegistryEntryT | undefined, revisions: number
   const before = last && version(last.published.record), now = version(p.record);
   if (before != null && (now == null || now <= before)) return { ok: false, issues: [`version ${now} doesn't follow version ${before}`] };
   return { ok: true, entry: { revision: revisions + 1, receivedAt, published: p }, added: true };
-}
-
-/**
- * The id a registry files a record under: its own id, or for records that have none, one derived from what identifies
- * them: a provider profile by its institution (`<institutionId>/profile`), a license by holder, state, type and number.
- */
-export function recordIdOf(kind: string, r: Record<string, unknown>): string {
-  // Kinds whose records carry no id of their own ignore one added to them: it isn't part of the record's schema.
-  if (kind !== "provider-profile" && kind !== "license" && typeof r.id === "string" && r.id) return r.id;
-  if (kind === "provider-profile" && typeof r.institutionId === "string") return `${r.institutionId}/profile`;
-  if (kind === "license") {
-    const h = r.holder as { institutionId?: string; personId?: string } | undefined, holder = h?.institutionId ?? h?.personId;
-    if (holder && r.state && r.type && r.number) return `${holder}/license/${String(r.state)}-${String(r.type)}-${String(r.number).replace(/[^A-Za-z0-9_.-]/g, "-")}`;
-  }
-  return "";
 }
 
 /** The most records a publisher's hosted list may hold; a registry reads no more than this from one pull. */

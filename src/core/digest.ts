@@ -7,7 +7,9 @@
  * Code that computes or compares a digest reads the algorithm from the value (digestMatches, sameDigest), produces
  * sha256 unless asked otherwise (digestOf), and refuses an algorithm it doesn't know.
  */
-import { createHash } from "node:crypto";
+import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
+import { sha3_256, sha3_512 } from "@noble/hashes/sha3.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { z } from "zod";
 
 /** The digest algorithms a value may name, and the hex length each gives. */
@@ -53,16 +55,20 @@ export const Digest = z.string().regex(ANY_DIGEST_PATTERN, `a digest is <alg>:<l
 /** A digest that always names its algorithm. */
 export const PrefixedDigest = z.string().regex(PREFIXED_DIGEST_PATTERN, `a digest is <alg>:<lowercase hex>, alg one of ${ALGS}`);
 
+// @noble/hashes (MIT), not node:crypto, so the schemas and canonical hashing run anywhere, a Cloudflare Worker included (0.80.1)
+const HASH = { sha256, sha384, sha512, "sha3-256": sha3_256, "sha3-512": sha3_512 } as const;
+const hexOf = (alg: DigestAlg, bytes: Uint8Array | string) => bytesToHex(HASH[alg](typeof bytes === "string" ? utf8ToBytes(bytes) : bytes));
+
 /** The digest of bytes (a string is hashed as UTF-8) with an algorithm, sha256 by default: "<alg>:<hex>". */
 export function digestOf(bytes: Uint8Array | string, alg: DigestAlg = DEFAULT_DIGEST_ALG): string {
   if (!isAlg(alg)) throw new Error(`${String(alg)} isn't a digest algorithm this version knows`);
-  return `${alg}:${createHash(alg).update(bytes).digest("hex")}`;
+  return `${alg}:${hexOf(alg, bytes)}`;
 }
 
 /** Whether bytes hash to a digest, by the algorithm the digest names. An unknown algorithm or a malformed digest never matches. */
 export function digestMatches(value: unknown, bytes: Uint8Array | string): boolean {
   const d = parseDigest(value);
-  return !!d && createHash(d.alg).update(bytes).digest("hex") === d.hex;
+  return !!d && hexOf(d.alg, bytes) === d.hex;
 }
 
 /** A digest in its self-describing form: bare hex (sha256) gains its prefix. Undefined when it isn't a digest. */
