@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.80.2",
+  "version": "0.80.3",
   "description": "The Personal Finance Protocol: an open schema and protocol for shopping loans, savings, insurance, and investments, by people and the AI agents they choose.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -11,6 +11,9 @@
     "apps/*"
   ],
   "types": "dist/index.d.ts",
+  "bin": {
+    "pfp": "dist/cli/pfp.js"
+  },
   "files": [
     "src",
     "dist",
@@ -34,6 +37,7 @@
     "test": "bun run scripts/fetch-registry.ts --if-missing && bun run scripts/run-tests.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p workers/api/tsconfig.json && tsc -p tsconfig.check.json && bun run --cwd apps/site typecheck",
     "check": "bun run scripts/check-integration.ts",
+    "prepack": "tsc -p tsconfig.json",
     "keygen": "bun run scripts/kit/keygen.ts",
     "keychange": "bun run scripts/kit/keychange.ts"
   },

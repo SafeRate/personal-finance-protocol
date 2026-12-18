@@ -12,7 +12,7 @@ The reference implementation (`src/`) is checked against these fixtures by `bun 
 
 ## Checking your own records
 
-To check the records you mean to publish, before anything is deployed, run `bun run check --file <path>` or use the website's check page, which runs in the browser. It applies these schemas and rules, and says what your role needs and whether the records agree with each other. Once deployed, `bun run check <domain>` checks what the domain serves. Both are described in PROTOCOL.md, section 19.
+To check the records you mean to publish, before anything is deployed, run `bun run check --file <path>` (or `pfp check --file <path>` from the package) or use the website's check page, which runs in the browser. It applies these schemas and rules, and says what your role needs and whether the records agree with each other. Once deployed, `bun run check <domain>` checks what the domain serves. Both are described in PROTOCOL.md, section 19.
 
 ## Fixture format
 

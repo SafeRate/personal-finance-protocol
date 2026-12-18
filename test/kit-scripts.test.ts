@@ -15,6 +15,9 @@ const run = (script: string, args: string[]) => { const r = Bun.spawnSync(["bun"
 
 const dir = mkdtempSync(join(tmpdir(), "pfp-kit-"));   // stands in for a secret store; a real one never writes to disk
 try {
+  const bin = Bun.spawnSync(["bun", "run", "src/cli/pfp.ts", "keygen", "--kid-prefix", "acme-bin", "--dry-run"]);
+  report(bin.exitCode === 0 && JSON.parse(bin.stdout.toString()).length === 2, "pfp keygen runs from the package's command line", bin.stderr.toString());
+  report(Bun.spawnSync(["bun", "run", "src/cli/pfp.ts", "nonsense"]).exitCode === 2, "pfp refuses a command it doesn't have");
   const dry = run("keygen", ["--kid-prefix", "acme-2026-12", "--dry-run"]);
   const dryKeys = dry.code === 0 ? JSON.parse(dry.out) : [];
   report(dry.code === 0 && dryKeys.length === 2 && !dry.out.includes('"d"') && !dry.out.includes("seed"), "keygen --dry-run prints the public keys only", dry.err);

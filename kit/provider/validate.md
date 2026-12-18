@@ -18,6 +18,10 @@ Run every command below from that folder, passing absolute paths to the company'
 a Claude Code plugin, `<skill-dir>/../../` is already a copy of the repository: run `bun install --frozen-lockfile`
 there instead of cloning.
 
+**Without a clone.** The package ships the same tools as one command, `pfp`, from 0.80.3. Add `personal-finance-protocol`
+to the company's dev dependencies and run `npx pfp` (or `bunx pfp`). Wherever this kit says `bun run check`,
+`bun run keygen` or `bun run keychange`, `pfp check`, `pfp keygen` and `pfp keychange` do the same.
+
 ## 1. Files, before deploying
 
 ```sh

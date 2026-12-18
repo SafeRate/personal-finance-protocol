@@ -32,7 +32,7 @@ Each of these is something you can check. The design names how the company meets
 
 ## Making the first keys
 
-From the protocol checkout (see `validate.md` to set it up):
+From the protocol checkout (see `validate.md` to set it up), or with `npx pfp keygen` from the package:
 
 ```sh
 bun run keygen --kid-prefix acme-2026-12 --dry-run

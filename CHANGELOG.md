@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.80.3 — The tools ship in the package
+
+Published 2026-12-18. Patch; no schema changes.
+
+- **`pfp`, a command line in the package.** `pfp check`, `pfp keygen` and `pfp keychange` are the integration checker and the key tools. A new publisher or service gets them by installing the package, with no clone of the repository (`npx pfp`, or `bunx pfp`). The code moved from `scripts/` to `src/cli/`; `bun run check`, `keygen` and `keychange` still work in the repository. Checked from a packed tarball, freshly installed, under Node: the command line runs, and the edge signer loads by `require` and by `import`.
+- The package builds its `dist/` before packing (`prepack`).
+
 ## 0.80.2 — The audit of 0.80.1
 
 Published 2026-12-18. Patch; no schema changes. The auditor cleared 0.80.1 and suggested three small hardenings:
