@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.80.2 — The audit of 0.80.1
+
+Published 2026-12-18. Patch; no schema changes. The auditor cleared 0.80.1 and suggested three small hardenings:
+
+- **The edge signer fails closed on an unreadable date.** A manifest key whose `validFrom` or `validUntil` isn't a date signs nothing, as verifiers already treat it.
+- **It refuses a leaked private field on any manifest key**, not only the two it signs with, so a secret left on a retired key is caught too. It also looks up its ML-DSA algorithm as an own property only.
+- **Keygen checks that the public file's folder is writable before storing any secret**, so a mistyped path can't leave a stored secret with no public half.
+
 ## 0.80.1 — Signing anywhere, and a kit for keys
 
 Published 2026-12-18. Patch; no schema changes.

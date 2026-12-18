@@ -18,7 +18,8 @@
  * The ML-DSA public key comes from this package's own FIPS 204 key generation (mlDsaFromSeed): don't reimplement it.
  */
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, statSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { generateMlDsa } from "../../src/protocol/signatures";
 import { RecordKey } from "../../src/protocol/registryRecords";
@@ -35,6 +36,12 @@ if (alg !== "ML-DSA-65" && alg !== "ML-DSA-87") usage("--mldsa is ML-DSA-65 or M
 if (!dry && (!out || !cmd)) usage("--public-out and --secret-cmd are required, or use --dry-run");
 if (out && existsSync(out)) { console.error(`${out} already exists. Keygen makes a first key set only; to rotate, add the new keys beside the old ones and sign the change with \`bun run keychange\` (kit/provider/rotation.md).`); process.exit(1); }
 if (validFrom && Number.isNaN(Date.parse(validFrom))) usage("--valid-from is an ISO date-time");
+// the public file's folder must be writable before any secret is stored, or a stored secret would have no public half
+if (out) {
+  const dir = dirname(resolve(out));
+  try { if (!statSync(dir).isDirectory()) throw new Error(); accessSync(dir, constants.W_OK); }
+  catch { console.error(`${dir} isn't a folder this can write to; nothing was generated or stored.`); process.exit(1); }
+}
 
 const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string; d: string };
 const pq = generateMlDsa(alg);

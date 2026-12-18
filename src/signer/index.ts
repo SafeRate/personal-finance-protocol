@@ -73,6 +73,9 @@ function fromB64u(s: string): Uint8Array {
 /** Throws unless the key is valid at `now` and not compromised. */
 function windowCheck(k: PublishedKey, now: Date) {
   const t = now.getTime();
+  // an unreadable date fails closed, as windowIssue does for verifiers: NaN compares false both ways
+  for (const [f, d] of [["validFrom", k.validFrom], ["validUntil", k.validUntil]] as const)
+    if (d !== undefined && Number.isNaN(Date.parse(d))) throw new Error(`key ${k.kid}'s ${f} (${d}) isn't a date: it signs nothing until the manifest is fixed`);
   if (k.compromised) throw new Error(`key ${k.kid} is marked compromised in the manifest: it signs nothing`);
   if (k.validFrom && t < Date.parse(k.validFrom)) throw new Error(`key ${k.kid} isn't valid until ${k.validFrom}`);
   if (k.validUntil && t >= Date.parse(k.validUntil)) throw new Error(`key ${k.kid} stopped being valid at ${k.validUntil}: a verifier would refuse what it signs`);
@@ -105,17 +108,20 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
   if (!(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, probeSig, probe))) throw new Error(notAPair);
 
   // ML-DSA: 65 or 87, derived from its seed
-  if (!(mlDsa.alg in ML)) throw new Error(`the ML-DSA key must be ML-DSA-65 or ML-DSA-87, not ${String(mlDsa.alg)}: ML-DSA-44 doesn't meet the requirement`);
+  if (!Object.hasOwn(ML, mlDsa.alg)) throw new Error(`the ML-DSA key must be ML-DSA-65 or ML-DSA-87, not ${String(mlDsa.alg)}: ML-DSA-44 doesn't meet the requirement`);
   const seed = typeof mlDsa.seed === "string" ? fromB64u(mlDsa.seed) : mlDsa.seed;
   if (!(seed instanceof Uint8Array) || seed.length !== 32) throw new Error("an ML-DSA seed is 32 bytes");
   const ml = ML[mlDsa.alg], pair = ml.keygen(seed), mlPub = b64uBytes(pair.publicKey);
 
+  // no key in the manifest, active or not, may carry a private field: the public key file has leaked a secret
+  for (const k of published ?? []) {
+    const leaked = PRIVATE_FIELDS.filter((f) => Object.hasOwn(k?.jwk ?? {}, f));
+    if (leaked.length) throw new Error(`the manifest's key ${k.kid} carries a private field (${leaked.join(", ")}): the public key file has leaked a secret; take it down and rotate`);
+  }
   // the manifest must publish exactly these public keys, valid now
   const listed = (kid: string) => {
     const k = published?.find((p) => p?.kid === kid);
     if (!k) throw new Error(`the manifest doesn't list key ${kid}: publish its public half before signing with it`);
-    const leaked = PRIVATE_FIELDS.filter((f) => Object.hasOwn(k.jwk ?? {}, f));
-    if (leaked.length) throw new Error(`the manifest's key ${kid} carries a private field (${leaked.join(", ")}): the public key file has leaked a secret; take it down and rotate`);
     windowCheck(k, now());
     return k;
   };

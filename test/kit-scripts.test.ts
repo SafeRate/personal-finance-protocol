@@ -27,6 +27,9 @@ try {
   report(run("keygen", ["--kid-prefix", "acme-2027-01", "--public-out", pub1, "--secret-cmd", "cat > /dev/null"]).code === 1, "keygen refuses to replace an existing key set");
   const failed = run("keygen", ["--kid-prefix", "acme-x", "--public-out", join(dir, "never.json"), "--secret-cmd", "exit 3"]);
   report(failed.code === 1 && !existsSync(join(dir, "never.json")), "keygen writes no public file when the secret store refuses the keys");
+  const orphan = join(dir, "orphan-secret.json");
+  const noDir = run("keygen", ["--kid-prefix", "acme-y", "--public-out", join(dir, "missing", "keys.json"), "--secret-cmd", `cat > ${orphan}`]);
+  report(noDir.code === 1 && !existsSync(orphan), "keygen stores no secret when the public file's folder doesn't exist", noDir.err);
 
   // rotation step 1: list the new keys beside the old ones (widening), signed hybrid by the old ones
   const pub2 = join(dir, "keys-2.json"), sec2 = join(dir, "secret-2.json");
