@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.86.1 — A lender that joins takes its listing over
+
+Published 2026-12-18. Patch: no schema changes.
+
+- **A listing and the lender's own entry become one.** A lender that hasn't joined has no id of its own, so a directory listing names it by an id its publisher chose. Before, when the lender joined under its own id, a lookup showed the listing and the lender side by side. Now the lender's own approved institution record takes the listing over through a shared identifier (NMLS id, FDIC cert, NCUA charter or domain). The result is one entry under the lender's id, with the listing's ids in `listedAs`, and a service reach naming the listing's id still covers it.
+- **A guide for listing lenders and stating reach.** `directory.md` in the partner kit covers both:
+  - **Data publishers:** one public-record per institution, the directory fact keys, choosing an id for a lender that hasn't joined, and pages at scale.
+  - **Services:** `service-reach` with its states, institutions and fee.
+- **The audit's nits on 0.86.0.**
+  - The OpenAPI document is made once per isolate.
+  - `get_lender`'s REST operation now describes only what its route returns: the registration.
+
 ## 0.86.0 — Service fees, and the registry in OpenAPI
 
 Published 2026-12-18. Minor: a new optional field on service reach, and a new document the registry serves. Records written for earlier versions stay valid.

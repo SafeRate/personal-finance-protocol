@@ -17,6 +17,8 @@ import { z } from "zod";
 import { lookupLimit, TABLE_LIMITS } from "../../../src/engine/limits";
 import { CAPABILITY_VERSION } from "../../../src/protocol/protocol";
 import { openApiDocument } from "../../../src/protocol/openapi";
+/** The OpenAPI document per origin, made once per isolate: it changes only with a deploy. */
+const openApiCache = new Map<string, ReturnType<typeof openApiDocument>>();
 import type { LimitTableT } from "../../../src/core/limits";
 import { resolveQuestionnaire, type QuestionSetT } from "../../../src/extensions/questionSets";
 import { Guideline, type GuidelineT } from "../../../src/core/guideline";
@@ -184,7 +186,7 @@ const api = new Hono<{ Bindings: Env }>()
   .use("*", corsFor(["GET", "HEAD", "POST"], API_HEADERS))
   .get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /v1/\n"))
   // 0.86.0: the registry's public operations as OpenAPI 3.1, from the same definitions the MCP tools use
-  .get("/openapi.json", (c) => c.json(openApiDocument(new URL(c.req.url).origin), 200, { "cache-control": "public, max-age=300" }))
+  .get("/openapi.json", (c) => { const o = new URL(c.req.url).origin; let d = openApiCache.get(o); if (!d) { d = openApiDocument(o); openApiCache.set(o, d); } return c.json(d, 200, { "cache-control": "public, max-age=300" }); })
   .get("/", (c) => c.json({
     name: "Personal Finance Protocol lookup API", docs: "https://personalfinanceprotocol.org", data: "https://data.personalfinanceprotocol.org/index.json",
     endpoints: ["/v1/limits?limit=&county=&units=&date=", "/v1/loan-limit-class?amountCents=&county=&units=&date=", "/v1/ami?tract=|county=[&subdivision=]&publisher=&date=", "/v1/income-limit?county=[&subdivision=]&householdSize=[&level=low|very_low|extremely_low]&date=",

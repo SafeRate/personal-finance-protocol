@@ -460,6 +460,21 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
   report(gone.results.length === 0 && goneId.results.length === 0 && (goneFacts.body.statedByOthers as unknown[]).length === 0, "directory: once a publisher's approval is revoked, its listings and facts are gone from lookups", JSON.stringify([gone.body, goneId.body]).slice(0, 200));
   await approve(DP, "dirdata.example", { legalName: "Example Directory Data" });
   report((await look("q=acme%20credit")).results.length === 1, "directory: approved again, its listings are back");
+  // 0.86.1: the credit union joins under its own id; its own institution record, carrying the same NCUA charter, absorbs the listing
+  {
+    const OWN = "acmeown:inst", ok2 = key();
+    manifests.set("acmecu.example", manifest(OWN, { recordKeys: [{ kid: "k-1", jwk: ok2.jwk }, { kid: ok2.pqKid, jwk: ok2.pq.jwk }] }));
+    await call("POST", "/v1/registry/publishers", { publisherId: OWN, domain: "acmecu.example", acceptLicense: "CC-BY-4.0" });
+    const cu = { ...load("institution.json").valid.find((c: { name: string }) => c.name === "prairieCu").record, id: OWN, legalName: "Acme Community Credit Union", identifiers: [{ scheme: "ncua_charter", value: "12345" }], domain: "acmecu.example" };
+    const early = await look("identifier=ncua_charter:12345");
+    report(early.results.length === 1 && early.results[0].institutionId === "acmecu:inst", "directory: before the credit union is approved, the listing stands");
+    await approve(OWN, "acmecu.example", { legalName: "Acme Community Credit Union" });
+    const pubCu = await call("POST", "/v1/registry/records", signRecord({ kind: "institution", record: cu, publisherId: OWN, publishedAt: now() } as never, ok2.privateKey, "k-1", ok2.also));
+    const joined = await look("identifier=ncua_charter:12345");
+    const j = joined.results[0] as L & { listedAs?: string[] };
+    report(pubCu.status === 201 && joined.results.length === 1 && j.institutionId === OWN && JSON.stringify(j.listedAs) === JSON.stringify(["acmecu:inst"]) && j.statedBy.includes(DP),
+      "directory: once the credit union's own approved record carries the same charter, there's one entry, under its own id, with the listing folded in", JSON.stringify(joined.body).slice(0, 400));
+  }
 }
 
 // ---- 10. the public MCP connector over the registry

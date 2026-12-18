@@ -32,6 +32,7 @@ the design's sections is marked done, not applicable (with why), or open, and th
 | `checklist.md` | At the end of each milestone, and in step 4. Every normative statement in the spec, by section, with a stable id. `checklist.json` is the same list for tools. |
 | `schemas.md` | When you build a record: each record type, its stability, and where its JSON Schema is. |
 | `reporting.md` | Step 5. |
+| `directory.md` | When the company lists lenders it doesn't run (a data publisher) or reaches lenders not on PFP for people (a service), rather than being a lender itself. |
 
 **Where the reference material is.** The spec, field dictionary and JSON Schemas are published at
 [https://personalfinanceprotocol.org/spec/](https://personalfinanceprotocol.org/spec/), [https://personalfinanceprotocol.org/fields/](https://personalfinanceprotocol.org/fields/) and `https://personalfinanceprotocol.org/schema/v0.86/<name>.schema.json`. For

@@ -1343,16 +1343,41 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         subjects.set(r.s, [...(subjects.get(r.s) ?? []), r]);
       }
     }
+    // 0.86.1: a listing names the institution by an id its publisher chose (no lender that hasn't joined has one of its
+    // own), so when the lender joins, its own approved institution record, carrying one of the same identifiers (NMLS id,
+    // FDIC cert, NCUA charter, domain), absorbs the listing: one entry, under the lender's own id
+    const ownerOf = async (ids: string[]): Promise<string | undefined> => {
+      for (const idf of ids) {
+        const listed = await c.env.DATA.list({ prefix: K.byIdentifier(idf), limit: 50, include: ["customMetadata"] });
+        for (const o of listed.objects) {
+          const [subj, pub] = o.key.slice(K.byIdentifier(idf).length).split("/").map(decodeURIComponent);
+          if (o.customMetadata?.kind === "institution" && subj && subj === pub && (await okPub(pub))) return subj;
+        }
+      }
+      return undefined;
+    };
+    const merged = new Map<string, { rows: DirRow[]; aliases: Set<string> }>();
+    for (const [s, rows] of [...subjects].slice(0, limit * 2)) {
+      const o = rows.some((r) => r.own) ? s : ((await ownerOf([...new Set(rows.flatMap((r) => r.i))])) ?? s);
+      const m = merged.get(o) ?? { rows: [], aliases: new Set([o]) };
+      m.rows.push(...rows); m.aliases.add(s); merged.set(o, m);
+    }
+    for (const [o, m] of merged) {
+      if (m.rows.some((r) => r.own) || !m.aliases.has(o) || m.aliases.size === 1) continue;
+      const rec = await latestRecord(c.env, "institution", o), d = rec ? directoryFacts(rec) : undefined;   // the lender's own name and identifiers
+      if (d) m.rows.unshift({ s: o, n: d.name, st: d.state, i: d.ids, p: o, own: true });
+    }
     // services that say they can reach institutions not on PFP: few records, read once
     const reach = (await latestOfKind(c.env, ["service-reach"], okPub)).entries.flatMap((e) => { const r = ServiceReach.safeParse(e.published.record); return r.success && r.data.meta.status === "active" ? [r.data] : []; });
     const results = [];
-    for (const [s, rows] of [...subjects].slice(0, limit)) {
+    for (const [s, { rows, aliases }] of [...merged].slice(0, limit)) {
       const own = await lookup(s), profile = own.ok ? await latestRecord(c.env, "provider-profile", `${s}/profile`) : undefined;
       const prof = profile?.record as { accepts?: unknown; features?: unknown; responseChannels?: unknown } | undefined;
-      const covering = prof ? [] : reach.filter((r: ServiceReachT) => (r.institutions ? r.institutions.includes(s) : !r.excludes?.includes(s)) && (!state || r.states.includes(state)) && r.institutionId !== s);
+      const names = [...aliases];   // a service's list may name the institution by a listing's id
+      const covering = prof ? [] : reach.filter((r: ServiceReachT) => (r.institutions ? names.some((a) => r.institutions!.includes(a)) : !names.some((a) => r.excludes?.includes(a))) && (!state || r.states.includes(state)) && !aliases.has(r.institutionId));
       const ownRow = rows.find((r) => r.own);
       results.push({
-        institutionId: s, name: (ownRow ?? rows.find((r) => r.n))?.n ?? "", identifiers: [...new Set(rows.flatMap((r) => r.i))], ...(rows.find((r) => r.st) ? { state: rows.find((r) => r.st)!.st } : {}),
+        institutionId: s, ...(aliases.size > 1 ? { listedAs: names.filter((a) => a !== s) } : {}), name: (ownRow ?? rows.find((r) => r.n))?.n ?? "", identifiers: [...new Set(rows.flatMap((r) => r.i))], ...(rows.find((r) => r.st) ? { state: rows.find((r) => r.st)!.st } : {}),
         status: prof ? "on_pfp" : covering.length ? "reachable_via_service" : "listed",
         ...(prof ? { onPfp: { accepts: prof.accepts, features: prof.features, responseChannels: prof.responseChannels, note: "the institution's own signed profile; it takes precedence over what others say" } } : {}),
         statedBy: [...new Set(rows.filter((r) => !r.own).map((r) => r.p))],
@@ -1360,7 +1385,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
           note: `Not on PFP itself. ${r.serviceName} says it can contact this institution for you by hand and relay its answer, in ${r.states.join(", ")}; that's ${r.serviceName}'s statement, not the institution's.${state ? "" : " Give state (where the home or the person is) to see only services that work there."}` })) } : {}),
       });
     }
-    return c.json({ results, ...(incomplete || subjects.size > limit ? { incomplete: true } : {}) });
+    return c.json({ results, ...(incomplete || merged.size > limit || subjects.size > limit * 2 ? { incomplete: true } : {}) });
   })
 
   /**

@@ -7,14 +7,15 @@
 import { CONNECTOR_TOOLS, toolInputSchema, toolOutputSchema, type ConnectorTool } from "./connector";
 import { CAPABILITY_VERSION } from "./protocol";
 
-type Route = { method: "get" | "post"; path: string; in: "query" | "body" | "path"; pathParam?: string; body?: string };
+type Route = { method: "get" | "post"; path: string; in: "query" | "body" | "path"; pathParam?: string; body?: string; description?: string };
 /** The REST route each tool calls (workers/api/src/mcp.ts runTool). find_lenders is find_providers under its earlier name. */
 export const TOOL_ROUTES: Record<string, Route | undefined> = {
   find_providers: { method: "get", path: "/v1/registry/providers", in: "query" },
   discover_products: { method: "post", path: "/v1/registry/products/search", in: "body" },
   verify_letter: { method: "post", path: "/v1/registry/letters/verify", in: "body", body: "letter" },
   lookup_lender: { method: "get", path: "/v1/registry/lenders", in: "query" },
-  get_lender: { method: "get", path: "/v1/registry/publishers/{institutionId}", in: "path", pathParam: "institutionId" },
+  get_lender: { method: "get", path: "/v1/registry/publishers/{institutionId}", in: "path", pathParam: "institutionId",
+    description: "A registered lender's registration: its proven domain, keys, managed host, trust level and approval. Its signed provider profile, which the MCP tool get_lender adds, is the record {institutionId}/profile at GET /v1/registry/records/{id}." },
   find_person: { method: "get", path: "/v1/registry/people", in: "query" },
   get_record: { method: "get", path: "/v1/registry/records/{id}", in: "path", pathParam: "id" },
   find_lenders: undefined,
@@ -31,7 +32,7 @@ function operation(t: ConnectorTool, r: Route) {
   }));
   const body = r.in === "body" ? (r.body ? props[r.body] : input) : undefined;
   return {
-    operationId: t.name, summary: t.title, description: t.description,
+    operationId: t.name, summary: t.title, description: r.description ?? t.description,
     ...(parameters.length ? { parameters } : {}),
     ...(body ? { requestBody: { required: true, content: { "application/json": { schema: strip(body) } } } } : {}),
     responses: {
