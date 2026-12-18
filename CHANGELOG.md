@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.1 — A pull with nothing to read says why
+
+Published 2026-12-18. Patch: no schema changes.
+
+- **Every pull response gives `elapsedMs` and `indexCachedUntil`.** That includes one with nothing left to read. Before, a pull answered from a cached index whose pages had all been read returned only zeros, which looked the same as an empty publisher. An early partner hit this when a partial index stayed cached for five minutes.
+
 ## 0.84.0 — Down payment assistance from lenders, and the audit of 0.83.0
 
 Published 2026-12-18. Minor: a new field on down payment assistance, and the fixes from the audit of 0.83.0. Records written for earlier versions stay valid.

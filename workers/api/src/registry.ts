@@ -655,11 +655,14 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   const pending = (after = -1) => pages.findIndex((p, i) => i > after && !isDone(p));
   const asked = c.req.query("page"), n = asked === undefined ? pending() : Math.max(0, Number(asked) | 0);
   const skipped = pages.filter(isDone).length;
-  const base = { publisherId, source, fetchedAt, pages: pages.length, unchangedPages: skipped };
-  if (n < 0 || n >= pages.length) return c.json({ ...base, page: null, added: [], unchanged: [], refused: [], next: null });
+  // 0.84.1: every answer says when the index was fetched and until when that copy is used, and how long the call took,
+  // so "every page already read" can't be mistaken for an empty publisher
+  const base = { publisherId, source, fetchedAt, indexCachedUntil: new Date(Date.parse(fetchedAt) + PULL_COOLDOWN_MS).toISOString().replace(/\.\d{3}Z$/, "Z"), pages: pages.length, unchangedPages: skipped };
+  const timed = () => ({ elapsedMs: Date.now() - started });
+  if (n < 0 || n >= pages.length) return c.json({ ...base, page: null, added: [], unchanged: [], refused: [], next: null, ...timed() });
   const page = pages[n], out: PullResult = { added: [], unchanged: [], refused: [] };
   const nextAfterThis = () => { const m = pending(n); return m >= 0 ? { page: m, from: 0 } : null; };
-  if (isDone(page)) return c.json({ ...base, page: n, ...out, next: nextAfterThis() });
+  if (isDone(page)) return c.json({ ...base, page: n, ...out, next: nextAfterThis(), ...timed() });
   const progress = own(state.at, page.url), from = progress?.sha256 === page.sha256 ? progress.from : 0;
   type Cached = unknown[] | { failed: string[]; at: string };
   let cached = (await readJson<Cached>(env, K.pullPage(publisherId, page.sha256)))?.value;
@@ -672,7 +675,7 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   }
   if (!Array.isArray(cached)) {
     c.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(cached.at) + PULL_COOLDOWN_MS - Date.now()) / 1000))));
-    return c.json({ ...base, page: n, ...out, refused: [{ index: -1, page: page.url, issues: cached.failed }], next: nextAfterThis() }, 422);
+    return c.json({ ...base, page: n, ...out, refused: [{ index: -1, page: page.url, issues: cached.failed }], next: nextAfterThis(), ...timed() }, 422);
   }
   const records = cached, batch = records.slice(from, from + PULL_BATCH);
   // checks that need no storage first, then the rest ingested together (0.83.0), then the results in the page's order
@@ -705,7 +708,7 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   if (reached < records.length) { state.at[page.url] = { sha256: page.sha256, from: reached }; next = { page: n, from: reached }; }
   else { state.done[page.url] = page.sha256; delete state.at[page.url]; await env.DATA.delete(K.pullPage(publisherId, page.sha256)); next = nextAfterThis(); }
   await put(env, K.pullPages(publisherId), { done: { ...state.done }, ids: { ...state.ids }, at: { ...state.at } });
-  return c.json({ ...base, page: n, total: records.length, from, ...out, next, elapsedMs: Date.now() - started });
+  return c.json({ ...base, page: n, total: records.length, from, ...out, next, ...timed() });
 }
 
 export const registry = new Hono<{ Bindings: RegistryEnv }>()
@@ -963,7 +966,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     });
     out.refused.sort((x, y) => x.index - y.index);
     const next = from + PULL_BATCH < list.records.length ? from + PULL_BATCH : null;
-    return c.json({ publisherId, source: where.url, fetchedAt: pulled.fetchedAt, total: list.records.length, ...out, next, elapsedMs: Date.now() - started });
+    return c.json({ publisherId, source: where.url, fetchedAt: pulled.fetchedAt, indexCachedUntil: new Date(Date.parse(pulled.fetchedAt) + PULL_COOLDOWN_MS).toISOString().replace(/\.\d{3}Z$/, "Z"), total: list.records.length, ...out, next, elapsedMs: Date.now() - started });
   })
 
   .get("/records", async (c) => {

@@ -691,6 +691,8 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
       "pull index: only the changed page is fetched (the index and that page); the unchanged one is skipped", JSON.stringify(r3.body).slice(0, 300) + ` fetches ${hostedFetches - before}`);
     const r4 = await pullAt();
     report(r4.status === 200 && r4.body.page === null && r4.body.unchangedPages === 2, "pull index: once every page is read, a pull reads nothing");
+    report(typeof r4.body.elapsedMs === "number" && Date.parse(String(r4.body.indexCachedUntil)) - Date.parse(String(r4.body.fetchedAt)) === 5 * 60_000,
+      "pull index: even then it says how long it took and until when its copy of the index is used, so it can't be taken for an empty publisher (0.84.1)", JSON.stringify(r4.body));
     hosted.set(PA, "[]");   // the page changed but the index didn't
     hosted.set(IDX, { schemaVersion: "0.81.0", pages: [{ ...pa, sha256: digestOf("x") }, pb2] });
     store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
