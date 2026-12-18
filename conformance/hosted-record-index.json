@@ -1,0 +1,114 @@
+{
+  "valid": [
+    {
+      "name": "sharded",
+      "record": {
+        "schemaVersion": "0.81.0",
+        "pages": [
+          {
+            "url": "https://data.example/pfp/records/instruments-912.json",
+            "kind": "instrument",
+            "count": 312,
+            "bytes": 2150000,
+            "sha256": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "updatedAt": "2026-12-01T22:00:00Z"
+          },
+          {
+            "url": "https://data.example/pfp/records/prices-2026-12-18.json",
+            "kind": "instrument-price",
+            "count": 464,
+            "bytes": 2923000,
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "updatedAt": "2026-12-18T22:00:00Z"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "pageListedTwice",
+      "record": {
+        "schemaVersion": "0.81.0",
+        "pages": [
+          {
+            "url": "https://data.example/pfp/records/prices-2026-12-18.json",
+            "kind": "instrument-price",
+            "count": 464,
+            "bytes": 2923000,
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "updatedAt": "2026-12-18T22:00:00Z"
+          },
+          {
+            "url": "https://data.example/pfp/records/prices-2026-12-18.json",
+            "kind": "instrument-price",
+            "count": 464,
+            "bytes": 2923000,
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "updatedAt": "2026-12-18T22:00:00Z"
+          }
+        ]
+      },
+      "expectIssue": "listed twice"
+    },
+    {
+      "name": "tooManyOnAPage",
+      "record": {
+        "schemaVersion": "0.81.0",
+        "pages": [
+          {
+            "url": "https://data.example/pfp/records/prices-2026-12-18.json",
+            "kind": "instrument-price",
+            "count": 1001,
+            "bytes": 2923000,
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "updatedAt": "2026-12-18T22:00:00Z"
+          }
+        ]
+      },
+      "expectIssue": "count"
+    },
+    {
+      "name": "pageTooBig",
+      "record": {
+        "schemaVersion": "0.81.0",
+        "pages": [
+          {
+            "url": "https://data.example/pfp/records/prices-2026-12-18.json",
+            "kind": "instrument-price",
+            "count": 464,
+            "bytes": 8388609,
+            "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "updatedAt": "2026-12-18T22:00:00Z"
+          }
+        ]
+      },
+      "expectIssue": "bytes"
+    },
+    {
+      "name": "bareHash",
+      "record": {
+        "schemaVersion": "0.81.0",
+        "pages": [
+          {
+            "url": "https://data.example/pfp/records/prices-2026-12-18.json",
+            "kind": "instrument-price",
+            "count": 464,
+            "bytes": 2923000,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "updatedAt": "2026-12-18T22:00:00Z"
+          }
+        ]
+      },
+      "expectIssue": "sha256"
+    },
+    {
+      "name": "noPages",
+      "record": {
+        "schemaVersion": "0.81.0",
+        "pages": []
+      },
+      "expectIssue": "pages"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 /**
  * The integration checker against a fake lender that serves everything correctly, then against broken variants.
  */
+import { digestOf } from "../src/core/digest";
 import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
@@ -59,6 +60,16 @@ report(status(await checkIntegration(D, fetcherFor({}), NOW), "manifest") === "f
 
 const tampered = { ...product, record: { ...product.record, programName: "changed after signing" } };
 report(status(await checkIntegration(D, fetcherFor({ ...good(), [`https://${D}/pfp/records.json`]: () => json([tampered]) }), NOW), "records") === "fail", "a hosted record changed after signing fails");
+// 0.81.0: a record index; the check reads its pages against their entries
+{
+  const text = JSON.stringify([product]), bytes = new TextEncoder().encode(text), PAGE = `https://${D}/pfp/records/p1.json`;
+  const entry = { url: PAGE, kind: "financing-product", count: 1, bytes: bytes.length, sha256: digestOf(bytes), updatedAt: NOW };
+  const withIndex = (e: object, body = text) => fetcherFor({ ...good(), [`https://${D}/pfp/records.json`]: () => json({ schemaVersion: "0.81.0", pages: [e] }), [PAGE]: () => new Response(body, { status: 200 }) });
+  const ok = await checkIntegration(D, withIndex(entry), NOW);
+  report(status(ok, "records") === "pass" && ok.checks.find((c) => c.id === "records")!.detail.includes("an index of 1 page"), "records: an index of pages passes when each page matches its entry", JSON.stringify(ok.checks.find((c) => c.id === "records")));
+  report(status(await checkIntegration(D, withIndex({ ...entry, sha256: digestOf("other") }), NOW), "records") === "fail", "records: a page that doesn't hash to its index entry fails");
+  report(status(await checkIntegration(D, withIndex({ ...entry, kind: "license" }), NOW), "records") === "fail", "records: a record of another kind than its page's fails");
+}
 report(status(await checkIntegration(D, fetcherFor(good(manifest({ profile: "https://cdn.elsewhere.example/p.json" }))), NOW), "profile") === "fail", "a profile hosted off the lender's domain fails");
 const acceptsUnsigned = fetcherFor({ ...good(), [`https://api.${D}/pfp/applications`]: () => json({ ok: true }, 201) });
 report(status(await checkIntegration(D, acceptsUnsigned, NOW), "signing") === "fail", "an API that accepts an unsigned credentialed call fails");

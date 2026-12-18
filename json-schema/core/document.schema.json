@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.80/document.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.81/document.schema.json",
   "title": "Document",
   "description": "A referenced document. Bytes live elsewhere; this records kind, issuer, date, hash, storage pointer, sensitivity.",
   "x-stability": "stable",

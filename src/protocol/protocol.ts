@@ -103,7 +103,7 @@ export const Manifest = z.object({
   profile: z.url().optional(),
   /**
    * A publisher: where it hosts its own signed records, as a JSON array of published records (schema: published-record),
-   * on its own domain or a subdomain of it. A registry or agent can fetch them from there instead of waiting for them to
+   * or from 0.81.0 an index of pages (schema: hosted-record-index), on its own domain or a subdomain of it. A registry or agent can fetch them from there instead of waiting for them to
    * be pushed; each is checked against the keys in this manifest, as a pushed one is.
    */
   records: z.url().optional(),

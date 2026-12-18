@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.81.0 — Hosted records span pages
+
+Published 2026-12-18. Minor: one new record type. Records written for earlier versions stay valid.
+
+- **A record index: `hosted-record-index` (experimental).** A publisher's `records` URL may serve an index of pages instead of one array. Each page entry gives its URL, kind, record count, size and SHA-256. A bare array is still a one-page list.
+  - Each page keeps the caps a whole list had: 1,000 records and 8 MB. An index lists up to 1,000 pages, each on the publisher's domain.
+  - A registry re-reads only pages whose hash changed, so a publisher keeps old pages unchanged: reference data in stable shards, prices by date. An exchange's daily list is mostly pages already read.
+- **Paged pulls.** `POST /publishers/{id}/pull` reads one page per call, 100 records at a time (`?page=&from=`, with `next` naming where to resume), and skips pages read in full under the same hash.
+  - A page is checked against its entry (size, hash, count), and one that changed under an unchanged index is refused.
+  - A record id is on one page only, and a record of another kind than its page's is refused.
+  - An erasure also clears pages being read, so they're read again.
+- **The checks read indexes.** The live check reads the first three pages, each against its entry, with up to 8 MB per page. The reference registry's `pull` takes an index and its pages.
+
 ## 0.80.3 — The tools ship in the package
 
 Published 2026-12-18. Patch; no schema changes.

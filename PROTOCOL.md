@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.80`.** A patch release (0.80.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.81`.** A patch release (0.81.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1368,6 +1368,12 @@ Its endpoints work like this:
 - `POST /publishers/approve` records the operator's approval of a publisher. It needs the registry's admin credential.
 - `POST /records` publishes.
 - `POST /publishers/{id}/pull` fetches a publisher's hosted records and publishes them. It runs at most once every five minutes per publisher, with 100 records per call. It resumes at `?from=`.
+  - **Pages (0.81.0).** `records` may serve a `hosted-record-index` instead of one array: a list of pages, each with its URL, kind, record count, size and SHA-256. A bare array is still a one-page list.
+  - Each page is a JSON array under the caps a whole list had: 1,000 records and 8 MB. An index lists up to 1,000 pages, each on the publisher's domain under the same rule as `records`.
+  - A pull reads one page per call, 100 records at a time, from `?page=&from=`, or else from the first page whose SHA-256 isn't the one last read in full. The response's `next` names the page and offset to resume at.
+  - A page is checked against its entry: its size, its hash and its count. One that changed without the index changing is refused, never mixed.
+  - Since unchanged pages are skipped, a publisher keeps old pages unchanged: reference data in stable shards (by identifier), and prices by date.
+  - A record id belongs to one page. One already on another page of the index is refused, and so is a record of another kind than its page names.
 - `GET /records`, `/records/{id}`, `/records/{id}/history`, `/publishers` and `/publishers/{id}` read. `/records/{id}` takes `?revision=`.
 - `GET /records` takes `?publisherId=` and `?kind=`. It and `GET /publishers` return up to 100 at a time, with a `cursor` for the next page.
 - `GET /providers` is `find_providers`, and `POST /products/search` is `discover_products`. Both are open.
@@ -1779,7 +1785,7 @@ The provider confirms deletion, `confirm_deletion`. It lists anything it keeps a
 - It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension. For information, it also checks that a `poppy.json` listing Poppy's UCP extension agrees with the UCP profile, and a Web Bot Auth key directory when the domain publishes one: a problem with either warns, and never fails the check.
 - It only reads, apart from that one unsigned request. It follows no redirects. A redirect to a login gate (Cloudflare Access or similar) is named as one: it fails the manifest, which registries and agents fetch without logging in, and only skips an optional path such as `poppy.json` (0.80.1).
 - It contacts only the checked domain and its subdomains, over https on the default port, with no credentials in the URL. An endpoint a manifest names otherwise isn't contacted, and the check says so.
-- It reads at most 2 MB of any response, counted in bytes.
+- It reads at most 2 MB of any response, counted in bytes, or 8 MB for a page of hosted records. Of a record index it reads the first three pages (0.81.0).
 - Run it with `bun run check <domain>`, or on the website's check page, which calls `GET /v1/check?domain=` on the project's API. The API limits checks per address, and per registrable domain from the Public Suffix List for full checks of a domain that serves a valid manifest. It keeps each domain's result for a minute.
 - The code is `src/check/integration.ts`.
 

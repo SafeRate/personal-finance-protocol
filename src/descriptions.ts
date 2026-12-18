@@ -247,7 +247,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       keyChange: "When this manifest changes its signing keys, managed host, delivery keys or keyAlerts: the publisher's statement, signed by the keys a registry has pinned for it, that they authorize the new set (any one pinned key for a change that only narrows; hybrid otherwise). Without it a registry keeps the pinned set and holds the change for its operator.",
       host: "A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys.",
       profile: "A provider: where its signed provider profile is hosted, on its own domain.",
-      records: "Where this publisher hosts its own signed records, as a JSON array of published records, on its own domain or a subdomain.",
+      records: "Where this publisher hosts its own signed records, as a JSON array of published records or, from 0.81.0, an index of pages (hosted-record-index), on its own domain or a subdomain.",
       deliveryKeys: "Keys it signs webhook deliveries with (RFC 9421), so providers can verify them without a shared secret.",
       ucp: "Its Universal Commerce Protocol profile, when it also speaks UCP.",
       a2a: "Its A2A Agent Card (usually /.well-known/agent-card.json), when it also describes itself to A2A agents.",
@@ -752,6 +752,10 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       host: "Set when the publisher's managed host signed it: the host's domain, as the publisher's manifest names it.",
       signature: "The publisher's JWS over the record, or its managed host's.",
       cosignatures: "Signatures by the publisher's other keys over the same claims. ES256 plus ML-DSA makes a hybrid record.",
+    } },
+  "hosted-record-index": { title: "Hosted record index", description: "Experimental. What a publisher's records URL may serve instead of one array, so its hosted records span pages: each page's URL, kind, record count, size and SHA-256. A registry fetches only pages whose hash changed, so a publisher keeps old pages unchanged.", fields: {
+      schemaVersion: common.schemaVersion,
+      pages: "The pages, each a JSON array of published records under the per-page caps (1,000 records, 8 MB): url (https, on the publisher's domain), kind (when every record on it is one kind), count, bytes (after content encoding is undone), sha256 of its bytes, and updatedAt.",
     } },
   "limit-table": { title: "Limit table", description: "Experimental. A published loan limit, such as FHFA's conforming or high-balance limits or HUD's FHA limits, for one period: county amounts in cents keyed by county FIPS and unit count (17031-1), or one national amount. Products refer to it by name in an amount range, and screening looks it up.", fields: {
       id: common.id, schemaVersion: common.schemaVersion,

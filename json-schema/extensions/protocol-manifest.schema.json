@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.80/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.81/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -525,7 +525,7 @@
     "records": {
       "type": "string",
       "format": "uri",
-      "description": "Where this publisher hosts its own signed records, as a JSON array of published records, on its own domain or a subdomain."
+      "description": "Where this publisher hosts its own signed records, as a JSON array of published records or, from 0.81.0, an index of pages (hosted-record-index), on its own domain or a subdomain."
     },
     "deliveryKeys": {
       "type": "array",

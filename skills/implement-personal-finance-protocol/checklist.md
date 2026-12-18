@@ -1,7 +1,7 @@
-# Requirements checklist (v0.80)
+# Requirements checklist (v0.81)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 296 statements:
-2 SHOULD NOT, 95 MUST NOT, 56 MUST, 10 SHOULD, 34 REFUSED, 57 ONLY, 42 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 298 statements:
+2 SHOULD NOT, 96 MUST NOT, 56 MUST, 10 SHOULD, 35 REFUSED, 57 ONLY, 42 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-4fdb9c`: A patch release (0.80.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-cf63c1`: A patch release (0.81.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -333,6 +333,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REQUIRED** `pfp-11a-90e286`: A registry isn't required: two parties can pin each other's keys directly.
 - [ ] **ONLY** `pfp-11a-41e536`: Only the publisher's key can produce a valid published record.
 - [ ] **REQUIRED** `pfp-11a-7c6aac`: It needs the registry's admin credential.
+- [ ] **MUST NOT** `pfp-11a-553f44`: One that changed without the index changing is refused, never mixed.
+- [ ] **REFUSED** `pfp-11a-100632`: One already on another page of the index is refused, and so is a record of another kind than its page names.
 - [ ] **REQUIRED** `pfp-11a-2c23eb`: It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.
 - [ ] **REFUSED** `pfp-11a-8eddd6`: A bare number is refused.
 - [ ] **REFUSED** `pfp-11a-321833`: A request with an unsupported `MCP-Protocol-Version` is refused with 400.

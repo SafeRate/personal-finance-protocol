@@ -16,7 +16,7 @@ export const SUBJECTS: Subject[] = [
   { id: "consent", title: "Consent and signatures", records: ["mandate", "signed-mandate", "poppy-mandate", "person-key-binding", "contact-release", "signature-request", "signature-evidence"] },
   { id: "closing", title: "From prequalification to closing", records: ["prequalification", "prequal-letter", "purchase-transaction", "credit-report", "verification", "property-facts", "underwriting-findings", "appraisal", "rate-lock", "changed-circumstance", "closing-disclosure", "closing", "wire-instructions"] },
   { id: "rates", title: "Rates and reference data", records: ["reference-index", "observation", "watch", "price-observation", "metric", "guideline", "limit-table", "question-set", "attribute"] },
-  { id: "protocol", title: "The protocol itself", records: ["protocol-manifest", "message", "protocol-error", "event", "action", "change-event", "publication-event", "published-record", "document", "audit-entry", "exam-package"] },
+  { id: "protocol", title: "The protocol itself", records: ["protocol-manifest", "message", "protocol-error", "event", "action", "change-event", "publication-event", "published-record", "hosted-record-index", "document", "audit-entry", "exam-package"] },
 ];
 
 /** What is wrong with the subjects for these record types: one under no subject, under two, or not a record type. */

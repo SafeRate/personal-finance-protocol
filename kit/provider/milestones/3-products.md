@@ -32,6 +32,7 @@ basis, ids, rules as condition trees); [section 11a]({{site}}/spec/#11a-registri
   straight into the product.
 - The conformance fixtures in `conformance/` show valid and invalid records of each type.
 - Live: "Hosted records" lists every product, each signed with a listed key.
+- Over 1,000 records, or 8 MB, serve a `hosted-record-index` at the `records` URL instead of one array (0.81.0, [section 11a]({{site}}/spec/#11a-registries)). Partition the records so old pages never change: reference data in stable shards (by identifier), prices by date. A registry re-reads only pages whose SHA-256 changed. Put each record on one page only.
 
 ## Checklist sections
 

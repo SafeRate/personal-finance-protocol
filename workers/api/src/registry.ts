@@ -21,9 +21,9 @@
  * Publishing needs no API key: the record's signature, by a key the publisher's own domain lists, is the credential.
  * It's rate-limited per client address. Reads are open.
  */
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, erasureIssue, ERASABLE, type PublisherRegistration, type PullResult, type Erasure, type ErasureReason } from "../../../src/protocol/registry";
+import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespaceOf, recordIdOf, hostedRecordsUrl, hostedRecordList, hostedListing, hostedPage, pageKindIssue, type HostedPageT, erasureIssue, ERASABLE, type PublisherRegistration, type PullResult, type Erasure, type ErasureReason } from "../../../src/protocol/registry";
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
@@ -97,6 +97,10 @@ const K = {
   latest: (kind: string, id?: string) => `published/latest/${kind}/${id ? enc(id) : ""}`,
   /** A publisher's hosted record list as last fetched (or why the fetch failed), so it's fetched at most once per PULL_COOLDOWN_MS. */
   pull: (pub: string) => `published/pulls/${enc(pub)}.json`,
+  /** 0.81.0, a publisher with a record index: each page's sha256 when last read in full, and the page each record id is on. */
+  pullPages: (pub: string) => `published/pulls/${enc(pub)}/pages.json`,
+  /** A page being read, by its sha256 (with erased records already nulled), deleted once read in full. */
+  pullPage: (pub: string, sha?: string) => `published/pulls/${enc(pub)}/page/${sha ? enc(sha) : ""}`,
   /** What an erased record left: its id, kind, publisher, when and why. Listed for mirrors at GET /erasures, by the id's hash. */
   erasure: (id?: string) => `published/erasures/${id ? `${enc(id)}.json` : ""}`,
   /**
@@ -462,6 +466,12 @@ async function ingest(env: RegistryEnv, body: unknown): Promise<{ json: Record<s
 const MAX_HOSTED_LIST = 8 * 1024 * 1024, PULL_BATCH = 100, PULL_COOLDOWN_MS = 5 * 60_000;
 /** Fetches a publisher's hosted record list: no redirects (it must be served where the manifest says), JSON, size-capped. */
 async function fetchHosted(url: string): Promise<{ body: unknown } | { error: string }> {
+  const got = await fetchHostedText(url);
+  if ("error" in got) return got;
+  try { return { body: JSON.parse(got.text) }; } catch { return { error: `${url} isn't JSON` }; }
+}
+/** The same fetch, returning the text, for a page whose bytes are checked against the sha256 its index names. */
+async function fetchHostedText(url: string): Promise<{ text: string } | { error: string }> {
   let res: Response;
   try { res = await fetch(url, { headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10000) }); }
   catch (e) { return { error: `couldn't fetch ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
@@ -470,8 +480,8 @@ async function fetchHosted(url: string): Promise<{ body: unknown } | { error: st
   const declared = Number(res.headers.get("content-length") ?? 0);
   if (declared > MAX_HOSTED_LIST) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
   const text = await res.text();
-  if (text.length > MAX_HOSTED_LIST) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
-  try { return { body: JSON.parse(text) }; } catch { return { error: `${url} isn't JSON` }; }
+  if (new TextEncoder().encode(text).length > MAX_HOSTED_LIST) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
+  return { text };
 }
 
 /**
@@ -507,6 +517,13 @@ async function finishErase(env: RegistryEnv, e: Erasure, hashes?: string[]): Pro
   await env.DATA.delete(K.latest(e.kind, e.id));
   await env.DATA.delete(K.byPublisher(e.publisherId, e.id));
   await env.DATA.delete(K.pull(e.publisherId));   // the publisher's hosted list as last pulled may hold a copy
+  // so may a page being read (0.81.0); and its pages are read again, so the erased record's id isn't skipped as unchanged
+  let pc: string | undefined;
+  do {
+    const listed = await env.DATA.list({ prefix: K.pullPage(e.publisherId), limit: 1000, ...(pc ? { cursor: pc } : {}) });
+    await Promise.all(listed.objects.map((o) => env.DATA.delete(o.key)));
+    pc = listed.truncated ? listed.cursor : undefined;
+  } while (pc);
   const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
   await cache?.delete(new Request("https://api.personalfinanceprotocol.org/v1/registry/snapshot"));
   await cache?.delete(new Request("https://api-staging.personalfinanceprotocol.org/v1/registry/snapshot"));
@@ -558,6 +575,59 @@ async function adminDenied(env: RegistryEnv, authorization: string | undefined):
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
   return d === 0 ? undefined : { error: "not authorized", status: 401 };
+}
+
+/**
+ * A pull from a record index (0.81.0): reads one page per call, PULL_BATCH records at a time, from `?page=&from=`, or
+ * else from the first page whose sha256 isn't the one last read in full. A page is fetched once, checked against its
+ * index entry (bytes, sha256, count) and kept by its hash until read, so a page that changed while being read is
+ * refused rather than mixed. A record id is on one page: one already on another page of the index is refused.
+ */
+async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: string, source: string, fetchedAt: string, pages: HostedPageT[]) {
+  type State = { done: Record<string, string>; ids: Record<string, string> };
+  const env = c.env, state: State = (await readJson<State>(env, K.pullPages(publisherId)))?.value ?? { done: {}, ids: {} };
+  const live = new Set(pages.map((p) => p.url));
+  for (const [id, url] of Object.entries(state.ids)) if (!live.has(url)) delete state.ids[id];
+  const pending = (after = -1) => pages.findIndex((p, i) => i > after && state.done[p.url] !== p.sha256);
+  const asked = c.req.query("page"), n = asked === undefined ? pending() : Math.max(0, Number(asked) | 0);
+  const skipped = pages.filter((p) => state.done[p.url] === p.sha256).length;
+  const base = { publisherId, source, fetchedAt, pages: pages.length, unchangedPages: skipped };
+  if (n < 0 || n >= pages.length) return c.json({ ...base, page: null, added: [], unchanged: [], refused: [], next: null });
+  const page = pages[n], from = Math.max(0, Number(c.req.query("from") ?? 0) | 0);
+  const out: PullResult = { added: [], unchanged: [], refused: [] };
+  const nextAfterThis = () => { const m = pending(n); return m >= 0 ? { page: m, from: 0 } : null; };
+  if (state.done[page.url] === page.sha256) return c.json({ ...base, page: n, ...out, next: nextAfterThis() });
+  let records = (await readJson<unknown[]>(env, K.pullPage(publisherId, page.sha256)))?.value;
+  if (!records) {
+    const got = await fetchHostedText(page.url);
+    const checked = "error" in got ? { ok: false as const, issues: [got.error] } : hostedPage(got.text, page);
+    if (!checked.ok) return c.json({ ...base, page: n, ...out, refused: [{ index: -1, page: page.url, issues: checked.issues }], next: nextAfterThis() }, 422);
+    records = (await withoutErased(env, checked.records)) as unknown[];
+    await put(env, K.pullPage(publisherId, page.sha256), records);
+  }
+  const batch = records.slice(from, from + PULL_BATCH);
+  for (const [i, rec] of batch.entries()) {
+    const index = from + i, refuse = (issues: string[], id?: string) => out.refused.push({ index, page: page.url, ...(id ? { id } : {}), issues });
+    const pub = (rec as { publisherId?: unknown })?.publisherId;
+    if (pub !== publisherId) { refuse([`the record is ${String(pub)}'s, not ${publisherId}'s`]); continue; }
+    const kindIssue = pageKindIssue(page, rec);
+    if (kindIssue) { refuse([kindIssue]); continue; }
+    if (new TextEncoder().encode(JSON.stringify(rec)).length > MAX_RECORD) { refuse([`the record is over ${MAX_RECORD} bytes`]); continue; }
+    const pr = rec as { kind?: unknown; record?: unknown };
+    const rid = typeof pr.kind === "string" && pr.record && typeof pr.record === "object" ? recordIdOf(pr.kind, pr.record as Record<string, unknown>) : "";
+    if (rid && state.ids[rid] && state.ids[rid] !== page.url && live.has(state.ids[rid])) { refuse([`${rid} is also on ${state.ids[rid]}: a record is on one page only`], rid); continue; }
+    const r = await ingest(env, rec);
+    const id = (r.json.entry as RegistryEntryT | undefined) ? recordIdOf((r.json.entry as RegistryEntryT).published.kind, (r.json.entry as RegistryEntryT).published.record) : undefined;
+    if (r.status === 201) out.added.push(id!);
+    else if (r.status === 200) out.unchanged.push(id!);
+    else { refuse((r.json.issues as string[] | undefined) ?? [String(r.json.error)]); continue; }
+    if (rid) state.ids[rid] = page.url;
+  }
+  let next: { page: number; from: number } | null;
+  if (from + PULL_BATCH < records.length) next = { page: n, from: from + PULL_BATCH };
+  else { state.done[page.url] = page.sha256; await env.DATA.delete(K.pullPage(publisherId, page.sha256)); next = nextAfterThis(); }
+  await put(env, K.pullPages(publisherId), state);
+  return c.json({ ...base, page: n, total: records.length, ...out, next });
 }
 
 export const registry = new Hono<{ Bindings: RegistryEnv }>()
@@ -788,8 +858,10 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       c.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(pulled.fetchedAt) + PULL_COOLDOWN_MS - Date.now()) / 1000))));
       return c.json({ error: pulled.error, fetchedAt: pulled.fetchedAt }, 422);
     }
-    const list = hostedRecordList(pulled.body);
-    if (!list.ok) return c.json({ error: list.issues[0] }, 422);
+    const listing = hostedListing(pulled.body, reg.domain);
+    if (!listing.ok) return c.json({ error: listing.issues[0] }, 422);
+    if ("pages" in listing) return pullPage(c, publisherId, where.url, pulled.fetchedAt, listing.pages);
+    const list = listing;
     // At most PULL_BATCH records per call, from the offset `from`, so one call stays within a Worker's subrequests; `next` says where to resume.
     const from = Math.max(0, Number(c.req.query("from") ?? 0) | 0), batch = list.records.slice(from, from + PULL_BATCH);
     const out: PullResult = { added: [], unchanged: [], refused: [] };

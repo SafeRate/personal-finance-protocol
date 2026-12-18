@@ -13,7 +13,9 @@ import { PQ_REQUIRED_FROM } from "../protocol/signatures";
 import { hasLivePqKey } from "../protocol/keyPinning";
 import { Manifest, OPERATIONS } from "../protocol/protocol";
 import { OPERATION_ACCESS } from "../protocol/security";
-import { PublishedRecord, keysFromManifest, hostFromManifest, hostedRecordList, hostedRecordsUrl, checkPublish } from "../protocol/registry";
+import { MAX_HOSTED_PAGE_BYTES, PublishedRecord, keysFromManifest, hostFromManifest, hostedListing, hostedPage, pageKindIssue, hostedRecordsUrl, checkPublish } from "../protocol/registry";
+/** The most pages of a record index the live check reads (0.81.0). */
+const MAX_PAGES_CHECKED = 3;
 import { windowIssue } from "../protocol/signatures";
 import { ProviderProfile } from "../protocol/providers";
 import { ucpProfileIssues, UCP_SERVICE } from "../protocol/ucp";
@@ -57,7 +59,7 @@ export const looksLikeLoginGate = (location: string | null | undefined): boolean
   !!location && /cloudflareaccess\.com|\/cdn-cgi\/access\/|okta\.com|auth0\.com|accounts\.google\.com|login\.microsoftonline\.com|\/(login|signin|sso|oauth2?\/authorize)\b/i.test(location);
 const GATE_HINT = ": that looks like a login gate (Cloudflare Access or similar). A registry and agents fetch without logging in, so exempt this path from the gate; a path-exact exemption is enough";
 
-async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ status: number; json?: unknown; text: string; error?: string; contentType?: string; location?: string }> {
+async function get(f: Fetcher, url: string, init: RequestInit = {}, maxBytes = MAX_BYTES): Promise<{ status: number; json?: unknown; text: string; error?: string; contentType?: string; location?: string }> {
   let res: Response;
   const method = (init.method ?? "GET").toUpperCase(), { body, ...rest } = init;
   try { res = await f(url, { ...rest, ...(method === "GET" || method === "HEAD" ? {} : { body }), method, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: "application/json", ...(init.headers ?? {}) } }); }
@@ -69,9 +71,9 @@ async function get(f: Fetcher, url: string, init: RequestInit = {}): Promise<{ s
   }
   // the body can stall or break after the headers, and the timeout fires mid-read: that's a failed check, not an exception
   let text: string | undefined;
-  try { text = await readCapped(res, MAX_BYTES); }
+  try { text = await readCapped(res, maxBytes); }
   catch (e) { return { status: 0, text: "", error: `couldn't read ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
-  if (text === undefined) return { status: res.status, text: "", error: `${url} is over ${MAX_BYTES} bytes` };
+  if (text === undefined) return { status: res.status, text: "", error: `${url} is over ${maxBytes} bytes` };
   let json: unknown;
   try { json = JSON.parse(text); } catch { /* not JSON */ }
   return { status: res.status, json, text, contentType: res.headers.get("content-type") ?? undefined };
@@ -156,10 +158,21 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
     const where = hostedRecordsUrl(man.records, domain);
     if ("error" in where) add("records", "Hosted records", "fail", where.error);
     else {
-      const r = await get(f, where.url), list = r.json === undefined ? undefined : hostedRecordList(r.json);
-      if (r.error || r.status !== 200 || !list?.ok) add("records", "Hosted records", "fail", r.error ?? (r.status !== 200 ? `HTTP ${r.status}` : list && !list.ok ? list.issues[0] : "not JSON"));
+      const r = await get(f, where.url), listing = r.json === undefined ? undefined : hostedListing(r.json, domain);
+      // 0.81.0: an index of pages. The check reads the first few pages, each against its index entry, and says so
+      if (listing?.ok && "pages" in listing) {
+        const shown = listing.pages.slice(0, MAX_PAGES_CHECKED), total = listing.pages.reduce((n, p) => n + p.count, 0), bad: string[] = [];
+        for (const page of shown) {
+          const pr = await get(f, page.url, {}, MAX_HOSTED_PAGE_BYTES);
+          const got = pr.error || pr.status !== 200 ? { ok: false as const, issues: [pr.error ?? `${page.url}: HTTP ${pr.status}`] } : hostedPage(pr.text, page);
+          if (!got.ok) { bad.push(got.issues[0]); continue; }
+          got.records.forEach((x, i) => { const k = pageKindIssue(page, x); for (const e of [...(k ? [k] : []), ...asRegistry(x)]) bad.push(`${page.url} #${i}: ${e}`); });
+        }
+        add("records", "Hosted records", bad.length ? "fail" : "pass", bad.length ? `${bad.length} problem${bad.length === 1 ? "" : "s"}: ${bad.slice(0, 3).join("; ")}`
+          : `an index of ${listing.pages.length} page${listing.pages.length === 1 ? "" : "s"} (${total} records); ${shown.length === listing.pages.length ? "every page" : `the first ${shown.length}`} checked: each matches its index entry, and each record is ${inst}'s own, valid, and signed with a listed key`);
+      } else if (r.error || r.status !== 200 || !listing?.ok || !("records" in listing)) add("records", "Hosted records", "fail", r.error ?? (r.status !== 200 ? `HTTP ${r.status}` : listing && !listing.ok ? listing.issues[0] : "not JSON"));
       else {
-        const bad = list.records.map((x, i) => asRegistry(x).map((e) => `#${i}: ${e}`)).flat();
+        const list = listing; const bad = list.records.map((x, i) => asRegistry(x).map((e) => `#${i}: ${e}`)).flat();
         add("records", "Hosted records", bad.length ? "fail" : "pass", bad.length ? `${bad.length} problem${bad.length === 1 ? "" : "s"}: ${bad.slice(0, 3).join("; ")}` : `${list.records.length} record${list.records.length === 1 ? "" : "s"}, each ${inst}'s own, valid, and signed with a listed key`);
       }
     }

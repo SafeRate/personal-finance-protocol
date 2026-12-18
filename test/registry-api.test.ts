@@ -3,6 +3,7 @@
  * their own domains: registering proves the domain and binds the namespace; publishing stores each signed record once
  * by its hash and appends revisions; reads, listing and snapshots work; a rotated key and a managed host take effect.
  */
+import { digestOf } from "../src/core/digest";
 import { generateMlDsa } from "../src/protocol/signatures";
 import { signKeyChange, signingSetHash } from "../src/protocol/keyPinning";
 import { verifyRequest } from "../src/protocol/security";
@@ -73,7 +74,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (m && manifests.has(m[1])) return new Response(JSON.stringify(manifests.get(m[1])), { status: 200 });
   if (m) return new Response("not found", { status: 404 });
   if (url.startsWith("https://alerts.")) { alerts.push({ url, headers: Object.fromEntries(new Headers(init?.headers).entries()), body: String(init?.body) }); return new Response("ok", { status: 200 }); }
-  if (hosted.has(url)) { hostedFetches++; const h = hosted.get(url); return h === "REDIRECT" ? new Response(null, { status: 302, headers: { location: "https://evil.example/r.json" } }) : new Response(JSON.stringify(h), { status: 200 }); }
+  if (hosted.has(url)) { hostedFetches++; const h = hosted.get(url); return h === "REDIRECT" ? new Response(null, { status: 302, headers: { location: "https://evil.example/r.json" } }) : new Response(typeof h === "string" ? h : JSON.stringify(h), { status: 200 }); }
   return realFetch(input as never);
 }) as typeof fetch;
 
@@ -614,6 +615,46 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   hosted.set(URL1, { records: "not an array" });
   report((await pullOf()).status === 422 && hostedFetches === 2, "pull: a failed fetch counts too, so failures can't be used to hammer a lender");
   report((await pullOf("example:inst_nobody")).status === 404, "pull: only a registered publisher");
+
+  // 0.81.0: a record index; each call reads one page, and a page unchanged since it was read in full isn't fetched again
+  {
+    const pageOf = (url: string, records: unknown[]) => { const text = JSON.stringify(records), bytes = new TextEncoder().encode(text);
+      hosted.set(url, text); return { url, kind: "financing-product", count: records.length, bytes: bytes.length, sha256: digestOf(bytes), updatedAt: now() }; };
+    const IDX = "https://wholesale.example/pfp/index.json", PA = "https://wholesale.example/pfp/page-a.json", PB = "https://wholesale.example/pfp/page-b.json";
+    const pa = pageOf(PA, [sign({ ...product, id: "example:paged-40", meta: { ...product.meta, version: 1 } }, kk, kid), sign({ ...product, id: "example:paged-41", meta: { ...product.meta, version: 1 } }, kk, kid)]);
+    const pb = pageOf(PB, [sign({ ...product, id: "example:paged-42", meta: { ...product.meta, version: 1 } }, kk, kid)]);
+    hosted.set(IDX, { schemaVersion: "0.81.0", pages: [pa, pb] });
+    await reRegister(IDX);
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    const pullAt = (q = "") => call("POST", `/v1/registry/publishers/${encodeURIComponent(LENDER)}/pull${q}`);
+    const r1 = await pullAt();
+    report(r1.status === 200 && r1.body.page === 0 && (r1.body.added as string[]).length === 2 && JSON.stringify(r1.body.next) === JSON.stringify({ page: 1, from: 0 }), "pull index: the first page is read, and next names the second", JSON.stringify(r1.body).slice(0, 300));
+    const r2 = await pullAt("?page=1&from=0");
+    report(r2.status === 200 && (r2.body.added as string[]).join() === "example:paged-42" && r2.body.next === null, "pull index: the second page is read, and nothing is left", JSON.stringify(r2.body).slice(0, 300));
+    const before = hostedFetches;
+    const pb2 = pageOf(PB, [sign({ ...product, id: "example:paged-42", meta: { ...product.meta, version: 2 } }, kk, kid)]);
+    hosted.set(IDX, { schemaVersion: "0.81.0", pages: [pa, pb2] });
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    const r3 = await pullAt();
+    report(r3.status === 200 && r3.body.page === 1 && r3.body.unchangedPages === 1 && (r3.body.added as string[]).join() === "example:paged-42" && hostedFetches === before + 2,
+      "pull index: only the changed page is fetched (the index and that page); the unchanged one is skipped", JSON.stringify(r3.body).slice(0, 300) + ` fetches ${hostedFetches - before}`);
+    const r4 = await pullAt();
+    report(r4.status === 200 && r4.body.page === null && r4.body.unchangedPages === 2, "pull index: once every page is read, a pull reads nothing");
+    hosted.set(PA, "[]");   // the page changed but the index didn't
+    hosted.set(IDX, { schemaVersion: "0.81.0", pages: [{ ...pa, sha256: digestOf("x") }, pb2] });
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    const r5 = await pullAt();
+    report(r5.status === 422 && JSON.stringify(r5.body.refused).includes("the index says"), "pull index: a page that doesn't match its index entry is refused", JSON.stringify(r5.body).slice(0, 300));
+    const pc = pageOf("https://wholesale.example/pfp/page-c.json", [sign({ ...product, id: "example:paged-40", meta: { ...product.meta, version: 9 } }, kk, kid)]);
+    hosted.set(IDX, { schemaVersion: "0.81.0", pages: [pa, pb2, pc] });
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    const r6 = await pullAt("?page=2&from=0");
+    report(r6.status === 200 && JSON.stringify(r6.body.refused).includes("on one page only"), "pull index: a record already on another page is refused", JSON.stringify(r6.body).slice(0, 300));
+    hosted.set(IDX, { schemaVersion: "0.81.0", pages: [{ ...pa, url: "https://elsewhere.example/a.json" }] });
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    report((await pullAt()).status === 422, "pull index: a page off the publisher's domain is refused, unfetched");
+    await reRegister(URL1);
+  }
 
   // ---- 10c. people: a loan officer's signed profile, found by NMLS id
   const person = { ...load("person-profile.json").valid[0].record, institutionId: LENDER, id: "example:jordan-lee" };

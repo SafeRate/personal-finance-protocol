@@ -3,6 +3,7 @@
  * rejects anything unsigned, tampered, or someone else's, and anyone (a mirror) can check the signatures without
  * trusting the registry.
  */
+import { digestOf } from "../src/core/digest";
 import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
@@ -236,6 +237,32 @@ report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("b
   const again = pr.pull(LENDER, [sign(hostedOne)]);
   report(!("error" in again) && again.unchanged[0] === "example:hosted-1" && pr.history("example:hosted-1").length === 1, "hosted: pulling the same list again adds nothing");
   report("error" in pr.pull(LENDER, { records: [] }) && "error" in pr.pull(LENDER, new Array(MAX_HOSTED_RECORDS + 1).fill(0)), "hosted: the list is a JSON array, and a bounded one");
+
+  // 0.81.0: a record index, so a list spans pages; a page unchanged since it was read in full is skipped
+  const pageOf = (url: string, records: unknown[], over: object = {}) => {
+    const text = JSON.stringify(records), bytes = new TextEncoder().encode(text);
+    return { text, entry: { url, kind: "financing-product" as const, count: records.length, bytes: bytes.length, sha256: digestOf(bytes), updatedAt: NOW, ...over } };
+  };
+  const A = pageOf("https://wholesale.example/pfp/a.json", [sign({ ...product, id: "example:paged-1" }), sign({ ...product, id: "example:paged-2" })]);
+  const B = pageOf("https://wholesale.example/pfp/b.json", [sign({ ...product, id: "example:paged-3" })]);
+  const index = (...ps: { entry: object }[]) => ({ schemaVersion: "0.81.0", pages: ps.map((p) => p.entry) });
+  const texts = (...ps: { text: string; entry: { url: string } }[]) => Object.fromEntries(ps.map((p) => [p.entry.url, p.text]));
+  const p1 = pr.pull(LENDER, index(A, B), texts(A, B));
+  report(!("error" in p1) && p1.added.length === 3 && p1.refused.length === 0, "hosted index: every page's records are published", JSON.stringify(p1));
+  const B2 = pageOf("https://wholesale.example/pfp/b.json", [sign({ ...product, id: "example:paged-3", meta: { ...product.meta, version: 2 } })]);
+  const p2 = pr.pull(LENDER, index(A, B2), texts(B2));   // page A isn't even offered: it's unchanged, so it isn't read
+  report(!("error" in p2) && p2.skippedPages?.join() === A.entry.url && p2.added.join() === "example:paged-3" && pr.history("example:paged-3").length === 2, "hosted index: an unchanged page is skipped; only the changed one is read", JSON.stringify(p2));
+  const tampered = { ...B2, text: B2.text.replace('"version":2', '"version":3') };
+  const p3 = pr.pull(LENDER, index(A, { entry: { ...B2.entry, sha256: digestOf("other") } }), texts(tampered));
+  report(!("error" in p3) && p3.refused.some((r) => r.issues[0].includes("bytes") || r.issues[0].includes("sha256")), "hosted index: a page that doesn't match its index entry is refused");
+  const C = pageOf("https://wholesale.example/pfp/c.json", [sign({ ...product, id: "example:paged-1" })]);
+  const p4 = pr.pull(LENDER, index(A, B2, C), texts(C));
+  report(!("error" in p4) && p4.refused.some((r) => r.issues[0].includes("on one page only")), "hosted index: a record on two pages is refused on the second", JSON.stringify(p4));
+  const D = pageOf("https://wholesale.example/pfp/d.json", [sign({ ...product, id: "example:paged-9" })], { kind: "license" });
+  const p5 = pr.pull(LENDER, index(D), texts(D));
+  report(!("error" in p5) && p5.refused.some((r) => r.issues[0].includes("holds license records")), "hosted index: a record of another kind than its page's is refused");
+  report("error" in pr.pull(LENDER, index({ entry: { ...A.entry, url: "https://cdn.elsewhere.example/a.json" } }), {}), "hosted index: every page is on the publisher's domain, like records");
+  report("error" in pr.pull(LENDER, { schemaVersion: "0.81.0", pages: [A.entry, A.entry] }), "hosted index: a page listed twice is refused");
 }
 
 // ---- erasure: a person's record, removed on request

@@ -132,8 +132,9 @@ export function nextRevision(last: RegistryEntryT | undefined, revisions: number
   return { ok: true, entry: { revision: revisions + 1, receivedAt, published: p }, added: true };
 }
 
-/** The most records a publisher's hosted list may hold; a registry reads no more than this from one pull. */
-export const MAX_HOSTED_RECORDS = 1000;
+export { MAX_HOSTED_RECORDS, MAX_HOSTED_PAGE_BYTES, MAX_HOSTED_PAGES, HostedRecordIndex, type HostedRecordIndexT, type HostedPageT } from "./registryRecords";
+import { MAX_HOSTED_RECORDS, HostedRecordIndex, type HostedPageT } from "./registryRecords";
+import { digestOf } from "../core/digest";
 
 /**
  * Where a publisher hosts its own records (`records` in its manifest), if it's allowed: https, on the publisher's
@@ -156,8 +157,41 @@ export function hostedRecordList(body: unknown): { ok: true; records: unknown[] 
   return { ok: true, records: body };
 }
 
+/**
+ * What a publisher's `records` URL serves: one array (a one-page list, as before 0.81.0), or an index of pages, each
+ * page's URL on the publisher's domain under the same rule as `records`.
+ */
+export function hostedListing(body: unknown, domain: string): { ok: true; records: unknown[] } | { ok: true; pages: HostedPageT[] } | { ok: false; issues: string[] } {
+  if (Array.isArray(body)) return hostedRecordList(body);
+  if (!body || typeof body !== "object" || !("pages" in body)) return { ok: false, issues: ["the hosted records aren't a JSON array of published records, or an index of pages"] };
+  const p = HostedRecordIndex.safeParse(body);
+  if (!p.success) return { ok: false, issues: p.error.issues.map((i) => `the record index: ${i.path.join(".")}: ${i.message}`) };
+  const off = p.data.pages.map((pg) => hostedRecordsUrl(pg.url, domain)).find((w) => "error" in w) as { error: string } | undefined;
+  if (off) return { ok: false, issues: [`a page: ${off.error}`] };
+  return { ok: true, pages: p.data.pages };
+}
+
+/**
+ * One page as fetched, against its entry in the index: its bytes hash to the sha256 the index names, it's the size and
+ * holds the count the index says, and it's a JSON array within the caps. A record of another kind than the page's is
+ * refused on its own when the page is read (pageKindIssue).
+ */
+export function hostedPage(text: string, page: HostedPageT): { ok: true; records: unknown[] } | { ok: false; issues: string[] } {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length !== page.bytes) return { ok: false, issues: [`${page.url} is ${bytes.length} bytes; the index says ${page.bytes}`] };
+  if (digestOf(bytes) !== page.sha256) return { ok: false, issues: [`${page.url} doesn't hash to the sha256 the index names: it changed without the index changing`] };
+  let body: unknown;
+  try { body = JSON.parse(text); } catch { return { ok: false, issues: [`${page.url} isn't JSON`] }; }
+  const list = hostedRecordList(body);
+  if (list.ok && list.records.length !== page.count) return { ok: false, issues: [`${page.url} holds ${list.records.length} records; the index says ${page.count}`] };
+  return list;
+}
+/** A record on a page of one kind that isn't that kind, or undefined. */
+export const pageKindIssue = (page: HostedPageT, record: unknown): string | undefined =>
+  page.kind && (record as { kind?: unknown })?.kind !== page.kind ? `the page holds ${page.kind} records, and this is ${String((record as { kind?: unknown })?.kind)}` : undefined;
+
 /** What a pull did with each record in a publisher's hosted list. */
-export type PullResult = { added: string[]; unchanged: string[]; refused: { index: number; id?: string; issues: string[] }[] };
+export type PullResult = { added: string[]; unchanged: string[]; refused: { index: number; page?: string; id?: string; issues: string[] }[]; skippedPages?: string[] };
 
 /** Kinds a registry erases on request instead of keeping forever: records about one person. */
 export const ERASABLE = ["person-profile"] as const;
@@ -184,6 +218,8 @@ export class ReferenceRegistry {
   private publishers = new Map<string, PublisherRegistration>();
   private entries = new Map<string, RegistryEntryT[]>();
   private erasures = new Map<string, Erasure>();
+  /** For each publisher with an index: each page's sha256 when last read in full, and the page each record id was on. */
+  private pages = new Map<string, { done: Map<string, string>; ids: Map<string, string> }>();
   constructor(private o: { now: () => string; hosts?: readonly (typeof PUBLISHABLE)[number][] }) {}
 
   /** Registers a publisher after fetching its manifest from its own domain, which proves the domain and lists its keys. */
@@ -207,18 +243,42 @@ export class ReferenceRegistry {
    * it, with the same checks as a push. A record for another publisher is refused. Records missing from the list stay:
    * history is append-only, and a publisher withdraws a product by publishing a new version of it.
    */
-  pull(publisherId: string, body: unknown): PullResult | { error: string } {
-    const list = hostedRecordList(body);
-    if (!list.ok) return { error: list.issues[0] };
-    const out: PullResult = { added: [], unchanged: [], refused: [] };
-    list.records.forEach((r, index) => {
+  pull(publisherId: string, body: unknown, pages: Record<string, string> = {}): PullResult | { error: string } {
+    const domain = this.publishers.get(publisherId)?.domain ?? "";
+    const listing = Array.isArray(body) ? hostedRecordList(body) : hostedListing(body, domain);
+    if (!listing.ok) return { error: listing.issues[0] };
+    const out: PullResult = { added: [], unchanged: [], refused: [], skippedPages: [] };
+    const take = (r: unknown, index: number, page?: HostedPageT, seen?: Map<string, string>) => {
       const pub = (r as { publisherId?: unknown })?.publisherId;
-      if (pub !== publisherId) { out.refused.push({ index, issues: [`the record is ${String(pub)}'s, not ${publisherId}'s`] }); return; }
+      if (pub !== publisherId) { out.refused.push({ index, ...(page ? { page: page.url } : {}), issues: [`the record is ${String(pub)}'s, not ${publisherId}'s`] }); return; }
+      const kindIssue = page && pageKindIssue(page, r);
+      if (kindIssue) { out.refused.push({ index, page: page!.url, issues: [kindIssue] }); return; }
+      const rr = r as { kind?: unknown; record?: unknown }, rid = typeof rr.kind === "string" && rr.record && typeof rr.record === "object" ? recordIdOf(rr.kind, rr.record as Record<string, unknown>) : "";
+      if (page && seen && rid) {
+        const elsewhere = seen.get(rid);
+        if (elsewhere && elsewhere !== page.url) { out.refused.push({ index, page: page.url, id: rid, issues: [`${rid} is also on ${elsewhere}: a record is on one page only`] }); return; }
+        seen.set(rid, page.url);
+      }
       const before = this.snapshot().length, res = this.publish(r);
-      if (!res.ok) { out.refused.push({ index, issues: res.issues }); return; }
+      if (!res.ok) { out.refused.push({ index, ...(page ? { page: page.url } : {}), issues: res.issues }); return; }
       const id = recordIdOf(res.entry.published.kind, res.entry.published.record);
       (this.snapshot().length > before ? out.added : out.unchanged).push(id);
-    });
+    };
+    if ("records" in listing) { listing.records.forEach((r, i) => take(r, i)); return out; }
+    // an index: pages whose hash is the one last read in full are skipped; a record id belongs to one page
+    const state = this.pages.get(publisherId) ?? { done: new Map<string, string>(), ids: new Map<string, string>() };
+    const live = new Set(listing.pages.map((p) => p.url));
+    for (const [id, url] of state.ids) if (!live.has(url)) state.ids.delete(id);
+    for (const page of listing.pages) {
+      if (state.done.get(page.url) === page.sha256) { out.skippedPages!.push(page.url); continue; }
+      const text = pages[page.url];
+      if (text === undefined) { out.refused.push({ index: -1, page: page.url, issues: [`${page.url} couldn't be fetched`] }); continue; }
+      const got = hostedPage(text, page);
+      if (!got.ok) { out.refused.push({ index: -1, page: page.url, issues: got.issues }); continue; }
+      got.records.forEach((r, i) => take(r, i, page, state.ids));
+      state.done.set(page.url, page.sha256);
+    }
+    this.pages.set(publisherId, state);
     return out;
   }
 

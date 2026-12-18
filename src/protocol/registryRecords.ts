@@ -1,6 +1,6 @@
 /** The records a registry exchanges: a signed published record, a registry entry, and a publisher's record key. */
 import { z } from "zod";
-import { Hostname, IsoDateTime, RecordId } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, SchemaVersionTag } from "../core/primitives";
 import { Cosignatures, Jws, PublicJwk } from "./signatures";
 
 /** Record types a provider can publish to a registry. */
@@ -18,6 +18,35 @@ export const PublishedRecord = z.object({
   cosignatures: Cosignatures.optional(),
 });
 export type PublishedRecordT = z.infer<typeof PublishedRecord>;
+
+/** The most records one hosted page may hold, and the most it may weigh (0.81.0: per page; before, per list). */
+export const MAX_HOSTED_RECORDS = 1000;
+export const MAX_HOSTED_PAGE_BYTES = 8 * 1024 * 1024;
+/** The most pages a hosted record index may list. */
+export const MAX_HOSTED_PAGES = 1000;
+
+/**
+ * A hosted record index (0.81.0): what a publisher's `records` URL may serve instead of one array, so a list can span
+ * pages. Each page is a JSON array of published records, under the same caps a whole list had, named by the SHA-256
+ * of its bytes, so a registry fetches only pages whose hash changed. A publisher partitions so old pages never change:
+ * reference data in stable shards (by identifier), prices by date.
+ */
+export const HostedRecordIndex = z.object({
+  schemaVersion: SchemaVersionTag,
+  pages: z.array(z.object({
+    url: z.url(),                                                   // https, on the publisher's domain or a subdomain, like `records`
+    kind: z.enum(PUBLISHABLE).optional(),                           // when set, every record on the page is this kind
+    count: z.number().int().min(0).max(MAX_HOSTED_RECORDS),         // records on the page
+    bytes: z.number().int().min(1).max(MAX_HOSTED_PAGE_BYTES),      // the page's size in bytes, after any content encoding is undone
+    sha256: z.string().regex(/^sha256:[0-9a-f]{64}$/, "sha256:<64 lowercase hex>, of the page's bytes"),
+    updatedAt: IsoDateTime,
+  }).strict()).min(1).max(MAX_HOSTED_PAGES),
+}).strict().superRefine((x, ctx) => {
+  const urls = x.pages.map((p) => p.url);
+  urls.forEach((u, i) => { if (urls.indexOf(u) !== i) ctx.addIssue({ code: "custom", path: ["pages", i, "url"], message: `${u} is listed twice` }); });
+});
+export type HostedRecordIndexT = z.infer<typeof HostedRecordIndex>;
+export type HostedPageT = HostedRecordIndexT["pages"][number];
 
 /** A record as a registry holds it: the signed record, its revision number, and when it arrived. */
 export const RegistryEntry = z.object({ revision: z.number().int().min(1), receivedAt: IsoDateTime, published: PublishedRecord });
