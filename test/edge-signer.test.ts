@@ -7,6 +7,7 @@ import { createEdgeSigner, type EdgeSignerKeys, type PublishedKey } from "../src
 import { generateMlDsa, mlDsaFromSeed, checkSigned } from "../src/protocol/signatures";
 import { keysFromManifest, RecordKey, signRecord, verifyRecord } from "../src/protocol/registry";
 import { propertyFactsIssues, signPropertyFacts } from "../src/protocol/propertyFacts";
+import { expandPage } from "../src/protocol/registry";
 
 let passes = 0, failures = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -85,11 +86,13 @@ proc.stdin.write(JSON.stringify([{ keys: wire, published, record, facts }, { key
 proc.stdin.end();
 const [stdout, stderr] = [await new Response(proc.stdout).text(), await new Response(proc.stderr).text()];
 await proc.exited;
-let ran: { status: number; body: { record?: typeof r; facts?: typeof pf; error?: string } }[] = [];
+let ran: { status: number; body: { record?: typeof r; facts?: typeof pf; page?: unknown; error?: string } }[] = [];
 try { ran = JSON.parse(stdout); } catch { console.log("workerd run failed:", stderr.slice(-1500) || stdout.slice(0, 500)); }
 const [good, stale] = ran;
 report(good?.status === 200 && !!good.body.record && verifyRecord(good.body.record, ring, NOW).length === 0, "edge signer in workerd: a record signed there passes verifyRecord", good?.body.error ?? (good?.body.record ? verifyRecord(good.body.record, ring, NOW).join("; ") : "no response"));
 report(!!good?.body.facts && propertyFactsIssues(good.body.facts, svc, NOW).length === 0, "edge signer in workerd: property facts signed there pass propertyFactsIssues", good?.body.facts ? propertyFactsIssues(good.body.facts, svc, NOW).join("; ") : "");
+{ const ex = good?.body.page ? expandPage(good.body.page, "https://markets.example/pfp/p.json") : undefined;
+  report(!!ex?.ok && ex.records.every((x) => verifyRecord(x, ring, NOW).length === 0), "edge signer in workerd: a page signed there verifies record by record", ex && !ex.ok ? ex.issues.join("; ") : ""); }
 // (workerd may define a Buffer global of its own; the bundle check above is what shows the signer uses none)
 report(stale?.status === 400 && !!stale.body.error?.includes("stale"), "edge signer in workerd: a stale published key stops it at load", stale?.body.error ?? "");
 

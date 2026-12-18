@@ -39,7 +39,7 @@ import { InfoRequest } from "./core/infoRequests";
 import { Attribution } from "./core/attribution";
 import { Guideline } from "./core/guideline";
 import { LimitTable } from "./core/limits";
-import { PublishedRecord, HostedRecordIndex } from "./protocol/registryRecords";
+import { PublishedRecord, HostedRecordIndex, SignedPage } from "./protocol/registryRecords";
 import { QuestionSet } from "./extensions/questionSets";
 
 /** under_review: facts and indicative dates pending legal review; may change in any version; not a compliance determination. */
@@ -86,6 +86,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "limit-table": { schema: LimitTable, stability: "experimental" },
   "published-record": { schema: PublishedRecord, stability: "experimental" },
   "hosted-record-index": { schema: HostedRecordIndex, stability: "experimental" },   // 0.81.0
+  "signed-page": { schema: SignedPage, stability: "experimental" },   // 0.82.0
   "question-set": { schema: QuestionSet, stability: "experimental" },
   "attribution": { schema: Attribution, stability: "stable" },
   "shopper-notifications": { schema: ShopperNotifications, stability: "experimental" },

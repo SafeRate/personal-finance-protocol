@@ -33,6 +33,7 @@ basis, ids, rules as condition trees); [section 11a]({{site}}/spec/#11a-registri
 - The conformance fixtures in `conformance/` show valid and invalid records of each type.
 - Live: "Hosted records" lists every product, each signed with a listed key.
 - Over 1,000 records, or 8 MB, serve a `hosted-record-index` at the `records` URL instead of one array (0.81.0, [section 11a]({{site}}/spec/#11a-registries)). Partition the records so old pages never change: reference data in stable shards (by identifier), prices by date. A registry re-reads only pages whose SHA-256 changed. Put each record on one page only.
+- For bulk data, sign each page once instead of each record: `signPage` in the package, or the edge signer's `signPage(records, pageUrl)` (0.82.0). It costs one signature per page, not two per record. Records that stand alone (institution, licenses, profiles) are signed one by one.
 
 ## Checklist sections
 

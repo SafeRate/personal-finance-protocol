@@ -1,0 +1,61 @@
+/**
+ * Merkle trees for batch signing (0.82.0), as RFC 6962 section 2.1 defines them (and RFC 9162 section 2.1 keeps):
+ * a leaf hashes as SHA-256(0x00 || data) and a node as SHA-256(0x01 || left || right), so a node can't pass as a leaf;
+ * a tree of n leaves splits at the largest power of two below n, so every size, balanced or not, has one shape.
+ * Inclusion proofs are RFC 6962's audit paths, leaf to root, checked with RFC 9162's algorithm (2.1.3.2).
+ *
+ * No node: imports, so the edge signer builds the same trees a verifier does.
+ */
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
+
+const cat = (...parts: Uint8Array[]) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
+const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
+const fromHex = (h: string) => { if (!/^[0-9a-f]{64}$/.test(h)) throw new Error("a hash is 64 lowercase hex"); return Uint8Array.from(h.match(/../g)!, (b) => parseInt(b, 16)); };
+
+/** The hash of a leaf's data. */
+export const leafHash = (data: Uint8Array): Uint8Array => sha256(cat(Uint8Array.of(0), data));
+/** The hash of an interior node. */
+export const nodeHash = (left: Uint8Array, right: Uint8Array): Uint8Array => sha256(cat(Uint8Array.of(1), left, right));
+/** The largest power of two below n (n > 1). */
+const split = (n: number) => { let k = 1; while (k * 2 < n) k *= 2; return k; };
+
+/** The root over leaf hashes (RFC 6962 MTH); the empty tree is SHA-256 of nothing. */
+export function treeRoot(leaves: readonly Uint8Array[]): Uint8Array {
+  if (leaves.length === 0) return sha256(new Uint8Array(0));
+  if (leaves.length === 1) return leaves[0];
+  const k = split(leaves.length);
+  return nodeHash(treeRoot(leaves.slice(0, k)), treeRoot(leaves.slice(k)));
+}
+
+/** The audit path for leaf m (RFC 6962 PATH), from the leaf up. */
+export function inclusionPath(leaves: readonly Uint8Array[], m: number): Uint8Array[] {
+  if (!Number.isInteger(m) || m < 0 || m >= leaves.length) throw new Error(`leaf ${m} isn't in a tree of ${leaves.length}`);
+  if (leaves.length === 1) return [];
+  const k = split(leaves.length);
+  return m < k ? [...inclusionPath(leaves.slice(0, k), m), treeRoot(leaves.slice(k))] : [...inclusionPath(leaves.slice(k), m - k), treeRoot(leaves.slice(0, k))];
+}
+
+/** Whether a leaf hash at `index` is in the tree of `size` leaves with this root, by its audit path (RFC 9162 2.1.3.2). */
+export function verifyInclusion(leaf: Uint8Array, index: number, size: number, path: readonly Uint8Array[], root: Uint8Array): boolean {
+  if (!Number.isInteger(index) || !Number.isInteger(size) || index < 0 || index >= size) return false;
+  let fn = index, sn = size - 1, r = leaf;
+  for (const p of path) {
+    if (sn === 0) return false;
+    if ((fn & 1) === 1 || fn === sn) {
+      r = nodeHash(p, r);
+      if ((fn & 1) === 0) while ((fn & 1) === 0 && fn !== 0) { fn >>= 1; sn >>= 1; }
+    } else r = nodeHash(r, p);
+    fn >>= 1; sn >>= 1;
+  }
+  return sn === 0 && same(r, root);
+}
+
+/** Hex helpers for the wire: a root as "sha256:<hex>", a path as hex strings. */
+export const rootDigest = (root: Uint8Array) => `sha256:${bytesToHex(root)}`;
+export const hexOf = (h: Uint8Array) => bytesToHex(h);
+export function rootBytes(digest: string): Uint8Array {
+  if (!digest.startsWith("sha256:")) throw new Error("a Merkle root is sha256:<hex>");
+  return fromHex(digest.slice(7));
+}
+export const pathBytes = (path: readonly string[]) => path.map(fromHex);

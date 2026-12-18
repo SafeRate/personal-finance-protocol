@@ -14,11 +14,14 @@
  *    own keys, and every record it signs carries the host's domain, so it's visible who signed for whom.
  */
 import { z } from "zod";
-import { checkSigned, keyFromJwk, signClaims, type SignKey, type Signer, type SigningKey } from "./signatures";
+import { checkSigned, keyFromJwk, signClaims, type SignKey, type Signer, type SigningKey, type JwsT } from "./signatures";
 import { ROOTS } from "../roots";
 import { canonicalHash, canonicalHashMatches } from "./mandates";
-import { publishedRecordClaims, recordIdOf, RECORD_TYP } from "./recordClaims";
-export { publishedRecordClaims, recordIdOf, RECORD_TYP };
+import { publishedRecordClaims, recordIdOf, RECORD_TYP, PAGE_TYP, STANDALONE, pageClaims, pageEnvelope, recordLeaf, pageRoot, type PageRecordT, type PageEnvelopeT } from "./recordClaims";
+export { publishedRecordClaims, recordIdOf, RECORD_TYP, PAGE_TYP, STANDALONE, pageClaims, pageEnvelope, recordLeaf, pageRoot, type PageRecordT, type PageEnvelopeT };
+import { treeRoot, inclusionPath, verifyInclusion, rootDigest, rootBytes, pathBytes, hexOf } from "./merkle";
+export { SignedPage, PageEnvelope, type SignedPageT } from "./registryRecords";
+import { SignedPage, type SignedPageT } from "./registryRecords";
 
 export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
 export { ManagedHost, type ManagedHostT } from "./registryRecords";
@@ -29,7 +32,7 @@ const namespace = (id: string) => id.split(":")[0];
 const claims = (p: Omit<PublishedRecordT, "signature">) => publishedRecordClaims(p);
 
 /** Signs a record for publishing, with an ES256 or ML-DSA key; `also` cosigns it with more keys (a hybrid record). */
-export function signRecord(p: Omit<PublishedRecordT, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = []): PublishedRecordT {
+export function signRecord(p: Omit<PublishedRecordT, "signature" | "cosignatures" | "batch">, key: SignKey, kid: string, also: Signer[] = []): PublishedRecordT & { signature: JwsT } {
   return { ...p, ...signClaims(RECORD_TYP, claims(p), { key, kid }, also) };
 }
 
@@ -43,12 +46,60 @@ const before = (a: string, b: string) => Date.parse(a) < Date.parse(b);
  * holding a leaked key would backdate (section 11a).
  */
 export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string): string[] {
+  if (p.batch) return verifyBatched(p, keys, at);
+  if (!p.signature) return ["the record carries no signature"];
   const r = checkSigned(p.signature, p.cosignatures, keys, at, "the publisher's", RECORD_TYP);
   if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the signature doesn't verify" : r.issue];
    // (each key's validity window at `at` is checked by checkSigned)
   const got = r.primary.claims, want = claims(p);
   // the record's hash is checked by the algorithm the signed claim names (sha256 unless the publisher chose another)
   return (Object.keys(want) as (keyof typeof want)[]).filter((k) => k === "recordHash" ? !canonicalHashMatches(got[k], p.record) : got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
+}
+
+/**
+ * A record signed as one of a page (0.82.0): the page's envelope is signed hybrid by a key valid at `at` (pf-page+jwt,
+ * so a record signature can't pass as a page's, nor a page's as a record's), its claims are the envelope's, the envelope
+ * matches the record (publisher, time, kind, host), and the record's leaf is in the tree by its inclusion proof.
+ */
+function verifyBatched(p: PublishedRecordT, keys: Record<string, SigningKey>, at: string): string[] {
+  const b = p.batch!;
+  if ((STANDALONE as readonly string[]).includes(p.kind)) return [`${p.kind} records stand alone: they're signed on their own, never in a batch`];
+  const r = checkSigned(b.signature, b.cosignatures, keys, at, "the publisher's", PAGE_TYP);
+  if (!r.ok) return [r.issue === "signed with a key that isn't the publisher's" ? "the page's signing key isn't one of the publisher's" : r.issue === "a signature doesn't verify" ? "the page's signature doesn't verify" : r.issue];
+  const want = pageClaims(b.envelope), got = r.primary.claims;
+  const off = (Object.keys(want) as (keyof typeof want)[]).filter((k) => got[k] !== want[k]).concat(Object.keys(got).filter((k) => !(k in want)) as never[]);
+  if (off.length) return off.map((k) => `the page's ${k} doesn't match what was signed`);
+  const e = b.envelope;
+  if (e.publisherId !== p.publisherId || e.publishedAt !== p.publishedAt || (e.kind !== "mixed" && e.kind !== p.kind) || (e.host ?? "") !== (p.host ?? "")) return ["the record isn't the publisher's, time, kind or host its page names"];
+  let ok = false;
+  try { ok = verifyInclusion(recordLeaf(p), b.leafIndex, e.leafCount, pathBytes(b.proof), rootBytes(e.merkleRoot)); } catch { ok = false; }
+  return ok ? [] : ["the record isn't in the page its signature covers: its inclusion proof doesn't lead to the signed root"];
+}
+
+/**
+ * Signs a page of records with one hybrid signature (0.82.0): the records share a publisher, publishedAt and host, and
+ * none is a kind that must stand alone. `page` is the URL the page is served at (a registry checks it), or an id.
+ */
+export function signPage(records: PageRecordT[], page: string, key: SignKey, kid: string, also: Signer[] = []): SignedPageT {
+  const e = pageEnvelope(records, page);
+  if (!e.ok) throw new Error(e.issue);
+  return { batch: { envelope: e.envelope as SignedPageT["batch"]["envelope"], ...signClaims(PAGE_TYP, pageClaims(e.envelope), { key, kid }, also) }, records: records as SignedPageT["records"] };
+}
+
+/**
+ * A signed page's records as published records, each carrying the page's signature, its position and its inclusion
+ * proof, so it can be checked on its own. Checks the page's shape and that its root and count are the records'; each
+ * record's signature is checked when it's published (verifyRecord).
+ */
+export function expandPage(body: unknown, servedAt?: string): { ok: true; records: PublishedRecordT[] } | { ok: false; issues: string[] } {
+  const p = SignedPage.safeParse(body);
+  if (!p.success) return { ok: false, issues: p.error.issues.map((i) => `the signed page: ${i.path.join(".")}: ${i.message}`) };
+  const { batch, records } = p.data, e = batch.envelope;
+  if (servedAt !== undefined && e.page !== servedAt) return { ok: false, issues: [`the page was signed as ${e.page}, and is served at ${servedAt}`] };
+  if (e.leafCount !== records.length) return { ok: false, issues: [`the page signs ${e.leafCount} records and holds ${records.length}`] };
+  const leaves = records.map(recordLeaf);
+  if (rootDigest(treeRoot(leaves)) !== e.merkleRoot) return { ok: false, issues: ["the page's records don't hash to the root its signature covers"] };
+  return { ok: true, records: records.map((r, i) => ({ ...r, batch: { ...batch, leafIndex: i, proof: inclusionPath(leaves, i).map(hexOf) } }) as PublishedRecordT) };
 }
 
 /** The publisher's record keys, from the record keys in its manifest. */
@@ -161,9 +212,10 @@ export function hostedRecordList(body: unknown): { ok: true; records: unknown[] 
  * What a publisher's `records` URL serves: one array (a one-page list, as before 0.81.0), or an index of pages, each
  * page's URL on the publisher's domain under the same rule as `records`.
  */
-export function hostedListing(body: unknown, domain: string): { ok: true; records: unknown[] } | { ok: true; pages: HostedPageT[] } | { ok: false; issues: string[] } {
+export function hostedListing(body: unknown, domain: string, servedAt?: string): { ok: true; records: unknown[] } | { ok: true; pages: HostedPageT[] } | { ok: false; issues: string[] } {
   if (Array.isArray(body)) return hostedRecordList(body);
-  if (!body || typeof body !== "object" || !("pages" in body)) return { ok: false, issues: ["the hosted records aren't a JSON array of published records, or an index of pages"] };
+  if (body && typeof body === "object" && "batch" in body) return expandPage(body, servedAt);   // 0.82.0: one signed page
+  if (!body || typeof body !== "object" || !("pages" in body)) return { ok: false, issues: ["the hosted records aren't a JSON array of published records, a signed page, or an index of pages"] };
   const p = HostedRecordIndex.safeParse(body);
   if (!p.success) return { ok: false, issues: p.error.issues.map((i) => `the record index: ${i.path.join(".")}: ${i.message}`) };
   const off = p.data.pages.map((pg) => hostedRecordsUrl(pg.url, domain)).find((w) => "error" in w) as { error: string } | undefined;
@@ -182,6 +234,12 @@ export function hostedPage(text: string, page: HostedPageT): { ok: true; records
   if (digestOf(bytes) !== page.sha256) return { ok: false, issues: [`${page.url} doesn't hash to the sha256 the index names: it changed without the index changing`] };
   let body: unknown;
   try { body = JSON.parse(text); } catch { return { ok: false, issues: [`${page.url} isn't JSON`] }; }
+  // 0.82.0: a signed page, one signature over all its records, signed as served at this URL
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    const ex = expandPage(body, page.url);
+    if (!ex.ok) return ex;
+    return ex.records.length === page.count ? ex : { ok: false, issues: [`${page.url} holds ${ex.records.length} records; the index says ${page.count}`] };
+  }
   const list = hostedRecordList(body);
   if (list.ok && list.records.length !== page.count) return { ok: false, issues: [`${page.url} holds ${list.records.length} records; the index says ${page.count}`] };
   return list;

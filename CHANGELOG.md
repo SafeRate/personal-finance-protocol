@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.82.0 — Batch signing
+
+Published 2026-12-18. Minor: a new record type, and a published record may be batch-signed. Records written for earlier versions stay valid.
+
+- **`signed-page` (experimental): one signature over a page of records.**
+  - **What's signed:** a hybrid JWS (`pf-page+jwt`) over an envelope naming the publisher, publishedAt, kind, page, record count and Merkle root.
+  - **The tree:** RFC 6962 section 2.1 hashing and tree shape. Leaves and nodes are domain-separated, and the roots match Certificate Transparency's reference values. A leaf is the canonical JSON of what a per-record signature covers, so a record can't move between publishers or kinds.
+  - **Where pages go:** a hosted page, or a `records` URL, may serve one. Its records carry no proofs: a reader rebuilds the root and checks one signature.
+- **A published record may carry `batch` instead of `signature`.** That's the page's envelope and signature, plus the record's `leafIndex` and inclusion proof. A registry computes the proof when it stores a pulled page, so each record can travel alone, and `verifyRecord` checks it. `signature` is now optional, but every record carries exactly one of the two.
+- **Some records are never batched.** Institution, license, person-profile and provider-profile records are always signed one by one.
+- **Signing it.** `signPage` and `expandPage` are in the package, and the edge signer has `signPage(records, pageUrl)`. One ES256 and one ML-DSA signature per page replace two per record. A page of 100 records costs a few hundred bytes a record instead of about 5 KB. A record traveling alone still carries the page's signature.
+- **Vectors.** `conformance/batch.json` holds tree vectors, a signed page with its records and proofs (signed with the signing.json test keys), and refusals: a changed record, the wrong position, another record's proof, a changed envelope, ES256 alone, swapped token types, a page served elsewhere, a page with a record added, and records reordered.
+
 ## 0.81.0 — Hosted records span pages
 
 Published 2026-12-18. Minor: one new record type. Records written for earlier versions stay valid.

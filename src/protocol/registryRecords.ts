@@ -6,6 +6,23 @@ import { Cosignatures, Jws, PublicJwk } from "./signatures";
 /** Record types a provider can publish to a registry. */
 export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile", "instrument", "instrument-price"] as const;   // instrument, instrument-price: 0.77.0
 
+import { STANDALONE } from "./recordClaims";
+export { STANDALONE };
+const SHA256_DIGEST = z.string().regex(/^sha256:[0-9a-f]{64}$/, "sha256:<64 lowercase hex>");
+
+/** What a page signature covers (0.82.0): whose records, when, of what kind ("mixed" for several), which page, how many, and their Merkle root. */
+export const PageEnvelope = z.object({
+  publisherId: RecordId,
+  publishedAt: IsoDateTime,
+  kind: z.union([z.enum(PUBLISHABLE), z.literal("mixed")]),
+  page: z.string().min(1).max(2048),          // the page's URL when it's hosted, or the publisher's id for it
+  leafCount: z.number().int().min(1).max(1000),
+  merkleRoot: SHA256_DIGEST,                   // RFC 6962 over the records' leaves, in page order
+  host: Hostname.optional(),
+}).strict();
+/** A page's signature: the envelope, signed hybrid as pf-page+jwt. */
+const PageSignature = { envelope: PageEnvelope, signature: Jws, cosignatures: Cosignatures.optional() };
+
 export const PublishedRecord = z.object({
   kind: z.enum(PUBLISHABLE),
   record: z.record(z.string(), z.unknown()),   // checked against the kind's schema when published
@@ -13,9 +30,27 @@ export const PublishedRecord = z.object({
   publishedAt: IsoDateTime,
   /** Set when the publisher's managed host signed it on the publisher's behalf: the host's domain, as the publisher's manifest names it. */
   host: Hostname.optional(),
-  signature: Jws,
+  /** The publisher's own signature over this record. A record carries this or `batch`, not both. */
+  signature: Jws.optional(),
   /** Signatures by the publisher's other keys over the same claims: ES256 plus ML-DSA makes a hybrid record. */
   cosignatures: Cosignatures.optional(),
+  /**
+   * 0.82.0: signed as one of a page of records instead of on its own: the page's signed envelope, where the record sits
+   * (leafIndex), and its RFC 6962 inclusion proof, leaf to root, as hex.
+   */
+  batch: z.object({ ...PageSignature, leafIndex: z.number().int().min(0).max(999), proof: z.array(z.string().regex(/^[0-9a-f]{64}$/)).max(10) }).strict().optional(),
+}).superRefine((p, ctx) => {
+  const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  if (!p.signature === !p.batch) { issue(["signature"], "a published record carries its own signature or a batch signature, one of them"); return; }
+  if (p.cosignatures && !p.signature) issue(["cosignatures"], "cosignatures go with the record's own signature; a batch carries its own");
+  const b = p.batch;
+  if (!b) return;
+  if ((STANDALONE as readonly string[]).includes(p.kind)) issue(["batch"], `${p.kind} records stand alone: they're signed on their own, never in a batch`);
+  if (b.envelope.publisherId !== p.publisherId) issue(["batch", "envelope", "publisherId"], "the page is another publisher's");
+  if (b.envelope.publishedAt !== p.publishedAt) issue(["batch", "envelope", "publishedAt"], "the page was published at another time");
+  if (b.envelope.kind !== "mixed" && b.envelope.kind !== p.kind) issue(["batch", "envelope", "kind"], `the page holds ${b.envelope.kind} records`);
+  if ((b.envelope.host ?? "") !== (p.host ?? "")) issue(["batch", "envelope", "host"], "the page was signed by another host");
+  if (b.leafIndex >= b.envelope.leafCount) issue(["batch", "leafIndex"], "the record's position is past the end of the page");
 });
 export type PublishedRecordT = z.infer<typeof PublishedRecord>;
 
@@ -46,6 +81,17 @@ export const HostedRecordIndex = z.object({
   urls.forEach((u, i) => { if (urls.indexOf(u) !== i) ctx.addIssue({ code: "custom", path: ["pages", i, "url"], message: `${u} is listed twice` }); });
 });
 export type HostedRecordIndexT = z.infer<typeof HostedRecordIndex>;
+
+/**
+ * A signed page (0.82.0): a page of records under one hybrid signature, as a hosted page may serve it instead of an
+ * array. The records carry no proofs: a reader hashes them in order, rebuilds the root and checks the one signature.
+ * A registry computes each record's inclusion proof when it stores it, so the record can travel alone.
+ */
+export const SignedPage = z.object({
+  batch: z.object(PageSignature).strict(),
+  records: z.array(z.object({ kind: z.enum(PUBLISHABLE), record: z.record(z.string(), z.unknown()), publisherId: RecordId, publishedAt: IsoDateTime, host: Hostname.optional() }).strict()).min(1).max(1000),
+}).strict();
+export type SignedPageT = z.infer<typeof SignedPage>;
 export type HostedPageT = HostedRecordIndexT["pages"][number];
 
 /** A record as a registry holds it: the signed record, its revision number, and when it arrived. */

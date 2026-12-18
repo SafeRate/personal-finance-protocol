@@ -4,6 +4,7 @@
  * by its hash and appends revisions; reads, listing and snapshots work; a rotated key and a managed host take effect.
  */
 import { digestOf } from "../src/core/digest";
+import { signPage } from "../src/protocol/registry";
 import { generateMlDsa } from "../src/protocol/signatures";
 import { signKeyChange, signingSetHash } from "../src/protocol/keyPinning";
 import { verifyRequest } from "../src/protocol/security";
@@ -653,6 +654,18 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
     hosted.set(IDX, { schemaVersion: "0.81.0", pages: [{ ...pa, url: "https://elsewhere.example/a.json" }] });
     store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
     report((await pullAt()).status === 422, "pull index: a page off the publisher's domain is refused, unfetched");
+    // 0.82.0: a page signed once, records without signatures of their own
+    const PS = "https://wholesale.example/pfp/page-signed.json";
+    const signedPage = signPage([1, 2, 3].map((n) => ({ kind: "financing-product" as const, publisherId: LENDER, publishedAt: now(), record: { ...product, id: `example:batched-${n}`, meta: { ...product.meta, version: 1 } } })), PS, kk.privateKey, kid, kk.also);
+    const sText = JSON.stringify(signedPage), sBytes = new TextEncoder().encode(sText);
+    hosted.set(PS, sText);
+    hosted.set(IDX, { schemaVersion: "0.82.0", pages: [{ url: PS, kind: "financing-product", count: 3, bytes: sBytes.length, sha256: digestOf(sBytes), updatedAt: now() }] });
+    await reRegister(IDX);
+    store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
+    const rs = await pullAt();
+    report(rs.status === 200 && (rs.body.added as string[]).length === 3 && (rs.body.refused as unknown[]).length === 0, "pull index: a signed page's records are published, each with its proof", JSON.stringify(rs.body).slice(0, 300));
+    const stored = await call("GET", `/v1/registry/records/${encodeURIComponent("example:batched-2")}`);
+    report(stored.status === 200 && JSON.stringify(stored.body).includes('"leafIndex":1'), "pull index: a batched record reads back with its page signature and proof");
     await reRegister(URL1);
   }
 

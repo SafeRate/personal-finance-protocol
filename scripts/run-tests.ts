@@ -23,6 +23,7 @@ const SUITES = [
   "test/edge-signer.test.ts",
   "test/signing-vectors.test.ts",
   "test/kit-scripts.test.ts",
+  "test/batch.test.ts",
   "test/poppy.test.ts",
   "test/poppy-bridges.test.ts",
   "test/integration-check.test.ts",

@@ -752,6 +752,11 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       host: "Set when the publisher's managed host signed it: the host's domain, as the publisher's manifest names it.",
       signature: "The publisher's JWS over the record, or its managed host's.",
       cosignatures: "Signatures by the publisher's other keys over the same claims. ES256 plus ML-DSA makes a hybrid record.",
+      batch: "0.82.0: signed as one of a page of records instead of on its own: the page's envelope (publisher, publishedAt, kind, page, leafCount, Merkle root) and its hybrid signature, the record's position on the page, and its RFC 6962 inclusion proof. A record carries this or its own signature. Institution, license, person-profile and provider-profile records are never batched.",
+    } },
+  "signed-page": { title: "Signed page", description: "Experimental. A page of published records under one hybrid signature (pf-page+jwt) over an envelope naming the publisher, publishedAt, kind, page, record count and the RFC 6962 Merkle root of the records. The records carry no proofs: a reader hashes them in order, rebuilds the root and checks the one signature. A hosted page may serve it instead of an array.", fields: {
+      batch: "The page's envelope and its signature and cosignatures.",
+      records: "The records, unsigned, in the order their leaves were hashed: kind, record, publisherId, publishedAt and any host, the same for every record on the page.",
     } },
   "hosted-record-index": { title: "Hosted record index", description: "Experimental. What a publisher's records URL may serve instead of one array, so its hosted records span pages: each page's URL, kind, record count, size and SHA-256. A registry fetches only pages whose hash changed, so a publisher keeps old pages unchanged.", fields: {
       schemaVersion: common.schemaVersion,

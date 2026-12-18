@@ -858,7 +858,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       c.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(pulled.fetchedAt) + PULL_COOLDOWN_MS - Date.now()) / 1000))));
       return c.json({ error: pulled.error, fetchedAt: pulled.fetchedAt }, 422);
     }
-    const listing = hostedListing(pulled.body, reg.domain);
+    const listing = hostedListing(pulled.body, reg.domain, where.url);
     if (!listing.ok) return c.json({ error: listing.issues[0] }, 422);
     if ("pages" in listing) return pullPage(c, publisherId, where.url, pulled.fetchedAt, listing.pages);
     const list = listing;

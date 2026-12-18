@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.81`.** A patch release (0.81.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.82`.** A patch release (0.82.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1374,6 +1374,13 @@ Its endpoints work like this:
   - A page is checked against its entry: its size, its hash and its count. One that changed without the index changing is refused, never mixed.
   - Since unchanged pages are skipped, a publisher keeps old pages unchanged: reference data in stable shards (by identifier), and prices by date.
   - A record id belongs to one page. One already on another page of the index is refused, and so is a record of another kind than its page names.
+  - **Batch signing (0.82.0).** A page may be a `signed-page`: its records, unsigned, under one hybrid signature. A `records` URL may serve one too.
+    - The signature (`pf-page+jwt`) covers an envelope: `publisherId`, `publishedAt`, `kind` (`mixed` for several), `page` (the URL it's served at, which a registry checks), `leafCount`, and `merkleRoot`.
+    - The root is RFC 6962's over the records' leaves, in page order. A leaf is SHA-256(0x00 ‖ the canonical JSON of `{kind, record, publisherId, publishedAt, host?}`), and a node is SHA-256(0x01 ‖ left ‖ right). A tree splits at the largest power of two below its size.
+    - A reader hashes the records, rebuilds the root and checks one signature. Signing costs one ES256 and one ML-DSA signature per page, not per record, and a page of 100 records costs a few hundred bytes a record instead of about 5 KB.
+    - A registry stores each record with the page's envelope, signature, `leafIndex` and inclusion proof (`batch` on the published record), so it can travel alone and be verified by `verifyRecord`. A record traveling alone still carries the page's signature: the saving is in bulk, not in one record.
+    - A published record carries its own `signature` or a `batch`, never both. `institution`, `license`, `person-profile` and `provider-profile` records stand alone and are never batched.
+    - Keys are judged as for any record. A page signed by a key later marked compromised voids each of its records received after the key's `validUntil`.
 - `GET /records`, `/records/{id}`, `/records/{id}/history`, `/publishers` and `/publishers/{id}` read. `/records/{id}` takes `?revision=`.
 - `GET /records` takes `?publisherId=` and `?kind=`. It and `GET /publishers` return up to 100 at a time, with a `cursor` for the next page.
 - `GET /providers` is `find_providers`, and `POST /products/search` is `discover_products`. Both are open.

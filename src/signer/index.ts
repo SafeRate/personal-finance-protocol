@@ -1,5 +1,5 @@
 /**
- * The edge signer (0.80.1): signs published records and property facts, hybrid (ES256 and ML-DSA), in any runtime with
+ * The edge signer (0.80.1): signs published records, pages of them (0.82.0) and property facts, hybrid (ES256 and ML-DSA), in any runtime with
  * Web Crypto, a Cloudflare Worker included, without nodejs_compat. It imports nothing from node: and no Buffer.
  *
  *   import { createEdgeSigner } from "personal-finance-protocol/signer";
@@ -20,12 +20,12 @@
  *  - A published key carrying a private field (`d`, a seed) is refused: the public key file has leaked a secret.
  */
 import { ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
-import { publishedRecordClaims, RECORD_TYP } from "../protocol/recordClaims";
+import { publishedRecordClaims, RECORD_TYP, PAGE_TYP, pageClaims, pageEnvelope, type PageRecordT, type PageEnvelopeT } from "../protocol/recordClaims";
 import { normalPropertyFacts, propertyFactsClaims, PROPERTY_FACTS_TYP, type PropertyFacts, type PropertyFactsT } from "../protocol/propertyFactsRecord";
 import type { z } from "zod";
 
 export { canonicalJson, canonicalHash } from "../core/canonical";
-export { publishedRecordClaims, RECORD_TYP } from "../protocol/recordClaims";
+export { publishedRecordClaims, RECORD_TYP, PAGE_TYP, pageClaims, pageEnvelope, pageRoot, recordLeaf, type PageRecordT, type PageEnvelopeT } from "../protocol/recordClaims";
 export { propertyFactsClaims, normalPropertyFacts, PROPERTY_FACTS_TYP } from "../protocol/propertyFactsRecord";
 
 /** An ES256 private key as a JWK: P-256 only. */
@@ -51,6 +51,11 @@ export interface EdgeSigner {
   signRecord<T extends RecordToSign>(p: T): Promise<T & Signed>;
   /** Signs property facts, as signPropertyFacts does: read through the schema first, defaults filled in, so the hash matches. */
   signPropertyFacts(r: Omit<z.input<typeof PropertyFacts>, "signature" | "cosignatures">): Promise<PropertyFactsT>;
+  /**
+   * Signs a page of records with one hybrid signature (0.82.0), as signPage does: they share a publisher, publishedAt
+   * and host, and none must stand alone. `page` is the URL the page will be served at.
+   */
+  signPage(records: PageRecordT[], page: string): Promise<{ batch: { envelope: PageEnvelopeT } & Signed; records: PageRecordT[] }>;
 }
 
 const ML = { "ML-DSA-65": ml_dsa65, "ML-DSA-87": ml_dsa87 } as const;
@@ -146,6 +151,11 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
     kids: { es256: es256.kid, mlDsa: mlDsa.kid },
     signClaims,
     async signRecord(p) { return { ...p, ...(await signClaims(RECORD_TYP, publishedRecordClaims(p))) }; },
+    async signPage(records, page) {
+      const e = pageEnvelope(records, page);
+      if (!e.ok) throw new Error(e.issue);
+      return { batch: { envelope: e.envelope, ...(await signClaims(PAGE_TYP, pageClaims(e.envelope))) }, records };
+    },
     async signPropertyFacts(r) {
       const normal = normalPropertyFacts(r);
       return { ...normal, ...(await signClaims(PROPERTY_FACTS_TYP, propertyFactsClaims(normal))) };

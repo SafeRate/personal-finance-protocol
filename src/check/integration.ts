@@ -158,7 +158,7 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
     const where = hostedRecordsUrl(man.records, domain);
     if ("error" in where) add("records", "Hosted records", "fail", where.error);
     else {
-      const r = await get(f, where.url), listing = r.json === undefined ? undefined : hostedListing(r.json, domain);
+      const r = await get(f, where.url), listing = r.json === undefined ? undefined : hostedListing(r.json, domain, where.url);
       // 0.81.0: an index of pages. The check reads the first few pages, each against its index entry, and says so
       if (listing?.ok && "pages" in listing) {
         const shown = listing.pages.slice(0, MAX_PAGES_CHECKED), total = listing.pages.reduce((n, p) => n + p.count, 0), bad: string[] = [];

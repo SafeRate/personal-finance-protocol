@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.81/public-record.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.82/public-record.schema.json",
   "title": "Public-record facts",
   "description": "Experimental. Facts a publisher states about an institution from public sources (HMDA, NMLS, call reports, FDIC, NCUA), each with its citation and retrieval date. Always labeled as the publisher's statement, never the institution's own; the institution's own records take precedence.",
   "x-stability": "experimental",
