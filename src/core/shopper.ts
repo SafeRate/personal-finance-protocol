@@ -522,6 +522,11 @@ export const Application = z.object({
       accountIds: z.array(z.string()).optional(),
     }).optional(),
   }).optional(),                                 // required once past draft
+  /**
+   * Signed property facts from data services (0.78.0), each a `property-facts` record kept exactly as received, so its
+   * signature can still be checked (propertyFactsIssues). Only on an application, under consent: never in a scenario.
+   */
+  propertyFacts: z.array(z.record(z.string(), z.unknown())).optional(),
   governmentMonitoring: z.object({ collected: z.boolean() }).optional(),   // HMDA data: export only, never a quote field
   export: z.object({ format: z.enum(["mismo_3_4", "mismo_3_6", "openids", "pdf"]), documentRef: z.string() }).optional(),   // required once delivered; MISMO converters are implementers' own (MISMO's license)
   deliveredAt: IsoDateTime.optional(),

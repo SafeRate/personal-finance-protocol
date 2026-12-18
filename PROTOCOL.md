@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.77`.** A patch release (0.77.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.78`.** A patch release (0.78.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1295,12 +1295,13 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Links for people.** Records can link to pages for people. These links are https URLs, signed with the rest of the record.
   - An institution can name its `website`.
   - A financing, deposit or insurance product can name its `applyUrl`. That is the page where a person applies, opens the account or starts a quote.
-- **Market data (0.77.0).** A data publisher, an institution of kind `data_publisher` that publishes market, reference or property data and offers no financial product, publishes `instrument` and `instrument-price` records like any publisher. Its institution record needs no charter, carries no deposit insurance or licensing exemption, and may list no identifiers. Its manifest is the keys-only kind ([section 1](#1-discovery)) and names its institution in `publisher.institutionId`, which registration requires.
+- **Market data (0.77.0).** A data publisher, an institution of kind `data_publisher` that publishes market, reference or property data and offers no financial product, publishes `instrument` and `instrument-price` records like any publisher. Publishers listing the same Treasury name the same issuer, `pfp:inst_us_treasury`, the Bureau of the Fiscal Service, which the project's registry holds (0.78.0); a government institution needs no charter. Its institution record needs no charter, carries no deposit insurance or licensing exemption, and may list no identifiers. Its manifest is the keys-only kind ([section 1](#1-discovery)) and names its institution in `publisher.institutionId`, which registration requires.
   - **Treasury auctions.** A Treasury instrument lists its auctions, oldest first, in `detail.auctions`, under the names TreasuryDirect's Marketable Securities API uses (`/TA_WS/securities/`, read 2026-12-17): `announcementDate`, `competitiveAuctionCloseDate` (the auction date), `issueDate`, `offeringAmount`, `highYield` (notes, bonds, TIPS), `highRate` and `investmentRate` (bills), `highDiscountMargin` (FRNs), `highPrice`, `grandTotalParRecognized` (tendered), `grandTotalParAwarded` (accepted), `bidToCoverRatio`, `reopening`, and for TIPS `indexRatioOnIssueDate` and `referenceCpiOnIssueDate`. Amounts are in cents, as everywhere in the protocol, so they end in `Cents`. TreasuryDirect's `pricePerAmount` is the 100 a price is per, not a price, and isn't carried.
   - A security's first auction isn't a reopening and every later one is. An auction is announced, held, then issued, and awards no more than was tendered. Only a bill's auction gives a high rate and an investment rate, only an FRN's a discount margin, and only a TIPS auction an index ratio.
   - **End-of-day prices.** An `instrument-price` record gives a security's prices on one day as its source published them. For Treasuries the source is `fedinvest`, TreasuryDirect's daily "Prices for Treasury Marketable Securities": `buy`, `sell` and `endOfDay`, all clean (no accrued interest) and per 100 of face. The names are the dealer's side: `buy` is the offer and `sell` the bid. `endOfDay` is a third price, not a mid or a close.
   - A side the source didn't quote is left out, never 0 and never inferred from the other side. The offer is often missing close to maturity. A day whose prices aren't published yet has no record.
-  - TIPS prices are real. A record may give the `indexRatio` for the settlement date: what a buyer pays is the price times the ratio. Computed accrued interest and dirty price are real too, before the ratio.
+  - TIPS prices are real. A record may give the `indexRatio` for the settlement date: what a buyer pays is the price times the ratio. Computed accrued interest and dirty price are real too, before the ratio. From 0.78.0, figures computed for a security with an `indexRatio` say `basis: "real"`: the yield is the real yield, and duration and convexity are per 100 of unindexed face, so a holder's money figures multiply by the ratio. Real risk figures come with the ratio.
+  - `retrievedAt`, when the publisher got the prices from its source, is optional from 0.78.0, for a publisher that can't attest it. When given, it's on or after `asOf`.
   - Figures the publisher computes, which the source doesn't publish, go in `computed`: yield to maturity, accrued interest, the dirty price and analytics. They name their `method`, the published price they start from (`fromPrice`) and the `settlementDate` they assume. The dirty price is the clean price plus accrued interest. A yield is left out where the method doesn't apply, such as an FRN.
 - **People.** An employer can publish a profile for a loan officer or agent, schema `person-profile`. The employer signs it, which says the person works there.
   - The profile gives a name, title, role, languages, an optional photo, bio, page, apply link and business contact. Links are https.
@@ -1679,6 +1680,16 @@ Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, 
 - signs what it produces, and says where each fact came from: signature evidence, a `verification`, or a fact whose source is `third_party_verification` or, for an estimate, `third_party_estimate`;
 - receives personal data only under the person's consent, whether a provider orders it (a credit report) or the person chooses it (linking their own account);
 - submits only what it signed: a service calling `submit_signature_evidence` must be the evidence's own service.
+
+**Signed property facts (0.78.0).** A property data service can sign what it says about one address as a `property-facts` record, so a provider can check the facts came from that service unchanged:
+
+- It's signed by the service with the keys its manifest lists at its domain, pinned like any publisher's, and hybrid like every durable record (ES256 and ML-DSA-65 or -87). The token type is its own, `pf-property-facts+jwt`, so it can't pass as a mandate, a binding or a published record, nor they as it.
+- The signature covers the address, the coordinates, how the address matched, each fact and its as-of date. A record carrying a field the signature doesn't cover is refused (`unsignedFields`), so a service's building or address id can't ride along looking signed. It names no such id: they change when a service refreshes its data.
+- The signature proves origin, not standing. Each fact keeps its own source: an estimate signed by a service is still `third_party_estimate`, and only a `regulated_determination` naming its document stands for one. A flood zone from a map is never a flood determination because it's signed.
+- It carries an exact address and a detailed picture of a home, so it travels only with a consented application, in `submit_application`'s `propertyFacts`, and the application keeps each record exactly as received. No scenario or quote request has a place for it ([section 18](#18-security-and-privacy)).
+- The provider checks it when it arrives (`propertyFactsIssues`), against the keys valid on its own clock, never the record's `issuedAt`, and refuses one dated in the future. A provider lists the services it accepts facts from (`dataServices`).
+- A `test` record is never relied on: a provider refuses one on a real application (test signature evidence works the same way).
+- The hash covers the record as the schema reads it, defaults filled in. A signer not using this package includes `"test": false` explicitly before hashing, or its hash won't match.
 
 Before 0.75.0 a signing service submitted evidence as a `publisher`, which is still accepted.
 

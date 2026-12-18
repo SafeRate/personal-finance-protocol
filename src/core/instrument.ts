@@ -146,7 +146,8 @@ export const InstrumentPrice = z.object({
   cusip: z.string().length(9).optional(),
   asOf: IsoDate,                                        // the day the prices are for
   source: z.enum(["fedinvest"]),
-  retrievedAt: IsoDateTime,
+  /** When the publisher got the prices from the source (optional from 0.78.0, for a publisher that can't attest it). */
+  retrievedAt: IsoDateTime.optional(),
   buy: z.number().positive().optional(),                // the offer
   sell: z.number().positive().optional(),               // the bid
   endOfDay: z.number().positive().optional(),
@@ -156,6 +157,11 @@ export const InstrumentPrice = z.object({
     settlementDate: IsoDate,
     method: z.string().min(1),                          // e.g. "street-convention YTM (coupons), 31 CFR 356 App. B (bills)"
     fromPrice: z.enum(["buy", "sell", "endOfDay"]),     // which published price the figures start from
+    /**
+     * The basis the figures are on (0.78.0). For TIPS, real: the yield is the real yield, and duration, convexity and
+     * accrued interest are per 100 of unindexed face, so a holder's money figures multiply by the index ratio.
+     */
+    basis: z.enum(["real", "nominal"]).optional(),
     yieldToMaturity: z.number().optional(),             // percent; left out where the method doesn't apply, such as an FRN
     accruedInterest: z.number().nonnegative().optional(),   // per 100 of face; for TIPS real, before the index ratio
     dirtyPrice: z.number().positive().optional(),       // per 100 of face: the clean price plus accrued interest; for TIPS real, before the index ratio
@@ -165,8 +171,11 @@ export const InstrumentPrice = z.object({
 }).superRefine((p, ctx) => {
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (p.buy == null && p.sell == null && p.endOfDay == null) issue(["endOfDay"], "a price record gives at least one price; a day with none isn't published yet");
-  if (p.retrievedAt.slice(0, 10) < p.asOf) issue(["retrievedAt"], "prices are retrieved on or after the day they're for");
+  if (p.retrievedAt && p.retrievedAt.slice(0, 10) < p.asOf) issue(["retrievedAt"], "prices are retrieved on or after the day they're for");
+  // 0.78.0: figures computed for an indexed security say they're real, whatever schemaVersion is stated (the field is new)
+  if (p.indexRatio != null && p.computed && p.computed.basis !== "real") issue(["computed", "basis"], "computed figures for an inflation-indexed security are real, and say so");
   if (p.computed) {
+    if (p.computed.basis === "real" && p.indexRatio == null && (p.computed.modifiedDuration != null || p.computed.convexity != null)) issue(["indexRatio"], "real risk figures come with the index ratio that turns them into money");
     if (p.computed.settlementDate < p.asOf) issue(["computed", "settlementDate"], "settlement is on or after the price date");
     if (p[p.computed.fromPrice] == null) issue(["computed", "fromPrice"], "computed figures start from a price the record gives");
     const base = p[p.computed.fromPrice];

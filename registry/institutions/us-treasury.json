@@ -1,0 +1,9 @@
+{
+  "id": "pfp:inst_us_treasury",
+  "schemaVersion": "0.78.0",
+  "legalName": "Bureau of the Fiscal Service, U.S. Department of the Treasury",
+  "country": "US",
+  "kind": "government",
+  "identifiers": [],
+  "website": "https://fiscal.treasury.gov"
+}

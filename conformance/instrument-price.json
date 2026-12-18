@@ -35,6 +35,51 @@
         "sell": 99.95,
         "endOfDay": 99.951
       }
+    },
+    {
+      "name": "tipsRealBasis",
+      "record": {
+        "id": "example:px-91282cxx0-2026-12-16",
+        "schemaVersion": "0.78.0",
+        "instrumentId": "example:ust-tips-91282cxx0",
+        "cusip": "91282CXX0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "endOfDay": 98.5,
+        "indexRatio": 1.21834,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "real yield to maturity on real cashflows, computed by the publisher",
+          "fromPrice": "endOfDay",
+          "basis": "real",
+          "yieldToMaturity": 2.31,
+          "accruedInterest": 0.36,
+          "dirtyPrice": 98.86,
+          "modifiedDuration": 2.2
+        }
+      }
+    },
+    {
+      "name": "noRetrievedAt",
+      "record": {
+        "id": "example:px-noretrieved",
+        "schemaVersion": "0.78.0",
+        "instrumentId": "example:ust-note-91282cyy0",
+        "cusip": "91282CYY0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "buy": 100.15625,
+        "sell": 100.125,
+        "endOfDay": 100.109375,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "street-convention yield to maturity, computed by the publisher from the source's clean prices",
+          "fromPrice": "endOfDay",
+          "yieldToMaturity": 3.975,
+          "accruedInterest": 0.351648,
+          "dirtyPrice": 100.461023
+        }
+      }
     }
   ],
   "invalid": [
@@ -145,6 +190,99 @@
         }
       },
       "expectIssue": "settlement is on or after"
+    },
+    {
+      "name": "tipsNoBasis",
+      "record": {
+        "id": "example:px-91282cxx0-2026-12-16",
+        "schemaVersion": "0.78.0",
+        "instrumentId": "example:ust-tips-91282cxx0",
+        "cusip": "91282CXX0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "endOfDay": 98.5,
+        "indexRatio": 1.21834,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "real yield to maturity on real cashflows, computed by the publisher",
+          "fromPrice": "endOfDay",
+          "yieldToMaturity": 2.31,
+          "accruedInterest": 0.36,
+          "dirtyPrice": 98.86,
+          "modifiedDuration": 2.2
+        }
+      },
+      "expectIssue": "computed figures for an inflation-indexed security are real"
+    },
+    {
+      "name": "tipsNominalBasis",
+      "record": {
+        "id": "example:px-91282cxx0-2026-12-16",
+        "schemaVersion": "0.78.0",
+        "instrumentId": "example:ust-tips-91282cxx0",
+        "cusip": "91282CXX0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "endOfDay": 98.5,
+        "indexRatio": 1.21834,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "real yield to maturity on real cashflows, computed by the publisher",
+          "fromPrice": "endOfDay",
+          "basis": "nominal",
+          "yieldToMaturity": 2.31,
+          "accruedInterest": 0.36,
+          "dirtyPrice": 98.86,
+          "modifiedDuration": 2.2
+        }
+      },
+      "expectIssue": "computed figures for an inflation-indexed security are real"
+    },
+    {
+      "name": "realRiskWithoutRatio",
+      "record": {
+        "id": "example:px-91282cxx0-2026-12-16",
+        "schemaVersion": "0.78.0",
+        "instrumentId": "example:ust-tips-91282cxx0",
+        "cusip": "91282CXX0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "endOfDay": 98.5,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "real yield to maturity on real cashflows, computed by the publisher",
+          "fromPrice": "endOfDay",
+          "basis": "real",
+          "yieldToMaturity": 2.31,
+          "accruedInterest": 0.36,
+          "dirtyPrice": 98.86,
+          "modifiedDuration": 2.2
+        }
+      },
+      "expectIssue": "real risk figures come with the index ratio"
+    },
+    {
+      "name": "realConvexityWithoutRatio",
+      "record": {
+        "id": "example:px-91282cxx0-2026-12-16",
+        "schemaVersion": "0.78.0",
+        "instrumentId": "example:ust-tips-91282cxx0",
+        "cusip": "91282CXX0",
+        "asOf": "2026-12-16",
+        "source": "fedinvest",
+        "endOfDay": 98.5,
+        "computed": {
+          "settlementDate": "2026-12-17",
+          "method": "real yield to maturity on real cashflows, computed by the publisher",
+          "fromPrice": "endOfDay",
+          "basis": "real",
+          "yieldToMaturity": 2.31,
+          "accruedInterest": 0.36,
+          "dirtyPrice": 98.86,
+          "convexity": 5.9
+        }
+      },
+      "expectIssue": "real risk figures come with the index ratio"
     }
   ]
 }

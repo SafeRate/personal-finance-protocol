@@ -43,6 +43,12 @@
       "hash": "sha256:98ebc38d9a40312cee746d78a2197e4a359fd83eb973a32ea8ff9032154634aa"
     },
     {
+      "kind": "institution",
+      "id": "pfp:inst_us_treasury",
+      "file": "institutions/us-treasury.json",
+      "hash": "sha256:0ec25cedddfba1d2e53990cbda775ee13829d9e96f5e8492260b6f8e33fe0924"
+    },
+    {
       "kind": "guideline",
       "id": "pfp:fannie-mae-conventional-du",
       "file": "guidelines/fannie-mae-du.json",

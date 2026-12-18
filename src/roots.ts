@@ -20,6 +20,7 @@ import { QuoteRequest, QuoteResponse } from "./protocol/requests";
 import { ProviderProfile } from "./protocol/providers";
 import { ShopperNotifications, ContactRelease, ForwardedQuote } from "./protocol/shopper";
 import { SignatureRequest, SignatureEvidence } from "./protocol/signing";
+import { PropertyFacts } from "./protocol/propertyFacts";
 import { Prequalification, PrequalLetter } from "./protocol/prequal";
 import { PurchaseTransaction } from "./protocol/transaction";
 import { CreditReport, Verification, UnderwritingFindings, Appraisal, RateLock } from "./protocol/underwriting";
@@ -91,6 +92,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "forwarded-quote": { schema: ForwardedQuote, stability: "experimental" },
   "signature-request": { schema: SignatureRequest, stability: "experimental" },
   "signature-evidence": { schema: SignatureEvidence, stability: "experimental" },
+  "property-facts": { schema: PropertyFacts, stability: "experimental" },   // 0.78.0
   "prequalification": { schema: Prequalification, stability: "experimental" },
   "prequal-letter": { schema: PrequalLetter, stability: "experimental" },
   "purchase-transaction": { schema: PurchaseTransaction, stability: "experimental" },

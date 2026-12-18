@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.77/instrument-price.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.78/instrument-price.schema.json",
   "title": "Instrument price",
   "description": "Experimental. A security's end-of-day prices on one day, as a source published them, with any figures the publisher computed from them. Prices are clean, per 100 of face; a side the source didn't quote is left out.",
   "x-stability": "experimental",
@@ -44,7 +44,7 @@
       "type": "string",
       "format": "date-time",
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-      "description": "When the publisher retrieved them."
+      "description": "When the publisher got them from the source; optional from 0.78.0 for a publisher that can't attest it."
     },
     "buy": {
       "type": "number",
@@ -86,6 +86,13 @@
             "endOfDay"
           ]
         },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "real",
+            "nominal"
+          ]
+        },
         "yieldToMaturity": {
           "type": "number"
         },
@@ -109,14 +116,13 @@
         "method",
         "fromPrice"
       ],
-      "description": "Figures the publisher computed, not the source: yield to maturity, accrued interest, dirty price and analytics, with the method, the price they start from and the settlement date they assume. For TIPS, accrued interest and the dirty price are real, before the index ratio."
+      "description": "Figures the publisher computed, not the source: yield to maturity, accrued interest, dirty price and analytics, with the method, the price they start from and the settlement date they assume. For TIPS, accrued interest and the dirty price are real, before the index ratio; from 0.78.0 basis says real, and duration and convexity are per 100 of unindexed face."
     }
   },
   "required": [
     "id",
     "instrumentId",
     "asOf",
-    "source",
-    "retrievedAt"
+    "source"
   ]
 }

@@ -19,6 +19,7 @@ const SUITES = [
   "test/registry.test.ts",
   "test/key-pinning.test.ts",
   "test/shopper-dids.test.ts",
+  "test/property-facts.test.ts",
   "test/poppy.test.ts",
   "test/poppy-bridges.test.ts",
   "test/integration-check.test.ts",

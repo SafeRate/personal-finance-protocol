@@ -233,7 +233,8 @@ export const OPERATIONS = {
   create_application: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications", mutating: true,
     request: z.object({ scenarioId: RecordId, productId: RecordId, providerId: RecordId, householdRef: RecordId }), response: z.object({ application: Application }) },
   submit_application: { capability: "org.personalfinanceprotocol.applications", rest: "POST /applications/{applicationId}/submit", mutating: true, mandate: "data_sharing_consent",
-    request: z.object({ applicationId: RecordId, consent: SignedMandate }), response: z.object({ application: Application }) },
+    /** propertyFacts (0.78.0): signed records from data services, checked against each service's keys when received. */
+    request: z.object({ applicationId: RecordId, consent: SignedMandate, propertyFacts: z.array(z.record(z.string(), z.unknown())).max(20).optional() }), response: z.object({ application: Application }) },
   get_application: { capability: "org.personalfinanceprotocol.applications", rest: "GET /applications/{applicationId}", mutating: false,
     request: z.object({ applicationId: RecordId }), response: z.object({ application: Application }) },
   list_quotes: { capability: "org.personalfinanceprotocol.quotes", rest: "GET /applications/{applicationId}/quotes", mutating: false,

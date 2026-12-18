@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.77/insurance-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.78/insurance-product.schema.json",
   "title": "Insurance product",
   "description": "Experimental. A policy or annuity an insurer offers: line, market, coverages (cents), risk questions, annuity terms.",
   "x-stability": "experimental",

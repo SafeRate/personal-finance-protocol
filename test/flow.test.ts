@@ -7,6 +7,9 @@ import { z } from "zod";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceProvider } from "../src/protocol/reference";
+import { signPropertyFacts } from "../src/protocol/propertyFacts";
+import { generateMlDsa } from "../src/protocol/signatures";
+import { keysFromManifest, RecordKey } from "../src/protocol/registry";
 import { LimitTable } from "../src/core/limits";
 import { Manifest, Envelope, ProtocolError, CAPABILITY_VERSION, OPERATIONS, mcpTools } from "../src/protocol/protocol";
 import { signMandate, canonicalHash, quoteTermsHash, type MandateClaimsT } from "../src/protocol/mandates";
@@ -39,7 +42,11 @@ const household = { id: HH, people: [{ id: "example:p1", roles: ["borrower"] as 
       { valueCents: 51000000, effectiveDate: "2026-11-01", method: "automated_valuation_model" as const, provider: "publisher" },
     ] }] };
 
-const provider = new ReferenceProvider({ requestSigning: "off",   // this flow is about the protocol's steps; signing is tested in security.test.ts
+// a data service whose signed property facts the provider accepts (0.78.0)
+const svcEc = generateKeyPairSync("ec", { namedCurve: "P-256" }), svcPq = generateMlDsa("ML-DSA-65");
+const svcJwk = svcEc.publicKey.export({ format: "jwk" }) as { x: string; y: string };
+const dataServices = { "data.example": keysFromManifest([RecordKey.parse({ kid: "svc-es256", jwk: { kty: "EC", crv: "P-256", x: svcJwk.x, y: svcJwk.y } }), RecordKey.parse({ kid: "svc-mldsa65", jwk: svcPq.jwk })]) };
+const provider = new ReferenceProvider({ requestSigning: "off", dataServices,   // this flow is about the protocol's steps; signing is tested in security.test.ts
 
   products: [conforming, heloc, minAppraisal], households: [household], personKeys: { "person-key-1": publicKey },
   now: () => NOW, identityVerificationRequired: true,
@@ -142,8 +149,15 @@ const s4b = call("submit_application", { applicationId: appId, consent: consent(
 report(s4b.body.status === "needs_human" && (s4b.body.messages as { content: string }[]).some((m) => m.content.includes("example:person-1")),
   "handoff: identity is verified per person: another member of the household verifying doesn't count for the person applying");
 provider.completeIdentityVerification(HH, "example:person-1");
-const s5 = call("submit_application", { applicationId: appId, consent: consent() }, { "idempotency-key": "submit-5" });
+const facts = signPropertyFacts({ id: "pf-1", schemaVersion: "0.78.0", service: { name: "Example Property Data", domain: "data.example" }, issuedAt: NOW,
+  subject: { address: { line1: "100 Example St", city: "Springfield", state: "IL", zip5: "62701" }, latitude: 39.799, longitude: -89.644, matchPrecision: "exact" },
+  facts: [{ attributeId: "flood_zone", value: "X", asOf: NOW.slice(0, 10), source: { kind: "third_party_estimate" } }] }, svcEc.privateKey, "svc-es256", [{ key: svcPq.secretKey, kid: "svc-mldsa65" }]);
+const s5bad = call("submit_application", { applicationId: appId, consent: consent(), propertyFacts: [{ ...facts, facts: [{ ...facts.facts[0], value: "AE" }] }] }, { "idempotency-key": "submit-5-bad" });
+report(s5bad.body.status === "rejected" && (s5bad.body.messages as { content: string }[]).some((m) => m.content.includes("changed after")),
+  "application: property facts changed after the service signed them are refused at submission");
+const s5 = call("submit_application", { applicationId: appId, consent: consent(), propertyFacts: [facts] }, { "idempotency-key": "submit-5" });
 report(data<{ application: { status: string } }>(s5).application.status === "delivered", "application: delivered after verification");
+report((data<{ application: { propertyFacts?: unknown[] } }>(s5).application.propertyFacts ?? []).length === 1, "application: signed property facts travel with it, as received");
 
 // ---- 5. provider quote with a must-present Loan Estimate
 const leHash = canonicalHash({ document: "loan-estimate-v1", noteRate: 5.99 });

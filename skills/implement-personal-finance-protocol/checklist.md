@@ -1,7 +1,7 @@
-# Requirements checklist (v0.77)
+# Requirements checklist (v0.78)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 288 statements:
-2 SHOULD NOT, 89 MUST NOT, 56 MUST, 10 SHOULD, 34 REFUSED, 56 ONLY, 41 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 295 statements:
+2 SHOULD NOT, 95 MUST NOT, 56 MUST, 10 SHOULD, 34 REFUSED, 57 ONLY, 41 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-c83db6`: A patch release (0.77.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-135e8b`: A patch release (0.78.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -312,6 +312,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REFUSED** `pfp-11a-c2d6a5`: A record for another publisher is refused.
 - [ ] **ONLY** `pfp-11a-bb765f`: Only a bill's auction gives a high rate and an investment rate, only an FRN's a discount margin, and only a TIPS auction an index ratio.
 - [ ] **MUST NOT** `pfp-11a-8ee51a`: A side the source didn't quote is left out, never 0 and never inferred from the other side.
+- [ ] **MUST NOT** `pfp-11a-67e933`: `retrievedAt`, when the publisher got the prices from its source, is optional from 0.78.0, for a publisher that can't attest it.
 - [ ] **MUST NOT** `pfp-11a-e2a885`: A copy someone kept can't be published again, pushed or pulled.
 - [ ] **MUST NOT** `pfp-11a-297417`: When the person asked, the id stays closed: the employer can't sign it again with a new date.
 - [ ] **MUST NOT** `pfp-11a-0418e2`: Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
@@ -395,6 +396,12 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **ONLY** `pfp-16-2b5dc0`: receives personal data only under the person's consent, whether a provider orders it (a credit report) or the person chooses it (linking their own account);
 - [ ] **MUST** `pfp-16-275404`: submits only what it signed: a service calling `submit_signature_evidence` must be the evidence's own service.
+- [ ] **MUST NOT** `pfp-16-4b0bef`: The token type is its own, `pf-property-facts+jwt`, so it can't pass as a mandate, a binding or a published record, nor they as it.
+- [ ] **MUST NOT** `pfp-16-908246`: A record carrying a field the signature doesn't cover is refused (`unsignedFields`), so a service's building or address id can't ride along looking signed.
+- [ ] **MUST NOT** `pfp-16-71a174`: A flood zone from a map is never a flood determination because it's signed.
+- [ ] **ONLY** `pfp-16-5b1f5e`: It carries an exact address and a detailed picture of a home, so it travels only with a consented application, in `submit_application`'s `propertyFacts`, and the application keeps each record exactly as received.
+- [ ] **MUST NOT** `pfp-16-5afd76`: The provider checks it when it arrives (`propertyFactsIssues`), against the keys valid on its own clock, never the record's `issuedAt`, and refuses one dated in the future.
+- [ ] **MUST NOT** `pfp-16-daeb48`: A `test` record is never relied on: a provider refuses one on a real application (test signature evidence works the same way).
 - [ ] **MUST NOT** `pfp-16-4d0d65`: It never gets a connection of its own.
 - [ ] **ONLY** `pfp-16-32dd4f`: A shopper's agent acts only for its household, and a provider only on applications sent to it.
 - [ ] **REFUSED** `pfp-16-8f23ec`: Missing credentials are `401 protocol.unauthorized`.

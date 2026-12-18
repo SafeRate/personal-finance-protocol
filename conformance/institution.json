@@ -247,6 +247,16 @@
         "domain": "data.example",
         "website": "https://data.example"
       }
+    },
+    {
+      "name": "governmentNoCharter",
+      "record": {
+        "id": "example:inst_government",
+        "schemaVersion": "0.78.0",
+        "legalName": "Example Government Agency",
+        "kind": "government",
+        "identifiers": []
+      }
     }
   ],
   "invalid": [

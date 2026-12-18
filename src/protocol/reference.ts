@@ -18,6 +18,8 @@ import { InfoRequest, fulfill, review } from "../core/infoRequests";
 import { accessIssue, OPERATION_ACCESS, verifyRequest, type Principal } from "./security";
 import { ROUTED, type Routing } from "./routed";
 import { zodIssues, sameDigest } from "../core/primitives";
+import { propertyFactsIssues } from "./propertyFacts";
+import type { SigningKey } from "./registry";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -54,6 +56,8 @@ export type ProviderOptions = {
    * operations answer 501. They go through the same checks as the rest: headers, signature, role, scope, idempotency.
    */
   routing?: Routing;
+  /** Data services whose signed property facts this provider accepts (0.78.0): by domain, the keys each lists at its own domain. */
+  dataServices?: Record<string, Record<string, SigningKey>>;
 };
 
 /** A dotted path's value in a body ("closing.id"). */
@@ -299,7 +303,13 @@ export class ReferenceProvider {
         if (c && c.fields.includes("transactions") !== (c.transactions != null))
           issues.push(msg("mandate.scope_mismatch", { content: "Raw transactions need a transactions scope (months and accounts), and a scope needs the transactions field." }));
         if (c?.transactions && !c.humanPresent) issues.push(msg("mandate.human_required", { content: "Sharing raw transactions needs the person present." }));
+        // 0.78.0: signed property facts, checked at receipt against the service's own keys, on this provider's clock
+        const facts = (b.propertyFacts ?? []) as unknown[];
+        for (const [i, f] of facts.entries())
+          for (const p of propertyFactsIssues(f, (d) => (Object.hasOwn(this.o.dataServices ?? {}, d) ? this.o.dataServices![d] : undefined), this.o.now()))
+            issues.push(msg("operation.refused", { content: `propertyFacts[${i}]: ${p}` }));
         if (issues.length) return this.env(op, requestId, "rejected", { application: app }, issues);
+        if (facts.length) app.propertyFacts = facts as Record<string, unknown>[];
         app.consent = { fields: c!.fields, grantedAt: c!.issuedAt, ssn: c!.ssn, expiresAt: c!.expiresAt, mandateId: c!.id, transactions: c!.transactions };
         if (app.status === "draft") this.transition(app, "consented", "shopper");
         // each applicant verifies their own identity: the applicants named, or else the person who consented

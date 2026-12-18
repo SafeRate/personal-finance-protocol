@@ -26,6 +26,7 @@ export * from "./security";
 export * from "./shopper";
 export * from "./signatures";
 export * from "./signing";
+export * from "./propertyFacts";
 export * from "./transaction";
 export * from "./ucp";
 export * from "./a2a";

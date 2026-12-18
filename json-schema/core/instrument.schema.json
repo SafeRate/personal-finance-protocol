@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.77/instrument.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.78/instrument.schema.json",
   "title": "Instrument",
   "description": "Something a person can own: a Treasury, MBS pool, bond, brokered CD, fund, stock, or digital asset. Reference data, not a recommendation; listing is a publisher's choice.",
   "x-stability": "stable",

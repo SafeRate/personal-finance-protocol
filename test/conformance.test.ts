@@ -789,6 +789,12 @@ report(cook("2026-11-25", cook26).decision === "eligible" && cook("2026-11-25", 
   "registry limits: Cook County in 2026, at the FHFA limit and $1 over");
 report(cook27 > cook26 && cook("2027-01-15", cook26 + 100).decision === "eligible", "registry limits: in 2027 the 2027 table applies");
 const index = JSON.parse(readFileSync("registry/index.json", "utf8")).records as { file: string; hash: string; kind: string }[];
+// 0.78.0: the project's shared institutions parse, sit in its own namespace, and are in the index
+for (const r of index.filter((x) => x.kind === "institution")) {
+  const p = Institution.safeParse(JSON.parse(readFileSync(`registry/${r.file}`, "utf8")));
+  report(p.success && p.data.id.startsWith("pfp:"), `registry institution: ${r.file} is a valid institution in pfp:`, p.success ? "" : p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+}
+report(index.some((x) => x.kind === "institution" && x.file === "institutions/us-treasury.json"), "registry: the U.S. Treasury is a shared issuer, pfp:inst_us_treasury");
 const stale = index.filter((r) => {
   const rec = JSON.parse(readFileSync(`registry/${r.file}`, "utf8"));
   return canonicalHash(r.kind === "attributes" ? { id: "pfp:attributes", count: rec.length, attributes: rec } : rec) !== r.hash;
@@ -909,7 +915,7 @@ report(usdaIpc.decision === "ineligible", "USDA: seller concessions above 6% of 
 const hecm = byYear("pfp:hud-hecm-2026");
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
-report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELINES.length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
+report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELINES.length + index.filter((r) => r.kind === "institution").length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
 
 // the evaluator's smaller checks
 {

@@ -73,7 +73,7 @@ export const Institution = z.object({
     scheme: z.enum(["nmls", "lei", "rssd", "fdic_cert", "ncua_charter", "naic", "npn", "crd", "sec_file"]),
     value: z.string(),
   })),
-  /** Required for every kind but data_publisher (0.77.0), an ordinary company with no charter to name. */
+  /** Required for every kind but data_publisher (0.77.0), an ordinary company with no charter to name, and government (0.78.0). */
   charter: Charter.optional(),
   depositInsurance: DepositInsurance.optional(),
   exemptions: z.array(Exemption).default([]),
@@ -95,7 +95,7 @@ export const Institution = z.object({
   if (i.kind === "data_publisher") {   // 0.77.0
     if (i.depositInsurance && i.depositInsurance.insurer !== "none") issue(["depositInsurance"], "a data publisher holds no deposits");
     if (i.exemptions.length) issue(["exemptions"], "a data publisher offers no product a licensing exemption would cover");
-  } else if (!i.charter) issue(["charter"], "an institution names its charter (only a data publisher may leave it out)");
+  } else if (!i.charter && i.kind !== "government") issue(["charter"], "an institution names its charter (only a data publisher or a government may leave it out)");
   const charterType: string = i.charter?.type ?? "";
   if (i.manifestHost && (!i.domain || (i.manifestHost !== i.domain && !i.manifestHost.endsWith(`.${i.domain}`))))
     issue(["manifestHost"], "the manifest host is the domain or one of its subdomains");

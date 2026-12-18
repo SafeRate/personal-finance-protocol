@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.78.0 — Property facts a service signs
+
+Published 2026-12-18. Minor: one new record type and new fields. Records written for earlier versions stay valid.
+
+- **Signed property facts: `property-facts` (experimental).** A data service signs what it says about one address: the address, coordinates and how they matched, and facts, each with its own source and as-of date. Hybrid signatures, its own token type (`pf-property-facts+jwt`), and fields the signature doesn't cover are refused. The signature proves origin, not standing: an estimate stays an estimate. It travels only with a consented application (`submit_application`'s `propertyFacts`, kept as received on the application), never in a scenario or quote request. A provider checks it at receipt with `propertyFactsIssues`, on its own clock, against the services it lists in `dataServices`, and refuses a `test` record unless asked to accept test records (`allowTest`). A signer not using this package includes `"test": false` before hashing.
+- **TIPS figures say their basis.** `instrument-price` `computed.basis` is `real` or `nominal`; with an `indexRatio` it must be `real`, and real risk figures (duration or convexity) come with the ratio.
+- **`retrievedAt` is optional** on `instrument-price`, for a publisher that can't attest when it got the source's prices. When given, it's still on or after `asOf`.
+- **A shared Treasury issuer.** The project registry holds `pfp:inst_us_treasury`, the Bureau of the Fiscal Service (31 CFR part 356, read 2026-12-17), so every publisher listing a Treasury names the same issuer. A `government` institution needs no charter.
+
 ## 0.77.0 — Market data, and estimates that say so
 
 Published 2026-12-17. Minor: new schema fields and one new record type. Records written for earlier versions stay valid.
