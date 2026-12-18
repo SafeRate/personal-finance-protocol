@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.83/message.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.84/message.schema.json",
   "title": "Message",
   "description": "A business outcome reported with HTTP 200: stable dotted code, type, severity, human content, and the field and path it concerns.",
   "x-stability": "stable",
@@ -64,6 +64,7 @@
         "eligibility.limit_unknown",
         "eligibility.concessions_reduce_price",
         "eligibility.value_is_estimate",
+        "eligibility.third_party_terms",
         "eligibility.program_not_open",
         "mandate.required",
         "mandate.invalid_signature",

@@ -10,6 +10,13 @@
  *
  * Funding runs out and comes back: a program that has stopped taking reservations says so in meta.status (paused or
  * closed_to_new), and screening refuses it until it's active again.
+ *
+ * 0.84.0: someone other than the administrator may publish a program, from the administrator's public information: a
+ * lender that offers it, or a data publisher. The record stays the publisher's own (institutionId is the publisher, and
+ * its id is in the publisher's namespace), and its `administrator` names who runs the program, the https page its terms
+ * come from, and when they were checked. Its results say it isn't the administrator's own. When an approved,
+ * domain-verified administrator publishes the program itself, under the id administrator.programId names, its record
+ * takes the copy's place; nothing else replaces a copy, not a matching name and not another publisher's copy.
  */
 import { z } from "zod";
 import { ruleIssues } from "../engine/ruleCheck";
@@ -62,8 +69,20 @@ export const AssistanceRepayment = z.strictObject({
 export const DownPaymentAssistance = z.object({
   id: RecordId,
   schemaVersion: SchemaVersionTag,
-  /** Who runs the program and publishes it: a housing finance agency, a city, a nonprofit. */
+  /** Who publishes it: the administrator itself, or (with administratorId) a lender or data publisher stating its terms. */
   institutionId: RecordId,
+  /**
+   * 0.84.0: who runs the program, when that isn't the publisher; absent, the publisher runs it. Its name; its
+   * institution record id, when it has one; the administrator's own https page the terms come from; when they were
+   * checked; and the id the administrator's own record of the program has, or will have, which takes this one's place.
+   */
+  administrator: z.strictObject({
+    name: z.string().min(1),
+    institutionId: RecordId.optional(),
+    sourceUrl: HttpsUrl,
+    checkedAt: IsoDate,
+    programId: RecordId.optional(),
+  }).optional(),
   programName: z.string().min(1),
   effectiveDate: IsoDate,
   expirationDate: IsoDate.optional(),
@@ -117,5 +136,10 @@ export const DownPaymentAssistance = z.object({
     if (r.forgiveness && r.termMonths != null && r.forgiveness.afterMonths > r.termMonths) issue(["repayment", "forgiveness", "afterMonths"], "it's forgiven within its term");
   }
   for (const m of ruleIssues(d.rules, "rules", true, d.schemaVersion ?? "")) issue(["rules"], m);
+  // 0.84.0: a program someone else publishes names its administrator as someone else, and its program in their namespace
+  const ad = d.administrator;
+  if (ad?.institutionId != null && ad.institutionId === d.institutionId) issue(["administrator", "institutionId"], "the administrator is someone other than the publisher; leave administrator out when the publisher runs the program");
+  if (ad?.programId != null && ad.institutionId == null) issue(["administrator", "programId"], "the administrator's own program id goes with its institutionId");
+  else if (ad?.programId != null && ad.programId.split(":")[0] !== ad.institutionId!.split(":")[0]) issue(["administrator", "programId"], "the administrator's own record is in the administrator's namespace");
 });
 export type DownPaymentAssistanceT = z.infer<typeof DownPaymentAssistance>;

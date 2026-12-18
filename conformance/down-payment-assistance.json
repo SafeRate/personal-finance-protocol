@@ -368,6 +368,201 @@
         },
         "applyUrl": "https://hfa.example/homebuyers/assistance"
       }
+    },
+    {
+      "name": "thirdParty",
+      "record": {
+        "id": "example:dpa-hfa-first-home",
+        "schemaVersion": "0.84.0",
+        "institutionId": "example:inst_lakeside_lending",
+        "programName": "Example First Home Assistance",
+        "effectiveDate": "2026-07-01",
+        "expirationDate": "2027-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://hfa.example/homebuyers/assistance",
+              "retrievedAt": "2026-12-18T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "weekly",
+            "staleAfterHours": 336
+          }
+        },
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "form": "forgivable_second",
+        "uses": [
+          "down_payment",
+          "closing_costs"
+        ],
+        "amount": {
+          "pct": 4,
+          "of": "loan_amount",
+          "maxCents": 1500000
+        },
+        "repayment": {
+          "rate": 0,
+          "termMonths": 360,
+          "monthlyPayment": false,
+          "forgiveness": {
+            "afterMonths": 60,
+            "schedule": "monthly_pro_rata"
+          },
+          "dueOn": [
+            "sale",
+            "refinance",
+            "transfer_of_title",
+            "no_longer_primary_residence"
+          ]
+        },
+        "pairsWith": {
+          "mortgageTypes": [
+            "conventional",
+            "fha"
+          ],
+          "programs": [
+            "hfa_preferred"
+          ],
+          "lenders": "participating"
+        },
+        "eligibility": {
+          "qualifiers": {
+            "firstTimeBuyer": "required",
+            "incomeLimit": {
+              "ref": "area_median_income",
+              "basis": "county",
+              "pctOfAmi": {
+                "max": 120
+              }
+            }
+          },
+          "minCreditScore": 640,
+          "maxDti": 45,
+          "maxPurchasePriceCents": 45000000,
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "condo",
+            "pud"
+          ],
+          "homebuyerEducation": {
+            "required": true,
+            "note": "a HUD-approved housing counseling agency's course"
+          },
+          "minBuyerContributionCents": 100000
+        },
+        "applyUrl": "https://hfa.example/homebuyers/assistance",
+        "administrator": {
+          "name": "Example Housing Finance Agency",
+          "institutionId": "example-hfa:institution",
+          "sourceUrl": "https://hfa.example/homebuyers/assistance",
+          "checkedAt": "2026-12-18",
+          "programId": "example-hfa:dpa-first-home"
+        }
+      }
+    },
+    {
+      "name": "thirdPartyUnregisteredAdministrator",
+      "record": {
+        "id": "example:dpa-county-grant",
+        "schemaVersion": "0.84.0",
+        "institutionId": "example:inst_lakeside_lending",
+        "programName": "Example First Home Assistance",
+        "effectiveDate": "2026-07-01",
+        "expirationDate": "2027-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://hfa.example/homebuyers/assistance",
+              "retrievedAt": "2026-12-18T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "weekly",
+            "staleAfterHours": 336
+          }
+        },
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "form": "grant",
+        "uses": [
+          "down_payment",
+          "closing_costs"
+        ],
+        "amount": {
+          "flatCents": 500000
+        },
+        "pairsWith": {
+          "mortgageTypes": [
+            "conventional",
+            "fha"
+          ],
+          "programs": [
+            "hfa_preferred"
+          ],
+          "lenders": "participating"
+        },
+        "eligibility": {
+          "qualifiers": {
+            "firstTimeBuyer": "required",
+            "incomeLimit": {
+              "ref": "area_median_income",
+              "basis": "county",
+              "pctOfAmi": {
+                "max": 120
+              }
+            }
+          },
+          "minCreditScore": 640,
+          "maxDti": 45,
+          "maxPurchasePriceCents": 45000000,
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "condo",
+            "pud"
+          ],
+          "homebuyerEducation": {
+            "required": true,
+            "note": "a HUD-approved housing counseling agency's course"
+          },
+          "minBuyerContributionCents": 100000
+        },
+        "applyUrl": "https://hfa.example/homebuyers/assistance",
+        "administrator": {
+          "name": "Example County Housing Trust",
+          "sourceUrl": "https://county.example/housing/grant",
+          "checkedAt": "2026-12-15"
+        }
+      }
     }
   ],
   "invalid": [
@@ -1837,6 +2032,544 @@
         "applyUrl": "https://hfa.example/homebuyers/assistance"
       },
       "expectIssue": "institutionId"
+    },
+    {
+      "name": "thirdPartyWithoutCheckedDate",
+      "record": {
+        "id": "example:dpa-hfa-first-home",
+        "schemaVersion": "0.84.0",
+        "institutionId": "example:inst_lakeside_lending",
+        "programName": "Example First Home Assistance",
+        "effectiveDate": "2026-07-01",
+        "expirationDate": "2027-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://hfa.example/homebuyers/assistance",
+              "retrievedAt": "2026-12-18T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "weekly",
+            "staleAfterHours": 336
+          }
+        },
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "form": "forgivable_second",
+        "uses": [
+          "down_payment",
+          "closing_costs"
+        ],
+        "amount": {
+          "pct": 4,
+          "of": "loan_amount",
+          "maxCents": 1500000
+        },
+        "repayment": {
+          "rate": 0,
+          "termMonths": 360,
+          "monthlyPayment": false,
+          "forgiveness": {
+            "afterMonths": 60,
+            "schedule": "monthly_pro_rata"
+          },
+          "dueOn": [
+            "sale",
+            "refinance",
+            "transfer_of_title",
+            "no_longer_primary_residence"
+          ]
+        },
+        "pairsWith": {
+          "mortgageTypes": [
+            "conventional",
+            "fha"
+          ],
+          "programs": [
+            "hfa_preferred"
+          ],
+          "lenders": "participating"
+        },
+        "eligibility": {
+          "qualifiers": {
+            "firstTimeBuyer": "required",
+            "incomeLimit": {
+              "ref": "area_median_income",
+              "basis": "county",
+              "pctOfAmi": {
+                "max": 120
+              }
+            }
+          },
+          "minCreditScore": 640,
+          "maxDti": 45,
+          "maxPurchasePriceCents": 45000000,
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "condo",
+            "pud"
+          ],
+          "homebuyerEducation": {
+            "required": true,
+            "note": "a HUD-approved housing counseling agency's course"
+          },
+          "minBuyerContributionCents": 100000
+        },
+        "applyUrl": "https://hfa.example/homebuyers/assistance",
+        "administrator": {
+          "name": "Example Housing Finance Agency",
+          "institutionId": "example-hfa:institution",
+          "sourceUrl": "https://hfa.example/homebuyers/assistance",
+          "programId": "example-hfa:dpa-first-home"
+        }
+      },
+      "expectIssue": "checkedAt"
+    },
+    {
+      "name": "thirdPartyHttpSource",
+      "record": {
+        "id": "example:dpa-hfa-first-home",
+        "schemaVersion": "0.84.0",
+        "institutionId": "example:inst_lakeside_lending",
+        "programName": "Example First Home Assistance",
+        "effectiveDate": "2026-07-01",
+        "expirationDate": "2027-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://hfa.example/homebuyers/assistance",
+              "retrievedAt": "2026-12-18T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "weekly",
+            "staleAfterHours": 336
+          }
+        },
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "form": "forgivable_second",
+        "uses": [
+          "down_payment",
+          "closing_costs"
+        ],
+        "amount": {
+          "pct": 4,
+          "of": "loan_amount",
+          "maxCents": 1500000
+        },
+        "repayment": {
+          "rate": 0,
+          "termMonths": 360,
+          "monthlyPayment": false,
+          "forgiveness": {
+            "afterMonths": 60,
+            "schedule": "monthly_pro_rata"
+          },
+          "dueOn": [
+            "sale",
+            "refinance",
+            "transfer_of_title",
+            "no_longer_primary_residence"
+          ]
+        },
+        "pairsWith": {
+          "mortgageTypes": [
+            "conventional",
+            "fha"
+          ],
+          "programs": [
+            "hfa_preferred"
+          ],
+          "lenders": "participating"
+        },
+        "eligibility": {
+          "qualifiers": {
+            "firstTimeBuyer": "required",
+            "incomeLimit": {
+              "ref": "area_median_income",
+              "basis": "county",
+              "pctOfAmi": {
+                "max": 120
+              }
+            }
+          },
+          "minCreditScore": 640,
+          "maxDti": 45,
+          "maxPurchasePriceCents": 45000000,
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "condo",
+            "pud"
+          ],
+          "homebuyerEducation": {
+            "required": true,
+            "note": "a HUD-approved housing counseling agency's course"
+          },
+          "minBuyerContributionCents": 100000
+        },
+        "applyUrl": "https://hfa.example/homebuyers/assistance",
+        "administrator": {
+          "name": "Example Housing Finance Agency",
+          "institutionId": "example-hfa:institution",
+          "sourceUrl": "http://hfa.example/assistance",
+          "checkedAt": "2026-12-18",
+          "programId": "example-hfa:dpa-first-home"
+        }
+      },
+      "expectIssue": "sourceUrl"
+    },
+    {
+      "name": "administratorIsThePublisher",
+      "record": {
+        "id": "example:dpa-hfa-first-home",
+        "schemaVersion": "0.84.0",
+        "institutionId": "example:inst_lakeside_lending",
+        "programName": "Example First Home Assistance",
+        "effectiveDate": "2026-07-01",
+        "expirationDate": "2027-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://hfa.example/homebuyers/assistance",
+              "retrievedAt": "2026-12-18T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "weekly",
+            "staleAfterHours": 336
+          }
+        },
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "form": "forgivable_second",
+        "uses": [
+          "down_payment",
+          "closing_costs"
+        ],
+        "amount": {
+          "pct": 4,
+          "of": "loan_amount",
+          "maxCents": 1500000
+        },
+        "repayment": {
+          "rate": 0,
+          "termMonths": 360,
+          "monthlyPayment": false,
+          "forgiveness": {
+            "afterMonths": 60,
+            "schedule": "monthly_pro_rata"
+          },
+          "dueOn": [
+            "sale",
+            "refinance",
+            "transfer_of_title",
+            "no_longer_primary_residence"
+          ]
+        },
+        "pairsWith": {
+          "mortgageTypes": [
+            "conventional",
+            "fha"
+          ],
+          "programs": [
+            "hfa_preferred"
+          ],
+          "lenders": "participating"
+        },
+        "eligibility": {
+          "qualifiers": {
+            "firstTimeBuyer": "required",
+            "incomeLimit": {
+              "ref": "area_median_income",
+              "basis": "county",
+              "pctOfAmi": {
+                "max": 120
+              }
+            }
+          },
+          "minCreditScore": 640,
+          "maxDti": 45,
+          "maxPurchasePriceCents": 45000000,
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "condo",
+            "pud"
+          ],
+          "homebuyerEducation": {
+            "required": true,
+            "note": "a HUD-approved housing counseling agency's course"
+          },
+          "minBuyerContributionCents": 100000
+        },
+        "applyUrl": "https://hfa.example/homebuyers/assistance",
+        "administrator": {
+          "name": "Example Housing Finance Agency",
+          "institutionId": "example:inst_lakeside_lending",
+          "sourceUrl": "https://hfa.example/homebuyers/assistance",
+          "checkedAt": "2026-12-18",
+          "programId": "example-hfa:dpa-first-home"
+        }
+      },
+      "expectIssue": "someone other than the publisher"
+    },
+    {
+      "name": "programIdWithoutInstitution",
+      "record": {
+        "id": "example:dpa-hfa-first-home",
+        "schemaVersion": "0.84.0",
+        "institutionId": "example:inst_lakeside_lending",
+        "programName": "Example First Home Assistance",
+        "effectiveDate": "2026-07-01",
+        "expirationDate": "2027-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://hfa.example/homebuyers/assistance",
+              "retrievedAt": "2026-12-18T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "weekly",
+            "staleAfterHours": 336
+          }
+        },
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "form": "forgivable_second",
+        "uses": [
+          "down_payment",
+          "closing_costs"
+        ],
+        "amount": {
+          "pct": 4,
+          "of": "loan_amount",
+          "maxCents": 1500000
+        },
+        "repayment": {
+          "rate": 0,
+          "termMonths": 360,
+          "monthlyPayment": false,
+          "forgiveness": {
+            "afterMonths": 60,
+            "schedule": "monthly_pro_rata"
+          },
+          "dueOn": [
+            "sale",
+            "refinance",
+            "transfer_of_title",
+            "no_longer_primary_residence"
+          ]
+        },
+        "pairsWith": {
+          "mortgageTypes": [
+            "conventional",
+            "fha"
+          ],
+          "programs": [
+            "hfa_preferred"
+          ],
+          "lenders": "participating"
+        },
+        "eligibility": {
+          "qualifiers": {
+            "firstTimeBuyer": "required",
+            "incomeLimit": {
+              "ref": "area_median_income",
+              "basis": "county",
+              "pctOfAmi": {
+                "max": 120
+              }
+            }
+          },
+          "minCreditScore": 640,
+          "maxDti": 45,
+          "maxPurchasePriceCents": 45000000,
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "condo",
+            "pud"
+          ],
+          "homebuyerEducation": {
+            "required": true,
+            "note": "a HUD-approved housing counseling agency's course"
+          },
+          "minBuyerContributionCents": 100000
+        },
+        "applyUrl": "https://hfa.example/homebuyers/assistance",
+        "administrator": {
+          "name": "Example Housing Finance Agency",
+          "sourceUrl": "https://hfa.example/homebuyers/assistance",
+          "checkedAt": "2026-12-18",
+          "programId": "example-hfa:dpa-first-home"
+        }
+      },
+      "expectIssue": "goes with its institutionId"
+    },
+    {
+      "name": "administratorProgramIdElsewhere",
+      "record": {
+        "id": "example:dpa-hfa-first-home",
+        "schemaVersion": "0.84.0",
+        "institutionId": "example:inst_lakeside_lending",
+        "programName": "Example First Home Assistance",
+        "effectiveDate": "2026-07-01",
+        "expirationDate": "2027-06-30",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active",
+          "sources": [
+            {
+              "kind": "published_page",
+              "ref": "https://hfa.example/homebuyers/assistance",
+              "retrievedAt": "2026-12-18T11:00:00Z"
+            }
+          ],
+          "freshness": {
+            "expected": "weekly",
+            "staleAfterHours": 336
+          }
+        },
+        "geo": {
+          "include": [
+            {
+              "kind": "state",
+              "code": "IL"
+            }
+          ]
+        },
+        "form": "forgivable_second",
+        "uses": [
+          "down_payment",
+          "closing_costs"
+        ],
+        "amount": {
+          "pct": 4,
+          "of": "loan_amount",
+          "maxCents": 1500000
+        },
+        "repayment": {
+          "rate": 0,
+          "termMonths": 360,
+          "monthlyPayment": false,
+          "forgiveness": {
+            "afterMonths": 60,
+            "schedule": "monthly_pro_rata"
+          },
+          "dueOn": [
+            "sale",
+            "refinance",
+            "transfer_of_title",
+            "no_longer_primary_residence"
+          ]
+        },
+        "pairsWith": {
+          "mortgageTypes": [
+            "conventional",
+            "fha"
+          ],
+          "programs": [
+            "hfa_preferred"
+          ],
+          "lenders": "participating"
+        },
+        "eligibility": {
+          "qualifiers": {
+            "firstTimeBuyer": "required",
+            "incomeLimit": {
+              "ref": "area_median_income",
+              "basis": "county",
+              "pctOfAmi": {
+                "max": 120
+              }
+            }
+          },
+          "minCreditScore": 640,
+          "maxDti": 45,
+          "maxPurchasePriceCents": 45000000,
+          "occupancies": [
+            "primary"
+          ],
+          "propertyTypes": [
+            "sfr",
+            "townhome",
+            "condo",
+            "pud"
+          ],
+          "homebuyerEducation": {
+            "required": true,
+            "note": "a HUD-approved housing counseling agency's course"
+          },
+          "minBuyerContributionCents": 100000
+        },
+        "applyUrl": "https://hfa.example/homebuyers/assistance",
+        "administrator": {
+          "name": "Example Housing Finance Agency",
+          "institutionId": "example-hfa:institution",
+          "sourceUrl": "https://hfa.example/homebuyers/assistance",
+          "checkedAt": "2026-12-18",
+          "programId": "acme:dpa-1"
+        }
+      },
+      "expectIssue": "administrator's namespace"
     }
   ]
 }

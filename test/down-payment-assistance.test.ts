@@ -8,7 +8,7 @@ import { DownPaymentAssistance, type DownPaymentAssistanceT } from "../src/core/
 import { FinancingProduct } from "../src/core/financingProduct";
 import { LimitTable } from "../src/core/limits";
 import { Scenario } from "../src/core/shopper";
-import { screenDownPaymentAssistance, assistanceAmountCents, participatingProducts } from "../src/engine/downPaymentAssistance";
+import { screenDownPaymentAssistance, assistanceAmountCents, participatingProducts, replacedPrograms, offeredBy } from "../src/engine/downPaymentAssistance";
 
 let passes = 0, failures = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -54,6 +54,30 @@ report(assistanceAmountCents(fp.amount, {}) === undefined && screen(fp, { amount
 const fha = FinancingProduct.parse(load("financing-product.json").valid.find((c: { name: string }) => c.name === "fhaWithAssistance").record);
 const offers = participatingProducts([fha]);
 report(JSON.stringify(offers.get("example-hfa:dpa-first-home")) === JSON.stringify([fha.id]) && !offers.has("example-nonprofit:dpa-repayable"), "a program's participating lenders are the mortgages that name it");
+
+report(!participatingProducts([{ ...fha, meta: { ...fha.meta, status: "withdrawn" } }]).has("example-hfa:dpa-first-home"), "a withdrawn mortgage no longer offers the program (0.84.0)");
+report(screen(fp, { purpose: "construction_to_perm" }).decision === "eligible", "building a home with a construction-to-permanent loan counts as buying one, as a mortgage naming a program may be (0.84.0)");
+
+// ---- 0.84.0: a program someone other than its administrator publishes
+const tp = programs.thirdParty, own = fp;   // tp is a lender's copy of example-hfa's program; own is example-hfa's record
+const tpr = screen(tp);
+report(tpr.assistance?.publishedByAdministrator === false && tpr.assistance.administrator?.name === "Example Housing Finance Agency" && tpr.assistance.administrator.checkedAt === "2026-12-18"
+  && tpr.messages.some((m) => m.code === "eligibility.third_party_terms" && m.content.includes("Confirm the current terms")) && tpr.decision === "eligible",
+  "a copy is labeled: not the administrator's, whose it is, the page and date its terms come from, and a note to confirm terms and funding", JSON.stringify(tpr.assistance));
+report(screen(own).assistance?.publishedByAdministrator === true && !screen(own).messages.some((m) => m.code === "eligibility.third_party_terms"), "the administrator's own record carries no such label");
+const all = [{ id: tp.id, record: tp }, { id: own.id, record: own }];
+report(replacedPrograms(all, () => true).get(tp.id) === own.id, "an approved, domain-verified administrator's own record replaces the copy that names it");
+report(replacedPrograms(all, () => false).size === 0, "an administrator that isn't approved and domain-verified replaces nothing");
+report(replacedPrograms([{ id: tp.id, record: tp }, { id: own.id, record: { ...own, institutionId: "example-other:institution" } }], () => true).size === 0, "a record from anyone but the named administrator replaces nothing, though it has the id the copy names");
+report(replacedPrograms([{ id: tp.id, record: tp }, { id: "example-hfa:dpa-first-home", record: { ...tp, id: "example-hfa:dpa-first-home", institutionId: "example-hfa:institution", administrator: { ...tp.administrator!, institutionId: "example-other:institution", programId: undefined } } }], () => true).size === 0,
+  "another copy replaces nothing, even under the administrator's id");
+report(replacedPrograms([{ id: tp.id, record: { ...tp, administrator: { ...tp.administrator!, programId: undefined } } }, { id: own.id, record: { ...own, programName: tp.programName } }], () => true).size === 0,
+  "a matching name replaces nothing: only the id the copy names does");
+// a lender's mortgage naming its own copy counts toward the administrator's record once it replaces the copy
+const lenderMortgage = { ...fha, id: "example:fha-lakeside", extension: { ...fha.extension, downPaymentAssistance: [tp.id] } } as typeof fha;
+const carried = offeredBy([lenderMortgage, fha], replacedPrograms(all, () => true));
+report(JSON.stringify(carried.get(own.id)?.sort()) === JSON.stringify([fha.id, lenderMortgage.id].sort()) && !carried.has(tp.id),
+  "a mortgage naming the copy is carried over to the administrator's record when it takes the copy's place; the lender needn't update its mortgage first");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

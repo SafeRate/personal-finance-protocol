@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.84.0 — Down payment assistance from lenders, and the audit of 0.83.0
+
+Published 2026-12-18. Minor: a new field on down payment assistance, and the fixes from the audit of 0.83.0. Records written for earlier versions stay valid.
+
+- **A lender or data publisher may publish an administrator's program.** Most housing agencies won't publish their own programs at first.
+  - **Ownership:** the record stays the publisher's own (`institutionId` is the publisher, in its namespace), so nobody publishes as the agency.
+  - **`administrator`:** names who runs the program, the agency's https page the terms come from, and when they were checked.
+  - **Results are labeled:** `publishedByAdministrator: false` with the `administrator`, plus the advisory `eligibility.third_party_terms` telling the buyer to confirm terms and funding with the agency.
+- **The administrator's own record takes over, and only that.** A copy names the id of the agency's own record (`administrator.programId`). A search shows the agency's record in its place once that record is published by the named agency, with no `administrator` of its own, from a publisher the registry approved on its own verified domain. A matching name, another publisher's copy, or a host-vouched publisher never replaces a copy. Mortgages naming the copy carry over to the agency's record.
+- **Audit of 0.83.0:**
+  - **Construction-to-permanent:** screening now accepts it, as the mortgage field already did.
+  - **Active mortgages only:** `participatingProducts` counts only active mortgages, so a paused or withdrawn one no longer appears as offering a program.
+  - **Limit tables in search:** the registry's product search now loads the project's limit tables for the scenario's state. Income limits (down payment assistance's and loans') and county loan limits are checked instead of coming back unknown.
+  - **Fair read budget:** search shares its reads fairly among the kinds asked for, so financing products can't crowd out programs.
+- **`ReferenceRegistry.domainVerified(publisherId)`**, which the reference router uses to apply the same takeover rule.
+
 ## 0.83.0 — Down payment assistance
 
 Published 2026-12-18. Minor: a new record type, a new mortgage field, a new institution kind, and faster pulls. Records written for earlier versions stay valid.

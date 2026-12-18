@@ -39,7 +39,8 @@ import { parsePersonAddress, personActive, type PersonProfileT } from "../../../
 import { FinancingProduct } from "../../../src/core/financingProduct";
 import { DepositProduct } from "../../../src/core/depositProduct";
 import { DownPaymentAssistance } from "../../../src/core/downPaymentAssistance";
-import { screenDownPaymentAssistance, participatingProducts } from "../../../src/engine/downPaymentAssistance";
+import type { LimitTableT } from "../../../src/core/limits";
+import { screenDownPaymentAssistance, offeredBy as programOffers, replacedPrograms } from "../../../src/engine/downPaymentAssistance";
 import { screenFinancingProduct } from "../../../src/engine/evaluate";
 import { screenDepositProduct } from "../../../src/engine/deposits";
 import { InsuranceProduct } from "../../../src/extensions/insurance";
@@ -262,20 +263,25 @@ function indexMetadata(p: PublishedRecordT): Record<string, string> {
  */
 async function latestOfKind(env: RegistryEnv, kinds: readonly string[], keep: (publisherId: string) => boolean | Promise<boolean> = () => true,
   pick: (l: Latest) => boolean = () => true): Promise<{ entries: RegistryEntryT[]; truncated: boolean }> {
-  const listed: Latest[] = [];
+  const listed: (Latest & { kind: string })[] = [];
   for (const kind of kinds) {
     let cursor: string | undefined;
     do {
       const page = await env.DATA.list({ prefix: K.latest(kind), limit: 1000, include: ["customMetadata"], ...(cursor ? { cursor } : {}) });
-      for (const o of page.objects) { const l = latestOf(o, kind); if (l) listed.push(l); }
+      for (const o of page.objects) { const l = latestOf(o, kind); if (l) listed.push({ ...l, kind }); }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
   }
   const publishers = [...new Set(listed.map((l) => l.publisherId))];
   const kept = new Set((await mapLimit(publishers, READ_CONCURRENCY, async (p) => ((await keep(p)) ? p : undefined))).filter((p): p is string => !!p));
   const wanted = listed.filter((l) => kept.has(l.publisherId) && pick(l));
-  const entries = await mapLimit(wanted.slice(0, READ_BUDGET), READ_CONCURRENCY, (l) => entryOf(env, l));
-  return { entries: entries.filter((e): e is RegistryEntryT => !!e), truncated: wanted.length > READ_BUDGET };
+  // 0.84.0: the read budget is shared fairly among the kinds asked for, so one kind with many records (financing
+  // products) can't crowd out another (down payment assistance); what a smaller kind doesn't use goes to the others
+  const byKind = kinds.map((k) => wanted.filter((l) => l.kind === k)).sort((a, b) => a.length - b.length);
+  let left = READ_BUDGET;
+  const chosen = byKind.flatMap((ls, i) => { const share = Math.floor(left / (byKind.length - i)), take = ls.slice(0, share); left -= take.length; return take; });
+  const entries = await mapLimit(chosen, READ_CONCURRENCY, (l) => entryOf(env, l));
+  return { entries: entries.filter((e): e is RegistryEntryT => !!e), truncated: wanted.length > chosen.length };
 }
 
 /**
@@ -293,6 +299,34 @@ async function projectQuestionSets(env: RegistryEnv): Promise<QuestionSetT[]> {
       return s.success ? s.data : undefined;
     }));
     return sets.filter((s): s is QuestionSetT => !!s);
+  } catch { return []; }
+}
+
+/**
+ * 0.84.0: the project's limit tables in force on a date, for a scenario's state: each table's shard for the state (FIPS
+ * prefix of the county or tract, or the state's code for VA's residual income table), or its national figure. Search
+ * screens with them, so an income limit (a loan's, or down payment assistance's) and a county loan limit are checked
+ * rather than reported unknown. None when the distribution can't be read or the scenario names no place.
+ */
+async function projectLimitTables(env: RegistryEnv, asOf: string, geo: { state?: string; county?: string; tract?: string } | undefined): Promise<LimitTableT[]> {
+  try {
+    const fips = (geo?.county ?? geo?.tract)?.slice(0, 2);
+    if (!fips && !geo?.state) return [];
+    type IndexEntry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string; checkedAt?: string;
+      nationalCents?: number; source?: unknown; files: { shards?: Record<string, { path: string }> } };
+    const index = await (await env.DATA.get("index.json"))?.json() as { entries?: IndexEntry[] } | undefined;
+    const inForce = (index?.entries ?? []).filter((e) => e.kind === "limit-table" && e.effectiveFrom && e.effectiveFrom <= asOf && (!e.effectiveTo || asOf <= e.effectiveTo));
+    const tables = await mapLimit(inForce, READ_CONCURRENCY, async (e): Promise<LimitTableT | undefined> => {
+      const base = { id: e.id, schemaVersion: "", limit: e.limit as LimitTableT["limit"], keyedBy: e.keyedBy ?? "county_units", publisher: e.publisher ?? "",
+        effectiveFrom: e.effectiveFrom!, ...(e.effectiveTo ? { effectiveTo: e.effectiveTo } : {}), source: e.source as LimitTableT["source"], checkedAt: e.checkedAt ?? "" };
+      if (e.nationalCents != null) return { ...base, nationalCents: e.nationalCents } as LimitTableT;
+      const key = e.keyedBy === "state_household_loan_band" ? geo?.state : fips, shard = key ? e.files.shards?.[key] : undefined;
+      if (!shard) return undefined;
+      const obj = await env.DATA.get(shard.path);
+      const amounts = obj ? ((await new Response(obj.body.pipeThrough(new DecompressionStream("gzip"))).json()) as { amountsCents?: Record<string, number> }).amountsCents : undefined;
+      return amounts ? ({ ...base, amountsCents: amounts } as LimitTableT) : undefined;
+    });
+    return tables.filter((t): t is LimitTableT => !!t);
   } catch { return []; }
 }
 
@@ -1066,6 +1100,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (!q.success) return c.json({ error: "invalid search", details: q.error.issues.slice(0, 20) }, 400);
     const { scenario, limit } = q.data, kinds = q.data.kinds ?? defaultDiscoveryKinds(scenario.family);
     const sets = kinds.includes("insurance-product") ? await projectQuestionSets(c.env) : [];
+    // 0.84.0: the project's limit tables for the scenario's state, so income and loan limits are checked, not unknown
+    const limits = kinds.some((k) => k === "financing-product" || k === "down-payment-assistance") ? await projectLimitTables(c.env, scenario.asOf ?? nowIso().slice(0, 10), scenario.geo) : [];
     const rank = { eligible: 0, needs_info: 1, ineligible: 2 } as Record<string, number>;
     const results = [];
     const lookup = publisherLookup(c.env);
@@ -1073,15 +1109,22 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const dpaAsked = kinds.includes("down-payment-assistance"), scanKinds = dpaAsked && !kinds.includes("financing-product") ? [...kinds, "financing-product" as const] : kinds;
     const scanned = await latestOfKind(c.env, scanKinds, async (pub) => !!(await lookup(pub)).ok);   // only publishers this registry approved
     const parsed = scanned.entries.map((e) => ({ e, fp: e.published.kind === "financing-product" ? FinancingProduct.safeParse(e.published.record) : undefined }));
-    const offeredBy = dpaAsked ? participatingProducts(parsed.flatMap((x) => (x.fp?.success ? [x.fp.data] : []))) : new Map<string, string[]>();
+    // 0.84.0: a program someone else published gives way to the administrator's own record of it
+    const programs = scanned.entries.flatMap((e) => { if (e.published.kind !== "down-payment-assistance") return []; const x = DownPaymentAssistance.safeParse(e.published.record); return x.success ? [{ id: recordIdOf(e.published.kind, e.published.record), record: x.data }] : []; });
+    // only an approved, domain-verified administrator's own record replaces a copy (host-vouched publishers don't)
+    const trusted = new Set<string>();
+    for (const x of programs) if (!x.record.administrator) { const l = await lookup(x.record.institutionId); if (l.ok && l.reg && trustOf(l.reg).level === "domain_verified") trusted.add(x.record.institutionId); }
+    const replaced = replacedPrograms(programs, (pub) => trusted.has(pub));
+    const offeredBy = dpaAsked ? programOffers(parsed.flatMap((x) => (x.fp?.success ? [x.fp.data] : [])), replaced) : new Map<string, string[]>();
     for (const { e, fp } of parsed) {
       const rec = e.published.record;
       if (e.published.kind === "financing-product" && !kinds.includes("financing-product")) continue;
+      if (e.published.kind === "down-payment-assistance" && replaced.has(recordIdOf(e.published.kind, rec))) continue;
       const dp = e.published.kind === "deposit-product" ? DepositProduct.safeParse(rec) : undefined;
       const ip = e.published.kind === "insurance-product" ? InsuranceProduct.safeParse(rec) : undefined;
       const ap = e.published.kind === "down-payment-assistance" ? DownPaymentAssistance.safeParse(rec) : undefined;
-      const aev = ap?.success ? screenDownPaymentAssistance(ap.data, { scenario }) : undefined;
-      const ev = fp?.success ? screenFinancingProduct(fp.data, { scenario }) : dp?.success ? screenDepositProduct(dp.data, { scenario })
+      const aev = ap?.success ? screenDownPaymentAssistance(ap.data, { scenario, limits }) : undefined;
+      const ev = fp?.success ? screenFinancingProduct(fp.data, { scenario, limits }) : dp?.success ? screenDepositProduct(dp.data, { scenario })
         : ip?.success ? screenInsuranceProduct(ip.data, { scenario }, sets) : aev;
       const id = recordIdOf(e.published.kind, rec), ext = fp?.success && fp.data.extension.vertical === "mortgage" ? fp.data.extension.downPaymentAssistance : undefined;
       if (ev) results.push({ productId: id, institutionId: String(rec.institutionId), kind: e.published.kind, decision: ev.decision, messages: ev.messages, revision: e.revision,

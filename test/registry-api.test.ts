@@ -314,6 +314,35 @@ report((autoSearch.body.results as Found[]).find((r) => r.productId === "letters
     "assistance: a search for programs screens them, works out the amount, and names the mortgages that offer each; products weren't asked for, so none are listed", JSON.stringify(dSearch.body).slice(0, 400));
   const both = await call("POST", "/v1/registry/products/search", { scenario: buyer, kinds: ["financing-product", "down-payment-assistance"] });
   report((both.body.results as DpaFound[]).find((r) => r.productId === "letters:fha-dpa")?.downPaymentAssistance?.join() === "letters:dpa-first-home", "assistance: a mortgage's result names the programs it pairs with");
+  // 0.84.0: a lender publishes an agency's program from its public page; once the agency publishes its own, that takes over
+  {
+    const HFA = "hfa:inst_agency", hk = key();
+    const theirs = load("down-payment-assistance.json").valid[0].record;
+    const copy = { ...theirs, id: "letters:dpa-agency-copy", institutionId: LL, administrator: { name: "Example Housing Finance Agency", institutionId: HFA, sourceUrl: "https://hfa-agency.example/assistance", checkedAt: "2026-11-10", programId: "hfa:dpa-first-home" } };
+    report((await call("POST", "/v1/registry/records", signRecord({ kind: "down-payment-assistance", record: copy, publisherId: LL, publishedAt: now() } as never, lk.privateKey, "letters-1", lk.also))).status === 201, "assistance: a lender publishes an agency's program from the agency's page, under its own id");
+    const spoof = { ...theirs, id: "hfa:dpa-spoofed", institutionId: HFA };
+    report((await call("POST", "/v1/registry/records", signRecord({ kind: "down-payment-assistance", record: spoof, publisherId: LL, publishedAt: now() } as never, lk.privateKey, "letters-1", lk.also))).status === 422, "assistance: a lender can't publish a program as the agency's own");
+    const fhaBase = load("financing-product.json").valid.find((c: { name: string }) => c.name === "fhaWithAssistance").record;
+    const lenderFha = { ...fhaBase, id: "letters:fha-agency-dpa", institutionId: LL, extension: { ...fhaBase.extension, downPaymentAssistance: ["letters:dpa-agency-copy"] } };
+    report((await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: lenderFha, publisherId: LL, publishedAt: now() } as never, lk.privateKey, "letters-1", lk.also))).status === 201, "assistance: the lender's mortgage names its copy");
+    type Hit = { productId: string; decision: string; assistance?: { publishedByAdministrator: boolean; administrator?: { name: string; checkedAt: string } }; participatingProducts?: string[]; messages: { code: string }[] };
+    const searchDpa = async () => (((await call("POST", "/v1/registry/products/search", { scenario: buyer, kinds: ["down-payment-assistance"] })).body.results ?? []) as Hit[]);
+    const before = await searchDpa(), c1 = before.find((r) => r.productId === "letters:dpa-agency-copy");
+    report(c1?.assistance?.publishedByAdministrator === false && c1.assistance.administrator?.name === "Example Housing Finance Agency" && c1.assistance.administrator.checkedAt === "2026-11-10"
+      && c1.messages.some((m) => m.code === "eligibility.third_party_terms") && c1.participatingProducts?.join() === "letters:fha-agency-dpa",
+      "assistance: the copy is found, labeled as not the agency's own with the page's date, and with the lender's mortgage that offers it", JSON.stringify(c1).slice(0, 400));
+    // the agency registers on its own domain and publishes the program itself
+    manifests.set("hfa-agency.example", manifest(HFA, { recordKeys: [{ kid: "hfa-1", jwk: hk.jwk }, { kid: hk.pqKid, jwk: hk.pq.jwk }] }));
+    await call("POST", "/v1/registry/publishers", { publisherId: HFA, domain: "hfa-agency.example", acceptLicense: "CC-BY-4.0" });
+    const official = { ...theirs, id: "hfa:dpa-first-home", institutionId: HFA };
+    const early = await call("POST", "/v1/registry/records", signRecord({ kind: "down-payment-assistance", record: official, publisherId: HFA, publishedAt: now() } as never, hk.privateKey, "hfa-1", hk.also));
+    report(early.status === 422 && (await searchDpa()).some((r) => r.productId === "letters:dpa-agency-copy"), "assistance: until the registry approves the agency, its record isn't published and the copy stays");
+    await approve(HFA, "hfa-agency.example", { legalName: "Example Housing Finance Agency" });
+    report((await call("POST", "/v1/registry/records", signRecord({ kind: "down-payment-assistance", record: official, publisherId: HFA, publishedAt: now() } as never, hk.privateKey, "hfa-1", hk.also))).status === 201, "assistance: the approved agency publishes its program");
+    const after = await searchDpa(), o = after.find((r) => r.productId === "hfa:dpa-first-home");
+    report(!after.some((r) => r.productId === "letters:dpa-agency-copy") && o?.assistance?.publishedByAdministrator === true && JSON.stringify(o.participatingProducts) === JSON.stringify(["letters:fha-agency-dpa"]),
+      "assistance: the agency's own record takes the copy's place, and the lender's mortgage naming the copy is carried over to it", JSON.stringify(after.map((r) => [r.productId, r.participatingProducts])));
+  }
   const plain = await call("POST", "/v1/registry/products/search", { scenario: buyer });
   report(!(plain.body.results as DpaFound[]).some((r) => r.kind === "down-payment-assistance"), "assistance: a mortgage search that doesn't ask for programs lists products only, as before");
 }

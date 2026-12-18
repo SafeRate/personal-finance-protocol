@@ -48,6 +48,7 @@ export const MESSAGE_CODES = {
   "eligibility.limit_unknown": "No published limit table covers this county, unit count, and date, so the amount can't be checked.",
   "eligibility.concessions_reduce_price": "Interested-party contributions above the product's limit were taken off the price before LTV was measured.",
   "eligibility.value_is_estimate": "A decision used an estimated value, not an appraisal.",
+  "eligibility.third_party_terms": "The program's terms were published by someone other than the program's administrator, from its public information; confirm them with the administrator (0.84.0).",
   "eligibility.program_not_open": "The program isn't taking reservations now: it's paused, closed to new buyers, or its funds are spent (0.83.0).",
   // consent, mandates, humans
   "mandate.required": "This operation needs a signed mandate.",

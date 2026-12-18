@@ -12,7 +12,7 @@ import type { z } from "zod";
 import { FinancingProduct } from "../../core/financingProduct";
 import { DepositProduct } from "../../core/depositProduct";
 import { DownPaymentAssistance, type DownPaymentAssistanceT } from "../../core/downPaymentAssistance";
-import { screenDownPaymentAssistance, participatingProducts } from "../../engine/downPaymentAssistance";
+import { screenDownPaymentAssistance, offeredBy as programOffers, replacedPrograms } from "../../engine/downPaymentAssistance";
 import { ProviderProfile, meetsMinimumScore } from "../providers";
 import { verifyLetter, letterFitsIssues, PrequalLetter } from "../prequal";
 import { recordIdOf } from "../registry";
@@ -250,7 +250,10 @@ export const REQUESTS: Adapters = {
       if (kind === "insurance-product" && !insurance.has(id)) { const x = InsuranceProduct.safeParse(e.published.record); if (x.success) insurance.set(id, x.data); }
       if (kind === "down-payment-assistance" && !assistance.has(id)) { const x = DownPaymentAssistance.safeParse(e.published.record); if (x.success) assistance.set(id, x.data); }
     }
-    const offeredBy = participatingProducts(financing.values());
+    // 0.84.0: a program someone else published gives way to the administrator's own record of it
+    const replaced = replacedPrograms([...assistance].map(([id, record]) => ({ id, record })), (pub) => ctx.registry?.domainVerified(pub) ?? false);
+    for (const id of replaced.keys()) assistance.delete(id);
+    const offeredBy = programOffers(financing.values(), replaced);
     const sets = insurance.size ? (ctx.registry?.list({ kind: "question-set" }) ?? []).flatMap((e) => { const s = QuestionSet.safeParse(e.published.record); return s.success ? [s.data] : []; }) : [];
     const rank: Record<string, number> = { eligible: 0, needs_info: 1, ineligible: 2 };
     const dpaOf = (p: { extension?: unknown }) => { const e = p.extension as { vertical?: string; downPaymentAssistance?: string[] } | undefined; return e?.vertical === "mortgage" && e.downPaymentAssistance ? { downPaymentAssistance: e.downPaymentAssistance } : {}; };

@@ -19,6 +19,12 @@ import { resolvePath, type Context } from "./resolve";
 
 /** What a program would give for a scenario, beside its screening. */
 export type AssistanceTerms = {
+  /**
+   * 0.84.0: whether the program's administrator published this record; when it didn't, who the administrator is, the
+   * page its terms come from and when they were checked.
+   */
+  publishedByAdministrator: boolean;
+  administrator?: NonNullable<DownPaymentAssistanceT["administrator"]>;
   form: DownPaymentAssistanceT["form"];
   uses: DownPaymentAssistanceT["uses"];
   /** Absent until the figure it's a share of (purchase price, loan amount, appraised value) is known. */
@@ -54,6 +60,11 @@ export function screenDownPaymentAssistance(p: DownPaymentAssistanceT, ctx: Cont
     limits: ctx.limits ?? [], asOf, ctx,
   };
 
+  // ---- 0.84.0: whose account of the program this is
+  const ad = p.administrator;
+  if (ad) messages.push(msg("eligibility.third_party_terms", { type: "warning", severity: "advisory",
+    content: `${p.institutionId} published these terms from ${ad.name}'s own page (${ad.sourceUrl}), checked ${ad.checkedAt}; this isn't ${ad.name}'s record. Confirm the current terms, and that funds are available, with ${ad.name}.` }));
+
   // ---- open now: active, in effect, not expired
   if (p.meta.status !== "active") messages.push(msg("eligibility.program_not_open", { content: `The program is ${p.meta.status.replace(/_/g, " ")}: it isn't taking reservations now.` }));
   else if (asOf < p.effectiveDate || (p.expirationDate && asOf > p.expirationDate))
@@ -62,7 +73,8 @@ export function screenDownPaymentAssistance(p: DownPaymentAssistanceT, ctx: Cont
   // ---- buying a home, to live in as the program allows, where it allows
   const purpose = get("purpose");
   if (purpose.value === undefined) need(purpose);
-  else if (purpose.value !== "purchase") block("eligibility.purpose_not_allowed", purpose, `Down payment assistance is for buying a home, not ${String(purpose.value).replace(/_/g, " ")}.`);
+  // buying a home: a purchase, or building one with a construction-to-permanent loan, as a mortgage naming a program may be
+  else if (purpose.value !== "purchase" && purpose.value !== "construction_to_perm") block("eligibility.purpose_not_allowed", purpose, `Down payment assistance is for buying a home, not ${String(purpose.value).replace(/_/g, " ")}.`);
   const e = p.eligibility;
   const occ = get("occupancy");
   if (occ.value === undefined) need(occ);
@@ -122,15 +134,43 @@ export function screenDownPaymentAssistance(p: DownPaymentAssistanceT, ctx: Cont
   for (const m of capped.messages) if (m.code !== "eligibility.needs_field" || !messages.some((x) => x.code === m.code && x.field === m.field)) messages.push(m);
   used.push(...capped.used);
 
-  const assistance: AssistanceTerms = { form: p.form, uses: p.uses, ...(amountCents !== undefined ? { amountCents } : {}), pairsWith: p.pairsWith,
+  const assistance: AssistanceTerms = { publishedByAdministrator: !ad, ...(ad ? { administrator: ad } : {}), form: p.form, uses: p.uses, ...(amountCents !== undefined ? { amountCents } : {}), pairsWith: p.pairsWith,
     homebuyerEducationRequired: e.homebuyerEducation.required, ...(e.minBuyerContributionCents != null ? { minBuyerContributionCents: e.minBuyerContributionCents } : {}) };
   const dedup = [...new Map(used.map((u) => [u.field, u])).values()];
   return { decision: decide(messages), messages, fieldsUsed: dedup, caps: rules.caps, ...(rules.exclusiveCaps ? { exclusiveCaps: rules.exclusiveCaps } : {}), assistance };
 }
 
-/** The financing products that name each down payment assistance program, by program id: who offers it. */
-export function participatingProducts(products: Iterable<{ id: string; extension: { vertical: string; downPaymentAssistance?: string[] } }>): Map<string, string[]> {
+/** The active financing products that name each down payment assistance program, by program id: who offers it now. */
+export function participatingProducts(products: Iterable<{ id: string; meta: { status: string }; extension: { vertical: string; downPaymentAssistance?: string[] } }>): Map<string, string[]> {
   const out = new Map<string, string[]>();
-  for (const p of products) for (const id of p.extension.vertical === "mortgage" ? p.extension.downPaymentAssistance ?? [] : []) out.set(id, [...(out.get(id) ?? []), p.id]);
+  for (const p of products) {
+    if (p.meta.status !== "active") continue;   // 0.84.0: a paused or withdrawn mortgage doesn't offer it
+    for (const id of p.extension.vertical === "mortgage" ? p.extension.downPaymentAssistance ?? [] : []) out.set(id, [...(out.get(id) ?? []), p.id]);
+  }
+  return out;
+}
+
+/**
+ * 0.84.0: which programs a search shows, when someone other than an administrator published a program the administrator
+ * has since published itself. A copy (a record with `administrator`) gives way only to the record administrator.programId
+ * names, and only when that record is the administrator's own: published by administrator.institutionId, carrying no
+ * `administrator` of its own, from a publisher `trusted` says is approved and domain-verified. A matching name never
+ * replaces a copy, nor does another copy. Mortgages naming the replaced copy count toward the record that replaced it.
+ * Returns the ids replaced, each with the id that replaced it.
+ */
+export function replacedPrograms(programs: Iterable<{ id: string; record: DownPaymentAssistanceT }>, trusted: (publisherId: string) => boolean): Map<string, string> {
+  const all = [...programs], own = new Map(all.filter((x) => x.record.administrator == null && trusted(x.record.institutionId)).map((x) => [x.id, x.record]));
+  const out = new Map<string, string>();
+  for (const x of all) {
+    const ad = x.record.administrator, theirs = ad?.programId ? own.get(ad.programId) : undefined;
+    if (ad?.programId && ad.institutionId && theirs && theirs.institutionId === ad.institutionId) out.set(x.id, ad.programId);
+  }
+  return out;
+}
+
+/** participatingProducts, with mortgages naming a replaced program counted toward the one that replaced it. */
+export function offeredBy(products: Parameters<typeof participatingProducts>[0], replaced: Map<string, string>): Map<string, string[]> {
+  const raw = participatingProducts(products), out = new Map<string, string[]>();
+  for (const [id, ps] of raw) { const to = replaced.get(id) ?? id; out.set(to, [...new Set([...(out.get(to) ?? []), ...ps])]); }
   return out;
 }

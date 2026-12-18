@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.83/forwarded-quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.84/forwarded-quote.schema.json",
   "title": "Forwarded quote",
   "description": "Experimental. A quote a borrower forwarded from a lender who reached them directly. It names a lender only when the original email's DKIM signature matches that lender's domain, and joins the comparison once the borrower confirms what was read.",
   "x-stability": "experimental",

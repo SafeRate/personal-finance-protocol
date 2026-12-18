@@ -283,6 +283,8 @@ export class ReferenceRegistry {
 
   /** Registers a publisher after fetching its manifest from its own domain, which proves the domain and lists its keys. */
   registerPublisher(r: PublisherRegistration) { this.publishers.set(r.publisherId, r); }
+  /** 0.84.0: whether a publisher is registered here with its domain verified (not vouched for by a host). */
+  domainVerified(publisherId: string): boolean { return this.publishers.get(publisherId)?.domainVerified === true; }
 
   publish(input: unknown): Result {
     const checked = checkPublish(input, (id) => this.publishers.get(id), this.o.now(), this.o.hosts);
