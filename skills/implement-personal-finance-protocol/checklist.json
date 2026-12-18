@@ -1,11 +1,11 @@
 {
-  "schema": "0.78",
+  "schema": "0.79",
   "source": "https://personalfinanceprotocol.org/spec/",
   "requirements": [
     {
-      "id": "pfp-intro-135e8b",
+      "id": "pfp-intro-91374c",
       "level": "MUST NOT",
-      "text": "A patch release (0.78.x) never changes a schema.",
+      "text": "A patch release (0.79.x) never changes a schema.",
       "section": "intro",
       "heading": "Introduction",
       "anchor": "personal-finance-protocol",
@@ -2690,13 +2690,23 @@
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
+      "id": "pfp-16-1d9d10",
+      "level": "REQUIRED",
+      "text": "Its street and state are required; its city and ZIP code are optional from 0.79.0, since the coordinates already place the home and a service's geocoder may not return them.",
+      "section": "16",
+      "heading": "16. Roles and access",
+      "anchor": "16-roles-and-access",
+      "line": 1687,
+      "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
+    },
+    {
       "id": "pfp-16-908246",
       "level": "MUST NOT",
       "text": "A record carrying a field the signature doesn't cover is refused (`unsignedFields`), so a service's building or address id can't ride along looking signed.",
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1687,
+      "line": 1688,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2706,7 +2716,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1688,
+      "line": 1689,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2716,7 +2726,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1689,
+      "line": 1690,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2726,7 +2736,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1690,
+      "line": 1691,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2736,7 +2746,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1691,
+      "line": 1692,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2746,7 +2756,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1698,
+      "line": 1699,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2756,7 +2766,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1700,
+      "line": 1701,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2766,7 +2776,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1702,
+      "line": 1703,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2776,7 +2786,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1702,
+      "line": 1703,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -2786,7 +2796,7 @@
       "section": "17",
       "heading": "17. Withdrawing consent and deletion",
       "anchor": "17-withdrawing-consent-and-deletion",
-      "line": 1708,
+      "line": 1709,
       "url": "https://personalfinanceprotocol.org/spec/#17-withdrawing-consent-and-deletion"
     },
     {
@@ -2796,7 +2806,7 @@
       "section": "17",
       "heading": "17. Withdrawing consent and deletion",
       "anchor": "17-withdrawing-consent-and-deletion",
-      "line": 1712,
+      "line": 1713,
       "url": "https://personalfinanceprotocol.org/spec/#17-withdrawing-consent-and-deletion"
     },
     {
@@ -2806,7 +2816,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1716,
+      "line": 1717,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2816,7 +2826,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1718,
+      "line": 1719,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2826,7 +2836,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1719,
+      "line": 1720,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2836,7 +2846,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1720,
+      "line": 1721,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2846,7 +2856,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1723,
+      "line": 1724,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2856,7 +2866,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1724,
+      "line": 1725,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2866,7 +2876,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1725,
+      "line": 1726,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2876,7 +2886,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1726,
+      "line": 1727,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2886,7 +2896,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1729,
+      "line": 1730,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2896,7 +2906,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1731,
+      "line": 1732,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2906,7 +2916,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1732,
+      "line": 1733,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2916,7 +2926,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1737,
+      "line": 1738,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2926,7 +2936,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1739,
+      "line": 1740,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2936,7 +2946,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1742,
+      "line": 1743,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2946,7 +2956,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1752,
+      "line": 1753,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2956,7 +2966,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1761,
+      "line": 1762,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2966,7 +2976,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1762,
+      "line": 1763,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2976,7 +2986,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1763,
+      "line": 1764,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2986,7 +2996,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1764,
+      "line": 1765,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -2996,7 +3006,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1775,
+      "line": 1776,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     },
     {
@@ -3006,7 +3016,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1775,
+      "line": 1776,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     },
     {
@@ -3016,7 +3026,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1793,
+      "line": 1794,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     }
   ]

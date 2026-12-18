@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.78`.** A patch release (0.78.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.79`.** A patch release (0.79.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1684,6 +1684,7 @@ Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, 
 **Signed property facts (0.78.0).** A property data service can sign what it says about one address as a `property-facts` record, so a provider can check the facts came from that service unchanged:
 
 - It's signed by the service with the keys its manifest lists at its domain, pinned like any publisher's, and hybrid like every durable record (ES256 and ML-DSA-65 or -87). The token type is its own, `pf-property-facts+jwt`, so it can't pass as a mandate, a binding or a published record, nor they as it.
+- The subject is a street address with coordinates. Its street and state are required; its city and ZIP code are optional from 0.79.0, since the coordinates already place the home and a service's geocoder may not return them. A lookup by coordinates alone makes no record: facts travel with an application, which has a street address. A service that changes how a returned value is written, such as title-casing a city, signs what it chose to send.
 - The signature covers the address, the coordinates, how the address matched, each fact and its as-of date. A record carrying a field the signature doesn't cover is refused (`unsignedFields`), so a service's building or address id can't ride along looking signed. It names no such id: they change when a service refreshes its data.
 - The signature proves origin, not standing. Each fact keeps its own source: an estimate signed by a service is still `third_party_estimate`, and only a `regulated_determination` naming its document stands for one. A flood zone from a map is never a flood determination because it's signed.
 - It carries an exact address and a detailed picture of a home, so it travels only with a consented application, in `submit_application`'s `propertyFacts`, and the application keeps each record exactly as received. No scenario or quote request has a place for it ([section 18](#18-security-and-privacy)).

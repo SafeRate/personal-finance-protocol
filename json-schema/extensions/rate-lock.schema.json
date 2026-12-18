@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.78/rate-lock.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.79/rate-lock.schema.json",
   "title": "Rate lock",
   "description": "Experimental. A rate lock after it's accepted, and every change: extensions, float-downs, relocks, expiry, and cancellation, with what each cost and the borrower's agreement where it cost them or changed the rate.",
   "x-stability": "experimental",

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.78/contact-release.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.79/contact-release.schema.json",
   "title": "Contact release",
   "description": "Experimental. The contact details released to a provider the shopper chose: for each person who agreed, under their own signed consent, their name, emails and phones, and how they prefer to be reached.",
   "x-stability": "experimental",

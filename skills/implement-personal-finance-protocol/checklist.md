@@ -1,7 +1,7 @@
-# Requirements checklist (v0.78)
+# Requirements checklist (v0.79)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 295 statements:
-2 SHOULD NOT, 95 MUST NOT, 56 MUST, 10 SHOULD, 34 REFUSED, 57 ONLY, 41 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 296 statements:
+2 SHOULD NOT, 95 MUST NOT, 56 MUST, 10 SHOULD, 34 REFUSED, 57 ONLY, 42 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-135e8b`: A patch release (0.78.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-91374c`: A patch release (0.79.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -397,6 +397,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-16-2b5dc0`: receives personal data only under the person's consent, whether a provider orders it (a credit report) or the person chooses it (linking their own account);
 - [ ] **MUST** `pfp-16-275404`: submits only what it signed: a service calling `submit_signature_evidence` must be the evidence's own service.
 - [ ] **MUST NOT** `pfp-16-4b0bef`: The token type is its own, `pf-property-facts+jwt`, so it can't pass as a mandate, a binding or a published record, nor they as it.
+- [ ] **REQUIRED** `pfp-16-1d9d10`: Its street and state are required; its city and ZIP code are optional from 0.79.0, since the coordinates already place the home and a service's geocoder may not return them.
 - [ ] **MUST NOT** `pfp-16-908246`: A record carrying a field the signature doesn't cover is refused (`unsignedFields`), so a service's building or address id can't ride along looking signed.
 - [ ] **MUST NOT** `pfp-16-71a174`: A flood zone from a map is never a flood determination because it's signed.
 - [ ] **ONLY** `pfp-16-5b1f5e`: It carries an exact address and a detailed picture of a home, so it travels only with a consented application, in `submit_application`'s `propertyFacts`, and the application keeps each record exactly as received.

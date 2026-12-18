@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.0 — Property facts without a city or ZIP
+
+Published 2026-12-18. Minor: a schema loosens. Records written for earlier versions stay valid.
+
+- **A property facts address needs only its street and state.** `property-facts` `subject.address.city` and `zip5` are optional: the coordinates already place the home, and a property data service's geocoder may not return a ZIP code or, in some places, a city. The street (`line1`) and state stay required, so a lender can match the facts to the home in the application. A lookup by coordinates alone makes no record.
+
 ## 0.78.0 — Property facts a service signs
 
 Published 2026-12-18. Minor: one new record type and new fields. Records written for earlier versions stay valid.

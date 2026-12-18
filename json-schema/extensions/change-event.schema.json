@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.78/change-event.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.79/change-event.schema.json",
   "title": "Change event",
   "description": "Experimental. A detected change to a record and its cause.",
   "x-stability": "experimental",

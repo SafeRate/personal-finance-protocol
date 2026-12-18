@@ -63,6 +63,11 @@ const testRec = signPropertyFacts({ ...body, test: true }, ec.privateKey, "svc-e
 report(propertyFactsIssues(testRec, lookup, NOW).some((i) => i.includes("test")), "property facts: a test record is refused on a real application");
 report(propertyFactsIssues(testRec, lookup, NOW, { allowTest: true }).length === 0, "property facts: a test record verifies when test records are allowed");
 
+// from 0.79.0 the street and state are enough: city and ZIP are optional, the coordinates place the home
+const bare = signPropertyFacts({ ...body, schemaVersion: "0.79.0", subject: { ...body.subject, address: { line1: "100 Example St", state: "IL" } } }, ec.privateKey, "svc-es256", [{ key: pq.secretKey, kid: "svc-mldsa65" }]);
+report(propertyFactsIssues(bare, lookup, NOW).length === 0, "property facts: an address with no city or ZIP verifies (0.79.0)", propertyFactsIssues(bare, lookup, NOW).join("; "));
+report(!PropertyFacts.safeParse({ ...bare, subject: { ...bare.subject, address: { state: "IL" } } }).success, "property facts: the street is still required");
+
 // the schema
 const dup = PropertyFacts.safeParse({ ...hybrid, facts: [hybrid.facts[0], hybrid.facts[0]] });
 report(!dup.success, "property facts: a fact stated twice is refused");

@@ -35,7 +35,9 @@ export const PropertyFacts = z.object({
   test: z.boolean().default(false),
   issuedAt: IsoDateTime,
   subject: z.object({
-    address: z.object({ line1: z.string().min(1), line2: z.string().min(1).optional(), city: z.string().min(1), state: UsState, zip5: Zip5 }),
+    // the street and state are required; city and ZIP are optional from 0.79.0, since the coordinates already place the home
+    // and a service's geocoder may not return them. Facts travel only with an application, which always has a street address.
+    address: z.object({ line1: z.string().min(1), line2: z.string().min(1).optional(), city: z.string().min(1).optional(), state: UsState, zip5: Zip5.optional() }),
     latitude: z.number().min(-90).max(90),
     longitude: z.number().min(-180).max(180),
     matchPrecision: z.enum(MATCH_PRECISION),
