@@ -69,6 +69,7 @@ async function runTool(name: string, args: Record<string, unknown>, call: Call):
       return { registration: isFailure(registration) ? null : registration, profile: isFailure(profile) ? null : profile };
     }
     case "find_person": return call(`/v1/registry/people?${q({ identifier: args.identifier })}`);
+    case "lookup_lender": return call(`/v1/registry/lenders?${q(args)}`);
     case "get_record": return call(`/v1/registry/records/${encodeURIComponent(String(args.id))}${args.revision ? `?revision=${Number(args.revision)}` : ""}`);
     default: throw new Error(`unknown tool ${name}`);
   }

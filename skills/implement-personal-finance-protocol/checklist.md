@@ -1,7 +1,7 @@
-# Requirements checklist (v0.84)
+# Requirements checklist (v0.85)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 306 statements:
-2 SHOULD NOT, 101 MUST NOT, 56 MUST, 10 SHOULD, 36 REFUSED, 58 ONLY, 43 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 311 statements:
+2 SHOULD NOT, 103 MUST NOT, 56 MUST, 10 SHOULD, 36 REFUSED, 61 ONLY, 43 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-75ac6a`: A patch release (0.84.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-685e10`: A patch release (0.85.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -250,6 +250,11 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **REFUSED** `pfp-9-b12f7a`: A scenario carrying identity is refused, and nothing is stored.
 - [ ] **ONLY** `pfp-9-d44caa`: Programs are searched only when asked for.
+- [ ] **MUST NOT** `pfp-9-9378d9`: Each identifier carries its scheme, so numbers from different registers never match.
+- [ ] **ONLY** `pfp-9-8d9a27`: Only this status means the lender is on PFP.
+- [ ] **MUST NOT** `pfp-9-76bdf5`: Nobody but the institution can make it `on_pfp`: a directory never shows a provider profile for a lender that didn't publish one.
+- [ ] **ONLY** `pfp-9-560111`: Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.
+- [ ] **ONLY** `pfp-9-7d6701`: It lists only approved publishers' facts, and gives the institution's own registration precedence only once the registry has approved it.
 - [ ] **REQUIRED** `pfp-9-86d3ca`: A changed profile needs a higher `version`.
 
 ## [9. Quote requests and responses › What a shopper can share, and how exactly](https://personalfinanceprotocol.org/spec/#what-a-shopper-can-share-and-how-exactly)

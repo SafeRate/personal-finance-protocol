@@ -406,6 +406,47 @@ report((about.body.own as { registered: boolean }).registered === false && state
 const llFacts = await call("GET", `/v1/registry/institutions/${encodeURIComponent(LL)}/facts`);
 report((llFacts.body.own as { registered: boolean; note: string }).registered === true && String((llFacts.body.own as { note: string }).note).includes("precedence"), "facts: a registered institution's own records take precedence");
 
+// ---- 9b. 0.85.0: the lender directory: on PFP, reachable through a service, or listed
+{
+  const DP = "dirdata:inst_data", dk = key(), SVC = "svc:inst_concierge", sk = key();
+  for (const [id, dom, k] of [[DP, "dirdata.example", dk], [SVC, "svc.example", sk]] as const) {
+    manifests.set(dom, manifest(id, { recordKeys: [{ kid: "k-1", jwk: k.jwk }, { kid: k.pqKid, jwk: k.pq.jwk }] }));
+    await call("POST", "/v1/registry/publishers", { publisherId: id, domain: dom, acceptLicense: "CC-BY-4.0" });
+    await approve(id, dom, { legalName: id === DP ? "Example Directory Data" : "Example Concierge" });
+  }
+  const pr = (rid: string, subject: string, f: Record<string, string>) => signRecord({ kind: "public-record", record: { id: rid, schemaVersion: "0.85.0", subjectInstitutionId: subject, facts: Object.entries(f).map(([key, value]) => ({ key, value })),
+    source: { kind: "ncua", ref: "NCUA credit union locator", url: "https://ncua.example/", retrievedAt: now() }, meta: { version: 1 } }, publisherId: DP, publishedAt: now() } as never, dk.privateKey, "k-1", dk.also);
+  const r1 = await call("POST", "/v1/registry/records", pr("dirdata:acme-cu", "acmecu:inst", { legal_name: "Acme Community Credit Union", ncua_charter: "12345", hq_state: "IL", domain: "www.AcmeCU.example" }));
+  const r2 = await call("POST", "/v1/registry/records", pr("dirdata:bigbank", "bigbank:inst", { legal_name: "Example Big Bank", fdic_cert: "00042", hq_state: "WI" }));
+  const r3 = await call("POST", "/v1/registry/records", pr("dirdata:letters", LL, { legal_name: "Example Letters Lender", nmls_id: "0000077", hq_state: "IL" }));
+  report([r1, r2, r3].every((r) => r.status === 201), "directory: a data publisher lists institutions from public sources", JSON.stringify([r1.body, r2.body, r3.body]).slice(0, 300));
+  const reach = { id: "svc:reach-mortgage", schemaVersion: "0.85.0", institutionId: SVC, serviceName: "Example Concierge", mode: "manual_outreach", states: ["IL"], verticals: ["mortgage"], requestTypes: ["quote_request"],
+    startUrl: "https://svc.example/start", disclosure: "Example Concierge contacts lenders for you by hand. It isn't a lender.", meta: { version: 1, recordedAt: now(), status: "active" } };
+  report((await call("POST", "/v1/registry/records", signRecord({ kind: "service-reach", record: reach, publisherId: SVC, publishedAt: now() } as never, sk.privateKey, "k-1", sk.also))).status === 201, "directory: a service says, in its own namespace, which institutions it can reach and where");
+  type L = { institutionId: string; name: string; status: string; identifiers: string[]; onPfp?: { accepts: unknown }; reachableVia?: { serviceName: string; startUrl: string; note: string }[]; statedBy: string[] };
+  const look = async (qs: string) => { const r = await call("GET", `/v1/registry/lenders?${qs}`); return { status: r.status, results: (r.body.results ?? []) as L[], body: r.body }; };
+  const acme = await look("q=acme%20credit");
+  report(acme.results.length === 1 && acme.results[0].name === "Acme Community Credit Union" && acme.results[0].status === "reachable_via_service" && acme.results[0].reachableVia?.[0].startUrl === "https://svc.example/start"
+    && acme.results[0].reachableVia[0].note.includes("not the institution's") && acme.results[0].statedBy.join() === DP,
+    "directory: a lender found by name that isn't on PFP shows the service that can reach it, labeled as the service's statement", JSON.stringify(acme.body).slice(0, 400));
+  const byCharter = await look("identifier=ncua_charter:12345"), byDomain = await look("identifier=domain:acmecu.example"), byFdic = await look("identifier=fdic_cert:00042");
+  report(byCharter.results[0]?.institutionId === "acmecu:inst" && byDomain.results[0]?.institutionId === "acmecu:inst" && byFdic.results[0]?.name === "Example Big Bank",
+    "directory: exact lookups by NCUA charter, domain (lowercased, without www) and FDIC cert", JSON.stringify([byCharter.body, byDomain.body, byFdic.body]).slice(0, 300));
+  report((await look("identifier=nmls:12345")).results.length === 0, "directory: identifiers carry their scheme, so an NCUA charter's digits don't match an NMLS id");
+  const wi = await look("q=big%20bank&state=WI");
+  report(wi.results[0]?.status === "listed" && !wi.results[0].reachableVia, "directory: outside the service's states, a lender not on PFP is listed only");
+  const letters = await look("q=letters%20lender");
+  report(letters.results[0]?.status === "on_pfp" && Array.isArray(letters.results[0].onPfp?.accepts) && !letters.results[0].reachableVia, "directory: a lender with its own approved profile is on PFP, with what it accepts, and no service stands in for it", JSON.stringify(letters.body).slice(0, 300));
+  report((await look("q=x")).status === 400 && (await look("")).status === 400 && (await look(`q=${"a".repeat(101)}`)).status === 400, "directory: a name of two letters or more, at most 100, or an identifier");
+  // revoking the data publisher's approval removes what it said at once
+  await approve(DP, "dirdata.example", { revoke: true });
+  const gone = await look("q=acme%20credit"), goneId = await look("identifier=ncua_charter:12345");
+  const goneFacts = await call("GET", "/v1/registry/institutions/acmecu%3Ainst/facts");
+  report(gone.results.length === 0 && goneId.results.length === 0 && (goneFacts.body.statedByOthers as unknown[]).length === 0, "directory: once a publisher's approval is revoked, its listings and facts are gone from lookups", JSON.stringify([gone.body, goneId.body]).slice(0, 200));
+  await approve(DP, "dirdata.example", { legalName: "Example Directory Data" });
+  report((await look("q=acme%20credit")).results.length === 1, "directory: approved again, its listings are back");
+}
+
 // ---- 10. the public MCP connector over the registry
 /** A legacy client that negotiated 2025-06-18 sends that version in the MCP-Protocol-Version header; pass headers to change them (null drops one). */
 const rpc = async (body: unknown, headers: Record<string, string | null> = {}) => {
@@ -418,7 +459,12 @@ report(init.body!.result!.protocolVersion === "2025-06-18" && (init.body!.result
   "MCP: initializes, saying listings aren't endorsements and screening isn't approval");
 report((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).status === 202, "MCP: notifications get no reply");
 const tools = (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).body!.result!.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-report(tools.map((t) => t.name).join(",") === "find_lenders,find_providers,discover_products,verify_letter,get_lender,find_person,get_record" && tools.every((t) => t.annotations.readOnlyHint), "MCP: seven read-only tools, find_providers named as the protocol names it");
+report(tools.map((t) => t.name).join(",") === "find_lenders,find_providers,discover_products,verify_letter,lookup_lender,get_lender,find_person,get_record" && tools.every((t) => t.annotations.readOnlyHint), "MCP: eight read-only tools, find_providers named as the protocol names it");
+{
+  const lk2 = await rpc({ jsonrpc: "2.0", id: 21, method: "tools/call", params: { name: "lookup_lender", arguments: { q: "letters lender" } } });
+  const sc = (lk2.body!.result as { structuredContent?: { results: { status: string }[] }; isError: boolean });
+  report(!sc.isError && sc.structuredContent?.results[0]?.status === "on_pfp", "MCP: lookup_lender says whether a lender is on PFP (0.85.0)", JSON.stringify(lk2.body).slice(0, 300));
+}
 const tool = async (name: string, args: unknown) => (await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name, arguments: args } })).body!.result as { structuredContent: Record<string, unknown>; isError: boolean };
 const lenders = await tool("find_lenders", { requestType: "quote_request", vertical: "mortgage", state: "IL", amountCents: 40000000 });
 report((lenders.structuredContent.providers as { institutionId: string }[]).some((x) => x.institutionId === LL), "MCP: find_lenders finds the lender taking anonymous mortgage quote requests in IL");

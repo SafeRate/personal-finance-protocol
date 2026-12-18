@@ -16,7 +16,7 @@ secrets, no internal hostnames, no vendor contracts or rate sheets. Name the com
 <provider: lender | broker | wholesale lender | bank | credit union | carrier | agency; self-hosted or managed host>
 
 ## Capabilities and records
-<capabilities in the manifest; record kinds published; schema v0.84, capability version 2026-11-18>
+<capabilities in the manifest; record kinds published; schema v0.85, capability version 2026-11-18>
 
 ## What passed in the checker
 <file checks: each kind of file and its result. Live check: paste the summary line and every check that didn't pass,

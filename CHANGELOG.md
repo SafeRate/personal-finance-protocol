@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.85.0 — The lender directory
+
+Published 2026-12-18. Minor: a new record type, a new endpoint and MCP tool, and faster institution facts. Records written for earlier versions stay valid.
+
+- **`lookup_lender` and `GET /v1/registry/lenders`.** These answer whether a bank, credit union, lender or broker is on PFP, and how a person can reach it. Look a lender up by name (`q`, with `state`) or by `nmls:`, `fdic_cert:`, `ncua_charter:` or `domain:`; each identifier carries its scheme. Each result is one of:
+  - `on_pfp`: its own approved provider profile, with what it accepts;
+  - `reachable_via_service`: a service says it can reach the lender for the person;
+  - `listed`: public facts only.
+
+  Only the institution can make itself `on_pfp`.
+- **`service-reach` (experimental).** A service states, in its own namespace, which institutions not on PFP it can reach and how (`manual_outreach`). It also gives the states it works in (a hard scope), verticals, request types, a start page and its disclosure. One record covers every listed institution, or a list, less any `excludes`. The institution's own approved profile takes its place.
+- **Directory facts.** Public-record facts under `legal_name`, `hq_state`, `nmls_id`, `fdic_cert`, `ncua_charter`, `domain` and `institution_kind` describe a lender that hasn't joined.
+- **Fast at directory scale.**
+  - **Exact lookups:** an index by identifier, and of public records by subject, written when a record is published. A lookup costs a few reads however many institutions there are.
+  - **Name search:** runs over a compact snapshot built from index metadata alone and rebuilt at most every ten minutes, never while ingesting. Input is capped at 100 characters and six words, with plain substring matching and at most 25 results.
+  - **Older records:** a record published before 0.85.0 joins the index the next time it's published.
+- **`GET /institutions/{id}/facts` fixed.** It used to read every public record and stop at 4,000. It now uses the subject index, lists only approved publishers' facts, and gives an institution's own registration precedence only once the registry has approved it.
+- **Approval governs everything.** Revoking a publisher removes its listings, facts and reach from every lookup at once.
+
 ## 0.84.1 — A pull with nothing to read says why
 
 Published 2026-12-18. Patch: no schema changes.

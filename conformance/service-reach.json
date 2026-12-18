@@ -1,0 +1,326 @@
+{
+  "valid": [
+    {
+      "name": "everyListedInIllinois",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        }
+      }
+    },
+    {
+      "name": "aList",
+      "record": {
+        "id": "example-concierge:reach-listed",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "institutions": [
+          "acmecu:inst",
+          "bigbank:inst"
+        ]
+      }
+    },
+    {
+      "name": "allButOne",
+      "record": {
+        "id": "example-concierge:reach-except",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "excludes": [
+          "bigbank:inst"
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "noStates",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        }
+      },
+      "expectIssue": "states"
+    },
+    {
+      "name": "stateTwice",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL",
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        }
+      },
+      "expectIssue": "each state once"
+    },
+    {
+      "name": "otherNamespace",
+      "record": {
+        "id": "acme:reach",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        }
+      },
+      "expectIssue": "its own namespace"
+    },
+    {
+      "name": "listAndExcludes",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "institutions": [
+          "acmecu:inst"
+        ],
+        "excludes": [
+          "bigbank:inst"
+        ]
+      },
+      "expectIssue": "excludes goes with"
+    },
+    {
+      "name": "reachesItself",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        },
+        "institutions": [
+          "example-concierge:institution"
+        ]
+      },
+      "expectIssue": "doesn't reach itself"
+    },
+    {
+      "name": "httpStart",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "http://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        }
+      },
+      "expectIssue": "startUrl"
+    },
+    {
+      "name": "unknownMode",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "api",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "Example Concierge contacts lenders for you by hand and relays what they offer. It isn't a lender and doesn't make credit decisions.",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        }
+      },
+      "expectIssue": "mode"
+    },
+    {
+      "name": "noDisclosure",
+      "record": {
+        "id": "example-concierge:reach-mortgage",
+        "schemaVersion": "0.85.0",
+        "institutionId": "example-concierge:institution",
+        "serviceName": "Example Concierge",
+        "mode": "manual_outreach",
+        "states": [
+          "IL"
+        ],
+        "verticals": [
+          "mortgage"
+        ],
+        "requestTypes": [
+          "quote_request",
+          "application"
+        ],
+        "startUrl": "https://concierge.example/start",
+        "disclosure": "",
+        "meta": {
+          "version": 1,
+          "recordedAt": "2026-12-18T12:00:00Z",
+          "status": "active"
+        }
+      },
+      "expectIssue": "disclosure"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.84/instrument-price.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.85/instrument-price.schema.json",
   "title": "Instrument price",
   "description": "Experimental. A security's end-of-day prices on one day, as a source published them, with any figures the publisher computed from them. Prices are clean, per 100 of face; a side the source didn't quote is left out.",
   "x-stability": "experimental",

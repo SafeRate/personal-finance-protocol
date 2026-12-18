@@ -18,6 +18,7 @@ export * from "./keyBindings";
 export * from "./did";
 export * from "./prequal";
 export * from "./publicRecord";
+export * from "./serviceReach";
 export * from "./people";
 export * from "./poppy";
 export * from "./poppyBridges";

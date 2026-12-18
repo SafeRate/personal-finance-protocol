@@ -29,6 +29,7 @@ import { ClosingDisclosure, ChangedCircumstance, Closing, WireInstructions } fro
 import { RateWatch, RateObservation } from "./protocol/watches";
 import { PersonKeyBinding } from "./protocol/keyBindings";
 import { PublicRecord } from "./protocol/publicRecord";
+import { ServiceReach } from "./protocol/serviceReach";
 import { PersonProfile } from "./protocol/people";
 import { PoppyMandateContent } from "./protocol/poppy";
 import { DeidentifiedApplication } from "./protocol/deidentified";
@@ -107,6 +108,7 @@ export const ROOTS: Record<string, { schema: z.ZodType; stability: Stability }> 
   "rate-lock": { schema: RateLock, stability: "experimental" },
   "person-key-binding": { schema: PersonKeyBinding, stability: "experimental" },
   "public-record": { schema: PublicRecord, stability: "experimental" },
+  "service-reach": { schema: ServiceReach, stability: "experimental" },   // 0.85.0
   "person-profile": { schema: PersonProfile, stability: "experimental" },
   "poppy-mandate": { schema: PoppyMandateContent, stability: "experimental" },
   "deidentified-application": { schema: DeidentifiedApplication, stability: "stable" },

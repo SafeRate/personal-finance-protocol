@@ -1,0 +1,139 @@
+{
+  "$id": "https://personalfinanceprotocol.org/schema/v0.85/service-reach.schema.json",
+  "title": "Service reach",
+  "description": "Experimental. A service saying which institutions that aren't on the protocol it can reach on a person's behalf, and how (manual_outreach: a person contacts the institution and relays its answer). Signed by the service in its own namespace, never the institution's; an institution's own approved provider profile takes its place.",
+  "x-stability": "experimental",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The record's id, in the service's own namespace."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^(0\\.(49|[5-9]\\d|[1-9]\\d{2,})|1\\.(0|[1-9]\\d*))\\.(0|[1-9]\\d*)$",
+      "description": "Schema version this record follows."
+    },
+    "institutionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$",
+      "description": "The service, which publishes it."
+    },
+    "serviceName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The service's name, as people know it."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "manual_outreach"
+      ],
+      "description": "How it reaches an institution: manual_outreach."
+    },
+    "states": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      },
+      "description": "The states it works in, where the home or the person is: a hard scope."
+    },
+    "verticals": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The verticals it covers, e.g. mortgage."
+    },
+    "requestTypes": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "quote_request",
+          "application"
+        ]
+      },
+      "description": "What it can carry to an institution: quote_request, application."
+    },
+    "institutions": {
+      "minItems": 1,
+      "maxItems": 5000,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      },
+      "description": "The institutions it can reach, by record id; absent, every institution the directory lists."
+    },
+    "excludes": {
+      "minItems": 1,
+      "maxItems": 5000,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
+      },
+      "description": "Institutions it can't reach, with a reach over every listed institution."
+    },
+    "startUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where a person starts: the service's own https page."
+    },
+    "disclosure": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "What a person should know first, in the service's words: who it is, what it does and doesn't do, and what it's paid."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "withdrawn"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "recordedAt",
+        "status"
+      ],
+      "description": "Its version, when it was recorded, and its status: active, paused or withdrawn."
+    }
+  },
+  "required": [
+    "id",
+    "institutionId",
+    "serviceName",
+    "mode",
+    "states",
+    "verticals",
+    "requestTypes",
+    "startUrl",
+    "disclosure",
+    "meta"
+  ]
+}

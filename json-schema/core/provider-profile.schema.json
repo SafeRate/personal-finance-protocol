@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.84/provider-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.85/provider-profile.schema.json",
   "title": "Provider profile",
   "description": "A provider's public settings: what it accepts, where requests go (signed webhook, fallback email or SMS), how it can respond, and its response commitments. Internal team settings are not part of it.",
   "x-stability": "stable",

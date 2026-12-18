@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.84`.** A patch release (0.84.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.85`.** A patch release (0.85.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1102,6 +1102,16 @@ A registry can answer both questions across everyone it hosts. The project's reg
 
 This is the `discover_products` operation. Its `kinds` are `financing-product`, `deposit-product`, `insurance-product`, and, from 0.83.0, `down-payment-assistance`. Without `kinds`, it searches the scenario's family: deposit products for `deposit`, insurance products for `insurance` and `annuity`, and financing products otherwise. Programs are searched only when asked for. Each program's result carries `assistance` and `participatingProducts`, the active financing products that name it, which is how a buyer finds who offers it. From 0.84.0 the registry screens with the project's limit tables for the scenario's state, so income limits and county loan limits are checked rather than reported unknown, and its reads are shared fairly among the kinds asked for. A mortgage's result carries the programs it pairs with, in `downPaymentAssistance`. An insurance product is screened as `screenInsuranceProduct` screens it. That covers the line (the scenario's `vertical`), the state, the coverages wanted, and the risk questions as asked in that state, using the question sets the registry has. An anonymous scenario carries no answers to those questions, so a policy that asks them comes back `needs_info`, naming each one. Investment products aren't searched: there is no screening engine for them yet.
 
+**The lender directory (0.85.0).** A person, or the AI tool they use, needs to know whether a given lender is on PFP, and if not, whether they can reach it some other way. `GET /v1/registry/lenders` (the `lookup_lender` tool) answers by name (`q`, narrowed by `state`) or by an identifier: `nmls:<digits>`, `fdic_cert:<digits>`, `ncua_charter:<digits>` or `domain:<host>`. Each identifier carries its scheme, so numbers from different registers never match. Every result has one of three statuses:
+
+- **`on_pfp`.** The institution publishes its own signed provider profile here, and the registry approved it. `onPfp` says what it accepts (anonymous quote requests, applications and so on) and its features. Only this status means the lender is on PFP.
+- **`reachable_via_service`.** It isn't on PFP, but a service says it can reach it for the person. That's a `service-reach` record, signed by the service in its own namespace. It names the states the service works in (a hard scope), the verticals, what it can carry (`quote_request`, `application`), the institutions it covers (a list, or every listed institution less `excludes`), where to start, and the service's disclosure. `mode: "manual_outreach"` is a person contacting the institution and relaying its answer. The result labels it as the service's statement, not the institution's.
+- **`listed`.** It isn't on PFP, and only facts others state describe it.
+
+Nobody but the institution can make it `on_pfp`: a directory never shows a provider profile for a lender that didn't publish one. When an institution's own approved profile appears, it takes the place of every listing and service reach. Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.
+
+The directory reads public-record facts under these keys: `legal_name`, `hq_state`, `nmls_id`, `fdic_cert`, `ncua_charter`, `domain`, and `institution_kind`. It also reads institutions' own records. The registry keeps an index by identifier, written when a record is published, so an exact lookup costs a few reads however many institutions there are. A name search runs over a compact snapshot built from the index's metadata, without reading records, and rebuilt at most every ten minutes. A record published before 0.85.0 is added to both the next time it's published, changed or not. `GET /institutions/{id}/facts` uses the same index. It lists only approved publishers' facts, and gives the institution's own registration precedence only once the registry has approved it.
+
 Provider profiles are filed under `<institutionId>/profile`, and licenses under their holder, state, type, and number. This is because neither has an id of its own. A changed profile needs a higher `version`.
 
 ### What a shopper can share, and how exactly
@@ -1426,6 +1436,7 @@ Its tools are:
 - `discover_products`, which screens an anonymous scenario against every published loan, deposit, or insurance product, with reasons. Investment products aren't searched.
 - `find_providers`, by request type, vertical, state, amount, score, purpose or feature. `find_lenders` is the same tool under its earlier name.
 - `verify_letter`.
+- `lookup_lender` (0.85.0), which says whether a bank, credit union, lender or broker is on PFP and how a person can reach it, by name or by `nmls:`, `fdic_cert:`, `ncua_charter:` or `domain:` (the lender directory, below).
 - `get_lender`, which returns the registration and signed profile.
 - `find_person`, which finds a loan officer or agent by `nmls:<digits>` or `npn:<digits>`.
 - `get_record`.

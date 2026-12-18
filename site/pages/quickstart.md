@@ -55,6 +55,7 @@ find_lenders
 find_providers
 discover_products
 verify_letter
+lookup_lender
 get_lender
 find_person
 get_record
