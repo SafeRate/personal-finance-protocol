@@ -7,6 +7,15 @@ import { pageHead } from "#/lib/head";
 import { htmlOnce, loadChangelog } from "#/lib/once";
 import type { Heading } from "#/model";
 
+/** The fragment, decoded; a malformed one (%E0%A4%A) is no fragment rather than an error (0.90.2). */
+const safeHash = () => {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return "";
+  }
+};
+
 type Kind = "minor" | "patch";
 const KINDS: Record<string, string> = { minor: "Minor", patch: "Patch", major: "Major", unreleased: "Not released" };
 /** The minor version a release belongs to: "0.67" for 0.67.1. */
@@ -59,7 +68,7 @@ function ChangelogPage() {
   // A link to a folded release opens it. A minor version's address is a place in the list, and opens nothing.
   useEffect(() => {
     const reveal = () => {
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)) || " ");
+      const target = document.getElementById(safeHash() || " ");
       if (target?.classList.contains("release-line")) return;
       const folded = target?.closest(".release")?.querySelector("details");
       if (!folded || folded.open) return;

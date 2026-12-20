@@ -10,6 +10,15 @@ import type { Field, Shape } from "#/model";
 import noscript from "#/noscript.css?url";
 import { getSchema } from "#/server/content.functions";
 
+/** The fragment, decoded; a malformed one (%E0%A4%A) is no fragment rather than an error (0.90.2). */
+const safeHash = () => {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return "";
+  }
+};
+
 export const Route = createFileRoute("/schemas/$name")({
   loader: ({ params }) => getSchema({ data: params.name }),
   head: ({ loaderData }) => pageHead(loaderData),
@@ -173,7 +182,7 @@ function Schema() {
   // A link to a field may point inside something shut. It is opened, and the field brought into view.
   useEffect(() => {
     const reveal = () => {
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)) || " ");
+      const target = document.getElementById(safeHash() || " ");
       if (!target?.id.startsWith("field-")) return;
       let shut = false;
       for (let box = target.parentElement?.closest("details"); box; box = box.parentElement?.closest("details"))

@@ -118,7 +118,7 @@ async function fromBucket(bucket: R2Bucket, key: string, method: string, rangeHe
   if (rangeHeader) {
     const m = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
     const start = m?.[1] ? Number(m[1]) : undefined, end = m?.[2] ? Number(m[2]) : undefined;
-    const ok = m && (start !== undefined || end !== undefined) && (start === undefined || start < head.size) && (start === undefined || end === undefined || end >= start) && (start !== undefined || end! > 0);
+    const ok = m && (start !== undefined || end !== undefined) && (start === undefined || start < head.size) && (start === undefined || end === undefined || end >= start) && (start !== undefined || (end! > 0 && head.size > 0));   // 0.90.2: a suffix range of an empty object is unsatisfiable (RFC 9110 14.1.2)
     if (!ok) return new Response(null, { status: 416, headers: { ...headers, "content-range": `bytes */${head.size}` } });
     range = start === undefined ? { offset: Math.max(0, head.size - end!), length: Math.min(end!, head.size) }
       : { offset: start, length: Math.min(end ?? head.size - 1, head.size - 1) - start + 1 };
@@ -370,7 +370,7 @@ const AGENT_CARD = a2aAgentCard(PROJECT_MANIFEST as never, {
   description: "The Personal Finance Protocol's public registry: finds providers by what they accept, and screens an anonymous scenario against the products providers have published. Read-only and open; it holds no borrower data and takes no applications.",
 });
 // ---- the website on the bare domain: static files, nothing loaded from another origin
-const SITE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.personalfinanceprotocol.org https://api-staging.personalfinanceprotocol.org; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const SITE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.personalfinanceprotocol.org https://api-staging.personalfinanceprotocol.org; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 /** RFC 9116. The Policy line points at /security/, so it's listed only once the website is open to everyone. */
 const securityTxt = (env: Env) => [
   "Contact: mailto:maintainers@personalfinanceprotocol.org",

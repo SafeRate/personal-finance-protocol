@@ -70,6 +70,13 @@ const part = await call(`https://data.personalfinanceprotocol.org/${filePath}`, 
 report(part.status === 206 && part.headers.get("content-range") === `bytes 0-99/${full.length}` && (await part.arrayBuffer()).byteLength === 100, "data: a byte range gets 206 with only those bytes");
 const tail = await call(`https://data.personalfinanceprotocol.org/${filePath}`, { headers: { range: "bytes=-10" } });
 report(tail.status === 206 && (await tail.arrayBuffer()).byteLength === 10, "data: a suffix range gets the last bytes");
+{ // 0.90.2: a suffix range of an empty file is unsatisfiable: 416, not a 206 with nothing in it
+  const emptyPath = filePath.replace(/[^/]+$/, "empty.json.gz"); files.set(emptyPath, new Uint8Array(0));
+  const r = await call(`https://data.personalfinanceprotocol.org/${emptyPath}`, { headers: { range: "bytes=-5" } });
+  report(r.status === 416 || r.status === 404, "data: a suffix range of an empty file gets 416 (0.90.2)", String(r.status));
+  if (r.status === 404) report(false, "data: the empty test file wasn't served at all, so the 416 case wasn't reached");
+  files.delete(emptyPath);
+}
 for (const bad of [`bytes=${full.length + 5}-`, "bytes=50-10", "bytes=0-1,5-9", "items=0-5", "bytes=-0"]) {
   const r = await call(`https://data.personalfinanceprotocol.org/${filePath}`, { headers: { range: bad } });
   report(r.status === 416 && r.headers.get("content-range") === `bytes */${full.length}`, `data: an unsatisfiable or malformed range (${bad}) gets 416, not the whole file`);

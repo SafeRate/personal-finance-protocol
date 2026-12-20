@@ -60,6 +60,14 @@ It is designed for people shopping for themselves as much as for the personal AI
 
 ## Quick start
 
+Install the package with zod, its peer dependency (zod 4):
+
+```sh
+npm install personal-finance-protocol zod
+# or
+bun add personal-finance-protocol zod
+```
+
 ```ts
 import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
 
@@ -71,6 +79,10 @@ Published JSON Schemas (one per record type, with titles, descriptions, `x-stabi
 The reference simulator, an in-memory provider and router that run every operation (`ReferenceProvider`, `ReferenceRouter`), is its own entry, `personal-finance-protocol/reference`, so the main entry stays small enough for a Worker or a browser.
 
 A web page can offer the protocol's anonymous, read-only operations to an agent in the browser as WebMCP tools with `personal-finance-protocol/webmcp`, a small entry with no dependencies (PROTOCOL.md section 3, "In the browser: WebMCP").
+
+`personal-finance-protocol/signer` signs published records, pages of them, and property facts, hybrid (ES256 and ML-DSA), with Web Crypto and no `node:` imports, so it runs in a Worker or a browser; what it signs verifies against the main entry's checks. `personal-finance-protocol/registry-data` reads the project's cited reference data (limit tables, guidelines, question sets) from disk, for Node or Bun.
+
+The package also ships a command line, `pfp`: `pfp check --file <path>` checks records before they're deployed, `pfp check <domain>` checks what a domain serves, `pfp keygen` makes a first key set, and `pfp keychange` signs a key rotation. With the package installed, run `npx pfp ...` (or `bunx pfp ...`). Without it, name the package, `npx -p personal-finance-protocol pfp ...`, since a bare `npx pfp` fetches an unrelated package.
 
 ## Implementing PFP with a coding agent
 

@@ -23,8 +23,10 @@ report(out.success && simulator.length === 0, "package: the main entry doesn't c
 // the reference entry is its own, declared in package.json's exports in the same condition order as the others, and it bundles
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { exports: Record<string, Record<string, string> | string> };
 const conditions = (e: string) => Object.keys(pkg.exports[e] as object).join(",");
-report(typeof pkg.exports["./reference"] === "object" && conditions("./reference") === conditions(".") && (pkg.exports["./reference"] as Record<string, string>).source === "./src/reference.ts",
-  "package: personal-finance-protocol/reference is an export, with the main entry's conditions in the same order", JSON.stringify(pkg.exports["./reference"]));
+// 0.90.2: the Node-only entries (reference, registry-data) have the main entry's conditions less workerd, so a Worker doesn't resolve them
+const nodeOnly = conditions(".").split(",").filter((c) => c !== "workerd").join(",");
+report(typeof pkg.exports["./reference"] === "object" && conditions("./reference") === nodeOnly && conditions("./registry-data") === nodeOnly && (pkg.exports["./reference"] as Record<string, string>).source === "./src/reference.ts",
+  "package: personal-finance-protocol/reference and registry-data are exports, with the main entry's conditions in the same order, less workerd (0.90.2)", JSON.stringify(pkg.exports["./reference"]));
 const ref = await import("../src/reference");
 report(typeof ref.ReferenceRouter === "function" && typeof ref.ReferenceProvider === "function", "package: the reference entry exports ReferenceRouter and ReferenceProvider");
 // the WebMCP entry: its own export, the same conditions, bundled for a browser with nothing from node (no externals at

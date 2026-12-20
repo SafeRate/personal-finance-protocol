@@ -43,7 +43,7 @@ Paste the JSON you mean to publish, or choose or drop the files. That can be a m
 
 <form id="check-files" class="check-files-form">
 <label for="check-json">Paste JSON: one document, or an array of them</label>
-<textarea id="check-json" name="json" rows="10" autocomplete="off" spellcheck="false" placeholder='{ "protocol": "personal-finance", "schemaVersion": "0.66.0", ... }'></textarea>
+<textarea id="check-json" name="json" rows="10" autocomplete="off" spellcheck="false" placeholder='{ "protocol": "personal-finance", "schemaVersion": "0.90.0", ... }'></textarea>
 <label for="check-file-input">Or choose JSON files</label>
 <div id="check-drop" class="check-drop">
 <input id="check-file-input" name="files" type="file" accept=".json,application/json" multiple>
@@ -59,6 +59,7 @@ Paste the JSON you mean to publish, or choose or drop the files. That can be a m
 <option value="bank_or_credit_union">Bank or credit union</option>
 <option value="insurance_carrier_or_agency">Insurance carrier or agency</option>
 <option value="managed_host">Managed host</option>
+<option value="data_publisher">Data publisher</option>
 </select>
 <label class="check-option"><input id="check-regulatory" name="regulatory" type="checkbox"> Also run the US regulatory rules, as warnings</label>
 <button type="submit">Check files</button>
@@ -69,7 +70,7 @@ Paste the JSON you mean to publish, or choose or drop the files. That can be a m
 ### What the file check covers
 
 - **Each document:** what it is, from the fields only that record carries, then its schema, with the exact path of each problem. Fields the schema doesn't know, a missing or newer `schemaVersion`, and rules that name unknown fields are flagged too.
-- **The role:** what a lender, broker, bank or credit union, insurance carrier or agency, or managed host needs to ship. Examples are an NMLS id for a mortgage company, deposit insurance for a bank, licenses in the states it serves, the lenders a broker works for, the carriers an agency sells for, and a managed host's vouches and keys. Where the spec requires something, a gap fails. Where it's silent, the check only warns.
+- **The role:** what a lender, broker, bank or credit union, insurance carrier or agency, managed host, or data publisher needs to ship. Examples are an NMLS id for a mortgage company, deposit insurance for a bank, licenses in the states it serves, the lenders a broker works for, the carriers an agency sells for, and a managed host's vouches and keys. Where the spec requires something, a gap fails. Where it's silent, the check only warns.
 - **Across documents:** each product belongs to the institution given, each signed record verifies against the given manifest's keys, and a hosted profile's webhooks are on the institution's domain.
 - **US regulatory rules**, when you ask: the opt-in reference rules, each with its source, as warnings. They aren't a compliance determination.
 - **Sample screens**, for information: each product screened against a few made-up anonymous shoppers suited to it, such as a single-family purchase for a mortgage. A sample never fails the check. It shows, say, that a product turns away single-family homes by mistake.

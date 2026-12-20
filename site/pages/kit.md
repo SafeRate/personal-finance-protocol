@@ -45,6 +45,8 @@ An agent that loads skills from a folder, such as Claude Code's `.claude/skills/
 
 - `SKILL.md`: the workflow, the rules, and what a provider must never do.
 - `survey.md`, `design.md`, `milestones/`, `validate.md`, `reporting.md`: one file per step, read when the step comes.
+- `keys.md` and `rotation.md`: making the first signing keys, and rotating them later with a change the registry pins.
+- `directory.md`: for a data publisher listing lenders that aren't on PFP, or a service saying which of them it can reach.
 - `checklist.md` and `checklist.json`: every statement in the spec that says must, must not, should, never, only, needs, required or refused, generated from the spec by the build so it can't fall behind it. A rule stated as a plain fact isn't caught, so the kit always sends the agent to the section too.
 - `schemas.md`: every record type, its stability, and where its JSON Schema is.
 - In the download only: `reference/` (the spec, field dictionary, conformance rules and an example manifest) and `schemas/` (every JSON Schema), for agents that work offline.

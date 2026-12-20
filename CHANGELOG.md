@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.90.2 — Polish before launch
+
+Published 2026-12-20. Patch: no schema changes.
+
+- **The README says how to install and what ships.** An install line with zod, the peer dependency; the `pfp` command line (`check`, `keygen`, `keychange`, and naming the package where it isn't installed); and the `signer` and `registry-data` entries.
+- **The site.** The kit page lists `keys.md`, `rotation.md` and `directory.md`. The file check offers the data publisher role, and its manifest example names the current version.
+- **`scripts/approve-publisher.ts`** takes `--fdic-cert` and `--ncua-charter`, matching what an approval records since 0.90.0.
+- **Small hardening.**
+  - Both content security policies say `object-src 'none'`.
+  - A suffix range of an empty file is 416, not 206.
+  - A malformed fragment in a page's address no longer throws.
+  - The Node-only `registry-data` and `reference` entries drop their `workerd` condition, so a Worker doesn't resolve them.
+
 ## 0.90.1 — The audit of 0.90.0
 
 Published 2026-12-20. Patch: no schema changes.

@@ -17,6 +17,7 @@ const policy = (nonce: string) =>
     "connect-src 'self' https://api.personalfinanceprotocol.org https://api-staging.personalfinanceprotocol.org",
     "frame-ancestors 'none'",
     "base-uri 'none'",
+    "object-src 'none'",
     // the search field is a form for the search page, which answers without a script; a form may go nowhere else
     "form-action 'self'",
   ].join("; ");
