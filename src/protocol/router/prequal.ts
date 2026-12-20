@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { SignedMandate } from "../mandates";
 import { mandateBasics, type MandateClaimsT } from "../mandates";
-import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues } from "../prequal";
+import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues, financedFeeIssues } from "../prequal";
 import type { ReferenceRouter } from "../router";
 import { zodIssues } from "../../core/primitives";
 import { instant } from "../../core/primitives";
@@ -89,7 +89,9 @@ export const prequalMethods = {
     if (q.status !== "active" || instant(q.expiresAt) <= instant(this.o.now())) return [`the prequalification is ${q.status === "active" ? "expired" : q.status}`];
     if (offer.loanAmountCents > q.maxLoanAmountCents) return ["the loan amount is over what's approved"];
     if (q.maxPurchasePriceCents != null && offer.purchasePriceCents > q.maxPurchasePriceCents) return ["the price is over what's approved"];
-    if (offer.loanAmountCents > offer.purchasePriceCents) return ["the loan can't exceed the price"];
+    // 0.90.1: less the upfront fee the prequalification says is financed into the loan (a VA funding fee, USDA's guarantee
+    // fee), as the letter itself allows; at most that fee, and at most 5% of the offer's base loan
+    { const fee = financedFeeIssues(offer.loanAmountCents, offer.purchasePriceCents, q.financedFeeCents); if (fee.length) return fee; }
     // a letter id is one letter: an ask can't replace another prequalification's, or one already issued
     if (this.letters.has(letterId)) return [`letter ${letterId} has already been issued`];
     const asked = this.letterAsks.get(letterId);

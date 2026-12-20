@@ -800,9 +800,13 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const mine = sign({ ...product, id: "example:hosted-30", meta: { ...product.meta, version: 1 }, applyUrl: "https://wholesale.example/apply/hosted-30" }, kk, kid);
   const someoneElses = signRecord({ kind: "financing-product", record: { ...product, id: "acme:p9", institutionId: "acme:inst" }, publisherId: "acme:inst", publishedAt: now() } as never, stranger.privateKey, "x", stranger.also);
   hosted.set(URL1, [mine, someoneElses, { not: "a record" }]);
+  // 0.90.1: a caller's ?from= past the end can't mark the list read without ingesting it
+  const skip = await call("POST", `/v1/registry/publishers/${encodeURIComponent(LENDER)}/pull?from=999999`);
+  report((skip.body.added as string[]).includes("example:hosted-30"), "pull: ?from= past the end is ignored; the pull starts where this copy's reading got to (0.90.1)", JSON.stringify(skip.body).slice(0, 200));
   const first = await pullOf();
-  report(first.status === 200 && (first.body.added as string[])[0] === "example:hosted-30" && (first.body.refused as unknown[]).length === 2 && first.body.next === null,
-    "pull: the lender's own signed records are published from its site; another's, and junk, are refused", JSON.stringify(first.body).slice(0, 400));
+  report(first.status === 200 && (first.body.added as string[]).length === 0 && first.body.next === null,
+    "pull: once read, the copy isn't read again", JSON.stringify(first.body).slice(0, 400));
+  report((skip.body.refused as unknown[]).length === 2, "pull: the lender's own signed records are published from its site; another's, and junk, are refused", JSON.stringify(skip.body).slice(0, 400));
   const got = await call("GET", `/v1/registry/records/${encodeURIComponent("example:hosted-30")}`);
   report(got.status === 200 && JSON.stringify(got.body).includes("/apply/hosted-30"), "pull: a pulled record reads like a pushed one, apply link and all");
   const second = await pullOf();

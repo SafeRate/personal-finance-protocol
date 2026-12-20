@@ -83,6 +83,13 @@ report(router.issuePrequalification({ ...pq, id: PQ2 } as never).some((x) => x.i
 at(60);
 const L1 = "example:letter-1";
 report(router.requestLetter(L1, PQ, { purchasePriceCents: 62000000, loanAmountCents: 46000000, property: "to_be_determined" }).some((x) => x.includes("price is over")), "letter: not above the approved price");
+{ // 0.90.1: a loan above the price by a financed upfront fee goes through only when the prequalification says one is financed
+  const q = router.prequalifications.get(PQ)! as { financedFeeCents?: number };
+  const ask = (id: string) => router.requestLetter(id, PQ, { purchasePriceCents: 40000000, loanAmountCents: 40860000, property: "to_be_determined" });
+  const without = ask("example:letter-va-1");
+  q.financedFeeCents = 860000; const withFee = ask("example:letter-va-2"); delete q.financedFeeCents;
+  report(without.some((x) => x.includes("exceed the price")) && withFee.length === 0, "letter: a VA loan $8,600 over the price is asked for when the prequalification finances that fee, not otherwise (0.90.1)", JSON.stringify([without, withFee]));
+}
 const s1 = sent.length;
 report(router.requestLetter(L1, PQ, { purchasePriceCents: 52500000, loanAmountCents: 42000000, property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" } }).length === 0
   && sent.slice(s1).some((x) => JSON.parse(x.body).type === "letter.requested"), "letter: Pat and Sam ask for a letter at their offer price, not their ceiling");

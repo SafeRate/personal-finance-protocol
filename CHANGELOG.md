@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.90.1 — The audit of 0.90.0
+
+Published 2026-12-20. Patch: no schema changes.
+
+- **A flat list's pull ignores the caller's `?from=`.** Since 0.90.0 the registry tracks how far a pull of each fetched copy has got. A caller's `?from=` past the end still let anyone mark the whole list read without ingesting it, for the five-minute cooldown. The pull now starts where reading got to, as a page's pull already did.
+- **Merging pull progress keeps a page being re-read.** When two pulls finished at once, a page finished at one version could wipe the progress of a pull reading its newer version. Only progress on the very version finished is cleared.
+- **A letter request with a financed fee goes through the router.** A prequalification and a letter could carry `financedFeeCents` from 0.90.0, but the router's letter request still refused a loan above the price. It now allows the fee the prequalification says is financed, up to 5% of the base loan.
+
 ## 0.90.0 — Fair lending, US regulatory math, and more hardening
 
 Published 2026-12-20. Minor: new optional fields and stricter rules, from the second tier of a red-team and domain review of 0.88.0. Records written earlier stay valid unless a rule below says it applies whatever version a record states (the fair-lending ones do).

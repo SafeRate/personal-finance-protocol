@@ -62,7 +62,7 @@ export type PrequalificationT = z.infer<typeof Prequalification>;
  * a sanity bound above each program's upfront fee (VA's funding fee, USDA's guarantee fee and FHA's upfront premium are
  * each a few percent of it), not a program's rate.
  */
-function financedFeeIssues(loan: number, price: number | undefined, fee: number | undefined): string[] {
+export function financedFeeIssues(loan: number, price: number | undefined, fee: number | undefined): string[] {
   const out: string[] = [];
   if (fee != null && fee * 20 > loan - fee) out.push("a financed upfront fee is a few percent of the loan, at most 5% of its base amount");
   if (price != null && loan - (fee ?? 0) > price) out.push(fee ? "the loan, less the upfront fee financed into it, can't exceed the price" : "the loan can't exceed the price, unless an upfront fee is financed into it (financedFeeCents)");

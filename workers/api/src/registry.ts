@@ -826,7 +826,7 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
     const at = { ...t.at };
     for (const [u, pr] of Object.entries(mine.at)) { const o = own(at, u); if (!o || o.sha256 !== pr.sha256 || o.from < pr.from) at[u] = pr; }
     const done = { ...t.done, ...mine.done };
-    for (const u of Object.keys(done)) delete at[u];
+    for (const [u, sha] of Object.entries(done)) if (own(at, u)?.sha256 === sha) delete at[u];   // 0.90.1: only progress on the very version finished
     mine = { done, ids: { ...t.ids, ...mine.ids }, at };
   }
   return c.json({ ...base, page: n, total: records.length, from, ...out, next, ...timed() });
@@ -1126,7 +1126,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     // 0.90.0: never before where a pull of this copy has already got, so the same records aren't ingested again and again
     const flat = (await readJson<{ fetchedAt: string; from: number }>(c.env, K.pullFlat(publisherId)))?.value;
     const reachedBefore = flat?.fetchedAt === pulled.fetchedAt ? flat.from : 0;
-    const from = Math.max(reachedBefore, Number(c.req.query("from") ?? 0) | 0), batch = list.records.slice(from, from + PULL_BATCH);
+    // 0.90.1: nor past it: the caller's ?from= is ignored, as a page's pull ignores it, so no one can mark a list read unread-through
+    const from = reachedBefore, batch = list.records.slice(from, from + PULL_BATCH);
     const out: PullResult = { added: [], unchanged: [], refused: [] };
     const todo: { index: number; rec: unknown; rid: string }[] = [];
     for (const [i, rec] of batch.entries()) {
