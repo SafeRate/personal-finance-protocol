@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.86.2 — A listing is taken over only by its lender
+
+Published 2026-12-20. Patch: no schema changes. The audit of 0.86.1 found two problems in the takeover, both fixed before the directory is loaded at scale.
+
+- **Only the lender can take its listing over.** In 0.86.1, any approved publisher could name another bank's domain or NMLS id in its own institution record and absorb that bank's listing, and a stale identifier index entry kept absorbing it after a later revision dropped the identifier. Now each takeover is checked against the record and the registration:
+  - the lender is approved and domain-verified (a host-vouched publisher takes nothing over);
+  - its latest institution record still carries the identifier;
+  - a `domain` counts only when it's the domain the lender proved;
+  - an NMLS id counts only when it's the one the registry checked at approval, where one was.
+  When two institutions claim the same listing, neither takes it over.
+- **No storage listing per identifier.** The takeover found its candidates by listing the identifier index once per identifier of every result: up to about 150 sequential reads on one name search. Candidates now come from institutions' own rows, from the lookup itself and the directory snapshot, and only a candidate is read. A name search's takeover can lag a newly joined lender by up to ten minutes, as the snapshot does; an exact lookup shows it at once.
+
 ## 0.86.1 — A lender that joins takes its listing over
 
 Published 2026-12-18. Patch: no schema changes.

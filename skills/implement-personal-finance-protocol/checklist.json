@@ -1674,6 +1674,17 @@
       "url": "https://personalfinanceprotocol.org/spec/#finding-providers-and-products"
     },
     {
+      "id": "pfp-9-4a0740",
+      "level": "MUST",
+      "text": "From 0.86.2 the takeover must hold up: the lender is approved and domain-verified (a host-vouched publisher takes nothing over), its latest institution record still carries the identifier, a `domain` takes over only when it's the domain the lender proved, and an NMLS id only when it's the one the registry checked at approval, where one was.",
+      "section": "9",
+      "heading": "9. Quote requests and responses",
+      "subheading": "Finding providers and products",
+      "anchor": "finding-providers-and-products",
+      "line": 1113,
+      "url": "https://personalfinanceprotocol.org/spec/#finding-providers-and-products"
+    },
+    {
       "id": "pfp-9-560111",
       "level": "ONLY",
       "text": "Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.",

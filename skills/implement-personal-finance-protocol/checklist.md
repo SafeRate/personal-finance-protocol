@@ -1,7 +1,7 @@
 # Requirements checklist (v0.86)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 312 statements:
-2 SHOULD NOT, 104 MUST NOT, 56 MUST, 10 SHOULD, 36 REFUSED, 61 ONLY, 43 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 313 statements:
+2 SHOULD NOT, 104 MUST NOT, 57 MUST, 10 SHOULD, 36 REFUSED, 61 ONLY, 43 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -254,6 +254,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-9-55c800`: `state` is where the home or the person is: it narrows which services can reach a lender there, never which lenders are found, since a buyer in one state uses lenders based in others.
 - [ ] **ONLY** `pfp-9-8d9a27`: Only this status means the lender is on PFP.
 - [ ] **MUST NOT** `pfp-9-76bdf5`: Nobody but the institution can make it `on_pfp`: a directory never shows a provider profile for a lender that didn't publish one.
+- [ ] **MUST** `pfp-9-4a0740`: From 0.86.2 the takeover must hold up: the lender is approved and domain-verified (a host-vouched publisher takes nothing over), its latest institution record still carries the identifier, a `domain` takes over only when it's the domain the lender proved, and an NMLS id only when it's the one the registry checked at approval, where one was.
 - [ ] **ONLY** `pfp-9-560111`: Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.
 - [ ] **ONLY** `pfp-9-7d6701`: It lists only approved publishers' facts, and gives the institution's own registration precedence only once the registry has approved it.
 - [ ] **REQUIRED** `pfp-9-86d3ca`: A changed profile needs a higher `version`.

@@ -1345,16 +1345,33 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     }
     // 0.86.1: a listing names the institution by an id its publisher chose (no lender that hasn't joined has one of its
     // own), so when the lender joins, its own approved institution record, carrying one of the same identifiers (NMLS id,
-    // FDIC cert, NCUA charter, domain), absorbs the listing: one entry, under the lender's own id
+    // FDIC cert, NCUA charter, domain), absorbs the listing: one entry, under the lender's own id.
+    // 0.86.2: the candidates are institutions' own rows, from this lookup and the directory snapshot (no storage listing
+    // per identifier), and each must hold up: approved and domain-verified (a host-vouched publisher takes nothing over),
+    // its latest institution record still carrying the identifier, a domain only the one it proved, and an NMLS id the one
+    // checked at approval when one was. Two institutions claiming the same listing take it over for neither.
+    const candidates = new Map<string, Set<string>>();   // identifier → institutions whose own rows carry it
+    const addOwn = (r: DirRow) => { if (r.own) for (const idf of r.i) candidates.set(idf, (candidates.get(idf) ?? new Set()).add(r.s)); };
+    for (const rows of subjects.values()) rows.forEach(addOwn);
+    const snap = identifier ? dirCache?.dir : (await directory(c.env)).dir;   // an exact lookup doesn't load the snapshot just for this
+    snap?.rows.forEach(addOwn);
+    const ownFacts = new Map<string, Promise<{ ids: Set<string>; reg: Registration; ok: Approval } | undefined>>();
+    const verifiedOwner = (s: string) => {
+      if (!ownFacts.has(s)) ownFacts.set(s, (async () => {
+        const l = await lookup(s);
+        if (!l.ok || !l.reg || trustOf(l.reg).level !== "domain_verified") return undefined;
+        const rec = await latestRecord(c.env, "institution", s), d = rec ? directoryFacts(rec) : undefined;
+        return d && d.subject === s ? { ids: new Set(d.ids), reg: l.reg, ok: l.ok } : undefined;   // the index is a hint; the record decides
+      })());
+      return ownFacts.get(s)!;
+    };
+    const holds = (idf: string, o: { ids: Set<string>; reg: Registration; ok: Approval }) => o.ids.has(idf)
+      && (!idf.startsWith("domain:") || idf === `domain:${o.reg.domain.toLowerCase().replace(/^www\./, "")}`)
+      && (!idf.startsWith("nmls:") || !o.ok.nmlsId || idf === `nmls:${o.ok.nmlsId}`);
     const ownerOf = async (ids: string[]): Promise<string | undefined> => {
-      for (const idf of ids) {
-        const listed = await c.env.DATA.list({ prefix: K.byIdentifier(idf), limit: 50, include: ["customMetadata"] });
-        for (const o of listed.objects) {
-          const [subj, pub] = o.key.slice(K.byIdentifier(idf).length).split("/").map(decodeURIComponent);
-          if (o.customMetadata?.kind === "institution" && subj && subj === pub && (await okPub(pub))) return subj;
-        }
-      }
-      return undefined;
+      const owners = new Set<string>();
+      for (const idf of ids) for (const s of candidates.get(idf) ?? []) { const o = await verifiedOwner(s); if (o && holds(idf, o)) owners.add(s); }
+      return owners.size === 1 ? [...owners][0] : undefined;
     };
     const merged = new Map<string, { rows: DirRow[]; aliases: Set<string> }>();
     for (const [s, rows] of [...subjects].slice(0, limit * 2)) {

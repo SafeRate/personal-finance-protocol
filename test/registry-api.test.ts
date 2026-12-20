@@ -474,6 +474,20 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
     const j = joined.results[0] as L & { listedAs?: string[] };
     report(pubCu.status === 201 && joined.results.length === 1 && j.institutionId === OWN && JSON.stringify(j.listedAs) === JSON.stringify(["acmecu:inst"]) && j.statedBy.includes(DP),
       "directory: once the credit union's own approved record carries the same charter, there's one entry, under its own id, with the listing folded in", JSON.stringify(joined.body).slice(0, 400));
+    // 0.86.2: another approved, domain-verified publisher can't take a listing over with a domain it didn't prove or an NMLS id the registry didn't check
+    const EV = "evilbank:inst", ek = key();
+    manifests.set("evilbank.example", manifest(EV, { recordKeys: [{ kid: "k-1", jwk: ek.jwk }, { kid: ek.pqKid, jwk: ek.pq.jwk }] }));
+    await call("POST", "/v1/registry/publishers", { publisherId: EV, domain: "evilbank.example", acceptLicense: "CC-BY-4.0" });
+    await approve(EV, "evilbank.example", { legalName: "Example Evil Bank" });   // approved with NMLS 0000009
+    await call("POST", "/v1/registry/records", pr("dirdata:otherbank", "otherbank:inst", { legal_name: "Example Other Bank", nmls_id: "7777777", domain: "otherbank.example", hq_state: "IL" }));
+    const claim = await call("POST", "/v1/registry/records", signRecord({ kind: "institution", record: { ...cu, id: EV, legalName: "Example Evil Bank", identifiers: [{ scheme: "nmls", value: "7777777" }], domain: "otherbank.example" }, publisherId: EV, publishedAt: now() } as never, ek.privateKey, "k-1", ek.also));
+    const byDom = await look("identifier=domain:otherbank.example"), byNmls = await look("identifier=nmls:7777777");
+    report(claim.status === 201 && [byDom, byNmls].every((r) => r.results.some((x) => x.institutionId === "otherbank:inst") && !r.results.some((x) => (x as { listedAs?: string[] }).listedAs)),
+      "directory: a publisher naming another bank's domain and NMLS id in its own record takes neither listing over (0.86.2)", JSON.stringify([byDom.body, byNmls.body]).slice(0, 400));
+    // a corrected revision that drops the charter gives the listing back: the record decides, not the index
+    await call("POST", "/v1/registry/records", signRecord({ kind: "institution", record: { ...cu, identifiers: [{ scheme: "nmls", value: "0000009" }], domain: "acmecu.example", meta: { ...cu.meta, version: (cu.meta?.version ?? 1) + 1 } }, publisherId: OWN, publishedAt: now() } as never, ok2.privateKey, "k-1", ok2.also));
+    const after = await look("identifier=ncua_charter:12345");
+    report(after.results.length === 1 && after.results[0].institutionId === "acmecu:inst", "directory: once the lender's latest record no longer carries the charter, the listing stands on its own again (0.86.2)", JSON.stringify(after.body).slice(0, 300));
   }
 }
 

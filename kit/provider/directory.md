@@ -28,6 +28,8 @@ identifier index expects one record per institution from each publisher.
 - **`subjectInstitutionId`:** the institution, by an id. A lender that hasn't joined has no id of its own, so choose a
   stable one in your namespace, for example `<your-namespace>:nmls-1234567`, and keep it. When the lender joins, its
   own approved institution record takes the entry over through the identifiers you list (below), whatever id you chose.
+  (A lender takes a listing over only by identifiers it can stand behind: the domain it proved, and the NMLS id the
+  registry checked when it approved the lender.)
 - **`facts`:** the directory reads these keys. Give as many as you can, each from your cited source:
 
   | Key | Value |
