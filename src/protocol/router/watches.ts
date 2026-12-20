@@ -13,6 +13,7 @@ import type { ReferenceRouter } from "../router";
 import { WATCH_NOT_YOURS } from "./shared";
 import { addSeconds } from "./shared";
 import { zodIssues } from "../../core/primitives";
+import { instant } from "../../core/primitives";
 
 export const watchMethods = {
   // ---------------------------------------------------------------- watches
@@ -35,7 +36,7 @@ export const watchMethods = {
     // the router's clock, not the caller's, starts the watch: the year a watch may last is counted from now
     const now = this.o.now(), w = { ...parsed.data, createdAt: now, status: "active" as const };
     if (this.watches.has(w.id)) return ["a watch with that id exists"];
-    if (!(w.expiresAt > now)) return ["expiresAt: a watch expires after now"];
+    if (!(instant(w.expiresAt) > instant(now))) return ["expiresAt: a watch expires after now"];
     if (Date.parse(w.expiresAt) - Date.parse(now) > 366 * 86400_000) return ["expiresAt: a watch lasts at most a year from now; renew it"];
     this.watches.set(w.id, w);
     if (owner !== undefined) this.watchOwners.set(w.id, owner);
@@ -57,7 +58,7 @@ export const watchMethods = {
   },
    // watch|observation hash: alerted (or kept for a digest) already
   watchLive(this: ReferenceRouter, w: RateWatchT) {
-    if (w.status === "active" && w.expiresAt <= this.o.now()) w.status = "expired";
+    if (w.status === "active" && instant(w.expiresAt) <= instant(this.o.now())) w.status = "expired";
     return w.status === "active";
   },
 

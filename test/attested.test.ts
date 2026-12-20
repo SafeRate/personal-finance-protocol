@@ -142,5 +142,15 @@ report(router.shareApplication(joint, B, [attested(claims({ applicationId: joint
   report(again.length === 0, "router: resending the very same consent is still a retry", again.join("; "));
 }
 
+{ // 0.90.0: a host whose keyring requires its ML-DSA-87 key isn't satisfied by an ML-DSA-65 cosignature alone
+  const pq87 = generateMlDsa("ML-DSA-87");
+  const keys87 = keysFromManifest([RecordKey.parse({ kid: "attest-1", jwk: { kty: "EC", crv: "P-256", x: hj.x, y: hj.y } }), RecordKey.parse({ kid: "attest-pq-1", jwk: hostPq.jwk }), RecordKey.parse({ kid: "attest-pq-87", jwk: pq87.jwk, required: true })]);
+  const r87 = new ReferenceRouter({ profiles: [profile(B, "broker.example")] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [B]: "secret-b-0123456789" },
+    attestingHosts: { "publisher.example": keys87 }, now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "reply.example", portalUrl: "https://publisher.example" });
+  const only65 = r87.check(attested(claims({ applicationId: "example:app-87" })) as never);
+  const with87 = r87.check(attested(claims({ applicationId: "example:app-87b" }), att(), host, "attest-1", [{ key: pq87.secretKey, kid: "attest-pq-87" }]) as never);
+  report(!only65.ok && with87.ok, "attested: a host key marked required must cosign; ML-DSA-65 alone doesn't stand in for a required ML-DSA-87 key (0.90.0)", JSON.stringify([only65, with87.ok]).slice(0, 200));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

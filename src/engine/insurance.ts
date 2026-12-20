@@ -165,8 +165,16 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
   // deductible for takes its all-other-perils deductible; a peril with neither isn't compared (earthquake, which a
   // homeowners policy may not cover at all, never falls back).
   const dwellingWanted = sc?.coverages?.find((c) => c.kind === "dwelling")?.limitCents;
+  const windExcluded = (p.exclusions ?? []).some((x) => /wind|hurricane|named[ _-]?storm/i.test(`${x.code} ${x.name}`));
+  const k_note = (content: string) => { if (!messages.some((m) => m.content === content)) messages.push(msg("eligibility.not_checked", { content })); };
   for (const want of sc?.maxDeductibles ?? []) {
     const own = (p.deductibles ?? []).filter((d) => d.peril === want.peril);
+    // 0.90.0: a policy that excludes windstorm (an "ex-wind" policy on the coast, where a wind pool or separate policy
+    // covers it) has no windstorm deductible to fall back to: the peril isn't covered, and that's said, not compared
+    if (!own.length && WINDSTORM.includes(want.peril) && windExcluded) {
+      k_note(`The policy excludes windstorm, so it has no ${want.peril.replace(/_/g, " ")} deductible; windstorm needs separate coverage (a wind pool or wind policy).`);
+      continue;
+    }
     const options = own.length || !WINDSTORM.includes(want.peril) ? own : (p.deductibles ?? []).filter((d) => d.peril === "all_other_perils");
     if (!options.length) continue;
     const peril = want.peril.replace(/_/g, " ");
@@ -214,8 +222,16 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
    * its attributes are about (each driver; the home and each insured person, for a rule about both). A kind with no
    * subjects in the household is answered from the inputs.
    */
+  // 0.90.0: a rule that tests an attribute the state prohibits (sex, marital status, where a state bars them) isn't
+  // applied at all: not asking the question isn't enough if a rule still reads an answer from the household or inputs
+  const prohibited = new Set(r.dropped.map((d) => d.attributeId));
+  const rulesInForce = (p.rules ?? []).filter((rule) => {
+    const bad = ruleAttrs(rule.when).find((a) => prohibited.has(a));
+    if (bad) k_note(`Rule ${rule.key} uses ${bad}, which ${st ?? "this state"} doesn't permit insurers to use, so it isn't applied.`);
+    return !bad;
+  });
   const perSubject = new Map<string, Subject[][]>();
-  for (const rule of p.rules ?? []) {
+  for (const rule of rulesInForce) {
     const kinds = [...new Set(ruleAttrs(rule.when).map((id) => reg.get(id)?.subject).filter((k) => k !== undefined))];
     let combos: Subject[][] = [[]];
     for (const k of kinds) { const ss = subjectsOfKind(k); if (ss.length) combos = combos.flatMap((c) => ss.map((s) => [...c, s])); }
@@ -223,10 +239,10 @@ export function screenInsuranceProduct(p: Product, ctx: Context, sets: QuestionS
   }
   // Run once for the policy: its caps, its ineligible matches, and what it needs. A rule decided per subject needs its
   // answers from each subject (below), so its policy-wide request for them is left out; nothing else is.
-  const policyRules = evaluateRules(p.rules, ctx, cache);
+  const policyRules = evaluateRules(rulesInForce, ctx, cache);
   messages.push(...policyRules.messages.filter((m) => m.code !== "eligibility.needs_field" || !perSubject.has(String(m.path)))); used.push(...policyRules.fieldsUsed);
   const subjectCaps: { res: ReturnType<typeof evaluateRules>; sctx: Context }[] = [];
-  for (const rule of p.rules ?? []) {
+  for (const rule of rulesInForce) {
     for (const combo of perSubject.get(`rules[key=${rule.key}]`) ?? []) {
       const answers = Object.assign({}, ...combo.map((s) => s.answers)) as Record<string, unknown>;
       const sctx: Context = { ...ctx, inputs: { ...ctx.inputs, ...answers } };

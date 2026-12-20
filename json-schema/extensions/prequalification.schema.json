@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/prequalification.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/prequalification.schema.json",
   "title": "Prequalification",
   "description": "Experimental. How much a provider would lend borrowers and on what basis: prequalified or preapproved, how credit was checked, what was verified, any automated underwriting, the ceiling, programs, assumptions, conditions, and expiry. Not a commitment to lend.",
   "x-stability": "experimental",
@@ -109,6 +109,12 @@
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991,
       "description": "The highest purchase price it supports, in cents."
+    },
+    "financedFeeCents": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "An upfront fee financed into the loan amount (VA's funding fee, USDA's guarantee fee, FHA's upfront premium), in cents; the loan may exceed the price by it (0.90.0)."
     },
     "programs": {
       "minItems": 1,

@@ -1,5 +1,63 @@
 # Changelog
 
+## 0.90.0 — Fair lending, US regulatory math, and more hardening
+
+Published 2026-12-20. Minor: new optional fields and stricter rules, from the second tier of a red-team and domain review of 0.88.0. Records written earlier stay valid unless a rule below says it applies whatever version a record states (the fair-lending ones do).
+
+**Fair lending**
+- **No excluding majority-minority tracts.** A product's `geo.exclude` can't name `ffiec_majority_minority_tract`: excluding an area for its residents' race is redlining (Fair Housing Act, ECOA). Including them, as a special purpose credit program may, is fine.
+- **No age or household size in a credit product's rules.** A financing product's or assistance program's rules can't test `youngestBorrowerAge` (a prohibited basis under ECOA outside Regulation B's exceptions) or `householdSize` (which can stand in for familial status). The typed qualifiers still apply: `minBorrowerAge`, and an income limit by household size.
+- **Insurance rules on prohibited attributes aren't applied.** Where a state's question set prohibits an attribute (sex, marital status), a rule that tests it isn't applied, even with an answer to hand, and the screening says so.
+
+**Mortgages**
+- **VA and USDA prequalifications with a financed fee.** A prequalification and a letter can carry `financedFeeCents`, an upfront fee financed into the loan (VA's funding fee, USDA's guarantee fee, FHA's upfront premium); the loan may exceed the price by it, up to 5% of the base loan.
+- **VA partial entitlement.** `vaGuarantyCoverage` is now read against the lesser of price and value, not the loan: on a $600,000 home with a $100,000 guaranty, 25% coverage needs $50,000 down, not $40,000.
+- **PMI under the Homeowners Protection Act.**
+  - The 78% month may fall after the midpoint on a high-rate, high-LTV loan, where the midpoint ends the insurance.
+  - Private MI on a home the Act doesn't cover (2–4 units, second home, investment) may state the lender's own end.
+  - A single premium needs no termination.
+- **CLTV counts the financing behind a new first lien.** A new scenario field, `subordinateFinancingCents`, holds a down payment assistance second, a piggyback second or a resubordinated line.
+- **Closing-cost tolerances.**
+  - Zero-tolerance fees are compared charge by charge, with no netting.
+  - A smaller lender credit is a zero-tolerance increase.
+  - A 10%-bucket service estimated but never charged doesn't pad the baseline.
+- **A quote's own ATR/QM status.** A quote can state `atrQm`: the loan's status as priced, with the APOR and points and fees. A first lien priced 1.5 points or more over APOR (3.5 for a subordinate lien) isn't in the safe harbor. Products gain `exempt_temporary` (construction-only, 12 months or less) and `not_dwelling_secured` (a lot).
+- **Down payment assistance credit scores.** A program's minimum is checked against each borrower's middle score, the lowest across borrowers, and against a self-reported band when it's clear of the minimum.
+
+**Deposits**
+- **Simple-interest CDs.** Compounding `simple`, for a CD paying at maturity: Regulation DD's APY depends on the term (a 5% CD is 5.06% over 6 months, 4.94% over 18).
+- **Step-down tiers.** A blended account whose higher band pays less gives its APY range low to high.
+
+**Licensing and routing**
+- **State-chartered insured depositories.** A new exemption, `insured_depository`, covers an FDIC- or NCUA-insured bank or credit union of any charter, whose loan officers register federally under the SAFE Act. The officer must have an approved NMLS registration; the employer's exemption alone isn't enough.
+- **Deposit requests go only to banks and credit unions whose insurance is active.**
+
+**Shoppers**
+- **"Revoke" and "opt out" stop texts**, as the FCC's revocation rule names them.
+- **A rate only beside its APR** in a message's summary.
+- **Retention and the 30-day clock.** The compliance timeline flags an application undecided 30 days on. For a closed loan, it gives TRID's retention: Loan Estimate evidence three years from consummation, the Closing Disclosure five.
+
+**Registry and security**
+- **Directory takeover needs checked identifiers.** A lender takes a listing over only by its proved domain, or by an NMLS id, FDIC certificate or NCUA charter the operator recorded at approval; approval can now record `fdicCert` and `ncuaCharter`.
+- **Pulls.** A flat list's pull never re-reads records already read from the same copy. Concurrent page pulls merge their progress rather than overwrite it. A single signed page is filtered for erasures before it's stored. The erasure list is read once a minute per isolate.
+- **Guideline comparisons.** Work is weighed by each rule's conditions, a comparison over 20,000 combinations is refused, and `?cells=true` returns at most 2,000 cells.
+- **Signatures and DIDs.**
+  - A DID proof with a null header is refused rather than crashing, and the custodian key must be P-256.
+  - An unparseable operation time counts as inside the recovery window.
+  - RFC 9421 parameters are read only after the component list, a covered header the request lacks fails, and a repeated dictionary key takes its last value.
+  - A record signature carrying extra claims is refused.
+  - Base64url must be canonical, in tokens and keys.
+  - A vouch is checked for its host's namespace and a checked time not in the future.
+  - A host key marked required must cosign.
+- **Smaller hardening.**
+  - A public suffix (github.io) can't be registered.
+  - The manifest's `profile` URL must be https.
+  - The integration check refuses local-only names and verifies at most 200 records.
+  - The MCP `get_record` id must be a record id.
+  - Dictionary and UCP lookups read own properties only.
+  - Times are compared as instants, not strings.
+- **Corrections.** FedInvest's `buy` and `sell` are named from the customer's side, not the dealer's. Split auto liability limits are documented as three coverages.
+
 ## 0.89.0 — Hardening before launch
 
 Published 2026-12-20. Minor: one new optional manifest field (`manifestHost`); otherwise fixes from a red-team audit of 0.88.0. Every earlier record stays valid.

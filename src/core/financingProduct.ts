@@ -155,7 +155,8 @@ export const BorrowerQualifiers = z.object({
   ]).optional(),
   /**
    * VA guaranty coverage a lender or investor requires: the available guaranty plus the down payment, as a percentage of
-   * the loan (commonly 25). VA sets no down payment itself; with partial entitlement, this is what makes one necessary.
+   * the lesser of the price and the appraised value (commonly 25; 0.90.0, before which it was read against the loan). VA
+   * sets no down payment itself; with partial entitlement, this is what makes one necessary.
    */
   vaGuarantyCoverage: z.strictObject({ minPct: z.number().positive().max(100) }).optional(),
   membershipRequired: z.string().optional(),              // CU field of membership, described
@@ -370,9 +371,14 @@ export const MortgageExtension = z.object({
   program: z.string().optional(),                     // "homeready", "home_possible", "physician"…
   conformingClass: z.enum(["conforming", "high_balance", "jumbo", "na"]),
   investorChannel: z.enum(["agency", "portfolio", "non_agency"]),
-  /** Open-end credit (HELOCs) is outside the ATR/QM rule and TRID. */
+  /**
+   * The ATR/QM status the product is designed for; a quote states each loan's own (Quote detail atrQm), since pricing
+   * decides it. Open-end credit (HELOCs) is outside the ATR/QM rule and TRID. 0.90.0: exempt_temporary, a construction-
+   * only or bridge loan of 12 months or less (12 CFR 1026.43(a)(3)(ii)); not_dwelling_secured, a loan on a lot with no
+   * dwelling, which the rule doesn't reach.
+   */
   atrQmStatus: z.enum(["qm_safe_harbor", "qm_rebuttable", "non_qm", "atr_exempt_business_purpose", "not_applicable_open_end",
-    "exempt_reverse"]),
+    "exempt_reverse", "exempt_temporary", "not_dwelling_secured"]),
   lienPosition: z.enum(["first", "second"]),
   purposes: z.array(z.enum([
     "purchase", "rate_term_refi", "cash_out_refi", "streamline_refi",
@@ -882,6 +888,9 @@ export const FinancingProduct = z
       } else if (m.atrQmStatus === "not_applicable_open_end" || m.atrQmStatus === "exempt_reverse") {
         issue(["extension", "atrQmStatus"], "closed-end loans (incl. HELOANs) are subject to ATR/QM");
       }
+      if (m.atrQmStatus === "exempt_temporary" && !m.purposes.every((x) => x === "construction_only")) issue(["extension", "atrQmStatus"], "the temporary-financing exemption is for a construction-only loan");
+      if (m.atrQmStatus === "exempt_temporary" && ((p.terms as { termMonths?: { max?: number | null } }).termMonths?.max ?? 0) > 12) issue(["extension", "atrQmStatus"], "the temporary-financing exemption is for a term of 12 months or less");
+      if (m.atrQmStatus === "not_dwelling_secured" && !m.purposes.every((x) => x === "lot")) issue(["extension", "atrQmStatus"], "not_dwelling_secured is for a loan on a lot with no dwelling");
       if (he && !m.homeEquity) issue(["extension", "homeEquity"], "home equity purposes need homeEquity terms");
       if (he && m.lienPosition === "second" && rp?.kind === "real_property" && !rp.cltv) issue(["collateral"], "second liens need a CLTV range");
       if (m.purposes.includes("purchase_piggyback") && (m.lienPosition !== "second" || !m.homeEquity?.simultaneousWithFirst))
@@ -914,7 +923,7 @@ export const FinancingProduct = z
 
     // rules must use real fields with values of the right type (integer cents, valid enum values...)
     // an omitted version ("") is judged by the earliest rules
-    for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50), p.schemaVersion ?? "")) issue(["rules"], m);
+    for (const m of ruleIssues(p.rules, "rules", writtenFor(p.schemaVersion, SINCE_0_50), p.schemaVersion ?? "", true)) issue(["rules"], m);
 
     // SBA: a 504 product states its structure (0.63.0; records written for an earlier version keep its rules), and a fee
     // schedule isn't for a fiscal year that ended before the product took effect (SBA's year ends September 30)

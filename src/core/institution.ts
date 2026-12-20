@@ -47,11 +47,17 @@ export const License = z.object({
   expiresAt: IsoDate.optional(),
 });
 
-/** Federally chartered depositories are generally exempt from state mortgage licensing; their loan officers are NMLS-registered. */
+/**
+ * Federally chartered depositories are generally exempt from state mortgage licensing; their loan officers are
+ * NMLS-registered. 0.90.0: insured_depository covers any FDIC- or NCUA-insured depository, state-chartered included,
+ * whose loan officers the SAFE Act likewise has register federally rather than hold a state license (12 U.S.C. 5102,
+ * its definition of a registered loan originator, and 5103; checked as the statute's structure, not against an agency's
+ * reading of each charter type).
+ */
 export const Exemption = z.object({
   activity: LicenseActivity,
   states: z.union([z.literal("all"), z.array(UsState)]),
-  reason: z.enum(["federally_chartered_depository", "state_exemption"]),
+  reason: z.enum(["federally_chartered_depository", "insured_depository", "state_exemption"]),
   registration: z.object({ system: z.literal("nmls"), number: z.string() }).optional(),
 });
 
@@ -114,7 +120,9 @@ export const Institution = z.object({
   if (!depository && i.depositInsurance && i.depositInsurance.insurer !== "none")
     issue(["depositInsurance"], "non-depositories don't hold deposit insurance; sweep products name their program banks");
   if (i.exemptions.some((e) => e.reason === "federally_chartered_depository") && !["national_bank", "federal_savings", "federal_credit_union"].includes(charterType))
-    issue(["exemptions"], "the federal-charter exemption needs a federal charter");
+    issue(["exemptions"], "the federal-charter exemption needs a federal charter; a state-chartered insured depository uses insured_depository");
+  if (i.exemptions.some((e) => e.reason === "insured_depository") && !(depository && ["fdic", "ncua"].includes(i.depositInsurance?.insurer ?? "") && i.depositInsurance?.status === "active"))
+    issue(["exemptions"], "the insured-depository exemption needs a depository charter and active FDIC or NCUA insurance");
   if (i.kind === "credit_union" && !charterType.endsWith("credit_union")) issue(["kind"], "credit unions hold a credit union charter");
 });
 
@@ -138,9 +146,12 @@ export function licenseIssues(
     && (!lines || lines.every((x) => l.linesOfAuthority?.includes(x as never))));
   if (!firmOk) out.push(`${inst.id} lacks an active ${activity} license in ${state}${lines ? ` with ${lines.join(", ")} authority` : ""}`);
   if (person) {
+    // 0.90.0: a depository's loan officer needs no state license, but is NMLS-registered: an approved registration from
+    // NMLS Consumer Access (in any state; federal registration isn't per state), not the employer's exemption alone
+    const federallyRegistered = person.activity === "mortgage_loan_originator" && inst.exemptions.some((e) => e.reason === "federally_chartered_depository" || e.reason === "insured_depository")
+      && licenses.some((l) => l.holder.personId === person.id && l.type === "mortgage_loan_originator" && l.source === "nmls_consumer_access" && l.status === "approved" && (!l.expiresAt || l.expiresAt >= onDate));
     const personOk = licenses.some((l) => l.holder.personId === person.id && l.type === person.activity && active(l)
-      && (!person.lines || person.lines.every((x) => l.linesOfAuthority?.includes(x as never))))
-      || (person.activity === "mortgage_loan_originator" && inst.exemptions.some((e) => e.reason === "federally_chartered_depository"));
+      && (!person.lines || person.lines.every((x) => l.linesOfAuthority?.includes(x as never)))) || federallyRegistered;
     if (!personOk) out.push(`${person.id} lacks an active ${person.activity} license in ${state}`);
   }
   return out;

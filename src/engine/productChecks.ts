@@ -209,14 +209,16 @@ export function productChecks(p: Product, k: CheckKit) {
       }
     }
     if (q.vaGuarantyCoverage) {
-      // The VA guaranty plus the down payment must cover a share of the loan (a lender's or investor's requirement).
+      // The VA guaranty plus the down payment must cover a share of the value basis, the lesser of price and value (a
+      // lender's or investor's requirement, commonly 25%). 0.90.0: of the basis, not the loan: on a $600,000 home with a
+      // $100,000 guaranty, 25% is $150,000, so the down payment is $50,000 (of the loan it would wrongly be $40,000).
       const g = get("vaAvailableGuarantyCents"), amt = get("loanAmountCents"), basis = get("ltvValueBasisCents");
       for (const x of [g, amt, basis]) if (x.value === undefined) need(x);
       if (g.value !== undefined && amt.value !== undefined && basis.value !== undefined) {
         const down = Math.max(0, (basis.value as number) - (amt.value as number)), have = (g.value as number) + down;
-        const needCents = Math.ceil((amt.value as number) * q.vaGuarantyCoverage.minPct / 100);
+        const needCents = Math.ceil((basis.value as number) * q.vaGuarantyCoverage.minPct / 100);
         if (have < needCents) block("eligibility.qualifier_not_met", g,
-          `The VA guaranty of ${dollars(g.value as number)} plus a down payment of ${dollars(down)} covers ${dollars(have)}, short of ${q.vaGuarantyCoverage.minPct}% of the loan (${dollars(needCents)}) by ${dollars(needCents - have)}.`);
+          `The VA guaranty of ${dollars(g.value as number)} plus a down payment of ${dollars(down)} covers ${dollars(have)}, short of ${q.vaGuarantyCoverage.minPct}% of the lesser of price and value (${dollars(needCents)}) by ${dollars(needCents - have)}.`);
       }
     }
     if (q.membershipRequired) k.note("eligibility.membership_required", `Membership required: ${q.membershipRequired}.`);

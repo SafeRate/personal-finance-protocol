@@ -9,6 +9,7 @@ import { PurchaseTransaction, MILESTONES } from "../transaction";
 import { participantLink } from "../shopper";
 import type { ReferenceRouter } from "../router";
 import { zodIssues } from "../../core/primitives";
+import { instant } from "../../core/primitives";
 
 export const transactionMethods = {
   // ---------------------------------------------------------------- transactions and participants
@@ -75,7 +76,7 @@ export const transactionMethods = {
       if (missing.length) return [`${id} holds ${missing.join(", ")}'s data, who hasn't granted it`];
     }
     const key = `${t.id}|${pid}`, prev = this.participantGrants.get(key);
-    const expiresAt = grants.map((g) => g.expiresAt).sort()[0];
+    const expiresAt = grants.map((g) => g.expiresAt).sort((a, b) => instant(a) - instant(b))[0];
     this.participantGrants.set(key, { transactionId: t.id, participantId: pid, scopes: new Set([...(prev && !prev.revokedAt ? prev.scopes : []), ...grants.flatMap((g) => g.scopes)]),
       documentIds: new Set([...(prev && !prev.revokedAt ? prev.documentIds : []), ...docIds]), mandateIds: [...(prev && !prev.revokedAt ? prev.mandateIds : []), ...grants.map((g) => g.id)], expiresAt });
     // a participant is recorded under a record id of its own, participant:<transaction>:<party>, in grants and the audit trail
@@ -88,7 +89,7 @@ export const transactionMethods = {
   /** What a participant sees: only the scopes the buyers granted, while the grant lasts. */
   participantView(this: ReferenceRouter, transactionId: string, participantId: string) {
     const g = this.participantGrants.get(`${transactionId}|${participantId}`), t = this.transactions.get(transactionId);
-    if (!g || !t || g.revokedAt || g.expiresAt <= this.o.now()) return undefined;
+    if (!g || !t || g.revokedAt || instant(g.expiresAt) <= instant(this.o.now())) return undefined;
     const party = t.parties.find((x) => x.id === participantId)!;
     return {
       transactionId, kind: t.kind, status: t.status, you: { id: party.id, role: party.role }, ...(t.property ? { property: t.property } : {}),

@@ -79,5 +79,31 @@ const carried = offeredBy([lenderMortgage, fha], replacedPrograms(all, () => tru
 report(JSON.stringify(carried.get(own.id)?.sort()) === JSON.stringify([fha.id, lenderMortgage.id].sort()) && !carried.has(tp.id),
   "a mortgage naming the copy is carried over to the administrator's record when it takes the copy's place; the lender needn't update its mortgage first");
 
+// ---- 0.90.0: the program's minimum score against a band, and against the borrowers' scores in a household
+{
+  const band = (low: number, high: number) => screen(fp, { creditScore: { range: [low, high], pull: "self_reported" } });
+  report(!codes(band(700, 719)).includes("eligibility.score_below_min") && !band(700, 719).messages.some((m) => m.code === "eligibility.needs_field" && m.field === "creditScore")
+    && codes(band(600, 619)).includes("eligibility.score_below_min") && band(630, 659).messages.some((m) => m.code === "eligibility.needs_field" && m.field === "creditScore"),
+    "a score band clear of the minimum decides; one spanning it asks for the score (0.90.0)");
+  const person = (id: string, role: string, scores: number[]) => ({ id, roles: ["borrower"], role, creditScores: scores.map((score, i) => ({ value: { score, model: "classic_fico", bureau: ["equifax", "experian", "transunion"][i], pull: "tri_merge" }, asOf: "2026-11-01", source: { kind: "credit_bureau" } })) });
+  const hh = { people: [person("example:pat", "primary", [720, 740, 760]), person("example:sam", "coborrower", [620, 630, 650])] };
+  const withHh = screenDownPaymentAssistance(fp, { scenario: Scenario.parse({ ...base, creditScore: undefined }), household: hh, limits: LIMITS } as never);
+  report(withHh.messages.some((m) => m.code === "eligibility.score_below_min" && m.content.includes("630")), "with two borrowers, the lower middle score (630) is checked, not the first borrower's (0.90.0)", JSON.stringify(withHh.messages.map((m) => m.content)));
+}
+
+// ---- 0.90.0: a credit product's rules can't test age or household size
+{
+  const r = (field: string) => DownPaymentAssistance.safeParse({ ...fp, rules: [{ key: "x", when: { field, checks: [{ op: "gte", value: 70 }] }, effect: "ineligible" }] });
+  report(!r("youngestBorrowerAge").success && !r("householdSize").success && r("creditScore").success, "a program's rules can't test age or household size; its typed qualifiers can (0.90.0)");
+}
+
+// ---- 0.90.0: majority-minority tracts may be included, never excluded (redlining)
+{
+  const mm = { kind: "designation", set: "ffiec_majority_minority_tract", year: 2026 };
+  const excl = DownPaymentAssistance.safeParse({ ...fp, geo: { include: fp.geo.include, exclude: [mm] } });
+  report(!excl.success && excl.error.issues.some((i) => i.message.includes("redlining")), "a program can't exclude majority-minority tracts (0.90.0)");
+  report(DownPaymentAssistance.safeParse({ ...fp, geo: { include: [mm] } }).success, "a special purpose credit program may include them (0.90.0)");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

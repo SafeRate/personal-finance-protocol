@@ -20,6 +20,7 @@ import { ROUTED, type Routing } from "./routed";
 import { zodIssues, sameDigest } from "../core/primitives";
 import { propertyFactsIssues } from "./propertyFacts";
 import type { SigningKey } from "./registry";
+import { instant } from "../core/primitives";
 
 type Json = Record<string, unknown>;
 type Result = { httpStatus: number; body: Json };
@@ -341,10 +342,10 @@ export class ReferenceProvider {
         const app = quote.applicationId ? this.applications.get(quote.applicationId) : undefined;
         if (quote.kind !== "provider_quote" || !app) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Only a provider's quote on an application can be locked." })]);
         if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
-        if (quote.expiresAt <= this.o.now()) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
+        if (instant(quote.expiresAt) <= instant(this.o.now())) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
         // Only a live financing quote locks, and only once: changing a lock goes through change_lock, not a second lock.
         if (quote.status !== "active" || quote.detail.family !== "financing") return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `A ${quote.detail.family} quote that's ${quote.status} can't be locked.` })]);
-        if (quote.commitment?.kind === "lock" && quote.commitment.status === "locked" && (!quote.commitment.expiresAt || quote.commitment.expiresAt > this.o.now()))
+        if (quote.commitment?.kind === "lock" && quote.commitment.status === "locked" && (!quote.commitment.expiresAt || instant(quote.commitment.expiresAt) > instant(this.o.now())))
           return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `This quote is already locked until ${quote.commitment.expiresAt}.` })]);
         const lockEnds = new Date(Date.parse(this.o.now()) + (b.lockDays as number) * 86400_000);
         if (Number.isNaN(lockEnds.getTime())) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "That lock period can't be represented as a date." })]);
@@ -378,7 +379,7 @@ export class ReferenceProvider {
         // One live lock per application: a loan closes on one rate. Switching quotes means canceling the lock first (or
         // letting it expire); another lender's application is a different application and keeps its own.
         const live = (this.quotesByApplication.get(app.id) ?? []).map((id) => this.quotes.get(id)).find((q) => q && q.id !== quote.id
-          && q.commitment?.kind === "lock" && ["locked", "extended", "float_down"].includes(q.commitment.status) && (!q.commitment.expiresAt || q.commitment.expiresAt > this.o.now()));
+          && q.commitment?.kind === "lock" && ["locked", "extended", "float_down"].includes(q.commitment.status) && (!q.commitment.expiresAt || instant(q.commitment.expiresAt) > instant(this.o.now())));
         if (live) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `This application already has a live lock, on quote ${live.id} until ${live.commitment!.kind === "lock" ? live.commitment!.expiresAt : "?"}: cancel it or let it expire before locking another quote.` })]);
         const lockedAt = this.o.now(), expiresAt = lockEnds.toISOString().replace(/\.\d{3}Z$/, "Z");
         quote.commitment = { kind: "lock", status: "locked", lockedAt, lockDays: b.lockDays as number, expiresAt, extensions: [] };
@@ -472,7 +473,7 @@ export class ReferenceProvider {
         if (!quote || !app || !quote.loanEstimate) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Intent to proceed needs a provider quote with a Loan Estimate." })]);
         if (app.consent?.revokedAt) return this.env(op, requestId, "rejected", undefined, [msg("consent.revoked", { content: "The consent behind this application was withdrawn." })]);
         if (!quote.loanEstimate.deliveredAt) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: "Intent to proceed follows delivery of the Loan Estimate." })]);
-        if (quote.expiresAt <= this.o.now()) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
+        if (instant(quote.expiresAt) <= instant(this.o.now())) return this.env(op, requestId, "rejected", undefined, [msg("quote.expired")]);
         if (quote.loanEstimate.intentToProceedAt) return this.env(op, requestId, "rejected", undefined, [msg("mandate.scope_mismatch", { content: `Intent to proceed was already indicated at ${quote.loanEstimate.intentToProceedAt}.` })]);
         const v = this.verify(b.mandate, ["intent_to_proceed"], app.householdRef);
         const c = v.claims as Extract<MandateClaimsT, { type: "intent_to_proceed" }> | undefined;

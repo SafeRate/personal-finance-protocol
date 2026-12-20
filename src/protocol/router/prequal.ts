@@ -8,6 +8,7 @@ import { mandateBasics, type MandateClaimsT } from "../mandates";
 import { Prequalification, PrequalLetter, verifyLetter, letterFitsIssues } from "../prequal";
 import type { ReferenceRouter } from "../router";
 import { zodIssues } from "../../core/primitives";
+import { instant } from "../../core/primitives";
 
 export const prequalMethods = {
   // ---------------------------------------------------------------- prequalification, preapproval, letters
@@ -85,7 +86,7 @@ export const prequalMethods = {
   requestLetter(this: ReferenceRouter, letterId: string, prequalificationId: string, offer: { purchasePriceCents: number; loanAmountCents: number; property: unknown }, householdRef?: string): string[] {
     const q = this.prequalifications.get(prequalificationId);
     if (!q) return ["no such prequalification"];
-    if (q.status !== "active" || q.expiresAt <= this.o.now()) return [`the prequalification is ${q.status === "active" ? "expired" : q.status}`];
+    if (q.status !== "active" || instant(q.expiresAt) <= instant(this.o.now())) return [`the prequalification is ${q.status === "active" ? "expired" : q.status}`];
     if (offer.loanAmountCents > q.maxLoanAmountCents) return ["the loan amount is over what's approved"];
     if (q.maxPurchasePriceCents != null && offer.purchasePriceCents > q.maxPurchasePriceCents) return ["the price is over what's approved"];
     if (offer.loanAmountCents > offer.purchasePriceCents) return ["the loan can't exceed the price"];

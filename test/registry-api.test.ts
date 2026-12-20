@@ -149,6 +149,11 @@ const guideline = signRecord({ kind: "guideline", record: { id: "example:g" }, p
 const g = await call("POST", "/v1/registry/records", guideline);
 report(g.status === 422 && JSON.stringify(g.body).includes("doesn't host"), "publish: guidelines are the project's, not hosted for lenders");
 report((await call("POST", "/v1/registry/records", "x".repeat(300 * 1024))).status === 413, "publish: bodies over 256 KB are refused");
+{ // 0.90.0: a public suffix isn't one organization's domain, so a subdomain of it can't register it
+  manifests.set("someone.github.io", manifest("ghio:inst"));
+  const ps = await call("POST", "/v1/registry/publishers", { publisherId: "ghio:inst", domain: "github.io", manifestHost: "someone.github.io", acceptLicense: "CC-BY-4.0" });
+  report(ps.status === 400 && JSON.stringify(ps.body).includes("public suffix"), "register: github.io, a public suffix, can't be registered from a subdomain of it (0.90.0)", JSON.stringify(ps.body).slice(0, 200));
+}
 { // 0.89.0: bodies are read as streams with a cap, never whole first
   manifests.set("endless.example", "ENDLESS");
   const bomb = await call("POST", "/v1/registry/publishers", { publisherId: "endless:inst", domain: "endless.example", acceptLicense: "CC-BY-4.0" });
@@ -494,8 +499,9 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
     const cu = { ...load("institution.json").valid.find((c: { name: string }) => c.name === "prairieCu").record, id: OWN, legalName: "Acme Community Credit Union", identifiers: [{ scheme: "ncua_charter", value: "12345" }], domain: "acmecu.example" };
     const early = await look("identifier=ncua_charter:12345");
     report(early.results.length === 1 && early.results[0].institutionId === "acmecu:inst", "directory: before the credit union is approved, the listing stands");
-    await approve(OWN, "acmecu.example", { legalName: "Acme Community Credit Union" });
+    await approve(OWN, "acmecu.example", { legalName: "Acme Community Credit Union" });   // no charter recorded yet
     const pubCu = await call("POST", "/v1/registry/records", signRecord({ kind: "institution", record: cu, publisherId: OWN, publishedAt: now() } as never, ok2.privateKey, "k-1", ok2.also));
+    await approve(OWN, "acmecu.example", { legalName: "Acme Community Credit Union", ncuaCharter: "12345" });   // the operator checked the charter
     const joined = await look("identifier=ncua_charter:12345");
     const j = joined.results[0] as L & { listedAs?: string[] };
     report(pubCu.status === 201 && joined.results.length === 1 && j.institutionId === OWN && JSON.stringify(j.listedAs) === JSON.stringify(["acmecu:inst"]) && j.statedBy.includes(DP),
@@ -510,6 +516,11 @@ report((llFacts.body.own as { registered: boolean; note: string }).registered ==
     const byDom = await look("identifier=domain:otherbank.example"), byNmls = await look("identifier=nmls:7777777");
     report(claim.status === 201 && [byDom, byNmls].every((r) => r.results.some((x) => x.institutionId === "otherbank:inst") && !r.results.some((x) => (x as { listedAs?: string[] }).listedAs)),
       "directory: a publisher naming another bank's domain and NMLS id in its own record takes neither listing over (0.86.2)", JSON.stringify([byDom.body, byNmls.body]).slice(0, 400));
+    // 0.90.0: nor an FDIC certificate the operator didn't record at its approval (Example Big Bank's, 00042)
+    await call("POST", "/v1/registry/records", signRecord({ kind: "institution", record: { ...cu, id: EV, legalName: "Example Evil Bank", identifiers: [{ scheme: "fdic_cert", value: "00042" }], domain: "evilbank.example", meta: { ...cu.meta, version: (cu.meta?.version ?? 1) + 1 } }, publisherId: EV, publishedAt: now() } as never, ek.privateKey, "k-1", ek.also));
+    const byCert = await look("identifier=fdic_cert:00042");
+    report(byCert.results.some((x) => x.institutionId === "bigbank:inst") && !byCert.results.some((x) => (x as { listedAs?: string[] }).listedAs),
+      "directory: an FDIC certificate the operator didn't record at approval takes no listing over (0.90.0)", JSON.stringify(byCert.body).slice(0, 300));
     // a corrected revision that drops the charter gives the listing back: the record decides, not the index
     await call("POST", "/v1/registry/records", signRecord({ kind: "institution", record: { ...cu, identifiers: [{ scheme: "nmls", value: "0000009" }], domain: "acmecu.example", meta: { ...cu.meta, version: (cu.meta?.version ?? 1) + 1 } }, publisherId: OWN, publishedAt: now() } as never, ok2.privateKey, "k-1", ok2.also));
     const after = await look("identifier=ncua_charter:12345");
@@ -795,7 +806,10 @@ report([...slowed, slowedPost].every((r) => r.status === 429), "rate limit: sear
   const got = await call("GET", `/v1/registry/records/${encodeURIComponent("example:hosted-30")}`);
   report(got.status === 200 && JSON.stringify(got.body).includes("/apply/hosted-30"), "pull: a pulled record reads like a pushed one, apply link and all");
   const second = await pullOf();
-  report(second.status === 200 && hostedFetches === 1 && (second.body.unchanged as string[]).includes("example:hosted-30"), "pull: within five minutes the stored copy is used, so a lender's site is fetched at most that often, whoever asks");
+  report(second.status === 200 && hostedFetches === 1 && (second.body.unchanged as string[]).length === 0 && (second.body.added as string[]).length === 0 && second.body.next === null,
+    "pull: within five minutes the stored copy is used, so a lender's site is fetched at most that often, whoever asks; and what that copy already gave isn't read again (0.90.0)", JSON.stringify(second.body).slice(0, 300));
+  const fromZero = await call("POST", `/v1/registry/publishers/${encodeURIComponent(LENDER)}/pull?from=0`);
+  report((fromZero.body.added as string[]).length === 0 && (fromZero.body.unchanged as string[]).length === 0, "pull: asking for offset 0 again doesn't replay records already read from this copy (0.90.0)", JSON.stringify(fromZero.body).slice(0, 200));
   store.delete(`published/pulls/${encodeURIComponent(LENDER)}.json`);
   hosted.set(URL1, "REDIRECT");
   const redirected = await pullOf();

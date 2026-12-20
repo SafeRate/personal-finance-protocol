@@ -130,7 +130,8 @@ const addMonths = (date: string, n: number) => { const d = new Date(`${date.slic
 export const TIMELINE_BASIS = {
   loanEstimate: "12 CFR 1026.19(e)(1)(iii)(A): delivered or mailed by the third business day after the creditor receives the application (1026.2(a)(3)); business day in the general sense of 1026.2(a)(6), the creditor's own",
   actionNotice: "12 CFR 1002.9(a)(1)(i): notice of approval, counteroffer or adverse action within 30 days after receiving a completed application",
-  retention: "12 CFR 1002.12(b)(1): records kept 25 months after the applicant is notified of action taken",
+  retention: "12 CFR 1002.12(b)(1): records kept 25 months after the applicant is notified of action taken. 0.90.0: and, for a closed mortgage, evidence of the Loan Estimate kept three years after consummation (1026.25(c)(1)(i)) and the Closing Disclosure five years (1026.25(c)(1)(ii))",
+  undecided: "12 CFR 1002.9(a)(1)(i): 30 days after a completed application with no decision or notice recorded; the application may have become complete later than it was shared, which the trail doesn't show",
 } as const;
 
 const DECISIONS = ["approved", "conditionally_approved", "counteroffered", "denied"];
@@ -159,6 +160,10 @@ export function complianceTimeline(entries: AuditEntryT[], applicationId: string
     if (notice && when(notice).slice(0, 10) > noticeDueBy) warnings.push(`the notice of action taken went out ${when(notice).slice(0, 10)}, after ${noticeDueBy}`);
     if (!notice && day > noticeDueBy) warnings.push(`${decision.refs.status}, and no notice of action taken recorded by ${noticeDueBy}`);
   }
+  // 0.90.0: no decision at all 30 days on (Reg B's clock runs from a completed application, which may be later than sharing)
+  if (!decision && !withdrawn && !notice && noticeDueBy && day > noticeDueBy) warnings.push(`no decision or notice of action taken recorded 30 days after the application (${noticeDueBy}); if it was complete by then, notice was due`);
+  const closed = [...mine].reverse().find((e) => e.action === "closing_updated" && e.refs.status === "completed" && e.refs.consummatedAt);
+  const consummatedAt = closed ? String(closed.refs.consummatedAt) : undefined;
   const revocations = mine.filter((e) => e.action === "consent_revoked").map((e) => ({ at: e.at, consentId: String(e.refs.consentId), deletionDueBy: String(e.refs.deletionDueBy) }));
   const deletion = [...mine].reverse().find((e) => e.action === "deletion_confirmed");
   for (const r of revocations) if (!(deletion && when(deletion) >= r.at) && day > r.deletionDueBy.slice(0, 10)) warnings.push(`consent withdrawn ${r.at.slice(0, 10)}; deletion was due by ${r.deletionDueBy.slice(0, 10)} and isn't confirmed`);
@@ -169,6 +174,8 @@ export function complianceTimeline(entries: AuditEntryT[], applicationId: string
     decision: decision && { status: String(decision.refs.status), at: decision.at },
     actionNotice: { dueBy: decision ? noticeDueBy : undefined, sentAt: notice && when(notice) },
     retainUntil: notice ? addMonths(when(notice), 25) : undefined,
+    // 0.90.0: TRID's longer periods for a closed loan, each from consummation
+    ...(consummatedAt ? { retention: { actionTakenUntil: notice ? addMonths(when(notice), 25) : undefined, loanEstimateUntil: addMonths(consummatedAt, 36), closingDisclosureUntil: addMonths(consummatedAt, 60) } } : {}),
     consentsWithdrawn: revocations, deletionConfirmedAt: deletion && when(deletion),
     creditPulls: mine.filter((e) => e.action === "credit_pulled").length,
     documentFetches: mine.filter((e) => e.action === "document_fetched").length,

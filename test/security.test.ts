@@ -147,6 +147,14 @@ report(sp.handle("create_application", signedH, body).httpStatus === 200, "signa
 const err = (r: { httpStatus: number; body: Record<string, unknown> }) => (r.body.error as { detail: string } | undefined)?.detail ?? "";
 const tampered = sp.handle("create_application", { ...signedH, "idempotency-key": "sig-1" }, { ...body, householdRef: OTHER_HH });
 report(tampered.httpStatus === 401 && err(tampered).includes("digest"), "signature: a changed body fails the content digest", err(tampered));
+{ // 0.90.0: a covered header the request no longer carries fails, rather than being checked as empty
+  const r = { method: "POST", path: "/applications", headers: { ...base, "idempotency-key": "sig-gone" }, body: JSON.stringify(body) };
+  const h = signRequest(r, agentKey, "agent-key-1", created_s);
+  const { ["idempotency-key"]: _gone, ...without } = h;
+  const pub = (await import("node:crypto")).createPublicKey(agentKey), issues = verifyHttpSignature({ ...r, headers: without }, pub);
+  report(verifyHttpSignature({ ...r, headers: h }, pub).length === 0 && issues.some((x) => x.includes("doesn't carry")),
+    "RFC 9421: a covered header removed from the request fails the signature, rather than being signed as empty (0.90.0)", issues.join("; "));
+}
 const stale = signRequest({ method: "POST", path: "/applications", headers: { ...base, "idempotency-key": "sig-2" }, body: JSON.stringify(body) }, agentKey, "agent-key-1", created_s - 3600);
 report(err(sp.handle("create_application", stale, body)).includes("stale"), "signature: an hour-old signature is a replay");
 const forged = signRequest({ method: "POST", path: "/applications", headers: { ...base, "idempotency-key": "sig-3" }, body: JSON.stringify(body) }, strangerKey, "agent-key-1", created_s);

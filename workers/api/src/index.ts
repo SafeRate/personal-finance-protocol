@@ -168,7 +168,7 @@ const ZQueryResolve = z.object({ set: z.string().min(1), state: z.string().lengt
 function cellFrom(query: Record<string, string>): { cell: Record<string, unknown> } | { error: string } {
   const cell: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(query)) {
-    const def = (FIELDS as Record<string, FieldDef>)[k];
+    const def = Object.hasOwn(FIELDS, k) ? (FIELDS as Record<string, FieldDef>)[k] : undefined;   // 0.90.0: own fields only, not "constructor"
     if (!def) return { error: `${k} isn't a field in the dictionary` };
     if (def.values && !def.values.includes(v)) return { error: `${k} is one of ${def.values.join(", ")}` };
     if (def.type === "boolean") { if (v !== "true" && v !== "false") return { error: `${k} is true or false` }; cell[k] = v === "true"; }
@@ -310,7 +310,7 @@ const api = new Hono<{ Bindings: Env }>()
     try { cells = compareRules(p.data, Guideline.parse(g)); }
     catch (e) { if (e instanceof ComparisonTooLarge) return c.json({ error: e.message, combinations: e.cells, ruleChecks: e.work, limit: e.maxWork }, 422); throw e; }
     return c.json({ guideline: g.id, version: g.version, product: p.data.id, terms: compareToGuideline(p.data, g),
-      cellsCompared: cells.cellsCompared, regions: cells.regions, ...(c.req.query("cells") === "true" ? { cells: cells.differences } : {}) });
+      cellsCompared: cells.cellsCompared, regions: cells.regions, ...(c.req.query("cells") === "true" ? { cells: cells.differences.slice(0, 2000), ...(cells.differences.length > 2000 ? { cellsTruncated: cells.differences.length } : {}) } : {}) });   // 0.90.0: at most 2,000 cells
   })
   /**
    * The integration checker (src/check/integration.ts) run against a provider's domain, for the website's check page.
@@ -431,7 +431,7 @@ const site = new Hono<{ Bindings: Env }>()
   // RFC 9116. Open before launch too, so a vulnerability can always be reported. Expires must be renewed by the date it names.
   .get("/.well-known/security.txt", (c) => c.text(securityTxt(c.env), 200, { "cache-control": "public, max-age=86400" }))
   .get(`/ucp/${UCP_VERSION}/*`, (c) => {
-    const doc = UCP_DOCS[new URL(c.req.url).pathname.slice(`/ucp/${UCP_VERSION}/`.length)];
+    const name = new URL(c.req.url).pathname.slice(`/ucp/${UCP_VERSION}/`.length), doc = Object.hasOwn(UCP_DOCS, name) ? UCP_DOCS[name as keyof typeof UCP_DOCS] : undefined;   // 0.90.0: own entries only
     return doc ? c.json(doc, 200, { "cache-control": "public, max-age=3600" }) : c.json({ error: "not found" }, 404);
   })
   .get("/", (c) => siteOn(c.env) && /text\/html/.test(c.req.header("accept") ?? "") ? website(c)

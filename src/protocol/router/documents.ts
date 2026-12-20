@@ -7,6 +7,7 @@ import { Document, zodIssues } from "../../core/primitives";
 import type { ReferenceRouter } from "../router";
 import type { SignedMandate } from "../mandates";
 import type { DocumentT } from "../../core/primitives";
+import { instant } from "../../core/primitives";
 
 export const documentMethods = {
 
@@ -30,7 +31,7 @@ export const documentMethods = {
     const sameScope = prev && doc.kind === prev.doc.kind && whose(doc).every((p) => whose(prev.doc).includes(p));
     if (prev && sameScope) {
       const now = this.o.now();
-      for (const g of [...this.documentGrants.values()].filter((x) => x.documentId === prev.doc.id && x.updates === "share" && !x.revokedAt && x.expiresAt > now)) {
+      for (const g of [...this.documentGrants.values()].filter((x) => x.documentId === prev.doc.id && x.updates === "share" && !x.revokedAt && instant(x.expiresAt) > instant(now))) {
         this.documentGrants.set(`${g.providerId}|${doc.id}`, { ...g, documentId: doc.id });
         const p = this.profiles.get(g.providerId);
         const ev = this.event("document.updated", { providerId: g.providerId }, { documentId: doc.id, supersedes: prev.doc.id, version: doc.version, kind: doc.kind, sha256: doc.sha256, fetch: this.documentLink(doc.id) });

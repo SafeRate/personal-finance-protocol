@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/institution.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/institution.schema.json",
   "title": "Institution",
   "description": "A bank, credit union, lender, broker, insurer, agency, data publisher, or other provider.",
   "x-stability": "stable",
@@ -234,6 +234,7 @@
             "type": "string",
             "enum": [
               "federally_chartered_depository",
+              "insured_depository",
               "state_exemption"
             ]
           },

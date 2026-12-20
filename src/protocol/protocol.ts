@@ -105,8 +105,8 @@ export const Manifest = z.object({
    * public keys, so the keys alone don't show the domain chose it.
    */
   manifestHost: Hostname.optional(),
-  /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. */
-  profile: z.url().optional(),
+  /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. 0.90.0: https. */
+  profile: z.url().refine((u) => u.startsWith("https://"), "the profile URL is https").optional(),
   /**
    * A publisher: where it hosts its own signed records, as a JSON array of published records (schema: published-record),
    * or from 0.81.0 an index of pages (schema: hosted-record-index), on its own domain or a subdomain of it. A registry or agent can fetch them from there instead of waiting for them to

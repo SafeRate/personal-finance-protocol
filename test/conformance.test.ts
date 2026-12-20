@@ -123,6 +123,7 @@ const licenseCases: [string, string[], boolean][] = [
   ["broker in WI, license expired", licenseIssues(inst("example:inst_chicago_broker"), "mortgage_broker", "WI", "2026-11-17", lic), false],
   ["broker in IL, unlicensed loan officer", licenseIssues(inst("example:inst_chicago_broker"), "mortgage_broker", "IL", "2026-11-17", lic, { id: "example:lo_unknown", activity: "mortgage_loan_originator" }), false],
   ["national bank anywhere (federal exemption)", licenseIssues(inst("example:inst_first_bank"), "mortgage_lender", "TX", "2026-11-17", lic, { id: "example:lo_bank", activity: "mortgage_loan_originator" }), true],
+  ["a depository's loan officer with no NMLS registration (0.90.0)", licenseIssues(inst("example:inst_first_bank"), "mortgage_lender", "TX", "2026-11-17", lic, { id: "example:lo_unregistered", activity: "mortgage_loan_originator" }), false],
   ["agency and agent, auto in IL", licenseIssues(inst("example:inst_lakeside_agency"), "insurance_producer", "IL", "2026-11-17", lic, { id: "example:agent_sam", activity: "insurance_producer", lines: ["property", "casualty"] }, ["property", "casualty"]), true],
   ["agency selling annuities without authority", licenseIssues(inst("example:inst_lakeside_agency"), "insurance_producer", "IL", "2026-11-17", lic, undefined, ["variable_life_annuity"]), false],
 ];
@@ -222,10 +223,26 @@ report(deductibleCents({ pctOfDwelling: 2 }, 33333333) === 666667 && deductibleC
   report(r.decision === "ineligible" && r.messages.some((m) => m.code === "eligibility.coverage_out_of_range" && m.content?.includes("$500")),
     "deductibles: a 2% hurricane deductible with a $500 minimum is above a $400 maximum, whatever the dwelling limit", JSON.stringify(r.messages));
 }
+{ // 0.90.0: an ex-wind policy has no windstorm deductible to fall back on; the peril isn't covered, and that's said
+  const fl = InsuranceProduct.parse(ins.find((c: { name: string }) => c.name === "floridaPerilDeductibles").record);
+  const exWind = { ...fl, deductibles: fl.deductibles!.filter((d) => !["hurricane", "named_storm", "wind_hail"].includes(d.peril)), exclusions: [{ code: "windstorm", name: "Windstorm and hail" }] };
+  const r = screenInsuranceProduct(exWind, { scenario: Scenario.parse({ ...EV_INS_SCENARIO, geo: { state: "FL", county: "12086" }, maxDeductibles: [{ peril: "hurricane", maxCents: 40000 }] }) });
+  report(!r.messages.some((m) => m.code === "eligibility.coverage_out_of_range") && r.messages.some((m) => m.code === "eligibility.not_checked" && m.content.includes("excludes windstorm")),
+    "deductibles: an ex-wind policy isn't judged by its all-other-perils deductible for a hurricane; it says windstorm needs separate coverage (0.90.0)", JSON.stringify(r.messages.map((m) => m.content)));
+}
 report(!rZZ.items.some((i) => i.attributeId === "marital_status") && rZZ.dropped.some((d) => d.attributeId === "marital_status")
   && rAutoIL.items.some((i) => i.attributeId === "marital_status"), "questionnaire: a carrier's own question is dropped where the state prohibits it, and kept elsewhere");
 report(resolveQuestionnaire({ ...autoOnSet.questionnaire!, basedOn: { setId: "pfp:auto", version: "2025-01" } }, SETS, "IL").issues.some((i) => i.includes("version")),
   "questionnaire: following an old version of a set is reported");
+{ // 0.90.0: a rule on an attribute the state prohibits isn't applied there, even with an answer to hand
+  const ruled = InsuranceProduct.parse({ ...ins.find((c: { name: string }) => c.name === "autoOnSet").record,
+    rules: [{ key: "single-decline", when: { field: "attr:marital_status", checks: [{ op: "eq", value: "single" }] }, effect: "ineligible" }] });
+  const screenIn = (state: string) => screenInsuranceProduct(ruled, { scenario: Scenario.parse({ ...EV_INS_SCENARIO, geo: { state } }), inputs: { "attr:marital_status": "single" } }, SETS);
+  const zz = screenIn("ZZ"), il = screenIn("IL");
+  report(!zz.messages.some((m) => m.code === "eligibility.rule_ineligible") && zz.messages.some((m) => m.code === "eligibility.not_checked" && m.content.includes("single-decline"))
+    && il.messages.some((m) => m.code === "eligibility.rule_ineligible"), "insurance: a rule on marital status isn't applied where the state prohibits it, and is elsewhere (0.90.0)",
+    JSON.stringify(zz.messages.map((m) => m.code)));
+}
 
 // 7. Field dictionary: every path exists in the published schemas; every field has a source; every scenario field is used.
 const schemaFor: Record<string, Record<string, unknown>> = {
@@ -756,6 +773,14 @@ report(adjCmp.regions.some((r) => r.summary === "decliningMarket true: maxLtv 97
 let refused: unknown;
 try { compareRules(withMatrix(), fannie, { maxWork: 1000 }); } catch (e) { refused = e; }
 report(refused instanceof ComparisonTooLarge && (refused as ComparisonTooLarge).work > 1000, "compare rules: a comparison past the work limit is refused before it runs");
+{ // 0.90.0: one rule with conditions over ten fields: 3^10 combinations, each checking ten conditions, is refused
+  const fields = ["dti", "creditScore", "reservesMonths", "financedProperties", "ltv", "occupiedMonths", "cltv", "termMonths", "incomeDocMonths", "newAccounts24mo"];
+  const wide = FinancingProduct.parse({ ...fin.find((f: { name: string }) => f.name === "conventionalWithOverlay").record,
+    rules: [{ key: "wide", when: { join: "and", conditions: fields.map((f, i) => ({ field: f, checks: [{ op: "gte", value: 10 + i }] })) }, effect: "cap", caps: { maxDti: 40 } }] });
+  let big: unknown;
+  try { compareRules(wide, fannie); } catch (e) { big = e; }
+  report(big instanceof ComparisonTooLarge, "compare rules: a single rule with many conditions is weighed by its conditions, and a comparison too large to build is refused (0.90.0)", String(big));
+}
 report(overlay.regions.length > 0 && overlay.regions.length < overlay.differences.length && overlay.regions.reduce((n, r) => n + r.cells, 0) === overlay.differences.reduce((n, d) => n + d.differences.length, 0),
   "compare rules: regions group the differing cells, and account for every one", overlay.regions.map((r) => r.summary).join(" | "));
 const r85 = overlay.regions.find((r) => r.differences.some((x) => x.cap === "maxLtv"));
@@ -898,6 +923,37 @@ const vaAsk = screenFinancingProduct(FinancingProduct.parse(fin.find((f: { name:
   { scenario: Scenario.parse({ ...EV.baseScenario, geo: { state: "IL" }, amountCents: 40000000, borrower: { veteran: true, vaEntitlementUsedCents: 2000000, vaResidualReduction: false } }), limits: REGISTRY_LIMITS });
 report(!vaAsk.messages.some((m) => m.field === "vaAvailableGuarantyCents" && m.code === "eligibility.needs_field") && vaAsk.messages.some((m) => m.code === "eligibility.needs_field" && m.field === "countyFips"),
   "VA guaranty: with partial entitlement and no county, screening asks for the county, not the guaranty");
+{ // 0.90.0: times are compared as instants: a string comparison puts "…00.500Z" before "…00Z", though it's later
+  const { instant } = await import("../src/core/primitives");
+  const later = "2026-12-01T00:00:00.500Z", earlier = "2026-12-01T00:00:00Z";
+  report(later < earlier && instant(later) > instant(earlier), "times: an instant with fractional seconds compares as later, as it is, not as its string sorts (0.90.0)");
+}
+{ // 0.90.0: a state-chartered insured bank's loan officers are federally registered too, under insured_depository
+  const fb = L.institutions.find((i: { id: string }) => i.id === "example:inst_first_bank");
+  const stateBank = { ...fb, id: "example:inst_state_bank", charter: { type: "state_nonmember_bank", charteringAuthority: "OH Division of Financial Institutions", primaryFederalRegulator: "fdic" },
+    exemptions: fb.exemptions.map((e: object) => ({ ...e, reason: "insured_depository" })) };
+  const asFederal = Institution.safeParse({ ...stateBank, exemptions: fb.exemptions });
+  const uninsured = Institution.safeParse({ ...stateBank, depositInsurance: { ...fb.depositInsurance, status: "terminated" } });
+  report(Institution.safeParse(stateBank).success && !asFederal.success && !uninsured.success
+    && licenseIssues(Institution.parse(stateBank), "mortgage_lender", "TX", "2026-11-17", lic, { id: "example:lo_bank", activity: "mortgage_loan_originator" }).length === 0,
+    "license: a state-chartered FDIC-insured bank uses insured_depository, needing active insurance; its registered loan officer needs no state license (0.90.0)");
+}
+{ // 0.90.0: a new first lien's CLTV counts the financing behind it: a $15,000 assistance second on a $350,000 purchase at 96.5% LTV
+  const at = (over: object) => getField({ scenario: { asOf: "2026-12-20", purpose: "purchase", amountCents: 33775000, collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: 35000000, appraisedValueCents: 35000000 }], ...over } } as never, "cltv").value;
+  report(at({}) === 96.5 && at({ subordinateFinancingCents: 1500000 }) === 100.786, "CLTV: a first lien counts an assistance second or piggyback behind it; with none it equals the LTV (0.90.0)", `${at({})} ${at({ subordinateFinancingCents: 1500000 })}`);
+}
+{ // 0.90.0: the guaranty plus the down payment covers 25% of the lesser of price and value, not of the loan
+  const vaP = FinancingProduct.parse(fin.find((f: { name: string }) => f.name === "vaPurchase").record);
+  const minPct = vaP.borrower.qualifiers!.vaGuarantyCoverage!.minPct, price = 60000000;
+  const sc = (amountCents: number) => Scenario.parse({ ...EV.baseScenario, geo: { state: "IL", county: "17031" }, amountCents, borrower: { veteran: true, vaEntitlementUsedCents: 12000000, vaResidualReduction: false },
+    collateral: [{ kind: "property", propertyType: "sfr", units: 1, purchasePriceCents: price, appraisedValueCents: price }] });
+  // $120,000 of entitlement in use, so the guaranty is set by what's left of it, not by 25% of the loan
+  const g = getField({ scenario: sc(57000000), limits: REGISTRY_LIMITS } as never, "vaAvailableGuarantyCents").value as number;
+  const downNew = Math.ceil(price * minPct / 100) - g, downOld = Math.ceil((Math.ceil(price * minPct / 100) - g) / (1 + minPct / 100));
+  const short = (down: number) => screenFinancingProduct(vaP, { scenario: sc(price - down), limits: REGISTRY_LIMITS }).messages.some((m) => m.code === "eligibility.qualifier_not_met" && m.content.includes("lesser of price and value"));
+  report(g > 0 && g === getField({ scenario: sc(55000000), limits: REGISTRY_LIMITS } as never, "vaAvailableGuarantyCents").value && downOld < downNew && short(Math.floor((downOld + downNew) / 2)) && !short(downNew),
+    "VA guaranty: with partial entitlement the down payment covers its share of the lesser of price and value, not of the loan (0.90.0)", `guaranty ${g}, down needed ${downNew}, the loan-based formula's ${downOld}`);
+}
 const usdaOne = compareRules(FinancingProduct.parse({ ...ws, collateral: [{ ...ws.collateral[0], units: { min: 1, max: 1 } }], rules: [
   { key: "u", when: { field: "units", checks: [{ op: "gte", value: 1 }] }, effect: "cap", caps: { maxLtv: 100 } }] }), usda);
 report(!usdaOne.differences.some((d) => (d.cell.units as number) > 1), "compare rules: a guideline's own unit limit (USDA, one unit) is read, so 2 to 4 units aren't a product overlay");

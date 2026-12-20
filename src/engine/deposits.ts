@@ -9,7 +9,7 @@
  * product's compounding, on the whole amount; caps some banks place on a penalty (such as interest earned) aren't modeled.
  */
 import type { z } from "zod";
-import { apyFromRate, COMPOUNDING_PERIODS, type DepositProduct } from "../core/depositProduct";
+import { apyFromRate, rateFromApy, termDaysOf, type DepositProduct } from "../core/depositProduct";
 import { FIELDS, type FieldDef, type FieldId } from "../core/fields";
 import { msg, type MessageT } from "../core/messages";
 import { evaluateRules, getField, type Evaluation, type FieldUse, decide } from "./evaluate";
@@ -62,10 +62,10 @@ export function blendedPortions(p: Deposit, balanceCents: number): { cents: numb
  */
 export function annualInterest(p: Deposit, balanceCents: number): number | undefined {
   if (p.rate.tierMethod === "blended")
-    return blendedPortions(p, balanceCents)?.reduce((s, b) => s + b.cents * apyFromRate(b.interestRate, p.rate.compounding) / 100, 0);
+    return blendedPortions(p, balanceCents)?.reduce((s, b) => s + b.cents * apyFromRate(b.interestRate, p.rate.compounding, termDaysOf(p)) / 100, 0);
   const t = tierFor(p, balanceCents);
   if (!t) return undefined;
-  return balanceCents * (t.interestRate != null ? apyFromRate(t.interestRate, p.rate.compounding) : t.apy) / 100;
+  return balanceCents * (t.interestRate != null ? apyFromRate(t.interestRate, p.rate.compounding, termDaysOf(p)) : t.apy) / 100;
 }
 
 /**
@@ -74,7 +74,7 @@ export function annualInterest(p: Deposit, balanceCents: number): number | undef
  */
 export function apyFor(p: Deposit, balanceCents: number): number | undefined {
   if (p.rate.tierMethod !== "blended") return tierFor(p, balanceCents)?.apy;
-  if (balanceCents <= 0) return p.rate.tiers[0] && Math.round(apyFromRate(p.rate.tiers[0].interestRate ?? 0, p.rate.compounding) * 100) / 100;
+  if (balanceCents <= 0) return p.rate.tiers[0] && Math.round(apyFromRate(p.rate.tiers[0].interestRate ?? 0, p.rate.compounding, termDaysOf(p)) * 100) / 100;
   const i = annualInterest(p, balanceCents);
   return i === undefined ? undefined : Math.round(i / balanceCents * 1e4) / 100;
 }
@@ -89,8 +89,9 @@ export function blendedApyRange(p: Deposit, tierIndex: number, assumedMaxCents?:
   if (!t || p.rate.tierMethod !== "blended") return undefined;
   const top = t.balanceCents.max ?? assumedMaxCents;
   if (top == null) return undefined;
-  const low = apyFor(p, tierIndex === 0 ? 0 : t.balanceCents.min ?? 0), high = apyFor(p, top);
-  return low === undefined || high === undefined ? undefined : { low, high };
+  const atBottom = apyFor(p, tierIndex === 0 ? 0 : t.balanceCents.min ?? 0), atTop = apyFor(p, top);
+  // 0.90.0: low to high whichever end is which: when a higher band pays less (a step-down), the APY falls through it
+  return atBottom === undefined || atTop === undefined ? undefined : { low: Math.min(atBottom, atTop), high: Math.max(atBottom, atTop) };
 }
 
 /** Interest in cents on a balance held for `months`, at the promotional APY for its months and then the tier's rate. */
@@ -102,7 +103,7 @@ export function depositEarningsCents(p: Deposit, balanceCents: number, months: n
   const promoGrowth = (1 + (p.rate.promo?.apy ?? 0) / 100) ** (promoMonths / 12), rest = (months - promoMonths) / 12;
   // after a promotion, each band (or the whole balance) grows at its own effective rate; blended bands are the opening balance's
   const parts = p.rate.tierMethod === "blended"
-    ? blendedPortions(p, balanceCents)!.map((b) => ({ cents: b.cents, apy: apyFromRate(b.interestRate, p.rate.compounding) }))
+    ? blendedPortions(p, balanceCents)!.map((b) => ({ cents: b.cents, apy: apyFromRate(b.interestRate, p.rate.compounding, termDaysOf(p)) }))
     : [{ cents: balanceCents, apy: annualInterest(p, balanceCents)! / balanceCents * 100 || apy }];
   const grown = parts.reduce((s, b) => s + b.cents * promoGrowth * (1 + b.apy / 100) ** rest, 0);
   return Math.round(grown - balanceCents);
@@ -121,8 +122,7 @@ export function nominalRateFor(p: Deposit, balanceCents: number): number | undef
   const t = tierFor(p, balanceCents);
   if (!t) return undefined;
   if (t.interestRate != null) return t.interestRate;
-  const n = COMPOUNDING_PERIODS[p.rate.compounding];
-  return 100 * n * ((1 + t.apy / 100) ** (1 / n) - 1);
+  return rateFromApy(t.apy, p.rate.compounding, termDaysOf(p));
 }
 
 /** What withdrawing the whole balance early from a CD costs, in cents. */

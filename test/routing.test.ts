@@ -448,6 +448,13 @@ const cdRouted = depositRouter.submit(cdReq as never);
 report(cdRouted.matched.includes(A), "deposits: an FDIC-insured bank receives a CD request without a state mortgage license", cdRouted.matched.join(", "));
 report(!cdRouted.matched.includes(B) && /insured bank or credit union/.test(cdRouted.excluded.find((e) => e.providerId === B)?.reasons.join("; ") ?? ""),
   "deposits: a mortgage broker can't take deposits, so it's excluded");
+{ // 0.90.0: a bank whose FDIC insurance has terminated takes no deposit request, cert on file or not
+  const lapsed = institutions.map((i: { id: string; depositInsurance?: object }) => i.id === A && i.depositInsurance ? { ...i, depositInsurance: { ...i.depositInsurance, status: "terminated" } } : i);
+  const r2 = new ReferenceRouter({ profiles: [profile(A, { accepts: cdAccepts, responseChannels: ["api"] })] as never, institutions: lapsed as never, licenses, relationships: relationships as never, products: [], webhookSecrets: secrets,
+    now: () => clock, transport: () => 200, notify: () => {}, replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example/lenders" });
+  const routed = r2.submit({ ...cdReq, id: "example:qr-cd-lapsed" } as never);
+  report(!routed.matched.includes(A) && /isn't active/.test(routed.excluded.find((e) => e.providerId === A)?.reasons.join("; ") ?? ""), "deposits: a bank whose deposit insurance terminated isn't sent deposit requests (0.90.0)", JSON.stringify(routed.excluded));
+}
 report(depositRouter.submit({ ...cdReq, id: "example:qr-cd-small", scenario: { ...cdScenario, id: "example:sc-cd-small", amountCents: 50000 } } as never).matched.length === 0,
   "deposits: a profile's deposit minimum filters the request");
 const cdQuote = { ...indicative("example:q-cd", bankProvider, 0, 0), scenarioId: cdScenario.id, headline: { value: 4.25, unit: "pct", basis: "apy" },
@@ -781,6 +788,13 @@ const brokerQuote = (id: string, requestId: string, quoteId: string, providerId 
   report(seller.deltas.feesCents === 0 && !seller.worseThanTolerance.includes("fees"), "variance: a fee the seller pays costs the borrower nothing", JSON.stringify(seller.deltas));
   const zero = quoteVariance(base, q("v-zero", [{ type: "origination", amountCents: 110000, leSection: "A" }, title]));
   report(zero.feeToleranceBreaches.includes("zero") && zero.worseThanTolerance.includes("fees"), "variance: $100 more in origination charges breaks zero tolerance (12 CFR 1026.19(e)(3)(i))");
+  { // 0.90.0: no netting within zero tolerance, and a smaller lender credit is a zero-tolerance increase
+    const two = q("v-two", [{ type: "origination", amountCents: 100000, leSection: "A" }, { type: "credit_report", amountCents: 5000, leSection: "B", tridTolerance: "zero" }, title]);
+    const netted = quoteVariance(two, q("v-net", [{ type: "origination", amountCents: 110000, leSection: "A" }, { type: "credit_report", amountCents: 0, leSection: "B", tridTolerance: "zero" }, title]));
+    const credit = quoteVariance(q("v-c0", [{ type: "origination", amountCents: 100000, leSection: "A" }, title], { lenderCredit: 0.5 }), q("v-c1", [{ type: "origination", amountCents: 100000, leSection: "A" }, title], { lenderCredit: 0.25 }));
+    report(netted.deltas.feesByToleranceCents.zero === 5000 && netted.deltas.zeroToleranceIncreaseCents === 10000 && netted.feeToleranceBreaches.includes("zero")
+      && credit.feeToleranceBreaches.includes("zero"), "variance: a zero-tolerance fee's $100 rise isn't netted against another's $50 fall, and a smaller lender credit breaks zero tolerance (0.90.0)", JSON.stringify([netted.deltas, credit.feeToleranceBreaches]));
+  }
   const tenOk = quoteVariance(base, q("v-ten", [{ type: "origination", amountCents: 100000, leSection: "A" }, { ...title, amountCents: 1090000 }]));
   const tenOver = quoteVariance(base, q("v-ten2", [{ type: "origination", amountCents: 100000, leSection: "A" }, { ...title, amountCents: 1110000 }]));
   report(!tenOk.worseThanTolerance.includes("fees") && tenOk.deltas.feesByToleranceCents.ten_percent === 90000 && tenOver.feeToleranceBreaches.includes("ten_percent"),

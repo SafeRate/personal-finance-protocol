@@ -88,7 +88,8 @@ export const EcJwk = z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x
   .refine((k) => onP256(k.x, k.y), { message: "the key isn't a point on P-256" });
 const P256 = { p: 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n, b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn };
 function onP256(xs: string, ys: string): boolean {
-  const coord = (s: string) => { const b = /^[A-Za-z0-9_-]{43}$/.test(s) ? Buffer.from(s, "base64url") : undefined; return b?.length === 32 ? BigInt(`0x${b.toString("hex")}`) : undefined; };
+  // 0.90.0: canonical base64url only, so a key has one spelling
+  const coord = (s: string) => { const b = /^[A-Za-z0-9_-]{43}$/.test(s) ? Buffer.from(s, "base64url") : undefined; return b?.length === 32 && b.toString("base64url") === s ? BigInt(`0x${b.toString("hex")}`) : undefined; };
   const x = coord(xs), y = coord(ys), { p, b } = P256;
   if (x === undefined || y === undefined || x >= p || y >= p) return false;
   return (y * y - (x * x * x - 3n * x + b)) % p === 0n;
@@ -152,10 +153,15 @@ function verifiedBefore(alg: string, token: string, key: VerifyKey, verify: () =
 }
 
 /** Checks one compact JWS against a keyring: a key it lists, of the algorithm the header names, and a signature that verifies. */
+const canonicalB64u = (x: string) => /^[A-Za-z0-9_-]*$/.test(x) && Buffer.from(x, "base64url").toString("base64url") === x;
+
 export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck {
   try {
     const [h, p, s, extra] = sig.token.split(".");
     if (!h || !p || !s || extra !== undefined) return { ok: false, why: "malformed" };
+    // 0.90.0: each part in canonical base64url (no padding, no stray characters, no set trailing bits), so one signature
+    // has one spelling: a respelled token can't pass as new, or crowd the verified-signature cache
+    if (![h, p, s].every(canonicalB64u)) return { ok: false, why: "malformed" };
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
     const entry = typeof header.kid === "string" && Object.hasOwn(ring, header.kid) ? ring[header.kid] : undefined;   // own keys only: not "constructor"
     if (!entry || typeof header.alg !== "string") return { ok: false, why: "unknown_key" };

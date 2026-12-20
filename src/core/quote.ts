@@ -177,6 +177,17 @@ export const FinancingQuoteDetail = z.object({
   }).optional(),
   /** On a refinance: the liens behind this one that stay in place, each by position, with its balance and whether its holder has resubordinated. */
   subordinateLiens: z.array(SubordinateLien).min(1).optional(),
+  /**
+   * 0.90.0: this loan's ability-to-repay status as priced. A product states the status it's designed for; a loan's own
+   * depends on its pricing (APR against the average prime offer rate, APOR) and its points and fees, which only a quote
+   * knows. aporPct is the APOR for a comparable transaction when the rate was set.
+   */
+  atrQm: z.strictObject({
+    status: z.enum(["qm_safe_harbor", "qm_rebuttable", "non_qm", "exempt"]),
+    lienPosition: z.enum(["first", "second"]).optional(),
+    aporPct: z.number().min(0).max(100).optional(),
+    pointsAndFeesCents: Cents.nonnegative().optional(),
+  }).optional(),
 });
 
 /** Months of a fully amortizing schedule, at the note rate, until the balance first reaches `targetCents`. */
@@ -228,13 +239,23 @@ export function mortgageTermIssues(d: FinDetail, providerRole?: string): { path:
     const ceiling = lim.ceiling && (lim.ceiling.basis === "absolute" ? lim.ceiling.value : d.noteRate + lim.ceiling.value);
     if (ceiling != null && ceiling < d.noteRate) add(["arm", "limits", "ceiling"], "the lifetime cap is no lower than the note rate");
   }
+  // 0.90.0: a General QM loan is in the safe harbor only when its APR is less than 1.5 points over APOR on a first lien,
+  // 3.5 on a subordinate one (12 CFR 1026.43(e)(1)(i)); above that it's at most rebuttable
+  const aq = d.atrQm;
+  if (aq?.status === "qm_safe_harbor" && aq.aporPct != null && d.apr != null) {
+    const limit = aq.lienPosition === "second" ? 3.5 : 1.5, spread = Math.round((d.apr - aq.aporPct) * 1000) / 1000;
+    if (spread >= limit) add(["atrQm", "status"], `an APR ${spread} points over APOR isn't in the safe harbor, which ends at ${limit} for a ${aq.lienPosition ?? "first"} lien`);
+  }
   // mortgage insurance: the end it states fits the program
   const mi = d.mortgageInsurance;
   if (mi) {
     const t = mi.termination;
-    if (mi.paidBy === "borrower" && !t) add(["mortgageInsurance", "termination"], "borrower-paid mortgage insurance says when it ends");
+    // 0.90.0: a single premium, paid once at closing, has no recurring premium to end
+    if (mi.paidBy === "borrower" && mi.premium !== "single" && !t) add(["mortgageInsurance", "termination"], "borrower-paid mortgage insurance with a recurring premium says when it ends");
     if (t?.rule === "hpa" && !(mi.program === "private" && mi.paidBy === "borrower")) add(["mortgageInsurance", "termination", "rule"], "the Homeowners Protection Act's termination is for borrower-paid private mortgage insurance");
-    if (mi.program === "private" && mi.paidBy === "borrower" && t && t.rule !== "hpa") add(["mortgageInsurance", "termination", "rule"], "borrower-paid private mortgage insurance ends under the Homeowners Protection Act (rule hpa)");
+    // 0.90.0: the Act covers a single-family dwelling that's the borrower's principal residence (12 U.S.C. 4901, its definitions of a residential mortgage and a single-family dwelling); a
+    // quote doesn't carry occupancy or units, so private MI on a 2-4 unit home, a second home or an investment property may
+    // state the lender's own end (fixed_years or life_of_loan) rather than hpa
     if (mi.program === "fha_annual_mip" && t && !["fixed_years", "life_of_loan"].includes(t.rule)) add(["mortgageInsurance", "termination", "rule"], "FHA's annual MIP runs a fixed number of years or the life of the loan");
     if (mi.program === "usda_annual_fee" && t && t.rule !== "life_of_loan") add(["mortgageInsurance", "termination", "rule"], "USDA's annual fee runs the life of the loan");
     if (mi.program !== "private" && mi.paidBy === "lender") add(["mortgageInsurance", "paidBy"], "only private mortgage insurance is lender-paid");
@@ -242,9 +263,10 @@ export function mortgageTermIssues(d: FinDetail, providerRole?: string): { path:
     if (t?.rule === "fixed_years" && d.termMonths != null && t.years * 12 > d.termMonths) add(["mortgageInsurance", "termination", "years"], "mortgage insurance doesn't outlast the loan term");
     if (t?.rule === "hpa") {
       if (t.automaticAtLtv >= t.requestAtLtv) add(["mortgageInsurance", "termination", "automaticAtLtv"], "automatic termination comes at a lower LTV than cancellation on request");
-      const months = [t.requestMonth, t.automaticMonth, t.midpointMonth];
-      for (let i = 1; i < 3; i++) if (months[i] != null && months[i - 1] != null && months[i]! < months[i - 1]!)
-        add(["mortgageInsurance", "termination"], "cancellation on request comes no later than automatic termination, which comes no later than the midpoint");
+      // 0.90.0: request no later than automatic; the midpoint is a backstop (12 U.S.C. 4902(c)), so on a high-rate, high-LTV
+      // loan the scheduled 78% month may fall after it, and the insurance then ends at the midpoint
+      if (t.requestMonth != null && t.automaticMonth != null && t.automaticMonth < t.requestMonth)
+        add(["mortgageInsurance", "termination"], "cancellation on request comes no later than automatic termination");
       // on a fixed rate with no interest-only period, the months follow from the initial amortization schedule
       if (!d.arm && !d.interestOnlyMonths && d.loanAmountCents != null && d.termMonths != null && t.originalValueCents != null) {
         const want = hpaMonths(d.loanAmountCents, d.noteRate, d.termMonths, t.originalValueCents, t.requestAtLtv, t.automaticAtLtv);

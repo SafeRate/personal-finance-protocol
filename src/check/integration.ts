@@ -17,6 +17,8 @@ import { OPERATION_ACCESS } from "../protocol/security";
 import { MAX_HOSTED_PAGE_BYTES, PublishedRecord, keysFromManifest, hostFromManifest, hostedListing, hostedPage, pageKindIssue, hostedRecordsUrl, checkPublish } from "../protocol/registry";
 /** The most pages of a record index the live check reads (0.81.0). */
 const MAX_PAGES_CHECKED = 3;
+/** 0.90.0: the most records a check verifies, in a flat list or on each page: each is a signature check (ML-DSA included). */
+const MAX_RECORDS_CHECKED = 200;
 import { windowIssue } from "../protocol/signatures";
 import { ProviderProfile } from "../protocol/providers";
 import { ucpProfileIssues, UCP_SERVICE } from "../protocol/ucp";
@@ -65,6 +67,8 @@ async function get(f: Fetcher, url: string, init: RequestInit = {}, maxBytes = M
 /** The domain a check is for: lowercased, without a scheme, path or trailing dot. Undefined when it isn't a domain name. */
 export function checkedDomain(input: string): string | undefined {
   const d = input.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[/?#].*$/, "").replace(/\.$/, "");
+  // 0.90.0: never a name only a local network answers (RFC 6761's localhost, RFC 6762's local, the internal and home.arpa conventions)
+  if (/(^|\.)(localhost|local|internal|home\.arpa)$/.test(d)) return undefined;
   return Hostname.safeParse(d).success ? d : undefined;
 }
 
@@ -148,14 +152,15 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
           const pr = await get(f, page.url, {}, MAX_HOSTED_PAGE_BYTES);
           const got = pr.error || pr.status !== 200 ? { ok: false as const, issues: [pr.error ?? `${page.url}: HTTP ${pr.status}`] } : hostedPage(pr.text, page);
           if (!got.ok) { bad.push(got.issues[0]); continue; }
-          got.records.forEach((x, i) => { const k = pageKindIssue(page, x); for (const e of [...(k ? [k] : []), ...asRegistry(x)]) bad.push(`${page.url} #${i}: ${e}`); });
+          got.records.slice(0, MAX_RECORDS_CHECKED).forEach((x, i) => { const k = pageKindIssue(page, x); for (const e of [...(k ? [k] : []), ...asRegistry(x)]) bad.push(`${page.url} #${i}: ${e}`); });
         }
         add("records", "Hosted records", bad.length ? "fail" : "pass", bad.length ? `${bad.length} problem${bad.length === 1 ? "" : "s"}: ${bad.slice(0, 3).join("; ")}`
           : `an index of ${listing.pages.length} page${listing.pages.length === 1 ? "" : "s"} (${total} records); ${shown.length === listing.pages.length ? "every page" : `the first ${shown.length}`} checked: each matches its index entry, and each record is ${inst}'s own, valid, and signed with a listed key`);
       } else if (r.error || r.status !== 200 || !listing?.ok || !("records" in listing)) add("records", "Hosted records", "fail", r.error ?? (r.status !== 200 ? `HTTP ${r.status}` : listing && !listing.ok ? listing.issues[0] : "not JSON"));
       else {
-        const list = listing; const bad = list.records.map((x, i) => asRegistry(x).map((e) => `#${i}: ${e}`)).flat();
-        add("records", "Hosted records", bad.length ? "fail" : "pass", bad.length ? `${bad.length} problem${bad.length === 1 ? "" : "s"}: ${bad.slice(0, 3).join("; ")}` : `${list.records.length} record${list.records.length === 1 ? "" : "s"}, each ${inst}'s own, valid, and signed with a listed key`);
+        const list = listing, checked = list.records.slice(0, MAX_RECORDS_CHECKED); const bad = checked.map((x, i) => asRegistry(x).map((e) => `#${i}: ${e}`)).flat();
+        const which = checked.length === list.records.length ? "each" : `the first ${checked.length} checked, each`;
+        add("records", "Hosted records", bad.length ? "fail" : "pass", bad.length ? `${bad.length} problem${bad.length === 1 ? "" : "s"}: ${bad.slice(0, 3).join("; ")}` : `${list.records.length} record${list.records.length === 1 ? "" : "s"}, ${which} ${inst}'s own, valid, and signed with a listed key`);
       }
     }
   }

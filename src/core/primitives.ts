@@ -80,6 +80,11 @@ export const Hostname = z.string().regex(new RegExp(`^(?=.{1,253}$)${HOST_LABELS
 /** An https URL, for a link a person follows (a website, an application page). The URL parser gives an internationalized host as its A-labels. */
 export const HttpsUrl = z.url({ protocol: /^https$/, hostname: new RegExp(`^${HOST_LABELS}$`, "i"), error: "an https URL on a named host" });
 export const IsoDate = z.iso.date();
+/**
+ * 0.90.0: an IsoDateTime as milliseconds, for comparing instants. Strings compare wrongly once one has fractional
+ * seconds ("…00.500Z" sorts before "…00Z", though it's later), so times are compared as numbers.
+ */
+export const instant = (t: string) => Date.parse(t);
 /** A US state, territory or DC as its two-letter USPS code in capitals, e.g. IL. Matching is exact, so case matters. */
 export const UsState = z.string().regex(/^[A-Z]{2}$/, "a two-letter state code in capitals, e.g. IL");
 /** A five-digit county FIPS code, e.g. 17031. */
@@ -90,7 +95,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.89.0" as const;
+export const SCHEMA_VERSION = "0.90.0" as const;
 /** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
 export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
 /** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
@@ -245,6 +250,14 @@ export const GeoRef = z.discriminatedUnion("kind", [
 export const GeoEligibility = z.strictObject({
   include: z.array(GeoRef).optional(),   // omitted = nationwide
   exclude: z.array(GeoRef).optional(),
+}).superRefine((g, ctx) => {
+  // 0.90.0: majority-minority tracts may be included (a special purpose credit program under Reg B, 12 CFR 1002.8,
+  // can target them), never excluded. Excluding an area because of its residents' race is redlining, prohibited by the
+  // Fair Housing Act (42 U.S.C. 3605) and ECOA (15 U.S.C. 1691). A fair-lending rule, so it holds whatever version a record states.
+  g.exclude?.forEach((r, i) => {
+    if (r.kind === "designation" && r.set === "ffiec_majority_minority_tract")
+      ctx.addIssue({ code: "custom", path: ["exclude", i], message: "a product can't exclude majority-minority tracts: excluding an area for its residents' race is redlining (Fair Housing Act, ECOA); a special purpose credit program may include them" });
+  });
 });
 
 // ---------------------------------------------------------------- people

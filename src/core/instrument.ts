@@ -139,7 +139,8 @@ export const Instrument = z.object({
 /**
  * A security's end-of-day prices on one day (0.77.0), as a source published them: for a Treasury, TreasuryDirect's
  * daily "Prices for Treasury Marketable Securities" (FedInvest), whose buy is the offer and sell the bid, named from
- * the dealer's side, and endOfDay a third price. Prices are clean (no accrued interest), per 100 of face. A side the
+ * the customer's side (the agency investing buys at the offer and sells at the bid; 0.90.0 corrects an earlier note that
+ * said the dealer's), and endOfDay a third price. Prices are clean (no accrued interest), per 100 of face. A side the
  * source didn't quote is left out, never 0 and never inferred from the other side. Figures the publisher computed from
  * them (a yield, accrued interest) sit in `computed`, with the method and the settlement date they assume.
  */

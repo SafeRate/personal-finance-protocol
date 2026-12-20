@@ -408,6 +408,11 @@ export const Scenario = z.object({
   }).optional(),
   occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
   firstLien: z.strictObject({ type: z.string(), balanceCents: Cents }).optional(),
+  /**
+   * 0.90.0: for a new first lien, the financing that will sit behind it, in cents: a down payment assistance second, a
+   * piggyback second closing with it, a line its holder resubordinates (at its balance). Absent: none.
+   */
+  subordinateFinancingCents: Cents.optional(),
   collateral: z.array(AssetDescription).optional(),
   business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional(),
     // SBA size: employees, the caller's lookup in SBA's table for the NAICS code, and the alternative test's figures

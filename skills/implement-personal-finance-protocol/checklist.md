@@ -1,7 +1,7 @@
-# Requirements checklist (v0.89)
+# Requirements checklist (v0.90)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 321 statements:
-2 SHOULD NOT, 105 MUST NOT, 60 MUST, 10 SHOULD, 36 REFUSED, 65 ONLY, 43 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 323 statements:
+2 SHOULD NOT, 106 MUST NOT, 61 MUST, 10 SHOULD, 36 REFUSED, 65 ONLY, 43 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-efe519`: A patch release (0.89.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-1385c9`: A patch release (0.90.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -257,6 +257,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-9-8d9a27`: Only this status means the lender is on PFP.
 - [ ] **MUST NOT** `pfp-9-76bdf5`: Nobody but the institution can make it `on_pfp`: a directory never shows a provider profile for a lender that didn't publish one.
 - [ ] **MUST** `pfp-9-4a0740`: From 0.86.2 the takeover must hold up: the lender is approved and domain-verified (a host-vouched publisher takes nothing over), its latest institution record still carries the identifier, a `domain` takes over only when it's the domain the lender proved, and an NMLS id only when it's the one the registry checked at approval, where one was.
+- [ ] **MUST** `pfp-9-a343fe`: From 0.90.0 every identifier must be one the registry checked: the domain the lender proved, or the NMLS id, FDIC certificate or NCUA charter the operator recorded at approval.
 - [ ] **ONLY** `pfp-9-560111`: Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.
 - [ ] **ONLY** `pfp-9-7d6701`: It lists only approved publishers' facts, and gives the institution's own registration precedence only once the registry has approved it.
 - [ ] **REQUIRED** `pfp-9-86d3ca`: A changed profile needs a higher `version`.
@@ -351,6 +352,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REQUIRED** `pfp-11a-90e286`: A registry isn't required: two parties can pin each other's keys directly.
 - [ ] **ONLY** `pfp-11a-41e536`: Only the publisher's key can produce a valid published record.
 - [ ] **REQUIRED** `pfp-11a-7c6aac`: It needs the registry's admin credential.
+- [ ] **MUST NOT** `pfp-11a-7da1a8`: From 0.90.0 a flat list's pull never goes back before where a pull of the same fetched copy has got, so records already read aren't read again; a single signed page is filtered for erasures before it's stored, like any other list.
 - [ ] **MUST NOT** `pfp-11a-fcd2c7`: The registry keeps where it got to on each page and reads on from there, so a caller can't skip records; a page counts as read only once every record on it has been.
 - [ ] **MUST NOT** `pfp-11a-553f44`: One that changed without the index changing is refused, never mixed.
 - [ ] **REFUSED** `pfp-11a-100632`: One already on another page of the index is refused, and so is a record of another kind than its page names.

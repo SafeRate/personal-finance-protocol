@@ -338,6 +338,13 @@ export class ComparisonTooLarge extends Error {
 }
 /** Rule checks a comparison may run (combinations × rules). The Fannie Mae DU guideline against a product with its matrix is about 22,000. */
 export const MAX_COMPARISON_WORK = 250_000;
+/** 0.90.0: the most combinations a comparison builds at all, however few rules test them: each is an object in memory. */
+export const MAX_COMPARISON_CELLS = 20_000;
+/** A rule's cost to check against one combination: its leaf checks, so a rule with many conditions counts for them. */
+const ruleCost = (r: { when?: unknown }): number => {
+  const leaves = (w: unknown): number => { const x = w as { conditions?: unknown[]; checks?: unknown[] } | undefined; return x?.conditions ? x.conditions.reduce((n: number, c) => n + leaves(c), 0) : Math.max(1, x?.checks?.length ?? 1); };
+  return leaves(r.when);
+};
 
 /**
  * Compares a product's limits with a guideline's in every combination of the values their rules test (units,
@@ -377,7 +384,7 @@ export function compareRules(product: z.infer<typeof FinancingProduct>, guidelin
   // Count before building anything: the cells multiply with every field a group's rules test.
   const maxWork = opts.maxWork ?? MAX_COMPARISON_WORK;
   const count = prepared.reduce((n, g) => n + g.count, 0), work = prepared.reduce((n, g) => n + g.work, 0);
-  if (work > maxWork) throw new ComparisonTooLarge(count, work, maxWork);
+  if (work > maxWork || prepared.some((g) => g.count > MAX_COMPARISON_CELLS)) throw new ComparisonTooLarge(count, work, maxWork);
   const results = prepared.map((g) => g.run());
   // Groups that test the same field (a score floor) can report the same region; keep one.
   const regions = [...new Map(results.flatMap((r) => r.regions).map((r) => [r.summary, r])).values()].sort((a, b) => b.cells - a.cells);
@@ -401,7 +408,8 @@ function prepareGroup(product: z.infer<typeof FinancingProduct>, guideline: Guid
   // guideline states that limit: past a product's 97% CLTV, a guideline with no CLTV term has nothing to compare.
   for (const n of names) if (named.has(prof.capFields[n]) && gStates.has(n)) for (const b of [gBase[n], pBase[n]]) if (typeof b === "number") named.get(prof.capFields[n])!.push(b);
   const dims = [...named].map(([f, vals]) => [f, candidates(f, vals, prof.domains)] as const);
-  const count = dims.reduce((n, [, vals]) => n * vals.length, 1), work = count * Math.max(1, prules.length + grules.length);
+  // 0.90.0: weighted by each rule's leaf checks, not counted one per rule
+  const count = dims.reduce((n, [, vals]) => n * vals.length, 1), work = count * Math.max(1, [...prules, ...grules].reduce((n, r) => n + ruleCost(r), 0));
   const run = () => {
     let cells: Record<string, unknown>[] = [{}];
     for (const [f, vals] of dims) { const next: Record<string, unknown>[] = []; for (const c of cells) for (const v of vals) next.push({ ...c, [f]: v }); cells = next; }

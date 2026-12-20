@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/instrument-price.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/instrument-price.schema.json",
   "title": "Instrument price",
   "description": "Experimental. A security's end-of-day prices on one day, as a source published them, with any figures the publisher computed from them. Prices are clean, per 100 of face; a side the source didn't quote is left out.",
   "x-stability": "experimental",
@@ -49,7 +49,7 @@
     "buy": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "The source's buy price: the offer, named from the dealer's side. Clean, per 100 of face."
+      "description": "The source's buy price: the offer, the price a customer pays (named from the customer's side). Clean, per 100 of face."
     },
     "sell": {
       "type": "number",

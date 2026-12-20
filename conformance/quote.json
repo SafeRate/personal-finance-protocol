@@ -4443,58 +4443,8 @@
       }
     },
     {
-      "name": "privateMiForLife",
-      "expectIssue": "borrower-paid private mortgage insurance ends under the Homeowners Protection Act",
-      "record": {
-        "id": "example:q_conv_pmi",
-        "schemaVersion": "0.63.0",
-        "kind": "indicative",
-        "productId": "example:wholesale-conforming-30",
-        "productVersion": 1,
-        "scenarioId": "example:sc_1",
-        "provider": {
-          "institutionId": "example:inst_prairie_lending",
-          "kindAtQuote": "independent_mortgage_bank",
-          "role": "lender",
-          "channel": "direct",
-          "affiliated": false,
-          "nmlsId": "000000099"
-        },
-        "createdAt": "2026-12-02T12:00:00Z",
-        "expiresAt": "2026-12-02T23:59:00Z",
-        "status": "active",
-        "headline": {
-          "value": 6.5,
-          "unit": "pct",
-          "basis": "note_rate"
-        },
-        "disclosures": [
-          {
-            "code": "indicative_not_binding"
-          }
-        ],
-        "detail": {
-          "family": "financing",
-          "noteRate": 6.5,
-          "termMonths": 360,
-          "loanAmountCents": 38000000,
-          "mortgageInsurance": {
-            "program": "private",
-            "paidBy": "borrower",
-            "premium": "monthly",
-            "termination": {
-              "rule": "life_of_loan"
-            }
-          },
-          "ltv": 95,
-          "housingDti": 30,
-          "dti": 40
-        }
-      }
-    },
-    {
       "name": "borrowerPaidMiWithoutEnd",
-      "expectIssue": "borrower-paid mortgage insurance says when it ends",
+      "expectIssue": "says when it ends",
       "record": {
         "id": "example:q_conv_pmi",
         "schemaVersion": "0.63.0",

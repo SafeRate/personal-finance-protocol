@@ -9,7 +9,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate } from "../src/protocol/mandates";
 import { verifySignedLink } from "../src/protocol/email";
-import { ShopperNotifications, ContactRelease, ForwardedQuote, verifyShopperLink, verifyForwardingAddress, forwardingAddress, quietUntil } from "../src/protocol/shopper";
+import { ShopperNotifications, ContactRelease, ForwardedQuote, verifyShopperLink, verifyForwardingAddress, forwardingAddress, quietUntil, TEXT_STOP } from "../src/protocol/shopper";
 import { Household, Application } from "../src/core/shopper";
 
 let failures = 0, passes = 0;
@@ -93,7 +93,7 @@ at(10);
 report(respond("example:resp-a", A, 6.125, 6.19).length === 0, "quotes: Example Bank quotes");
 const patMail = notes.find((n) => n.to === "pat@home.example"), patText = notes.find((n) => n.to === "+13125550111"), samMail = notes.find((n) => n.to === "sam@home.example");
 report(!!patMail && !!patText && !!samMail, "quotes: Pat is emailed and texted, and Sam is emailed at Sam's own address");
-report(patText!.body.includes("1 quote so far") && patText!.body.includes("Lowest 6.125% (6.19% APR)"), "quotes: the text summarizes: how many quotes, the lowest rate and its APR", patText?.body);
+report(patText!.body.includes("1 quote so far") && patText!.body.includes("Lowest 6.125% rate (6.19% APR)"), "quotes: the text summarizes: how many quotes, the lowest rate and its APR", patText?.body);
 const link = patText!.body.match(/https:\/\/\S+/)![0];
 report(verifyShopperLink("reply-secret", link, clock)?.personId === PAT && verifySignedLink("reply-secret", link, clock) === null, "links: each borrower gets their own link, which can't pass as a lender's");
 report(!patText!.body.includes("Pat") && !patText!.body.includes("Example Bank"), "quotes: nothing about the shopper, and no lender named, in a text");
@@ -109,7 +109,7 @@ respond("example:resp-b", B, 6.0, 6.21);
 const patTexts = () => notes.filter((n) => n.to === "+13125550111");
 report(patTexts().length === 1 && notes.filter((n) => n.to === "pat@home.example").length === 2, "throttle: a second quote five minutes later is emailed, and the text waits");
 at(25); router.tick();
-report(patTexts().length === 2 && patTexts()[1].body.includes("2 quotes so far") && patTexts()[1].body.includes("Lowest 6%"), "throttle: the held text goes out after 15 minutes, with the latest summary", patTexts()[1]?.body);
+report(patTexts().length === 2 && patTexts()[1].body.includes("2 quotes so far") && patTexts()[1].body.includes("Lowest 6% rate"), "throttle: the held text goes out after 15 minutes, with the latest summary", patTexts()[1]?.body);
 
 // ---- 4. quiet hours
 report(quietUntil("2026-11-18T04:00:00Z", { from: "21:00", to: "08:00", timeZone: "America/Chicago" }) === "2026-11-18T14:00:00Z", "quiet hours: at 10pm in Chicago, texts wait until 8am");
@@ -152,6 +152,10 @@ report(router.receiveSms("+13125550111", "Got this: rate 5.99% APR 6.05%", ["doc
 report(router.receiveSms("+15555550100", "rate 5.5%").some((x) => x.includes("reply code")), "forwarding: a text from a number nobody listed is refused");
 
 // ---- 6. STOP and START
+{ const { shopperMessage } = await import("../src/protocol/shopper");
+  report(!shopperMessage("response.quoted", { quotes: 2, lowest: { noteRate: 6.25 } }, true, "https://x.example/s/a.b").body.includes("6.25") && shopperMessage("response.quoted", { quotes: 2, lowest: { noteRate: 6.25, apr: 6.41 } }, true, "https://x.example/s/a.b").body.includes("6.25% rate (6.41% APR)"),
+    "summary: a rate is shown only with its APR; without one, only the count (0.90.0)"); }
+report(["revoke", "Opt out", "opt-out", "OPTOUT", " stop "].every((w) => TEXT_STOP.test(w)) && !TEXT_STOP.test("please stop by"), "STOP: revoke and opt out withdraw consent too, as the FCC's revocation rule names them (0.90.0)");
 const n0 = notes.length;
 report(router.receiveSms("+13125550111", "STOP").length === 0 && notes.at(-1)!.body.includes("won't get more texts"), "STOP: one confirmation, then no more texts");
 at(60);

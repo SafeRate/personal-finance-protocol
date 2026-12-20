@@ -91,6 +91,13 @@ const letter = (over: object = {}) => ({ id: L1, schemaVersion: "0.61.1", prequa
   property: { line1: "123 Example St", city: "Chicago", state: "IL", postalCode: "60601" }, purchasePriceCents: 52500000, loanAmountCents: 42000000, program: "Conventional 30-year fixed",
   occupancy: "primary", conditions: ["satisfactory appraisal"], issuedAt: clock, expiresAt: "2026-12-17T00:00:00Z", ...over });
 report(!PrequalLetter.safeParse({ ...letter(), loanAmountCents: 60000000, signature: { format: "jws", token: "x.y.z" } }).success, "letter: the loan can't exceed the price");
+{ // 0.90.0: a 100% VA purchase with its funding fee financed, or USDA with its guarantee fee: the loan exceeds the price by the fee
+  const sig = { format: "jws" as const, token: "x.y.z" };
+  const va = (over: object) => PrequalLetter.safeParse({ ...letter(), purchasePriceCents: 40000000, loanAmountCents: 40860000, program: "VA 30-year fixed", ...over, signature: sig });
+  report(va({ financedFeeCents: 860000 }).success, "letter: a VA loan at 100% with a 2.15% funding fee financed ($408,600 on a $400,000 price) is valid (0.90.0)");
+  report(!va({}).success, "letter: without the financed fee named, the loan still can't exceed the price (0.90.0)");
+  report(!va({ loanAmountCents: 50000000, financedFeeCents: 10000000 }).success, "letter: a 'fee' of a quarter of the loan isn't an upfront fee (0.90.0)");
+}
 report(router.issueLetter(signLetter(letter() as never, otherK.privateKey, "broker-1")).some((x) => x.includes("doesn't verify")), "letter: refused when not signed with the broker's key");
 report(router.issueLetter(signLetter(letter({ purchasePriceCents: 55000000 }) as never, brokerK.privateKey, "broker-1", BROKER_PQ)).some((x) => x.includes("amounts aren't the ones asked")), "letter: must say the price that was asked for");
 report(router.issueLetter(signLetter(letter({ occupancy: "investment" }) as never, brokerK.privateKey, "broker-1", BROKER_PQ)).some((x) => x.includes("occupancy")), "letter: must fit the preapproval");

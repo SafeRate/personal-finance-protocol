@@ -232,7 +232,8 @@ export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: 
  */
 /** A host's attestation key, from the host's manifest: it signs as the host, never as a person. */
 /** ES256 signs the attestation; an ML-DSA key of the same host cosigns it. */
-export type HostKey = { key: KeyObject | MlDsaPublicKey; host: string; kind: "host" };
+/** 0.90.0: required, when the host's keyring marks the key so: its algorithm must cosign every attestation. */
+export type HostKey = { key: KeyObject | MlDsaPublicKey; host: string; kind: "host"; required?: boolean };
 
 export type PersonKey = { key: KeyObject; personId: string; householdRef: string;
   /** For a passkey: the relying party it was registered with, the origins allowed to collect signatures, and its binding. */
@@ -297,6 +298,10 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
         pqAlgs.push(cheader.alg);
       }
       if (pqRequiredAt(at) && !pqAlgs.some((a) => PQ_ACCEPTED.includes(a))) return bad(`An attestation signed by ES256 alone is refused from ${PQ_REQUIRED_FROM}: the host must cosign it with ML-DSA-65 or ML-DSA-87.`);
+      // 0.90.0: and with every algorithm the host's keyring requires (a host that requires ML-DSA-87 isn't satisfied by 65)
+      const requiredAlgs = Object.values(keys).flatMap((e) => ("kind" in e && e.kind === "host" && e.host === entry.host && e.required && !(e.key instanceof KeyObject)) ? [e.key.alg] : []);
+      const unmet = requiredAlgs.find((a) => !pqAlgs.includes(a as SignatureAlg));
+      if (unmet) return bad(`The attesting host requires an ${unmet} cosignature.`);
       const body = JSON.parse(Buffer.from(p, "base64url").toString());
       const claims = MandateClaims.safeParse(body.claims), att = HostAttestation.safeParse(body.attestation);
       if (!claims.success || !att.success) return bad("Attested consent is malformed.");

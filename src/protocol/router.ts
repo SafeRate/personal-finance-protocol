@@ -298,9 +298,11 @@ export class ReferenceRouter {
     if (!inst) out.push("institution not in registry");
     else if (deposit) {
       // Deposits are taken under a charter, not a state license: an insured bank (FDIC) or credit union (NCUA).
-      const insured = (inst.kind === "bank" && inst.identifiers.some((i) => i.scheme === "fdic_cert"))
-        || (inst.kind === "credit_union" && inst.identifiers.some((i) => i.scheme === "ncua_charter"));
-      if (!insured) out.push(`${inst.id} isn't an insured bank or credit union`);
+      // 0.90.0: and the insurance is active, as the institution record shows it, not just a cert or charter number on file
+      const di = inst.depositInsurance, active = di?.status === "active";
+      const insured = (inst.kind === "bank" && inst.identifiers.some((i) => i.scheme === "fdic_cert") && active && di?.insurer === "fdic")
+        || (inst.kind === "credit_union" && inst.identifiers.some((i) => i.scheme === "ncua_charter") && active && di?.insurer === "ncua");
+      if (!insured) out.push(`${inst.id} isn't an insured bank or credit union${di && !active ? ": its deposit insurance isn't active" : ""}`);
     } else {
       // any license that fits the provider's kind will do: a broker or MGA may hold its own license type or a producer's
       const activities: Parameters<typeof licenseIssues>[1][] = s.family === "insurance"
@@ -1059,7 +1061,8 @@ export class ReferenceRouter {
   /** @internal */ liveKeyring(): Record<string, KeyObject | PersonKey | HostKey> | undefined {
     const now = this.o.now();
     // a host key outside its validity window (retired, or reported compromised) attests nothing
-    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; return !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const }]] : []; }));   // ES256 signs a consent; ML-DSA cosigns it
+    // 0.90.0: a key's required flag is kept, so the attestation must carry its algorithm
+    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; const required = !(k instanceof KeyObject) && !!(k as { required?: boolean }).required; return !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const, ...(required ? { required } : {}) }]] : []; }));   // ES256 signs a consent; ML-DSA cosigns it
     // a superseded binding stays superseded: revoking the binding that replaced it doesn't bring the old key back
     const t = Date.parse(now);
     const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && Date.parse(b.revokedAt) <= t) && !(b.validUntil && Date.parse(b.validUntil) <= t) && !this.didChecks.get(b.id)?.suspended

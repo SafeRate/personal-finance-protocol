@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AkpJwk, generateMlDsa, keyFromJwk, mlDsaFromSeed, signWith, verifyWith, signClaims, checkSigned } from "../src/protocol/signatures";
-import { keysFromManifest, RecordKey, signRecord, verifyRecord } from "../src/protocol/registry";
+import { keysFromManifest, RecordKey, signRecord, verifyRecord, publishedRecordClaims, RECORD_TYP } from "../src/protocol/registry";
 import { signLetter, verifyLetter } from "../src/protocol/prequal";
 import { signWireInstructions, verifyWireInstructions } from "../src/protocol/closing";
 import { buildDistribution, indexSigners, signIndex } from "../scripts/build-distribution";
@@ -57,6 +57,16 @@ const pqOnly = signRecord(rec, pq.secretKey, "pq-1");
 report(pqOnly.signature.format === "jws" && JSON.parse(Buffer.from(pqOnly.signature.token.split(".")[0], "base64url").toString()).alg === "ML-DSA-65" && receivedAtPublication(pqOnly, manifest()).length === 0,
   "records: one signed with ML-DSA alone names its algorithm and verifies");
 const hybrid = signRecord(rec, ec.privateKey, "ec-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+{ // 0.90.0: one signature has one spelling: the same bytes with different unused trailing bits aren't accepted
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const [h, pl, sg] = esOnly.signature.token.split("."), last = sg.at(-1)!, respelled = sg.slice(0, -1) + A[A.indexOf(last) ^ 1];
+  report(Buffer.from(respelled, "base64url").equals(Buffer.from(sg, "base64url")) && receivedAtPublication({ ...esOnly, signature: { format: "jws", token: `${h}.${pl}.${respelled}` } }, manifest()).length > 0,
+    "records: a signature respelled with different unused bits is refused, though it decodes to the same bytes (0.90.0)");
+}
+{ // 0.90.0: a record signature carrying a claim the record doesn't is refused, as a page's is
+  const extra = signClaims(RECORD_TYP, { ...publishedRecordClaims(rec), note: "unchecked" }, { key: ec.privateKey, kid: "ec-1" }, [{ key: pq.secretKey, kid: "pq-1" }]);
+  report(receivedAtPublication({ ...rec, ...extra } as never, manifest()).some((x) => x.includes("carries note")), "records: a signed claim the record doesn't carry is refused (0.90.0)");
+}
 report(receivedAtPublication(hybrid, manifest()).length === 0 && hybrid.cosignatures?.length === 1, "records: a hybrid record carries both signatures over the same claims, and verifies");
 const [ch, cp] = hybrid.cosignatures![0].token.split(".");
 const badSig = signWith(`${ch}.${cp}`, pq2.secretKey).sig.toString("base64url");

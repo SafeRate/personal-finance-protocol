@@ -64,5 +64,11 @@ export function verifyVouch(input: unknown, hostKeys: Record<string, SigningKey>
   const r = checkSigned({ format: "jws", token: signature }, co.data, hostKeys, at, "the host's", "pf-vouch+jwt");
   if (!r.ok) return [signedIssue(r.issue, "the vouch", "the host", "the host's")];
   if (Buffer.from(r.primary.payload, "base64url").toString() !== canonicalJson(v.data)) return ["the vouch changed after the host signed it"];
+  // 0.90.0: checked here as the registry checks it, for anyone verifying a vouch: the party lives in its host's
+  // namespace, and the host can't say it checked the party later than now
+  const ns = (id: string) => id.split(":")[0];
+  const d = v.data as { publisherId: string; hostPublisherId: string; checkedAt: string };
+  if (ns(d.publisherId) !== ns(d.hostPublisherId)) return [`a vouched party lives in its host's namespace (${ns(d.hostPublisherId)}:...)`];
+  if (Date.parse(d.checkedAt) > Date.parse(at) + 5 * 60_000) return [`the vouch says it was checked at ${d.checkedAt}, after ${at}`];
   return [];
 }

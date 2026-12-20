@@ -55,6 +55,14 @@ report(cure.zeroTolerance[0].overCents === 10000 && cure.tenPercent.overCents ==
 const moved = toleranceCure(le, closingFees.map((f) => (f.key === "appraisal" ? { ...f, tolerance: "zero" as const, amountCents: 65000 } : f)));
 report(moved.bucketMismatches?.[0]?.key === "appraisal" && moved.bucketMismatches[0].judgedAs === "zero" && moved.zeroTolerance.some((z) => z.key === "appraisal" && z.overCents === 5000)
   && !toleranceCure(le, closingFees).bucketMismatches, "tolerances: a fee in different buckets on the two disclosures is judged by the stricter and reported", JSON.stringify(moved));
+{ // 0.90.0: a smaller lender credit is a zero-tolerance increase; a 10% service not charged at closing leaves both totals
+  const credited = toleranceCure(le, closingFees, { loanEstimateCents: 200000, closingCents: 150000 });
+  report(credited.lenderCreditOverCents === 50000 && credited.totalCents === cure.totalCents + 50000, "tolerances: a lender credit $500 smaller at closing is $500 to cure (Comment 19(e)(3)(i)-5) (0.90.0)", JSON.stringify(credited));
+  const leWithSurvey = [...le, { key: "survey", tolerance: "ten_percent" as const, amountCents: 40000 }];
+  const dropped = toleranceCure(leWithSurvey, closingFees);
+  report(dropped.tenPercent.loanEstimateCents === cure.tenPercent.loanEstimateCents && dropped.tenPercent.overCents === cure.tenPercent.overCents && dropped.tenPercent.notCharged?.[0] === "survey",
+    "tolerances: a $400 survey estimated but never charged doesn't pad the 10% baseline (Comment 19(e)(3)(ii)-2) (0.90.0)", JSON.stringify(dropped.tenPercent));
+}
 
 // ---- 2. the router: disclosures, the closing, milestones
 const L = load("licenses.json");

@@ -222,15 +222,24 @@ export function didProofIssues(token: string | undefined, expected: DidProofClai
   let header: { alg?: unknown; typ?: unknown }, claims: Record<string, unknown>;
   try { header = JSON.parse(Buffer.from(s[0], "base64url").toString()); claims = JSON.parse(Buffer.from(s[1], "base64url").toString()); }
   catch { return ["the didProof isn't a compact JWS"]; }
+  // 0.90.0: both parts are JSON objects (a "null" header would otherwise throw below)
+  if (!header || typeof header !== "object" || !claims || typeof claims !== "object") return ["the didProof isn't a compact JWS"];
   if (header.alg !== "ES256" || header.typ !== DID_PROOF_TYP) return [`the didProof is ES256 with typ ${DID_PROOF_TYP}`];
   let key: KeyObject;
   try { key = createPublicKey({ key: custodianKey as never, format: "jwk" }); } catch { return [`${expected.did}'s pfp_custodian key isn't a P-256 key`]; }
-  if (!verifyEs256(`${s[0]}.${s[1]}`, Buffer.from(s[2], "base64url"), key)) return [`the didProof isn't signed by ${expected.did}'s custodian key`];
+  // 0.90.0: and it is P-256: another curve or key type isn't the custodian key ES256 names
+  if (key.asymmetricKeyType !== "ec" || key.asymmetricKeyDetails?.namedCurve !== "prime256v1") return [`${expected.did}'s pfp_custodian key isn't a P-256 key`];
+  let ok = false;
+  try { ok = verifyEs256(`${s[0]}.${s[1]}`, Buffer.from(s[2], "base64url"), key); } catch { ok = false; }
+  if (!ok) return [`the didProof isn't signed by ${expected.did}'s custodian key`];
   for (const k of Object.keys(expected) as (keyof DidProofClaims)[]) if (claims[k] !== expected[k]) return [`the didProof is for a different ${k === "bindingHash" ? "binding" : k}`];
   return [];
 }
 
 /** Whether a did:plc operation is still inside its recovery window at `at`. */
-export const withinRecoveryWindow = (r: ResolvedDid, at: string) =>
-  r.method === "plc" && !!r.opAt && Date.parse(at) - Date.parse(r.opAt) < PLC_RECOVERY_HOURS * 3600_000;
+export const withinRecoveryWindow = (r: ResolvedDid, at: string) => {
+  if (r.method !== "plc" || !r.opAt) return false;
+  const age = Date.parse(at) - Date.parse(r.opAt);
+  return Number.isNaN(age) || age < PLC_RECOVERY_HOURS * 3600_000;   // 0.90.0: a time that won't parse counts as inside the window, never as settled
+};
 

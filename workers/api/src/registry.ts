@@ -29,6 +29,7 @@ import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protoc
 import { canonicalHash } from "../../../src/protocol/mandates";
 import { readCapped } from "../../../src/protocol/capped";
 import { clientKey } from "../../../src/protocol/clientKey";
+import { getPublicSuffix } from "tldts";
 import { keyTransition, pinSet, signingSetHash, type PinnedSetT } from "../../../src/protocol/keyPinning";
 import { signRequest } from "../../../src/protocol/security";
 import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
@@ -71,7 +72,7 @@ type Trust = { level: "domain_verified" } | { level: "host_vouched"; host: strin
  * one) against a public source, and that the domain is really its own. Until then a registration proves a domain and
  * nothing more: its records aren't published, it isn't listed, and its letters don't check as valid.
  */
-type Approval = { approvedAt: string; approvedBy: string; legalName: string; nmlsId?: string; method: string; checkedAt: string; note?: string };
+type Approval = { approvedAt: string; approvedBy: string; legalName: string; nmlsId?: string; fdicCert?: string; ncuaCharter?: string; method: string; checkedAt: string; note?: string };
 /** A key change the registry saw but didn't adopt: the set the manifest listed, why it was held, and when it was first seen. */
 type PendingKeys = { set: string; recordKeys: unknown[]; host?: unknown; deliveryKeys?: unknown[]; keyAlerts?: { webhook: string }; seenAt: string; reasons: string[] };
 /** An alert the registry sent (or couldn't) about a key change: public, so a publisher can see it was told (0.71.0). */
@@ -81,7 +82,7 @@ type KeyPins = { history: PinnedSetT[]; pending?: PendingKeys; notices?: KeyNoti
 type Registration = { publisherId: string; domain: string; manifestHost?: string; manifest: StoredManifest; fetchedAt: string; registeredAt: string; license: string; trust?: Trust; approval?: Approval; keys?: KeyPins };
 const trustOf = (r: Registration): Trust => r.trust ?? { level: "domain_verified" };
 /** What the public sees of an approval: when, how, and what was checked; never who approved. */
-const approvalOf = (a?: Approval) => (a ? { status: "approved", approvedAt: a.approvedAt, legalName: a.legalName, ...(a.nmlsId ? { nmlsId: a.nmlsId } : {}), method: a.method, checkedAt: a.checkedAt } : { status: "awaiting_approval" });
+const approvalOf = (a?: Approval) => (a ? { status: "approved", approvedAt: a.approvedAt, legalName: a.legalName, ...(a.nmlsId ? { nmlsId: a.nmlsId } : {}), ...(a.fdicCert ? { fdicCert: a.fdicCert } : {}), ...(a.ncuaCharter ? { ncuaCharter: a.ncuaCharter } : {}), method: a.method, checkedAt: a.checkedAt } : { status: "awaiting_approval" });
 /** Approved by this registry's operator, or vouched for by a host it approved. */
 async function approved(env: RegistryEnv, r: Registration | undefined): Promise<Approval | undefined> {
   if (!r) return undefined;
@@ -111,6 +112,8 @@ const K = {
   pull: (pub: string) => `published/pulls/${enc(pub)}.json`,
   /** 0.81.0, a publisher with a record index: each page's sha256 when last read in full, and the page each record id is on. */
   pullPages: (pub: string) => `published/pulls/${enc(pub)}/pages.json`,
+  /** 0.90.0: how far a flat list's pull has got, for the copy fetched at fetchedAt, so an offset already read isn't read again. */
+  pullFlat: (pub: string) => `published/pulls/${enc(pub)}/flat.json`,
   /** A page being read, by its sha256 (with erased records already nulled), deleted once read in full. */
   pullPage: (pub: string, sha?: string) => `published/pulls/${enc(pub)}/page/${sha ? enc(sha) : ""}`,
   /** What an erased record left: its id, kind, publisher, when and why. Listed for mirrors at GET /erasures, by the id's hash. */
@@ -514,7 +517,9 @@ const RegisterBody = z.object({
   manifestHost: Hostname.optional(),
   /** The publisher agrees its records are published under this registry's license, so anyone may mirror them. */
   acceptLicense: z.literal(LICENSE),
-}).refine((b) => !b.manifestHost || b.manifestHost === b.domain || b.manifestHost.endsWith(`.${b.domain}`), { path: ["manifestHost"], message: "the manifest host is the domain or one of its subdomains" });
+}).refine((b) => !b.manifestHost || b.manifestHost === b.domain || b.manifestHost.endsWith(`.${b.domain}`), { path: ["manifestHost"], message: "the manifest host is the domain or one of its subdomains" })
+  // 0.90.0: a public suffix (github.io, co.uk) is no one's domain to prove, so its subdomains can't register it
+  .refine((b) => getPublicSuffix(b.domain, { allowPrivateDomains: true }) !== b.domain, { path: ["domain"], message: "the domain is a public suffix, not one organization's domain" });
 
 async function bodyJson(c: { req: { raw: Request } }, max: number): Promise<{ body: unknown } | { error: string; status: 400 | 413 }> {
   const text = await readCapped(c.req.raw, max);   // 0.89.0: streamed with a cap, never read whole first
@@ -630,8 +635,13 @@ async function fetchHostedText(url: string): Promise<{ text: string } | { error:
  * A fetched record list with every record an erasure still refuses replaced by null, before it's stored: the stored
  * copy never holds an erased person's data, and positions stay the same so a pull can resume at `from`.
  */
-async function withoutErased(env: RegistryEnv, body: unknown): Promise<unknown> {
-  if (!Array.isArray(body)) return body;
+/**
+ * 0.90.0: the erasures, read once a minute per isolate rather than on every fetch (an erase here clears the copy at
+ * once). Erasures are few; the list is read in pages until done.
+ */
+let erasureCache: { at: number; map: Map<string, Erasure> } | undefined;
+async function erasureMap(env: RegistryEnv): Promise<Map<string, Erasure>> {
+  if (erasureCache && Date.now() - erasureCache.at < 60_000) return erasureCache.map;
   const erasures = new Map<string, Erasure>();
   let cursor: string | undefined;
   do {
@@ -639,6 +649,13 @@ async function withoutErased(env: RegistryEnv, body: unknown): Promise<unknown> 
     for (const e of await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => (await readJson<Erasure>(env, o.key))?.value)) if (e) erasures.set(e.id, e);
     cursor = listed.truncated ? listed.cursor : undefined;
   } while (cursor);
+  erasureCache = { at: Date.now(), map: erasures };
+  return erasures;
+}
+
+async function withoutErased(env: RegistryEnv, body: unknown): Promise<unknown> {
+  if (!Array.isArray(body)) return body;
+  const erasures = await erasureMap(env);
   if (!erasures.size) return body;
   return mapLimit(body, READ_CONCURRENCY, async (r) => {
     const p = r as PublishedRecordT;
@@ -654,12 +671,14 @@ async function withoutErased(env: RegistryEnv, body: unknown): Promise<unknown> 
  * published/erasures/ keeps the revisions' hashes, which aren't content, so a retry knows what to delete.
  */
 async function finishErase(env: RegistryEnv, e: Erasure, hashes?: string[]): Promise<void> {
+  erasureCache = undefined;   // 0.90.0: this isolate's copy of the erasures is stale now
   const known = hashes ?? (await readJson<Erasure & { hashes?: string[] }>(env, K.erasure(e.id)))?.value.hashes ?? [];
   await Promise.all(known.map((h) => env.DATA.delete(K.record(h))));
   await env.DATA.delete(K.latest(e.kind, e.id));
   await env.DATA.delete(K.byPublisher(e.publisherId, e.id));
   await env.DATA.delete(K.pull(e.publisherId));   // the publisher's hosted list as last pulled may hold a copy
   await env.DATA.delete(K.pullPages(e.publisherId));   // 0.82.1: and the pages read, so none is skipped as unchanged and no erased id is remembered
+  await env.DATA.delete(K.pullFlat(e.publisherId));
   // so may a page being read (0.81.0); and its pages are read again, so the erased record's id isn't skipped as unchanged
   let pc: string | undefined;
   do {
@@ -735,7 +754,7 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   type State = { done: Record<string, string>; ids: Record<string, string>; at: Record<string, Progress> };
   const bare = <T,>(o: Record<string, T> | undefined): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, o ?? {});
   const own = <T,>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
-  const env = c.env, stored = (await readJson<Partial<State>>(env, K.pullPages(publisherId)))?.value;
+  const env = c.env, storedRead = await readJson<Partial<State>>(env, K.pullPages(publisherId)), stored = storedRead?.value;
   const state: State = { done: bare(stored?.done), ids: bare(stored?.ids), at: bare(stored?.at) };
   const live = new Set(pages.map((p) => p.url));
   for (const [id, url] of Object.entries(state.ids)) if (!live.has(url)) delete state.ids[id];
@@ -797,7 +816,19 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   const reached = from + batch.length;
   if (reached < records.length) { state.at[page.url] = { sha256: page.sha256, from: reached }; next = { page: n, from: reached }; }
   else { state.done[page.url] = page.sha256; delete state.at[page.url]; await env.DATA.delete(K.pullPage(publisherId, page.sha256)); next = nextAfterThis(); }
-  await put(env, K.pullPages(publisherId), { done: { ...state.done }, ids: { ...state.ids }, at: { ...state.at } });
+  // 0.90.0: written only over the copy this call read; a pull that finished meanwhile is merged in, not overwritten
+  let mine: State = { done: { ...state.done }, ids: { ...state.ids }, at: { ...state.at } }, etag = storedRead?.etag;
+  for (let tries = 0; tries < 3; tries++) {
+    if (await put(env, K.pullPages(publisherId), mine, etag ? { etagMatches: etag } : absent())) break;
+    const theirs = await readJson<Partial<State>>(env, K.pullPages(publisherId));
+    etag = theirs?.etag;
+    const t: State = { done: bare(theirs?.value?.done), ids: bare(theirs?.value?.ids), at: bare(theirs?.value?.at) };
+    const at = { ...t.at };
+    for (const [u, pr] of Object.entries(mine.at)) { const o = own(at, u); if (!o || o.sha256 !== pr.sha256 || o.from < pr.from) at[u] = pr; }
+    const done = { ...t.done, ...mine.done };
+    for (const u of Object.keys(done)) delete at[u];
+    mine = { done, ids: { ...t.ids, ...mine.ids }, at };
+  }
   return c.json({ ...base, page: n, total: records.length, from, ...out, next, ...timed() });
 }
 
@@ -914,7 +945,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const b = await bodyJson(c, 4096);
     if ("error" in b) return c.json({ error: b.error }, b.status);
     const q = z.object({ publisherId: RecordId, domain: Hostname, approvedBy: z.string().min(1), revoke: z.literal(true).optional(),
-      legalName: z.string().min(1).optional(), nmlsId: z.string().regex(/^\d{1,12}$/).optional(), method: z.string().min(1).optional(), checkedAt: IsoDate.optional(), note: z.string().max(500).optional() })
+      legalName: z.string().min(1).optional(), nmlsId: z.string().regex(/^\d{1,12}$/).optional(), fdicCert: z.string().regex(/^\d{1,12}$/).optional(), ncuaCharter: z.string().regex(/^\d{1,12}$/).optional(), method: z.string().min(1).optional(), checkedAt: IsoDate.optional(), note: z.string().max(500).optional() })
       .refine((x) => x.revoke || (x.legalName && x.method && x.checkedAt), { message: "an approval says who the publisher is (legalName), how it was checked (method), and when (checkedAt)" }).safeParse(b.body);
     if (!q.success) return c.json({ error: "invalid approval", details: q.error.issues }, 400);
     const approvers = (c.env.REGISTRY_APPROVERS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -929,7 +960,7 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       return c.json({ publisherId: reg.publisherId, approval: approvalOf(undefined) });
     }
     if (bound && bound.domain !== reg.domain) return c.json({ error: `the namespace ${ns} belongs to ${bound.domain}` }, 409);
-    const approval: Approval = { approvedAt: nowIso(), approvedBy: q.data.approvedBy, legalName: q.data.legalName!, ...(q.data.nmlsId ? { nmlsId: q.data.nmlsId } : {}), method: q.data.method!, checkedAt: q.data.checkedAt!, ...(q.data.note ? { note: q.data.note } : {}) };
+    const approval: Approval = { approvedAt: nowIso(), approvedBy: q.data.approvedBy, legalName: q.data.legalName!, ...(q.data.nmlsId ? { nmlsId: q.data.nmlsId } : {}), ...(q.data.fdicCert ? { fdicCert: q.data.fdicCert } : {}), ...(q.data.ncuaCharter ? { ncuaCharter: q.data.ncuaCharter } : {}), method: q.data.method!, checkedAt: q.data.checkedAt!, ...(q.data.note ? { note: q.data.note } : {}) };
     // bound only if no one bound it first: two approvals racing for one namespace can't both win
     if (!bound && !(await put(c.env, K.namespace(ns), { namespace: ns, domain: reg.domain, boundAt: approval.approvedAt }, absent()))) {
       const now = (await readJson<{ domain: string }>(c.env, K.namespace(ns)))?.value;
@@ -1077,7 +1108,10 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if (prev && prev.url === where.url && Date.now() - Date.parse(prev.fetchedAt) < PULL_COOLDOWN_MS) pulled = prev;
     else {
       const got = await fetchHosted(where.url);
-      pulled = { url: where.url, fetchedAt: nowIso(), ...("error" in got ? { error: got.error } : { body: await withoutErased(c.env, got.body) }) };
+      // 0.90.0: a single signed page is expanded to its records first, so the erasure filter sees them before anything is stored
+      let body = "error" in got ? undefined : got.body;
+      if (body && typeof body === "object" && !Array.isArray(body) && "batch" in body) { const ex = hostedListing(body, reg.domain, where.url); if (ex.ok && "records" in ex) body = ex.records; }
+      pulled = { url: where.url, fetchedAt: nowIso(), ...("error" in got ? { error: got.error } : { body: await withoutErased(c.env, body) }) };
       await put(c.env, K.pull(publisherId), pulled);
     }
     if (pulled.error) {
@@ -1089,7 +1123,10 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if ("pages" in listing) return pullPage(c, publisherId, where.url, pulled.fetchedAt, listing.pages, started);
     const list = listing;
     // At most PULL_BATCH records per call, from the offset `from`, so one call stays within a Worker's subrequests; `next` says where to resume.
-    const from = Math.max(0, Number(c.req.query("from") ?? 0) | 0), batch = list.records.slice(from, from + PULL_BATCH);
+    // 0.90.0: never before where a pull of this copy has already got, so the same records aren't ingested again and again
+    const flat = (await readJson<{ fetchedAt: string; from: number }>(c.env, K.pullFlat(publisherId)))?.value;
+    const reachedBefore = flat?.fetchedAt === pulled.fetchedAt ? flat.from : 0;
+    const from = Math.max(reachedBefore, Number(c.req.query("from") ?? 0) | 0), batch = list.records.slice(from, from + PULL_BATCH);
     const out: PullResult = { added: [], unchanged: [], refused: [] };
     const todo: { index: number; rec: unknown; rid: string }[] = [];
     for (const [i, rec] of batch.entries()) {
@@ -1110,6 +1147,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     });
     out.refused.sort((x, y) => x.index - y.index);
     const next = from + PULL_BATCH < list.records.length ? from + PULL_BATCH : null;
+    const reached = Math.min(from + PULL_BATCH, list.records.length);
+    if (reached > reachedBefore) await put(c.env, K.pullFlat(publisherId), { fetchedAt: pulled.fetchedAt, from: reached });
     return c.json({ publisherId, source: where.url, fetchedAt: pulled.fetchedAt, indexCachedUntil: new Date(Date.parse(pulled.fetchedAt) + PULL_COOLDOWN_MS).toISOString().replace(/\.\d{3}Z$/, "Z"), total: list.records.length, ...out, next, elapsedMs: Date.now() - started });
   })
 
@@ -1414,9 +1453,13 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       })());
       return ownFacts.get(s)!;
     };
-    const holds = (idf: string, o: { ids: Set<string>; reg: Registration; ok: Approval }) => o.ids.has(idf)
-      && (!idf.startsWith("domain:") || idf === `domain:${o.reg.domain.toLowerCase().replace(/^www\./, "")}`)
-      && (!idf.startsWith("nmls:") || !o.ok.nmlsId || idf === `nmls:${o.ok.nmlsId}`);
+    // 0.90.0: every identifier is one the registry checked: the domain proved, or the NMLS id, FDIC certificate or NCUA
+    // charter the operator recorded at approval. One the approval doesn't record takes nothing over.
+    const holds = (idf: string, o: { ids: Set<string>; reg: Registration; ok: Approval }) => o.ids.has(idf) && (
+      idf.startsWith("domain:") ? idf === `domain:${o.reg.domain.toLowerCase().replace(/^www\./, "")}`
+      : idf.startsWith("nmls:") ? !!o.ok.nmlsId && idf === `nmls:${o.ok.nmlsId}`
+      : idf.startsWith("fdic_cert:") ? !!o.ok.fdicCert && idf === `fdic_cert:${o.ok.fdicCert}`
+      : idf.startsWith("ncua_charter:") ? !!o.ok.ncuaCharter && idf === `ncua_charter:${o.ok.ncuaCharter}` : false);
     const ownerOf = async (ids: string[]): Promise<string | undefined> => {
       const owners = new Set<string>();
       for (const idf of ids) for (const s of candidates.get(idf) ?? []) { const o = await verifiedOwner(s); if (o && holds(idf, o)) owners.add(s); }

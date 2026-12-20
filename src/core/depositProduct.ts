@@ -21,11 +21,24 @@ export type Compounding = keyof typeof COMPOUNDING_PERIODS;
 /**
  * The APY, percent, of a nominal annual rate compounded `compounding` over a 365-day year, unrounded: Appendix A's
  * APY = 100 [(1 + Interest/Principal)^(365/Days in term) − 1], with a year's interest of (1 + rate/n)^n − 1 per dollar.
+ * 0.90.0: `simple`, a CD paying simple interest at maturity, earns rate × days/365 over its term, so its APY depends on
+ * the term: above the rate under a year, below it over a year (a 6-month CD at 5% is a 5.06% APY, an 18-month one 4.94%).
  */
-export function apyFromRate(ratePct: number, compounding: Compounding): number {
+export function apyFromRate(ratePct: number, compounding: Compounding | "simple", termDays = 365): number {
+  if (compounding === "simple") return 100 * ((1 + ratePct / 100 * termDays / 365) ** (365 / termDays) - 1);
   const n = COMPOUNDING_PERIODS[compounding];
   return 100 * ((1 + ratePct / 100 / n) ** n - 1);
 }
+
+/** The nominal rate behind an APY: the inverse of apyFromRate. */
+export function rateFromApy(apyPct: number, compounding: Compounding | "simple", termDays = 365): number {
+  if (compounding === "simple") return ((1 + apyPct / 100) ** (termDays / 365) - 1) * 365 / termDays * 100;
+  const n = COMPOUNDING_PERIODS[compounding];
+  return 100 * n * ((1 + apyPct / 100) ** (1 / n) - 1);
+}
+
+/** A CD's term in days, for Appendix A: its months at 365/12 days each (the tolerance below covers the day or two this differs from a calendar term). */
+export const termDaysOf = (d: { cd?: { termMonths: number } }) => (d.cd ? Math.round(d.cd.termMonths * 365 / 12) : 365);
 
 /** How far a stated APY may be from the one Appendix A gives: 0.05 percentage points (12 CFR 1030.3(f)(2)). */
 export const APY_TOLERANCE = 0.05;
@@ -58,8 +71,11 @@ export const DepositProduct = z.object({
      */
     tierMethod: z.enum(["whole_balance", "blended"]).optional(),
     promo: z.object({ apy: z.number(), interestRate: z.number().min(0).max(100).optional(), months: Months, newMoneyOnly: z.boolean() }).optional(),
-    /** How often interest compounds. Regulation DD's APY formula works for each; continuous compounding isn't modeled. */
-    compounding: z.enum(["daily", "monthly", "quarterly", "semiannual", "annual"]),
+    /**
+     * How often interest compounds. Regulation DD's APY formula works for each; continuous compounding isn't modeled.
+     * 0.90.0: simple, a CD that pays simple interest at maturity (no compounding).
+     */
+    compounding: z.enum(["daily", "monthly", "quarterly", "semiannual", "annual", "simple"]),
     crediting: z.enum(["monthly", "quarterly", "at_maturity"]),
   }),
   cd: z.object({
@@ -139,12 +155,14 @@ export const DepositProduct = z.object({
     }));
   }
   // a stated interest rate gives its APY at the product's compounding, within Regulation DD's tolerance (new fields: no gate)
-  const near = (apy: number, rate: number) => Math.abs(apy - apyFromRate(rate, d.rate.compounding)) <= APY_TOLERANCE + 1e-9;
+  if (d.rate.compounding === "simple" && (!d.cd || d.rate.crediting !== "at_maturity")) ctx.addIssue({ code: "custom", path: ["rate", "compounding"], message: "simple interest is for a CD that pays at maturity" });
+  const days = termDaysOf(d);
+  const near = (apy: number, rate: number) => Math.abs(apy - apyFromRate(rate, d.rate.compounding, days)) <= APY_TOLERANCE + 1e-9;
   d.rate.tiers.forEach((t, i) => { if (t.interestRate != null && !near(t.apy, t.interestRate))
-    ctx.addIssue({ code: "custom", path: ["rate", "tiers", i, "apy"], message: `a ${t.interestRate}% rate compounded ${d.rate.compounding} is a ${apyFromRate(t.interestRate, d.rate.compounding).toFixed(2)}% APY, not ${t.apy}%` }); });
+    ctx.addIssue({ code: "custom", path: ["rate", "tiers", i, "apy"], message: `a ${t.interestRate}% rate compounded ${d.rate.compounding} is a ${apyFromRate(t.interestRate, d.rate.compounding, days).toFixed(2)}% APY, not ${t.apy}%` }); });
   const pr = d.rate.promo;
   if (pr?.interestRate != null && !near(pr.apy, pr.interestRate))
-    ctx.addIssue({ code: "custom", path: ["rate", "promo", "apy"], message: `a ${pr.interestRate}% rate compounded ${d.rate.compounding} is a ${apyFromRate(pr.interestRate, d.rate.compounding).toFixed(2)}% APY, not ${pr.apy}%` });
+    ctx.addIssue({ code: "custom", path: ["rate", "promo", "apy"], message: `a ${pr.interestRate}% rate compounded ${d.rate.compounding} is a ${apyFromRate(pr.interestRate, d.rate.compounding, days).toFixed(2)}% APY, not ${pr.apy}%` });
   if (d.rate.tierMethod === "blended") {   // bands run back to back from $0, each with the rate paid on the part of the balance in it
     d.rate.tiers.forEach((t, i) => {
       if (t.interestRate == null) ctx.addIssue({ code: "custom", path: ["rate", "tiers", i, "interestRate"], message: "a blended tier states its interest rate: the APY of a balance comes from the rates of the bands it spans" });

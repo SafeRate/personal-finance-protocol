@@ -184,8 +184,10 @@ const LABEL = /^[a-z*][a-z0-9_.*-]*$/;
  */
 function dictionaryMember(header: string | undefined, key: string): string | undefined {
   if (header === undefined) return undefined;
-  for (const m of header.matchAll(/(?:^|,)\s*([a-z*][a-z0-9_.*-]*)=("(?:[^"\\]|\\.)*")\s*(;[^,]*)?(?=\s*,|\s*$)/g)) if (m[1] === key) return m[3] ? undefined : m[2];
-  return undefined;
+  // 0.90.0: a key given twice takes its last value (RFC 8941 section 4.2.2)
+  let found: string | undefined;
+  for (const m of header.matchAll(/(?:^|,)\s*([a-z*][a-z0-9_.*-]*)=("(?:[^"\\]|\\.)*")\s*(;[^,]*)?(?=\s*,|\s*$)/g)) if (m[1] === key) found = m[3] ? undefined : m[2];
+  return found;
 }
 /** The value RFC 9421 section 2 gives a component; undefined when the request doesn't have it. */
 function componentValue(r: Req, c: Component): string | undefined {
@@ -254,9 +256,11 @@ function parseSignature(h: Record<string, string>): Parsed | string {
   if (!input || !sigHdr || sigHdr[1] !== input[1]) return "missing or malformed signature";
   const components = parseComponents(input[3]);
   if (!components) return "the signature covers a component this verifier doesn't support";
-  const params = input[2];
-  const num = (n: string) => { const v = params.match(new RegExp(`;${n}=(\\d+)(?=;|$)`))?.[1]; return v === undefined ? undefined : Number(v); };
-  const str = (n: string) => params.match(new RegExp(`;${n}="([^"]*)"`))?.[1];
+  // the signature base covers the whole value (the list and its parameters); 0.90.0: the parameters are read only from
+  // after the list, so nothing inside it can pass for one
+  const params = input[2], after = input[4];
+  const num = (n: string) => { const v = after.match(new RegExp(`;${n}=(\\d+)(?=;|$)`))?.[1]; return v === undefined ? undefined : Number(v); };
+  const str = (n: string) => after.match(new RegExp(`;${n}="([^"]*)"`))?.[1];
   return { label: input[1], components, params, created: num("created") ?? NaN, expires: num("expires"), keyid: str("keyid"), alg: str("alg"), tag: str("tag"), sig: Buffer.from(sigHdr[2], "base64") };
 }
 const algIssue = (alg: string | undefined) => alg !== undefined && !(REQUEST_SIGNATURE_ALGORITHMS as readonly string[]).includes(alg) ? `signature algorithm ${alg} isn't accepted; it's ${REQUEST_SIGNATURE_ALGORITHMS.join(" or ")}` : undefined;
@@ -264,6 +268,9 @@ const algIssue = (alg: string | undefined) => alg !== undefined && !(REQUEST_SIG
 function verifyParsed(r: Req, p: Parsed, key: KeyObject): string[] {
   const own = requestKeyAlg(key);
   if (own && p.alg !== undefined && p.alg !== own) return [`the signature says ${p.alg}, but the key is ${own}`];
+  // 0.90.0: every covered component is in the request; one that isn't wasn't signed as it is (RFC 9421 section 3.2)
+  const missing = p.components.find((c) => componentValue(r, c) === undefined);
+  if (missing) return [`the signature covers ${missing.id}, which the request doesn't carry`];
   return own && verifyBase(own, signatureBase(r, p.components, p.params), p.sig, key) ? [] : ["signature doesn't verify"];   // a key that signs neither never verifies
 }
 /** A covered dictionary member the request doesn't carry can't have been signed as present. */

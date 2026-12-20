@@ -16,6 +16,14 @@ import { checkGeography } from "./geo";
 import { enforceCaps } from "./caps";
 import { incomeLimitCheck, type CheckKit } from "./productChecks";
 import { resolvePath, type Context } from "./resolve";
+import { loanCreditScore } from "./credit";
+import { CreditPolicy } from "../core/financingProduct";
+
+/**
+ * 0.90.0: the score a program's minimum is checked against, when it doesn't say how: each borrower's middle score,
+ * and the lowest across borrowers, as on most mortgages; a self-reported band decides only when it's clear of the minimum.
+ */
+const DPA_CREDIT = CreditPolicy.parse({ models: ["classic_fico", "fico_8", "fico_9", "fico_10", "fico_10t", "vantage_3", "vantage_4"], borrowerScore: "middle", loanScore: { eligibility: "lowest", pricing: "lowest" }, noScoreAllowed: "no", minScore: 300 });   // minScore: the scale's floor; the program's own is checked below
 
 /** What a program would give for a scenario, beside its screening. */
 export type AssistanceTerms = {
@@ -103,9 +111,15 @@ export function screenDownPaymentAssistance(p: DownPaymentAssistanceT, ctx: Cont
   }
   if (q?.incomeLimit) incomeLimitCheck(q.incomeLimit, kit);
   if (e.minCreditScore != null) {
-    const u = get("creditScore");
-    if (u.value === undefined) need(u);
-    else if ((u.value as number) < e.minCreditScore) block("eligibility.score_below_min", u, `A credit score of ${u.value} is below the program's ${e.minCreditScore} minimum.`);
+    const ls = loanCreditScore(DPA_CREDIT, ctx), min = e.minCreditScore;
+    if (ls.kind === "score") {
+      const u: FieldUse = { field: "creditScore", value: ls.value, from: ls.from ?? "household (each borrower's middle score, the lowest across borrowers)" }; used.push(u);
+      if (ls.value < min) block("eligibility.score_below_min", u, `A credit score of ${ls.value} is below the program's ${min} minimum.`);
+    } else if (ls.kind === "band") {
+      const u: FieldUse = { field: "creditScore", value: { range: [ls.low, ls.high] }, from: ls.from }; used.push(u);
+      if (ls.high < min) block("eligibility.score_below_min", u, `A credit score of ${ls.low}–${ls.high} is below the program's ${min} minimum.`);
+      else if (ls.low < min) need(u);
+    } else need(get("creditScore"));
   }
   if (e.maxDti != null) {
     const u = get("dti");

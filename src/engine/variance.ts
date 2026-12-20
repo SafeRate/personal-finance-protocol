@@ -48,8 +48,12 @@ const recurringTotal = (q: Q, every: "monthly" | "annual", loan?: number) =>
 
 /**
  * `loanAmountCents` prices fees stated as a percentage; without it they're left out of the totals and counted in
- * `unpricedPctFees`. Fees are compared by tolerance category: any rise in zero-tolerance fees, or a rise in the 10%
+ * `unpricedPctFees`. Fees are compared by tolerance category: any rise in a zero-tolerance fee, or a rise in the 10%
  * category's aggregate of more than 10% of the earlier aggregate, is over; unclassified fees are held to `feesCents`.
+ * 0.90.0: zero-tolerance fees are compared charge by charge (12 CFR 1026.19(e)(3)(i) allows no netting, so one fee
+ * falling doesn't pay for another rising), matched by key, or by type and section, and a smaller lender credit counts
+ * as a zero-tolerance increase (Comment 19(e)(3)(i)-5, as a 2026-12-20 audit cited it; not checked here against the
+ * official interpretations).
  */
 export function quoteVariance(from: Q, to: Q, tol: Tolerance = DEFAULT_TOLERANCE, loanAmountCents?: number) {
   if (from.detail.family !== "financing" || to.detail.family !== "financing") throw new Error("variance compares financing quotes");
@@ -67,8 +71,12 @@ export function quoteVariance(from: Q, to: Q, tol: Tolerance = DEFAULT_TOLERANCE
     totalLoanCostsCents: d(a.totalLoanCostsCents, b.totalLoanCostsCents),
   };
   const unpricedPctFees = [...from.fees, ...to.fees].filter((f) => feeCents(f, loan) == null).length;
+  const charge = (f: F) => (f as { key?: string }).key ?? `${f.type}|${f.leSection ?? ""}`;
+  const zeroBy = (q: Q) => { const m = new Map<string, number>(); for (const f of oneTime(q)) if (feeTolerance(f) === "zero") m.set(charge(f), (m.get(charge(f)) ?? 0) + (feeCents(f, loan) ?? 0)); return m; };
+  const za = zeroBy(from), zb = zeroBy(to);
+  const zeroToleranceIncreaseCents = [...zb].reduce((s, [k, v]) => s + Math.max(0, v - (za.get(k) ?? 0)), 0);
   const feeBreaches = [
-    deltas.feesByToleranceCents.zero > 0 ? "zero" : null,
+    zeroToleranceIncreaseCents > 0 || (deltas.lenderCredit != null && deltas.lenderCredit < 0) ? "zero" : null,
     deltas.feesByToleranceCents.ten_percent > Math.round(byTol(from, "ten_percent") * 0.1) ? "ten_percent" : null,
     deltas.feesByToleranceCents.unclassified > tol.feesCents ? "unclassified" : null,
   ].filter(Boolean) as FeeTolerance[];
@@ -82,7 +90,7 @@ export function quoteVariance(from: Q, to: Q, tol: Tolerance = DEFAULT_TOLERANCE
   ].filter(Boolean) as string[];
   const reasons = to.varianceReasons ?? [];
   const outcome = worse.length === 0 ? "within_tolerance" : reasons.some((r) => r !== "other") ? "explained" : "unexplained";
-  return { fromQuoteId: from.id, toQuoteId: to.id, deltas, worseThanTolerance: worse, feeToleranceBreaches: feeBreaches, unpricedPctFees, reasons, outcome } as const;
+  return { fromQuoteId: from.id, toQuoteId: to.id, deltas: { ...deltas, zeroToleranceIncreaseCents }, worseThanTolerance: worse, feeToleranceBreaches: feeBreaches, unpricedPctFees, reasons, outcome } as const;
 }
 
 /** Share of a provider's follow-up quotes that were within tolerance, explained, or unexplained. */

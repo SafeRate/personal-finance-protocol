@@ -15,6 +15,7 @@ import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy, zodIssues, Dige
 import { canonicalHash, canonicalHashMatches } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
+import { instant } from "../core/primitives";
 
 export const Prequalification = z.object({
   id: RecordId,
@@ -34,6 +35,8 @@ export const Prequalification = z.object({
   }),
   maxLoanAmountCents: Cents.positive(),
   maxPurchasePriceCents: Cents.positive().optional(),
+  /** 0.90.0: an upfront fee financed into the loan amount (VA's funding fee, USDA's guarantee fee, FHA's upfront premium), so the loan may exceed the price by it. */
+  financedFeeCents: Cents.positive().optional(),
   /** What it assumes: the programs or products, occupancy, and anything priced in (a rate, taxes, insurance). */
   programs: z.array(z.string().min(1)).min(1),
   productIds: z.array(RecordId).default([]),
@@ -48,10 +51,23 @@ export const Prequalification = z.object({
   const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message });
   if (p.level === "preapproved" && p.basis.credit === "self_reported") issue(["basis", "credit"], "a preapproval rests on a credit report, not self-reported credit");
   if (p.level === "preapproved" && !p.basis.incomeVerified) issue(["basis", "incomeVerified"], "a preapproval verifies income");
-  if (p.maxPurchasePriceCents != null && p.maxPurchasePriceCents < p.maxLoanAmountCents) issue(["maxPurchasePriceCents"], "the purchase price can't be below the loan amount");
+  // 0.90.0: less any upfront fee financed into it; a 100% VA or USDA loan with its fee financed is above the price by the fee
+  for (const m of financedFeeIssues(p.maxLoanAmountCents, p.maxPurchasePriceCents, p.financedFeeCents)) issue(["maxPurchasePriceCents"], m);
   if (Date.parse(p.expiresAt) <= Date.parse(p.issuedAt)) issue(["expiresAt"], "expires after it's issued");
 });
 export type PrequalificationT = z.infer<typeof Prequalification>;
+
+/**
+ * 0.90.0: a loan may exceed the price only by an upfront fee financed into it. The fee is bounded at 5% of the base loan,
+ * a sanity bound above each program's upfront fee (VA's funding fee, USDA's guarantee fee and FHA's upfront premium are
+ * each a few percent of it), not a program's rate.
+ */
+function financedFeeIssues(loan: number, price: number | undefined, fee: number | undefined): string[] {
+  const out: string[] = [];
+  if (fee != null && fee * 20 > loan - fee) out.push("a financed upfront fee is a few percent of the loan, at most 5% of its base amount");
+  if (price != null && loan - (fee ?? 0) > price) out.push(fee ? "the loan, less the upfront fee financed into it, can't exceed the price" : "the loan can't exceed the price, unless an upfront fee is financed into it (financedFeeCents)");
+  return out;
+}
 
 /** A letter for one offer, signed by the provider. It carries what a seller needs, and nothing more about the buyer. */
 export const PrequalLetter = z.object({
@@ -69,6 +85,8 @@ export const PrequalLetter = z.object({
   ]),
   purchasePriceCents: Cents.positive(),
   loanAmountCents: Cents.positive(),
+  /** 0.90.0: an upfront fee financed into the loan amount (VA's funding fee, USDA's guarantee fee, FHA's upfront premium). */
+  financedFeeCents: Cents.positive().optional(),
   program: z.string().min(1),                           // e.g. "Conventional 30-year fixed"
   occupancy: Occupancy,
   conditions: z.array(z.string().min(1)).default([]),
@@ -82,7 +100,7 @@ export const PrequalLetter = z.object({
   cosignatures: Cosignatures.optional(),             // hybrid: the same claims signed by another of its keys
 }).superRefine((l, ctx) => {
   digestsNameAlgorithm(l, ["document.sha256"], ctx);   // 0.61.0: a digest names its algorithm
-  if (l.loanAmountCents > l.purchasePriceCents) ctx.addIssue({ code: "custom", path: ["loanAmountCents"], message: "the loan can't exceed the price" });
+  for (const m of financedFeeIssues(l.loanAmountCents, l.purchasePriceCents, l.financedFeeCents)) ctx.addIssue({ code: "custom", path: ["loanAmountCents"], message: m });
   if (Date.parse(l.expiresAt) <= Date.parse(l.issuedAt)) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's issued" });
 });
 export type PrequalLetterT = z.infer<typeof PrequalLetter>;
@@ -127,7 +145,7 @@ export function verifyLetter(input: unknown, keys: Record<string, SigningKey>, h
 export function letterFitsIssues(l: PrequalLetterT, p: PrequalificationT, at: string): string[] {
   const out: string[] = [];
   if (l.prequalificationId !== p.id || l.providerId !== p.providerId) out.push("the letter is for a different prequalification");
-  if (p.status !== "active" || p.expiresAt <= at) out.push(`the prequalification is ${p.status === "active" ? "expired" : p.status}`);
+  if (p.status !== "active" || instant(p.expiresAt) <= instant(at)) out.push(`the prequalification is ${p.status === "active" ? "expired" : p.status}`);
   if (l.level !== p.level) out.push(`the letter says ${l.level}, the prequalification is ${p.level}`);
   if (l.loanAmountCents > p.maxLoanAmountCents) out.push("the loan amount is over what's approved");
   if (p.maxPurchasePriceCents != null && l.purchasePriceCents > p.maxPurchasePriceCents) out.push("the price is over what's approved");

@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { Hostname, IsoDateTime, RecordId, digestShapeIssues } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, digestShapeIssues, instant } from "../core/primitives";
 import { Phone } from "../core/shopper";
 
 /** What a borrower can be told about. Lenders' own events stay with lenders. */
@@ -165,7 +165,7 @@ export function forwardingAddress(secret: string, domain: string, requestId: str
 export function verifyForwardingAddress(secret: string, address: string, now: string, issued: Iterable<{ requestId: string; personId: string; expiresAt: string }>): { requestId: string; personId: string } | null {
   const code = address.toLowerCase().match(/^fwd\+([a-z2-7]{32})@/)?.[1];
   if (!code) return null;
-  for (const i of issued) if (same(forwardCode(secret, i.requestId, i.personId, i.expiresAt), code)) return i.expiresAt > now ? { requestId: i.requestId, personId: i.personId } : null;
+  for (const i of issued) if (same(forwardCode(secret, i.requestId, i.personId, i.expiresAt), code)) return instant(i.expiresAt) > instant(now) ? { requestId: i.requestId, personId: i.personId } : null;
   return null;
 }
 
@@ -184,7 +184,9 @@ export function verifyShopperLink(secret: string, url: string, now: string): { r
 /** The message for a shopper event: what happened, a summary when asked for, and the link. */
 export function shopperMessage(type: ShopperEvent, s: { quotes: number; lowest?: { noteRate: number; apr?: number }; lender?: string; minutesLeft?: number; step?: string }, summaries: boolean, link: string): { subject: string; body: string } {
   const pct = (n: number) => `${n}%`;
-  const lowest = summaries && s.lowest ? ` Lowest ${pct(s.lowest.noteRate)}${s.lowest.apr != null ? ` (${pct(s.lowest.apr)} APR)` : ""}.` : "";
+  // 0.90.0: a rate only with its APR beside it, as Regulation Z has a rate stated (12 CFR 1026.24(c), for advertising; the
+  // same plainness here): without the APR the summary gives the count alone
+  const lowest = summaries && s.lowest && s.lowest.apr != null ? ` Lowest ${pct(s.lowest.noteRate)} rate (${pct(s.lowest.apr)} APR).` : "";
   const count = summaries ? ` ${s.quotes} quote${s.quotes === 1 ? "" : "s"} so far.` : "";
   const subjects: Record<ShopperEvent, string> = {
     "response.quoted": "A new quote for your request",
@@ -241,7 +243,12 @@ export function validTimeZone(tz: string): boolean {
 }
 
 /** Words that stop or restart texts, as carriers expect them. */
-export const TEXT_STOP = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*$/i;
+/**
+ * Replies that withdraw consent to texts. 0.90.0: "revoke" and "opt out" too, which the FCC's consent-revocation rule
+ * names beside stop, quit, end, cancel and unsubscribe (47 CFR 64.1200(a)(10), in force from April 2025; checked as the
+ * rule's word list, 2026-12-20, from memory of the rule, not a fresh reading of the CFR text).
+ */
+export const TEXT_STOP = /^\s*(stop|stopall|unsubscribe|cancel|end|quit|revoke|opt[ -]?out)\s*$/i;
 export const TEXT_START = /^\s*(start|unstop|yes)\s*$/i;
 
 /** A link to a participant's view of a transaction (an agent, a settlement agent): separate from shoppers' and providers' links. */

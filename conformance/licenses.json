@@ -2,6 +2,18 @@
   "licenses": [
     {
       "holder": {
+        "personId": "example:lo_bank"
+      },
+      "state": "OH",
+      "regulator": "NMLS (federal registration)",
+      "type": "mortgage_loan_originator",
+      "number": "0000102",
+      "status": "approved",
+      "source": "nmls_consumer_access",
+      "verifiedAt": "2026-11-17T12:00:00Z"
+    },
+    {
+      "holder": {
         "institutionId": "example:inst_chicago_broker"
       },
       "state": "IL",

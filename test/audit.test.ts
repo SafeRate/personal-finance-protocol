@@ -92,6 +92,15 @@ report(chainIssues(whole.filter((_, i) => i !== 2)).some((x) => x.includes("remo
 const t2 = complianceTimeline(whole, APP2, "2026-12-14T15:00:00Z");
 report(t2.loanEstimate.dueBy === "2026-12-04" && t2.warnings.some((w) => w.includes("no Loan Estimate recorded")), "timeline: no Loan Estimate by the 4th is flagged for a look");
 report(complianceTimeline(whole, APP2, "2026-12-03T15:00:00Z").warnings.length === 0, "timeline: before it's due, nothing is flagged");
+{ // 0.90.0: undecided 30 days on is flagged; a closed loan's retention runs from consummation under TRID
+  report(complianceTimeline(whole, APP2, "2027-01-05T15:00:00Z").warnings.some((w) => w.includes("no decision or notice of action taken recorded 30 days")),
+    "timeline: an application with no decision 30 days on is flagged (Reg B 1002.9(a)(1)) (0.90.0)");
+  const e = (action: string, at: string, refs: Record<string, unknown> = {}) => ({ seq: 0, at, providerId: A, applicationId: "example:app-closed", action, actor: { role: "provider" }, refs, prevHash: "", hash: "" });
+  const closed = complianceTimeline([e("application_shared", "2026-01-05T15:00:00Z"), e("loan_estimate_delivered", "2026-01-06T15:00:00Z"), e("status_changed", "2026-01-20T15:00:00Z", { status: "approved" }),
+    e("action_notice_sent", "2026-01-21T15:00:00Z"), e("closing_updated", "2026-02-27T18:00:00Z", { status: "completed", consummatedAt: "2026-02-27T18:00:00Z" })] as never, "example:app-closed", "2026-03-01T00:00:00Z");
+  report(closed.retention?.loanEstimateUntil?.startsWith("2029-02-27") === true && closed.retention?.closingDisclosureUntil?.startsWith("2031-02-27") === true && closed.retainUntil?.startsWith("2028-02-21") === true,
+    "timeline: a loan consummated 27 Feb 2026 keeps Loan Estimate evidence to 2029 and the Closing Disclosure to 2031, beside Reg B's 25 months (0.90.0)", JSON.stringify([closed.retainUntil, closed.retention]));
+}
 report(weekdaysAfter("2026-12-24", 3) === "2026-12-29", "weekdays: three weekdays after Thursday 24 December is Tuesday the 29th (indicative: the creditor's own business days decide)");
 
 // consent withdrawn: deletion due

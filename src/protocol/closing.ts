@@ -175,8 +175,14 @@ export function earliestConsummation(input: { loanEstimateDeliveredAt?: string; 
  * amount by which the 10% bucket's total exceeds 110% of what the Loan Estimate disclosed (1026.19(e)(3)(i)-(ii)),
  * refundable within 60 days after consummation ((f)(2)(v)). A revised Loan Estimate for a valid changed circumstance
  * resets the comparison; pass the amounts it disclosed.
+ *
+ * 0.90.0: a smaller lender credit at closing than the Loan Estimate disclosed is a zero-tolerance increase (Comment
+ * 19(e)(3)(i)-5), when `lenderCredits` is given. And a 10%-bucket service disclosed on the Loan Estimate but not charged
+ * at closing is left out of both totals (Comment 19(e)(3)(ii)-2), so its estimate can't absorb other charges' rises.
+ * The comment numbers are as a 2026-12-20 audit cited them; they weren't checked against the official interpretations here.
  */
-export function toleranceCure(loanEstimate: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[], closing: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[]) {
+export function toleranceCure(loanEstimate: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[], closing: { key: string; tolerance: z.infer<typeof Tolerance>; amountCents: number }[],
+  lenderCredits?: { loanEstimateCents: number; closingCents: number }) {
   const le = new Map(loanEstimate.map((f) => [f.key, f])), cd = new Map(closing.map((f) => [f.key, f]));
   const keys = [...new Set([...cd.keys(), ...le.keys()])];
   // A charge's bucket is set by what it is (1026.19(e)(3)), not by each disclosure separately: a fee placed in different
@@ -185,12 +191,15 @@ export function toleranceCure(loanEstimate: { key: string; tolerance: z.infer<ty
   const bucket = (k: string) => [le.get(k)?.tolerance, cd.get(k)?.tolerance].filter((t): t is keyof typeof RANK => !!t).sort((a, b) => RANK[a] - RANK[b])[0];
   const amount = (m: typeof le, k: string) => m.get(k)?.amountCents ?? 0;
   const zero = keys.filter((k) => bucket(k) === "zero").map((k) => ({ key: k, overCents: Math.max(0, amount(cd, k) - amount(le, k)) })).filter((x) => x.overCents > 0);
-  const ten = keys.filter((k) => bucket(k) === "ten_percent");
+  const ten = keys.filter((k) => bucket(k) === "ten_percent" && amount(cd, k) > 0);   // charged at closing
   const tenLe = ten.reduce((s, k) => s + amount(le, k), 0), tenCd = ten.reduce((s, k) => s + amount(cd, k), 0);
   const tenOver = Math.max(0, tenCd - Math.floor(tenLe * 1.1));
   const mismatched = keys.filter((k) => le.has(k) && cd.has(k) && le.get(k)!.tolerance !== cd.get(k)!.tolerance)
     .map((k) => ({ key: k, loanEstimate: le.get(k)!.tolerance, closingDisclosure: cd.get(k)!.tolerance, judgedAs: bucket(k)! }));
-  return { zeroTolerance: zero, tenPercent: { loanEstimateCents: tenLe, closingCents: tenCd, overCents: tenOver }, totalCents: zero.reduce((s, z) => s + z.overCents, 0) + tenOver,
+  const creditOver = lenderCredits ? Math.max(0, lenderCredits.loanEstimateCents - lenderCredits.closingCents) : 0;
+  const notCharged = keys.filter((k) => bucket(k) === "ten_percent" && amount(cd, k) === 0 && amount(le, k) > 0);
+  return { zeroTolerance: zero, tenPercent: { loanEstimateCents: tenLe, closingCents: tenCd, overCents: tenOver, ...(notCharged.length ? { notCharged } : {}) },
+    ...(lenderCredits ? { lenderCreditOverCents: creditOver } : {}), totalCents: zero.reduce((s, z) => s + z.overCents, 0) + tenOver + creditOver,
     ...(mismatched.length ? { bucketMismatches: mismatched } : {}) };
 }
 

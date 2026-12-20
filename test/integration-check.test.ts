@@ -187,5 +187,11 @@ report(status(ko, "manifest") === "pass" && ko.checks[ko.checks.findIndex((c) =>
 // 0.68.0: a manifest whose keys are all ES256 fails the post-quantum check
 const noPq = await checkIntegration(D, fetcherFor(good(manifest({ recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }] }))), NOW);
 report(status(noPq, "pq") === "fail" && status(r, "pq") === "pass", "post-quantum: a manifest with no ML-DSA key fails; one with an ML-DSA-65 key passes");
+{ // 0.90.0: a name only a local network answers isn't checked
+  const { checkedDomain } = await import("../src/check/integration");
+  report(["printer.local", "localhost", "api.localhost", "db.internal", "nas.home.arpa"].every((d) => checkedDomain(d) === undefined) && checkedDomain("lender.example") === "lender.example",
+    "check: local-only names (.local, localhost, .internal, home.arpa) are refused; a real domain isn't (0.90.0)");
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

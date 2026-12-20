@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/insurance-product.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/insurance-product.schema.json",
   "title": "Insurance product",
   "description": "Experimental. A policy or annuity an insurer offers: line, market, coverages (cents), risk questions, annuity terms.",
   "x-stability": "experimental",
@@ -697,7 +697,7 @@
           "limitCents"
         ]
       },
-      "description": "Coverages by key and kind, each with a limit (cents, or a reference such as replacement cost), a deductible, and valuation. Every line but annuity has at least one."
+      "description": "Coverages by key and kind, each with a limit (cents, or a reference such as replacement cost), a deductible, and valuation. Every line but annuity has at least one. Split auto liability limits (100/300/100) are three coverages, by kind: bodily_injury_per_person, bodily_injury_per_accident and property_damage_liability; a combined single limit is liability_csl."
     },
     "endorsements": {
       "default": [],
@@ -1283,6 +1283,7 @@
                               "ltvValueBasisCents",
                               "ltv",
                               "cltv",
+                              "subordinateFinancingCents",
                               "hcltv",
                               "firstLienType",
                               "firstLienBalanceCents",
@@ -1664,6 +1665,7 @@
                           "ltvValueBasisCents",
                           "ltv",
                           "cltv",
+                          "subordinateFinancingCents",
                           "hcltv",
                           "firstLienType",
                           "firstLienBalanceCents",
@@ -2216,6 +2218,7 @@
                           "ltvValueBasisCents",
                           "ltv",
                           "cltv",
+                          "subordinateFinancingCents",
                           "hcltv",
                           "firstLienType",
                           "firstLienBalanceCents",

@@ -135,7 +135,7 @@ export const DownPaymentAssistance = z.object({
     if (d.form === "repayable_second" && !r.monthlyPayment) issue(["repayment", "monthlyPayment"], "a repayable second is paid monthly");
     if (r.forgiveness && r.termMonths != null && r.forgiveness.afterMonths > r.termMonths) issue(["repayment", "forgiveness", "afterMonths"], "it's forgiven within its term");
   }
-  for (const m of ruleIssues(d.rules, "rules", true, d.schemaVersion ?? "")) issue(["rules"], m);
+  for (const m of ruleIssues(d.rules, "rules", true, d.schemaVersion ?? "", true)) issue(["rules"], m);
   // 0.84.0: a program someone else publishes names its administrator as someone else, and its program in their namespace
   const ad = d.administrator;
   if (ad?.institutionId != null && ad.institutionId === d.institutionId) issue(["administrator", "institutionId"], "the administrator is someone other than the publisher; leave administrator out when the publisher runs the program");

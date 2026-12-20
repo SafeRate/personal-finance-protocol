@@ -46,7 +46,7 @@ function signerHousehold(ctx: RoutedCtx, r: SignatureRequestT, personId: string)
   const qr = r.requestId ? ctx.router.requests.get(r.requestId) : undefined;
   if (qr?.scenario.householdRef && ctx.router.notifications.get(r.requestId!)?.recipients.some((x) => x.personId === personId)) return qr.scenario.householdRef;
   const now = ctx.now();
-  return [...ctx.router.keyBindings.values()].find((b) => b.personId === personId && !(b.revokedAt && b.revokedAt <= now) && !(b.validUntil && b.validUntil <= now))?.householdRef;
+  return [...ctx.router.keyBindings.values()].find((b) => b.personId === personId && !(b.revokedAt && instant(b.revokedAt) <= instant(now)) && !(b.validUntil && instant(b.validUntil) <= instant(now)))?.householdRef;
 }
 
 /**
@@ -64,6 +64,7 @@ function participantView(router: ReferenceRouter, t: PurchaseTransactionT, subje
 }
 
 import { WATCH_NOT_YOURS } from "../router";
+import { instant } from "../../core/primitives";
 
 // ---------------------------------------------------------------- signatures
 

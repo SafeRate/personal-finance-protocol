@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/quote-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/quote-response.schema.json",
   "title": "Quote response",
   "description": "A provider's answer from any channel (API, portal, email, pricing engine): acknowledged, quoted (indicative quotes), needs info (by field), declined (reason codes), or referred; pricing differences declared as assumptions; email-parsed drafts need confirmation.",
   "x-stability": "stable",
@@ -1379,6 +1379,41 @@
                         "resubordinated"
                       ]
                     }
+                  },
+                  "atrQm": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "qm_safe_harbor",
+                          "qm_rebuttable",
+                          "non_qm",
+                          "exempt"
+                        ]
+                      },
+                      "lienPosition": {
+                        "type": "string",
+                        "enum": [
+                          "first",
+                          "second"
+                        ]
+                      },
+                      "aporPct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "pointsAndFeesCents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "status"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [

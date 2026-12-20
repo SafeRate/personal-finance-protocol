@@ -1,4 +1,4 @@
-# Field dictionary (v0.89)
+# Field dictionary (v0.90)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -99,7 +99,8 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `estimatedValueCents` | cents | `scenario.collateral[kind=property][role=subject\|_][only].estimatedValueCents`<br>`household.assets[id=$scenario.subjectAssetId].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents`<br>`household.assets[kind=property][only].valuations[method=automated_valuation_model][latest:effectiveDate].valueCents` | Estimated value before any appraisal. |
 | `ltvValueBasisCents` | cents | derived from `purpose`, `purchasePriceCents`, `appraisedValueCents`, `estimatedValueCents` | Value LTV is measured against: purchase, lesser of price and appraisal; refinance, appraisal; before appraisal, estimate. |
 | `ltv` | pct | derived from `loanAmountCents`, `ltvValueBasisCents` | Loan-to-value. |
-| `cltv` | pct | derived from `loanAmountCents`, `firstLienBalanceCents`, `ltvValueBasisCents`, `purpose` | Combined loan-to-value: the loan plus the first lien it sits behind (home equity and piggyback seconds); for a new first lien, the same as LTV. |
+| `cltv` | pct | derived from `loanAmountCents`, `firstLienBalanceCents`, `subordinateFinancingCents`, `ltvValueBasisCents`, `purpose` | Combined loan-to-value: the loan plus the first lien it sits behind (home equity and piggyback seconds); for a new first lien, the loan plus the financing behind it (subordinateFinancingCents: an assistance second, a piggyback, a resubordinated line). |
+| `subordinateFinancingCents` | cents | `scenario.subordinateFinancingCents` | For a new first lien, the financing that will sit behind it: a down payment assistance second, a piggyback second, a resubordinated line at its balance. Absent: none (0.90.0). |
 | `hcltv` | pct | provided by caller (quote) | High-credit combined loan-to-value (full HELOC limit). |
 | `firstLienType` | string | `scenario.firstLien.type` | Existing first lien type. |
 | `firstLienBalanceCents` | cents | `scenario.firstLien.balanceCents` | Existing first lien balance. |

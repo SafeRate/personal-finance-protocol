@@ -54,7 +54,10 @@ export function verifyRecord(p: PublishedRecordT, keys: Record<string, SigningKe
    // (each key's validity window at `at` is checked by checkSigned)
   const got = r.primary.claims, want = claims(p);
   // the record's hash is checked by the algorithm the signed claim names (sha256 unless the publisher chose another)
-  return (Object.keys(want) as (keyof typeof want)[]).filter((k) => k === "recordHash" ? !canonicalHashMatches(got[k], p.record) : got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`);
+  // 0.90.0: and nothing more was signed, as for a page: a claim the record doesn't carry would ride along unchecked
+  const extra = Object.keys(got).filter((k) => !(k in want));
+  return (Object.keys(want) as (keyof typeof want)[]).filter((k) => k === "recordHash" ? !canonicalHashMatches(got[k], p.record) : got[k] !== want[k]).map((k) => `${k} doesn't match what was signed`)
+    .concat(extra.map((k) => `the signature carries ${k}, which the record doesn't`));
 }
 
 /**

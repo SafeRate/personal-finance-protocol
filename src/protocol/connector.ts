@@ -77,7 +77,7 @@ export const CONNECTOR_TOOLS: ConnectorTool[] = [
     annotations: ro },
   { name: "get_record", title: "Get a record",
     description: "A published record by id (a product, profile, institution, or license), the latest revision or a given one, with the lender's signature, so it can be checked against the lender's keys.",
-    args: z.object({ id: z.string().min(1), revision: z.number().int().min(1).optional() }),
+    args: z.object({ id: RecordId.describe("a record id, <namespace>:<local>"), revision: z.number().int().min(1).optional() }),   // 0.90.0: a record id, never a path like ".."
     result: open({ revision: z.number().int(), receivedAt: z.string(), published: open({}) }),
     annotations: ro },
 ];

@@ -152,7 +152,7 @@ const badCmp = await call(`https://api.personalfinanceprotocol.org/v1/guidelines
 report(badCmp.status === 400, "api: comparing something that isn't a financing product is 400");
 // Rules over many fields multiply the combinations; past the limit the API says so instead of computing.
 // Ten numeric fields in rules that all cap DTI: one group whose combinations multiply (3^10 cells × 10 rules).
-const wide = { ...fixture, rules: ["dti", "creditScore", "reservesMonths", "financedProperties", "householdSize", "occupiedMonths", "youngestBorrowerAge", "termMonths", "incomeDocMonths", "newAccounts24mo"].map((f, i) => ({
+const wide = { ...fixture, rules: ["dti", "creditScore", "reservesMonths", "financedProperties", "ltv", "occupiedMonths", "cltv", "termMonths", "incomeDocMonths", "newAccounts24mo"].map((f, i) => ({
   key: `w${i}`, when: { field: f, checks: [{ op: "gte", value: 10 + i }] }, effect: "cap", caps: { maxDti: 40 } })) };
 const tooBig = await call(`https://api.personalfinanceprotocol.org/v1/guidelines/${GID}/compare`, { method: "POST", body: JSON.stringify(wide), headers: { "cf-connecting-ip": "203.0.113.9" } });
 report(tooBig.status === 422 && ((await tooBig.json()) as { ruleChecks: number }).ruleChecks > 250000, "api: a comparison over the work limit is 422, not computed");

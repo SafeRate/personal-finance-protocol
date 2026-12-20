@@ -1,11 +1,11 @@
 {
-  "schema": "0.89",
+  "schema": "0.90",
   "source": "https://personalfinanceprotocol.org/spec/",
   "requirements": [
     {
-      "id": "pfp-intro-efe519",
+      "id": "pfp-intro-1385c9",
       "level": "MUST NOT",
-      "text": "A patch release (0.89.x) never changes a schema.",
+      "text": "A patch release (0.90.x) never changes a schema.",
       "section": "intro",
       "heading": "Introduction",
       "anchor": "personal-finance-protocol",
@@ -1705,6 +1705,17 @@
       "url": "https://personalfinanceprotocol.org/spec/#finding-providers-and-products"
     },
     {
+      "id": "pfp-9-a343fe",
+      "level": "MUST",
+      "text": "From 0.90.0 every identifier must be one the registry checked: the domain the lender proved, or the NMLS id, FDIC certificate or NCUA charter the operator recorded at approval.",
+      "section": "9",
+      "heading": "9. Quote requests and responses",
+      "subheading": "Finding providers and products",
+      "anchor": "finding-providers-and-products",
+      "line": 1113,
+      "url": "https://personalfinanceprotocol.org/spec/#finding-providers-and-products"
+    },
+    {
       "id": "pfp-9-560111",
       "level": "ONLY",
       "text": "Only approved publishers' records count, so revoking a publisher removes its listings, facts and reach at once.",
@@ -2472,6 +2483,16 @@
       "heading": "11a. Registries",
       "anchor": "11a-registries",
       "line": 1401,
+      "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
+    },
+    {
+      "id": "pfp-11a-7da1a8",
+      "level": "MUST NOT",
+      "text": "From 0.90.0 a flat list's pull never goes back before where a pull of the same fetched copy has got, so records already read aren't read again; a single signed page is filtered for erasures before it's stored, like any other list.",
+      "section": "11a",
+      "heading": "11a. Registries",
+      "anchor": "11a-registries",
+      "line": 1403,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {

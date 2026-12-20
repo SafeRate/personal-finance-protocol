@@ -127,6 +127,14 @@ report(PersonKeyBinding.safeParse(revocation).success && verifyKeyBinding(revoca
   report(verifyKeyBinding(backdated, enrollerKeys, clock, clock, resolved({ resolvedAt: "2026-11-01T00:01:00Z" })).some((x) => x.includes("resolve it again")), "binding: a backdated issuedAt can't make a stale resolution look fresh (0.89.0)");
 }
 
+{ // 0.90.0: a "null" header, a key on another curve, and an unparseable operation time
+  const { didProofIssues, withinRecoveryWindow } = await import("../src/protocol/did");
+  const claims = didProofClaims(body() as never);
+  const p384 = generateKeyPairSync("ec", { namedCurve: "P-384" }).publicKey.export({ format: "jwk" });
+  report(didProofIssues("bnVsbA.bnVsbA.AAAA", claims, custodianJwk).length === 1 && didProofIssues(signDidProof(claims, custodian.privateKey), claims, p384 as never).some((x) => x.includes("P-256"))
+    && withinRecoveryWindow(resolved({ opAt: "not a time" }), clock), "didProof: a null header is refused, not a crash; a P-384 key isn't the custodian key; an unparseable time counts as inside the window (0.90.0)");
+}
+
 // ---- 5. the router: provisional within 72 hours, checked again after
 const L = load("licenses.json"), notes: { to: string; subject: string }[] = [];
 const PROVIDER = "example:inst_chicago_broker";

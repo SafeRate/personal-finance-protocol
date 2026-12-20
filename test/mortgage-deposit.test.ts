@@ -47,6 +47,20 @@ const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; 
   report(JSON.stringify(blendedApyRange(blended, 1)) === JSON.stringify({ low: 5.39, high: 5.61 }), "blended: the second tier discloses 5.39% to 5.61%, as in Appendix A", JSON.stringify(blendedApyRange(blended, 1)));
   report(JSON.stringify(blendedApyRange(blended, 2, 10000000)) === JSON.stringify({ low: 5.61, high: 5.87 }), "blended: the open top tier, at an assumed $100,000 maximum, discloses 5.61% to 5.87%");
   report(blendedApyRange(blended, 2) === undefined, "blended: an open top tier's range needs an assumed maximum");
+  { // 0.90.0: a step-down account (5% on the first $10,000, 0.5% above): the second band's range still runs low to high
+    const raw = find("deposit-product.json", "blendedTiers");
+    raw.rate.tiers = [{ ...raw.rate.tiers[0], balanceCents: { min: 0, max: 1000000 }, interestRate: 5, apy: Math.round(apyFromRate(5, "daily") * 100) / 100 },
+      { ...raw.rate.tiers[1], balanceCents: { min: 1000001 }, interestRate: 0.5, apy: Math.round(apyFromRate(0.5, "daily") * 100) / 100 }];
+    const step = DepositProduct.parse(raw), rg = blendedApyRange(step, 1, 10000000)!;
+    report(rg.low < rg.high && rg.high === apyFor(step, 1000001) && rg.low === apyFor(step, 10000000), "blended: when a higher band pays less, the range still runs low to high (0.90.0)", JSON.stringify(rg));
+  }
+  { // 0.90.0: simple interest at maturity; Appendix A's APY depends on the term
+    const cd = find("deposit-product.json", "bankCd");
+    const simple = (months: number, apy: number) => DepositProduct.safeParse({ ...cd, rate: { ...cd.rate, compounding: "simple", crediting: "at_maturity", tiers: cd.rate.tiers.map((t: object) => ({ ...t, interestRate: 5, apy })) }, cd: { ...cd.cd, termMonths: months } });
+    report(Math.round(apyFromRate(5, "simple", 183) * 100) / 100 === 5.06 && Math.round(apyFromRate(5, "simple", 548) * 100) / 100 === 4.94, "simple interest: a 5% CD is a 5.06% APY over 6 months and 4.94% over 18 (Appendix A) (0.90.0)");
+    report(simple(6, 5.06).success && simple(18, 4.94).success && !simple(6, 5).success, "simple interest: a CD states the APY its term gives, not its rate (0.90.0)", JSON.stringify(simple(6, 5).error?.issues?.[0]?.message));
+    report(!DepositProduct.safeParse({ ...cd, rate: { ...cd.rate, compounding: "simple" }, cd: undefined }).success, "simple interest: only for a CD paying at maturity (0.90.0)");
+  }
   report(JSON.stringify(blendedPortions(blended, 800000)) === JSON.stringify([{ cents: 250000, interestRate: 5.25 }, { cents: 550000, interestRate: 5.5 }]), "blended: $8,000 is $2,500 in the first band and $5,500 in the second");
   // whole balance: $8,000 earns the second tier's rate on all of it; blended, less
   report(apyFor(whole, 800000) === 5.65 && near(annualInterest(whole, 800000), 800000 * a[1], 1e-6), "whole balance: $8,000 earns 5.50% on all $8,000 (5.65% APY)");
@@ -96,6 +110,29 @@ const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; 
   report(bal(m.requestMonth) <= value * 0.8 && bal(m.requestMonth - 1) > value * 0.8, "HPA: the request month is the first at or below 80%");
   // the payment the schedule rests on is the package's own
   report(Math.round(pmt) === monthlyPrincipalAndInterestCents(loan, rate, term), "HPA: the schedule's payment matches monthlyPrincipalAndInterestCents");
+}
+
+{ // 0.90.0: a quote states the loan's own ATR/QM status; a first lien 1.5 points or more over APOR isn't in the safe harbor
+  const base = find("quote.json", "conventionalPmiHpa"), apr = 7;
+  const at = (aporPct: number, lienPosition?: string) => { const q = structuredClone(base); q.detail.apr = apr; q.detail.atrQm = { status: "qm_safe_harbor", aporPct, ...(lienPosition ? { lienPosition } : {}) }; const r = Quote.safeParse(q); return r.success ? [] : r.error.issues.filter((i) => i.path.includes("atrQm")).map((i) => i.message); };
+  report(at(apr - 1.4).length === 0 && at(apr - 1.5).some((m) => m.includes("safe harbor")) && at(apr - 1.5, "second").length === 0,
+    "ATR/QM: a first lien priced 1.5 points over APOR is out of the safe harbor; a second lien has until 3.5 (0.90.0)", JSON.stringify([apr, at(apr - 1.5)]));
+}
+
+{ // 0.90.0: the HPA's midpoint is a backstop; a private policy outside the Act; a single premium
+  const base = find("quote.json", "conventionalPmiHpa");
+  const miIssues = (q: unknown) => { const r = Quote.safeParse(q); return r.success ? [] : r.error.issues.filter((i) => i.path.includes("mortgageInsurance")).map((i) => i.message); };
+  // a 97% loan at 10%: the scheduled 78% month falls after the midpoint, and the insurance ends at the midpoint
+  const loan = base.detail.loanAmountCents, value = Math.round(loan / 0.97), hi = hpaMonths(loan, 10, 360, value);
+  const high = structuredClone(base); high.detail.noteRate = 10;
+  high.detail.mortgageInsurance.termination = { ...high.detail.mortgageInsurance.termination, originalValueCents: value, ...hi };
+  report(hi.automaticMonth > hi.midpointMonth && miIssues(high).length === 0, "HPA: on a high-rate 97% loan the 78% month falls after the midpoint, and that's valid; the midpoint ends it (0.90.0)", `${JSON.stringify(hi)} ${miIssues(high).join("; ")}`);
+  const forLife = structuredClone(base); forLife.detail.mortgageInsurance.termination = { rule: "life_of_loan" };
+  report(miIssues(forLife).length === 0, "HPA: private MI on a home the Act doesn't cover (2-4 units, second home, investment) may state the lender's own end (0.90.0)", miIssues(forLife).join("; "));
+  const single = structuredClone(base); single.detail.mortgageInsurance = { program: "private", paidBy: "borrower", premium: "single", upfrontPct: 2 };
+  const noEnd = structuredClone(base); delete noEnd.detail.mortgageInsurance.termination;
+  report(!miIssues(single).some((m) => m.includes("says when it ends")) && miIssues(noEnd).some((m) => m.includes("says when it ends")),
+    "MI: a single premium, paid once, needs no termination; a monthly one still does (0.90.0)", miIssues(single).join("; "));
 }
 
 {

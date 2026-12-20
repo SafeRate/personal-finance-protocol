@@ -12,6 +12,7 @@ import { unsignedFields } from "../signatures";
 import { CompetingOfferRequest, CompetingOfferResponse, competingResponseIssues, compareLoanEstimates, type CompetingOfferResponseT } from "../competing";
 import type { ReferenceRouter } from "../router";
 import { zodIssues, sameDigest } from "../../core/primitives";
+import { instant } from "../../core/primitives";
 
 export const signatureMethods = {
 
@@ -40,7 +41,7 @@ export const signatureMethods = {
   openSignatureRequest(this: ReferenceRouter, id: string): SignatureRequestT | string {
     const r = this.signatureRequests.get(id);
     if (!r) return "unknown signature request";
-    if (r.status === "sent" && r.expiresAt <= this.o.now()) r.status = "expired";
+    if (r.status === "sent" && instant(r.expiresAt) <= instant(this.o.now())) r.status = "expired";
     return r.status === "sent" ? r : `the signature request is ${r.status}`;
   },
 
@@ -61,7 +62,7 @@ export const signatureMethods = {
   esignConsentFor(this: ReferenceRouter, personId: string, r: SignatureRequestT) { return this.esignConsentsFor(personId, r)[0]; },
   /** Every E-SIGN consent of the person's that covers this request. */
   esignConsentsFor(this: ReferenceRouter, personId: string, r: SignatureRequestT) {
-    return [...this.esignConsents.values()].filter((c) => c.personId === personId && c.providerId === r.providerId && c.expiresAt > this.o.now()
+    return [...this.esignConsents.values()].filter((c) => c.personId === personId && c.providerId === r.providerId && instant(c.expiresAt) > instant(this.o.now())
       && c.disclosure.sha256 === r.esignDisclosure.sha256 && (!c.records || r.documents.every((d) => c.records!.includes(d.kind)))
       && (c.scope.kind === "provider" || (c.scope.kind === "signature_request" && c.scope.signatureRequestId === r.id) || (c.scope.kind === "application" && c.scope.applicationId === r.applicationId)));
   },

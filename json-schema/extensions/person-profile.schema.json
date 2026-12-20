@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/person-profile.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/person-profile.schema.json",
   "title": "Person profile",
   "description": "Experimental. The public page for one of a provider's people a shopper deals with, such as a loan officer or an insurance agent, published and signed by the employer. Addressed by its id in the employer's namespace, or by a typed identifier, nmls:<digits> or npn:<digits>, which follows the person between employers. The states they may serve come from their license records.",
   "x-stability": "experimental",

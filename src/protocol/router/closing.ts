@@ -44,7 +44,7 @@ export const closingMethods = {
     if (!this.sharedWith(c.applicationId, c.providerId)) return [`${c.applicationId} wasn't shared with ${c.providerId}`];
     { const taken = this.takenBy(this.closings, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
     this.closings.set(c.id, c);
-    this.audit(c.providerId, "closing_updated", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingId: c.id, status: c.status, scheduledAt: c.scheduledAt } });
+    this.audit(c.providerId, "closing_updated", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingId: c.id, status: c.status, scheduledAt: c.scheduledAt, ...(c.consummatedAt ? { consummatedAt: c.consummatedAt } : {}) } });
     if (!prev || prev.scheduledAt !== c.scheduledAt) this.milestoneFor(c.applicationId, "closing_scheduled", "provider");
     if (c.status === "completed" && prev?.status !== "completed") this.milestoneFor(c.applicationId, "closed", "provider");
     if (c.fundedAt && !prev?.fundedAt) this.milestoneFor(c.applicationId, "funded", "provider");

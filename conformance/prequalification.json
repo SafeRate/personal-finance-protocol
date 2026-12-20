@@ -173,7 +173,7 @@
     },
     {
       "name": "priceBelowLoan",
-      "expectIssue": "the purchase price can't be below the loan amount",
+      "expectIssue": "the loan can't exceed the price",
       "record": {
         "id": "example:pq-1",
         "schemaVersion": "0.61.1",

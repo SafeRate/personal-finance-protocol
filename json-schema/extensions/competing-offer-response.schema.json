@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/competing-offer-response.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/competing-offer-response.schema.json",
   "title": "Competing offer response",
   "description": "Experimental. The lender's answer to a request to beat a Loan Estimate: its own Loan Estimate, a revised quote, or a decline with a reason, with the quote's comparable figures for a section-by-section comparison.",
   "x-stability": "experimental",
@@ -1290,6 +1290,41 @@
                       "resubordinated"
                     ]
                   }
+                },
+                "atrQm": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "qm_safe_harbor",
+                        "qm_rebuttable",
+                        "non_qm",
+                        "exempt"
+                      ]
+                    },
+                    "lienPosition": {
+                      "type": "string",
+                      "enum": [
+                        "first",
+                        "second"
+                      ]
+                    },
+                    "aporPct": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "pointsAndFeesCents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [

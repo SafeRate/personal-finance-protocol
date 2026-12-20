@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.89/scenario.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.90/scenario.schema.json",
   "title": "Scenario",
   "description": "The anonymous facts needed to price something. Strict: identity fields are rejected.",
   "x-stability": "stable",
@@ -295,7 +295,7 @@
           "kind"
         ]
       },
-      "description": "Insurance coverages wanted, by kind, each with a limit and deductible in cents. Screening checks each against the policy's coverages."
+      "description": "Insurance coverages wanted, by kind, each with a limit and deductible in cents. Screening checks each against the policy's coverages. Split auto liability limits (100/300/100) are three coverages: bodily_injury_per_person, bodily_injury_per_accident and property_damage_liability; a combined single limit is liability_csl."
     },
     "maxDeductibles": {
       "type": "array",
@@ -556,6 +556,12 @@
       ],
       "additionalProperties": false,
       "description": "Existing first lien type and balance in cents."
+    },
+    "subordinateFinancingCents": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "For a new first lien, the financing that will sit behind it, in cents: a down payment assistance second, a piggyback second, a resubordinated line at its balance. Absent: none (0.90.0)."
     },
     "collateral": {
       "type": "array",

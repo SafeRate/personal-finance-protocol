@@ -55,7 +55,18 @@ export function fieldValueIssue(def: FieldDef, v: unknown): string | null {
  * the root's schemaVersion: a field's values are enforced only on records written for its valuesSince or later, so an
  * earlier record keeps the plain-string check it had (omitted: the newest rules).
  */
-export function ruleIssues(rules: unknown[] | undefined, at = "rules", strict = true, version?: string): string[] {
+/**
+ * 0.90.0: fields a credit product's rules can't test. Age is a prohibited basis under ECOA (15 U.S.C. 1691(a)(1)) except
+ * as Regulation B allows (12 CFR 1002.6(b)(2): capacity to contract, an empirically derived system, favoring applicants
+ * 62 or older); household size can stand in for familial status (Fair Housing Act, 42 U.S.C. 3605). A product states a
+ * minimum age with its minBorrowerAge qualifier, and household size enters only through an income limit.
+ */
+export const CREDIT_RULE_FORBIDDEN: Record<string, string> = {
+  youngestBorrowerAge: "age is a prohibited basis under ECOA; state a minimum age with the minBorrowerAge qualifier",
+  householdSize: "household size can stand in for familial status; it enters only through an income limit",
+};
+
+export function ruleIssues(rules: unknown[] | undefined, at = "rules", strict = true, version?: string, credit = false): string[] {
   const out: string[] = [];
   const walk = (when: unknown, path: string) => {
     const w = when as { field?: string; checks?: { op: string; value: unknown }[]; conditions?: unknown[] };
@@ -63,6 +74,7 @@ export function ruleIssues(rules: unknown[] | undefined, at = "rules", strict = 
     if (!w.field || w.field.startsWith("attr:")) return;   // attributes are checked against their registry
     const known = (FIELDS as Record<string, FieldDef>)[w.field];
     if (!known) return out.push(`${path}: unknown field ${w.field}`);
+    if (credit && CREDIT_RULE_FORBIDDEN[w.field]) return out.push(`${path}: a credit product's rule can't test ${w.field}: ${CREDIT_RULE_FORBIDDEN[w.field]}`);
     const def = asOf(known, version);
     if (def.type === "cents_map") return out.push(`${path}: ${w.field} is a map for calculators and can't be compared in a rule`);
     w.checks?.forEach((c, i) => { const p = valueIssues(def, c.op, c.value, strict); if (p) out.push(`${path}.checks[${i}] (${w.field}): ${p}`); });
