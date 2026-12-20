@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.88.0 — When a released contact was confirmed
+
+Published 2026-12-20. Minor: a new optional field on the contact release. Every earlier release stays valid.
+
+- **`verifiedAt` on released emails and numbers.** The household already recorded when the shopper's custodian last confirmed that a person controls an email address or number; the release didn't pass it on. Now each released email and number can carry it, so a lender sees that the address or number it's given is the person's own, beside the consent to use it (0.87.0).
+
 ## 0.87.0 — Whether a lender may call, and the consent behind it
 
 Published 2026-12-20. Minor: new optional fields on the contact release. Every earlier release stays valid.

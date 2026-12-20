@@ -92,6 +92,36 @@
           }
         ]
       }
+    },
+    {
+      "name": "verifiedContacts",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true,
+                "verifiedAt": "2026-12-19T10:00:00Z"
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": false,
+                "verifiedAt": "2026-12-19T10:05:00Z",
+                "textOk": true
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -240,6 +270,30 @@
                   "grantedAt": "2026-12-20T15:00:00Z",
                   "wordingHash": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
                 }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "verifiedAtNotATime",
+      "expectIssue": "people.0.contacts.0.verifiedAt",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": true,
+                "verifiedAt": "yesterday"
               }
             ]
           }

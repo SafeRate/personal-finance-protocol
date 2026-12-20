@@ -269,7 +269,7 @@ report(router.responses.get(req.id)!.find((r) => r.id === "example:resp-ask")!.r
 
 const consentFor = (provider: string, over: object = {}) => signMandate({ id: "example:m-contact", subject: "example:hh_flow", personId: "example:pat", issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z",
   humanPresent: true, type: "data_sharing_consent", providerId: provider, requestId: req.id, fields: ["contact"], ssn: false, ...over } as never, personKey, "person-key-1");
-const contact = { people: [{ personId: "example:pat", role: "borrower" as const, name: { given: "Pat", family: "Shopper" }, contacts: [{ kind: "email" as const, value: "pat@example.com", preferred: true }, { kind: "phone" as const, value: "+13125550123", textOk: true, callOk: false, textConsent: { grantedAt: "2026-11-17T15:30:00Z", wordingHash: "sha256:" + "3f".repeat(32) } }] }] };
+const contact = { people: [{ personId: "example:pat", role: "borrower" as const, name: { given: "Pat", family: "Shopper" }, contacts: [{ kind: "email" as const, value: "pat@example.com", preferred: true, verifiedAt: "2026-11-17T14:00:00Z" }, { kind: "phone" as const, value: "+13125550123", textOk: true, callOk: false, textConsent: { grantedAt: "2026-11-17T15:30:00Z", wordingHash: "sha256:" + "3f".repeat(32) } }] }] };
 report(router.releaseContact(req.id, D, [consentFor(D)], "example:hh_flow", contact).some((x) => x.includes("hasn't responded")), "choosing: can't release contact to a lender that didn't respond");
 report(router.releaseContact(req.id, A, [consentFor(A, { fields: ["income"] })], "example:hh_flow", contact).some((x) => x.includes("contact details")), "choosing: consent must include contact details");
 report(router.releaseContact(req.id, A, [consentFor(B)], "example:hh_flow", contact).some((x) => x.includes("different provider")), "choosing: consent must name the lender being chosen");
@@ -282,7 +282,9 @@ report(!JSON.stringify(router.events.filter((e) => e.type === "contact.released"
   && router.releasedContact(req.id, B) === undefined, "choosing: the router's own event log keeps a reference, not the contact details; the provider fetches them, and only its own");
 { const ph = router.releasedContact(req.id, A)?.people[0].contacts.find((c) => c.kind === "phone");
   report(ph?.kind === "phone" && ph.textOk && ph.callOk === false && !ph.callConsent && ph.textConsent?.wordingHash === "sha256:" + "3f".repeat(32),
-    "choosing: the lender receives which ways it may reach the person (texts yes, calls no) and the text consent behind them (0.87.0)", JSON.stringify(ph)); }
+    "choosing: the lender receives which ways it may reach the person (texts yes, calls no) and the text consent behind them (0.87.0)", JSON.stringify(ph));
+  const em = router.releasedContact(req.id, A)?.people[0].contacts.find((c) => c.kind === "email");
+  report(em?.verifiedAt === "2026-11-17T14:00:00Z", "choosing: and when the person's email was last confirmed as theirs (0.88.0)", JSON.stringify(em)); }
 {
   const { OPERATIONS: OPS } = await import("../src/protocol/protocol");
   report(OPS.release_contact.request.safeParse({ requestId: req.id, providerId: A, householdRef: "example:hh_flow", consents: [consentFor(A)], contact }).success

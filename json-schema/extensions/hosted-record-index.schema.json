@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.87/hosted-record-index.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.88/hosted-record-index.schema.json",
   "title": "Hosted record index",
   "description": "Experimental. What a publisher's records URL may serve instead of one array, so its hosted records span pages: each page's URL, kind, record count, size and SHA-256. A registry fetches only pages whose hash changed, so a publisher keeps old pages unchanged.",
   "x-stability": "experimental",

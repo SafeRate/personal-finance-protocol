@@ -73,7 +73,8 @@ export const ContactRelease = z.object({
     role: z.enum(["borrower", "coborrower", "cosigner", "guarantor"]),
     name: z.object({ given: z.string().min(1), family: z.string().min(1) }),
     contacts: z.array(z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("email"), value: z.email(), preferred: z.boolean().default(false),
+      /** verifiedAt (0.88.0): when the shopper's custodian last confirmed the person controls this address or number, as the household records it. */
+      z.object({ kind: z.literal("email"), value: z.email(), preferred: z.boolean().default(false), verifiedAt: IsoDateTime.optional(),
         /** 0.87.0: when the person agreed to email from this provider, and the wording they agreed to. */
         consent: ChannelConsent.optional() }),
       /**
@@ -81,7 +82,7 @@ export const ContactRelease = z.object({
        * be called at it by this provider; false, the number is for texts or checking who they are, not for calls;
        * absent, they weren't asked (as in every release before 0.87.0), and the provider follows its own rules.
        */
-      z.object({ kind: z.literal("phone"), value: Phone, preferred: z.boolean().default(false), textOk: z.boolean().default(false), callOk: z.boolean().optional(),
+      z.object({ kind: z.literal("phone"), value: Phone, preferred: z.boolean().default(false), verifiedAt: IsoDateTime.optional(), textOk: z.boolean().default(false), callOk: z.boolean().optional(),
         /** 0.87.0: when the person agreed to texts (with textOk) and to calls (with callOk), each with the wording they agreed to. */
         textConsent: ChannelConsent.optional(), callConsent: ChannelConsent.optional() }),
     ])).min(1),
