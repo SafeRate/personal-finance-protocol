@@ -69,9 +69,12 @@ const manifests = new Map<string, unknown>();
 const hosted = new Map<string, unknown>();
 let hostedFetches = 0;
 const realFetch = globalThis.fetch;
+let endlessCancelled = 0;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input), m = url.match(/^https:\/\/([^/]+)\/\.well-known\/personal-finance\.json$/);
   if (m && manifests.get(m[1]) === "REDIRECT") return new Response(null, { status: 302, headers: { location: "https://evil.example/.well-known/personal-finance.json" } });
+  // 0.89.0: an endless body with no content-length, as a decompression bomb looks once decompressed
+  if (m && manifests.get(m[1]) === "ENDLESS") { let sent = 0; return new Response(new ReadableStream({ pull(ctl) { sent++; ctl.enqueue(new Uint8Array(16 * 1024).fill(32)); }, cancel() { endlessCancelled = sent; } }), { status: 200 }); }
   if (m && manifests.has(m[1])) return new Response(JSON.stringify(manifests.get(m[1])), { status: 200 });
   if (m) return new Response("not found", { status: 404 });
   if (url.startsWith("https://alerts.")) { alerts.push({ url, headers: Object.fromEntries(new Headers(init?.headers).entries()), body: String(init?.body) }); return new Response("ok", { status: 200 }); }
@@ -146,6 +149,15 @@ const guideline = signRecord({ kind: "guideline", record: { id: "example:g" }, p
 const g = await call("POST", "/v1/registry/records", guideline);
 report(g.status === 422 && JSON.stringify(g.body).includes("doesn't host"), "publish: guidelines are the project's, not hosted for lenders");
 report((await call("POST", "/v1/registry/records", "x".repeat(300 * 1024))).status === 413, "publish: bodies over 256 KB are refused");
+{ // 0.89.0: bodies are read as streams with a cap, never whole first
+  manifests.set("endless.example", "ENDLESS");
+  const bomb = await call("POST", "/v1/registry/publishers", { publisherId: "endless:inst", domain: "endless.example", acceptLicense: "CC-BY-4.0" });
+  report(bomb.status === 422 && String(bomb.body.error).includes("over 65536 bytes") && endlessCancelled > 0 && endlessCancelled <= 6,
+    "register: an endless manifest is read only to the cap, then the stream is cancelled (0.89.0)", `${JSON.stringify(bomb.body)} after ${endlessCancelled} chunks`);
+  const streamed = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/v1/registry/publishers", { method: "POST", headers: { "content-type": "application/json" },
+    body: new ReadableStream({ start(ctl) { for (let i = 0; i < 8; i++) ctl.enqueue(new TextEncoder().encode("x".repeat(1024))); ctl.close(); } }), duplex: "half" } as RequestInit), env, {} as never);
+  report(streamed.status === 413, "register: a body streamed past the cap with no content-length is refused (0.89.0)", String(streamed.status));
+}
 const hashes = [...store.keys()].filter((k) => k.startsWith("published/records/"));
 report(hashes.length === 2 && hashes.every((k) => /^published\/records\/[0-9a-f]{64}\.json$/.test(k)), "storage: each signed record is stored once, named by its hash");
 
@@ -170,6 +182,8 @@ report(entries.length === 2 && ReferenceRegistry.verifySnapshot(entries, keysFro
   const whole = await worker.fetch(new Request("https://api.personalfinanceprotocol.org/v1/registry/snapshot"), env, {} as never);
   report(rest.status === 200 && rest.text === "" && !whole.headers.get("link") && (await call("GET", "/v1/registry/snapshot?after=published%2Frecords%2Fx")).status === 400,
     "mirror: a snapshot part starts after the history it's given, and a whole snapshot has no next part", JSON.stringify(rest.text.slice(0, 100)));
+  const busted = await call("GET", "/v1/registry/snapshot?_=1"), bare = await call("GET", "/v1/registry/snapshot?after=published%2Fhistory%2F");
+  report(busted.status === 400 && bare.status === 400, "mirror: the snapshot takes only after, naming a history, so a query string can't make a fresh cache key or a copy the erasure purge misses (0.89.0)", `${busted.status} ${bare.status}`);
 }
 {
   // records keep the version they were written for: one from 0.49.0, or from a later minor, is published and searched like any other
@@ -370,7 +384,19 @@ const hostedBy = { name: "Letters", domain: "letters.example", keys: [{ kid: "le
 manifests.set("acme.hosted.letters.example", manifest("letters:lo_acme", { recordKeys: undefined, host: hostedBy }));
 const sub = await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_acme", nmlsId: "1000003", manifestHost: "acme.hosted.letters.example" }));
 report(sub.status === 201 && sub.body.manifestHost === "acme.hosted.letters.example", "vouched: a host gives the party its own address under the host's domain", JSON.stringify(sub.body));
+{ // 0.89.0: a host that isn't approved vouches for no one
+  const UH = "unhost:inst", uh = key();
+  manifests.set("unhost.example", manifest(UH, { recordKeys: [{ kid: "uh-1", jwk: uh.jwk }, { kid: uh.pqKid, jwk: uh.pq.jwk }] }));
+  await call("POST", "/v1/registry/publishers", { publisherId: UH, domain: "unhost.example", acceptLicense: "CC-BY-4.0" });
+  const v = await call("POST", "/v1/registry/publishers/vouched", signVouch({ publisherId: "unhost:lo_1", hostPublisherId: UH, method: "nmls_and_manual_review", nmlsId: "1000099", checkedAt: now(), acceptLicense: "CC-BY-4.0" }, uh.privateKey, "uh-1", uh.also));
+  report(v.status === 422 && String(v.body.error).includes("approved"), "vouched: an unapproved host can't vouch, so it can't fill the registry with registrations (0.89.0)", JSON.stringify(v.body));
+}
 report((await call("GET", `/v1/registry/publishers/${encodeURIComponent("letters:lo_acme")}`)).body.manifestHost === "acme.hosted.letters.example", "vouched: the registration shows that address");
+{ // 0.89.0: its id, domain and address are public; resending them as a domain registration changes nothing
+  const replay = await call("POST", "/v1/registry/publishers", { publisherId: "letters:lo_acme", domain: "letters.example", manifestHost: "acme.hosted.letters.example", acceptLicense: "CC-BY-4.0" });
+  const still = await call("GET", `/v1/registry/publishers/${encodeURIComponent("letters:lo_acme")}`);
+  report(replay.status === 409 && (still.body.trust as { level: string }).level === "host_vouched" && (still.body.approval as { status: string }).status === "approved",
+    "vouched: a domain registration can't overwrite a vouched publisher, which stays vouched and approved (0.89.0)", JSON.stringify(replay.body)); }
 manifests.set("acme.elsewhere.example", manifest("letters:lo_far", { recordKeys: undefined, host: hostedBy }));
 report((await call("POST", "/v1/registry/publishers/vouched", vouch({ publisherId: "letters:lo_far", nmlsId: "1000004", manifestHost: "acme.elsewhere.example" }))).status === 422, "vouched: an address outside the host's domain is refused");
 manifests.set("other.hosted.letters.example", manifest("letters:lo_someone_else", { recordKeys: undefined, host: hostedBy }));
@@ -660,8 +686,13 @@ report(take.status === 409 && (tkNow.body.recordKeys as { kid: string }[]).map((
   "move: a subdomain can't replace a registered publisher's keys, even listing its current public key", JSON.stringify(take.body));
 const evilRec = await call("POST", "/v1/registry/records", signRecord({ kind: "financing-product", record: { ...product, id: "takeover:p1", institutionId: TK }, publisherId: TK, publishedAt: now() } as never, evil.privateKey, "t-evil", evil.also));
 report(evilRec.status === 422, "move: so the subdomain's key publishes nothing as the publisher");
+// 0.89.0: a forgotten subdomain serving an exact copy of the domain's manifest (same keys) can't take the manifest host either
+manifests.set("stale.takeover.example", manifests.get("takeover.example"));
+const copied = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "stale.takeover.example", acceptLicense: "CC-BY-4.0" });
+report(copied.status === 409 && (await call("GET", `/v1/registry/publishers/${encodeURIComponent(TK)}`)).body.manifestHost === null,
+  "move: a subdomain copying the domain's own manifest, keys and all, can't move the registration there; the domain's manifest must name it (0.89.0)", JSON.stringify(copied.body));
 // the real move: the publisher points pfp.takeover.example at a host and says so from the domain itself
-const movedManifest = manifest(TK, { recordKeys: [{ kid: "t-2", jwk: tk2.jwk }, { kid: tk2.pqKid, jwk: tk2.pq.jwk }] });
+const movedManifest = manifest(TK, { recordKeys: [{ kid: "t-2", jwk: tk2.jwk }, { kid: tk2.pqKid, jwk: tk2.pq.jwk }], manifestHost: "pfp.takeover.example" });
 manifests.set("pfp.takeover.example", movedManifest);
 const noApex = await call("POST", "/v1/registry/publishers", { publisherId: TK, domain: "takeover.example", manifestHost: "pfp.takeover.example", acceptLicense: "CC-BY-4.0" });
 report(noApex.status === 409, "move: refused while the domain's own manifest lists different keys");
@@ -701,6 +732,8 @@ const rsign = (over: object) => signRecord({ kind: "financing-product", record: 
 const raced = [rsign({ programName: "Version A" }), rsign({ programName: "Version B" })];
 const answers = await Promise.all(raced.map((r) => call("POST", "/v1/registry/records", r)));
 const rh = (await call("GET", `/v1/registry/records/${encodeURIComponent("race:p1")}/history`)).body.revisions as { revision: number }[];
+{ const later = await call("GET", `/v1/registry/records/${encodeURIComponent("race:p1")}/history?from=2`);
+  report((later.body.revisions as { revision: number }[]).every((r) => r.revision >= 2) && later.body.next === undefined, "history: paged from a revision number, at most 100 at a time (0.89.0)", JSON.stringify(later.body).slice(0, 200)); }
 const won = answers.filter((r) => r.status === 201);
 report(won.length >= 1 && won.length === rh.length && new Set(won.map((r) => (r.body.entry as { revision: number }).revision)).size === won.length,
   "publish: two first publishes of one id at once lose nothing: every one answered 201 is a revision kept", JSON.stringify({ statuses: answers.map((r) => r.status), kept: rh.length }));
@@ -985,7 +1018,27 @@ report(limited.status === 429, "rate limit: publishing is limited per address");
 
 // ---- which alert webhooks the registry posts to (0.71.1)
 {
-  const { alertUrlIssue } = await import("../workers/api/src/registry");
+  const { alertUrlIssue, alertDomainIssue } = await import("../workers/api/src/registry");
+  const { clientKey } = await import("../src/protocol/clientKey");
+  report(clientKey("2001:db8:1:2:aaaa::1") === "2001:db8:1:2::/64" && clientKey("2001:db8:1:2:bbbb:cccc:dddd:eeee") === "2001:db8:1:2::/64" && clientKey("2001:db8::1") === "2001:db8:0:0::/64"
+    && clientKey("198.51.100.7") === "198.51.100.7" && clientKey(undefined) === "unknown", "limits: an IPv6 address counts by its /64, so rotating host bits gains nothing (0.89.0)");
+  report(alertDomainIssue("https://alerts.lender.example/k", ["lender.example"]) === undefined && alertDomainIssue("https://hooks.host.example/k", ["lender.example", "host.example"]) === undefined
+    && alertDomainIssue("https://victim.example/k", ["lender.example"]) !== undefined && alertDomainIssue("https://notlender.example/k", ["lender.example"]) !== undefined,
+    "alerts: a publisher's alerts go only to its own domain or its managed host's (0.89.0)");
+  { // 0.89.0: an unapproved registration's manifest refresh pins nothing and posts no alert, whatever webhook it names
+    const saved = limitAt; limitAt = Number.POSITIVE_INFINITY;
+    const UN = "unapproved:inst", uk = key(), uk2 = key(), VICTIM = "https://alerts.victim.example/hook";
+    manifests.set("unapproved.example", manifest(UN, { recordKeys: [{ kid: "u-1", jwk: uk.jwk }, { kid: uk.pqKid, jwk: uk.pq.jwk }], keyAlerts: { webhook: VICTIM } }));
+    await call("POST", "/v1/registry/publishers", { publisherId: UN, domain: "unapproved.example", acceptLicense: "CC-BY-4.0" });
+    manifests.set("unapproved.example", manifest(UN, { recordKeys: [{ kid: "u-2", jwk: uk2.jwk }, { kid: uk2.pqKid, jwk: uk2.pq.jwk }], keyAlerts: { webhook: VICTIM } }));
+    const unKey = `published/publishers/${encodeURIComponent(UN)}.json`, r0 = JSON.parse(store.get(unKey)!.text); r0.fetchedAt = new Date(Date.now() - 2 * 3600_000).toISOString(); store.set(unKey, { text: JSON.stringify(r0), etag: `e${++etags}` });
+    const before = alerts.length;
+    await call("POST", "/v1/registry/letters/verify", { providerId: UN });
+    const unPins = (await call("GET", `/v1/registry/publishers/${encodeURIComponent(UN)}/keys`)).body as { history: { how: string }[]; pending: unknown; notices?: unknown[] };
+    report(alerts.length === before && !alerts.some((x) => x.url === VICTIM) && unPins.pending == null && unPins.history.length === 2 && unPins.history.every((h) => h.how === "registered"),
+      "alerts: refreshing an unapproved publisher's manifest takes its new keys without pinning or posting to the webhook it names (0.89.0)", JSON.stringify(unPins).slice(0, 300));
+    limitAt = saved;
+  }
   const refused = ["https://127.0.0.1/hook", "https://[::1]/hook", "https://alerts.example:8443/hook", "https://user:pass@alerts.example/hook", "http://alerts.example/hook", "https://localhost/hook"];
   report(alertUrlIssue("https://alerts.example/pfp?x=1") === undefined && refused.every((u) => alertUrlIssue(u) !== undefined),
     "alerts: the registry posts only to https host names on the default port with no credentials", JSON.stringify(refused.map((u) => [u, alertUrlIssue(u)])));

@@ -10,6 +10,7 @@
  * (scripts/check-integration.ts), from the API, and in tests.
  */
 import { PQ_REQUIRED_FROM } from "../protocol/signatures";
+import { readCapped } from "../protocol/capped";
 import { hasLivePqKey } from "../protocol/keyPinning";
 import { Manifest, OPERATIONS } from "../protocol/protocol";
 import { OPERATION_ACCESS } from "../protocol/security";
@@ -33,25 +34,6 @@ export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 const MAX_BYTES = 2 * 1024 * 1024, TIMEOUT_MS = 8000;
 
-/** Reads a body as a stream, stopping once it passes the cap, so a huge or endless response can't exhaust memory. Counts bytes. */
-async function readCapped(res: Response, max: number): Promise<string | undefined> {
-  const declared = Number(res.headers.get("content-length") ?? 0);
-  if (declared > max) { await res.body?.cancel(); return undefined; }
-  if (!res.body) return "";
-  const reader = res.body.getReader(), chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) { await reader.cancel(); return undefined; }
-    chunks.push(value);
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
-  return new TextDecoder().decode(all);
-}
 
 /** Fetches with no redirects, a timeout and a size cap in bytes; JSON parsed when it parses. A GET or HEAD carries no body. */
 /** A redirect target that looks like a login page (Cloudflare Access, an SSO provider): the path is gated, not missing. */

@@ -18,7 +18,7 @@ export const closingMethods = {
     { const taken = this.takenBy(this.closingDisclosures, c.id, c.providerId, c.applicationId); if (taken) return [taken]; }
     const last = Math.max(0, ...[...this.closingDisclosures.values()].filter((x) => x.applicationId === c.applicationId).map((x) => x.version));
     if (c.version !== last + 1) return [`the next Closing Disclosure is version ${last + 1}`];
-    if (c.delivery.method === "electronic" && c.delivery.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== c.providerId)) return ["electronic delivery goes only under E-SIGN consents the borrowers gave this provider, still in force"];
+    { const why = c.delivery.method === "electronic" ? this.esignCovers(c.delivery.esignConsentIds!, c.providerId, c.applicationId, ["disclosure"]) : undefined; if (why) return [why]; }   // 0.89.0
     this.closingDisclosures.set(c.id, c);
     this.audit(c.providerId, "closing_disclosure_issued", { applicationId: c.applicationId, actor: { role: "provider", id: c.providerId }, refs: { closingDisclosureId: c.id, version: c.version, delivery: c.delivery.method } });
     return [];

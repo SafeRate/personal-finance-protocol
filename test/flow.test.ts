@@ -131,6 +131,8 @@ const appId = data<{ application: { id: string; status: string } }>(created).app
 report(data<{ application: { status: string } }>(created).application.status === "draft", "application: created as draft");
 const replay = call("create_application", { scenarioId: scenario.id, productId: conforming.id, providerId: conforming.institutionId, householdRef: HH }, { "idempotency-key": "create-0001" });
 report(JSON.stringify(replay.body.data) === JSON.stringify(created.body.data), "idempotency: replay returns the original result");
+const spaced = call("create_application", { scenarioId: scenario.id, productId: conforming.id, providerId: conforming.institutionId, householdRef: HH }, { "idempotency-key": "  create-0001 " });
+report(JSON.stringify(spaced.body.data) === JSON.stringify(created.body.data), "idempotency: a key with surrounding spaces, which a signature covers trimmed, is the same key (0.89.0)");
 const conflict = call("create_application", { scenarioId: "example:other", productId: conforming.id, providerId: conforming.institutionId, householdRef: HH }, { "idempotency-key": "create-0001" });
 report(conflict.httpStatus === 409, "idempotency: same key, different request → 409");
 

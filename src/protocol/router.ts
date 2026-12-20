@@ -219,6 +219,8 @@ export class ReferenceRouter {
   didChecks = new Map<string, { did: string; checkedAt: string; didOpAt?: string; provisional: boolean; suspended?: boolean }>();
   /** Every host-attested consent accepted: the evidence, for the person to see (consentRecord). */
   private consentLog: { householdRef: string; personId: string; consentId: string; type: string; providerId?: string; attestation: HostAttestationT; acceptedAt: string }[] = [];
+  /** 0.89.0: the host-attested consents received, by a hash of their claims and attestation, not by the id the host chose. */
+  private consentsSeen = new Set<string>();
   /** Host-attested consents waiting to be announced together: one alert per attested action (person, session, screen). */
   private pendingConsentAlerts = new Map<string, { personId: string; householdRef: string; host: string; providers: Set<string>; types: Set<string>; count: number }>();
   /** Alerts sent to people about their keys. */
@@ -994,6 +996,22 @@ export class ReferenceRouter {
     return s && !s.revokedAt ? s : undefined;
   }
 
+  /**
+   * 0.89.0: whether E-SIGN consents cover delivering an application's records electronically from a provider: each one
+   * on file (not withdrawn), given to that provider by the application's household, unexpired, and covering this
+   * application or everything with the provider (one for a single signature request doesn't). The problem, or undefined.
+   */
+  /** @internal */ esignCovers(ids: string[], providerId: string, applicationId: string, kinds: string[]): string | undefined {
+    const household = this.sharedWith(applicationId, providerId)?.application.householdRef, now = Date.parse(this.o.now());
+    const ok = ids.length > 0 && ids.every((id) => {
+      const e = this.esignConsents.get(id);
+      return !!e && e.providerId === providerId && e.subject === household && Date.parse(e.expiresAt) > now
+        && (e.scope.kind === "provider" || (e.scope.kind === "application" && e.scope.applicationId === applicationId))
+        && (!e.records || e.records.some((r) => kinds.includes(r)));   // and the kind of record, when it names kinds
+    });
+    return ok ? undefined : "electronic delivery goes only under E-SIGN consents the application's borrowers gave this provider, for this application or everything with it, and records of this kind, still in force";
+  }
+
   /** Adds a milestone to every transaction using an application, and tells the borrowers. */
   /** @internal */ milestoneFor(applicationId: string, kind: (typeof MILESTONES)[number], by: "shopper" | "provider" | "participant") {
     for (const t of this.transactions.values()) if (t.applicationId === applicationId) {
@@ -1055,17 +1073,11 @@ export class ReferenceRouter {
   }
 
   /**
-   * Verifies a consent (a person-key signature, a passkey, or a host's attestation). A host-attested one must also meet
-   * the provider's minimum assurance for that kind of consent; it's logged for the person to see, and the person is told
-   * on every channel, so consents recorded by a breached host can't go unnoticed.
+   * A provider's finalized-DID rule (0.74.0) for a verified mandate: a person identified by a DID whose last change is
+   * still inside did:plc's 72-hour window can't consent for it yet. 0.89.0: one method, so a native signature carried in
+   * signing evidence is held to it too, as one sent directly is. The failure, or undefined.
    */
-  /** Verifies a mandate; `forProvider` names the provider it's for when its claims don't (a lock change, a signature). */
-  /** @internal */ check(m: z.infer<typeof SignedMandate>, forProvider?: string): ReturnType<typeof verifyMandate> {
-    const v = verifyMandate(m, this.liveKeyring() ?? {}, this.o.now());
-    if (!v.ok) return v;
-    const providerId = (v.claims as { providerId?: string }).providerId ?? forProvider;
-    const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };
-    const keys = [c.type, ...(c.ssn ? ["ssn"] : []), ...(c.transactions ? ["transactions"] : []), ...(c.type === "credit_authorization" && c.pull === "hard" ? ["hard_pull"] : [])];
+  /** @internal */ didNotFinal(m: z.infer<typeof SignedMandate>, v: Extract<ReturnType<typeof verifyMandate>, { ok: true }>, providerId: string | undefined, keys: string[]) {
     // a provider may require a finalized DID (0.74.0), at every assurance level (0.74.1): a person identified by a DID whose
     // last change is still inside did:plc's 72-hour window can't consent for it yet, by their own key or a host's attestation
     const minFor = (k: string) => providerId ? this.profiles.get(providerId)?.minimumAssurance?.[k] : undefined;
@@ -1083,14 +1095,33 @@ export class ReferenceRouter {
         // as in recheckDids: only a resolution made after the window closed shows the change stood (0.76.0)
         pending = !did || did.tombstoned || withinRecoveryWindow(did, did.resolvedAt) || withinRecoveryWindow(did, this.o.now());
       }
-      if (pending) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a DID that changed more than 72 hours ago for ${wantsFinal.replace(/_/g, " ")}; this person's DID changed more recently, or hasn't been checked.` }) };
+      if (pending) return { ok: false as const, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a DID that changed more than 72 hours ago for ${wantsFinal.replace(/_/g, " ")}; this person's DID changed more recently, or hasn't been checked.` }) };
     }
+    return undefined;
+  }
+
+  /**
+   * Verifies a consent (a person-key signature, a passkey, or a host's attestation). A host-attested one must also meet
+   * the provider's minimum assurance for that kind of consent; it's logged for the person to see, and the person is told
+   * on every channel, so consents recorded by a breached host can't go unnoticed.
+   */
+  /** Verifies a mandate; `forProvider` names the provider it's for when its claims don't (a lock change, a signature). */
+  /** @internal */ check(m: z.infer<typeof SignedMandate>, forProvider?: string): ReturnType<typeof verifyMandate> {
+    const v = verifyMandate(m, this.liveKeyring() ?? {}, this.o.now());
+    if (!v.ok) return v;
+    const providerId = (v.claims as { providerId?: string }).providerId ?? forProvider;
+    const c = v.claims as { type: string; ssn?: boolean; transactions?: unknown; pull?: string };
+    const keys = [c.type, ...(c.ssn ? ["ssn"] : []), ...(c.transactions ? ["transactions"] : []), ...(c.type === "credit_authorization" && c.pull === "hard" ? ["hard_pull"] : [])];
+    { const nf = this.didNotFinal(m, v, providerId, keys); if (nf) return nf; }
     if (v.assurance !== "host_attested") return v;
     const levels = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"];
     // the protocol's own rule: an SSN, raw transactions or a hard pull under a host's attestation needs a step-up that's
     // fresh when the router first receives the consent, whatever the provider's profile says
     const sensitive = c.ssn || !!c.transactions || (c.type === "credit_authorization" && c.pull === "hard");
-    if (sensitive && !this.consentLog.some((x) => x.consentId === v.claims.id)) {
+    // 0.89.0: whether this very consent was received before is judged by its whole content: the id is the host's choice,
+    // so another consent sent under an id already seen must not skip the freshness checks, or the person's alert
+    const seenKey = canonicalHash({ claims: v.claims, attestation: v.attestation, providerId: providerId ?? null }), seen = this.consentsSeen.has(seenKey);
+    if (sensitive && !seen) {
       const age = v.attestation!.stepUp ? (Date.parse(this.o.now()) - Date.parse(v.attestation!.stepUp.at)) / 60000 : Infinity;
       if (!(age >= -5 && age <= STEP_UP_WINDOW_MINUTES + 5)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `Sharing an SSN or raw transactions, or a hard credit pull, needs a step-up within ${STEP_UP_WINDOW_MINUTES} minutes of the consent reaching the router; this one is from ${v.attestation!.stepUp?.at ?? "nowhere"}.` }) };
     }
@@ -1105,10 +1136,11 @@ export class ReferenceRouter {
       if (min.stepUp && !(gap >= 0 && gap <= STEP_UP_WINDOW_MINUTES)) return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a fresh authentication (step-up) for ${what}.` }) };
       // and fresh when the router first receives it, by the router's clock: a step-up from months ago, however close to its attestation, isn't fresh
       const age = v.attestation!.stepUp ? (Date.parse(this.o.now()) - Date.parse(v.attestation!.stepUp.at)) / 60000 : Infinity;
-      if (min.stepUp && !this.consentLog.some((x) => x.consentId === v.claims.id) && !(age >= -5 && age <= STEP_UP_WINDOW_MINUTES + 5))
+      if (min.stepUp && !seen && !(age >= -5 && age <= STEP_UP_WINDOW_MINUTES + 5))
         return { ok: false, message: msg("mandate.scope_mismatch", { content: `${providerId} requires a fresh authentication (step-up) for ${what}; this one is from ${v.attestation!.stepUp!.at}.` }) };
     }
-    if (!this.consentLog.some((x) => x.consentId === v.claims.id)) {
+    if (!seen) {
+      this.consentsSeen.add(seenKey);
       this.consentLog.push({ householdRef: v.claims.subject, personId: v.claims.personId, consentId: v.claims.id, type: v.claims.type, ...(providerId ? { providerId } : {}), attestation: v.attestation!, acceptedAt: this.o.now() });
       // one alert per attested action: consents from the same session and screen are announced together
       const key = `${v.claims.personId}|${v.attestation!.sessionId}|${v.attestation!.screenSha256}`;

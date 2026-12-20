@@ -154,6 +154,8 @@ export const signatureMethods = {
           issues.push(`${s.personId}'s native signature doesn't verify for this request`); continue;
         }
         if (v!.ok && v!.assurance !== "person_key") { issues.push(`${s.personId}'s native signature isn't made with their own key`); continue; }
+        // 0.89.0: and the provider's finalized-DID rule, as for a signature sent directly
+        { const nf = v!.ok ? this.didNotFinal(m, v!, r.providerId, ["document_signature"]) : undefined; if (nf && !nf.ok) { issues.push(`${s.personId}'s native signature: ${nf.message.content}`); continue; } }
         // in force now, from the request's household when known, the person present, not withdrawn, over their own fields and all the required ones
         issues.push(...mandateBasics(c, ["document_signature"], household ?? c.subject, this.o.now()).map((x) => `${s.personId}'s native signature: ${x.content}`));
         if (!c.humanPresent) issues.push(`${s.personId}'s native signature wasn't made with the person present`);

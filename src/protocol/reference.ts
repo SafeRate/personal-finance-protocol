@@ -131,7 +131,8 @@ export class ReferenceProvider {
   }
 
   private handleCall(op: string, headers: Record<string, string>, rawBody: unknown, target?: { method: string; path: string; authority?: string }): Result {
-    const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+    // 0.89.0: values trimmed, as a signature covers them (RFC 9421 2.1), so " abc" and "abc" are one idempotency key
+    const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), typeof v === "string" ? v.trim() : v]));
     const requestId = h["request-id"];
     const err = (httpStatus: number, code: string, detail: string): Result => ({ httpStatus, body: { error: { code, detail }, requestId } });
     // an operation's old name, from before a rename, is answered as the operation it became, at its old route

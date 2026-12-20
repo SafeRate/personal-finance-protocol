@@ -76,7 +76,8 @@ export function signKeyChange(c: Omit<KeyChangeT, "signature" | "cosignatures">,
   return { ...c, ...signClaims("pf-keychange+jwt", changeClaims(c), { key, kid }, also) };
 }
 
-const ringOf = (keys: RecordKeyT[]): Record<string, SigningKey> => Object.fromEntries(keys.map((k) => [k.kid, { key: keyFromJwk(k.jwk), validFrom: k.validFrom, validUntil: k.validUntil, required: k.required }]));
+// 0.89.0: a key reported compromised authorizes nothing, whatever its window says
+const ringOf = (keys: RecordKeyT[]): Record<string, SigningKey> => Object.fromEntries(keys.filter((k) => !k.compromised).map((k) => [k.kid, { key: keyFromJwk(k.jwk), validFrom: k.validFrom, validUntil: k.validUntil, required: k.required }]));
 /** The keys that may authorize a change: the pinned record keys, or the managed host's when the publisher has none. */
 const authorizers = (pinned: SigningSet) => (pinned.recordKeys?.length ? { by: "record" as const, keys: pinned.recordKeys } : { by: "host" as const, keys: pinned.host?.keys ?? [] });
 
@@ -145,7 +146,7 @@ export function narrows(pinned: SigningSet, fresh: SigningSet): boolean {
 /** Whether a set's record keys, if it has any, include an ML-DSA-65 or ML-DSA-87 key valid at `at`. */
 export function hasLivePqKey(keys: RecordKeyT[], at: string): boolean {
   const now = Date.parse(at);
-  return keys.some((k) => (k.jwk as { kty?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg)
+  return keys.some((k) => !k.compromised && (k.jwk as { kty?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg)
     && t(k.validFrom, -Infinity) <= now && now < t(k.validUntil, Infinity));
 }
 
@@ -178,6 +179,9 @@ export function keyTransition(publisherId: string, pinned: SigningSet, fresh: Si
   { action: "unchanged" } | { action: "adopt"; pinned: PinnedSetT } | { action: "hold"; set: string; reasons: string[] } {
   const to = signingSetHash(fresh), hold = (reasons: string[]) => ({ action: "hold" as const, set: to, reasons });
   if (to === signingSetHash(pinned)) return { action: "unchanged" };
+  // 0.89.0: removing every record key isn't a narrowing one classical key may sign: it leaves the publisher unable to
+  // sign, or hands its keys' authority to its managed host. Only the operator adopts it.
+  if (pinned.recordKeys?.length && !fresh.recordKeys?.length) return hold(["the new set removes every record key, which would leave the publisher unable to sign or give its managed host authority over its keys; only the registry operator can approve that"]);
   // a set with record keys keeps a live post-quantum key among them, or it couldn't sign anything again, this included
   if (fresh.recordKeys?.length && !hasLivePqKey(fresh.recordKeys, at)) return hold(["the new record keys include no ML-DSA-65 or ML-DSA-87 key valid now, so the publisher could sign nothing"]);
   // the same for a publisher whose managed host is its only signer (0.70.1)

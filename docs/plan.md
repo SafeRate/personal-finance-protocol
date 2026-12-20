@@ -291,7 +291,8 @@ buydown is not a new product.
 
 ### 5.2 The same loan in four vocabularies
 
-An FHA cash-out refinance, 30-year fixed, on a primary home. The columns are the protocol's terms and two public vocabularies it relates to.
+An FHA cash-out refinance, 30-year fixed, on a primary home, in the protocol's terms
+and in two public vocabularies it relates to.
 
 | Concept | Proposed | Loan Estimate | HMDA |
 |---|---|---|---|
@@ -301,6 +302,10 @@ An FHA cash-out refinance, 30-year fixed, on a primary home. The columns are the
 | Term | 360 months | "30 years" | `loan_term` 360 |
 | Occupancy | `primary` | (not on page 1) | `occupancy_type` 1 |
 | Lien | `first` | (not on page 1) | `lien_status` 1 |
+
+The owner decided on 2026-12-08 that the repository names MISMO formats only where a
+format must be named, with no MISMO data-point mappings; converters live in
+implementers' code (CLAUDE.md, "Decisions").
 
 ### 5.3 Price is a function: three levels
 
@@ -490,7 +495,8 @@ the handbook, which is exactly what the source block is for.
    payment) is checked against the registry.
 8. **Loan Estimate comparison.** An uploaded Loan Estimate and an estimate are
    described in the same terms.
-9. **Exports.** A product reference can be exported in other formats.
+9. **Exports.** A product reference can be exported; converters to licensed formats
+   live in implementers' code, not here.
 
 Safe Rate will be the first adopter.
 
@@ -549,8 +555,8 @@ be earned.
 3. **Make it what agents reach for.** If agent tools speak this protocol, the protocol
    arrives with them.
 4. **Make publishing easy.** A hosted validator, and a converter from a rate sheet.
-5. **Talk to the neighbours.** Poppy first. Then pricing-engine vendors and standards bodies,
-   pitched as a small open profile that complements their formats, not a rival.
+5. **Talk to the neighbours.** Poppy first. Then pricing-engine vendors and standards
+   bodies, pitched as a small open profile that complements their formats, not a rival.
 
 ## 9. Phases
 
@@ -571,7 +577,7 @@ Sizes are relative. Time has not been estimated.
 **Settled.**
 
 - The name is Personal Finance Protocol.
-- It has its own repository, private for now.
+- It has its own repository.
 - Payday loans and that class are out for now.
 - It stands alone, with a Poppy extension that binds it.
 
@@ -599,6 +605,8 @@ Sizes are relative. Time has not been estimated.
 - **Advertising rules.** Publishing a rate triggers disclosure duties under
   Regulation Z, and mortgage advertising has its own rule. Offers must carry their
   disclosures. Needs a compliance read before phase 4.
+- **MISMO's license.** Settled on 2026-12-08: no MISMO data-point mappings in this
+  repository.
 - **Maintenance load.** Fannie alone republished its guide about monthly in 2026.
   Scope the rules to what is actually used.
 - **Scope creep.** The name invites every financial product. The order in sections

@@ -12,6 +12,8 @@
  * guideline's matrix, and a product compared with a guideline, term by term and cell by cell.
  */
 import { Hono } from "hono";
+import { readCapped } from "../../../src/protocol/capped";
+import { clientKey } from "../../../src/protocol/clientKey";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import { lookupLimit, TABLE_LIMITS } from "../../../src/engine/limits";
@@ -293,13 +295,13 @@ const api = new Hono<{ Bindings: Env }>()
     // The one route that computes per request: limited per client IP before any work, 30 a minute. Cloudflare counts
     // per machine and syncs lazily, so a burst can get past the number; sustained traffic is held to it.
     if (c.env.COMPARE_LIMITER) {
-      const { success } = await c.env.COMPARE_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" });
+      const { success } = await c.env.COMPARE_LIMITER.limit({ key: clientKey(c.req.header("cf-connecting-ip")) });
       if (!success) { c.header("retry-after", "60"); return c.json({ error: "too many comparisons from this address; try again in a minute" }, 429); }
     }
     const g = (await loadGuidelines(c.env)).find((x) => x.id === c.req.param("id"));
     if (!g) return c.json({ error: `unknown guideline ${c.req.param("id")}` }, 404);
-    const text = await c.req.text();
-    if (new TextEncoder().encode(text).length > MAX_BODY) return c.json({ error: `the body is over ${MAX_BODY} bytes` }, 413);
+    const text = await readCapped(c.req.raw, MAX_BODY);   // 0.89.0: streamed with a cap
+    if (text === undefined) return c.json({ error: `the body is over ${MAX_BODY} bytes` }, 413);
     let body: unknown;
     try { body = JSON.parse(text); } catch { return c.json({ error: "the body isn't JSON" }, 400); }
     const p = FinancingProduct.safeParse(body);
@@ -323,7 +325,7 @@ const api = new Hono<{ Bindings: Env }>()
     const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
     const hit = await cache?.match(cacheKey);
     if (hit) return new Response(hit.body, hit);
-    if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: c.req.header("cf-connecting-ip") ?? "unknown" })).success) {
+    if (c.env.CHECK_LIMITER && !(await c.env.CHECK_LIMITER.limit({ key: clientKey(c.req.header("cf-connecting-ip")) })).success) {
       c.header("retry-after", "60"); return c.json({ error: "too many checks from this address; try again in a minute" }, 429);
     }
     // and per registrable domain (Public Suffix List, tldts, MIT, private suffixes included), charged only for a full

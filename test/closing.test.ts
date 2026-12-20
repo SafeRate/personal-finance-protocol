@@ -95,6 +95,14 @@ report(router.issueClosingDisclosure(cd(1)).length === 0, "router: the Closing D
 const esign = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "provider" } });
 router.consentToEsign(esign, HH);
 report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: ["example:m-nope"] } }).some((x) => x.includes("E-SIGN")), "router: electronic delivery only under the borrowers' E-SIGN consents");
+{ // 0.89.0: a consent on file isn't enough: it must be this household's, for this application (or everything) and for disclosures
+  const signOnly = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "signature_request", signatureRequestId: "example:sr-x" } });
+  const otherApp = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "application", applicationId: "example:app-other" } });
+  const agreementsOnly = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "provider" }, records: ["agreement"] });
+  for (const e of [signOnly, otherApp, agreementsOnly]) router.consentToEsign(e, HH);
+  const tries = [signOnly, otherApp, agreementsOnly].map((e) => router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(e)] } }));
+  report(tries.every((t) => t.some((x) => x.includes("E-SIGN"))), "router: a consent for one signature request, another application, or only agreements doesn't cover a Closing Disclosure (0.89.0)", JSON.stringify(tries));
+}
 report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(esign)] } }).length === 0, "router: the revised Closing Disclosure goes electronically under Pat's consent");
 router.recordChangedCircumstance({ id: "example:cc-1", schemaVersion: "0.61.1", providerId: B, applicationId: app.id, reason: "settlement_charges", learnedAt: "2026-12-22T12:00:00Z",
   description: "appraisal came in low", revisedLoanEstimate: { quoteId: "example:le-2", delivery: { method: "in_person", at: "2026-12-22T12:00:00Z" } } });

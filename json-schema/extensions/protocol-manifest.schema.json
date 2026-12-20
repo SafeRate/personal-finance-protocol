@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.88/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.89/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -518,6 +518,11 @@
         "kinds"
       ],
       "description": "A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys."
+    },
+    "manifestHost": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+([a-z]{2,63}|xn--[a-z0-9]([a-z0-9-]{0,57}[a-z0-9])?)$",
+      "description": "Served at the publisher's domain itself: the subdomain its manifest is served from. A registry moves a registration to a subdomain only when the domain's own manifest names it here, since a subdomain can copy the domain's public keys (0.89.0)."
     },
     "profile": {
       "type": "string",

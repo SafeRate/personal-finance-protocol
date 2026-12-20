@@ -8,7 +8,7 @@
 import { ManagedHost, PUBLISHABLE, PublishedRecord, RecordKey, RegistryEntry } from "./registryRecords";
 import { KeyChange } from "./keyPinning";
 import { z } from "zod";
-import { Cents, IsoDate, IsoDateTime, RecordId, CreditModel, writtenFor, SINCE_0_67 } from "../core/primitives";
+import { Cents, Hostname, IsoDate, IsoDateTime, RecordId, CreditModel, writtenFor, SINCE_0_67 } from "../core/primitives";
 import { Message } from "../core/messages";
 import { Scenario, Application } from "../core/shopper";
 import { Quote } from "../core/quote";
@@ -99,6 +99,12 @@ export const Manifest = z.object({
   keyAlerts: z.object({ webhook: z.url().refine((u) => u.startsWith("https://"), "the alert webhook is https") }).strict().optional(),
   /** A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys. */
   host: ManagedHost.optional(),
+  /**
+   * 0.89.0: served at the publisher's domain itself, the subdomain its manifest is served from. A registry moves a
+   * registration to a subdomain only when the domain's own manifest names it here: a subdomain can copy the domain's
+   * public keys, so the keys alone don't show the domain chose it.
+   */
+  manifestHost: Hostname.optional(),
   /** A provider: where its signed provider profile (a published record) is hosted, on its own domain. */
   profile: z.url().optional(),
   /**

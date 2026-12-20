@@ -130,6 +130,17 @@ report(router.shareApplication(joint, B, [attested(claims({ applicationId: joint
   const stale = attested(claims({ issuedAt: old, ssn: true, applicationId: "example:app-stale" }), att({ at: old, stepUp: { method: "sms_code", at: "2026-05-17T14:58:00Z" } }));
   report(router.shareApplication({ ...app, id: "example:app-stale" }, B, stale).some((x) => x.includes("step-up")), "router: an SSN consent with a months-old step-up is refused, even with no minimum set");
 }
+{
+  // 0.89.0: a breached host sends a harmless consent, then an SSN consent under the same id with a months-old step-up:
+  // the id is the host's choice, so the second is a new consent, checked for freshness and announced like any other
+  const old = "2026-05-17T15:00:00Z", appR = { ...app, id: "example:app-reuse" };
+  const benign = attested(claims({ id: "example:m-reuse", applicationId: appR.id }), att({ sessionId: "sess-reuse" }));
+  report(router.shareApplication(appR, B, benign).length === 0, "router: the harmless consent is taken");
+  const reused = attested(claims({ id: "example:m-reuse", issuedAt: old, ssn: true, applicationId: appR.id }), att({ at: old, sessionId: "sess-reuse-2", stepUp: { method: "sms_code", at: "2026-05-17T14:58:00Z" } }));
+  report(router.shareApplication(appR, B, reused).some((x) => x.includes("step-up")), "router: an SSN consent reusing that id still needs a step-up fresh when it arrives (0.89.0)");
+  const again = router.shareApplication(appR, B, benign);
+  report(again.length === 0, "router: resending the very same consent is still a retry", again.join("; "));
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

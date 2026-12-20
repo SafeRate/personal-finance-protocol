@@ -38,15 +38,18 @@ export function inclusionPath(leaves: readonly Uint8Array[], m: number): Uint8Ar
 
 /** Whether a leaf hash at `index` is in the tree of `size` leaves with this root, by its audit path (RFC 9162 2.1.3.2). */
 export function verifyInclusion(leaf: Uint8Array, index: number, size: number, path: readonly Uint8Array[], root: Uint8Array): boolean {
-  if (!Number.isInteger(index) || !Number.isInteger(size) || index < 0 || index >= size) return false;
+  // 0.89.0: safe integers and arithmetic halving (a 32-bit shift wraps past 2^31), and every hash 32 bytes
+  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(size) || index < 0 || index >= size) return false;
+  if (leaf.length !== 32 || root.length !== 32 || path.some((p) => p.length !== 32)) return false;
+  const odd = (n: number) => n % 2 === 1, half = (n: number) => Math.floor(n / 2);
   let fn = index, sn = size - 1, r = leaf;
   for (const p of path) {
     if (sn === 0) return false;
-    if ((fn & 1) === 1 || fn === sn) {
+    if (odd(fn) || fn === sn) {
       r = nodeHash(p, r);
-      if ((fn & 1) === 0) while ((fn & 1) === 0 && fn !== 0) { fn >>= 1; sn >>= 1; }
+      if (!odd(fn)) while (!odd(fn) && fn !== 0) { fn = half(fn); sn = half(sn); }
     } else r = nodeHash(r, p);
-    fn >>= 1; sn >>= 1;
+    fn = half(fn); sn = half(sn);
   }
   return sn === 0 && same(r, root);
 }

@@ -19,7 +19,9 @@ a Claude Code plugin, `<skill-dir>/../../` is already a copy of the repository: 
 there instead of cloning.
 
 **Without a clone.** The package ships the same tools as one command, `pfp`, from 0.80.3. Add `personal-finance-protocol`
-to the company's dev dependencies and run `npx pfp` (or `bunx pfp`). Wherever this kit says `bun run check`,
+to the company's dev dependencies and run `npx pfp` (or `bunx pfp`) there. Without it installed, name the package:
+`npx -p personal-finance-protocol pfp` (or `bunx -p personal-finance-protocol pfp`), since a bare `npx pfp` would fetch
+an unrelated package called `pfp`. Wherever this kit says `bun run check`,
 `bun run keygen` or `bun run keychange`, `pfp check`, `pfp keygen` and `pfp keychange` do the same.
 
 ## 1. Files, before deploying

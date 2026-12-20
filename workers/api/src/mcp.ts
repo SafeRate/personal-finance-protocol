@@ -13,6 +13,8 @@
  * revision it negotiated or names in its header.
  */
 import { Hono } from "hono";
+import { readCapped } from "../../../src/protocol/capped";
+import { clientKey } from "../../../src/protocol/clientKey";
 import { SCHEMA_VERSION } from "../../../src/core/primitives";
 import { CONNECTOR_TOOLS, toolInputSchema, toolOutputSchema } from "../../../src/protocol/connector";
 
@@ -140,11 +142,11 @@ export function mcpApp(call: (env: Env, ctx: ExecutionContext) => Call) {
     .delete("/", (c) => (originOk(c.req.header("origin")) ? c.json(noStream, 405, { allow: "POST" }) : c.json(forbidden, 403)))
     .post("/", async (c) => {
       if (!originOk(c.req.header("origin"))) return c.json(forbidden, 403);
-      const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+      const ip = clientKey(c.req.header("cf-connecting-ip"));
       const tooMany = () => { c.header("retry-after", "60"); return c.json(fail(null, -32000, "too many requests from this address; try again in a minute"), 429); };
-      if (c.env.MCP_LIMITER && !(await c.env.MCP_LIMITER.limit({ key: ip })).success) return tooMany();
-      const text = await c.req.text();
-      if (text.length > 128 * 1024) return c.json(fail(null, -32600, "message too large"), 413);
+      if (c.env.MCP_LIMITER && !(await c.env.MCP_LIMITER.limit({ key: ip })).success) return tooMany();   // ip is clientKey's: an IPv6 /64
+      const text = await readCapped(c.req.raw, 128 * 1024);   // 0.89.0: streamed with a cap
+      if (text === undefined) return c.json(fail(null, -32600, "message too large"), 413);
       let body: Rpc | Rpc[];
       try { body = JSON.parse(text); } catch { return c.json(fail(null, -32700, "parse error"), 400); }
       const invoke = call(c.env, c.executionCtx as ExecutionContext);
@@ -163,7 +165,9 @@ export function mcpApp(call: (env: Env, ctx: ExecutionContext) => Call) {
         // capped, and every message after the first counts against the address's rate limit, so one POST can't carry hundreds of tool calls
         if (body.length > MAX_BATCH) return c.json(fail(null, -32600, `a batch carries at most ${MAX_BATCH} messages`), 400);
         if (c.env.MCP_LIMITER) for (let i = 1; i < body.length; i++) if (!(await c.env.MCP_LIMITER.limit({ key: ip })).success) return tooMany();
-        const replies = (await Promise.all(body.map((m) => handle(m, { version, modern: false }, invoke)))).map((r) => r.body).filter((r) => r !== undefined);
+        // 0.89.0: one at a time, so a batch costs no more at once than its messages sent one by one
+        const replies: unknown[] = [];
+        for (const m of body) { const r = await handle(m, { version, modern: false }, invoke); if (r.body !== undefined) replies.push(r.body); }
         return replies.length ? c.json(replies) : c.body(null, 202);
       }
 

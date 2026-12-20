@@ -1,6 +1,6 @@
 /**
  * Host-vouched publishers: an on-ramp for small brokers and loan officers who can't prove a domain. A host that has
- * proved its own domain (a shopping service like Safe Rate) vouches that it checked the party (for example its NMLS
+ * proved its own domain (a shopping service, say) vouches that it checked the party (for example its NMLS
  * record, and a manual review of its claim), signing the vouch with a key its domain lists. The party is registered in
  * the host's namespace, its records are signed by the host on its behalf, and every view shows the lower trust level
  * ("host_vouched", with the host and how it checked) beside domain-verified publishers. A host can also give the party

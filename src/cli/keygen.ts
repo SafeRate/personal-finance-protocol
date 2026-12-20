@@ -34,7 +34,7 @@ export async function main(args: string[]): Promise<void> {
   if (!prefix || !/^[A-Za-z0-9._-]{1,60}$/.test(prefix)) usage("--kid-prefix is required: letters, digits, dot, dash, underscore (for example acme-2026-12)");
   if (alg !== "ML-DSA-65" && alg !== "ML-DSA-87") usage("--mldsa is ML-DSA-65 or ML-DSA-87");
   if (!dry && (!out || !cmd)) usage("--public-out and --secret-cmd are required, or use --dry-run");
-  if (out && existsSync(out)) { console.error(`${out} already exists. Keygen makes a first key set only; to rotate, add the new keys beside the old ones and sign the change with \`bun run keychange\` (kit/provider/rotation.md).`); process.exit(1); }
+  if (out && existsSync(out)) { console.error(`${out} already exists. Keygen makes a first key set only; to rotate, add the new keys beside the old ones and sign the change with \`pfp keychange\` (\`bun run keychange\` in a protocol checkout; kit/provider/rotation.md).`); process.exit(1); }
   if (validFrom && Number.isNaN(Date.parse(validFrom))) usage("--valid-from is an ISO date-time");
   // the public file's folder must be writable before any secret is stored, or a stored secret would have no public half
   if (out) {
@@ -65,5 +65,5 @@ export async function main(args: string[]): Promise<void> {
   const r = spawnSync("sh", ["-c", cmd!], { input: JSON.stringify(secret), stdio: ["pipe", "inherit", "inherit"] });
   if (r.status !== 0) { console.error(`--secret-cmd failed (exit ${r.status ?? r.signal}); nothing written, and the keys are gone. Fix the command and run keygen again.`); process.exit(1); }
   writeFileSync(out!, publicJson, { flag: "wx" });
-  console.error(`private halves stored by --secret-cmd; public keys written to ${out} (${kids.es256}, ${kids.mlDsa}). Commit it, list it as recordKeys, and check with: bun run check --file <manifest>`);
+  console.error(`private halves stored by --secret-cmd; public keys written to ${out} (${kids.es256}, ${kids.mlDsa}). Commit it, list it as recordKeys, and check with: pfp check --file <manifest> (bun run check in a protocol checkout)`);
 }

@@ -7,6 +7,9 @@
  *   npx pfp check <domain>                          check what a domain serves
  *   npx pfp keygen --kid-prefix <p> --dry-run       make a first key set (kit: keys.md)
  *   npx pfp keychange --publisher-id <id> ...       sign a key rotation (kit: rotation.md)
+ *
+ * With the package installed (a dev dependency). Without it, name the package: npx -p personal-finance-protocol pfp ...,
+ * since a bare npx pfp fetches an unrelated package called pfp.
  */
 import { main as check } from "./check";
 import { main as keygen } from "./keygen";

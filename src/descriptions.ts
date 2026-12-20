@@ -259,6 +259,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       requestSigning: "RFC 9421 request signing and its algorithms. Required for credentialed operations over REST.",
       policies: "Links to the listing policy, rating methodology, and disclosures.",
       recordKeys: "Keys this publisher signs records with. Serving them from its own domain is what proves the domain to a registry.",
+      manifestHost: "Served at the publisher's domain itself: the subdomain its manifest is served from. A registry moves a registration to a subdomain only when the domain's own manifest names it here, since a subdomain can copy the domain's public keys (0.89.0).",
       keyAlerts: "Where a registry alerts this publisher when a change to its keys is held or adopted: an https webhook, sent a notice signed with the registry's delivery key (RFC 9421). Pinned with the keys, so changing it needs a keyChange (0.71.0).",
       keyChange: "When this manifest changes its signing keys, managed host, delivery keys or keyAlerts: the publisher's statement, signed by the keys a registry has pinned for it, that they authorize the new set (any one pinned key for a change that only narrows; hybrid otherwise). Without it a registry keeps the pinned set and holds the change for its operator.",
       host: "A managed host that serves this manifest and may sign the listed kinds of record for the publisher, with its own keys.",

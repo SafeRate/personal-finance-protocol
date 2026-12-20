@@ -35,6 +35,11 @@ for (let n = 1; n <= 33; n++) {
 }
 report(allProofs, "merkle: every leaf's proof verifies in every tree from 1 to 33 leaves");
 report(noForgery, "merkle: a proof doesn't verify another position or another leaf");
+{ // 0.89.0: no 32-bit wrap past 2^31, and every hash is 32 bytes
+  const t = many.slice(0, 2), root = treeRoot(t), path = inclusionPath(t, 1);
+  report(!verifyInclusion(t[1], 2 ** 32 + 1, 2 ** 32 + 2, path, root) && !verifyInclusion(t[1], 1, 2, [path[0].slice(0, 31)], root) && !verifyInclusion(t[1], 1, 2, path, root.slice(0, 16)) && verifyInclusion(t[1], 1, 2, path, root),
+    "merkle: an index past 2^32 doesn't wrap onto a small one, and short hashes are refused (0.89.0)");
+}
 
 // ---- signing a page
 const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }), pq = generateMlDsa("ML-DSA-65");

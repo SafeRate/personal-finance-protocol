@@ -99,18 +99,23 @@ export function verifyKeyBinding(input: unknown, enrollerKeys: Record<string, Si
   if (!canonicalHashMatches(r.primary.claims.hash, bindingBody(b))) return ["the binding changed after the enroller signed it"];
   if (at && b.revokedAt && Date.parse(b.revokedAt) <= Date.parse(at)) return [`the binding was revoked at ${b.revokedAt}`];
   if (at && b.validUntil && Date.parse(b.validUntil) <= Date.parse(at)) return [`the binding expired at ${b.validUntil}`];
-  return didBindingIssues(b, did);
+  return didBindingIssues(b, did, at, keysValidAt);
 }
 
 /**
  * Problems with a binding's DID (0.74.0), against the DID as the verifier resolved it. A revocation needs no proof: the
  * enroller that made a binding can always withdraw it, even after it has handed the DID to another custodian.
  */
-export function didBindingIssues(b: PersonKeyBindingT, did: ResolvedDid | undefined): string[] {
-  if (!isDid(b.personId) || b.revokedAt) return [];
+export function didBindingIssues(b: PersonKeyBindingT, did: ResolvedDid | undefined, at?: string, checkedAt?: string): string[] {
+  // 0.89.0: only a binding already revoked when it's checked is exempt; one whose revokedAt is still to come is in force
+  // then, so it needs its DID's proof like any other (or a revokedAt far off would vouch for a key with no proof at all)
+  if (!isDid(b.personId) || revokedBy(b, at)) return [];
   if (!did) return [`resolve ${b.personId} first (resolveDid) and check the binding against what it says`];
-  // resolved before the binding was made, the DID may have named another custodian key since: resolve it again
-  if (Date.parse(did.resolvedAt) < Date.parse(b.issuedAt) - 5 * 60_000) return [`${b.personId} was resolved at ${did.resolvedAt}, before the binding was issued: resolve it again`];
+  // resolved before the binding was made, the DID may have named another custodian key since: resolve it again. 0.89.0:
+  // judged by the later of the binding's issuedAt and the verifier's own clock, so a backdated issuedAt can't let a
+  // stale resolution through
+  const since = Math.max(Date.parse(b.issuedAt), checkedAt ? Date.parse(checkedAt) : -Infinity);
+  if (Date.parse(did.resolvedAt) < since - 5 * 60_000) return [`${b.personId} was resolved at ${did.resolvedAt}, before ${new Date(since).toISOString()}: resolve it again`];
   if (did.did !== b.personId) return [`the DID resolved is ${did.did}, not the binding's ${b.personId}`];
   if (did.tombstoned) return [`${b.personId} was deactivated: it takes no new bindings`];
   const { signature: _s, cosignatures: _c, didProof, ...rest } = b;
@@ -123,7 +128,10 @@ export function didBindingIssues(b: PersonKeyBindingT, did: ResolvedDid | undefi
  * once the window has passed.
  */
 export const didBindingProvisional = (b: PersonKeyBindingT, did: ResolvedDid | undefined, at: string) =>
-  isDid(b.personId) && !b.revokedAt && !!did && withinRecoveryWindow(did, at);
+  isDid(b.personId) && !revokedBy(b, at) && !!did && withinRecoveryWindow(did, at);
+
+/** Whether a binding is revoked as of `at`; with no `at` (a registry taking in a revocation), whether it carries revokedAt at all. */
+const revokedBy = (b: PersonKeyBindingT, at?: string) => !!b.revokedAt && (!at || Date.parse(b.revokedAt) <= Date.parse(at));
 
 /** The person key a valid binding vouches for, keyed by its kid (a passkey's credential id). */
 export function personKeyFromBinding(b: PersonKeyBindingT): [string, PersonKey] {

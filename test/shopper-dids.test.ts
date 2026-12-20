@@ -117,6 +117,15 @@ const swapped = signKeyBinding({ ...body(), didProof: proofForOther } as never, 
 report(verifyKeyBinding(swapped, enrollerKeys, clock, clock, resolved()).some((x) => x.includes("different binding")), "binding: a proof the custodian made for another binding doesn't carry over");
 const revocation = signKeyBinding({ ...body(), revokedAt: clock } as never, enroller.privateKey, "enroll-1", ALSO);
 report(PersonKeyBinding.safeParse(revocation).success && verifyKeyBinding(revocation, enrollerKeys, undefined, clock).length === 0, "binding: an enroller revokes its own binding without a proof, even after handing the DID on");
+{ // 0.89.0: a revokedAt still to come isn't a revocation yet, so it can't stand in for the DID's proof
+  const { didProof: _p, ...noProof } = body() as { didProof?: string };
+  const farOff = signKeyBinding({ ...noProof, revokedAt: "2099-01-01T00:00:00Z" } as never, enroller.privateKey, "enroll-1", ALSO);
+  const asActive = verifyKeyBinding(farOff, enrollerKeys, clock, clock, resolved()), noDidAtAll = verifyKeyBinding(farOff, enrollerKeys, clock, clock);
+  report(asActive.some((x) => x.includes("didProof")) && noDidAtAll.some((x) => x.includes("resolve")), "binding: one revoked only in 2099 is in force now, so it needs the DID resolved and its custodian's proof (0.89.0)", [...asActive, ...noDidAtAll].join("; "));
+  // and a backdated issuedAt doesn't let a resolution older than the verifier's clock through
+  const backdated = bind({ issuedAt: "2026-11-01T00:00:00Z" });
+  report(verifyKeyBinding(backdated, enrollerKeys, clock, clock, resolved({ resolvedAt: "2026-11-01T00:01:00Z" })).some((x) => x.includes("resolve it again")), "binding: a backdated issuedAt can't make a stale resolution look fresh (0.89.0)");
+}
 
 // ---- 5. the router: provisional within 72 hours, checked again after
 const L = load("licenses.json"), notes: { to: string; subject: string }[] = [];
@@ -165,6 +174,9 @@ report(notes.slice(before).some((n) => n.to === "pat@home.example" && n.subject.
 // a DID binding's revocation, with no proof, is taken by the router
 clock = "2026-12-14T12:00:00Z";
 dids.set(DID, resolved({ opAt: "2026-12-01T00:00:00Z", resolvedAt: "2026-12-10T12:00:00Z" }));
+const stale = routerFor();
+report(stale.registerKeyBinding(b1).some((x) => x.includes("resolve it again")), "binding: a router taking in a binding resolves its DID again when its copy is older than its own clock, whatever the binding's issuedAt (0.89.0)");
+dids.set(DID, resolved({ opAt: "2026-12-01T00:00:00Z", resolvedAt: clock }));
 const rv = routerFor();
 report(rv.registerKeyBinding(b1).length === 0, "revoke: the router holds Pat's DID binding");
 const { signature: _s1, cosignatures: _c1, didProof: _d1, ...b1Fields } = b1;

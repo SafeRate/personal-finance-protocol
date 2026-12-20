@@ -1,6 +1,6 @@
 /**
  * Service reach (0.85.0, experimental): a service saying which institutions it can reach on a person's behalf that
- * aren't on the protocol themselves, and how. Safe Rate, for one, contacts lenders by hand. It's the service's own
+ * aren't on the protocol themselves, and how: a concierge that contacts lenders by hand, for one. It's the service's own
  * statement, signed in its own namespace, never the institution's: a directory shows it as "not on PFP; this service
  * can reach them", and an institution's own approved provider profile takes its place.
  *

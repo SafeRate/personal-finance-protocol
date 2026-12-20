@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.89.0 — Hardening before launch
+
+Published 2026-12-20. Minor: one new optional manifest field (`manifestHost`); otherwise fixes from a red-team audit of 0.88.0. Every earlier record stays valid.
+
+- **A vouched publisher can't be knocked offline.** Anyone could resend a host-vouched publisher's public id, domain and address as a domain registration, turning it into an unapproved one its host couldn't repair. That's refused now: a vouched party's registration is its host's to change. A host must also be approved before it vouches for anyone.
+- **A forgotten subdomain can't take a publisher's manifest host.** Moving a registration to a subdomain needed the domain's own manifest to list the same keys, which a subdomain could copy. The domain's manifest must now also name the new subdomain in `manifestHost`, a new manifest field.
+- **Key bindings.** A binding whose `revokedAt` was far in the future skipped its DID's proof, yet stayed in force until then. Now only a binding already revoked when it's checked is exempt. A DID's resolution must also be no older than the verifier's own clock, so a backdated `issuedAt` can't let a stale one through.
+- **A breached host can't hide a consent.** The router treated a host-attested consent as already received by its id, which the host chooses. A harmless consent followed by a sensitive one under the same id skipped the fresh step-up and the alert to the person. Consents are now matched by their whole content.
+- **Bodies are read with a cap, as streams.** Manifests, hosted record pages and request bodies were read whole before their size was checked, so a compressed bomb could exhaust a Worker's memory. Each read now stops at its cap.
+- **The snapshot cache.** A query string made a new cache key on every call, and an erasure purged only the bare URL. The snapshot now takes only `after`, and caches under the bare URL. Its first part keeps to the read budget too.
+- **Key alerts.** The hourly refresh pinned keys and sent alerts even for unapproved registrations, to any webhook they named. Now nothing is pinned or alerted before approval, and alerts go only to the publisher's own domain or its managed host's.
+- **Rate limits.** `GET /publishers`, `/erasures` and `/records/{id}/history` are limited like a search; history is paged, 100 revisions at a time (`?from=`, `next`). Every limit counts an IPv6 address by its /64. A legacy MCP batch runs its messages one at a time, and the distribution's question sets and limit tables are kept in the isolate for ten minutes.
+- **Key pinning.** One classical key could sign a "narrowing" change that removed every record key, leaving the publisher unable to sign or handing its keys to its managed host. That's held for the operator now. A key marked `compromised` authorizes no change.
+- **Smaller fixes.**
+  - Header values are trimmed before use, as a signature covers them, so `" abc"` and `"abc"` are one idempotency key.
+  - Merkle inclusion proofs use safe integers (a 32-bit shift wrapped past 2^31) and require 32-byte hashes.
+  - Electronic delivery of a Closing Disclosure or appraisal copy needs E-SIGN consents from the application's household, unexpired, covering this application or everything with the provider, and covering disclosures when they name kinds.
+  - A native signature carried in signing evidence is held to the provider's finalized-DID rule, as one sent directly is.
+- **Repository.** The MISMO column and a column of code spellings are gone from `docs/plan.md`, partner names from this changelog, and the Doppler command from the data-refresh workflow. `NOTICE` names the fonts the site ships (Inter, Inter Tight, IBM Plex Mono) and covers `apps/site/`. The kit says to name the package (`npx -p personal-finance-protocol pfp`) where it isn't installed, since a bare `npx pfp` fetches an unrelated package.
+
 ## 0.88.0 — When a released contact was confirmed
 
 Published 2026-12-20. Minor: a new optional field on the contact release. Every earlier release stays valid.

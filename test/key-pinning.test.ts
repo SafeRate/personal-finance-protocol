@@ -49,8 +49,19 @@ const hostKeyed: SigningSet = { ...pinned, host: { name: "Host", domain: "host.e
 const H2 = [{ key: pq2.secretKey, kid: "h-pq" }];
 const stripped: SigningSet = { host: hostKeyed.host };
 const step1 = keyTransition(PUB, hostKeyed, { ...stripped, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostKeyed), to: signingSetHash(stripped), issuedAt: NOW }, es2.priv, "h-1", H2) }, NOW);
-report(step1.action === "hold" && /isn't signed with a key/.test(step1.reasons[0]) && keyTransition(PUB, hostKeyed, stripped, NOW).action === "hold",
+report(step1.action === "hold" && /isn't signed with a key|removes every record key/.test(step1.reasons[0]) && keyTransition(PUB, hostKeyed, stripped, NOW).action === "hold",
   "attack: a host can't strip the publisher's record keys, signed by its own keys or unsigned", JSON.stringify(step1));
+{ // 0.89.0: nor can the publisher's own classical key alone, as a "narrowing": emptying the record keys is held for the operator
+  const empty: SigningSet = { recordKeys: [] }, toHost: SigningSet = { host: hostKeyed.host };
+  const e1 = act({ ...empty, keyChange: change(empty, { also: [] }) }), e2 = keyTransition(PUB, hostKeyed, { ...toHost, keyChange: change(toHost, { from: hostKeyed, also: [] }) }, NOW);
+  report(e1.action === "hold" && e2.action === "hold" && /removes every record key/.test((e1 as { reasons: string[] }).reasons[0]),
+    "attack: one ES256 key can't empty the record keys, bricking the publisher or handing its keys to its host (0.89.0)", JSON.stringify([e1, e2]).slice(0, 300));
+  // a key reported compromised authorizes no change, even inside its window
+  const marked: SigningSet = { recordKeys: [k("es-1", es1.jwk, { compromised: true }), k("pq-1", pq1.jwk, { required: true })] };
+  const fresh: SigningSet = { recordKeys: [k("es-1", es1.jwk, { compromised: true }), k("pq-1", pq1.jwk, { required: true, validUntil: "2026-12-31T00:00:00Z" })] };
+  const byCompromised = keyTransition(PUB, marked, { ...fresh, keyChange: change(fresh, { from: marked, also: [] }) }, NOW);
+  report(byCompromised.action === "hold", "attack: a key marked compromised authorizes no change (0.89.0)", JSON.stringify(byCompromised).slice(0, 200));
+}
 const hostOnlyPin: SigningSet = { host: hostKeyed.host };
 const grab: SigningSet = { recordKeys: [k("es-evil", evil.jwk), k("pq-evil", evilPq.jwk)], host: { ...hostKeyed.host!, letters: true } };
 const step2 = keyTransition(PUB, hostOnlyPin, { ...grab, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnlyPin), to: signingSetHash(grab), issuedAt: NOW }, es2.priv, "h-1", H2) }, NOW);

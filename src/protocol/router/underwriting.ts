@@ -100,8 +100,7 @@ export const underwritingMethods = {
     const a = parsed.data;
     if (!this.sharedWith(a.applicationId, a.providerId)) return [`${a.applicationId} wasn't shared with ${a.providerId}`];
     { const taken = this.takenBy(this.appraisals, a.id, a.providerId, a.applicationId); if (taken) return [taken]; }
-    if (a.copyDelivered?.method === "electronic" && a.copyDelivered.esignConsentIds!.some((id) => this.esignConsents.get(id)?.providerId !== a.providerId))
-      return ["an electronic copy goes only under E-SIGN consents the borrowers gave this provider, still in force"];
+    { const why = a.copyDelivered?.method === "electronic" ? this.esignCovers(a.copyDelivered.esignConsentIds!, a.providerId, a.applicationId, ["disclosure", "other"]) : undefined; if (why) return [why]; }   // 0.89.0
     const prev = this.appraisals.get(a.id);
     this.appraisals.set(a.id, a);
     if (a.status === "ordered" && !prev) this.milestoneFor(a.applicationId, "appraisal_ordered", "provider");

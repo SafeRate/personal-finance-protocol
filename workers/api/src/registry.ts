@@ -27,6 +27,8 @@ import { checkPublish, nextRevision, keysFromManifest, hostFromManifest, namespa
 import { PUBLISHABLE, type RegistryEntryT, type PublishedRecordT } from "../../../src/protocol/registryRecords";
 import { Manifest, OPERATIONS, defaultDiscoveryKinds } from "../../../src/protocol/protocol";
 import { canonicalHash } from "../../../src/protocol/mandates";
+import { readCapped } from "../../../src/protocol/capped";
+import { clientKey } from "../../../src/protocol/clientKey";
 import { keyTransition, pinSet, signingSetHash, type PinnedSetT } from "../../../src/protocol/keyPinning";
 import { signRequest } from "../../../src/protocol/security";
 import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
@@ -212,7 +214,17 @@ export function alertUrlIssue(url: string): string | undefined {
 /** The address as shown publicly: never with credentials. */
 const shownUrl = (url: string) => { try { const u = new URL(url); u.username = ""; u.password = ""; return u.toString(); } catch { return "(not a URL)"; } };
 
-async function sendKeyAlert(env: RegistryEnv, publisherId: string, a: KeyAlert, at: string): Promise<KeyNotice[]> {
+/**
+ * 0.89.0: a publisher's alerts go only to its own domain (or a subdomain), or its managed host's: a webhook elsewhere
+ * would have the registry post signed requests to a third party of the publisher's choosing.
+ */
+export const alertDomainIssue = (url: string, domains: (string | undefined)[]) => {
+  let h: string;
+  try { h = new URL(url).hostname.toLowerCase(); } catch { return "not a URL"; }
+  return domains.some((d) => d && (h === d.toLowerCase() || h.endsWith(`.${d.toLowerCase()}`))) ? undefined : `it isn't on the publisher's domain or its managed host's`;
+};
+
+async function sendKeyAlert(env: RegistryEnv, publisherId: string, a: KeyAlert, at: string, domains: (string | undefined)[]): Promise<KeyNotice[]> {
   const to = [...new Set(a.to.filter((u): u is string => !!u))];
   const api = env.APP_ENV === "staging" ? "https://api-staging.personalfinanceprotocol.org" : "https://api.personalfinanceprotocol.org";
   const base = { at, status: a.status, set: a.set, ...(a.how ? { how: a.how } : {}) };
@@ -221,7 +233,7 @@ async function sendKeyAlert(env: RegistryEnv, publisherId: string, a: KeyAlert, 
   const body = JSON.stringify({ type: "registry.key_change", status: a.status, publisherId, set: a.set, ...(a.how ? { how: a.how } : {}), ...(a.reasons ? { reasons: a.reasons } : {}), at,
     keys: `${api}/v1/registry/publishers/${encodeURIComponent(publisherId)}/keys` });
   return Promise.all(to.map(async (url): Promise<KeyNotice> => {
-    const bad = alertUrlIssue(url);
+    const bad = alertUrlIssue(url) ?? alertDomainIssue(url, domains);
     if (bad) return { ...base, to: shownUrl(url), result: `not sent: the webhook isn't one the registry posts to (${bad})` };
     if (!dk) return { ...base, to: url, result: "not sent: this registry has no delivery key" };
     try {
@@ -236,9 +248,9 @@ async function sendKeyAlert(env: RegistryEnv, publisherId: string, a: KeyAlert, 
 /** Sends an alert and records it on the registration, best effort: a write that loses a race drops only the notice. */
 async function alertAndRecord(env: RegistryEnv, publisherId: string, a: KeyAlert | undefined, at: string): Promise<void> {
   if (!a) return;
-  const notices = await sendKeyAlert(env, publisherId, a, at);
   const cur = await readJson<Registration>(env, K.publisher(publisherId));
   if (!cur) return;
+  const notices = await sendKeyAlert(env, publisherId, a, at, [cur.value.domain, cur.value.manifest.host?.domain]);
   const pins = pinsOf(cur.value);
   await putRegistration(env, { ...cur.value, keys: { ...pins, notices: [...(pins.notices ?? []), ...notices].slice(-20) } }, cur.etag);
 }
@@ -334,19 +346,35 @@ async function latestOfKind(env: RegistryEnv, kinds: readonly string[], keep: (p
 }
 
 /**
+ * 0.89.0: the distribution's files (index.json, and the gzipped question sets and limit-table shards) kept in the isolate
+ * for ten minutes, so a search doesn't fetch and decompress them again every time. The distribution changes when it's
+ * republished, which a ten-minute copy follows soon enough; a file that couldn't be read isn't kept.
+ */
+const DIST_TTL_MS = 10 * 60_000, distCache = new Map<string, { at: number; value: unknown }>();
+async function distJson<T>(env: RegistryEnv, path: string, gzip: boolean): Promise<T | undefined> {
+  const hit = distCache.get(path);
+  if (hit && Date.now() - hit.at < DIST_TTL_MS) return hit.value as T;
+  const obj = await env.DATA.get(path);
+  if (!obj) return undefined;
+  const value = gzip ? await new Response(obj.body.pipeThrough(new DecompressionStream("gzip"))).json() : await obj.json();
+  if (distCache.size >= 500) distCache.delete(distCache.keys().next().value!);
+  distCache.set(path, { at: Date.now(), value });
+  return value as T;
+}
+
+/**
  * The project's question sets, from the distribution beside the registry (index.json and its gzipped files), which
  * insurance products' questionnaires build on. None when the distribution can't be read: a product that builds on a
  * set is then screened on its own questions, and its screening's `questions.issues` names the set it couldn't find.
  */
 async function projectQuestionSets(env: RegistryEnv): Promise<QuestionSetT[]> {
   try {
-    const index = await (await env.DATA.get("index.json"))?.json() as { entries?: { kind: string; files: { full: { path: string } } }[] } | undefined;
-    const sets = await Promise.all((index?.entries ?? []).filter((e) => e.kind === "question-set").map(async (e) => {
-      const obj = await env.DATA.get(e.files.full.path);
-      const raw = obj ? await new Response(obj.body.pipeThrough(new DecompressionStream("gzip"))).json() : undefined;
+    const index = await distJson<{ entries?: { kind: string; files: { full: { path: string } } }[] }>(env, "index.json", false);
+    const sets = await mapLimit((index?.entries ?? []).filter((e) => e.kind === "question-set"), READ_CONCURRENCY, async (e) => {
+      const raw = await distJson<unknown>(env, e.files.full.path, true);
       const s = QuestionSet.safeParse(raw);
       return s.success ? s.data : undefined;
-    }));
+    });
     return sets.filter((s): s is QuestionSetT => !!s);
   } catch { return []; }
 }
@@ -363,7 +391,7 @@ async function projectLimitTables(env: RegistryEnv, asOf: string, geo: { state?:
     if (!fips && !geo?.state) return [];
     type IndexEntry = { kind: string; id: string; publisher?: string; limit?: string; keyedBy?: LimitTableT["keyedBy"]; effectiveFrom?: string; effectiveTo?: string; checkedAt?: string;
       nationalCents?: number; source?: unknown; files: { shards?: Record<string, { path: string }> } };
-    const index = await (await env.DATA.get("index.json"))?.json() as { entries?: IndexEntry[] } | undefined;
+    const index = await distJson<{ entries?: IndexEntry[] }>(env, "index.json", false);
     const inForce = (index?.entries ?? []).filter((e) => e.kind === "limit-table" && e.effectiveFrom && e.effectiveFrom <= asOf && (!e.effectiveTo || asOf <= e.effectiveTo));
     const tables = await mapLimit(inForce, READ_CONCURRENCY, async (e): Promise<LimitTableT | undefined> => {
       const base = { id: e.id, schemaVersion: "", limit: e.limit as LimitTableT["limit"], keyedBy: e.keyedBy ?? "county_units", publisher: e.publisher ?? "",
@@ -371,8 +399,7 @@ async function projectLimitTables(env: RegistryEnv, asOf: string, geo: { state?:
       if (e.nationalCents != null) return { ...base, nationalCents: e.nationalCents } as LimitTableT;
       const key = e.keyedBy === "state_household_loan_band" ? geo?.state : fips, shard = key ? e.files.shards?.[key] : undefined;
       if (!shard) return undefined;
-      const obj = await env.DATA.get(shard.path);
-      const amounts = obj ? ((await new Response(obj.body.pipeThrough(new DecompressionStream("gzip"))).json()) as { amountsCents?: Record<string, number> }).amountsCents : undefined;
+      const amounts = (await distJson<{ amountsCents?: Record<string, number> }>(env, shard.path, true))?.amountsCents;
       return amounts ? ({ ...base, amountsCents: amounts } as LimitTableT) : undefined;
     });
     return tables.filter((t): t is LimitTableT => !!t);
@@ -401,9 +428,9 @@ async function fetchManifest(host: string): Promise<{ manifest: StoredManifest }
   try { res = await fetch(url, { headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(5000) }); }
   catch (e) { return { error: `couldn't fetch ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (res.status >= 300 && res.status < 400) return { error: `${url} redirects; the manifest must be served at the domain itself` };
-  if (!res.ok) return { error: `${url} returned HTTP ${res.status}` };
-  const text = await res.text();
-  if (text.length > MAX_MANIFEST) return { error: `${url} is over ${MAX_MANIFEST} bytes` };
+  if (!res.ok) { await res.body?.cancel(); return { error: `${url} returned HTTP ${res.status}` }; }
+  const text = await readCapped(res, MAX_MANIFEST);   // 0.89.0: streamed with a cap, so a compressed bomb stops at the cap
+  if (text === undefined) return { error: `${url} is over ${MAX_MANIFEST} bytes` };
   let body: unknown;
   try { body = JSON.parse(text); } catch { return { error: `${url} isn't JSON` }; }
   const m = Manifest.safeParse(body);
@@ -465,7 +492,16 @@ async function currentRegistration(env: RegistryEnv, publisherId: string): Promi
   if (age < MANIFEST_TTL_MS) return r;
   const host = r.manifestHost ?? r.domain, got = await fetchManifest(host);
   if ("manifest" in got && !manifestIssues(got.manifest, publisherId, host).length) {
-    const at = nowIso(), applied = applyPinning(r, got.manifest, at), fresh = { ...applied.reg, fetchedAt: at };
+    const at = nowIso();
+    // 0.89.0: keys are pinned, and changes alerted, only once a publisher is approved, as at registration; before that
+    // the manifest is simply taken (it publishes nothing), with its set added to the history when it changed
+    if (!r.approval) {
+      const pins = pinsOf(r), changed = pins.history.at(-1)?.set !== signingSetHash(got.manifest);
+      const fresh: Registration = { ...r, manifest: got.manifest, fetchedAt: at, keys: { ...pins, history: changed ? [...pins.history, pinSet(got.manifest, at, "registered")] : pins.history } };
+      if (await putRegistration(env, fresh, read!.etag)) return fresh;
+      return (await readJson<Registration>(env, K.publisher(publisherId)))?.value;
+    }
+    const applied = applyPinning(r, got.manifest, at), fresh = { ...applied.reg, fetchedAt: at };
     if (await putRegistration(env, fresh, read!.etag)) { await alertAndRecord(env, publisherId, applied.alert, at); return (await readJson<Registration>(env, K.publisher(publisherId)))?.value ?? fresh; }
     return (await readJson<Registration>(env, K.publisher(publisherId)))?.value;   // someone else wrote it first: theirs stands
   }
@@ -480,15 +516,15 @@ const RegisterBody = z.object({
   acceptLicense: z.literal(LICENSE),
 }).refine((b) => !b.manifestHost || b.manifestHost === b.domain || b.manifestHost.endsWith(`.${b.domain}`), { path: ["manifestHost"], message: "the manifest host is the domain or one of its subdomains" });
 
-async function bodyJson(c: { req: { text: () => Promise<string> } }, max: number): Promise<{ body: unknown } | { error: string; status: 400 | 413 }> {
-  const text = await c.req.text();
-  if (new TextEncoder().encode(text).length > max) return { error: `the body is over ${max} bytes`, status: 413 };
+async function bodyJson(c: { req: { raw: Request } }, max: number): Promise<{ body: unknown } | { error: string; status: 400 | 413 }> {
+  const text = await readCapped(c.req.raw, max);   // 0.89.0: streamed with a cap, never read whole first
+  if (text === undefined) return { error: `the body is over ${max} bytes`, status: 413 };
   try { return { body: JSON.parse(text) }; } catch { return { error: "the body isn't JSON", status: 400 }; }
 }
 
 async function limited(env: RegistryEnv, ip: string | undefined, limiter = env.PUBLISH_LIMITER): Promise<boolean> {
   if (!limiter) return false;
-  return !(await limiter.limit({ key: ip ?? "unknown" })).success;
+  return !(await limiter.limit({ key: clientKey(ip) })).success;   // 0.89.0: an IPv6 address counts by its /64
 }
 type Ctx = { env: RegistryEnv; req: { header: (n: string) => string | undefined }; header: (n: string, v: string) => void; json: (b: unknown, s: 429) => Response };
 /** The reads that scan a kind are limited per address, as writes are; undefined when the call may go ahead. */
@@ -584,11 +620,9 @@ async function fetchHostedText(url: string): Promise<{ text: string } | { error:
   try { res = await fetch(url, { headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10000) }); }
   catch (e) { return { error: `couldn't fetch ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (res.status >= 300 && res.status < 400) return { error: `${url} redirects; the records must be served where the manifest says` };
-  if (!res.ok) return { error: `${url} returned HTTP ${res.status}` };
-  const declared = Number(res.headers.get("content-length") ?? 0);
-  if (declared > MAX_HOSTED_LIST) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
-  const text = await res.text();
-  if (new TextEncoder().encode(text).length > MAX_HOSTED_LIST) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
+  if (!res.ok) { await res.body?.cancel(); return { error: `${url} returned HTTP ${res.status}` }; }
+  const text = await readCapped(res, MAX_HOSTED_LIST);   // 0.89.0: streamed with a cap
+  if (text === undefined) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
   return { text };
 }
 
@@ -835,6 +869,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const issues = manifestIssues(got.manifest, publisherId, host);
     if (issues.length) return c.json({ error: issues[0] }, 422);
     const priorRead = await readJson<Registration>(c.env, K.publisher(publisherId)), prior = priorRead?.value;
+    // 0.89.0: a vouched publisher's registration is its host's to change; anyone can read its domain and address, so
+    // resending them here must not turn it into an unapproved domain registration its host can't then repair
+    if (prior && trustOf(prior).level === "host_vouched") return c.json({ error: `${publisherId} is vouched for by its host, ${(trustOf(prior) as { host: string }).host}; its host changes its registration` }, 409);
     // Moving a registered publisher's manifest to another subdomain replaces its keys, and a subdomain (a forgotten
     // CNAME, a host's customer subdomain) proves less than the registration it would replace. So the move needs the
     // domain itself: as the new host, or serving a manifest with the same record keys and managed host as the new one.
@@ -842,8 +879,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const priorHost = prior && trustOf(prior).level === "domain_verified" ? prior.manifestHost ?? prior.domain : undefined;
     if (priorHost && priorHost !== host && host !== domain) {
       const apex = await fetchManifest(domain);
-      if ("error" in apex || manifestIssues(apex.manifest, publisherId, domain).length || signingSetOf(apex.manifest) !== signingSetOf(got.manifest))
-        return c.json({ error: `${publisherId} is registered with its manifest at ${priorHost}. To move it to ${host}, serve a manifest with the same record keys and managed host at ${domain} itself` }, 409);
+      // 0.89.0: and it names the new host (manifestHost): a subdomain can copy the domain's public keys, so matching keys alone don't show the domain chose it
+      if ("error" in apex || manifestIssues(apex.manifest, publisherId, domain).length || signingSetOf(apex.manifest) !== signingSetOf(got.manifest) || (apex.manifest as { manifestHost?: string }).manifestHost !== host)
+        return c.json({ error: `${publisherId} is registered with its manifest at ${priorHost}. To move it to ${host}, serve a manifest at ${domain} itself with the same record keys and managed host, naming ${host} as its manifestHost` }, 409);
     }
     // an approval is for one domain: a registration from another replaces only one that's still awaiting approval
     if (prior?.approval && prior.domain !== domain) return c.json({ error: `${publisherId} is approved for ${prior.domain}` }, 409);
@@ -913,6 +951,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const body = b.body as { publisherId?: string; hostPublisherId?: string; method?: string; nmlsId?: string; checkedAt?: string };
     const host = typeof body?.hostPublisherId === "string" ? await currentRegistration(c.env, body.hostPublisherId) : undefined;
     if (!host || trustOf(host).level !== "domain_verified") return c.json({ error: "the host must be a registered, domain-verified publisher" }, 422);
+    // 0.89.0: and approved: an unapproved registration vouches for no one, so it can't fill the registry with registrations
+    if (!(await approved(c.env, host))) return c.json({ error: "the host must be approved by this registry before it vouches for anyone" }, 422);
     const issues = verifyVouch(b.body, keysFromManifest(host.manifest.recordKeys ?? []));
     if (issues.length) return c.json({ error: "refused", issues }, 422);
     if (namespaceOf(body.publisherId!) !== namespaceOf(host.publisherId)) return c.json({ error: `a vouched publisher lives in its host's namespace (${namespaceOf(host.publisherId)}:...)` }, 422);
@@ -940,6 +980,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
 
   /** Every registered publisher: its id, domain, manifest host, and when it registered. */
   .get("/publishers", async (c) => {
+    const slow = await searchLimited(c);   // 0.89.0: a page reads up to 100 registrations and their approvals
+    if (slow) return slow;
     const cursor = c.req.query("cursor");
     const listed = await c.env.DATA.list({ prefix: "published/publishers/", limit: 100, ...(cursor ? { cursor } : {}) });
     const out = await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => {
@@ -1130,6 +1172,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    * be empty with a cursor to the next.
    */
   .get("/erasures", async (c) => {
+    const slow = await searchLimited(c);   // 0.89.0
+    if (slow) return slow;
     type Note = Erasure & { hashes?: string[]; idHash?: string };
     const shown = async (v: Note) => ({ idHash: v.idHash ?? await erasureIdHash(v.id), kind: v.kind, publisherIdHash: await erasurePublisherHash(v.publisherId), erasedAt: v.erasedAt, reason: v.reason, revisions: v.revisions });
     const id = c.req.query("id"), publisher = c.req.query("publisher");
@@ -1138,16 +1182,21 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       return c.json({ erasures: v && (publisher === undefined || v.publisherId === publisher) ? [await shown(v)] : [], cursor: null });
     }
     const cursor = c.req.query("cursor");
-    const listed = await c.env.DATA.list({ prefix: K.erasure(), limit: 1000, ...(cursor ? { cursor } : {}) });
+    const listed = await c.env.DATA.list({ prefix: K.erasure(), limit: 100, ...(cursor ? { cursor } : {}) });   // 0.89.0: 100 a page
     const notes = await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => { const v = (await readJson<Note>(c.env, o.key))?.value; return v && (publisher === undefined || v.publisherId === publisher) ? shown(v) : undefined; });
     return c.json({ erasures: notes.filter(Boolean), cursor: listed.truncated ? listed.cursor : null });
   })
 
   .get("/records/:id/history", async (c) => {
+    // 0.89.0: limited like a search, read a few at a time, and paged: at most 100 revisions from ?from= (a revision number)
+    const slow = await searchLimited(c);
+    if (slow) return slow;
     const h = (await readJson<History>(c.env, K.history(c.req.param("id"))))?.value;
     if (!h) return c.json({ error: "not found" }, 404);
     if (!h.entries.length && h.erased) return c.json({ error: "erased", erased: h.erased }, 410);
-    return c.json({ id: h.id, ...(h.erased ? { erased: h.erased } : {}), revisions: (await Promise.all(h.entries.map((e) => entryOf(c.env, e)))).filter(Boolean) });
+    const from = Number(c.req.query("from") ?? 1), page = h.entries.filter((e) => e.revision >= (Number.isFinite(from) ? from : 1)).slice(0, 100);
+    const after = h.entries.find((e) => e.revision > (page.at(-1)?.revision ?? Infinity));
+    return c.json({ id: h.id, ...(h.erased ? { erased: h.erased } : {}), revisions: (await mapLimit(page, READ_CONCURRENCY, (e) => entryOf(c.env, e))).filter(Boolean), ...(after ? { next: after.revision } : {}) });
   })
 
   .get("/records/:id", async (c) => {
@@ -1435,11 +1484,15 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
    */
   .get("/snapshot", async (c) => {
     const HISTORY = "published/history/", after = c.req.query("after");
-    if (after !== undefined && !after.startsWith(HISTORY)) return c.json({ error: "after is the value a previous part's Link header gave" }, 400);
+    // 0.89.0: after is the only parameter, and it names a history; anything else would be a new cache key each time
+    if (Object.keys(c.req.queries()).some((k) => k !== "after")) return c.json({ error: "the snapshot takes only after, the value a previous part's Link header gave" }, 400);
+    if (after !== undefined && (!after.startsWith(HISTORY) || after === HISTORY)) return c.json({ error: "after is the value a previous part's Link header gave" }, 400);
     // The whole snapshot (the first part) is served from the edge cache for its five minutes, and an erasure purges it;
-    // later parts aren't cached, so no copy of an erased record outlives the purge. It's limited like a search.
+    // later parts aren't cached, so no copy of an erased record outlives the purge. It's limited like a search. 0.89.0:
+    // cached under the bare URL, the one key the purge clears
     const cache = after === undefined ? (globalThis as { caches?: { default?: Cache } }).caches?.default : undefined;
-    const hit = await cache?.match(c.req.raw);
+    const cacheKey = new Request(`${new URL(c.req.url).origin}/v1/registry/snapshot`);
+    const hit = await cache?.match(cacheKey);
     if (hit) return new Response(hit.body, hit);
     const slow = await searchLimited(c);
     if (slow) return slow;
@@ -1448,18 +1501,25 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     for (;;) {
       const listed = await c.env.DATA.list({ prefix: HISTORY, limit: 100, ...(startAfter ? { startAfter } : {}) });
       const histories = await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => (await readJson<History>(c.env, o.key))?.value);
-      const refs = histories.flatMap((h) => h?.entries ?? []);
       reads += 1 + listed.objects.length;
-      // stop before a page that would pass the budget, unless it's the first (a part always makes progress)
-      if (lines.length && reads + refs.length > READ_BUDGET && listed.objects.length) { next = startAfter; break; }
+      // 0.89.0: take histories while their revisions fit the budget, the first page too; a part always takes at least one
+      // history, so it makes progress
+      let take = 0, refsTaken = 0;
+      while (take < histories.length) {
+        const n = histories[take]?.entries.length ?? 0;
+        if ((lines.length || take) && reads + refsTaken + n > READ_BUDGET) break;
+        refsTaken += n; take++;
+      }
+      const refs = histories.slice(0, take).flatMap((h) => h?.entries ?? []);
       reads += refs.length;
       for (const e of await mapLimit(refs, READ_CONCURRENCY, (r) => entryOf(c.env, r))) if (e) lines.push(JSON.stringify(e));
+      if (take < listed.objects.length) { next = take ? listed.objects[take - 1].key : startAfter; break; }
       if (!listed.truncated || !listed.objects.length) break;
       startAfter = listed.objects.at(-1)!.key;
     }
     const headers: Record<string, string> = { "content-type": "application/x-ndjson", "cache-control": cache ? "public, max-age=300" : "no-store" };
     if (next) headers.link = `<${new URL(`/v1/registry/snapshot?after=${encodeURIComponent(next)}`, c.req.url).toString()}>; rel="next"`;
     const res = new Response(lines.join("\n") + (lines.length ? "\n" : ""), { headers });
-    await cache?.put(c.req.raw, res.clone());
+    await cache?.put(cacheKey, res.clone());
     return res;
   });

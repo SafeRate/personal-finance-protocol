@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.88`.** A patch release (0.88.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.89`.** A patch release (0.89.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -592,7 +592,7 @@ A binding states:
 - when;
 - optionally, an expiry or the binding it supersedes.
 
-Bindings are revoked by sending them again with `revokedAt`. A key already bound to someone else is refused.
+Bindings are revoked by sending them again with `revokedAt`. A key already bound to someone else is refused. From 0.89.0 a binding is exempt from its DID's proof only once its `revokedAt` has passed when it's checked: one revoked only later is in force, and checked like any other. A DID's resolution must also be no older than the verifier's own clock (less five minutes), whatever the binding's `issuedAt` says.
 
 A binding links a person to a household, so it isn't published to a public registry. It travels with the mandates it vouches for, and the enroller answers for its status.
 
@@ -1308,6 +1308,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - The host signs a vouch saying how it checked them. For example, an NMLS check, a manual review of the claim, a state license, or in person.
   - The party is registered in the host's namespace with trust `host_vouched`. The host signs its records on its behalf.
   - Registrations and discovery results show each publisher's trust level. That is `domain_verified`, or `host_vouched` with the host and method.
+  - From 0.89.0 the host must be approved by the registry before it vouches, and a vouched party's registration is its host's to change: a domain registration sent for it is refused, since its id, domain and address are public.
   - The vouch can give the party its own address under the host's domain, `manifestHost`, such as `acme.hosted.host.example`. The party's manifest, `poppy.json` and endpoints are served there, so agents and the integration checker can reach it like any provider.
   - The address must be a subdomain of the host's verified domain. The manifest there must name the party, and name the host as its managed host. Trust stays `host_vouched`: the address shows where the party is served, not that it proved a domain of its own.
 - **Owned by the publisher.** A record's id is in the publisher's namespace. A record that names an institution names the publisher.
@@ -1366,7 +1367,7 @@ The protocol defines the role, and any party can run one. A provider can publish
   - So nobody can publish as `acme:` from their own domain, and a squatter who registers first claims nothing.
 - **Registration and freshness.** A publisher registers with its institution id and its domain, and accepts the registry's license. If the manifest isn't served from the domain itself, it also gives the subdomain serving it.
   - The registry fetches the manifest there and keeps its keys and managed host.
-  - Once registered, only the domain itself can move the manifest to another subdomain. Either the domain becomes the new manifest host, or it serves a manifest with the same record keys and managed host.
+  - Once registered, only the domain itself can move the manifest to another subdomain. Either the domain becomes the new manifest host, or it serves a manifest with the same record keys and managed host. From 0.89.0 that manifest must also name the new subdomain as its `manifestHost`: a forgotten subdomain can copy the domain's public keys, so matching keys alone don't show the domain chose it.
   - A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys. Copying the current public keys into a manifest proves nothing.
   - The registry fetches the manifest again when its copy is over an hour old. That way rotated keys and ended grants take effect. It keeps using a copy under a day old if the domain can't be reached.
 - **Key pinning (0.69.0, tightened in 0.70.0).** A registry keeps the signing set it verified for a publisher (its record keys, managed host, `deliveryKeys` and, from 0.71.0, `keyAlerts`) and believes no manifest on its own word about them. Someone able to forge a TLS certificate could otherwise serve a manifest listing their own keys, ML-DSA included, or cut the publisher's keys down until it can sign nothing. `src/protocol/keyPinning.ts` has the rules, and `test/key-pinning.test.ts` exercises them.
@@ -1374,10 +1375,11 @@ The protocol defines the role, and any party can run one. A provider can publish
   - **A change that only narrows** (a key removed, given an earlier `validUntil`, marked `compromised` or `required`, a host's grant cut back or ended) may be signed by any one valid pinned key, so a publisher that has lost its ML-DSA key can still revoke. Every signature present must still verify.
   - **A change that adds or widens** anything needs the hybrid signature every other record does. Widening includes a new key, a different public key under a pinned key id, a later `validUntil`, dropping `compromised` or `required`, and a new host, kind or letters grant.
   - **Who authorizes.** The publisher's own pinned record keys. A managed host's keys authorize only for a publisher with no record keys, and then only changes to the host's own keys: never the publisher's record keys, nor the host's domain, kinds, letters or term. So a host can't strip a lender's keys and add its own.
+  - **From 0.89.0, no change may remove every record key** of a publisher that has them: it would leave the publisher unable to sign, or hand its keys' authority to its managed host. Only the operator approves it. A key marked `compromised` authorizes no change, and doesn't count as a valid ML-DSA key.
   - **No change may leave a publisher with record keys but no valid ML-DSA-65 or ML-DSA-87 key** among them: it couldn't sign anything again, a keyChange included.
   - **Anything else is held.** The registration stays exactly as it was, manifest and manifest host included, and the change shows as pending. The operator may adopt it after checking with the publisher out of band, for example after a lost key: `POST /v1/registry/publishers/{id}/keys/approve`, with the admin credential, a listed approver and the held set's hash. The approver is recorded but not published. Registering again doesn't get around it: an approved publisher's re-registration is pinned the same way and answers 202 with the held change.
   - **The history is public and append-only.** `GET /v1/registry/publishers/{id}/keys` lists every set adopted, with when and how (`registered`, `narrowed`, `signed` or `approved`), and any held change. A revoked and re-registered publisher keeps its history. A mirror verifies each record against the set pinned when the registry received it (`pinnedAt`).
-  - **Alerts (0.71.0).** A manifest may name `keyAlerts.webhook`, an https address where the registry tells the publisher about changes to its keys. It's part of the pinned set, so moving it is a key change that needs the hybrid signature, and a managed host can't move it. The registry posts a notice when a change is held (once per held set, to the address pinned before it, never one the unbelieved manifest names) and when one is adopted, signed or approved (to the address pinned before and, if it changed, the new one). An approval obtained by deceiving the operator is loud.
+  - **Alerts (0.71.0).** A manifest may name `keyAlerts.webhook`, an https address where the registry tells the publisher about changes to its keys. It's part of the pinned set, so moving it is a key change that needs the hybrid signature, and a managed host can't move it. The registry posts a notice when a change is held (once per held set, to the address pinned before it, never one the unbelieved manifest names) and when one is adopted, signed or approved (to the address pinned before and, if it changed, the new one). An approval obtained by deceiving the operator is loud. From 0.89.0 alerts go only to an address on the publisher's own domain (or a subdomain) or its managed host's, and a publisher's keys are pinned, and alerts sent, only once it's approved; before that its manifest is refreshed as it stands.
     - The notice is JSON: `type` `registry.key_change`, `status` `held` or `adopted`, `publisherId`, the set's hash, `how`, any `reasons`, `at`, and a link to the history. It's signed with RFC 9421 by the registry's delivery key, `agent-id` `registry.personalfinanceprotocol.org`. The key is listed in `deliveryKeys` in the project's manifest at `https://personalfinanceprotocol.org/.well-known/personal-finance.json`, and verified with `verifyRequest`.
     - One try per address, three seconds each. Every alert, with where it went and what happened, is listed publicly under `notices` at `GET /v1/registry/publishers/{id}/keys`.
     - The webhook address is public. A receiver relies on the registry's signature, not a secret in the URL. From 0.71.1 the registry posts only to https on the default port, to a domain name (never an IP literal), with no credentials in the URL; otherwise the notice says why it wasn't sent.
@@ -1412,12 +1414,12 @@ Its endpoints work like this:
     - A registry stores each record with the page's envelope, signature, `leafIndex` and inclusion proof (`batch` on the published record), so it can travel alone and be verified by `verifyRecord`. A record traveling alone still carries the page's signature: the saving is in bulk, not in one record.
     - A published record carries its own `signature` or a `batch`, never both. `institution`, `license`, `person-profile` and `provider-profile` records stand alone and are never batched.
     - Keys are judged as for any record. A page signed by a key later marked compromised voids each of its records received after the key's `validUntil`.
-- `GET /records`, `/records/{id}`, `/records/{id}/history`, `/publishers` and `/publishers/{id}` read. `/records/{id}` takes `?revision=`.
+- `GET /records`, `/records/{id}`, `/records/{id}/history`, `/publishers` and `/publishers/{id}` read. `/records/{id}` takes `?revision=`. From 0.89.0 `/records/{id}/history` gives at most 100 revisions, from `?from=` (a revision number), with `next` when there are more; it, `/publishers` and `/erasures` are rate-limited like a search, and every limit counts an IPv6 address by its /64.
 - `GET /records` takes `?publisherId=` and `?kind=`. It and `GET /publishers` return up to 100 at a time, with a `cursor` for the next page.
 - `GET /providers` is `find_providers`, and `POST /products/search` is `discover_products`. Both are open.
 - `POST /letters/verify` is `verify_letter`. It checks a letter against the keys and NMLS id the registry has on file.
 - `GET /institutions/{id}/facts` returns the facts others state about an institution, labeled as theirs.
-- `GET /snapshot` returns every revision as NDJSON for mirrors. Erased records aren't in it. A large registry serves it in parts: a `Link` header with `rel="next"` points to the next, at `?after=`.
+- `GET /snapshot` returns every revision as NDJSON for mirrors. Erased records aren't in it. A large registry serves it in parts: a `Link` header with `rel="next"` points to the next, at `?after=`. From 0.89.0 `after` is its only parameter, and the first part is cached under the bare URL, the one an erasure purges.
 - A search or listing that reaches the registry's read limit says `incomplete: true`, rather than presenting a partial list as complete.
 - `POST /records/{id}/erase` erases a person profile. It needs the registry's admin credential and names the reason: `person_request`, `publisher_request` or `legal`.
 - `GET /erasures` lists what was erased, with no content and with record ids and publisher ids hashed. `?id=` checks one id, and `?publisher=` filters each page of the list to one publisher.

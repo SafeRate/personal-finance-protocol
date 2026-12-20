@@ -1,7 +1,7 @@
-# Requirements checklist (v0.88)
+# Requirements checklist (v0.89)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 315 statements:
-2 SHOULD NOT, 105 MUST NOT, 57 MUST, 10 SHOULD, 36 REFUSED, 62 ONLY, 43 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 321 statements:
+2 SHOULD NOT, 105 MUST NOT, 60 MUST, 10 SHOULD, 36 REFUSED, 65 ONLY, 43 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-48fb3a`: A patch release (0.88.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-efe519`: A patch release (0.89.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -115,6 +115,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **SHOULD** `pfp-6-920646`: Verification beyond email is recommended, not required.
 - [ ] **MUST NOT** `pfp-6-db65dd`: Texts never name lenders.
 - [ ] **REFUSED** `pfp-6-869078`: A key already bound to someone else is refused.
+- [ ] **ONLY** `pfp-6-e2cf7a`: From 0.89.0 a binding is exempt from its DID's proof only once its `revokedAt` has passed when it's checked: one revoked only later is in force, and checked like any other.
+- [ ] **MUST** `pfp-6-8e02e7`: A DID's resolution must also be no older than the verifier's own clock (less five minutes), whatever the binding's `issuedAt` says.
 - [ ] **MUST NOT** `pfp-6-19bdba`: A `did:web` on the enroller's own registrable domain is refused, since it would name the custodian forever and could never move.
 - [ ] **MUST NOT** `pfp-6-5f1e27`: Each person's rotation keys and custodian key are the custodian's for that person alone, so its customers can't be grouped by key in the public directory.
 - [ ] **MUST NOT** `pfp-6-24b8b0`: It is never in a scenario.
@@ -314,6 +316,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REQUIRED** `pfp-11a-075692`: In keys.json, the ML-DSA key is marked required from 2026-11-30T03:09:10Z.
 - [ ] **REFUSED** `pfp-11a-108157`: From the cutoff, an attestation without that cosignature is refused.
 - [ ] **MUST NOT** `pfp-11a-790701`: They're always shown as the publisher's statement, never the institution's own.
+- [ ] **MUST** `pfp-11a-53e9c9`: From 0.89.0 the host must be approved by the registry before it vouches, and a vouched party's registration is its host's to change: a domain registration sent for it is refused, since its id, domain and address are public.
 - [ ] **MUST** `pfp-11a-0a7c14`: The address must be a subdomain of the host's verified domain.
 - [ ] **MUST** `pfp-11a-9d7c6b`: The manifest there must name the party, and name the host as its managed host.
 - [ ] **MUST NOT** `pfp-11a-525492`: They are filed under an id derived from them, never one added to them.
@@ -330,14 +333,17 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-11a-0418e2`: Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
 - [ ] **MUST NOT** `pfp-11a-212418`: It never records publicly who approved.
 - [ ] **REFUSED** `pfp-11a-d21379`: It refuses the namespace to any other domain.
+- [ ] **MUST** `pfp-11a-874556`: From 0.89.0 that manifest must also name the new subdomain as its `manifestHost`: a forgotten subdomain can copy the domain's public keys, so matching keys alone don't show the domain chose it.
 - [ ] **MUST NOT** `pfp-11a-d59b09`: A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys.
 - [ ] **REQUIRED** `pfp-11a-2b320e`: Every change needs a `keyChange` in the new manifest: the publisher's id, `from` the hash of the pinned signing set, `to` the hash of the new one, and `issuedAt`, signed (`pf-keychange+jwt`) by keys valid in the pinned set at the registry's own time.
 - [ ] **MUST** `pfp-11a-0fab21`: Every signature present must still verify.
 - [ ] **REQUIRED** `pfp-11a-1482c0`: A change that adds or widens anything needs the hybrid signature every other record does.
 - [ ] **MUST NOT** `pfp-11a-9d249d`: A managed host's keys authorize only for a publisher with no record keys, and then only changes to the host's own keys: never the publisher's record keys, nor the host's domain, kinds, letters or term.
 - [ ] **MUST NOT** `pfp-11a-443a4a`: So a host can't strip a lender's keys and add its own.
+- [ ] **ONLY** `pfp-11a-d5543e`: Only the operator approves it.
 - [ ] **MUST NOT** `pfp-11a-34a078`: It's part of the pinned set, so moving it is a key change that needs the hybrid signature, and a managed host can't move it.
 - [ ] **MUST NOT** `pfp-11a-9b0747`: The registry posts a notice when a change is held (once per held set, to the address pinned before it, never one the unbelieved manifest names) and when one is adopted, signed or approved (to the address pinned before and, if it changed, the new one).
+- [ ] **ONLY** `pfp-11a-bb3745`: From 0.89.0 alerts go only to an address on the publisher's own domain (or a subdomain) or its managed host's, and a publisher's keys are pinned, and alerts sent, only once it's approved; before that its manifest is refreshed as it stands.
 - [ ] **MUST NOT** `pfp-11a-045934`: From 0.71.1 the registry posts only to https on the default port, to a domain name (never an IP literal), with no credentials in the URL; otherwise the notice says why it wasn't sent.
 - [ ] **MUST NOT** `pfp-11a-2d4be1`: Registration writes are conditional on what was read, so an hourly re-fetch racing an approval can't undo it.
 - [ ] **MUST** `pfp-11a-d3af9f`: A router, or an agent that verifies records, letters or evidence, must check a provider's signatures against a pinned set: one it takes from a registry, or one it pins itself with `keyTransition` and the same rules.
