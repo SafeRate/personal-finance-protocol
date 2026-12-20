@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.86`.** A patch release (0.86.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.87`.** A patch release (0.87.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1569,9 +1569,13 @@ The router keeps a request's borrowers informed and takes quotes they forward. N
 - **Releasing contact details**, with the `contact-release` schema. When the shopper chooses a provider, each person released appears under their own consent, as section 6 describes. Each appears with:
   - their name
   - their emails and phones, marking the preferred ones and the numbers cleared for texts
+  - from 0.87.0, for each number, whether it's cleared for calls (`callOk`): `true`, the person agreed to be called at it by this provider; `false`, it's for texts or for checking who they are, not for calls; absent, they weren't asked
+  - from 0.87.0, the consent behind each: `consent` on an email, and `textConsent` and `callConsent` on a number, kept apart so agreeing to texts is never read as agreeing to calls. Each says when the person agreed and gives a digest of the exact wording they were shown, which names this provider and the one way it covers. A number carries `textConsent` only when `textOk`, and `callConsent` only when `callOk` is true. The shopper's custodian keeps the wording and can show it.
   - how they prefer to be reached
 
   Only the chosen provider receives it.
+
+  A release is the person's consent to this one provider, for the ways it names. It doesn't override the provider's own obligations: its internal Do Not Call list, the calling and texting laws that apply to it, and the hours it may call or text. A person who withdraws their consent (`consent.revoked`) withdraws these too.
 
 People in a household carry their name and contacts, `contacts`. Contacts are emails and phones. Each has a label, preferred flag, and verification time, and phones also carry the person's text consent.
 

@@ -43,6 +43,55 @@
           }
         ]
       }
+    },
+    {
+      "name": "callingConsent",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "email",
+                "value": "pat@home.example",
+                "preferred": false,
+                "consent": {
+                  "grantedAt": "2026-12-20T15:00:00Z",
+                  "wordingHash": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+                }
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": true,
+                "textOk": true,
+                "callOk": true,
+                "textConsent": {
+                  "grantedAt": "2026-12-20T15:00:00Z",
+                  "wordingHash": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+                },
+                "callConsent": {
+                  "grantedAt": "2026-12-20T15:00:00Z",
+                  "wordingHash": "sha256:4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a"
+                }
+              },
+              {
+                "kind": "phone",
+                "value": "+13125550112",
+                "preferred": false,
+                "textOk": true,
+                "callOk": false
+              }
+            ],
+            "prefers": "call"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -107,6 +156,92 @@
             },
             "contacts": [],
             "prefers": "text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prefersCallsNoneCleared",
+      "expectIssue": "prefers calls, but every number is marked not for calls",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": true,
+                "textOk": true,
+                "callOk": false
+              }
+            ],
+            "prefers": "call"
+          }
+        ]
+      }
+    },
+    {
+      "name": "callConsentWithoutClearance",
+      "expectIssue": "call consent goes with a number cleared for calls",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": true,
+                "textOk": true,
+                "textConsent": {
+                  "grantedAt": "2026-12-20T15:00:00Z",
+                  "wordingHash": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+                },
+                "callConsent": {
+                  "grantedAt": "2026-12-20T15:00:00Z",
+                  "wordingHash": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "consentDigestNamesAlgorithm",
+      "expectIssue": "people.0.contacts.0.callConsent.wordingHash",
+      "record": {
+        "people": [
+          {
+            "personId": "example:pat",
+            "role": "borrower",
+            "name": {
+              "given": "Pat",
+              "family": "Shopper"
+            },
+            "contacts": [
+              {
+                "kind": "phone",
+                "value": "+13125550111",
+                "preferred": true,
+                "callOk": true,
+                "callConsent": {
+                  "grantedAt": "2026-12-20T15:00:00Z",
+                  "wordingHash": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+                }
+              }
+            ]
           }
         ]
       }

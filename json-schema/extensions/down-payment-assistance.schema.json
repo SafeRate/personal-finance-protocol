@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.86/down-payment-assistance.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.87/down-payment-assistance.schema.json",
   "title": "Down payment assistance",
   "description": "Experimental. A down payment assistance program: money toward a home buyer's down payment or closing costs, published by whoever runs it, such as a housing finance agency, a city or a nonprofit. It's a grant or a second lien behind the first mortgage. Lenders that participate name it on their mortgage products (extension.downPaymentAssistance), so a search finds the program and who offers it.",
   "x-stability": "experimental",

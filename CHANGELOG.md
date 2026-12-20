@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.87.0 — Whether a lender may call, and the consent behind it
+
+Published 2026-12-20. Minor: new optional fields on the contact release. Every earlier release stays valid.
+
+- **Calls, not only texts.** A released phone number already said whether the person agreed to texts (`textOk`). It now says whether they agreed to calls from this lender (`callOk`):
+  - `true`: the person agreed to be called at this number by this lender.
+  - `false`: the number is for texts or for checking who they are, not for calls.
+  - absent: they weren't asked, as in every release before 0.87.0, and the lender follows its own rules.
+
+  A person who prefers calls needs at least one number not marked `callOk: false`.
+- **The consent travels with the release.** A released email can carry `consent`, and a number `textConsent` and `callConsent`, kept apart so agreeing to texts is never read as agreeing to calls. Each gives when the person agreed and a digest of the exact wording they were shown, which names the lender and the one way it covers. A lender can keep these in its own consent records. Each digest names its algorithm; a number carries `textConsent` only when `textOk`, and `callConsent` only when `callOk` is true.
+- **A release doesn't replace the lender's own duties.** PROTOCOL section 13a says so: a lender still keeps its internal Do Not Call list, the calling and texting laws that apply to it, and its calling hours. Withdrawing the consent (`consent.revoked`) withdraws these permissions too.
+
 ## 0.86.2 — A listing is taken over only by its lender
 
 Published 2026-12-20. Patch: no schema changes. The audit of 0.86.1 found two problems in the takeover, both fixed before the directory is loaded at scale.

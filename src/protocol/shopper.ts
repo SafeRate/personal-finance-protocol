@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { Hostname, IsoDateTime, RecordId } from "../core/primitives";
+import { Hostname, IsoDateTime, RecordId, digestShapeIssues } from "../core/primitives";
 import { Phone } from "../core/shopper";
 
 /** What a borrower can be told about. Lenders' own events stay with lenders. */
@@ -57,6 +57,13 @@ export const ShopperNotifications = z.object({
 export type ShopperNotificationsT = z.infer<typeof ShopperNotifications>;
 
 /**
+ * 0.87.0: what the person agreed to for one email address or number, for the provider's own consent records (a calling
+ * or texting law, a Do Not Call list): when they agreed, and a digest of the exact wording they were shown, which names
+ * this provider and the one way it covers (email, texts or calls), so a texting consent is never read as a calling one. The wording itself stays with the shopper's custodian, which can show it.
+ */
+export const ChannelConsent = z.strictObject({ grantedAt: IsoDateTime, wordingHash: z.string().min(1) });
+
+/**
  * Contact details released to a provider the shopper chose, for each person who agreed. Every person listed needs
  * their own signed data-sharing consent naming the provider and the request.
  */
@@ -66,9 +73,17 @@ export const ContactRelease = z.object({
     role: z.enum(["borrower", "coborrower", "cosigner", "guarantor"]),
     name: z.object({ given: z.string().min(1), family: z.string().min(1) }),
     contacts: z.array(z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("email"), value: z.email(), preferred: z.boolean().default(false) }),
-      /** textOk: the person agreed to be texted at this number by this provider. */
-      z.object({ kind: z.literal("phone"), value: Phone, preferred: z.boolean().default(false), textOk: z.boolean().default(false) }),
+      z.object({ kind: z.literal("email"), value: z.email(), preferred: z.boolean().default(false),
+        /** 0.87.0: when the person agreed to email from this provider, and the wording they agreed to. */
+        consent: ChannelConsent.optional() }),
+      /**
+       * textOk: the person agreed to be texted at this number by this provider. callOk (0.87.0): true, they agreed to
+       * be called at it by this provider; false, the number is for texts or checking who they are, not for calls;
+       * absent, they weren't asked (as in every release before 0.87.0), and the provider follows its own rules.
+       */
+      z.object({ kind: z.literal("phone"), value: Phone, preferred: z.boolean().default(false), textOk: z.boolean().default(false), callOk: z.boolean().optional(),
+        /** 0.87.0: when the person agreed to texts (with textOk) and to calls (with callOk), each with the wording they agreed to. */
+        textConsent: ChannelConsent.optional(), callConsent: ChannelConsent.optional() }),
     ])).min(1),
     /** How the person would like to be reached first, if they said. */
     prefers: z.enum(["email", "call", "text"]).optional(),
@@ -79,7 +94,15 @@ export const ContactRelease = z.object({
   if (!r.people.some((p) => p.role === "borrower")) ctx.addIssue({ code: "custom", path: ["people"], message: "one person is the borrower" });
   r.people.forEach((p, i) => {
     if (p.prefers === "text" && !p.contacts.some((c) => c.kind === "phone" && c.textOk)) ctx.addIssue({ code: "custom", path: ["people", i, "prefers"], message: "prefers text, but no number is cleared for texts" });
+    // 0.87.0: these rules read only fields 0.87.0 added, so every earlier release stays valid
+    const phones = p.contacts.filter((c) => c.kind === "phone");
+    if (p.prefers === "call" && phones.length && phones.every((c) => c.callOk === false)) ctx.addIssue({ code: "custom", path: ["people", i, "prefers"], message: "prefers calls, but every number is marked not for calls" });
+    p.contacts.forEach((c, j) => {
+      if (c.kind === "phone" && c.textConsent && !c.textOk) ctx.addIssue({ code: "custom", path: ["people", i, "contacts", j, "textConsent"], message: "text consent goes with a number cleared for texts (textOk)" });
+      if (c.kind === "phone" && c.callConsent && c.callOk !== true) ctx.addIssue({ code: "custom", path: ["people", i, "contacts", j, "callConsent"], message: "call consent goes with a number cleared for calls (callOk)" });
+    });
   });
+  digestShapeIssues(r, ["people[].contacts[].consent.wordingHash", "people[].contacts[].textConsent.wordingHash", "people[].contacts[].callConsent.wordingHash"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // a new field, so its digest names its algorithm
 });
 export type ContactReleaseT = z.infer<typeof ContactRelease>;
 

@@ -1,7 +1,7 @@
-# Requirements checklist (v0.86)
+# Requirements checklist (v0.87)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 313 statements:
-2 SHOULD NOT, 104 MUST NOT, 57 MUST, 10 SHOULD, 36 REFUSED, 61 ONLY, 43 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 315 statements:
+2 SHOULD NOT, 105 MUST NOT, 57 MUST, 10 SHOULD, 36 REFUSED, 62 ONLY, 43 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-20e6c0`: A patch release (0.86.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-2466e1`: A patch release (0.87.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -383,6 +383,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-13a-38464c`: It's accepted only from one of that person's addresses or numbers.
 - [ ] **ONLY** `pfp-13a-88cb13`: It names a lender only when the original email's DKIM signature matches that lender's institution record.
 - [ ] **ONLY** `pfp-13a-59477b`: It joins the comparison only after a borrower on the request confirms or corrects what was read.
+- [ ] **MUST NOT** `pfp-13a-f407b8`: from 0.87.0, the consent behind each: `consent` on an email, and `textConsent` and `callConsent` on a number, kept apart so agreeing to texts is never read as agreeing to calls.
+- [ ] **ONLY** `pfp-13a-bbb4ca`: A number carries `textConsent` only when `textOk`, and `callConsent` only when `callOk` is true.
 - [ ] **ONLY** `pfp-13a-f40bf6`: Only the chosen provider receives it.
 - [ ] **ONLY** `pfp-13a-540020`: All of this is personal data that leaves the household only in a contact release.
 
