@@ -1,7 +1,7 @@
 # Requirements checklist (v0.91)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 334 statements:
-2 SHOULD NOT, 111 MUST NOT, 62 MUST, 10 SHOULD, 40 REFUSED, 66 ONLY, 43 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 337 statements:
+2 SHOULD NOT, 111 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 44 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -220,6 +220,8 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST** `pfp-9-adc279`: One from automated underwriting names the findings and the condition key, which must exist.
 - [ ] **ONLY** `pfp-9-8e70b3`: The copy goes electronically only under E-SIGN consent, under 1002.14(a)(5), and, as for a Closing Disclosure, each applicant's own.
 - [ ] **REQUIRED** `pfp-9-1711ec`: A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms.
+- [ ] **REQUIRED** `pfp-9-d58ecc`: A `lock_change` mandate doesn't need the person present.
+- [ ] **SHOULD** `pfp-9-2d049f`: So an agent or custodian should issue one that costs the borrower, or changes the rate or points, only within limits the borrower approved in advance, or after asking them.
 
 ## [9. Quote requests and responses › Closing (under review)](https://personalfinanceprotocol.org/spec/#closing-under-review)
 
@@ -357,6 +359,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-11a-8a4e92`: It must not trust a manifest it has just fetched on its own word.
 - [ ] **REQUIRED** `pfp-11a-90e286`: A registry isn't required: two parties can pin each other's keys directly.
 - [ ] **ONLY** `pfp-11a-932d58`: A changed set is used only when `keyTransition` adopts it.
+- [ ] **SHOULD** `pfp-11a-976b67`: A router in production should be given a registry's pinned sets, so even the first manifest it fetches is checked (0.91.1).
 - [ ] **ONLY** `pfp-11a-41e536`: Only the publisher's key can produce a valid published record.
 - [ ] **REQUIRED** `pfp-11a-7c6aac`: It needs the registry's admin credential.
 - [ ] **MUST NOT** `pfp-11a-7da1a8`: From 0.90.0 a flat list's pull never goes back before where a pull of the same fetched copy has got, so records already read aren't read again; a single signed page is filtered for erasures before it's stored, like any other list.

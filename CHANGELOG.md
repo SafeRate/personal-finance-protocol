@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.91.1 — The auditor's two operating notes
+
+Published 2026-12-21. Patch: no schema changes.
+
+- **Production routers pin from a registry.** Section 11a says pinning on first use is for a standalone router and for tests. A router in production should be given a registry's pinned sets, so even the first manifest it fetches is checked.
+- **Paid lock changes.** A `lock_change` mandate doesn't need the person present. So an agent or custodian should issue one that costs the borrower, or changes the rate or points, only within limits the borrower approved in advance, or after asking them.
+
 ## 0.91.0 — The audit of 0.90.2: post-quantum edges and AI agents
 
 Published 2026-12-21. Minor: schemas change. Every new rule applies whatever version a record names, since nothing has been published against the protocol yet.
