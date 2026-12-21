@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.90/service-reach.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.91/service-reach.schema.json",
   "title": "Service reach",
   "description": "Experimental. A service saying which institutions that aren't on the protocol it can reach on a person's behalf, and how (manual_outreach: a person contacts the institution and relays its answer). Signed by the service in its own namespace, never the institution's; an institution's own approved provider profile takes its place.",
   "x-stability": "experimental",
@@ -24,6 +24,7 @@
     "serviceName": {
       "type": "string",
       "minLength": 1,
+      "maxLength": 200,
       "description": "The service's name, as people know it."
     },
     "mode": {
@@ -86,7 +87,7 @@
     "startUrl": {
       "type": "string",
       "format": "uri",
-      "description": "Where a person starts: the service's own https page."
+      "description": "Where a person starts: the service's own page, https on its proven domain or a subdomain, or its managed host's."
     },
     "disclosure": {
       "type": "string",

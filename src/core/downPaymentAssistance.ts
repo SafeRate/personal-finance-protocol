@@ -20,7 +20,7 @@
  */
 import { z } from "zod";
 import { ruleIssues } from "../engine/ruleCheck";
-import { Cents, GeoEligibility, HttpsUrl, IsoDate, Months, ProductRule, RecordId, RecordMeta, SchemaVersionTag, digestsNameAlgorithm, ordered, referenceShapeIssues } from "./primitives";
+import { Cents, GeoEligibility, HttpsUrl, IsoDate, Months, ProductRule, RecordId, RecordMeta, SchemaVersionTag, digestsNameAlgorithm, ordered, referenceShapeIssues, PlainText } from "./primitives";
 import { OCCUPANCY, PROPERTY_TYPES } from "./fields";
 import { BorrowerQualifiers } from "./financingProduct";
 
@@ -83,7 +83,7 @@ export const DownPaymentAssistance = z.object({
     checkedAt: IsoDate,
     programId: RecordId.optional(),
   }).optional(),
-  programName: z.string().min(1),
+  programName: PlainText(200, 1),
   effectiveDate: IsoDate,
   expirationDate: IsoDate.optional(),
   /** Its status says whether it's taking reservations now: active, or paused or closed_to_new while its funds are spent. */

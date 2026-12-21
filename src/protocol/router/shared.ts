@@ -8,8 +8,11 @@ export type Resp = z.infer<typeof QuoteResponse>;
 export type Profile = z.infer<typeof ProviderProfile>;
 export type Route = NonNullable<Profile["routes"]>[number];
 
-/** A scenario as providers see it: without the household it was priced for, which would link one shopper's requests. */
-export const anonymous = <S extends { householdRef?: string }>(s: S): Omit<S, "householdRef"> => { const { householdRef: _h, ...rest } = s; return rest; };
+/**
+ * A scenario as providers see it: without the household it was priced for, or the household asset it names
+ * (subjectAssetId, 0.91.0), either of which would link one shopper's requests.
+ */
+export const anonymous = <S extends { householdRef?: string; subjectAssetId?: string }>(s: S): Omit<S, "householdRef" | "subjectAssetId"> => { const { householdRef: _h, subjectAssetId: _a, ...rest } = s; return rest; };
 /** The highest score a scenario's credit could be: exact, the top of a band, or anything when unknown (so it's routed and asked). */
 export const scoreHigh = (c: unknown) => { const x = c as { score?: number; range?: [number, number]; unknown?: boolean } | undefined; return x?.score ?? x?.range?.[1] ?? (x?.unknown ? 900 : 0); };
 export const addSeconds = (iso: string, s: number) => new Date(Date.parse(iso) + s * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");

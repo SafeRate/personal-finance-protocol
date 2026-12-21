@@ -1,5 +1,5 @@
 /** DepositProduct: checking, savings, money market, and CDs a bank or credit union offers. Stable (core). */
-import { writtenFor, SINCE_0_50, SINCE_0_60, referenceShapeIssues, HttpsUrl, digestsNameAlgorithm } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_60, referenceShapeIssues, HttpsUrl, digestsNameAlgorithm, PlainText } from "./primitives";
 import { ruleIssues } from "../engine/ruleCheck";
 import { z } from "zod";
 import {
@@ -46,7 +46,7 @@ export const APY_TOLERANCE = 0.05;
 export const ConditionRule =EligibilityRule.extend({ effect: EligibilityRule.shape.effect.optional() });
 
 export const DepositProduct = z.object({
-  id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: z.string(), ...LocaleFields,
+  id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: PlainText(200), ...LocaleFields,
   effectiveDate: IsoDate, meta: RecordMeta, geo: GeoEligibility,
   accountType: z.enum(["checking", "savings", "money_market", "cd"]),   // CU: share draft, share savings, share certificate
   audience: z.enum(["consumer", "business", "student", "teen", "senior"]),

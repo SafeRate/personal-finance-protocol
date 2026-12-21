@@ -12,8 +12,11 @@
  *     manifest: the hash of the pinned set and of the new one, signed by keys valid in the pinned set at the registry's
  *     own time.
  *   - A change that only narrows (a key removed, retired, reported compromised, a host's grant cut back or ended) may
- *     be signed by any one valid pinned key, so a publisher that has lost its ML-DSA key can still revoke. A change that
- *     adds or widens anything needs the hybrid signature every other record does.
+ *     be signed by any one valid pinned key, so a publisher that has lost one of its keys can still revoke it. A change
+ *     that adds or widens anything needs the hybrid signature every other record does.
+ *   - 0.91.0: a narrowing that changes or removes a valid ML-DSA-65/87 key, or a valid required key, must also be signed
+ *     by an ML-DSA-65 or ML-DSA-87 pinned key it leaves unchanged. Otherwise a forged ES256 signature could shorten the
+ *     last post-quantum key to expire a second later, or drop the key whose algorithm the publisher requires.
  *   - The keys that authorize are the publisher's own record keys. A managed host's keys authorize only for a publisher
  *     with no record keys, and then only changes to the host's own keys: never the publisher's record keys, the host's
  *     kinds, letters, domain or term, which would let a host grant itself more.
@@ -86,7 +89,11 @@ const authorizers = (pinned: SigningSet) => (pinned.recordKeys?.length ? { by: "
  * (for a change that widens) needs the full signature rule; otherwise one valid pinned key's signature is enough, and
  * every signature present must still verify.
  */
-export function keyChangeIssues(change: unknown, publisherId: string, pinned: SigningSet, fresh: SigningSet, at: string, hybrid = true): string[] {
+/**
+ * `pqKids` (0.91.0), for a narrowing that touches post-quantum keys: the pinned ML-DSA keys it leaves unchanged, one of
+ * which must have signed it.
+ */
+export function keyChangeIssues(change: unknown, publisherId: string, pinned: SigningSet, fresh: SigningSet, at: string, hybrid = true, pqKids?: string[]): string[] {
   const p = KeyChange.safeParse(change);
   if (!p.success) return ["the key change isn't valid: " + p.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ")];
   const c = p.data, out: string[] = [];
@@ -110,6 +117,8 @@ export function keyChangeIssues(change: unknown, publisherId: string, pinned: Si
     if (new Set(good.map((x) => x.payload)).size !== 1 || new Set(good.map((x) => x.kid)).size !== good.length) return ["the key change's signatures aren't by distinct keys over one payload"];
     const w = good.map((x) => windowIssue(x.entry, x.kid, at)).find(Boolean);
     if (w) return [`the pinned ${w}`];
+    if (pqKids && !good.some((x) => pqKids.includes(x.kid)))
+      return ["the change alters or removes a post-quantum or required key, so it must also be signed by an ML-DSA-65 or ML-DSA-87 pinned key it leaves unchanged"];
     claims = good[0].claims;
   }
   const got = claims as ReturnType<typeof changeClaims>;
@@ -148,6 +157,27 @@ export function hasLivePqKey(keys: RecordKeyT[], at: string): boolean {
   const now = Date.parse(at);
   return keys.some((k) => !k.compromised && (k.jwk as { kty?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg)
     && t(k.validFrom, -Infinity) <= now && now < t(k.validUntil, Infinity));
+}
+
+const keyJson = (k: RecordKeyT) => JSON.stringify({ kid: k.kid, key: publicKeyId(k), validFrom: k.validFrom ?? null, validUntil: k.validUntil ?? null, compromised: k.compromised ?? false, required: k.required ?? false });
+const isPq = (k: RecordKeyT) => (k.jwk as { kty?: string }).kty === "AKP" && PQ_ACCEPTED.includes((k.jwk as { alg: SignatureAlg }).alg);
+const liveAt = (k: RecordKeyT, now: number) => !k.compromised && t(k.validFrom, -Infinity) <= now && now < t(k.validUntil, Infinity);
+const keptIn = (k: RecordKeyT, fresh: RecordKeyT[]) => fresh.some((f) => keyJson(f) === keyJson(k));
+const keyLists = (m: SigningSet) => [m.recordKeys ?? [], m.host?.keys ?? [], m.deliveryKeys ?? []];
+
+/**
+ * 0.91.0: whether a change alters or removes a key that's valid at `at` and is either ML-DSA-65/87 or required, in the
+ * record keys, the managed host's keys or the delivery keys. A narrowing that does needs a post-quantum signature.
+ */
+export function touchesPqKeys(pinned: SigningSet, fresh: SigningSet, at: string): boolean {
+  const now = Date.parse(at), f = keyLists(fresh);
+  return keyLists(pinned).some((list, i) => list.some((k) => liveAt(k, now) && (isPq(k) || k.required) && !keptIn(k, f[i])));
+}
+
+/** 0.91.0: the authorizing pinned ML-DSA-65/87 keys valid at `at` that a change leaves exactly as they were. */
+export function unchangedPqAuthorizers(pinned: SigningSet, fresh: SigningSet, at: string): string[] {
+  const now = Date.parse(at), auth = authorizers(pinned), kept = auth.by === "record" ? fresh.recordKeys ?? [] : fresh.host?.keys ?? [];
+  return auth.keys.filter((k) => isPq(k) && liveAt(k, now) && keptIn(k, kept)).map((k) => k.kid);
 }
 
 /** One adopted signing set in a publisher's pinned history. */
@@ -195,7 +225,10 @@ export function keyTransition(publisherId: string, pinned: SigningSet, fresh: Si
       return hold(["a managed host's keys can authorize changes only to its own keys, not its grant (domain, kinds, letters, term) or other keys"]);
   }
   if (fresh.keyChange === undefined) return hold([`the manifest changes its signing keys without a keyChange signed by the pinned keys${narrowing ? " (any one valid pinned key may sign a change that only narrows)" : ""}`]);
-  const issues = keyChangeIssues(fresh.keyChange, publisherId, pinned, fresh, at, !narrowing);
+  // 0.91.0: a narrowing that alters a post-quantum or required key is signed by a post-quantum key it leaves unchanged
+  const pqKids = narrowing && touchesPqKeys(pinned, fresh, at) ? unchangedPqAuthorizers(pinned, fresh, at) : undefined;
+  if (pqKids && !pqKids.length) return hold(["the change alters or removes the publisher's last valid post-quantum keys, or a required key, and leaves no ML-DSA-65 or ML-DSA-87 pinned key unchanged to sign for it; only the registry operator can approve that"]);
+  const issues = keyChangeIssues(fresh.keyChange, publisherId, pinned, fresh, at, !narrowing, pqKids);
   return issues.length ? hold(issues) : { action: "adopt", pinned: pinSet(fresh, at, narrowing ? "narrowed" : "signed") };
 }
 

@@ -7,7 +7,7 @@ import { generateKeyPairSync, ECDH } from "node:crypto";
 const b58 = (s: string) => { const A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"; let n = 0n; for (const c of s) n = n * 58n + BigInt(A.indexOf(c)); const out: number[] = []; while (n > 0n) { out.unshift(Number(n & 255n)); n >>= 8n; } return Uint8Array.from(out); };
 import { generateMlDsa } from "../src/protocol/signatures";
 import { keysFromManifest, RecordKey } from "../src/protocol/registry";
-import { PersonKeyBinding, signKeyBinding, verifyKeyBinding, didProofClaims } from "../src/protocol/keyBindings";
+import { PersonKeyBinding, signKeyBinding, verifyKeyBinding, didProofClaims, didBindingIssues } from "../src/protocol/keyBindings";
 import { didIssue, didKeyToJwk, jwkToDidKey, resolveDid, resolvedFromPlcLog, resolvedFromWebDocument, signDidProof, didWebOnEnrollerDomain, type ResolvedDid } from "../src/protocol/did";
 import { ReferenceRouter } from "../src/protocol/router";
 import { signMandate, signHostAttested, type MandateClaimsT } from "../src/protocol/mandates";
@@ -133,6 +133,15 @@ report(PersonKeyBinding.safeParse(revocation).success && verifyKeyBinding(revoca
   const p384 = generateKeyPairSync("ec", { namedCurve: "P-384" }).publicKey.export({ format: "jwk" });
   report(didProofIssues("bnVsbA.bnVsbA.AAAA", claims, custodianJwk).length === 1 && didProofIssues(signDidProof(claims, custodian.privateKey), claims, p384 as never).some((x) => x.includes("P-256"))
     && withinRecoveryWindow(resolved({ opAt: "not a time" }), clock), "didProof: a null header is refused, not a crash; a P-384 key isn't the custodian key; an unparseable time counts as inside the window (0.90.0)");
+}
+
+{ // 0.91.0 (audit PQC-M3, REG-M2): a respelled proof, and resolution or checking times that aren't times
+  const { didProofIssues } = await import("../src/protocol/did");
+  const claims = didProofClaims(body() as never), proof = signDidProof(claims, custodian.privateKey);
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", respelled = proof.slice(0, -1) + alphabet[alphabet.indexOf(proof.at(-1)!) ^ 1];
+  report(didProofIssues(proof, claims, custodianJwk).length === 0 && didProofIssues(respelled, claims, custodianJwk).length === 1, "didProof: one respelled in non-canonical base64url is refused (0.91.0)");
+  report(verifyKeyBinding(b1, enrollerKeys, clock, clock, resolved({ resolvedAt: "not a time" })).some((x) => x.includes("resolve it again"))
+    && didBindingIssues(b1, resolved(), clock, "not a time").some((x) => x.includes("resolve it again")), "binding: a resolution time or checking time that isn't a time fails closed (0.91.0)");
 }
 
 // ---- 5. the router: provisional within 72 hours, checked again after

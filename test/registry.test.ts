@@ -283,6 +283,28 @@ report(!ownNsOtherHolder.ok && ownNsOtherHolder.issues.some((i) => i.includes("b
   report(!replay.ok && replay.issues[0].includes("was erased"), "erasure: a copy someone kept can't bring it back");
 }
 
+// ---- 0.91.0: publisher text hides nothing, and where a record sends a person is on the publisher's domain
+{
+  const reg = new ReferenceRegistry({ now: () => NOW, hosts: ["financing-product", "person-profile"] });
+  reg.registerPublisher({ publisherId: LENDER, domain: "wholesale.example", keys: keysFromManifest(recordKeys), domainVerified: true });
+  const fixture = JSON.parse(readFileSync("conformance/person-profile.json", "utf8")).valid[0].record;
+  const prof = (over: Record<string, unknown>) => signRecord({ kind: "person-profile", record: { ...fixture, institutionId: LENDER, id: `${LENDER.split(":")[0]}:jordan-lee`, ...over }, publisherId: LENDER, publishedAt: NOW }, lenderKey, "records-2026");
+  const ok = reg.publish(prof({ pageUrl: "https://team.wholesale.example/jordan-lee", applyUrl: "https://apply.vendor.example/wholesale" }));
+  report(ok.ok, "domain: a person's page on a subdomain of the employer's proven domain is accepted, and applyUrl may be another company's", ok.ok ? "" : ok.issues.join("; "));
+  const off = reg.publish(prof({ pageUrl: "https://wholesale-example.example/jordan-lee", meta: { ...fixture.meta, version: (fixture.meta?.version ?? 1) + 1 } }));
+  report(!off.ok && off.issues.some((i) => i.includes("record.pageUrl") && i.includes("wholesale.example")), "domain: a person's page off the employer's proven domain is refused", off.ok ? "" : off.issues.join("; "));
+  const hidden = reg.publish(sign({ ...product, id: "example:hidden-text", programName: "Conforming 30‮year" }));
+  report(!hidden.ok && hidden.issues.some((i) => i.includes("programName")), "text: a program name with a bidirectional override is refused", hidden.ok ? "" : hidden.issues.join("; "));
+  // every string in every kind, not just the fields with their own limits
+  const tagged = reg.publish(sign({ ...product, id: "example:tagged-text", description: "A conforming loan.\u{E0049}\u{E0067}\u{E006E}" }));
+  report(!tagged.ok && tagged.issues.some((i) => i.startsWith("record.") && i.includes("tag characters")), "text: tag characters anywhere in a published record are refused", tagged.ok ? "" : tagged.issues.join("; "));
+  const { onPublisherDomain } = await import("../src/protocol/registry");
+  report(onPublisherDomain("https://wholesale.example/a", "wholesale.example") && onPublisherDomain("https://host.example/a", "wholesale.example", "host.example")
+    && !onPublisherDomain("http://wholesale.example/a", "wholesale.example") && !onPublisherDomain("https://wholesale.example:8443/a", "wholesale.example")
+    && !onPublisherDomain("https://user@wholesale.example/a", "wholesale.example") && !onPublisherDomain("https://evilwholesale.example/a", "wholesale.example"),
+    "domain: https on the domain, a subdomain or the managed host's, the default port and no credentials");
+}
+
 // ---- internationalized domain names: carried as A-labels (xn--...), the top-level label included
 {
   const host = (h: string) => Hostname.safeParse(h).success;

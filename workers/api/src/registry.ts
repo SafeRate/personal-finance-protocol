@@ -432,7 +432,11 @@ async function fetchManifest(host: string): Promise<{ manifest: StoredManifest }
   catch (e) { return { error: `couldn't fetch ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (res.status >= 300 && res.status < 400) return { error: `${url} redirects; the manifest must be served at the domain itself` };
   if (!res.ok) { await res.body?.cancel(); return { error: `${url} returned HTTP ${res.status}` }; }
-  const text = await readCapped(res, MAX_MANIFEST);   // 0.89.0: streamed with a cap, so a compressed bomb stops at the cap
+  let text: string | undefined;
+  // 0.89.0: streamed with a cap, so a compressed bomb stops at the cap. REG-H1: a body that fails partway (stalled past
+  // the timeout) is a failed fetch, so currentRegistration keeps the stored copy rather than answering 500
+  try { text = await readCapped(res, MAX_MANIFEST); }
+  catch (e) { return { error: `couldn't read ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (text === undefined) return { error: `${url} is over ${MAX_MANIFEST} bytes` };
   let body: unknown;
   try { body = JSON.parse(text); } catch { return { error: `${url} isn't JSON` }; }
@@ -522,7 +526,9 @@ const RegisterBody = z.object({
   .refine((b) => getPublicSuffix(b.domain, { allowPrivateDomains: true }) !== b.domain, { path: ["domain"], message: "the domain is a public suffix, not one organization's domain" });
 
 async function bodyJson(c: { req: { raw: Request } }, max: number): Promise<{ body: unknown } | { error: string; status: 400 | 413 }> {
-  const text = await readCapped(c.req.raw, max);   // 0.89.0: streamed with a cap, never read whole first
+  let text: string | undefined;
+  try { text = await readCapped(c.req.raw, max); }   // 0.89.0: streamed with a cap, never read whole first
+  catch { return { error: "the body couldn't be read", status: 400 }; }   // REG-H1: a body that fails partway is the caller's, not a 500
   if (text === undefined) return { error: `the body is over ${max} bytes`, status: 413 };
   try { return { body: JSON.parse(text) }; } catch { return { error: "the body isn't JSON", status: 400 }; }
 }
@@ -626,43 +632,77 @@ async function fetchHostedText(url: string): Promise<{ text: string } | { error:
   catch (e) { return { error: `couldn't fetch ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (res.status >= 300 && res.status < 400) return { error: `${url} redirects; the records must be served where the manifest says` };
   if (!res.ok) { await res.body?.cancel(); return { error: `${url} returned HTTP ${res.status}` }; }
-  const text = await readCapped(res, MAX_HOSTED_LIST);   // 0.89.0: streamed with a cap
+  let text: string | undefined;
+  // 0.89.0: streamed with a cap. REG-H1: a body that fails partway is a failed fetch, remembered for PULL_COOLDOWN_MS
+  try { text = await readCapped(res, MAX_HOSTED_LIST); }
+  catch (e) { return { error: `couldn't read ${url}: ${e instanceof Error ? e.message : String(e)}` }; }
   if (text === undefined) return { error: `${url} is over ${MAX_HOSTED_LIST} bytes` };
   return { text };
 }
 
 /**
- * A fetched record list with every record an erasure still refuses replaced by null, before it's stored: the stored
- * copy never holds an erased person's data, and positions stay the same so a pull can resume at `from`.
- */
-/**
  * 0.90.0: the erasures, read once a minute per isolate rather than on every fetch (an erase here clears the copy at
- * once). Erasures are few; the list is read in pages until done.
+ * once). Erasures are few; the list is read in pages until done. The keys listed are kept too, so a write can check
+ * afterwards that no erasure has landed since (putWithoutErased): the copy is a shortcut, never trusted alone.
  */
-let erasureCache: { at: number; map: Map<string, Erasure> } | undefined;
-async function erasureMap(env: RegistryEnv): Promise<Map<string, Erasure>> {
-  if (erasureCache && Date.now() - erasureCache.at < 60_000) return erasureCache.map;
-  const erasures = new Map<string, Erasure>();
+type Erasures = { map: Map<string, Erasure>; keys: Set<string> };
+let erasureCache: (Erasures & { at: number }) | undefined;
+async function erasureMap(env: RegistryEnv): Promise<Erasures> {
+  if (erasureCache && Date.now() - erasureCache.at < 60_000) return erasureCache;
+  const map = new Map<string, Erasure>(), keys = new Set<string>();
   let cursor: string | undefined;
   do {
     const listed = await env.DATA.list({ prefix: K.erasure(), limit: 1000, ...(cursor ? { cursor } : {}) });
-    for (const e of await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => (await readJson<Erasure>(env, o.key))?.value)) if (e) erasures.set(e.id, e);
+    for (const o of listed.objects) keys.add(o.key);
+    for (const e of await mapLimit(listed.objects, READ_CONCURRENCY, async (o) => (await readJson<Erasure>(env, o.key))?.value)) if (e) map.set(e.id, e);
     cursor = listed.truncated ? listed.cursor : undefined;
   } while (cursor);
-  erasureCache = { at: Date.now(), map: erasures };
-  return erasures;
+  erasureCache = { at: Date.now(), map, keys };
+  return erasureCache;
+}
+/** REG-H2: whether an erasure note `known` doesn't hold is in storage now: one listing per 1000 erasures, no reads. */
+async function erasuresSince(env: RegistryEnv, known: Erasures): Promise<boolean> {
+  let cursor: string | undefined;
+  do {
+    const listed = await env.DATA.list({ prefix: K.erasure(), limit: 1000, ...(cursor ? { cursor } : {}) });
+    if (listed.objects.some((o) => !known.keys.has(o.key))) return true;
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+  return false;
 }
 
-async function withoutErased(env: RegistryEnv, body: unknown): Promise<unknown> {
+/**
+ * A fetched record list with every record an erasure still refuses replaced by null, before it's stored: the stored
+ * copy never holds an erased person's data, and positions stay the same so a pull can resume at `from`. Identifiers
+ * closed at a person's request are checked whether or not any erasure is known (REG-H2).
+ */
+async function withoutErased(env: RegistryEnv, body: unknown, erasures: Map<string, Erasure>): Promise<unknown> {
   if (!Array.isArray(body)) return body;
-  const erasures = await erasureMap(env);
-  if (!erasures.size) return body;
   return mapLimit(body, READ_CONCURRENCY, async (r) => {
     const p = r as PublishedRecordT;
     const id = p && typeof p === "object" && typeof p.kind === "string" && p.record && typeof p.record === "object" ? recordIdOf(p.kind, p.record) : "";
     if (!id) return r;
     return erasureIssue(erasures.get(id), p) || (await closedIdentifierIssue(env, p)) ? null : r;
   });
+}
+
+/**
+ * REG-H2: stores a fetched list filtered by withoutErased, then lists the erasure notes again. A note written since the
+ * filter ran, by an erase here or in another isolate (whose copy of the erasures may be a minute old), means the list
+ * is filtered again with the erasures read fresh, and written again. An erase writes its note before it deletes stored
+ * copies (eraseHistory, then finishErase), so a write landing before the note is one that delete removes. Erasures
+ * still landing after three tries leave no stored copy.
+ */
+async function putWithoutErased<T>(env: RegistryEnv, key: string, body: unknown, wrap: (filtered: unknown) => T): Promise<T> {
+  let known = await erasureMap(env);
+  for (let tries = 0; ; tries++) {
+    const value = wrap(await withoutErased(env, body, known.map));
+    await put(env, key, value);
+    if (!(await erasuresSince(env, known))) return value;
+    erasureCache = undefined;
+    known = await erasureMap(env);
+    if (tries === 2) { await env.DATA.delete(key); return wrap(await withoutErased(env, body, known.map)); }
+  }
 }
 
 /**
@@ -754,7 +794,8 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   type State = { done: Record<string, string>; ids: Record<string, string>; at: Record<string, Progress> };
   const bare = <T,>(o: Record<string, T> | undefined): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, o ?? {});
   const own = <T,>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
-  const env = c.env, storedRead = await readJson<Partial<State>>(env, K.pullPages(publisherId)), stored = storedRead?.value;
+  // REG-H2: the erasures known before the state is read, so the write at the end can tell if one landed meanwhile
+  const env = c.env, knownAtStart = await erasureMap(env), storedRead = await readJson<Partial<State>>(env, K.pullPages(publisherId)), stored = storedRead?.value;
   const state: State = { done: bare(stored?.done), ids: bare(stored?.ids), at: bare(stored?.at) };
   const live = new Set(pages.map((p) => p.url));
   for (const [id, url] of Object.entries(state.ids)) if (!live.has(url)) delete state.ids[id];
@@ -779,8 +820,8 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   if (!cached) {
     const got = await fetchHostedText(page.url);
     const checked = "error" in got ? { ok: false as const, issues: [got.error] } : hostedPage(got.text, page);
-    cached = checked.ok ? ((await withoutErased(env, checked.records)) as unknown[]) : { failed: checked.issues, at: nowIso() };
-    await put(env, K.pullPage(publisherId, page.sha256), cached);
+    if (checked.ok) cached = await putWithoutErased(env, K.pullPage(publisherId, page.sha256), checked.records, (f) => f as unknown[]);
+    else { cached = { failed: checked.issues, at: nowIso() }; await put(env, K.pullPage(publisherId, page.sha256), cached); }
   }
   if (!Array.isArray(cached)) {
     c.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(cached.at) + PULL_COOLDOWN_MS - Date.now()) / 1000))));
@@ -819,8 +860,15 @@ async function pullPage(c: Context<{ Bindings: RegistryEnv }>, publisherId: stri
   // 0.90.0: written only over the copy this call read; a pull that finished meanwhile is merged in, not overwritten
   let mine: State = { done: { ...state.done }, ids: { ...state.ids }, at: { ...state.at } }, etag = storedRead?.etag;
   for (let tries = 0; tries < 3; tries++) {
-    if (await put(env, K.pullPages(publisherId), mine, etag ? { etagMatches: etag } : absent())) break;
+    if (await put(env, K.pullPages(publisherId), mine, etag ? { etagMatches: etag } : absent())) {
+      // REG-H2: an erase that wrote its note after this call began may have deleted the state before this write; the
+      // state goes again, so the erased id isn't remembered and every page is read again
+      if (await erasuresSince(env, knownAtStart)) { erasureCache = undefined; await env.DATA.delete(K.pullPages(publisherId)); }
+      break;
+    }
     const theirs = await readJson<Partial<State>>(env, K.pullPages(publisherId));
+    // REG-H2: the state this call read is gone: an erase deleted it (finishErase), so it isn't written back
+    if (storedRead && !theirs) break;
     etag = theirs?.etag;
     const t: State = { done: bare(theirs?.value?.done), ids: bare(theirs?.value?.ids), at: bare(theirs?.value?.at) };
     const at = { ...t.at };
@@ -1111,8 +1159,9 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
       // 0.90.0: a single signed page is expanded to its records first, so the erasure filter sees them before anything is stored
       let body = "error" in got ? undefined : got.body;
       if (body && typeof body === "object" && !Array.isArray(body) && "batch" in body) { const ex = hostedListing(body, reg.domain, where.url); if (ex.ok && "records" in ex) body = ex.records; }
-      pulled = { url: where.url, fetchedAt: nowIso(), ...("error" in got ? { error: got.error } : { body: await withoutErased(c.env, body) }) };
-      await put(c.env, K.pull(publisherId), pulled);
+      const fetchedAt = nowIso();
+      if ("error" in got) { pulled = { url: where.url, fetchedAt, error: got.error }; await put(c.env, K.pull(publisherId), pulled); }
+      else pulled = await putWithoutErased(c.env, K.pull(publisherId), body, (b): Pulled => ({ url: where.url, fetchedAt, body: b }));   // REG-H2: checked again after the write
     }
     if (pulled.error) {
       c.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(pulled.fetchedAt) + PULL_COOLDOWN_MS - Date.now()) / 1000))));
@@ -1193,6 +1242,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     const id = c.req.param("id"), cur = await readJson<History>(c.env, K.history(id));
     // an erase that stopped partway (the note written, some content not yet deleted) finishes when called again
     if (cur && !cur.value.entries.length && cur.value.erased) {
+      // REG-H2: a note the erase stopped before writing is written now, before the copies go, so pulls and mirrors see it
+      if (!(await c.env.DATA.head(K.erasure(id)))) await put(c.env, K.erasure(id), { ...cur.value.erased, idHash: await erasureIdHash(id), hashes: [] });
       await finishErase(c.env, cur.value.erased);
       return c.json({ erased: cur.value.erased, finished: true });
     }
@@ -1492,7 +1543,8 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
         ...(prof ? { onPfp: { accepts: prof.accepts, features: prof.features, responseChannels: prof.responseChannels, note: "the institution's own signed profile; it takes precedence over what others say" } } : {}),
         statedBy: [...new Set(rows.filter((r) => !r.own).map((r) => r.p))],
         ...(covering.length ? { reachableVia: covering.map((r) => ({ serviceId: r.institutionId, serviceName: r.serviceName, mode: r.mode, states: r.states, verticals: r.verticals, requestTypes: r.requestTypes, startUrl: r.startUrl, disclosure: r.disclosure, ...(r.fee ? { fee: r.fee } : {}),
-          note: `Not on PFP itself. ${r.serviceName} says it can contact this institution for you by hand and relay its answer, in ${r.states.join(", ")}; that's ${r.serviceName}'s statement, not the institution's.${state ? "" : " Give state (where the home or the person is) to see only services that work there."}` })) } : {}),
+          // AI-H3: the note is the registry's own words, so the service's name (its text, not the registry's) stays in serviceName
+          note: `Not on PFP itself. The service named in serviceName says it can contact this institution for you by hand and relay its answer, in ${r.states.join(", ")}; that's the service's statement, not the institution's.${state ? "" : " Give state (where the home or the person is) to see only services that work there."}` })) } : {}),
       });
     }
     return c.json({ results, ...(incomplete || merged.size > limit || subjects.size > limit * 2 ? { incomplete: true } : {}) });
@@ -1508,16 +1560,21 @@ export const registry = new Hono<{ Bindings: RegistryEnv }>()
     if ("error" in b) return c.json({ error: b.error }, b.status);
     const providerId = (b.body as { providerId?: unknown })?.providerId;
     const reg = typeof providerId === "string" ? await currentRegistration(c.env, providerId) : undefined;
-    if (!reg) return c.json({ valid: false, issues: [`${String(providerId)} isn't a registered lender`] }, 200);
+    // AI-H3: anyone can send any letter, so an unregistered id is named back only when it's short and shaped like an id
+    const named = typeof providerId === "string" && providerId.length <= 100 && RecordId.safeParse(providerId).success ? providerId : "the letter's providerId";
+    if (!reg) return c.json({ valid: false, issues: [`${named} isn't a registered lender`] }, 200);
     const ok = await approved(c.env, reg);
     if (!ok) return c.json({ valid: false, issues: [`${String(providerId)} isn't approved by this registry: who it is hasn't been checked`], lender: { providerId, domain: reg.domain, approval: approvalOf(undefined) } }, 200);
     const r = toRegistration(reg);
-    const issues = verifyLetter(b.body, r.keys, r.host, nowIso());
+    const found = verifyLetter(b.body, r.keys, r.host, nowIso());
     const l = b.body as { lender?: { name?: string; nmlsId?: string }; level?: string; borrowers?: unknown; purchasePriceCents?: number; loanAmountCents?: number; expiresAt?: string };
     // the name and NMLS id are the ones the registry checked, not what the letter says about itself
-    if (ok.nmlsId && l.lender?.nmlsId && l.lender.nmlsId !== ok.nmlsId) issues.push(`the letter gives NMLS ${l.lender.nmlsId}; the registry checked ${ok.nmlsId} for ${String(providerId)}`);
-    return c.json({ valid: issues.length === 0, issues, lender: { providerId, domain: reg.domain, name: ok.legalName, nmlsId: ok.nmlsId ?? null, approval: approvalOf(ok), statedName: l.lender?.name, statedNmlsId: l.lender?.nmlsId },
-      ...(issues.length ? {} : { level: l.level, borrowers: l.borrowers, purchasePriceCents: l.purchasePriceCents, loanAmountCents: l.loanAmountCents, expiresAt: l.expiresAt }) });
+    if (ok.nmlsId && l.lender?.nmlsId && l.lender.nmlsId !== ok.nmlsId) found.push(`the letter gives another NMLS id; the registry checked ${ok.nmlsId} for ${String(providerId)}`);
+    // AI-H3: an issue can quote the letter (a field name it added), so each is capped; and an invalid letter's own words,
+    // its stated name and NMLS id, aren't echoed: whoever sent it wrote them, and an agent could take them as the registry's
+    const issues = found.slice(0, 10).map((i) => (i.length > 200 ? `${i.slice(0, 200)}…` : i)), valid = issues.length === 0;
+    return c.json({ valid, issues, lender: { providerId, domain: reg.domain, name: ok.legalName, nmlsId: ok.nmlsId ?? null, approval: approvalOf(ok), ...(valid ? { statedName: l.lender?.name, statedNmlsId: l.lender?.nmlsId } : {}) },
+      ...(valid ? { level: l.level, borrowers: l.borrowers, purchasePriceCents: l.purchasePriceCents, loanAmountCents: l.loanAmountCents, expiresAt: l.expiresAt } : {}) });
   })
 
   /**

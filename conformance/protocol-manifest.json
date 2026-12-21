@@ -303,6 +303,31 @@
           "webhook": "https://sign.example/pfp/key-alerts"
         }
       }
+    },
+    {
+      "name": "recordKeyWindowWithFractionalSeconds",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.67.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true,
+            "validFrom": "2026-12-01T00:00:00Z",
+            "validUntil": "2026-12-01T00:00:00.5Z"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -702,6 +727,57 @@
         }
       },
       "expectIssue": "keyAlerts.webhook"
+    },
+    {
+      "name": "recordKeyWithPrivateKey",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.67.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8",
+              "d": "3q2-7_rM9qWZ3ZlZkY0b5Q0m0bVQ1rJcWbW3Yv0Yk8s"
+            },
+            "required": true
+          }
+        ]
+      },
+      "expectIssue": "recordKeys.0.jwk"
+    },
+    {
+      "name": "recordKeyWindowEndsBeforeItStarts",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.67.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true,
+            "validFrom": "2026-12-01T00:00:00.5Z",
+            "validUntil": "2026-12-01T00:00:00Z"
+          }
+        ]
+      },
+      "expectIssue": "recordKeys.0.validUntil"
     }
   ]
 }

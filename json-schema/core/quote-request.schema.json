@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.90/quote-request.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.91/quote-request.schema.json",
   "title": "Quote request",
   "description": "A request for quotes, without the shopper's name. It carries the scenario, how to route it and when answers are due. A provider learns who the shopper is only after the shopper chooses it and consents.",
   "x-stability": "stable",
@@ -138,7 +138,8 @@
               "required": [
                 "score",
                 "pull"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -181,7 +182,8 @@
               "required": [
                 "range",
                 "pull"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -217,7 +219,8 @@
                 "range",
                 "pull",
                 "model"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -234,7 +237,8 @@
               "required": [
                 "unknown",
                 "pull"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -246,7 +250,8 @@
               },
               "required": [
                 "none"
-              ]
+              ],
+              "additionalProperties": false
             }
           ]
         },
@@ -289,7 +294,8 @@
             },
             "required": [
               "kind"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         "maxDeductibles": {
@@ -316,7 +322,8 @@
             "required": [
               "peril",
               "maxCents"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         "incomeDocType": {
@@ -468,7 +475,8 @@
                   "daysLate",
                   "monthsAgo",
                   "type"
-                ]
+                ],
+                "additionalProperties": false
               }
             },
             "events": {
@@ -500,10 +508,12 @@
                 "required": [
                   "type",
                   "monthsAgo"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
-          }
+          },
+          "additionalProperties": false
         },
         "occupiedMonths": {
           "type": "integer",
@@ -619,7 +629,8 @@
                     },
                     "required": [
                       "reasons"
-                    ]
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -1001,7 +1012,8 @@
             "naics",
             "ageMonths",
             "annualRevenueCents"
-          ]
+          ],
+          "additionalProperties": false
         },
         "borrower": {
           "type": "object",
@@ -1104,7 +1116,8 @@
                 "parent"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "householdRef": {
           "type": "string"
@@ -1132,6 +1145,7 @@
         },
         "scenarioId": {
           "type": "string",
+          "maxLength": 128,
           "pattern": "^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\\/-]*$"
         },
         "ratios": {
@@ -1701,7 +1715,8 @@
                 "required": [
                   "score",
                   "pull"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -1744,7 +1759,8 @@
                 "required": [
                   "range",
                   "pull"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -1780,7 +1796,8 @@
                   "range",
                   "pull",
                   "model"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -1797,7 +1814,8 @@
                 "required": [
                   "unknown",
                   "pull"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "object",
@@ -1809,7 +1827,8 @@
                 },
                 "required": [
                   "none"
-                ]
+                ],
+                "additionalProperties": false
               }
             ]
           },
@@ -1852,7 +1871,8 @@
               },
               "required": [
                 "kind"
-              ]
+              ],
+              "additionalProperties": false
             }
           },
           "maxDeductibles": {
@@ -1879,7 +1899,8 @@
               "required": [
                 "peril",
                 "maxCents"
-              ]
+              ],
+              "additionalProperties": false
             }
           },
           "incomeDocType": {
@@ -2031,7 +2052,8 @@
                     "daysLate",
                     "monthsAgo",
                     "type"
-                  ]
+                  ],
+                  "additionalProperties": false
                 }
               },
               "events": {
@@ -2063,10 +2085,12 @@
                   "required": [
                     "type",
                     "monthsAgo"
-                  ]
+                  ],
+                  "additionalProperties": false
                 }
               }
-            }
+            },
+            "additionalProperties": false
           },
           "occupiedMonths": {
             "type": "integer",
@@ -2182,7 +2206,8 @@
                       },
                       "required": [
                         "reasons"
-                      ]
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -2564,7 +2589,8 @@
               "naics",
               "ageMonths",
               "annualRevenueCents"
-            ]
+            ],
+            "additionalProperties": false
           },
           "borrower": {
             "type": "object",
@@ -2667,7 +2693,8 @@
                   "parent"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           "householdRef": {
             "type": "string"

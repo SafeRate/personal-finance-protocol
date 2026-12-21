@@ -95,7 +95,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.90.2" as const;
+export const SCHEMA_VERSION = "0.91.0" as const;
 /** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
 export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
 /** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
@@ -167,6 +167,41 @@ export function digestShapeIssues(record: unknown, paths: string[], addIssue: (p
 export function digestsNameAlgorithm(record: { schemaVersion?: string }, paths: string[], ctx: { addIssue: (i: { code: "custom"; path: (string | number)[]; message: string }) => void }) {
   if (writtenFor(record.schemaVersion, SINCE_0_61)) digestShapeIssues(record, paths, (path, message) => ctx.addIssue({ code: "custom", path, message }));
 }
+
+/**
+ * 0.91.0: characters publisher text may not carry, because an assistant reading it could be steered by what a person
+ * can't see: ASCII and C1 control characters other than tab, line feed and carriage return; the Unicode bidirectional
+ * controls (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), which reorder what's shown; and the tag
+ * characters (U+E0000 to U+E007F), which render as nothing and can spell out hidden text.
+ */
+export const UNSAFE_TEXT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F؜‎‏‪-‮⁦-⁩]|\uDB40[\uDC00-\uDC7F]/;
+export const UNSAFE_TEXT_MESSAGE = "no control, bidirectional-override or tag characters";
+/** 0.91.0: text a publisher writes for people and their assistants to read: at most `max` characters, none of UNSAFE_TEXT. */
+export const PlainText = (max: number, min = 0) => z.string().min(min).max(max).refine((s) => !UNSAFE_TEXT.test(s), UNSAFE_TEXT_MESSAGE);
+/**
+ * 0.91.0: every string in a record (keys too) that carries an UNSAFE_TEXT character, by path. A registry refuses a
+ * published record with any, whatever its kind, so no field is left out.
+ */
+export function unsafeTextIssues(record: unknown, at: string = "record"): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, path: string, depth: number) => {
+    if (out.length >= 20 || depth > 64) return;
+    if (typeof v === "string") { if (UNSAFE_TEXT.test(v)) out.push(`${path}: ${UNSAFE_TEXT_MESSAGE}`); return; }
+    if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}.${i}`, depth + 1)); return; }
+    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) {
+      if (UNSAFE_TEXT.test(k)) out.push(`${path}: a key with ${UNSAFE_TEXT_MESSAGE}`);
+      walk(x, `${path}.${k}`, depth + 1);
+    }
+  };
+  walk(record, at, 0);
+  return out;
+}
+/**
+ * 0.91.0: whether an id that should be opaque plainly carries data: a date, a run of seven or more digits (a phone, an
+ * SSN, an account), nine digits split by separators, or an email address. Judged over the whole id, namespace included.
+ * A validator can't tell a name from a random string; this refuses what it can.
+ */
+export const idCarriesData = (id: string) => /\d{4}[-_./]?\d{2}[-_./]?\d{2}|\d{7,}|(?:\d[-_. ]?){9,}|@/.test(id);
 
 const RECORD_ID_SHAPE = /^[a-z0-9][a-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9_.:\/-]*$/;
 /**
@@ -473,7 +508,7 @@ export const EligibilityRule = z.object({
   }).partial().optional(),
   /** For effect adjust: percentage points to move a limit by, negative to lower it (maxLtv -10). */
   adjust: z.strictObject({ maxLtv: z.number().negative(), maxCltv: z.number().negative() }).partial().optional(),
-  note: z.string().optional(),
+  note: PlainText(1000).optional(),   // 0.91.0: bounded, plain text
 });
 
 /** A rule in a product's eligibility rules. A cap rule must name at least one cap, or it would do nothing. */

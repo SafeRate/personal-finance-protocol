@@ -6,7 +6,7 @@
       "name": "personal-finance-protocol",
       "dependencies": {
         "@noble/hashes": "2.4.0",
-        "@noble/post-quantum": "^0.7.1",
+        "@noble/post-quantum": "0.7.1",
         "tldts": "7.0.19",
       },
       "devDependencies": {

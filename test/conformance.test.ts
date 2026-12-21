@@ -1069,7 +1069,9 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
   }
 }
 
-// 0.51.0's new rule: a scenario's open strings are codes, not free text that could carry a name or an address
+// 0.51.0's rule, held from 0.91.0 whatever version a scenario names or omits: its open strings are codes or short
+// labels, not free text that could carry a name, an address or an account number. A scenario was never allowed to
+// carry identity, so one that leaves out schemaVersion (as an MCP caller's usually does) is held to it too.
 {
   const { Scenario: Sc } = await import("../src/core/shopper");
   const base = structuredClone((load("scenario.json").valid as { record: Record<string, any> }[])[0].record);
@@ -1080,15 +1082,30 @@ report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELI
     ["a first lien's type is a code", (r) => { r.firstLien = { type: "loan with Example Bank, acct 1234", balanceCents: 10000000 }; }, "firstLien.type"],
     ["a NAICS code is digits", (r) => { r.business = { naics: "Pat's Bakery", ageMonths: 36, annualRevenueCents: 50000000 }; }, "business.naics"],
     ["householdRef is a record id", (r) => { r.householdRef = "the Example household"; }, "householdRef"],
+    ["a property type is a code", (r) => { r.collateral = [{ kind: "property", propertyType: "Pat Example's condo at 1 Example St" }]; }, "collateral.0.propertyType"],
+    ["an account wrapper is a code", (r) => { r.collateral = [{ kind: "account", wrapper: "acct 000123456789", balanceCents: 100 }]; }, "collateral.0.wrapper"],
+    ["business asset types are codes", (r) => { r.collateral = [{ kind: "business_assets", types: ["Pat's Bakery inventory"], valueCents: 100 }]; }, "collateral.0.types.0"],
+    ["a vehicle's model is a short label", (r) => { r.collateral = [{ kind: "vehicle", year: 2024, make: "Example", model: "Sedan, owner pat@example.com", mileage: 1, vehicleType: "car", titleStatus: "clean", valueCents: 100 }]; }, "collateral.0.model"],
+    ["a vehicle's make has no long digit run", (r) => { r.collateral = [{ kind: "vehicle", year: 2024, make: "Example 5550100", model: "Sedan", mileage: 1, vehicleType: "car", titleStatus: "clean", valueCents: 100 }]; }, "collateral.0.make"],
+    ["a scenario id carries no data", (r) => { r.id = "example:pat-1980-04-12"; }, "id"],
+    ["a scenario id is bounded", (r) => { r.id = `example:${"a".repeat(130)}`; }, "id"],
+    ["coverages carry nothing extra", (r) => { r.coverages = [{ kind: "dwelling", insuredName: "Pat Example" }]; }, "coverages.0"],
+    ["creditHistory carries nothing extra", (r) => { r.creditHistory = { events: [], creditor: "Example Bank" }; }, "creditHistory"],
+    ["business carries nothing extra", (r) => { r.business = { naics: "311811", ageMonths: 36, annualRevenueCents: 50000000, legalName: "Pat's Bakery LLC" }; }, "business"],
+    ["student carries nothing extra", (r) => { r.student = { degreeLevel: "law", school: "Example University" }; }, "student"],
+    ["a credit score carries nothing extra", (r) => { r.creditScore = { score: 742, pull: "soft", ssn: "000-00-0000" }; }, "creditScore"],
+    ["condo carries nothing extra", (r) => { r.collateral = [{ kind: "property", propertyType: "condo", condo: { reasons: [], hoaName: "Example Towers" } }]; }, "collateral.0.condo"],
   ];
-  for (const [label, mutate, path] of cases) {
-    const now = structuredClone(base); now.schemaVersion = "0.51.0"; mutate(now);
-    const before = structuredClone(now); before.schemaVersion = "0.50.2";
-    const r = Sc.safeParse(now), b = Sc.safeParse(before);
+  for (const [label, mutate, path] of cases) for (const version of ["0.91.0", "0.51.0", "0.50.2", undefined]) {
+    const now = structuredClone(base); if (version) now.schemaVersion = version; else delete now.schemaVersion; mutate(now);
+    const r = Sc.safeParse(now);
     const issues = r.success ? [] : r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
-    report(!r.success && issues.some((x) => x.startsWith(path)) && b.success, `0.51.0: ${label}, for scenarios written for 0.51.0 (not for 0.50)`,
-      `${issues.join("; ").slice(0, 200)}${b.success ? "" : " | 0.50 record refused: " + b.error.issues.map((i) => i.message).join("; ").slice(0, 150)}`);
+    report(!r.success && issues.some((x) => x.startsWith(path)), `scenario: ${label}, written for ${version ?? "no version"}`, issues.join("; ").slice(0, 200));
   }
+  const codes = structuredClone(base); delete codes.schemaVersion;
+  codes.collateral = [{ kind: "property", propertyType: "2_unit" }, { kind: "account", role: "additional", wrapper: "401k", balanceCents: 100 },
+    { kind: "vehicle", role: "existing", year: 2024, make: "Example", model: "Bowrider 21", mileage: 1, vehicleType: "car", titleStatus: "clean", valueCents: 100 }];
+  report(Sc.safeParse(codes).success, "scenario: codes that start with a digit and short make and model labels are accepted", JSON.stringify(Sc.safeParse(codes).error?.issues ?? []).slice(0, 200));
   const ok = structuredClone(base); ok.schemaVersion = "0.51.0"; ok.business = { naics: "311811", ageMonths: 36, annualRevenueCents: 50000000 };
   report(Sc.safeParse(ok).success, "0.51.0: a scenario with code-shaped strings and a NAICS code is accepted", JSON.stringify(Sc.safeParse(ok).error?.issues ?? []).slice(0, 200));
 }

@@ -5,7 +5,7 @@
  * so, and an institution's own records take precedence over anything said about it.
  */
 import { z } from "zod";
-import { IsoDateTime, RecordId, SchemaVersion } from "../core/primitives";
+import { IsoDateTime, PlainText, RecordId, SchemaVersion } from "../core/primitives";
 
 export const PUBLIC_SOURCES = ["hmda_lar", "nmls_consumer_access", "ffiec_call_report", "fdic_bankfind", "ncua", "sec_edgar", "state_regulator", "other"] as const;
 
@@ -15,13 +15,13 @@ export const PublicRecord = z.object({
   subjectInstitutionId: RecordId,                       // the institution the facts are about; any namespace
   facts: z.array(z.object({
     key: z.string().regex(/^[a-z][a-z0-9_]*$/),         // e.g. hmda_originations_2025, nmls_id, fdic_cert, total_assets_cents
-    value: z.union([z.string().min(1), z.number(), z.boolean()]),
-    unit: z.string().optional(),                        // e.g. "loans", "cents"
-    period: z.string().optional(),                      // e.g. "2025", "2026-Q2"
+    value: z.union([PlainText(500, 1), z.number(), z.boolean()]),   // 0.91.0: bounded, plain text
+    unit: PlainText(50).optional(),                     // e.g. "loans", "cents"
+    period: PlainText(50).optional(),                      // e.g. "2025", "2026-Q2"
   }).strict()).min(1),
   source: z.object({
     kind: z.enum(PUBLIC_SOURCES),
-    ref: z.string().min(1),                             // e.g. "HMDA 2025 LAR", "NMLS Consumer Access"
+    ref: PlainText(200, 1),                             // e.g. "HMDA 2025 LAR", "NMLS Consumer Access"
     url: z.url().optional(),
     retrievedAt: IsoDateTime,
   }),

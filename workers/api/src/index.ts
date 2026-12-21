@@ -300,7 +300,9 @@ const api = new Hono<{ Bindings: Env }>()
     }
     const g = (await loadGuidelines(c.env)).find((x) => x.id === c.req.param("id"));
     if (!g) return c.json({ error: `unknown guideline ${c.req.param("id")}` }, 404);
-    const text = await readCapped(c.req.raw, MAX_BODY);   // 0.89.0: streamed with a cap
+    let text: string | undefined;
+    try { text = await readCapped(c.req.raw, MAX_BODY); }   // 0.89.0: streamed with a cap
+    catch { return c.json({ error: "the body couldn't be read" }, 400); }   // 0.91.0: a body that fails partway
     if (text === undefined) return c.json({ error: `the body is over ${MAX_BODY} bytes` }, 413);
     let body: unknown;
     try { body = JSON.parse(text); } catch { return c.json({ error: "the body isn't JSON" }, 400); }

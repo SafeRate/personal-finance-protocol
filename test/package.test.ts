@@ -48,6 +48,13 @@ report(typeof ref.ReferenceRouter === "function" && typeof ref.ReferenceProvider
     "webmcp: the five browser-friendly operations, each named and described exactly as MCP describes it, read-only, with names the draft allows");
   const res = await tools.find((t) => t.name === "verify_letter")!.execute({ letter: {} });
   report(JSON.stringify(res) === JSON.stringify({ ok: "verify_letter" }) && calls[0][0] === "verify_letter", "webmcp: execute hands the operation and its input to the page's executor");
+  // 0.91.0: a scenario field the protocol doesn't have (a name, an email) is refused in the page, before the executor
+  const before = calls.length, disc = tools.find((t) => t.name === "discover_products")!;
+  const scen = { id: "example:sc-1", asOf: "2026-12-21", family: "financing", geo: { state: "IL" } };
+  const refused = await disc.execute({ scenario: { ...scen, email: "pat@example.com" } }).then(() => "", (e: Error) => e.message);
+  const nested = await disc.execute({ scenario: { ...scen, geo: { state: "IL", street: "1 Example St" } } }).then(() => "", (e: Error) => e.message);
+  await disc.execute({ scenario: scen });
+  report(refused.includes("scenario.email") && nested.includes("scenario.geo.street") && calls.length === before + 1, "webmcp: a scenario carrying a field it doesn't have is refused before the executor sends it", `${refused} | ${nested}`);
   let threw = false; try { w.webMcpTools(async () => null, ["authorize_credit" as never]); } catch { threw = true; }
   report(threw && w.webMcpTools(async () => null, ["estimate"]).length === 1, "webmcp: only the five are offered (no credit authorization, SSN or signing), and a page can offer fewer");
   const registered = new Map<string, AbortSignal | undefined>();

@@ -125,7 +125,7 @@ export const RecordKey = z.object({
   compromised: z.boolean().optional(),
   required: z.boolean().optional(),
 }).refine((k) => !k.compromised || k.validUntil, { path: ["validUntil"], message: "a compromised key says from when it isn't trusted (validUntil)" })
-  .refine((k) => !k.validFrom || !k.validUntil || k.validFrom < k.validUntil, { path: ["validUntil"], message: "validUntil comes after validFrom" });
+  .refine((k) => !k.validFrom || !k.validUntil || Date.parse(k.validFrom) < Date.parse(k.validUntil), { path: ["validUntil"], message: "validUntil comes after validFrom" });   // 0.91.0: as times, not text (".5Z" sorts before "Z")
 
 /**
  * A managed host the publisher names in its manifest: a service that serves its manifest and records and may sign

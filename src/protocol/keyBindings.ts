@@ -115,6 +115,8 @@ export function didBindingIssues(b: PersonKeyBindingT, did: ResolvedDid | undefi
   // judged by the later of the binding's issuedAt and the verifier's own clock, so a backdated issuedAt can't let a
   // stale resolution through
   const since = Math.max(Date.parse(b.issuedAt), checkedAt ? Date.parse(checkedAt) : -Infinity);
+  // 0.91.0: a time that isn't one fails closed, rather than comparing false and passing a stale resolution
+  if (!Number.isFinite(since) || Number.isNaN(Date.parse(did.resolvedAt))) return [`${b.personId} was resolved at ${did.resolvedAt}, which can't be judged against ${checkedAt ?? b.issuedAt}: resolve it again`];
   if (Date.parse(did.resolvedAt) < since - 5 * 60_000) return [`${b.personId} was resolved at ${did.resolvedAt}, before ${new Date(since).toISOString()}: resolve it again`];
   if (did.did !== b.personId) return [`the DID resolved is ${did.did}, not the binding's ${b.personId}`];
   if (did.tombstoned) return [`${b.personId} was deactivated: it takes no new bindings`];

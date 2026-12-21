@@ -15,6 +15,8 @@ import { verifyReplyAddress, parseEmailReply, verifySignedLink } from "../src/pr
 import { verifyRequest } from "../src/protocol/security";
 import { signRecord } from "../src/protocol/registry";
 import { Manifest } from "../src/protocol/protocol";
+import { signKeyChange, signingSetHash, type SigningSet } from "../src/protocol/keyPinning";
+import { generateMlDsa } from "../src/protocol/signatures";
 import { canonicalHash, signMandate } from "../src/protocol/mandates";
 import { quoteVariance, quoteFidelity } from "../src/engine/variance";
 import { baseOption, breakEvenMonths, monthlyPrincipalAndInterestCents } from "../src/engine/options";
@@ -603,6 +605,38 @@ report(managedProbe(unnamedHost).refreshProvider(B).some((x) => x.includes("mana
 
 const down = probe({}), downIssues = down.refreshProvider(B);
 report(downIssues.some((x) => x.includes("404")) && down.profiles.get(B)!.version === 1, "fetching: when the domain can't be reached, the registry's copy stays in use");
+
+// ---- pinning (section 11a, "Verifiers pin too"): a manifest just fetched isn't believed on its own word about its keys
+{
+  const pinnedProbe = (files: typeof hostedFiles, pinnedSigningSets?: Record<string, SigningSet>) => new ReferenceRouter({ profiles: [profile(B, {})] as never, institutions: hostedInstitutions as never, licenses,
+    relationships: relationships as never, products: [], webhookSecrets: secrets, now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "d", portalUrl: "https://p.example",
+    fetch: (url) => files[url] ?? { status: 404, body: "" }, ...(pinnedSigningSets ? { pinnedSigningSets } : {}) });
+  // someone able to answer for broker.example (a forged TLS certificate, say) serves their own key under the broker's key id, and a profile sending events elsewhere on the domain
+  const { privateKey: forgerKey, publicKey: forgerPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const fj = forgerPub.export({ format: "jwk" }) as { x: string; y: string };
+  const forged = Manifest.parse({ ...brokerManifest, recordKeys: [{ kid: "broker-2026", jwk: { kty: "EC", crv: "P-256", x: fj.x, y: fj.y } }] });
+  const forgedProfile = signRecord({ kind: "provider-profile", record: { ...hostedProfile, version: 7, delivery: { ...hostedProfile.delivery, webhook: { url: "https://upload.broker.example/in", signing: "standard-webhooks" } } }, publisherId: B, publishedAt: clock }, forgerKey, "broker-2026");
+  const forgedFiles = { "https://broker.example/.well-known/personal-finance.json": { status: 200, body: JSON.stringify(forged) },
+    "https://broker.example/.well-known/personal-finance/profile.json": { status: 200, body: JSON.stringify(forgedProfile) } };
+  const fromRegistry = pinnedProbe(forgedFiles, { [B]: brokerManifest }), forgedIssues = fromRegistry.refreshProvider(B);
+  report(forgedIssues.some((x) => x.includes("pinned for")) && fromRegistry.profiles.get(B)!.version === 1, "pinning: a fetched manifest whose keys aren't the pinned ones is refused, and the registry's copy stays", forgedIssues.join("; "));
+  report(pinnedProbe(hostedFiles, { [B]: brokerManifest }).refreshProvider(B).length === 0, "pinning: the broker's own manifest, matching the set a registry pinned, is used");
+  // with no set from a registry, the first that verifies is pinned, and a later forged one is refused
+  const tofu = pinnedProbe(hostedFiles), first = tofu.refreshProvider(B), later = tofu.loadHostedProfile(forged, forgedProfile);
+  report(first.length === 0 && later.some((x) => x.includes("pinned for")) && tofu.profiles.get(B)!.version === 3, "pinning: pinned on first use; a manifest with other keys later is refused", [...first, ...later].join("; "));
+  // a rotation the pinned keys signed for, hybrid since it adds a key, is adopted
+  const pq = generateMlDsa("ML-DSA-65"), PQ_SIGNER = [{ key: pq.secretKey, kid: "broker-pq" }];
+  const { privateKey: nextKey, publicKey: nextPub } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const nj = nextPub.export({ format: "jwk" }) as { x: string; y: string };
+  const withPq = Manifest.parse({ ...brokerManifest, recordKeys: [...brokerManifest.recordKeys!, { kid: "broker-pq", jwk: pq.jwk }] });
+  const rotatedSet = Manifest.parse({ ...withPq, recordKeys: [...withPq.recordKeys!, { kid: "broker-2027", jwk: { kty: "EC", crv: "P-256", x: nj.x, y: nj.y } }] });
+  const rotated = Manifest.parse({ ...rotatedSet, keyChange: signKeyChange({ publisherId: B, from: signingSetHash(withPq), to: signingSetHash(rotatedSet), issuedAt: clock }, brokerKey, "broker-2026", PQ_SIGNER) });
+  const byNext = signRecord({ kind: "provider-profile", record: { ...hostedProfile, version: 8 }, publisherId: B, publishedAt: clock }, nextKey, "broker-2027", PQ_SIGNER);
+  const rot = pinnedProbe({}, { [B]: withPq });
+  const unsigned = rot.loadHostedProfile(rotatedSet, byNext), adopted = rot.loadHostedProfile(rotated, byNext);
+  report(unsigned.some((x) => x.includes("keyChange")) && adopted.length === 0 && rot.profiles.get(B)!.version === 8 && signingSetHash(rot.pinnedSets.get(B)!) === signingSetHash(rotatedSet),
+    "pinning: a new key arrives only with a keyChange the pinned keys signed; then it's adopted and pinned", [...unsigned, ...adopted].join("; "));
+}
 
 // replying by text
 report(fetching.receiveSms("+15555550199", `${code} rate 6.125% APR 6.19%`).some((x) => x.includes("number")), "text replies: refused from a number the request wasn't sent to");

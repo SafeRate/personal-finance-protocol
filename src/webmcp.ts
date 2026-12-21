@@ -30,13 +30,34 @@ export type WebMcpTool = {
   execute: (input: Record<string, unknown>, options?: { signal?: AbortSignal }) => Promise<unknown>;
 };
 
+/**
+ * 0.91.0: the fields an input carries that a closed object in its schema (additionalProperties false, as a scenario is)
+ * doesn't name, by path. A scenario holding a name or an email under a field of its own is refused in the page, before
+ * the executor sends it anywhere.
+ */
+export function unknownFields(schema: unknown, value: unknown, path = ""): string[] {
+  const s = schema as { type?: string; properties?: Record<string, unknown>; additionalProperties?: unknown } | undefined;
+  if (!s || s.type !== "object" || !value || typeof value !== "object" || Array.isArray(value)) return [];
+  const props = s.properties ?? {}, out: string[] = [];
+  for (const [k, v] of Object.entries(value)) {
+    const at = path ? `${path}.${k}` : k;
+    if (Object.hasOwn(props, k)) out.push(...unknownFields(props[k], v, at));
+    else if (s.additionalProperties === false) out.push(at);
+  }
+  return out;
+}
+
 /** The tools for the operations given (all five by default), each calling the executor. An operation outside the five throws. */
 export function webMcpTools(executor: WebMcpExecutor, ops: readonly WebMcpOperation[] = WEBMCP_OPERATIONS): WebMcpTool[] {
   for (const op of ops) if (!WEBMCP_OPERATIONS.includes(op)) throw new Error(`${String(op)} isn't offered over WebMCP: only ${WEBMCP_OPERATIONS.join(", ")}`);
   return WEBMCP_TOOL_DEFINITIONS.filter((t) => ops.includes(t.name)).map((t) => ({
     name: t.name, title: t.title, description: t.description, inputSchema: JSON.parse(JSON.stringify(t.inputSchema)) as Record<string, unknown>,
     annotations: { readOnlyHint: true, untrustedContentHint: true },
-    execute: (input, options = {}) => executor(t.name, input ?? {}, options.signal ? { signal: options.signal } : {}),
+    execute: (input, options = {}) => {
+      const extra = unknownFields(t.inputSchema, input ?? {});
+      if (extra.length) return Promise.reject(new Error(`${t.name} doesn't take ${extra.slice(0, 5).join(", ")}: a scenario carries only the protocol's own fields, never a name, contact details or an account number`));
+      return executor(t.name, input ?? {}, options.signal ? { signal: options.signal } : {});
+    },
   }));
 }
 

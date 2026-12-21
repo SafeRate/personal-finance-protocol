@@ -5,6 +5,11 @@ Replacing them needs a `keyChange` signed by the keys already pinned
 ([section 11a, "Key pinning"]({{site}}/spec/#11a-registries)). Anything a registry can't verify is held for its
 operator, and the registration stays exactly as it was.
 
+**The engineer runs every command below that touches a private key:** `keygen` with `--secret-cmd`, and `keychange`
+with `--keys-cmd`. A coding agent can build the next manifest, write the commands out, and check what they produce,
+but it never runs them, never picks the `--keys-cmd` or `--secret-cmd` command itself, and never reads a private key.
+Those commands receive the keys that sign for the company.
+
 ## The safe rotation: two changes, not one
 
 **Step 1: add the new keys next to the old ones.** Adding keys is a widening, so the old keys sign it with both

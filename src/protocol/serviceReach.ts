@@ -9,7 +9,7 @@
  * the directory lists, less any it excludes.
  */
 import { z } from "zod";
-import { Cents, HttpsUrl, IsoDateTime, RecordId, SchemaVersionTag, UsState } from "../core/primitives";
+import { Cents, HttpsUrl, IsoDateTime, PlainText, RecordId, SchemaVersionTag, UsState } from "../core/primitives";
 
 export const REACH_MODES = ["manual_outreach"] as const;
 
@@ -33,7 +33,7 @@ export const ServiceReach = z.object({
   schemaVersion: SchemaVersionTag,
   /** The service, which publishes this: institutionId is the publisher. */
   institutionId: RecordId,
-  serviceName: z.string().min(1),
+  serviceName: PlainText(200, 1),                     // 0.91.0: bounded, plain text
   /** How it reaches an institution: manual_outreach is a person contacting the institution and relaying its answer. */
   mode: z.enum(REACH_MODES),
   /** The states it works in: where the home or the person is. A hard scope. */
@@ -48,7 +48,7 @@ export const ServiceReach = z.object({
   /** Where a person starts: the service's own page. */
   startUrl: HttpsUrl,
   /** What the person should know before using it, in the service's words: who it is, what it does and doesn't do, what it's paid. */
-  disclosure: z.string().min(1).max(2000),
+  disclosure: PlainText(2000, 1),
   /** 0.86.0: what it charges, structured; the disclosure still says it in words. */
   fee: ReachFee.optional(),
   meta: z.object({ version: z.number().int().min(1), recordedAt: IsoDateTime, status: z.enum(["active", "paused", "withdrawn"]) }),

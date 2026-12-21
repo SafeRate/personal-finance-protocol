@@ -503,6 +503,44 @@
           "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
         }
       }
+    },
+    {
+      "name": "keyWithPrivateKey",
+      "record": {
+        "id": "example:bind-1",
+        "schemaVersion": "0.61.1",
+        "enroller": {
+          "domain": "publisher.example",
+          "name": "Example Publisher"
+        },
+        "personId": "example:pat",
+        "householdRef": "example:hh_pat_sam",
+        "key": {
+          "format": "webauthn",
+          "kid": "cred-pat-1",
+          "jwk": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+            "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8",
+            "d": "3q2-7_rM9qWZ3ZlZkY0b5Q0m0bVQ1rJcWbW3Yv0Yk8s"
+          },
+          "rpId": "publisher.example",
+          "origins": [
+            "https://publisher.example"
+          ]
+        },
+        "identityCheck": {
+          "level": "document_and_selfie",
+          "at": "2026-11-17T15:00:00Z"
+        },
+        "issuedAt": "2026-11-17T15:00:00Z",
+        "signature": {
+          "format": "jws",
+          "token": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln"
+        }
+      },
+      "expectIssue": "key.jwk.d"
     }
   ]
 }

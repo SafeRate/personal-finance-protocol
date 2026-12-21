@@ -12,7 +12,7 @@
  * that signed it. The states a person may serve come from their published license records, never from the profile.
  */
 import { z } from "zod";
-import { RecordId, SchemaVersion, LanguageTag, IsoDate, HttpsUrl, RecordMeta, digestsNameAlgorithm } from "../core/primitives";
+import { RecordId, SchemaVersion, LanguageTag, IsoDate, HttpsUrl, RecordMeta, digestsNameAlgorithm, PlainText } from "../core/primitives";
 import { Phone } from "../core/shopper";
 
 /** A person's public identifier: an NMLS unique identifier or a National Producer Number, as digits. */
@@ -36,14 +36,14 @@ export const PersonProfile = z.object({
   schemaVersion: SchemaVersion,
   /** The employer, which publishes and signs this profile. */
   institutionId: RecordId,
-  name: z.string().min(1).max(200),
-  title: z.string().min(1).max(200).optional(),
+  name: PlainText(200, 1),
+  title: PlainText(200, 1).optional(),
   role: z.enum(["loan_officer", "agent", "manager", "processor"]),
   /** Public identifiers, at most one per scheme. */
   identifiers: z.array(PersonIdentifier).max(2).default([]),
   languages: z.array(LanguageTag).min(1).optional(),
   photoUrl: HttpsUrl.optional(),
-  bio: z.string().min(1).max(1000).optional(),
+  bio: PlainText(1000, 1).optional(),
   /** The person's page on the employer's site. */
   pageUrl: HttpsUrl.optional(),
   /** Where a shopper starts an application with this person. */

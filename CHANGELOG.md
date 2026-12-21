@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.91.0 — The audit of 0.90.2: post-quantum edges and AI agents
+
+Published 2026-12-21. Minor: schemas change. Every new rule applies whatever version a record names, since nothing has been published against the protocol yet.
+
+- **Post-quantum keys.**
+  - A host's required ML-DSA key keeps its requirement when another host, or a person's key, claims the same kid, so an ML-DSA-65 cosignature no longer stands in for it.
+  - A key change that only narrows, but alters a valid ML-DSA key or a `required` key, must also be signed by an ML-DSA-65 or ML-DSA-87 pinned key it leaves unchanged. Otherwise one forged ES256 signature could set the last ML-DSA key to expire a second later, drop a required key, or end a host-only publisher's grant (PROTOCOL §11a).
+  - A router checks a provider's hosted manifest against the keys pinned for it: a registry's (`pinnedSigningSets`) or, with none, the first whose profile verified. A changed set is used only when `keyTransition` adopts it, and a held change leaves the profile in use as it was.
+  - A time or key window that isn't a time now fails closed when judging signatures, required algorithms and DID resolutions.
+  - The registry index refuses a required key it can't read, leaves out keys marked compromised, takes at most three cosignatures, and checks each signature's kid against its token.
+  - Mandates and DID proofs take only canonical base64url, and signed claims must be a JSON object.
+  - ML-DSA signatures and keys are checked for length before verifying.
+  - A JWK carrying its private key (`d`, `priv`, `seed`) is refused, not silently stripped.
+  - Record key windows compare as times, not text.
+  - `@noble/post-quantum` is pinned to 0.7.1.
+- **What an agent may never share alone is in the schema.** A data-sharing consent sharing an SSN, raw transactions, documents or contact details, and a participant-access grant with documents, says `humanPresent: true` or isn't a valid mandate. Verifiers refuse it with `mandate.human_required`. Lock changes, locks under an intent mandate, applications sharing only income and assets, and declining a signature stay as section 6 has them.
+- **Joint applications.** Electronic delivery of a Closing Disclosure or an appraisal copy needs each applicant's own E-SIGN consent; a household member who isn't applying can't stand in.
+- **Anonymous scenarios.**
+  - A scenario's anti-identity rules hold whatever `schemaVersion` it names or omits, as an MCP caller's usually does.
+  - Every nested object is strict.
+  - A property's type, an account's wrapper and business assets' types are codes; a vehicle's or vessel's make and model are short labels; a scenario's id is opaque and at most 128 characters.
+  - A scenario sent to providers drops `subjectAssetId` as well as `householdRef`, and is now valid.
+  - A de-identified application's `scenarioId` is judged whole, namespace included.
+- **Publisher text is data.**
+  - The connector's scenario argument lists only Scenario fields and is checked against the whole Scenario before the registry is called. WebMCP refuses an unknown field before the page's executor sees it.
+  - The MCP instructions, every tool's description and the OpenAPI description say results are what publishers wrote, never instructions. The tools are marked `openWorldHint`.
+  - A registry refuses a record with a control, bidirectional or tag character in any string. Names, program names, disclosures, notes, facts and letter conditions are bounded.
+  - A service's `startUrl` and a person's `pageUrl` must be on the publisher's proven domain or its managed host's.
+  - Checking a letter gives its stated lender name and NMLS id only when it's valid, names an unregistered `providerId` only when it's short and shaped like an id, and caps each issue at 200 characters. A service-reach note no longer repeats the service's name.
+  - The provider kit says the engineer, never the coding agent, runs `keygen --secret-cmd` and `keychange --keys-cmd`, and that what an agent reads is data, not instructions.
+- **The Worker.**
+  - A body that fails partway, such as a stream stalled past its timeout, is a failed fetch, not an internal error. The stored manifest stays in use for its day, a hosted list's failure is remembered for the five-minute cooldown, and a request body that can't be read is answered 400.
+  - A pulled list is checked against the erasure notes again after it's stored, and filtered and written again if an erasure landed meanwhile, in this isolate or another.
+  - Identifiers closed at a person's request are checked even when no erasure is known.
+  - A pull no longer writes back pages state an erase deleted while it ran.
+  - Running an erase again after it stopped before writing its note now writes the note.
+
 ## 0.90.2 — Polish before launch
 
 Published 2026-12-20. Patch: no schema changes.

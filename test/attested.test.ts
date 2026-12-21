@@ -150,6 +150,27 @@ report(router.shareApplication(joint, B, [attested(claims({ applicationId: joint
   const only65 = r87.check(attested(claims({ applicationId: "example:app-87" })) as never);
   const with87 = r87.check(attested(claims({ applicationId: "example:app-87b" }), att(), host, "attest-1", [{ key: pq87.secretKey, kid: "attest-pq-87" }]) as never);
   report(!only65.ok && with87.ok, "attested: a host key marked required must cosign; ML-DSA-65 alone doesn't stand in for a required ML-DSA-87 key (0.90.0)", JSON.stringify([only65, with87.ok]).slice(0, 200));
+
+  // 0.91.0 (audit PQC-H1): another attesting host, or a person's key, claiming the required key's kid drops it from the
+  // merged keyring, but not the host's requirement: ML-DSA-65 alone still doesn't stand in for it
+  const squat = kp();
+  const squatHost = keysFromManifest([RecordKey.parse({ kid: "attest-pq-87", jwk: (({ x, y }) => ({ kty: "EC", crv: "P-256", x, y }))(squat.publicKey.export({ format: "jwk" }) as { x: string; y: string }) })]);
+  const shared = { profiles: [profile(B, "broker.example")] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [B]: "secret-b-0123456789" },
+    now: () => clock, transport: () => 200, notify: () => {}, replySecret: "r", replyDomain: "reply.example", portalUrl: "https://publisher.example" };
+  const byHost = new ReferenceRouter({ ...shared, attestingHosts: { "publisher.example": keys87, "squatter.example": squatHost } });
+  const byPerson = new ReferenceRouter({ ...shared, attestingHosts: { "publisher.example": keys87 }, personKeys: { "attest-pq-87": { key: squat.publicKey, personId: PAT, householdRef: HH } } });
+  const h65 = byHost.check(attested(claims({ applicationId: "example:app-87c" })) as never), p65 = byPerson.check(attested(claims({ applicationId: "example:app-87d" })) as never);
+  report(!h65.ok && !p65.ok, "attested: a kid another host or a person's key also claims can't strip a host's required ML-DSA-87 key (0.91.0)", JSON.stringify([h65, p65]).slice(0, 300));
+}
+
+{ // 0.91.0 (audit PQC-M3, PQC-M1): a respelled signature is malformed, and a time that isn't one requires ML-DSA
+  const good = attested(claims({ applicationId: "example:app-b64" }));
+  const last = good.token.at(-1)!, alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const respelled = { ...good, token: good.token.slice(0, -1) + alphabet[alphabet.indexOf(last) ^ 1] };   // a trailing bit set: decodes to the same bytes
+  report(Buffer.from(respelled.token.split(".")[2], "base64url").equals(Buffer.from(good.token.split(".")[2], "base64url")) && verifyMandate(good, keyring, "2026-12-04T00:00:00Z").ok
+    && !verifyMandate(respelled, keyring, "2026-12-04T00:00:00Z").ok, "attested: a signature respelled in non-canonical base64url is refused, as checkJws refuses it (0.91.0)");
+  const es256Only = attested(claims({ applicationId: "example:app-nan" }), att(), host, "attest-1", []);
+  report(!verifyMandate(es256Only, keyring, "not a time").ok, "attested: judged at a time that isn't one, an ES256-only attestation fails closed (0.91.0)");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

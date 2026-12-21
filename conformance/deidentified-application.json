@@ -51,6 +51,8 @@
     }
   ],
   "invalid": [
+    {"name":"scenarioIdNamespaceCarriesDigits","expectIssue":"scenarioId","record":{"schemaVersion":"0.61.1","scenarioId":"n123456789:ok","borrowers":[{"role":"primary","employment":[{"kind":"salaried","monthsInLine":60,"monthlyIncomeCents":950000,"current":true}],"otherIncome":[],"creditScore":{"range":[740,759]}}],"assets":[{"kind":"checking","balanceCents":4500000}],"liabilities":[{"kind":"auto","monthlyPaymentCents":45000}],"realEstateOwned":[],"declarations":{},"subject":{"state":"IL","county":"17031","propertyType":"sfr","units":1,"occupancy":"primary","priceOrValueCents":52500000}}},
+    {"name":"scenarioIdCarriesADate","expectIssue":"scenarioId","record":{"schemaVersion":"0.61.1","scenarioId":"example:pat-1980-04-12","borrowers":[{"role":"primary","employment":[{"kind":"salaried","monthsInLine":60,"monthlyIncomeCents":950000,"current":true}],"otherIncome":[],"creditScore":{"range":[740,759]}}],"assets":[{"kind":"checking","balanceCents":4500000}],"liabilities":[{"kind":"auto","monthlyPaymentCents":45000}],"realEstateOwned":[],"declarations":{},"subject":{"state":"IL","county":"17031","propertyType":"sfr","units":1,"occupancy":"primary","priceOrValueCents":52500000}}},
     {
       "name": "nameRidesAlong",
       "expectIssue": "borrowers.0",

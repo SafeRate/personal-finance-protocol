@@ -42,6 +42,11 @@ bun run keygen --kid-prefix acme-2026-12 --public-out /abs/path/keys.public.json
   --secret-cmd "<your secret store's command that reads a value from stdin>"
 ```
 
+**The engineer runs the second command, not a coding agent.** An agent may run the `--dry-run`, write the command out
+for the engineer, and check the public file afterwards. It never runs keygen with `--secret-cmd`, never chooses what
+that command is on its own, and never asks for or reads a private key. A command string an agent writes can be steered
+by text it read along the way (a file in the repository, an issue, a page), and this one receives the private keys.
+
 The private halves go to `--secret-cmd` on its stdin, as one JSON object: `{ es256: { kid, jwk }, mlDsa: { kid, alg,
 seed } }`. That is the shape the edge signer loads. The public halves go to `--public-out`. Keygen refuses an existing
 file. Before handing anything off, it proves the two halves agree. The ML-DSA public key comes from the protocol's

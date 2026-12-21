@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
-import { signMandate } from "../src/protocol/mandates";
+import { signMandate, MandateClaims } from "../src/protocol/mandates";
 import { PurchaseTransaction } from "../src/protocol/transaction";
 import { verifyParticipantLink } from "../src/protocol/shopper";
 import { Institution, License } from "../src/core/institution";
@@ -73,6 +73,14 @@ report(router.participantView(tx.id, "listing-agent") === undefined, "view: a pa
 const urla = { id: "example:doc-urla", schemaVersion: "0.61.1", kind: "loan_application", people: [PAT, SAM], periodOrDate: "2026-11-17", receivedAt: clock, sha256: sha("1"), storageRef: "vault://urla", sensitivity: "sensitive" };
 router.holdDocument(urla as never, HH);
 report(router.grantParticipant(tx.id, [grant(patK, "pat-key", PAT, { participantId: "title", scopes: ["contract", "documents"], documentIds: [urla.id] })]).some((x) => x.includes(`${SAM}'s data`)), "grant: the joint 1003 needs Sam's grant too");
+{ // documents go to a participant only with each person present, as they go to a provider; milestones may be granted by the buyer's agent alone
+  const absent = router.grantParticipant(tx.id, [grant(patK, "pat-key", PAT, { participantId: "title", scopes: ["contract", "documents"], documentIds: [urla.id], humanPresent: false }),
+    grant(samK, "sam-key", SAM, { participantId: "title", scopes: ["documents"], documentIds: [urla.id] })]);
+  report(absent.some((x) => x.includes("needs the person present")) && router.participantView(tx.id, "title") === undefined, "grant: documents need the person present", JSON.stringify(absent));
+  const alone = { id: "example:m-alone", subject: HH, personId: PAT, issuedAt: clock, expiresAt: "2026-12-31T00:00:00Z", humanPresent: false, type: "participant_access", transactionId: tx.id, participantId: "listing-agent" };
+  report(MandateClaims.safeParse({ ...alone, scopes: ["milestones", "letters", "contract"] }).success && !MandateClaims.safeParse({ ...alone, scopes: ["documents"], documentIds: [urla.id] }).success,
+    "grant: milestones, letters and the contract may be granted without the person present, documents not (section 6)");
+}
 const samTitleGrant = grant(samK, "sam-key", SAM, { participantId: "title", scopes: ["documents"], documentIds: [urla.id] });
 const samGrantId = JSON.parse(Buffer.from(samTitleGrant.token.split(".")[1], "base64url").toString()).id as string;
 report(router.grantParticipant(tx.id, [grant(patK, "pat-key", PAT, { participantId: "title", scopes: ["contract", "documents"], documentIds: [urla.id] }), samTitleGrant]).length === 0,

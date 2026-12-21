@@ -11,7 +11,7 @@
  * key its own domain lists, so a listing agent can check it's genuine, unaltered, and unexpired.
  */
 import { z } from "zod";
-import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy, zodIssues, Digest, digestsNameAlgorithm } from "../core/primitives";
+import { Cents, IsoDateTime, RecordId, SchemaVersion, Occupancy, zodIssues, Digest, digestsNameAlgorithm, PlainText } from "../core/primitives";
 import { canonicalHash, canonicalHashMatches } from "./mandates";
 import { checkSigned, Cosignatures, Jws, signClaims, windowOf, type SignKey, type Signer, unsignedFields } from "./signatures";
 import type { SigningKey, HostGrant } from "./registry";
@@ -42,7 +42,7 @@ export const Prequalification = z.object({
   productIds: z.array(RecordId).default([]),
   occupancy: Occupancy,
   assumptions: z.array(z.string().min(1)).default([]),
-  conditions: z.array(z.string().min(1)).default([]),   // e.g. "satisfactory appraisal", "no change in employment"
+  conditions: z.array(PlainText(500, 1)).max(50).default([]),   // e.g. "satisfactory appraisal", "no change in employment"
   issuedBy: z.object({ personId: RecordId.optional(), nmlsId: z.string().optional() }).optional(),
   issuedAt: IsoDateTime,
   expiresAt: IsoDateTime,
@@ -89,7 +89,7 @@ export const PrequalLetter = z.object({
   financedFeeCents: Cents.positive().optional(),
   program: z.string().min(1),                           // e.g. "Conventional 30-year fixed"
   occupancy: Occupancy,
-  conditions: z.array(z.string().min(1)).default([]),
+  conditions: z.array(PlainText(500, 1)).max(50).default([]),
   issuedAt: IsoDateTime,
   expiresAt: IsoDateTime,
   /** The printable letter, when there is one: its hash, so the PDF can be checked against this record. */

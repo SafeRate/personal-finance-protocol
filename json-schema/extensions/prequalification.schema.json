@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.90/prequalification.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.91/prequalification.schema.json",
   "title": "Prequalification",
   "description": "Experimental. How much a provider would lend borrowers and on what basis: prequalified or preapproved, how credit was checked, what was verified, any automated underwriting, the ceiling, programs, assumptions, conditions, and expiry. Not a commitment to lend.",
   "x-stability": "experimental",
@@ -154,10 +154,12 @@
     },
     "conditions": {
       "default": [],
+      "maxItems": 50,
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "maxLength": 500
       },
       "description": "Conditions it is subject to, e.g. a satisfactory appraisal."
     },

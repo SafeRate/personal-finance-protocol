@@ -127,6 +127,37 @@ report(signers.kid === "index-ec" && signers.also[0]?.kid === "index-pq" && veri
 let wrong = false; try { indexSigners(pem, Buffer.from(pq2.seed).toString("base64url"), kf); } catch { wrong = true; }
 report(wrong, "index: a seed that isn't keys.json's ML-DSA key is refused before anything is signed");
 
+{ // 0.91.0: the audit of 0.90.2 (PQC-M2): the index fails closed on what it can't read or shouldn't count
+  const required = keysJson(true);
+  const unreadable = { keys: [required.keys[0], { ...required.keys[1], jwk: { kty: "AKP", alg: "ML-DSA-65", pub: "short" } }] };
+  report(verifyRegistryIndex({ ...idx, cosignatures: undefined } as never, unreadable, NOW).some((x) => x.includes("this verifier can read")), "index: a required key this verifier can't read fails closed, rather than dropping out with its requirement");
+  report(verifyRegistryIndex({ ...idx, cosignatures: [...idx.cosignatures!, ...idx.cosignatures!, ...idx.cosignatures!, ...idx.cosignatures!] } as never, required, NOW).some((x) => x.includes("more than three")), "index: at most three cosignatures, as on any record");
+  report(verifyRegistryIndex({ ...idx, signature: { ...idx.signature!, kid: "index-pq" } } as never, required, NOW).some((x) => x.includes("isn't the key its token names"))
+    && verifyRegistryIndex({ ...idx, signature: { ...idx.signature!, format: "jwt" } } as never, required, NOW).some((x) => x.includes("isn't a JWS")), "index: a signature's stated kid and format are what its token says");
+  const compromised = { keys: [{ ...required.keys[0], compromised: true, validUntil: "2026-12-31T00:00:00Z" }, required.keys[1]] };
+  report(verifyRegistryIndex(idx as never, compromised, NOW).length > 0, "index: a key marked compromised signs nothing, even inside its window");
+  const garbled = { keys: [{ ...required.keys[0], validUntil: "not a time" }, required.keys[1]] };
+  report(verifyRegistryIndex(idx as never, garbled, NOW).some((x) => x.includes("isn't a time")), "index: a key whose window isn't a time fails closed (windowIssue)");
+}
+
+{ // 0.91.0: the audit of 0.90.2 (PQC-M1, PQC-M2, PQC-L1, PQC-L2, PQC-L3): failing closed
+  const { checkJws, windowIssue, requiredAlgs, pqRequiredAt, EcJwk } = await import("../src/protocol/signatures");
+  report(pqRequiredAt("not a time") && requiredAlgs({ pq: { key: pq.publicKey, required: true, validFrom: "garbage" } }, NOW).includes("ML-DSA-65")
+    && windowIssue({ key: pq.publicKey, validUntil: "garbage" }, "pq", NOW) !== undefined, "fail closed: a time, or a key window, that isn't a time requires ML-DSA and limits the key");
+  const nullClaims = signClaims("pf-record+jwt", null, { key: ec.privateKey, kid: "es-1" }), arrClaims = signClaims("pf-record+jwt", [1], { key: ec.privateKey, kid: "es-1" });
+  const c1 = checkJws(nullClaims.signature, { "es-1": ec.publicKey }), c2 = checkJws(arrClaims.signature, { "es-1": ec.publicKey });
+  report(!c1.ok && c1.why === "malformed" && !c2.ok, "checkJws: signed claims that aren't a JSON object are malformed, so no verifier reads null.hash");
+  const s = signWith(msg, pq.secretKey);
+  report(!verifyWith("ML-DSA-65", msg, s.sig.subarray(0, 100), pq.publicKey) && !verifyWith("ML-DSA-65", msg, Buffer.concat([s.sig, Buffer.alloc(1)]), pq.publicKey)
+    && !verifyWith("ML-DSA-65", msg, s.sig, { alg: "ML-DSA-65", pub: pq.publicKey.pub.subarray(0, 100) }) && verifyWith("ML-DSA-65", msg, s.sig, pq.publicKey),
+    "ml-dsa: a signature or public key of the wrong length fails before verifying");
+  const pub = ecJwk(ec);
+  report(!EcJwk.safeParse({ ...pub, d: "AAAA" }).success && !AkpJwk.safeParse({ ...pq.jwk, priv: "AAAA" }).success && !AkpJwk.safeParse({ ...pq.jwk, seed: "AAAA" }).success
+    && EcJwk.safeParse({ ...pub, kid: "k", use: "sig", ext: true }).success, "jwk: one carrying its private key is refused, not silently stripped; ordinary JWK members are still dropped");
+  report(!RecordKey.safeParse({ kid: "pq-1", jwk: pq.jwk, validFrom: "2026-12-01T00:00:00.5Z", validUntil: "2026-12-01T00:00:00Z" }).success
+    && RecordKey.safeParse({ kid: "pq-1", jwk: pq.jwk, validFrom: "2026-12-01T00:00:00Z", validUntil: "2026-12-01T00:00:00.5Z" }).success, "record key: validFrom and validUntil compare as times, not as text");
+}
+
 {
   // one publisher key signs many kinds of record; a signature made for one kind doesn't pass as another
   const asRecord = signClaims("pf-record+jwt", { recordHash: "sha256:x" }, { key: ec.privateKey, kid: "es-1" });

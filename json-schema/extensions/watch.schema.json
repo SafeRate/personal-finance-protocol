@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.90/watch.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.91/watch.schema.json",
   "title": "Watch",
   "description": "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.",
   "x-stability": "experimental",
@@ -138,7 +138,8 @@
               "required": [
                 "score",
                 "pull"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -181,7 +182,8 @@
               "required": [
                 "range",
                 "pull"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -217,7 +219,8 @@
                 "range",
                 "pull",
                 "model"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -234,7 +237,8 @@
               "required": [
                 "unknown",
                 "pull"
-              ]
+              ],
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -246,7 +250,8 @@
               },
               "required": [
                 "none"
-              ]
+              ],
+              "additionalProperties": false
             }
           ]
         },
@@ -289,7 +294,8 @@
             },
             "required": [
               "kind"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         "maxDeductibles": {
@@ -316,7 +322,8 @@
             "required": [
               "peril",
               "maxCents"
-            ]
+            ],
+            "additionalProperties": false
           }
         },
         "incomeDocType": {
@@ -468,7 +475,8 @@
                   "daysLate",
                   "monthsAgo",
                   "type"
-                ]
+                ],
+                "additionalProperties": false
               }
             },
             "events": {
@@ -500,10 +508,12 @@
                 "required": [
                   "type",
                   "monthsAgo"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
-          }
+          },
+          "additionalProperties": false
         },
         "occupiedMonths": {
           "type": "integer",
@@ -619,7 +629,8 @@
                     },
                     "required": [
                       "reasons"
-                    ]
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -1001,7 +1012,8 @@
             "naics",
             "ageMonths",
             "annualRevenueCents"
-          ]
+          ],
+          "additionalProperties": false
         },
         "borrower": {
           "type": "object",
@@ -1104,7 +1116,8 @@
                 "parent"
               ]
             }
-          }
+          },
+          "additionalProperties": false
         },
         "householdRef": {
           "type": "string"

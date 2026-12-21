@@ -26,7 +26,7 @@ import { SignedPage, type SignedPageT } from "./registryRecords";
 export { PUBLISHABLE, PublishedRecord, RegistryEntry, RecordKey, type PublishedRecordT, type RegistryEntryT } from "./registryRecords";
 export { ManagedHost, type ManagedHostT } from "./registryRecords";
 import { PUBLISHABLE, PublishedRecord, type PublishedRecordT, type RegistryEntryT, type RecordKey, type ManagedHostT } from "./registryRecords";
-import { zodIssues } from "../core/primitives";
+import { zodIssues, unsafeTextIssues } from "../core/primitives";
 
 const namespace = (id: string) => id.split(":")[0];
 const claims = (p: Omit<PublishedRecordT, "signature">) => publishedRecordClaims(p);
@@ -141,6 +141,27 @@ export type PublisherRegistration = { publisherId: string; domain: string; keys:
 type Result = { ok: true; entry: RegistryEntryT } | { ok: false; issues: string[] };
 
 /**
+ * 0.91.0: the URLs in a record that send a person somewhere in the publisher's name, which must be on its proven domain:
+ * a service's start page (service-reach startUrl) and a person's page on the employer's site (person-profile pageUrl).
+ * A person's applyUrl and photoUrl aren't bound, since an employer may take applications or serve images through
+ * another company's site.
+ */
+function boundUrls(kind: string, record: Record<string, unknown>): [string, string][] {
+  const at = (k: string): [string, string][] => (typeof record[k] === "string" ? [[k, record[k] as string]] : []);
+  if (kind === "service-reach") return at("startUrl");
+  if (kind === "person-profile") return at("pageUrl");
+  return [];
+}
+/** Whether a URL is https, on the default port with no credentials, on the domain or a subdomain of it (or of the host's). */
+export function onPublisherDomain(url: string, domain: string, hostDomain?: string): boolean {
+  let u: URL;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== "https:" || u.port !== "" || u.username || u.password) return false;
+  const under = (d: string) => u.hostname === d || u.hostname.endsWith(`.${d}`);
+  return under(domain.toLowerCase()) || (!!hostDomain && under(hostDomain.toLowerCase()));
+}
+
+/**
  * Every check a registry makes before storing a record, with no storage: it parses, the publisher is registered with
  * a verified domain, the kind is hosted, the record matches its schema, isn't dated in the future, is signed by a key
  * (or managed host) valid now, and is in the publisher's namespace and names no other institution.
@@ -156,6 +177,11 @@ export function checkPublish(input: unknown, publisher: (id: string) => Publishe
   if (hosts && !hosts.includes(p.kind)) return { ok: false, issues: [`this registry doesn't host ${p.kind} records`] };
   const schema = (ROOTS as Record<string, { schema: z.ZodType }>)[p.kind].schema.safeParse(p.record);
   if (!schema.success) issues.push(...schema.error.issues.map((i) => `record.${i.path.join(".")}: ${i.message}`));
+  // 0.91.0: no string in any record hides text from the person reading it (control, bidi-override and tag characters)
+  issues.push(...unsafeTextIssues(p.record));
+  // 0.91.0: where a record sends a person to start is on the publisher's proven domain, or its managed host's
+  for (const [path, url] of boundUrls(p.kind, p.record)) if (!onPublisherDomain(url, pub.domain, pub.host?.domain))
+    issues.push(`record.${path}: ${url.slice(0, 200)} isn't https on ${pub.domain}${pub.host ? ` or ${pub.host.domain}` : ""}, the publisher's proven domain`);
   if (Date.parse(p.publishedAt) > Date.parse(at) + 5 * 60000) issues.push("publishedAt is in the future");
   issues.push(...verifyPublished(p, pub.keys, pub.host, at));
   const id = recordIdOf(p.kind, p.record), inst = p.record.institutionId;

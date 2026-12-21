@@ -12,7 +12,7 @@ export { canonicalJson, canonicalHash, canonicalHashMatches };
 import { JwsMandate } from "./jws";
 export { JwsMandate };
 import { b64u } from "./es256";
-import { signWith, verifyWith, keyObjectAlg, signJws, pqRequiredAt, PQ_ACCEPTED, PQ_REQUIRED_FROM, ML_DSA, type MlDsaPublicKey, type MlDsaSecretKey, type SignatureAlg } from "./signatures";
+import { signWith, verifyWith, keyObjectAlg, signJws, canonicalB64u, pqRequiredAt, PQ_ACCEPTED, PQ_REQUIRED_FROM, ML_DSA, type MlDsaAlg, type MlDsaPublicKey, type MlDsaSecretKey, type SignatureAlg } from "./signatures";
 import { createHash, createVerify, KeyObject } from "node:crypto";
 import { Condition, ConditionGroup, IsoDateTime, RecordId } from "../core/primitives";
 import { evaluateRules } from "../engine/evaluate";
@@ -38,7 +38,10 @@ export const IntentMandate = z.object({ ...Base, type: z.literal("intent"),
   promptPlayback: z.string().optional(),      // the agent's restatement of the request, as the person approved it
 });
 
-/** Consent to share specific fields with one provider. SSN sharing always requires the person present. */
+/**
+ * Consent to share specific fields with one provider. Sharing an SSN, raw transactions, documents or contact details
+ * needs the person present (PROTOCOL section 6), whatever version the consent states: an agent acting alone can't give it.
+ */
 export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_sharing_consent"),
   providerId: RecordId,
   applicationId: RecordId.optional(),        // an application, or
@@ -60,6 +63,10 @@ export const DataSharingConsent = z.object({ ...Base, type: z.literal("data_shar
   }).refine((d) => d.kinds || d.ids, { message: "name documents by kind or by id" }).optional(),
   /** Raw transactions, only when named here: how many months, which accounts. Without it, providers get derived facts. */
   transactions: z.object({ months: z.number().int().min(1).max(24), accountIds: z.array(z.string()).optional() }).optional(),
+}).superRefine((c, ctx) => {
+  if (c.humanPresent) return;
+  const what = [c.ssn && "an SSN", c.transactions && "raw transactions", c.documents && "documents", c.fields.includes("contact") && "contact details"].filter(Boolean);
+  if (what.length) ctx.addIssue({ code: "custom", path: ["humanPresent"], message: `sharing ${what.join(", ")} needs the person present` });
 });
 
 /** The person saw these required disclosures, exactly as hashed. */
@@ -108,14 +115,16 @@ export const CreditAuthorization = z.object({ ...Base, type: z.literal("credit_a
 });
 /**
  * A buyer lets a participant in a transaction (a buyer's agent, a settlement agent) see parts of it: milestones,
- * letters, the contract, and named documents. Documents also need the consent of each person whose data they hold.
+ * letters, the contract, and named documents. Documents also need the consent of each person whose data they hold,
+ * given with the person present, as sharing documents with a provider is.
  */
 export const ParticipantAccess = z.object({ ...Base, type: z.literal("participant_access"),
   transactionId: RecordId,
   participantId: z.string().min(1),                  // the party's id within the transaction
   scopes: z.array(z.enum(PARTICIPANT_SCOPES)).min(1),
   documentIds: z.array(RecordId).min(1).optional(),
-}).refine((m) => !m.scopes.includes("documents") || m.documentIds, { path: ["documentIds"], message: "name the documents a participant may see" });
+}).refine((m) => !m.scopes.includes("documents") || m.documentIds, { path: ["documentIds"], message: "name the documents a participant may see" })
+  .refine((m) => !m.scopes.includes("documents") || m.humanPresent, { path: ["humanPresent"], message: "granting documents needs the person present" });
 /** The borrower agrees to a change to their rate lock that costs them something or changes the rate: an extension, a float-down, a relock. */
 export const LockChange = z.object({ ...Base, type: z.literal("lock_change"),
   lockId: RecordId,
@@ -233,7 +242,12 @@ export function signMandate(claims: MandateClaimsT, privateKey: KeyObject, kid: 
 /** A host's attestation key, from the host's manifest: it signs as the host, never as a person. */
 /** ES256 signs the attestation; an ML-DSA key of the same host cosigns it. */
 /** 0.90.0: required, when the host's keyring marks the key so: its algorithm must cosign every attestation. */
-export type HostKey = { key: KeyObject | MlDsaPublicKey; host: string; kind: "host"; required?: boolean };
+/**
+ * 0.91.0: `hostRequires`, the algorithms every key the host has valid now requires, gathered before keys from different
+ * sources are merged by kid: a kid another host or a person's binding also claims drops out of the merged keyring, and
+ * mustn't take the host's requirement with it.
+ */
+export type HostKey = { key: KeyObject | MlDsaPublicKey; host: string; kind: "host"; required?: boolean; hostRequires?: MlDsaAlg[] };
 
 export type PersonKey = { key: KeyObject; personId: string; householdRef: string;
   /** For a passkey: the relying party it was registered with, the origins allowed to collect signatures, and its binding. */
@@ -268,6 +282,12 @@ export function signHostAttested(claims: MandateClaimsT, attestation: HostAttest
   return { format: "host-attested", token: `${header}.${payload}.${b64u(signWith(`${header}.${payload}`, key).sig)}`, ...(cosignatures.length ? { cosignatures } : {}) };
 }
 
+/** Why claims that don't parse were refused: the person not present where the step needs them, or malformed. */
+const claimsRefused = (e: z.ZodError, fallback: string) => {
+  const absent = e.issues.find((i) => i.code === "custom" && i.path.length === 1 && i.path[0] === "humanPresent");
+  return { ok: false as const, message: absent ? msg("mandate.human_required", { content: `The mandate says the person wasn't present: ${absent.message}.` }) : msg("mandate.invalid_signature", { content: fallback }) };
+};
+
 /** Verifies the signature against the subject's keys and parses the claims: a JWS, or a passkey (WebAuthn) mandate. */
 /** `at` is the verifier's time, which decides whether a host attestation must carry an ML-DSA cosignature (PQ_REQUIRED_FROM). */
 export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<string, KeyObject | PersonKey | HostKey>, at: string = new Date().toISOString()):
@@ -276,7 +296,8 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
   const bound = (entry: KeyObject | PersonKey, claims: MandateClaimsT) => ("personId" in entry && (claims.personId !== entry.personId || claims.subject !== entry.householdRef))
     ? { ok: false as const, message: msg("mandate.scope_mismatch", { content: "The mandate names a different person or household from the key that signed it." }) } : { ok: true as const, claims, assurance: "person_key" as Assurance };
   // a compact JWS is exactly three segments; a key id is looked up only among the ring's own keys
-  const segments = (token: string) => { const t = token.split("."); if (t.length !== 3) throw new Error("not a compact JWS"); return t as [string, string, string]; };
+  // 0.91.0: each in canonical base64url, as checkJws requires, so one signature has one spelling
+  const segments = (token: string) => { const t = token.split("."); if (t.length !== 3 || !t.every((x) => x && canonicalB64u(x))) throw new Error("not a compact JWS"); return t as [string, string, string]; };
   const keyFor = (kid: unknown) => (typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : undefined);
   try {
     if (m.format === "host-attested" || m.format === "host-attested-es256") {
@@ -299,12 +320,13 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       }
       if (pqRequiredAt(at) && !pqAlgs.some((a) => PQ_ACCEPTED.includes(a))) return bad(`An attestation signed by ES256 alone is refused from ${PQ_REQUIRED_FROM}: the host must cosign it with ML-DSA-65 or ML-DSA-87.`);
       // 0.90.0: and with every algorithm the host's keyring requires (a host that requires ML-DSA-87 isn't satisfied by 65)
-      const requiredAlgs = Object.values(keys).flatMap((e) => ("kind" in e && e.kind === "host" && e.host === entry.host && e.required && !(e.key instanceof KeyObject)) ? [e.key.alg] : []);
+      const requiredAlgs = [...(entry.hostRequires ?? []), ...Object.values(keys).flatMap((e) => ("kind" in e && e.kind === "host" && e.host === entry.host && e.required && !(e.key instanceof KeyObject)) ? [e.key.alg] : [])];
       const unmet = requiredAlgs.find((a) => !pqAlgs.includes(a as SignatureAlg));
       if (unmet) return bad(`The attesting host requires an ${unmet} cosignature.`);
       const body = JSON.parse(Buffer.from(p, "base64url").toString());
       const claims = MandateClaims.safeParse(body.claims), att = HostAttestation.safeParse(body.attestation);
-      if (!claims.success || !att.success) return bad("Attested consent is malformed.");
+      if (!claims.success) return claimsRefused(claims.error, "Attested consent is malformed.");
+      if (!att.success) return bad("Attested consent is malformed.");
       // 0.61.0: an attestation of a consent written for 0.61.0 or later names its screen digest's algorithm
       if (writtenFor(claims.data.schemaVersion, SINCE_0_61) && digestProblem(att.data.screenSha256, true)) return bad("The attestation's screen digest doesn't name its algorithm.");
       if (att.data.host.domain !== entry.host) return bad("The attestation names a different host from the key that signed it.");
@@ -316,7 +338,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
       const entry = keyFor(m.credentialId);
       if (!entry || !("personId" in entry) || entry.format !== "webauthn" || !entry.rpId) return bad("The passkey isn't bound to a person.");
       const rawClaims = JSON.parse(Buffer.from(m.claims, "base64url").toString()), claims = MandateClaims.safeParse(rawClaims);
-      if (!claims.success) return bad("Mandate claims are malformed.");
+      if (!claims.success) return claimsRefused(claims.error, "Mandate claims are malformed.");
       const clientRaw = Buffer.from(m.clientDataJSON, "base64url"), client = JSON.parse(clientRaw.toString());
       if (client.type !== "webauthn.get") return bad("Not a WebAuthn assertion.");
       // the challenge is over the claims as signed, not as parsed with defaults filled in
@@ -342,7 +364,7 @@ export function verifyMandate(m: z.infer<typeof SignedMandate>, keys: Record<str
     const key = "personId" in entry ? entry.key : entry;
     if (!verifyWith("ES256", `${h}.${p}`, Buffer.from(s, "base64url"), key)) return bad();
     const claims = MandateClaims.safeParse(JSON.parse(Buffer.from(p, "base64url").toString()));
-    if (!claims.success) return bad("Mandate claims are malformed.");
+    if (!claims.success) return claimsRefused(claims.error, "Mandate claims are malformed.");
     return bound(entry, claims.data);
   } catch { return bad(); }
 }

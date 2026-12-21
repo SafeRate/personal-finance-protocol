@@ -9,7 +9,7 @@
  * ("IL-4-80kplus").
  */
 import { z } from "zod";
-import { Cents, IsoDate, RecordId, SchemaVersion } from "./primitives";
+import { Cents, IsoDate, RecordId, SchemaVersion, PlainText } from "./primitives";
 
 /**
  * Keys, by how a table is keyed: county FIPS and units (17031-1), county FIPS (17031), census tract (17031010100),
@@ -41,7 +41,7 @@ export const LimitTable = z.object({
   effectiveTo: IsoDate.optional(),
   source: z.object({ document: z.string().min(1), section: z.string().optional(), url: z.url().optional() }),
   checkedAt: IsoDate,
-  note: z.string().optional(),
+  note: PlainText(1000).optional(),
   /** Amounts in cents, keyed as keyedBy says. */
   amountsCents: z.record(z.string(), Cents.positive()).optional(),
   /** A single national limit, in cents (e.g. the HECM maximum claim amount). */

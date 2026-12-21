@@ -67,7 +67,11 @@ export function signWith(data: string, key: KeyObject | MlDsaSecretKey): { alg: 
 export function verifyWith(alg: string, data: string, sig: Uint8Array, key: KeyObject | MlDsaPublicKey): boolean {
   try {
     if (alg === "ES256") return key instanceof KeyObject && keyObjectAlg(key) === "ES256" && verifyEs256(data, sig, key);
-    if ((ML_DSA as readonly string[]).includes(alg) && !(key instanceof KeyObject) && key.alg === alg) return impl[key.alg].verify(sig, new TextEncoder().encode(data), key.pub);
+    // 0.91.0: a signature or public key of the wrong size for its parameter set fails before any decoding or hashing
+    if ((ML_DSA as readonly string[]).includes(alg) && !(key instanceof KeyObject) && key.alg === alg) {
+      const { lengths } = impl[key.alg];
+      return sig.length === lengths.signature && key.pub.length === lengths.publicKey && impl[key.alg].verify(sig, new TextEncoder().encode(data), key.pub);
+    }
     return false;
   } catch { return false; }
 }
@@ -83,8 +87,14 @@ export function signJws(header: Record<string, unknown>, payload: string, key: K
 // ---- keys as JWKs, keyrings, and checking signatures
 
 
+/**
+ * 0.91.0: a JWK carrying its private key (EC `d`, ML-DSA `priv` or `seed`) is refused rather than silently stripped, so a
+ * publisher that leaked its private key finds out at once instead of publishing it. Other JWK members (kid, use, alg,
+ * key_ops, ext, as browsers' exportKey adds) are still dropped.
+ */
+const privateMember = () => z.never({ error: "this is a private key member: a JWK published here carries only the public key" }).optional();
 /** An ES256 public key as a JWK: a point on P-256, so loading it can't throw (one bad key would stop every check after it). */
-export const EcJwk = z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string() })
+export const EcJwk = z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string(), y: z.string(), d: privateMember() })
   .refine((k) => onP256(k.x, k.y), { message: "the key isn't a point on P-256" });
 const P256 = { p: 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n, b: 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn };
 function onP256(xs: string, ys: string): boolean {
@@ -101,7 +111,7 @@ function onP256(xs: string, ys: string): boolean {
  * bytes, ML-DSA-65 1,952, ML-DSA-87 2,592, as @noble/post-quantum's `lengths.publicKey` gives them). The length is
  * checked on the text too, so a non-canonical final character can't make two strings one key.
  */
-export const AkpJwk = z.object({ kty: z.literal("AKP"), alg: z.enum(ML_DSA), pub: z.string().regex(/^[A-Za-z0-9_-]+$/, "the public key is base64url, with no padding") })
+export const AkpJwk = z.object({ kty: z.literal("AKP"), alg: z.enum(ML_DSA), pub: z.string().regex(/^[A-Za-z0-9_-]+$/, "the public key is base64url, with no padding"), priv: privateMember(), seed: privateMember() })
   .refine((k) => k.pub.length === Math.ceil(PUBLIC_KEY_BYTES[k.alg] * 4 / 3) && Buffer.from(k.pub, "base64url").length === PUBLIC_KEY_BYTES[k.alg]
     && Buffer.from(k.pub, "base64url").toString("base64url") === k.pub, { path: ["pub"], message: "the public key isn't the length its algorithm's is" });
 export const PublicJwk = z.union([EcJwk, AkpJwk]);
@@ -152,9 +162,12 @@ function verifiedBefore(alg: string, token: string, key: VerifyKey, verify: () =
   return true;
 }
 
-/** Checks one compact JWS against a keyring: a key it lists, of the algorithm the header names, and a signature that verifies. */
-const canonicalB64u = (x: string) => /^[A-Za-z0-9_-]*$/.test(x) && Buffer.from(x, "base64url").toString("base64url") === x;
+/** Whether a string is canonical base64url: no padding, no stray characters, no set trailing bits, so it has one spelling. */
+export const canonicalB64u = (x: string) => /^[A-Za-z0-9_-]*$/.test(x) && Buffer.from(x, "base64url").toString("base64url") === x;
 
+const plainObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+
+/** Checks one compact JWS against a keyring: a key it lists, of the algorithm the header names, and a signature that verifies. */
 export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck {
   try {
     const [h, p, s, extra] = sig.token.split(".");
@@ -163,13 +176,17 @@ export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck 
     // has one spelling: a respelled token can't pass as new, or crowd the verified-signature cache
     if (![h, p, s].every(canonicalB64u)) return { ok: false, why: "malformed" };
     const header = JSON.parse(Buffer.from(h, "base64url").toString());
+    if (!plainObject(header)) return { ok: false, why: "malformed" };
     const entry = typeof header.kid === "string" && Object.hasOwn(ring, header.kid) ? ring[header.kid] : undefined;   // own keys only: not "constructor"
     if (!entry || typeof header.alg !== "string") return { ok: false, why: "unknown_key" };
     const key = keyOf(entry);
     const keyAlg = algOf(key);
     if (!keyAlg || keyAlg !== header.alg) return { ok: false, why: "unknown_key" };
-    if (!verifiedBefore(header.alg, sig.token, key, () => verifyWith(header.alg, `${h}.${p}`, Buffer.from(s, "base64url"), key))) return { ok: false, why: "bad_signature" };
-    return { ok: true, kid: header.kid, alg: header.alg, entry, header, claims: JSON.parse(Buffer.from(p, "base64url").toString()), payload: p };
+    if (!verifiedBefore(keyAlg, sig.token, key, () => verifyWith(keyAlg, `${h}.${p}`, Buffer.from(s, "base64url"), key))) return { ok: false, why: "bad_signature" };
+    // 0.91.0: the claims are a JSON object, so a signed "null" or array can't throw in the verifier reading them
+    const claims: unknown = JSON.parse(Buffer.from(p, "base64url").toString());
+    if (!plainObject(claims)) return { ok: false, why: "malformed" };
+    return { ok: true, kid: header.kid as string, alg: keyAlg, entry, header, claims, payload: p };
   } catch { return { ok: false, why: "malformed" }; }
 }
 
@@ -181,6 +198,8 @@ export function windowIssue(entry: SigningKey, kid: string, at: string): string 
   const t = Date.parse(at);
   if (Number.isNaN(t)) return `${at} isn't a time a signature can be judged at`;
   const { validFrom, validUntil } = windowOf(entry);
+  // 0.91.0: a window bound that isn't a time fails closed, rather than comparing false and lifting the bound
+  if ((validFrom && Number.isNaN(Date.parse(validFrom))) || (validUntil && Number.isNaN(Date.parse(validUntil)))) return `key ${kid} has a validity window that isn't a time`;
   if (validFrom && t < Date.parse(validFrom)) return `key ${kid} wasn't valid yet at ${at}`;
   if (validUntil && t >= Date.parse(validUntil)) return `key ${kid} stopped being valid at ${validUntil}`;
   return undefined;
@@ -207,15 +226,18 @@ export function unsignedFields(received: unknown, parsed: unknown, path = ""): s
 export const PQ_REQUIRED_FROM = "2026-12-03T00:00:00Z";
 /** The ML-DSA parameter sets that meet the requirement: NIST category 3 and above (FIPS 204). */
 export const PQ_ACCEPTED: readonly SignatureAlg[] = ["ML-DSA-65", "ML-DSA-87"];
-/** Whether a verifier at this time requires a post-quantum signature. */
-export const pqRequiredAt = (at: string) => Date.parse(at) >= Date.parse(PQ_REQUIRED_FROM);
+/** Whether a verifier at this time requires a post-quantum signature. 0.91.0: a time that isn't one requires it (fails closed). */
+export const pqRequiredAt = (at: string) => { const t = Date.parse(at); return Number.isNaN(t) || t >= Date.parse(PQ_REQUIRED_FROM); };
 
-/** The algorithms a keyring requires at a time: those of its required keys valid then. */
+/**
+ * The algorithms a keyring requires at a time: those of its required keys valid then. 0.91.0: a required key whose window,
+ * or the time, isn't a time counts as required (fails closed).
+ */
 export function requiredAlgs(ring: Record<string, SigningKey>, at: string): (SignatureAlg | "unsupported-key")[] {
   const t = Date.parse(at);
   return [...new Set(Object.values(ring).filter((e) => {
-    const w = windowOf(e);
-    return w.required && (!w.validFrom || Date.parse(w.validFrom) <= t) && (!w.validUntil || t < Date.parse(w.validUntil));
+    const w = windowOf(e), from = w.validFrom ? Date.parse(w.validFrom) : -Infinity, until = w.validUntil ? Date.parse(w.validUntil) : Infinity;
+    return w.required && (Number.isNaN(t) || Number.isNaN(from) || Number.isNaN(until) || (from <= t && t < until));
   }).map((e) => algOf(keyOf(e)) ?? "unsupported-key"))];   // a required key nothing can sign with fails closed
 }
 

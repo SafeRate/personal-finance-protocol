@@ -4,7 +4,7 @@
  */
 import { writtenFor, SINCE_0_50 } from "./primitives";
 import { z } from "zod";
-import { UsState, Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId, HttpsUrl } from "./primitives";
+import { UsState, Country, Hostname, IsoDate, IsoDateTime, LanguageTag, SchemaVersion, RecordId, HttpsUrl, PlainText } from "./primitives";
 
 export const Charter = z.object({
   type: z.enum([
@@ -64,7 +64,7 @@ export const Exemption = z.object({
 export const Institution = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
-  legalName: z.string(),
+  legalName: PlainText(200),                     // 0.91.0: bounded, plain text
   country: Country.default("US"),
   languagesSupported: z.array(LanguageTag).min(1).default(["en-US"]),   // languages it serves customers in
   kind: z.enum([

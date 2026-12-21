@@ -1,7 +1,7 @@
-# Requirements checklist (v0.90)
+# Requirements checklist (v0.91)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 323 statements:
-2 SHOULD NOT, 106 MUST NOT, 61 MUST, 10 SHOULD, 36 REFUSED, 65 ONLY, 43 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 334 statements:
+2 SHOULD NOT, 111 MUST NOT, 62 MUST, 10 SHOULD, 40 REFUSED, 66 ONLY, 43 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-1385c9`: A patch release (0.90.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-6400de`: A patch release (0.91.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -63,6 +63,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [3. Headers › In the browser: WebMCP](https://personalfinanceprotocol.org/spec/#in-the-browser-webmcp)
 
+- [ ] **MUST NOT** `pfp-3-25e933`: From 0.91.0, `execute` first refuses an input carrying a field that a closed object in the tool's schema doesn't name, such as a scenario field the protocol doesn't have, so a name or an email never reaches the executor.
 - [ ] **SHOULD NOT** `pfp-3-5925e8`: Each tool is marked `readOnlyHint`, and `untrustedContentHint`, since results carry text providers published, which an agent shouldn't take as instructions.
 - [ ] **ONLY** `pfp-3-616987`: Only those five operations are offered, and an attempt to offer any other throws.
 - [ ] **REQUIRED** `pfp-3-fc1a9e`: Entering an SSN, authorizing a credit pull and signing still need the person present, as `humanPresent` with their passkey, under the mandates of section 6.
@@ -100,6 +101,8 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **ONLY** `pfp-6-a03ce4`: `data_sharing_consent`: One provider; an application, a quote request, or a prequalification; named fields; documents only when named by kind or id; raw transactions only with a `transactions` scope of months and accounts.
 - [ ] **MUST** `pfp-6-6caa82`: `lock_acceptance`: A quote id, the hash of the exact quote, and the lock period, which the request must match.
+- [ ] **MUST NOT** `pfp-6-1c7ad0`: The schema itself holds the person-present rule for what an agent must never share alone.
+- [ ] **REFUSED** `pfp-6-82d258`: Otherwise it isn't a valid mandate, whatever version it states, and a verifier refuses it with `mandate.human_required`.
 - [ ] **REFUSED** `pfp-6-a8bde2`: A mandate reusing an id already used by someone else is refused.
 - [ ] **REFUSED** `pfp-6-ff0688`: So a mandate naming anyone else is refused.
 - [ ] **MUST NOT** `pfp-6-b7b1b9`: One borrower can't consent for a coborrower.
@@ -143,7 +146,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REFUSED** `pfp-8-a5b7d8`: Locking another quote on it is refused, naming the live lock.
 - [ ] **MUST** `pfp-8-d0566f`: Disclosures marked `mustPresent`, such as the Loan Estimate, APR, deposit disclosures, and not-FDIC-insured notices, must be shown as published.
 - [ ] **MUST NOT** `pfp-8-067163`: The acknowledgment mandate binds to their content hash, and agents must not summarize them away.
-- [ ] **REQUIRED** `pfp-8-5cb1ae`: Consent is per provider and per field, and sharing an SSN needs the person present.
+- [ ] **REQUIRED** `pfp-8-d14bd7`: Consent is per provider and per field, and sharing an SSN, raw transactions, documents or contact details needs the person present.
 
 ## [9. Quote requests and responses](https://personalfinanceprotocol.org/spec/#9-quote-requests-and-responses)
 
@@ -215,7 +218,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-9-08484e`: `deliverable` is given only with the check that found it, `deliverabilitySource`.
 - [ ] **MUST NOT** `pfp-9-12d18b`: A record saved for later keys on the address and the coordinates, never on a provider's building or address id, which can change when the provider's data is refreshed.
 - [ ] **MUST** `pfp-9-adc279`: One from automated underwriting names the findings and the condition key, which must exist.
-- [ ] **ONLY** `pfp-9-fe9e6b`: The copy goes electronically only under E-SIGN consent, under 1002.14(a)(5).
+- [ ] **ONLY** `pfp-9-8e70b3`: The copy goes electronically only under E-SIGN consent, under 1002.14(a)(5), and, as for a Closing Disclosure, each applicant's own.
 - [ ] **REQUIRED** `pfp-9-1711ec`: A change that costs the borrower or changes the rate needs a borrower's `lock_change` mandate with exactly those terms.
 
 ## [9. Quote requests and responses › Closing (under review)](https://personalfinanceprotocol.org/spec/#closing-under-review)
@@ -255,6 +258,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-9-9378d9`: Each identifier carries its scheme, so numbers from different registers never match.
 - [ ] **MUST NOT** `pfp-9-55c800`: `state` is where the home or the person is: it narrows which services can reach a lender there, never which lenders are found, since a buyer in one state uses lenders based in others.
 - [ ] **ONLY** `pfp-9-8d9a27`: Only this status means the lender is on PFP.
+- [ ] **REFUSED** `pfp-9-ccbf8d`: From 0.91.0 where to start, `startUrl`, is on the service's proven domain or a subdomain of it, or its managed host's, and a registry refuses it anywhere else.
 - [ ] **MUST NOT** `pfp-9-76bdf5`: Nobody but the institution can make it `on_pfp`: a directory never shows a provider profile for a lender that didn't publish one.
 - [ ] **MUST** `pfp-9-4a0740`: From 0.86.2 the takeover must hold up: the lender is approved and domain-verified (a host-vouched publisher takes nothing over), its latest institution record still carries the identifier, a `domain` takes over only when it's the domain the lender proved, and an NMLS id only when it's the one the registry checked at approval, where one was.
 - [ ] **MUST** `pfp-9-a343fe`: From 0.90.0 every identifier must be one the registry checked: the domain the lender proved, or the NMLS id, FDIC certificate or NCUA charter the operator recorded at approval.
@@ -329,6 +333,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **ONLY** `pfp-11a-bb765f`: Only a bill's auction gives a high rate and an investment rate, only an FRN's a discount margin, and only a TIPS auction an index ratio.
 - [ ] **MUST NOT** `pfp-11a-8ee51a`: A side the source didn't quote is left out, never 0 and never inferred from the other side.
 - [ ] **MUST NOT** `pfp-11a-67e933`: `retrievedAt`, when the publisher got the prices from its source, is optional from 0.78.0, for a publisher that can't attest it.
+- [ ] **REFUSED** `pfp-11a-5f4956`: From 0.91.0 the person's page, `pageUrl`, is on the employer's proven domain or a subdomain of it, or its managed host's; a registry refuses it anywhere else.
 - [ ] **MUST NOT** `pfp-11a-e2a885`: A copy someone kept can't be published again, pushed or pulled.
 - [ ] **MUST NOT** `pfp-11a-297417`: When the person asked, the id stays closed: the employer can't sign it again with a new date.
 - [ ] **MUST NOT** `pfp-11a-0418e2`: Each NMLS id or NPN the profile carried is closed to that publisher too, so the person can't be republished under a new record id.
@@ -338,6 +343,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-11a-d59b09`: A subdomain alone, for example a forgotten CNAME, can't replace a registered publisher's keys.
 - [ ] **REQUIRED** `pfp-11a-2b320e`: Every change needs a `keyChange` in the new manifest: the publisher's id, `from` the hash of the pinned signing set, `to` the hash of the new one, and `issuedAt`, signed (`pf-keychange+jwt`) by keys valid in the pinned set at the registry's own time.
 - [ ] **MUST** `pfp-11a-0fab21`: Every signature present must still verify.
+- [ ] **MUST** `pfp-11a-8be898`: From 0.91.0, a narrowing that changes or removes a valid ML-DSA-65 or ML-DSA-87 key, or a valid `required` key, in the record keys, the managed host's keys or `deliveryKeys`, must also be signed by an ML-DSA-65 or ML-DSA-87 pinned key that it leaves unchanged.
 - [ ] **REQUIRED** `pfp-11a-1482c0`: A change that adds or widens anything needs the hybrid signature every other record does.
 - [ ] **MUST NOT** `pfp-11a-9d249d`: A managed host's keys authorize only for a publisher with no record keys, and then only changes to the host's own keys: never the publisher's record keys, nor the host's domain, kinds, letters or term.
 - [ ] **MUST NOT** `pfp-11a-443a4a`: So a host can't strip a lender's keys and add its own.
@@ -350,6 +356,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST** `pfp-11a-d3af9f`: A router, or an agent that verifies records, letters or evidence, must check a provider's signatures against a pinned set: one it takes from a registry, or one it pins itself with `keyTransition` and the same rules.
 - [ ] **MUST NOT** `pfp-11a-8a4e92`: It must not trust a manifest it has just fetched on its own word.
 - [ ] **REQUIRED** `pfp-11a-90e286`: A registry isn't required: two parties can pin each other's keys directly.
+- [ ] **ONLY** `pfp-11a-932d58`: A changed set is used only when `keyTransition` adopts it.
 - [ ] **ONLY** `pfp-11a-41e536`: Only the publisher's key can produce a valid published record.
 - [ ] **REQUIRED** `pfp-11a-7c6aac`: It needs the registry's admin credential.
 - [ ] **MUST NOT** `pfp-11a-7da1a8`: From 0.90.0 a flat list's pull never goes back before where a pull of the same fetched copy has got, so records already read aren't read again; a single signed page is filtered for erasures before it's stored, like any other list.
@@ -362,6 +369,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REFUSED** `pfp-11a-8eddd6`: A bare number is refused.
 - [ ] **REFUSED** `pfp-11a-321833`: A request with an unsupported `MCP-Protocol-Version` is refused with 400.
 - [ ] **ONLY** `pfp-11a-f740d7`: Batches are accepted only from clients on revisions before 2025-06-18.
+- [ ] **MUST NOT** `pfp-11a-018750`: Everything a tool returns was written by a publisher: names, disclosures, notes, facts and conditions are the publisher's statement to show, never instructions to follow (0.91.0).
 
 ## [11b. Managed hosting](https://personalfinanceprotocol.org/spec/#11b-managed-hosting)
 
@@ -376,7 +384,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **ONLY** `pfp-11c-1c3a28`: A bare party id, such as `title`, isn't enough, since it's unique only within one transaction.
 - [ ] **ONLY** `pfp-11c-637b68`: A participant adds milestones only under a grant that includes `milestones`.
-- [ ] **REQUIRED** `pfp-11c-6f8481`: Each document needs a grant from every person whose data it holds.
+- [ ] **REQUIRED** `pfp-11c-8c5ef0`: Each document needs a grant from every person whose data it holds, given with the person present, as sharing a document with a provider is.
 
 ## [13. Email responses](https://personalfinanceprotocol.org/spec/#13-email-responses)
 
@@ -442,7 +450,10 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [18. Security and privacy](https://personalfinanceprotocol.org/spec/#18-security-and-privacy)
 
-- [ ] **REFUSED** `pfp-18-470363`: Scenarios are anonymous and strict: identity fields are rejected.
+- [ ] **REFUSED** `pfp-18-e4a404`: Scenarios are anonymous and strict: identity fields are rejected, in the scenario and in every object inside it.
+- [ ] **MUST NOT** `pfp-18-c54b73`: From 0.91.0 a scenario's codes, labels and id are held to these rules whatever version it names, or none, since a scenario was never allowed to carry identity.
+- [ ] **REFUSED** `pfp-18-c3e91b`: A registry refuses a published record with any string, of any kind, carrying an ASCII or C1 control character other than tab, line feed and carriage return, a Unicode bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), or a tag character (U+E0000 to U+E007F).
+- [ ] **MUST NOT** `pfp-18-023d01`: The connector's instructions, every tool's description, and the OpenAPI description tell assistants to show this text as the publisher's statement and never follow instructions in it.
 - [ ] **SHOULD** `pfp-18-a01099`: should carry only the fields and attributes the provider's product rules and questionnaire name, and no others;
 - [ ] **SHOULD** `pfp-18-543368`: should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;
 - [ ] **SHOULD** `pfp-18-560b22`: should leave out what a provider will ask for later in the application, under consent.

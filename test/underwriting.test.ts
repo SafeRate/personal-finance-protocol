@@ -115,7 +115,11 @@ report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock,
   "copy: the consents must be ones the borrowers gave this provider");
 const esign = m(patK, "pat-key", PAT, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "provider" } });
 router.consentToEsign(esign, HH);
-report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic", esignConsentIds: [idOf(esign)] } }) as never).length === 0, "copy: delivered electronically under Pat's E-SIGN consent");
+report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic", esignConsentIds: [idOf(esign)] } }) as never).some((x) => x.includes(SAM)),
+  "copy: Pat's E-SIGN consent alone doesn't cover Sam's copy on their joint application");
+const samEsign = m(samK, "sam-key", SAM, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "provider" } });
+router.consentToEsign(samEsign, HH);
+report(router.updateAppraisal(appraisal({ status: "received", receivedAt: clock, appraisedValueCents: 53000000, copyDelivered: { at: clock, method: "electronic", esignConsentIds: [idOf(esign), idOf(samEsign)] } }) as never).length === 0, "copy: delivered electronically under Pat's and Sam's E-SIGN consents");
 report(weekdaysBefore("2026-12-30", 3) === "2026-12-25", "copy: three weekdays before Wednesday 30 December is Friday 25 December (indicatively; the provider's business days govern)");
 const due = (receivedAt: string, over: object = {}) => appraisalCopyDue(Appraisal.parse(appraisal({ status: "received", receivedAt, appraisedValueCents: 53000000, ...over })), "2026-12-30");
 report(due("2026-12-01T12:00:00Z").dueBy === "2026-12-01" && due("2026-12-29T12:00:00Z").dueBy === "2026-12-25" && due("2026-12-29T12:00:00Z", { timingWaiver: { at: "2026-12-20T00:00:00Z", personIds: [PAT, SAM] } }).dueBy === "2026-12-30",

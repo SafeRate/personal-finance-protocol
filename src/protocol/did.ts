@@ -14,6 +14,7 @@
 import { createPublicKey, type KeyObject } from "node:crypto";
 import { getDomain } from "tldts";
 import { b64u, signEs256, verifyEs256 } from "./es256";
+import { canonicalB64u, keyObjectAlg } from "./signatures";
 
 /** did:plc: "did:plc:" and 24 base32 characters (did:plc v0.3.0). */
 export const DID_PLC = /^did:plc:[a-z2-7]{24}$/;
@@ -205,7 +206,8 @@ export async function resolveDid(did: string, o: { fetch?: typeof fetch; now?: (
 export const DID_PROOF_TYP = "pf-did-proof+jwt";
 export type DidProofClaims = { typ: "pf-did-proof"; did: string; bindingId: string; enroller: string; bindingHash: string };
 
-const segments = (token: string) => { const t = token.split("."); return t.length === 3 ? t as [string, string, string] : undefined; };
+// 0.91.0: each part in canonical base64url, as checkJws requires, so one proof has one spelling
+const segments = (token: string) => { const t = token.split("."); return t.length === 3 && t.every((x) => x && canonicalB64u(x)) ? t as [string, string, string] : undefined; };
 
 /** The DID's custodian signs a binding's claims with the person's `pfp_custodian` key. */
 export function signDidProof(claims: DidProofClaims, key: KeyObject): string {
@@ -228,7 +230,8 @@ export function didProofIssues(token: string | undefined, expected: DidProofClai
   let key: KeyObject;
   try { key = createPublicKey({ key: custodianKey as never, format: "jwk" }); } catch { return [`${expected.did}'s pfp_custodian key isn't a P-256 key`]; }
   // 0.90.0: and it is P-256: another curve or key type isn't the custodian key ES256 names
-  if (key.asymmetricKeyType !== "ec" || key.asymmetricKeyDetails?.namedCurve !== "prime256v1") return [`${expected.did}'s pfp_custodian key isn't a P-256 key`];
+  // 0.91.0: read as signatures.ts reads any key, so a runtime that names the curve differently, or not at all, agrees
+  if (keyObjectAlg(key) !== "ES256") return [`${expected.did}'s pfp_custodian key isn't a P-256 key`];
   let ok = false;
   try { ok = verifyEs256(`${s[0]}.${s[1]}`, Buffer.from(s[2], "base64url"), key); } catch { ok = false; }
   if (!ok) return [`the didProof isn't signed by ${expected.did}'s custodian key`];

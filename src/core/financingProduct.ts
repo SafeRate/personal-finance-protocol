@@ -3,7 +3,7 @@
  * A product composes borrower eligibility, collateral, and terms, plus one vertical extension,
  * geography, matrix rules, fees, disclosures, monitoring metadata, and a pointer to private pricing.
  */
-import { writtenFor, SINCE_0_50, SINCE_0_63, SINCE_0_64, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_63, SINCE_0_64, referenceShapeIssues, numberIssues, ordered, Occupancy, HttpsUrl, digestsNameAlgorithm, PlainText } from "./primitives";
 import { z } from "zod";
 import {
   Range, Cents, CentsRange, Pct, Months, CreditModel, creditScoreScale, Bureau, IsoDate, GeoEligibility, Residency, BorrowerRole, RecordMeta,
@@ -772,7 +772,7 @@ export const FinancingProduct = z
     schemaVersion: SchemaVersion,
     instrument: z.enum(["loan", "lease", "equity_share"]),
     institutionId: z.string(),
-    programName: z.string(),
+    programName: PlainText(200),
     programNameLocalized: LocalizedText.optional(),
     ...LocaleFields,
     effectiveDate: IsoDate,

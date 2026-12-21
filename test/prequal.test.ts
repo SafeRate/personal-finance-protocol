@@ -7,7 +7,7 @@ import { generateMlDsa } from "../src/protocol/signatures";
 import { readFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { ReferenceRouter } from "../src/protocol/router";
-import { signMandate } from "../src/protocol/mandates";
+import { signMandate, MandateClaims } from "../src/protocol/mandates";
 import { Prequalification, PrequalLetter, signLetter, verifyLetter } from "../src/protocol/prequal";
 import { keysFromManifest, hostFromManifest, RecordKey } from "../src/protocol/registry";
 
@@ -57,6 +57,15 @@ report(router.requestPrequalification(ask, [share(patK, "pat-key", PAT, "example
 report(router.requestPrequalification(ask, [share(patK, "pat-key", PAT, PQ), share(samK, "sam-key", SAM, PQ)]).some((x) => x.includes("authorize a credit pull")), "ask: a preapproval needs each borrower to authorize a credit pull");
 report(router.requestPrequalification(ask, [share(patK, "pat-key", PAT, PQ), share(samK, "sam-key", SAM, PQ), pull(patK, "pat-key", PAT, "hard", { humanPresent: false }), pull(samK, "sam-key", SAM, "hard")]).some((x) => x.includes("hard pull needs")),
   "ask: a hard pull needs the person present");
+{ // an agent acting alone can't share an SSN or raw transactions for a prequalification, though it may share income and assets
+  const alone = [share(patK, "pat-key", PAT, PQ, { humanPresent: false }), share(samK, "sam-key", SAM, PQ), pull(patK, "pat-key", PAT, "soft"), pull(samK, "sam-key", SAM, "soft")];
+  const tx = [share(patK, "pat-key", PAT, PQ, { humanPresent: false, ssn: false, fields: ["income", "transactions"], transactions: { months: 12 } }), share(samK, "sam-key", SAM, PQ), pull(patK, "pat-key", PAT, "soft"), pull(samK, "sam-key", SAM, "soft")];
+  const ssnIssues = router.requestPrequalification(ask, alone), txIssues = router.requestPrequalification(ask, tx);
+  report(ssnIssues.some((x) => x.includes("an SSN needs the person present")) && txIssues.some((x) => x.includes("raw transactions needs the person present")) && !router.prequalAsks.has(PQ),
+    "ask: sharing an SSN or raw transactions needs the person present", JSON.stringify([ssnIssues, txIssues]));
+  const plain = share(patK, "pat-key", PAT, PQ, { humanPresent: false, ssn: false, fields: ["income", "assets"] });
+  report(MandateClaims.safeParse(JSON.parse(Buffer.from(plain.token.split(".")[1], "base64url").toString())).success, "ask: income and assets alone may be shared by the person's agent without them present (section 6)");
+}
 report(router.requestPrequalification(ask, [share(patK, "pat-key", PAT, PQ), share(samK, "sam-key", SAM, PQ), pull(samK, "sam-key", PAT, "hard")]).some((x) => x.includes("different person")), "ask: Sam can't authorize a pull of Pat's credit");
 const s0 = sent.length;
 report(router.requestPrequalification(ask, [share(patK, "pat-key", PAT, PQ), share(samK, "sam-key", SAM, PQ), pull(patK, "pat-key", PAT, "hard"), pull(samK, "sam-key", SAM, "soft")]).length === 0, "ask: Pat authorizes a hard pull and Sam a soft one");

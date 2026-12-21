@@ -69,7 +69,8 @@ const L = load("licenses.json");
 const B = "example:inst_chicago_broker", TITLE = "example:inst_title";
 const profile = { institutionId: B, version: 1, updatedAt: "2026-11-01T00:00:00Z", hostedBy: "registry", accepts: [{ requestType: "quote_request", verticals: ["mortgage"], states: ["IL"] }],
   delivery: { webhook: { url: "https://broker.example/hooks", signing: "standard-webhooks" }, fallback: { email: ["quotes@broker.example"] } }, responseChannels: ["api"], commitments: { acknowledgeWithinMinutes: 30, respondWithinHours: 4 } };
-const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam";
+const HH = "example:hh_pat_sam", PAT = "example:pat", SAM = "example:sam", KIM = "example:kim";   // Kim lives with them but isn't applying
+const kimK = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const patK = generateKeyPairSync("ec", { namedCurve: "P-256" }), samK = generateKeyPairSync("ec", { namedCurve: "P-256" }), titleK = generateKeyPairSync("ec", { namedCurve: "P-256" }), fraudK = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const tj = titleK.publicKey.export({ format: "jwk" }) as { x: string; y: string };
 const titlePq = generateMlDsa("ML-DSA-65"), TITLE_PQ = [{ key: titlePq.secretKey, kid: "title-pq-1" }];   // 0.68.0: hybrid
@@ -78,7 +79,8 @@ const titleKeys = keysFromManifest([RecordKey.parse({ kid: "title-1", jwk: { kty
 const notes: { to: string; subject: string; body: string }[] = [];
 const router = new ReferenceRouter({
   profiles: [profile] as never, institutions: L.institutions, licenses: L.licenses, products: [], webhookSecrets: { [B]: "secret-b-0123456789" },
-  personKeys: { "pat-key": { key: patK.publicKey, personId: PAT, householdRef: HH }, "sam-key": { key: samK.publicKey, personId: SAM, householdRef: HH } },
+  personKeys: { "pat-key": { key: patK.publicKey, personId: PAT, householdRef: HH }, "sam-key": { key: samK.publicKey, personId: SAM, householdRef: HH },
+    "kim-key": { key: kimK.publicKey, personId: KIM, householdRef: HH } },
   providerKeys: { [TITLE]: { keys: titleKeys } },
   now: () => clock, transport: () => 200, notify: (_c, to, subject, body) => notes.push({ to, subject, body }),
   replySecret: "reply-secret", replyDomain: "reply.publisher.example", portalUrl: "https://publisher.example",
@@ -111,7 +113,15 @@ report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esig
   const tries = [signOnly, otherApp, agreementsOnly].map((e) => router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(e)] } }));
   report(tries.every((t) => t.some((x) => x.includes("E-SIGN"))), "router: a consent for one signature request, another application, or only agreements doesn't cover a Closing Disclosure (0.89.0)", JSON.stringify(tries));
 }
-report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(esign)] } }).length === 0, "router: the revised Closing Disclosure goes electronically under Pat's consent");
+{ // on a joint application, each borrower's own consent: Pat's alone isn't Sam's, and Kim, who lives with them but isn't applying, can't stand in for Sam
+  const samEsign = m(samK, "sam-key", SAM, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "application", applicationId: app.id } });
+  const kimEsign = m(kimK, "kim-key", KIM, { type: "esign_consent", providerId: B, disclosure: { version: "v1", sha256: sha("e") }, accessDemonstrated: true, scope: { kind: "provider" } });
+  router.consentToEsign(samEsign, HH); router.consentToEsign(kimEsign, HH);
+  const patOnly = router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(esign)] } });
+  const withKim = router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(esign), idOf(kimEsign)] } });
+  report(patOnly.some((x) => x.includes(SAM) && x.includes("E-SIGN")) && withKim.some((x) => x.includes(`${KIM} isn't an applicant`)), "router: electronic delivery on a joint application needs each borrower's own E-SIGN consent, and only theirs", JSON.stringify([patOnly, withKim]));
+  report(router.issueClosingDisclosure({ ...cd2, delivery: { ...cd2.delivery, esignConsentIds: [idOf(esign), idOf(samEsign)] } }).length === 0, "router: the revised Closing Disclosure goes electronically under Pat's and Sam's consents");
+}
 router.recordChangedCircumstance({ id: "example:cc-1", schemaVersion: "0.61.1", providerId: B, applicationId: app.id, reason: "settlement_charges", learnedAt: "2026-12-22T12:00:00Z",
   description: "appraisal came in low", revisedLoanEstimate: { quoteId: "example:le-2", delivery: { method: "in_person", at: "2026-12-22T12:00:00Z" } } });
 const closing = { id: "example:closing-1", schemaVersion: "0.61.1", providerId: B, applicationId: app.id, transactionId: "example:tx-close", purpose: "purchase", primaryResidence: true,

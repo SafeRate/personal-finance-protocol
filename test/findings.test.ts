@@ -85,6 +85,15 @@ report(sbss({ score: 742, model: "fico_sbss" }).some((x) => x.includes("0 to 300
   "de-identified: an SBSS score off its scale is refused, and a consumer score keeps the 300 to 850 scale");
 report(deidentificationIssues({ ...app, ratios: { dti: 12.3456789 } }).length > 0 && deidentificationIssues({ ...app, ratios: { dti: 36.25, ltv: 80 } }).length === 0, "de-identified: ratios to two decimal places");
 report(deidentificationIssues({ ...app, scenarioId: "example:jordan-1985-03-14" }).length > 0 && deidentificationIssues({ ...app, scenarioId: "example:sc-3125550111" }).length > 0, "de-identified: a scenario id carrying a date or a phone number is refused");
+// 0.91.0: the whole id is judged, namespace included, and it's bounded
+report(deidentificationIssues({ ...app, scenarioId: "n123456789:ok" }).length > 0 && deidentificationIssues({ ...app, scenarioId: `example:${"a".repeat(130)}` }).length > 0 && deidentificationIssues({ ...app, scenarioId: "example:sc-7f3a" }).length === 0,
+  "de-identified: a scenario id's namespace can't carry a long digit run either, and an id is at most 128 characters");
+{
+  const { anonymous } = await import("../src/protocol/router/shared");
+  const priced = Scenario.parse({ id: "example:sc-hh", asOf: "2026-12-21", family: "financing", vertical: "auto", geo: { state: "IL" }, householdRef: "example:hh-1", subjectAssetId: "example:car-2" });
+  const sent = anonymous(priced) as Record<string, unknown>;
+  report(!("householdRef" in sent) && !("subjectAssetId" in sent) && Scenario.safeParse(sent).success, "anonymous: providers get neither the household nor the household asset a scenario was priced from, and what they get is a valid Scenario");
+}
 report(deidentificationIssues({ ...app, borrowers: [{ ...app.borrowers[0], employment: [{ ...app.borrowers[0].employment[0], monthlyIncomeCents: 951234 }] }] }).some((x) => x.includes("rounded to $100")),
   "de-identified: exact figures are refused: income rounds to $100 a month, balances to $1,000, values to $5,000");
 const withApp = req("example:qr-deid", { score: 742, pull: "soft" }, { application: { ...app, scenarioId: "example:sc-qr-deid" } });

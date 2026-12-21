@@ -63,6 +63,7 @@ import { Relationship, findRelationship, chainIssues, type RelationshipT } from 
 import { AuditEntry, chainEntry, type AuditEntryT } from "./audit";
 import { windowIssue } from "./signatures";
 import { type CompetingOfferRequestT, type CompetingOfferResponseT } from "./competing";
+import { keyTransition, type SigningSet } from "./keyPinning";
 
 import { addSeconds, minutesBetween, scoreHigh, anonymous, type Req, type Resp, type Profile, type Route, type Methods } from "./router/shared";
 import { closingMethods } from "./router/closing";
@@ -114,6 +115,13 @@ export type RouterOptions = {
   didDocuments?: (did: string) => ResolvedDid | undefined;
   /** Providers' signing keys and managed host, from their manifests: what letters are checked against. */
   providerKeys?: Record<string, { keys: Record<string, SigningKey>; host?: HostGrant }>;
+  /**
+   * Providers' signing sets (record keys, managed host, delivery keys, key alerts) as a registry pinned them, by
+   * institution (PROTOCOL section 11a, "Verifiers pin too"). A manifest fetched from a provider's domain is believed only
+   * when its set is this one, or a keyTransition from it the pinned keys signed. A provider without one here is pinned
+   * on first use: the first hosted profile that verifies pins its manifest's set.
+   */
+  pinnedSigningSets?: Record<string, SigningSet>;
   /** Signing services whose evidence this router accepts: by domain, the keys each lists at its own domain (its manifest's recordKeys). */
   signingServices?: Record<string, Record<string, SigningKey>>;
   /** Signs rfc9421 webhook deliveries; providers verify against deliveryKeys in this publisher's manifest. */
@@ -244,6 +252,7 @@ export class ReferenceRouter {
   /** @internal */ esignConsents = new Map<string, Extract<MandateClaimsT, { type: "esign_consent" }>>();   // consent id → claims, while not withdrawn
   /** @internal */ revokedMandates = new Set<string>();
   private hostedAt = new Map<string, number>();   // institution → when its hosted profile was last fetched (ms)
+  /** @internal */ pinnedSets = new Map<string, SigningSet>();   // institution → the signing set its hosted manifests are checked against
   events: z.infer<typeof Event>[] = [];
   /** @internal */ timers: Timer[] = [];
   private firstAck = new Map<string, string>();      // request|provider → time
@@ -682,7 +691,8 @@ export class ReferenceRouter {
   /**
    * Loads a provider profile hosted on the provider's own domain: the manifest served there lists the keys, and the
    * profile is a published record signed with one of them, or with a key of the managed host the manifest names, when
-   * it may sign profiles. It replaces a registry's copy, but never with an older version.
+   * it may sign profiles. It replaces a registry's copy, but never with an older version. The manifest's keys must be
+   * the set pinned for the provider (`pinnedSigningSets`, or the first that verified), or a change the pinned keys signed.
    */
   loadHostedProfile(manifest: z.infer<typeof Manifest>, published: PublishedRecordT): string[] {
     const inst = manifest.publisher.institutionId;
@@ -690,6 +700,15 @@ export class ReferenceRouter {
     if (published.kind !== "provider-profile") return ["not a provider profile"];
     if (published.publisherId !== inst || published.record.institutionId !== inst) return [`the profile isn't ${inst}'s`];
     if (!manifest.recordKeys?.length && !manifest.host) return ["the manifest lists no record keys"];
+    // Section 11a, "Verifiers pin too": a manifest just fetched isn't believed on its own word about its keys. Its signing
+    // set is the one pinned for this institution, or a change the pinned keys signed for (keyTransition); with none
+    // pinned, the first that verifies is pinned below. A held change leaves the copy already in use, and the pin, as they were.
+    const fresh: SigningSet = { recordKeys: manifest.recordKeys, host: manifest.host, deliveryKeys: manifest.deliveryKeys, keyAlerts: manifest.keyAlerts };
+    const pinned = this.pinnedSets.get(inst) ?? (Object.hasOwn(this.o.pinnedSigningSets ?? {}, inst) ? this.o.pinnedSigningSets![inst] : undefined);
+    if (pinned) {
+      const t = keyTransition(inst, pinned, { ...fresh, keyChange: manifest.keyChange }, this.o.now());
+      if (t.action === "hold") return t.reasons.map((r) => `the manifest's keys aren't the ones pinned for ${inst}: ${r}`);
+    }
     const bad = verifyPublished(published, keysFromManifest(manifest.recordKeys ?? []), hostFromManifest(manifest.host), this.o.now());
     if (bad.length) return bad;
     const parsed = ProviderProfile.safeParse(published.record);
@@ -707,6 +726,7 @@ export class ReferenceRouter {
     const known = this.profiles.get(inst);
     if (known && parsed.data.version < known.version) return [`version ${parsed.data.version} is older than the ${known.version} already held`];
     this.profiles.set(inst, parsed.data);
+    this.pinnedSets.set(inst, fresh);   // unchanged, adopted, or pinned on first use
     return [];
   }
 
@@ -1001,17 +1021,24 @@ export class ReferenceRouter {
   /**
    * 0.89.0: whether E-SIGN consents cover delivering an application's records electronically from a provider: each one
    * on file (not withdrawn), given to that provider by the application's household, unexpired, and covering this
-   * application or everything with the provider (one for a single signature request doesn't). The problem, or undefined.
+   * application or everything with the provider (one for a single signature request doesn't). On an application that
+   * names its applicants, every one of them has such a consent among them, and each is an applicant's: a household
+   * member who isn't applying can't consent for those who are. The problem, or undefined.
    */
   /** @internal */ esignCovers(ids: string[], providerId: string, applicationId: string, kinds: string[]): string | undefined {
-    const household = this.sharedWith(applicationId, providerId)?.application.householdRef, now = Date.parse(this.o.now());
+    const app = this.sharedWith(applicationId, providerId)?.application, household = app?.householdRef, now = Date.parse(this.o.now());
     const ok = ids.length > 0 && ids.every((id) => {
       const e = this.esignConsents.get(id);
       return !!e && e.providerId === providerId && e.subject === household && Date.parse(e.expiresAt) > now
         && (e.scope.kind === "provider" || (e.scope.kind === "application" && e.scope.applicationId === applicationId))
         && (!e.records || e.records.some((r) => kinds.includes(r)));   // and the kind of record, when it names kinds
     });
-    return ok ? undefined : "electronic delivery goes only under E-SIGN consents the application's borrowers gave this provider, for this application or everything with it, and records of this kind, still in force";
+    if (!ok) return "electronic delivery goes only under E-SIGN consents the application's borrowers gave this provider, for this application or everything with it, and records of this kind, still in force";
+    const applicants = (app?.applicants ?? []).map((a) => a.personId), people = ids.map((id) => this.esignConsents.get(id)!.personId);
+    const stray = applicants.length ? [...new Set(people.filter((p) => !applicants.includes(p)))] : [];
+    if (stray.length) return `${stray.join(", ")} isn't an applicant on ${applicationId}: only the borrowers' own E-SIGN consents cover delivering its records electronically`;
+    const missing = applicants.filter((p) => !people.includes(p));
+    return missing.length ? `${missing.join(", ")} hasn't given an E-SIGN consent covering this: electronic delivery needs each borrower's` : undefined;
   }
 
   /** Adds a milestone to every transaction using an application, and tells the borrowers. */
@@ -1062,7 +1089,13 @@ export class ReferenceRouter {
     const now = this.o.now();
     // a host key outside its validity window (retired, or reported compromised) attests nothing
     // 0.90.0: a key's required flag is kept, so the attestation must carry its algorithm
-    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => Object.entries(keys).flatMap(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; const required = !(k instanceof KeyObject) && !!(k as { required?: boolean }).required; return !windowIssue(k, kid, now) ? [[kid, { key, host, kind: "host" as const, ...(required ? { required } : {}) }]] : []; }));   // ES256 signs a consent; ML-DSA cosigns it
+    // 0.91.0: what each host requires is gathered from its own keys, before the merge by kid below, so a kid another host
+    // or a binding also claims can't drop the host's required ML-DSA key and its requirement with it
+    const hosts = Object.entries(this.o.attestingHosts ?? {}).flatMap(([host, keys]) => {
+      const live = Object.entries(keys).filter(([kid, k]) => !windowIssue(k, kid, now));
+      const hostRequires = [...new Set(live.flatMap(([, k]) => !(k instanceof KeyObject) && (k as { required?: boolean }).required && !(k.key instanceof KeyObject) ? [k.key.alg] : []))];
+      return live.map(([kid, k]) => { const key = k instanceof KeyObject ? k : k.key; const required = !(k instanceof KeyObject) && !!(k as { required?: boolean }).required; return [kid, { key, host, kind: "host" as const, ...(required ? { required } : {}), ...(hostRequires.length ? { hostRequires } : {}) }]; });
+    });   // ES256 signs a consent; ML-DSA cosigns it
     // a superseded binding stays superseded: revoking the binding that replaced it doesn't bring the old key back
     const t = Date.parse(now);
     const live = [...this.keyBindings.values()].filter((b) => !(b.revokedAt && Date.parse(b.revokedAt) <= t) && !(b.validUntil && Date.parse(b.validUntil) <= t) && !this.didChecks.get(b.id)?.suspended

@@ -132,6 +132,31 @@ const hostAlerted: SigningSet = { ...hostOnly, keyAlerts: { webhook: "https://al
 report(keyTransition(PUB, hostAlerted, { ...hostMoved, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostAlerted), to: signingSetHash(hostMoved), issuedAt: NOW }, es2.priv, "h-1", [{ key: pq2.secretKey, kid: "h-pq" }]) }, NOW).action === "hold",
   "alerts: a managed host can't move a host-only publisher's alert webhook");
 
+// ---- 5b. the audit of 0.90.2 (PQC-H3): a narrowing one forged ES256 signature could make to the post-quantum keys
+{
+  // the sole live ML-DSA key cut to expire a second from now: valid at the registry's time, gone a second later
+  const brick: SigningSet = { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk, { required: true, validUntil: "2026-12-10T12:00:01Z" })] };
+  const b1 = act({ ...brick, keyChange: change(brick, { also: [] }) }), b2 = act({ ...brick, keyChange: change(brick) });
+  report(narrows(pinned, brick) && b1.action === "hold" && b2.action === "hold" && /post-quantum/.test((b1 as { reasons: string[] }).reasons[0]),
+    "attack: one ES256 key can't cut the last ML-DSA key to expire a second later; nor can that key sign its own end, which the operator approves", JSON.stringify([b1, b2]).slice(0, 300));
+  // a required ML-DSA-87 key removed, leaving a 65 key: ES256 alone is refused, the 65 key the change keeps may sign it
+  const pq87 = generateMlDsa("ML-DSA-87");
+  const three: SigningSet = { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk), k("pq-87", pq87.jwk, { required: true })] };
+  const less: SigningSet = { recordKeys: [k("es-1", es1.jwk), k("pq-1", pq1.jwk)] };
+  const viaEs = keyTransition(PUB, three, { ...less, keyChange: change(less, { from: three, also: [] }) }, NOW);
+  const viaPq = keyTransition(PUB, three, { ...less, keyChange: change(less, { from: three }) }, NOW);
+  report(viaEs.action === "hold" && viaPq.action === "adopt" && viaPq.pinned.how === "narrowed",
+    "attack: ES256 alone can't drop the key whose algorithm the publisher requires; an ML-DSA key the change keeps can (a lost key is still revocable)", JSON.stringify([viaEs, viaPq]).slice(0, 300));
+  // a host-only publisher's grant ended by the host's ES256 key: its last signer, so held
+  const hostOnlySet: SigningSet = { host: { name: "Host", domain: "host.example", keys: [k("h-1", es2.jwk), k("h-pq", pq2.jwk)], kinds: ["financing-product"], letters: false } };
+  const ended: SigningSet = {};
+  const viaHost = keyTransition(PUB, hostOnlySet, { ...ended, keyChange: signKeyChange({ publisherId: PUB, from: signingSetHash(hostOnlySet), to: signingSetHash(ended), issuedAt: NOW }, es2.priv, "h-1") }, NOW);
+  report(viaHost.action === "hold", "attack: a host's ES256 key alone can't end the grant of a publisher whose only signer it is", JSON.stringify(viaHost).slice(0, 200));
+  // what still narrows on one ES256 key: retiring the other classical key, leaving the ML-DSA key as it was
+  const retireEs: SigningSet = { recordKeys: [k("es-1", es1.jwk, { validUntil: "2026-12-31T00:00:00Z" }), k("pq-1", pq1.jwk, { required: true })] };
+  report(act({ ...retireEs, keyChange: change(retireEs, { also: [] }) }).action === "adopt", "narrows: a change that leaves every ML-DSA and required key as it was still needs only one pinned key");
+}
+
 // ---- 6. history
 const history = [pinSet(pinned, "2026-12-01T00:00:00Z", "registered"), pinSet(rotated, "2026-12-10T12:00:00Z", "signed")];
 report(pinnedAt(history, "2026-12-05T00:00:00Z")?.how === "registered" && pinnedAt(history, "2026-12-11T00:00:00Z")?.how === "signed" && pinnedAt(history, "2026-11-30T00:00:00Z") === undefined,

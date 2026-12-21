@@ -1,5 +1,5 @@
 /** InvestmentProduct: accounts a provider offers for holding instruments. Experimental extension. */
-import { duplicateKeys, writtenFor, SINCE_0_50, digestsNameAlgorithm } from "../core/primitives";
+import { duplicateKeys, writtenFor, SINCE_0_50, digestsNameAlgorithm, PlainText } from "../core/primitives";
 import { z } from "zod";
 import {
   Cents, IsoDate, RecordMeta, Fee,
@@ -9,7 +9,7 @@ import {
 // ---------------------------------------------------------------- investment products (accounts offered)
 
 export const InvestmentProduct = z.object({
-  id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: z.string(), ...LocaleFields,
+  id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: PlainText(200), ...LocaleFields,
   effectiveDate: IsoDate, meta: RecordMeta,
   wrappers: z.array(z.enum(["taxable", "traditional_ira", "roth_ira", "rollover_ira", "sep_ira", "simple_ira", "hsa", "529"])).min(1),
   kind: z.enum(["self_directed", "managed_portfolio", "robo"]),

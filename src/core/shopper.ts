@@ -5,7 +5,7 @@
  *   Application – what is shared with one provider, field by field, under consent.
  * Household and Business values are Facts (as-of date, source, verification).
  */
-import { writtenFor, SINCE_0_50, SINCE_0_51, SINCE_0_59, digestsNameAlgorithm, referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, idCarriesData, digestsNameAlgorithm, referenceShapeIssues, valuesAt, numberIssues, ordered, Occupancy } from "./primitives";
 import { z } from "zod";
 import { InfoRequest } from "./infoRequests";
 import { Attribution } from "./attribution";
@@ -125,7 +125,7 @@ export const AssetDescription = z.discriminatedUnion("kind", [
              estimatedValueCents: Cents.optional(),   // the shopper's estimate
              purchasePriceCents: Cents.optional(),    // the contract price
              appraisedValueCents: Cents.optional(),   // if already appraised
-             condo: z.object({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
+             condo: z.strictObject({ reasons: z.array(NonWarrantableReason), reserveBudgetPct: z.number().optional() }).optional() }),
   z.strictObject({ ...role, kind: z.literal("vehicle"), year: z.number().int(), make: z.string(), model: z.string(), mileage: z.number().int(),
              vehicleType: z.enum(["car", "truck", "suv", "motorcycle", "rv", "ev"]), titleStatus: z.enum(["clean", "salvage", "rebuilt"]), valueCents: Cents,
              condition: z.enum(["new", "used", "certified_pre_owned"]).optional(),
@@ -355,26 +355,26 @@ export const Scenario = z.object({
    * FICO SBSS score (model fico_sbss), the consumer scale otherwise (CREDIT_SCORE_SCALES).
    */
   creditScore: z.union([
-    z.object({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "bi_merge", "tri_merge"]), model: CreditModel.optional() }),
-    z.object({ range: z.tuple([z.number().int().min(300), z.number().int().max(900)]), pull: z.literal("self_reported"), model: CreditModel.exclude(["fico_sbss"]).optional() })
+    z.strictObject({ score: z.number().int(), pull: z.enum(["self_reported", "soft", "hard", "bi_merge", "tri_merge"]), model: CreditModel.optional() }),
+    z.strictObject({ range: z.tuple([z.number().int().min(300), z.number().int().max(900)]), pull: z.literal("self_reported"), model: CreditModel.exclude(["fico_sbss"]).optional() })
       .refine((c) => c.range[0] <= c.range[1], { message: "a band runs low to high" }),
-    z.object({ range: z.tuple([z.number().int().min(0).max(300), z.number().int().min(0).max(300)]), pull: z.literal("self_reported"), model: z.literal("fico_sbss") })
+    z.strictObject({ range: z.tuple([z.number().int().min(0).max(300), z.number().int().min(0).max(300)]), pull: z.literal("self_reported"), model: z.literal("fico_sbss") })
       .refine((c) => c.range[0] <= c.range[1], { message: "a band runs low to high" }),
-    z.object({ unknown: z.literal(true), pull: z.literal("self_reported") }),
+    z.strictObject({ unknown: z.literal(true), pull: z.literal("self_reported") }),
     /** Confirmed: the borrower has no credit score. Not the same as not knowing it (unknown). */
-    z.object({ none: z.literal(true) }),
+    z.strictObject({ none: z.literal(true) }),
   ]).optional(),
   dti: z.number().optional(),
   annualIncomeCents: Cents.optional(),             // qualifying income, for income limits
   householdSize: z.number().int().min(1).optional(),  // people in the household, for income limits by household size
   residualIncomeCents: Cents.optional(),               // monthly residual income, for VA's guideline
   /** Insurance: the coverages wanted, by kind (dwelling, liability, collision...), with a limit and deductible in cents. */
-  coverages: z.array(z.object({ kind: z.string(), limitCents: Cents.optional(), deductibleCents: Cents.optional() })).optional(),
+  coverages: z.array(z.strictObject({ kind: z.string(), limitCents: Cents.optional(), deductibleCents: Cents.optional() })).optional(),
   /**
    * Insurance: the most the shopper will pay as a deductible for a peril, in cents, one per peril. A policy's
    * percentage deductible is converted against the dwelling limit wanted (coverages, kind dwelling) to compare.
    */
-  maxDeductibles: z.array(z.object({ peril: Peril, maxCents: Cents.nonnegative() }))
+  maxDeductibles: z.array(z.strictObject({ peril: Peril, maxCents: Cents.nonnegative() }))
     .refine((ds) => new Set(ds.map((d) => d.peril)).size === ds.length, { message: "one maximum per peril" }).optional(),
   incomeDocType: z.string().optional(),
   incomeDocMonths: z.number().int().optional(),
@@ -402,9 +402,9 @@ export const Scenario = z.object({
    * (discharge or dismissal for a bankruptcy, completion for a foreclosure, short sale, or deed-in-lieu). An empty list
    * says there are none.
    */
-  creditHistory: z.object({
-    housingLates: z.array(z.object({ daysLate: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)]), monthsAgo: z.number().int().min(0), type: z.enum(["mortgage", "rent"]) })).optional(),
-    events: z.array(z.object({ type: z.enum(CREDIT_EVENTS), monthsAgo: z.number().int().min(0) })).optional(),
+  creditHistory: z.strictObject({
+    housingLates: z.array(z.strictObject({ daysLate: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)]), monthsAgo: z.number().int().min(0), type: z.enum(["mortgage", "rent"]) })).optional(),
+    events: z.array(z.strictObject({ type: z.enum(CREDIT_EVENTS), monthsAgo: z.number().int().min(0) })).optional(),
   }).optional(),
   occupiedMonths: z.number().int().min(0).optional(),  // months the borrower has lived in the subject property
   firstLien: z.strictObject({ type: z.string(), balanceCents: Cents }).optional(),
@@ -414,7 +414,7 @@ export const Scenario = z.object({
    */
   subordinateFinancingCents: Cents.optional(),
   collateral: z.array(AssetDescription).optional(),
-  business: z.object({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional(),
+  business: z.strictObject({ naics: z.string(), ageMonths: z.number().int(), annualRevenueCents: Cents, netOperatingIncomeCents: Cents.optional(),
     // SBA size: employees, the caller's lookup in SBA's table for the NAICS code, and the alternative test's figures
     employees: z.number().int().min(0).optional(), meetsSizeStandard: z.boolean().optional(),
     tangibleNetWorthCents: z.number().int().optional(), avgNetIncomeCents: z.number().int().optional(),
@@ -435,7 +435,7 @@ export const Scenario = z.object({
     businessOwnershipPct: z.number().min(0).max(100).optional(),
   }).optional(),
   /** For student loans. */
-  student: z.object({
+  student: z.strictObject({
     degreeLevel: z.enum(["undergrad", "graduate", "mba", "law", "medical", "dental", "health_professions", "certificate"]).optional(),
     enrollment: z.enum(["full_time", "half_time_plus", "less_than_half_time", "not_enrolled"]).optional(),
     borrowerType: z.enum(["student", "parent"]).optional(),
@@ -455,13 +455,21 @@ export const Scenario = z.object({
     const dup = subjects.filter((k, i) => subjects.indexOf(k) !== i);
     if (dup.length) ctx.addIssue({ code: "custom", path: ["collateral"], message: `more than one subject ${dup[0]}: mark the others additional or existing` });
     if (s.subjectAssetId && !s.householdRef) ctx.addIssue({ code: "custom", path: ["subjectAssetId"], message: "subjectAssetId points into a household: set householdRef" });
-    // 0.51.0: a scenario is anonymous, so its open strings are codes, not free text that could carry a name or an
-    // address (records written for an earlier version keep its rules)
-    if (!writtenFor(s.schemaVersion, SINCE_0_51)) return;
+    // A scenario is anonymous, so its open strings are codes or short labels, not free text that could carry a name, an
+    // address or an account number. 0.51.0 added the codes for records written for it; from 0.91.0 they hold whatever
+    // version a scenario says or doesn't say, since a scenario was never allowed to carry identity, and the rest are new.
     const add = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+    const echo = (v: string) => `"${v.slice(0, 40)}"`;
     for (const p of ["vertical", "purpose", "incomeDocType", "firstLien.type", "coverages[].kind"]) for (const { at, v } of valuesAt(s, p))
-      if (typeof v === "string" && !/^[a-z][a-z0-9_]{0,63}$/.test(v)) add(at, `a code in snake_case (such as "purchase"), not free text: "${v.slice(0, 40)}"`);
+      if (typeof v === "string" && !/^[a-z][a-z0-9_]{0,63}$/.test(v)) add(at, `a code in snake_case (such as "purchase"), not free text: ${echo(v)}`);
+    // codes that may start with a digit (2_unit, 401k)
+    for (const p of ["collateral[].propertyType", "collateral[].wrapper", "collateral[].types[]"]) for (const { at, v } of valuesAt(s, p))
+      if (typeof v === "string" && !/^[a-z0-9][a-z0-9_]{0,63}$/.test(v)) add(at, `a code in snake_case (such as "sfr"), not free text: ${echo(v)}`);
+    // a make or model is a short label: letters, digits, spaces and a little punctuation, with no long digit run
+    for (const p of ["collateral[].make", "collateral[].model"]) for (const { at, v } of valuesAt(s, p))
+      if (typeof v === "string" && (!/^[A-Za-z0-9][A-Za-z0-9 .&'+\/-]{0,47}$/.test(v) || /\d{5,}/.test(v))) add(at, `a make or model is a short label (such as "Sedan"), not free text: ${echo(v)}`);
     if (s.business && !/^\d{2,6}$/.test(s.business.naics)) add(["business", "naics"], "a NAICS code is 2 to 6 digits");
+    if (s.id.length > 128 || idCarriesData(s.id)) add(["id"], "a scenario id is opaque and at most 128 characters: no dates, long digit runs or email addresses");
     referenceShapeIssues(s, ["householdRef"], add);
   });
 

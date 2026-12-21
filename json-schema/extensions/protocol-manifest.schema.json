@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.90/protocol-manifest.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.91/protocol-manifest.schema.json",
   "title": "Protocol manifest",
   "description": "Experimental. Served at /.well-known/personal-finance.json: capabilities and versions, bindings (REST, MCP, A2A), sign-in, mandate formats, request signing, policies.",
   "x-stability": "experimental",
@@ -231,6 +231,9 @@
                   },
                   "y": {
                     "type": "string"
+                  },
+                  "d": {
+                    "not": {}
                   }
                 },
                 "required": [
@@ -258,6 +261,12 @@
                   "pub": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]+$"
+                  },
+                  "priv": {
+                    "not": {}
+                  },
+                  "seed": {
+                    "not": {}
                   }
                 },
                 "required": [
@@ -417,6 +426,9 @@
                       },
                       "y": {
                         "type": "string"
+                      },
+                      "d": {
+                        "not": {}
                       }
                     },
                     "required": [
@@ -444,6 +456,12 @@
                       "pub": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]+$"
+                      },
+                      "priv": {
+                        "not": {}
+                      },
+                      "seed": {
+                        "not": {}
                       }
                     },
                     "required": [
@@ -561,6 +579,9 @@
                   },
                   "y": {
                     "type": "string"
+                  },
+                  "d": {
+                    "not": {}
                   }
                 },
                 "required": [
@@ -588,6 +609,12 @@
                   "pub": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]+$"
+                  },
+                  "priv": {
+                    "not": {}
+                  },
+                  "seed": {
+                    "not": {}
                   }
                 },
                 "required": [

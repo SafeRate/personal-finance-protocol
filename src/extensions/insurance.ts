@@ -1,5 +1,5 @@
 /** InsuranceProduct, including annuities. Experimental extension. */
-import { writtenFor, SINCE_0_50, SINCE_0_63, HttpsUrl, digestsNameAlgorithm } from "../core/primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_63, HttpsUrl, digestsNameAlgorithm, PlainText } from "../core/primitives";
 import { DeductibleOption, ProductValuation, EndorsementEntry, PolicyTerm, FinancialStrengthRatings } from "../core/propertyInsurance";
 import { z } from "zod";
 import {
@@ -34,7 +34,7 @@ const FORM_LINES: Record<string, string[]> = {
 };
 
 export const InsuranceProduct = z.object({
-  id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: z.string(), ...LocaleFields,
+  id: RecordId, schemaVersion: SchemaVersion, institutionId: z.string(), programName: PlainText(200), ...LocaleFields,
   effectiveDate: IsoDate, meta: RecordMeta, geo: GeoEligibility,
   /** Where a person starts a quote or an application for this policy: a page on the insurer's own site. */
   applyUrl: HttpsUrl.optional(),

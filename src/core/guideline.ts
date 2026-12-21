@@ -4,7 +4,7 @@
  * product, with the document and section it comes from and the date it was last checked. Guide text is never copied.
  */
 import { z } from "zod";
-import { EligibilityRule, IsoDate, RecordId, SchemaVersion, TermKey, duplicateKeys } from "./primitives";
+import { EligibilityRule, IsoDate, RecordId, SchemaVersion, TermKey, duplicateKeys, PlainText } from "./primitives";
 import { LimitRef } from "./financingProduct";
 
 const Source = z.object({ document: z.string().min(1), section: z.string().min(1), url: z.url().optional() });
@@ -22,7 +22,7 @@ export const GuidelineTerm = z.object({
   direction: z.enum(["min", "max", "subset", "exact"]),
   source: Source,
   checkedAt: IsoDate,
-  note: z.string().optional(),
+  note: PlainText(1000).optional(),
 }).superRefine((t, ctx) => {
   const issue = (message: string) => ctx.addIssue({ code: "custom", path: ["value"], message });
   const bound = typeof t.value === "number" || t.value === null || (typeof t.value === "object" && !Array.isArray(t.value));

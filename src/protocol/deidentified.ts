@@ -11,7 +11,7 @@
  * request rules as a scenario.
  */
 import { z } from "zod";
-import { RecordId, Residency, SchemaVersion, Occupancy, CreditModel, creditScoreScale } from "../core/primitives";
+import { RecordId, Residency, SchemaVersion, Occupancy, CreditModel, creditScoreScale, idCarriesData } from "../core/primitives";
 
 const roundedTo = (cents: number, what: string) => z.number().int().nonnegative().refine((v) => v % cents === 0, { message: `${what} is rounded to $${cents / 100}` });
 const MonthlyIncome = roundedTo(10000, "monthly income");
@@ -30,14 +30,16 @@ const STATE_FIPS: Record<string, string> = { AL: "01", AK: "02", AZ: "04", AR: "
   SD: "46", TN: "47", TX: "48", UT: "49", VT: "50", VA: "51", WA: "53", WV: "54", WI: "55", WY: "56", AS: "60", GU: "66", MP: "69", PR: "72", VI: "78" };
 /**
  * The scenario's id, which should be random. A validator can't tell a name from a random string, but it refuses what
- * plainly carries data: a date, a run of seven or more digits (a phone, an SSN, an account), or an email address.
+ * plainly carries data (idCarriesData): a date, a run of seven or more digits (a phone, an SSN, an account), or an
+ * email address. From 0.91.0 the schema itself refuses it, the whole id is judged, namespace included, and it is at most
+ * 128 characters.
  */
-const dataInId = (id: string) => /\d{4}[-_./]?\d{2}[-_./]?\d{2}|\d{7,}|(?:\d[-_. ]?){9,}|@/.test(id.slice(id.indexOf(":") + 1));
+const ScenarioIdOpaque = RecordId.max(128).refine((id) => !idCarriesData(id), "a scenario id is opaque: no dates, long digit runs or email addresses");
 const Months = z.number().int().min(0).max(600);
 
 export const DeidentifiedApplication = z.object({
   schemaVersion: SchemaVersion,
-  scenarioId: RecordId,                                 // the anonymous scenario it accompanies
+  scenarioId: ScenarioIdOpaque,                         // the anonymous scenario it accompanies
   /**
    * Exact ratios, computed before coarsening: rounding can move LTV or DTI across a pricing threshold, and a bare ratio
    * identifies no one. Pricing uses the scenario's exact amounts and these; the rounded figures never override them.
@@ -123,6 +125,5 @@ export function deidentificationIssues(input: unknown): string[] {
     if ("score" in c ? !score(c.score) : !(score(c.range[0]) && score(c.range[1]) && c.range[0] <= c.range[1])) out.push(`borrowers.${i}.creditScore: a ${c.model === "fico_sbss" ? "FICO SBSS" : "credit"} score is on the ${min} to ${max} scale`);
   });
   for (const [k, v] of Object.entries(a.ratios ?? {})) if (v !== undefined && Math.abs(Math.round(v * 100) - v * 100) > 1e-6) out.push(`ratios.${k}: a ratio is given to two decimal places`);
-  if (dataInId(a.scenarioId)) out.push("scenarioId: a scenario id is opaque: no dates, long digit runs or email addresses");
   return out;
 }

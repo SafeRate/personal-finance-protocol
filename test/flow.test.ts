@@ -142,10 +142,14 @@ const s1 = call("submit_application", { applicationId: appId, consent: consent({
 report(s1.body.status === "rejected" && codes(s1).includes("mandate.human_required"), "consent: SSN sharing without the person present is rejected");
 const s2 = call("submit_application", { applicationId: appId, consent: consent({}, strangerKey) }, { "idempotency-key": "submit-2" });
 report(codes(s2).includes("mandate.invalid_signature"), "consent: wrong signer rejected");
-const s3 = call("submit_application", { applicationId: appId, consent: consent({ subject: "example:someone-else" }) }, { "idempotency-key": "submit-3" });
-report(codes(s3).includes("mandate.scope_mismatch"), "consent: mandate for another household rejected");
+// contact details need the person present too, with or without an SSN; an agent acting alone can't send them
+const s1c = call("submit_application", { applicationId: appId, consent: consent({ humanPresent: false, ssn: false, fields: ["income", "contact"] }) }, { "idempotency-key": "submit-1c" });
+report(s1c.body.status === "rejected" && codes(s1c).includes("mandate.human_required"), "consent: contact details without the person present are rejected");
 const s4 = call("submit_application", { applicationId: appId, consent: consent() }, { "idempotency-key": "submit-4" });
 report(s4.body.status === "needs_human" && (s4.body.requiresHuman as { reason: string }).reason === "identity_verification", "handoff: identity verification goes to the person, with a continue URL");
+// after the person's own consent has tied the reference setup's bare key to them
+const s3 = call("submit_application", { applicationId: appId, consent: consent({ subject: "example:someone-else" }) }, { "idempotency-key": "submit-3" });
+report(codes(s3).includes("mandate.scope_mismatch"), "consent: mandate for another household rejected");
 provider.completeIdentityVerification(HH, "example:person-2");
 const s4b = call("submit_application", { applicationId: appId, consent: consent() }, { "idempotency-key": "submit-4b" });
 report(s4b.body.status === "needs_human" && (s4b.body.messages as { content: string }[]).some((m) => m.content.includes("example:person-1")),

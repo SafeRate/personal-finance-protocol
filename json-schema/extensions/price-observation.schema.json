@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.90/price-observation.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.91/price-observation.schema.json",
   "title": "Price observation",
   "description": "Experimental. A price someone saw for a product, for the scenarios of named watches: the provider (with its NMLS id and whether it's affiliated with the publisher), the program, whether it's an estimate, a quote, or a published rate, as of when, and the rate, APR, points, payment, APY, or premium.",
   "x-stability": "experimental",
