@@ -34,7 +34,7 @@
 	// SITE_PASSWORD (a secret) until SITE_PUBLIC is "true".
 	"services": [{ "binding": "SITE", "service": "pfp-site" }],
 	"assets": { "directory": "../../out/site", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" },
-	"vars": { "APP_ENV": "production", "SITE_PUBLIC": "false", "SITE_SOURCE": "app" },
+	"vars": { "APP_ENV": "production", "SITE_PUBLIC": "true", "SITE_SOURCE": "app" },
 	"r2_buckets": [{ "binding": "DATA", "bucket_name": "pfp-data-prod" }],
 	"routes": [
 		{ "pattern": "api.personalfinanceprotocol.org", "custom_domain": true },

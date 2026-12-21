@@ -72,7 +72,7 @@ Every record has a JSON Schema at a stable address. Use any JSON Schema 2020-12 
 https://personalfinanceprotocol.org/schema/v{{version}}/quote-request.schema.json
 ```
 
-The reference code is TypeScript, with Zod schemas as the source of truth. The npm package isn't published yet, so clone the repository and run [bun](https://bun.sh).
+The reference code is TypeScript, with Zod schemas as the source of truth. To use it, install the package (`bun add personal-finance-protocol zod`). To run its tests and fixtures, clone the repository and run [bun](https://bun.sh).
 
 ```sh
 git clone {{repo}}

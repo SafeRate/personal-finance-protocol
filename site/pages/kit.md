@@ -28,8 +28,6 @@ Add the project's plugin marketplace, then install the plugin:
 
 Then ask Claude Code, in your company's repository, to implement the Personal Finance Protocol. The skill is `implement-personal-finance-protocol`.
 
-The repository is private until the project launches. Until then, these commands work only for accounts with access to it; anyone can use the download below once the site is public.
-
 ## Use it with any other coding agent
 
 [Download the kit](/kit/provider.zip) and unzip it outside your company's repository. It holds one folder, `implement-personal-finance-protocol`. Tell your agent:

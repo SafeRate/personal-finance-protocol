@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.91.2 — Public
+
+Published 2026-12-21. Patch: no schema changes.
+
+- **The site and the repository are public.** The production site no longer asks for a password, and is indexed. The npm package is published.
+- The kit page drops its "private until launch" note, and the quick start installs the package instead of saying it isn't published yet.
+
 ## 0.91.1 — The auditor's two operating notes
 
 Published 2026-12-21. Patch: no schema changes.
