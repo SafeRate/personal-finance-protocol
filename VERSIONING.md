@@ -33,6 +33,15 @@ Protocol capabilities (`org.personalfinanceprotocol.*`) are versioned by date (`
 - **experimental** (`x-stability: "experimental"`): may change in any minor version. Experimental parts graduate to stable when they are used in production and their fixtures cover real cases.
 - **under review** (`x-stability: "under_review"`): records facts and computes indicative dates and amounts in an area with legal consequences (closing and TRID timing; audit timelines and exam packages), pending legal review. May change in any version. It is never a compliance determination: the creditor decides what its disclosures say and when.
 
+## The package
+
+The npm package's version is the protocol's. Before 1.0 a minor release may break code, so a caret range stops at the next minor: `^0.92.0` takes 0.92.x and never 0.93.0. `bun update` alone never crosses a minor. Take a new minor by changing the range (`bun add personal-finance-protocol@^0.93.0`), after reading its CHANGELOG entry.
+
+Machine-readable results are part of the contract; their wording isn't (0.92.1):
+
+- A signer's `SignerError.code`, a signature check's `why`, and a protocol error's `code` are renamed or removed only in a minor release before 1.0 (a major one after), and the CHANGELOG says so. New codes may appear in any release, so handle a code you don't know.
+- Messages and issue text may be reworded in any release. Never match on them.
+
 ## Deprecation
 
 A deprecated field is marked in its description, keeps validating for at least one minor version, and is removed only in the next major version.

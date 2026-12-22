@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.92.1 — What a partner can rely on
+
+Published 2026-12-22. Patch: no schema changes.
+
+- **VERSIONING.md, "The package":**
+  - Before 1.0 a caret range stops at the next minor, so `bun update` alone never takes a new minor. Change the range instead (`bun add personal-finance-protocol@^0.93.0`). A partner told otherwise stayed on 0.91.3 while 0.92.0 was out, and nothing warned them.
+  - Machine-readable codes are contract: `SignerError.code`, a signature check's `why`, and protocol error codes. They're renamed or removed only in a minor release before 1.0, and the CHANGELOG says so. New codes may appear in any release. Message text isn't contract.
+- **The provider kit:** `kidsFromManifest` matches the public half first and judges windows and compromise after, which is how it tells "your key, compromised" from "not your key". The kit also covers how to take a new minor.
+
 ## 0.92.0 — The signer, from partners moving onto it
 
 Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. From Markets and OKLocate moving their signing onto the package, with the auditor's guardrails.
