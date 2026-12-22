@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.96/person-key-binding.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.97/person-key-binding.schema.json",
   "title": "Person key binding",
   "description": "Experimental. An enroller's signed statement that a key (a passkey's credential, or a raw P-256 key) speaks for a person and household: its relying party and the origins allowed to collect signatures, the identity check behind it, when, and any revocation. Travels with the mandates it vouches for; not published to a public registry.",
   "x-stability": "experimental",

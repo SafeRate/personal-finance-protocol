@@ -1,11 +1,11 @@
 {
-  "schema": "0.96",
+  "schema": "0.97",
   "source": "https://personalfinanceprotocol.org/spec/",
   "requirements": [
     {
-      "id": "pfp-intro-76edde",
+      "id": "pfp-intro-a40926",
       "level": "MUST NOT",
-      "text": "A patch release (0.96.x) never changes a schema.",
+      "text": "A patch release (0.97.x) never changes a schema.",
       "section": "intro",
       "heading": "Introduction",
       "anchor": "personal-finance-protocol",
@@ -2046,7 +2046,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1280,
+      "line": 1281,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2056,7 +2056,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1281,
+      "line": 1282,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2066,7 +2066,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1286,
+      "line": 1287,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2076,7 +2076,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1287,
+      "line": 1288,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2086,7 +2086,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1288,
+      "line": 1289,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2096,7 +2096,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1292,
+      "line": 1293,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2106,7 +2106,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1296,
+      "line": 1297,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2116,7 +2116,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1296,
+      "line": 1297,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2126,7 +2126,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1297,
+      "line": 1298,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2136,7 +2136,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1298,
+      "line": 1299,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2146,7 +2146,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1299,
+      "line": 1300,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2156,7 +2156,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1299,
+      "line": 1300,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2166,7 +2166,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1300,
+      "line": 1301,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2176,7 +2176,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1304,
+      "line": 1305,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2186,7 +2186,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1305,
+      "line": 1306,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2196,7 +2196,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1309,
+      "line": 1310,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2206,7 +2206,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1315,
+      "line": 1316,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2216,7 +2216,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1317,
+      "line": 1318,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2226,7 +2226,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1317,
+      "line": 1318,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2236,7 +2236,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1320,
+      "line": 1321,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2246,7 +2246,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1323,
+      "line": 1324,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2256,7 +2256,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1324,
+      "line": 1325,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2266,7 +2266,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1324,
+      "line": 1325,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2276,7 +2276,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1324,
+      "line": 1325,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2286,7 +2286,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1329,
+      "line": 1330,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2296,7 +2296,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1337,
+      "line": 1338,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2306,7 +2306,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1339,
+      "line": 1340,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2316,7 +2316,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1341,
+      "line": 1342,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2326,7 +2326,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1345,
+      "line": 1346,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2336,7 +2336,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1354,
+      "line": 1355,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2346,7 +2346,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1355,
+      "line": 1356,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2356,7 +2356,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1357,
+      "line": 1358,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2366,7 +2366,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1367,
+      "line": 1368,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2376,7 +2376,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1371,
+      "line": 1372,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2386,7 +2386,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1375,
+      "line": 1376,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2396,7 +2396,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1376,
+      "line": 1377,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2406,7 +2406,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1379,
+      "line": 1380,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2416,7 +2416,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1380,
+      "line": 1381,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2426,7 +2426,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1381,
+      "line": 1382,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2436,7 +2436,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1382,
+      "line": 1383,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2446,7 +2446,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1383,
+      "line": 1384,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2456,7 +2456,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1383,
+      "line": 1384,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2466,7 +2466,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1384,
+      "line": 1385,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2476,7 +2476,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1388,
+      "line": 1389,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2486,7 +2486,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1388,
+      "line": 1389,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2496,7 +2496,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1388,
+      "line": 1389,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2506,7 +2506,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1391,
+      "line": 1392,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2516,7 +2516,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1393,
+      "line": 1394,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2526,7 +2526,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1395,
+      "line": 1396,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2536,7 +2536,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1395,
+      "line": 1396,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2546,7 +2546,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1395,
+      "line": 1396,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2556,7 +2556,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1395,
+      "line": 1396,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2566,7 +2566,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1395,
+      "line": 1396,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2576,7 +2576,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1396,
+      "line": 1397,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2586,7 +2586,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1407,
+      "line": 1408,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2596,7 +2596,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1409,
+      "line": 1410,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2606,7 +2606,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1412,
+      "line": 1413,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2616,7 +2616,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1413,
+      "line": 1414,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2626,7 +2626,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1415,
+      "line": 1416,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2636,7 +2636,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1421,
+      "line": 1422,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2646,7 +2646,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1421,
+      "line": 1422,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2656,7 +2656,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1430,
+      "line": 1431,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2666,7 +2666,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1432,
+      "line": 1433,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2676,7 +2676,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1440,
+      "line": 1441,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2686,7 +2686,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1440,
+      "line": 1441,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2696,7 +2696,7 @@
       "section": "11a",
       "heading": "11a. Registries",
       "anchor": "11a-registries",
-      "line": 1466,
+      "line": 1467,
       "url": "https://personalfinanceprotocol.org/spec/#11a-registries"
     },
     {
@@ -2706,7 +2706,7 @@
       "section": "11b",
       "heading": "11b. Managed hosting",
       "anchor": "11b-managed-hosting",
-      "line": 1477,
+      "line": 1478,
       "url": "https://personalfinanceprotocol.org/spec/#11b-managed-hosting"
     },
     {
@@ -2716,7 +2716,7 @@
       "section": "11b",
       "heading": "11b. Managed hosting",
       "anchor": "11b-managed-hosting",
-      "line": 1479,
+      "line": 1480,
       "url": "https://personalfinanceprotocol.org/spec/#11b-managed-hosting"
     },
     {
@@ -2726,7 +2726,7 @@
       "section": "11b",
       "heading": "11b. Managed hosting",
       "anchor": "11b-managed-hosting",
-      "line": 1483,
+      "line": 1484,
       "url": "https://personalfinanceprotocol.org/spec/#11b-managed-hosting"
     },
     {
@@ -2736,7 +2736,7 @@
       "section": "11b",
       "heading": "11b. Managed hosting",
       "anchor": "11b-managed-hosting",
-      "line": 1487,
+      "line": 1488,
       "url": "https://personalfinanceprotocol.org/spec/#11b-managed-hosting"
     },
     {
@@ -2746,7 +2746,7 @@
       "section": "11b",
       "heading": "11b. Managed hosting",
       "anchor": "11b-managed-hosting",
-      "line": 1488,
+      "line": 1489,
       "url": "https://personalfinanceprotocol.org/spec/#11b-managed-hosting"
     },
     {
@@ -2756,7 +2756,7 @@
       "section": "11b",
       "heading": "11b. Managed hosting",
       "anchor": "11b-managed-hosting",
-      "line": 1488,
+      "line": 1489,
       "url": "https://personalfinanceprotocol.org/spec/#11b-managed-hosting"
     },
     {
@@ -2766,7 +2766,7 @@
       "section": "11c",
       "heading": "11c. Transactions and participants",
       "anchor": "11c-transactions-and-participants",
-      "line": 1515,
+      "line": 1516,
       "url": "https://personalfinanceprotocol.org/spec/#11c-transactions-and-participants"
     },
     {
@@ -2776,7 +2776,7 @@
       "section": "11c",
       "heading": "11c. Transactions and participants",
       "anchor": "11c-transactions-and-participants",
-      "line": 1517,
+      "line": 1518,
       "url": "https://personalfinanceprotocol.org/spec/#11c-transactions-and-participants"
     },
     {
@@ -2786,7 +2786,7 @@
       "section": "11c",
       "heading": "11c. Transactions and participants",
       "anchor": "11c-transactions-and-participants",
-      "line": 1521,
+      "line": 1522,
       "url": "https://personalfinanceprotocol.org/spec/#11c-transactions-and-participants"
     },
     {
@@ -2796,7 +2796,7 @@
       "section": "13",
       "heading": "13. Email responses",
       "anchor": "13-email-responses",
-      "line": 1543,
+      "line": 1544,
       "url": "https://personalfinanceprotocol.org/spec/#13-email-responses"
     },
     {
@@ -2806,7 +2806,7 @@
       "section": "13",
       "heading": "13. Email responses",
       "anchor": "13-email-responses",
-      "line": 1547,
+      "line": 1548,
       "url": "https://personalfinanceprotocol.org/spec/#13-email-responses"
     },
     {
@@ -2816,7 +2816,7 @@
       "section": "13",
       "heading": "13. Email responses",
       "anchor": "13-email-responses",
-      "line": 1547,
+      "line": 1548,
       "url": "https://personalfinanceprotocol.org/spec/#13-email-responses"
     },
     {
@@ -2826,7 +2826,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1560,
+      "line": 1561,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2836,7 +2836,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1562,
+      "line": 1563,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2846,7 +2846,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1572,
+      "line": 1573,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2856,7 +2856,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1574,
+      "line": 1575,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2866,7 +2866,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1578,
+      "line": 1579,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2876,7 +2876,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1584,
+      "line": 1585,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2886,7 +2886,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1584,
+      "line": 1585,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2896,7 +2896,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1587,
+      "line": 1588,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2906,7 +2906,7 @@
       "section": "13a",
       "heading": "13a. The shopper's side",
       "anchor": "13a-the-shoppers-side",
-      "line": 1593,
+      "line": 1594,
       "url": "https://personalfinanceprotocol.org/spec/#13a-the-shoppers-side"
     },
     {
@@ -2916,7 +2916,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1607,
+      "line": 1608,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2926,7 +2926,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1613,
+      "line": 1614,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2936,7 +2936,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1613,
+      "line": 1614,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2946,7 +2946,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1622,
+      "line": 1623,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2956,7 +2956,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1629,
+      "line": 1630,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2966,7 +2966,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1636,
+      "line": 1637,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2976,7 +2976,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1647,
+      "line": 1648,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2986,7 +2986,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1649,
+      "line": 1650,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -2996,7 +2996,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1653,
+      "line": 1654,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -3006,7 +3006,7 @@
       "section": "13b",
       "heading": "13b. Signatures",
       "anchor": "13b-signatures",
-      "line": 1672,
+      "line": 1673,
       "url": "https://personalfinanceprotocol.org/spec/#13b-signatures"
     },
     {
@@ -3017,7 +3017,7 @@
       "heading": "14. Routing",
       "subheading": "Insurance distribution",
       "anchor": "insurance-distribution",
-      "line": 1706,
+      "line": 1707,
       "url": "https://personalfinanceprotocol.org/spec/#insurance-distribution"
     },
     {
@@ -3028,7 +3028,7 @@
       "heading": "14. Routing",
       "subheading": "Insurance distribution",
       "anchor": "insurance-distribution",
-      "line": 1706,
+      "line": 1707,
       "url": "https://personalfinanceprotocol.org/spec/#insurance-distribution"
     },
     {
@@ -3039,7 +3039,7 @@
       "heading": "14. Routing",
       "subheading": "Insurance distribution",
       "anchor": "insurance-distribution",
-      "line": 1708,
+      "line": 1709,
       "url": "https://personalfinanceprotocol.org/spec/#insurance-distribution"
     },
     {
@@ -3049,7 +3049,7 @@
       "section": "15",
       "heading": "15. What belongs where",
       "anchor": "15-what-belongs-where",
-      "line": 1722,
+      "line": 1723,
       "url": "https://personalfinanceprotocol.org/spec/#15-what-belongs-where"
     },
     {
@@ -3059,7 +3059,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1742,
+      "line": 1743,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3069,7 +3069,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1743,
+      "line": 1744,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3079,7 +3079,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1747,
+      "line": 1748,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3089,7 +3089,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1748,
+      "line": 1749,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3099,7 +3099,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1749,
+      "line": 1750,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3109,7 +3109,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1750,
+      "line": 1751,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3119,7 +3119,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1751,
+      "line": 1752,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3129,7 +3129,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1752,
+      "line": 1753,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3139,7 +3139,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1753,
+      "line": 1754,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3149,7 +3149,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1754,
+      "line": 1755,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3159,7 +3159,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1761,
+      "line": 1762,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3169,7 +3169,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1763,
+      "line": 1764,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3179,7 +3179,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1765,
+      "line": 1766,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3189,7 +3189,7 @@
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",
-      "line": 1765,
+      "line": 1766,
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
@@ -3199,7 +3199,7 @@
       "section": "17",
       "heading": "17. Withdrawing consent and deletion",
       "anchor": "17-withdrawing-consent-and-deletion",
-      "line": 1771,
+      "line": 1772,
       "url": "https://personalfinanceprotocol.org/spec/#17-withdrawing-consent-and-deletion"
     },
     {
@@ -3209,7 +3209,7 @@
       "section": "17",
       "heading": "17. Withdrawing consent and deletion",
       "anchor": "17-withdrawing-consent-and-deletion",
-      "line": 1775,
+      "line": 1776,
       "url": "https://personalfinanceprotocol.org/spec/#17-withdrawing-consent-and-deletion"
     },
     {
@@ -3219,7 +3219,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1779,
+      "line": 1780,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3229,7 +3229,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1780,
+      "line": 1781,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3239,7 +3239,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1784,
+      "line": 1785,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3249,7 +3249,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1785,
+      "line": 1786,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3259,7 +3259,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1786,
+      "line": 1787,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3269,7 +3269,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1788,
+      "line": 1789,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3279,7 +3279,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1789,
+      "line": 1790,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3289,7 +3289,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1790,
+      "line": 1791,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3299,7 +3299,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1793,
+      "line": 1794,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3309,7 +3309,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1794,
+      "line": 1795,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3319,7 +3319,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1795,
+      "line": 1796,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3329,7 +3329,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1796,
+      "line": 1797,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3339,7 +3339,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1799,
+      "line": 1800,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3349,7 +3349,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1801,
+      "line": 1802,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3359,7 +3359,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1802,
+      "line": 1803,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3369,7 +3369,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1807,
+      "line": 1808,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3379,7 +3379,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1809,
+      "line": 1810,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3389,7 +3389,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1812,
+      "line": 1813,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3399,7 +3399,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1822,
+      "line": 1823,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3409,7 +3409,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1831,
+      "line": 1832,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3419,7 +3419,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1832,
+      "line": 1833,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3429,7 +3429,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1833,
+      "line": 1834,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3439,7 +3439,7 @@
       "section": "18",
       "heading": "18. Security and privacy",
       "anchor": "18-security-and-privacy",
-      "line": 1834,
+      "line": 1835,
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
@@ -3449,7 +3449,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1847,
+      "line": 1848,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     },
     {
@@ -3459,7 +3459,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1847,
+      "line": 1848,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     },
     {
@@ -3469,7 +3469,7 @@
       "section": "19",
       "heading": "19. Conformance",
       "anchor": "19-conformance",
-      "line": 1865,
+      "line": 1866,
       "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
     }
   ]

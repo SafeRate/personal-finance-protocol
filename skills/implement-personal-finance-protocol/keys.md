@@ -99,7 +99,7 @@ the ring from a manifest for you.
 - **Every refusal is a `SignerError` with a stable `code` (0.92.0):** `key-not-listed`, `key-mismatch`, `key-expired`,
   `key-not-yet-valid`, `key-compromised`, `private-field-in-manifest`, `duplicate-kid`, `ambiguous-key`, `bad-key-date`,
   `bad-es256-key`, `bad-mldsa-key`, `missing-key`, `missing-kid`, `same-kid`, `bad-token-type`, `bad-page`,
-  `page-too-large` (0.94.0), `bad-attribute`, `bad-evidence` (0.95.0), `unregistered-value` (0.96.0). A scheduled
+  `page-too-large` (0.94.0), `bad-attribute`, `bad-evidence` (0.95.0), `unregistered-value` (0.96.0), `misspelt-key-field` (0.97.0). A scheduled
   job can record the code when it signs nothing. Match on the code, never the message. The codes are part of the
   contract (VERSIONING.md, "The package"); messages may be reworded in any release, and name kids and dates, never key
   material.
@@ -134,10 +134,11 @@ the ring from a manifest for you.
   package's `SCHEMA_VERSION`, or a package upgrade would silently claim conformance the document was never checked
   against. In a Worker with no zod,
   the records signer's `recordKeyIssues(recordKeys)` checks the same key rules, and `mlDsaPublicFromSeed` gives your
-  ML-DSA public key from its seed. From 0.96.4 `recordKeyIssues`, `pfp check --file` and `pfp check <domain>` fail a
-  key field that looks like a known one misspelt (`valid_until` for `validUntil`): every reader drops it, so a retired
-  key would stay valid. Other new fields are allowed, as `RecordKey` allows them, unless you pass
-  `recordKeyIssues(keys, { unknownFields: "refuse" })`.
+  ML-DSA public key from its seed. A key field that looks like a known one misspelt (`valid_until` for `validUntil`)
+  fails `recordKeyIssues`, `pfp check --file` and `pfp check <domain>` (0.96.4), and from 0.97.0 `RecordKey` itself
+  (so a registry refuses the manifest) and the edge signer, which won't start (`misspelt-key-field`): every reader
+  would drop it, so a retired key would stay valid. Other new fields are allowed, as `RecordKey` allows them, unless
+  you pass `recordKeyIssues(keys, { unknownFields: "refuse" })`.
 - **A signing service's evidence (0.95.0):** the records signer's `signEvidence(evidence)` signs it with the claims
   `evidenceSignatureIssues` checks (`evidenceClaims`, `EVIDENCE_TYP`), defaults filled in the way the schema fills them,
   and no zod. `pfp init --role signing_service` writes a manifest that only publishes keys. To register with a registry

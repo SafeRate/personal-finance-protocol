@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.97.0 — A misspelt key window, refused everywhere
+
+Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`, and one new rule. The auditor's suggestion after clearing 0.96.4.
+
+- **`RecordKey` refuses a key field that looks like a known one misspelt**: `valid_until` or `ValidUntil` for `validUntil`, `compromized`, `KID`. Since `RecordKey` is what a registry reads a manifest with, the registry now refuses such a manifest. 0.96.4 caught it only in `pfp check` and `recordKeyIssues`.
+  - Every reader drops an unknown field, so a dropped `validUntil` leaves a retired key valid forever.
+  - A genuinely new field (`use`, `compromisedAt`) is still accepted and dropped, so a later version's fields don't break this one. Don't make `RecordKey` strict.
+  - The check reads the key before parsing, since parsing removes the field. The JSON Schemas are unchanged.
+  - Record keys carry no schemaVersion, so the rule applies to every manifest. A key that misspells its window has never meant what it says.
+  - A new invalid fixture, `recordKeyWindowMisspelt`, is in `conformance/protocol-manifest.json`.
+- **The edge signer won't start** on a manifest whose keys carry a misspelt field, with a new `SignerError` code, `misspelt-key-field`.
+- **0.96.4 on npm differs from its tag.** It was built while this release's changes were uncommitted in the working tree. So the 0.96.4 package already refuses a misspelt key field in `RecordKey` and at signer startup, without these docs, tests or CHANGELOG. Its tag has none of it. Take 0.97.0.
+
 ## 0.96.4 — A misspelt key window fails
 
 Published 2026-12-22. Patch: no schema changes. From saferate-sign and Markets adopting 0.96.2.

@@ -132,11 +132,21 @@ report(records.recordKeyIssues([ecKey, { ...ecKey }]).some((i) => i.includes("li
   const manifestWith = (keys: unknown[]) => ({ protocol: "personal-finance", schemaVersion: "0.67.0", publisher: { name: "S", url: "https://s.example" }, capabilities: [], recordKeys: keys });
   const bad = verifyFiles([{ name: "m.json", content: manifestWith([{ ...ecKey, valid_until: "2026-12-01T00:00:00Z" }, { kid: "p", jwk: pq.jwk }]) }]);
   const good = verifyFiles([{ name: "m.json", content: manifestWith([{ ...ecKey, use: "sig" }, { kid: "p", jwk: pq.jwk }]) }]);
-  report(bad.checks.some((c) => c.id === "keyfields:m.json" && c.status === "fail") && !good.checks.some((c) => c.id.startsWith("keyfields") ) && good.summary.fail === 0,
-    "check --file: a manifest key with valid_until fails; one with a new field (use) only warns (0.96.4)");
+  // 0.97.0: the manifest schema itself refuses it now (RecordKey), so it fails as the schema check
+  report(bad.checks.some((c) => c.status === "fail" && c.detail.includes("valid_until looks like validUntil misspelt")) && !good.checks.some((c) => c.id.startsWith("keyfields")) && good.summary.fail === 0,
+    "check --file: a manifest key with valid_until fails; one with a new field (use) only warns (0.96.4, by the schema from 0.97.0)", JSON.stringify(bad.checks.filter((c) => c.status === "fail")).slice(0, 300));
   const { checkIntegration } = await import("../src/check/integration");
   const live = await checkIntegration("s.example", (async (u: string) => u === "https://s.example/.well-known/personal-finance.json" ? new Response(JSON.stringify(manifestWith([{ ...ecKey, valid_until: "2026-12-01T00:00:00Z" }, { kid: "p", jwk: pq.jwk }])), { headers: { "content-type": "application/json" } }) : new Response("no", { status: 404 })) as never, new Date().toISOString());
-  report(live.checks.some((c) => c.id === "keyfields" && c.status === "fail"), "check <domain>: a served manifest key with valid_until fails (0.96.4)");
+  report(live.checks.some((c) => c.status === "fail" && c.detail.includes("valid_until")), "check <domain>: a served manifest key with valid_until fails (0.96.4)", JSON.stringify(live.checks.filter((c) => c.status === "fail")).slice(0, 300));
+  // 0.97.0: the registry's own RecordKey and Manifest refuse a misspelt key field, and accept (and drop) a new one
+  const { Manifest: M } = await import("../src/protocol/protocol");
+  const rk = RecordKey.safeParse({ ...ecKey, valid_until: "2026-12-01T00:00:00Z" }), rkNew = RecordKey.safeParse({ ...ecKey, use: "sig", compromisedAt: "2026-12-01T00:00:00Z" });
+  report(!rk.success && rk.error.issues.some((i) => i.path.join() === "valid_until") && rkNew.success && !("use" in rkNew.data) && !M.safeParse(manifestWith([{ ...ecKey, Compromized: true }, { kid: "p", jwk: pq.jwk }])).success,
+    "RecordKey: refuses a misspelt key field where the registry reads a manifest, and accepts a new one, dropped (0.97.0)");
+  // the edge signer won't start on a manifest whose keys carry a misspelt field
+  const misspeltPublished = set.recordKeys.map((k, i) => (i === 0 ? { ...k, valid_until: "2026-12-01T00:00:00Z" } : k));
+  report(await code(() => createEdgeSigner(set.secrets, misspeltPublished as never)) === "misspelt-key-field" && await code(() => createEdgeSigner(set.secrets, set.recordKeys.map((k) => ({ ...k, use: "sig" })) as never)) === "none",
+    "edge signer: refuses to start on a manifest key with a misspelt field (misspelt-key-field), and starts with a new field (0.97.0)");
 }
 
 // ---- evidence signed without zod verifies as evidence signed with it

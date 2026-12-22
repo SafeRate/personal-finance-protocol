@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.96`.** A patch release (0.96.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.97`.** A patch release (0.97.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1277,6 +1277,7 @@ The protocol defines the role, and any party can run one. A provider can publish
 - **Rotating and revoking keys.** A record key can carry `validFrom` and `validUntil`. To rotate, the publisher adds the new key and gives the old one a `validUntil`, and signs the change with its current keys (see key pinning below). Retiring or revoking a key is signed too, by any one current key.
   - The publisher keeps the old key listed so what it signed still verifies.
   - A key that may have leaked is marked `compromised`. Its `validUntil` is set to when the leak may have started.
+  - From 0.97.0 a key field that looks like a known one misspelt (`valid_until` or `ValidUntil` for `validUntil`, `compromized`) makes the key invalid. Every reader would drop it, so a retired or compromised key would stay valid while the file says otherwise. A field a key doesn't define and that resembles none of them (a later version's) is still accepted and ignored.
   - A record is judged by a trusted time, not its own `publishedAt`, which a thief could backdate. A registry judges it when it receives it and refuses one dated in the future. A mirror judges each revision by when the registry received it.
   - The same goes for everything else signed with a listed key. That is the registry index, letters, wire instructions, key bindings, vouches and host attestations. They are checked against keys valid at the verifier's own time, and refused when dated in the future.
   - So a retired or leaked key signs nothing new. What was received while it was valid stays valid.

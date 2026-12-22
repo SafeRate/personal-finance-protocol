@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.96/verification.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.97/verification.schema.json",
   "title": "Verification",
   "description": "Experimental. How a provider verified a borrower's income, employment, assets, identity, address or property (a payroll or bank connection, an employment database, a tax transcript, a written or verbal verification, documents), and the result.",
   "x-stability": "experimental",

@@ -4,6 +4,7 @@ import { Digest, Hostname, IsoDateTime, RecordId, SchemaVersionTag } from "../co
 // 0.95.0: from jws.ts and jwk.ts, not signatures.ts, so this module (and the manifest schema) needs no node: or Buffer
 import { Cosignatures, Jws } from "./jws";
 import { PublicJwk } from "./jwk";
+import { recordKeyFieldIssues } from "./jwkCheck";
 
 // Record types a provider can publish to a registry: in recordClaims.ts (0.94.0), which carries no zod, for the signer.
 import { PUBLISHABLE } from "./recordClaims";
@@ -121,7 +122,22 @@ export type RegistryEntryT = z.infer<typeof RegistryEntry>;
  * A key is ES256 (an EC P-256 JWK) or ML-DSA (an AKP JWK, post-quantum). A required key's algorithm must sign every
  * record received while it's valid, so a record can't be downgraded to ES256 alone once a publisher has gone hybrid.
  */
-export const RecordKey = z.object({
+/**
+ * 0.97.0: a key field that looks like a known one misspelt (valid_until for validUntil, compromized) is refused here,
+ * where the registry reads a manifest, not only by pfp check: parsing drops an unknown field, and a dropped validUntil
+ * leaves a retired key valid. A genuinely new field (use, compromisedAt) is still accepted and dropped, so a newer
+ * version's fields don't break this one. The check reads the key before parsing, since parsing removes the field.
+ */
+const misspeltKeyFields = (v: unknown, ctx: { addIssue: (i: { code: "custom"; message: string; path: (string | number)[] }) => void }) => {
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    for (const m of recordKeyFieldIssues([v], "").misspelt) {
+      const message = m.replace(/^\[0\]\./, ""), field = message.split(" ")[0];   // "valid_until looks like validUntil misspelt: …"
+      ctx.addIssue({ code: "custom", message, path: [field] });
+    }
+  }
+  return v;
+};
+const RecordKeyFields = z.object({
   kid: z.string().min(1),
   jwk: PublicJwk,
   validFrom: IsoDateTime.optional(),
@@ -130,6 +146,7 @@ export const RecordKey = z.object({
   required: z.boolean().optional(),
 }).refine((k) => !k.compromised || k.validUntil, { path: ["validUntil"], message: "a compromised key says from when it isn't trusted (validUntil)" })
   .refine((k) => !k.validFrom || !k.validUntil || Date.parse(k.validFrom) < Date.parse(k.validUntil), { path: ["validUntil"], message: "validUntil comes after validFrom" });   // 0.91.0: as times, not text (".5Z" sorts before "Z")
+export const RecordKey = z.preprocess(misspeltKeyFields, RecordKeyFields);
 
 /**
  * A managed host the publisher names in its manifest: a service that serves its manifest and records and may sign

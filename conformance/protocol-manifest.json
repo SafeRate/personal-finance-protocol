@@ -778,6 +778,31 @@
         ]
       },
       "expectIssue": "recordKeys.0.validUntil"
+    },
+    {
+      "name": "recordKeyWindowMisspelt",
+      "record": {
+        "protocol": "personal-finance",
+        "schemaVersion": "0.97.0",
+        "publisher": {
+          "name": "Example Sign",
+          "url": "https://sign.example"
+        },
+        "recordKeys": [
+          {
+            "kid": "sign-es256-1",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "cgVdX5lW-Q18l-4zpE3sNC51ymVAshfNwF5av36WzbU",
+              "y": "-wnalLS-ftfv13XfCJC_q12TYw-ocI1Yl13Kqx90SU8"
+            },
+            "required": true,
+            "valid_until": "2026-12-01T00:00:00Z"
+          }
+        ]
+      },
+      "expectIssue": "recordKeys.0.valid_until"
     }
   ]
 }

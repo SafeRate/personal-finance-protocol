@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.96/publication-event.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.97/publication-event.schema.json",
   "title": "Publication event",
   "description": "Experimental. An expected publication of an index or table, and whether it arrived.",
   "x-stability": "experimental",

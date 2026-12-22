@@ -33,6 +33,7 @@ import { digestOf } from "../core/digestCore";
 import { canonicalJson } from "../core/canonical";
 import { SCHEMA_VERSION } from "../core/version";
 import { evidenceClaims, withEvidenceDefaults, EVIDENCE_TYP } from "../protocol/evidenceClaims";
+import { recordKeyFieldIssues } from "../protocol/jwkCheck";
 
 export { canonicalJson, canonicalHash } from "../core/canonical";
 export { evidenceClaims, withEvidenceDefaults, EVIDENCE_TYP } from "../protocol/evidenceClaims";
@@ -137,7 +138,7 @@ export type SignerErrorCode =
   | "missing-key" | "missing-kid" | "same-kid" | "bad-es256-key" | "bad-mldsa-key"
   | "private-field-in-manifest" | "duplicate-kid" | "key-not-listed" | "key-mismatch" | "ambiguous-key"
   | "key-compromised" | "key-not-yet-valid" | "key-expired" | "bad-key-date"
-  | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence" | "unregistered-value";
+  | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence" | "unregistered-value" | "misspelt-key-field";
 /**
  * A signer's refusal (0.92.0): an Error, so existing catch blocks keep working, with a stable `code`. Its message names
  * kids, fields and dates only, never key material.
@@ -186,6 +187,10 @@ function manifestCheck(published: readonly PublishedKey[] | undefined) {
     if (seen.has(k?.kid)) fail("duplicate-kid", `the manifest lists key ${k.kid} twice: a verifier can't tell which one it means`);
     seen.add(k?.kid);
   }
+  // 0.97.0: a key field that looks like a known one misspelt (valid_until) would be dropped by every reader, leaving the
+  // key's window not what the file says, so the signer won't start on it
+  const misspelt = recordKeyFieldIssues(published ?? []).misspelt;
+  if (misspelt.length) fail("misspelt-key-field", `the manifest's keys: ${misspelt.join("; ").slice(0, 400)}`);
 }
 
 /** Refuses a public key that appears under any kid marked compromised, whichever kid the caller chose. */
