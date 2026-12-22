@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.91/audit-entry.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.92/audit-entry.schema.json",
   "title": "Audit entry",
   "description": "Under review: not a compliance determination. One entry in a lender's audit trail, a hash chain: what happened on an application (shared, consent withdrawn, documents fetched, credit pulled, status, locks, disclosures, offers to beat, a Loan Estimate or notice the lender sent), who did it, ids and hashes but no personal data, and the hash of the entry before.",
   "x-stability": "under_review",

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.92.0 — The signer, from partners moving onto it
+
+Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. From Markets and OKLocate moving their signing onto the package, with the auditor's guardrails.
+
+- **`kidsFromManifest`** finds each key's kid by its public half, taking the manifest entry valid now. During a rotation, with old and new keys listed side by side, "the first EC key and the first AKP key" can be the wrong ones, and the signer then refuses to start.
+  - It refuses a key listed under no kid, under two kids valid now (`ambiguous-key`), or under any kid marked compromised.
+  - `createEdgeSigner(kidsFromManifest(secrets, recordKeys), recordKeys)` is the rotation-safe way to build a signer.
+- **Every signer refusal is a `SignerError` with a stable `code`**, still an `Error`, so existing catch blocks work. The codes include `key-not-listed`, `key-mismatch`, `key-expired`, `key-compromised`, `private-field-in-manifest`, `duplicate-kid` and `ambiguous-key`. Messages name kids and dates, never key material.
+- **The signer fails closed on two more manifest mistakes:**
+  - a kid listed twice;
+  - a public key listed as compromised under any kid, even when the caller chose another kid for it.
+- **`personal-finance-protocol/signer/records`:** the edge signer for records and pages only. It carries no zod and no property-facts schema: about 42 KB minified instead of about 186 KB, measured with Bun.
+  - The digest functions moved to a zod-free module (`core/digestCore.ts`, re-exported by `core/digest.ts`), so canonical hashing no longer pulls zod in.
+  - `personal-finance-protocol/signer` is unchanged, property facts included.
+- **`personal-finance-protocol/verify`:** the checks a registry runs on what a publisher sends it (`checkPublish`, `verifyRecord`, `expandPage`, `keysFromManifest`, `verifyRegistryIndex`, `propertyFactsIssues`, key changes, `checkSigned`, `verifyLetter`). Node and Bun only, like `reference`, since it uses node:crypto.
+- The provider kit's `keys.md` covers all of the above.
+
 ## 0.91.3 — Clearer for partners building against the package
 
 Published 2026-12-22. Patch: no schema changes. From partners' first builds against the published package.

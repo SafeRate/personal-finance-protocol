@@ -3,7 +3,7 @@
  * what it signs is exactly what the verifiers check. Run in Bun, then inside workerd with no nodejs_compat.
  */
 import { generateKeyPairSync } from "node:crypto";
-import { createEdgeSigner, type EdgeSignerKeys, type PublishedKey } from "../src/signer";
+import { createEdgeSigner, kidsFromManifest, SignerError, type EdgeSignerKeys, type PublishedKey, type SignerErrorCode } from "../src/signer";
 import { generateMlDsa, mlDsaFromSeed, checkSigned } from "../src/protocol/signatures";
 import { keysFromManifest, RecordKey, signRecord, verifyRecord } from "../src/protocol/registry";
 import { propertyFactsIssues, signPropertyFacts } from "../src/protocol/propertyFacts";
@@ -69,6 +69,56 @@ const cases: [string, () => Promise<unknown>, string][] = [
 ];
 for (const [label, f, text] of cases) { const why = await throwsWith(f, text); report(why === "", `edge signer: ${label}`, why); }
 
+// 0.92.0: every refusal is a SignerError with a stable code, still an Error
+const codeOf = async (f: () => unknown): Promise<string> => { try { await f(); return "didn't throw"; } catch (e) { return e instanceof SignerError && e instanceof Error ? e.code : `not a SignerError: ${String(e)}`; } };
+const codeCases: [string, () => unknown, SignerErrorCode][] = [
+  ["no ML-DSA key", () => createEdgeSigner({ es256: keys.es256 } as never, published), "missing-key"],
+  ["a stale public key", () => createEdgeSigner(keys, [published[0], { kid: "rec-mldsa65", jwk: generateMlDsa().jwk }]), "key-mismatch"],
+  ["an unlisted key", () => createEdgeSigner(keys, [published[0]]), "key-not-listed"],
+  ["a retired key", () => createEdgeSigner(keys, [{ ...published[0], validUntil: "2026-01-01T00:00:00Z" }, published[1]]), "key-expired"],
+  ["a compromised key", () => createEdgeSigner(keys, [{ ...published[0], compromised: true }, published[1]]), "key-compromised"],
+  ["a leaked private field", () => createEdgeSigner(keys, [{ ...published[0], jwk: { ...published[0].jwk, d: ec.d } }, published[1]]), "private-field-in-manifest"],
+  ["a kid listed twice", () => createEdgeSigner(keys, [...published, { ...published[0] }]), "duplicate-kid"],
+  // the same public key under another kid marked compromised: refused, whichever kid the caller chose
+  ["a key compromised under another kid", () => createEdgeSigner(keys, [...published, { kid: "old-es256", jwk: published[0].jwk, compromised: true }]), "key-compromised"],
+  ["a bad token type", () => signer.signClaims("JWT", {}), "bad-token-type"],
+  ["a bad page", () => signer.signPage([], "https://data.example/p/1"), "bad-page"],
+];
+for (const [label, f, code] of codeCases) { const got = await codeOf(f); report(got === code, `edge signer: ${label} is a SignerError coded ${code}`, got); }
+{
+  let msg = "";
+  try { await createEdgeSigner({ ...keys, es256: { kid: "rec-es256", jwk: { ...ec, d: ecJwk().d } } }, published); } catch (e) { msg = `${(e as Error).message} ${JSON.stringify(e)}`; }
+  report(msg !== "" && ![ec.d, Buffer.from(pq.seed).toString("base64url")].some((secret) => msg.includes(secret)), "edge signer: a refusal's message and fields carry no key material");
+}
+
+// 0.92.0: kidsFromManifest finds each key's kid by its public half, and stays right during a rotation
+{
+  const secrets = { es256: { jwk: ec }, mlDsa: { alg: "ML-DSA-65" as const, seed: pq.seed } };
+  const found = kidsFromManifest(secrets, published);
+  report(found.es256.kid === "rec-es256" && found.mlDsa.kid === "rec-mldsa65", "kids from manifest: each key's kid is found by its public half");
+  const ec2 = ecJwk(), pq2 = generateMlDsa("ML-DSA-65");
+  // a rotation: the old keys first, then the new ones, both valid now
+  const rotating: PublishedKey[] = [
+    { kid: "old-es256", jwk: { kty: "EC", crv: "P-256", x: ec2.x, y: ec2.y } }, { kid: "old-mldsa", jwk: pq2.jwk },
+    { kid: "new-es256", jwk: published[0].jwk }, { kid: "new-mldsa", jwk: pq.jwk },
+  ];
+  const r2 = kidsFromManifest(secrets, rotating);
+  report(r2.es256.kid === "new-es256" && r2.mlDsa.kid === "new-mldsa", "kids from manifest: during a rotation it picks the kid of the key actually held, not the first listed");
+  const s2 = await createEdgeSigner(r2, rotating);
+  const rec2 = await s2.signRecord(record);
+  report(verifyRecord(rec2, keysFromManifest(rotating.map((k) => RecordKey.parse(k))), NOW).length === 0, "kids from manifest: a signer built from it signs records that verify");
+  const kidCases: [string, PublishedKey[], SignerErrorCode][] = [
+    ["a key the manifest doesn't publish", [{ kid: "other", jwk: { kty: "EC", crv: "P-256", x: ec2.x, y: ec2.y } }, published[1]], "key-not-listed"],
+    ["the same key under two kids valid now", [...published, { kid: "dup-es256", jwk: published[0].jwk }], "ambiguous-key"],
+    ["the same key under a compromised kid", [...published, { kid: "old-es256", jwk: published[0].jwk, compromised: true, validUntil: "2026-01-01T00:00:00Z" }], "key-compromised"],
+    ["a kid listed twice", [...published, { ...published[1] }], "duplicate-kid"],
+    ["its only entry expired", [{ ...published[0], validUntil: "2026-01-01T00:00:00Z" }, published[1]], "key-expired"],
+  ];
+  for (const [label, man, code] of kidCases) { const got = await codeOf(() => kidsFromManifest(secrets, man)); report(got === code, `kids from manifest: ${label} is refused, coded ${code}`, got); }
+  const retiredToo = kidsFromManifest(secrets, [{ kid: "was-es256", jwk: published[0].jwk, validUntil: "2026-01-01T00:00:00Z" }, ...published]);
+  report(retiredToo.es256.kid === "rec-es256", "kids from manifest: a retired entry for the same key is passed over for the one valid now");
+}
+
 // a base64url seed works the same as bytes, and derives the key the package derives
 const fromText = await createEdgeSigner({ ...keys, mlDsa: { ...keys.mlDsa, seed: Buffer.from(pq.seed).toString("base64url") } }, published);
 report(fromText.kids.mlDsa === "rec-mldsa65" && mlDsaFromSeed("ML-DSA-65", pq.seed).jwk.pub === pq.jwk.pub, "edge signer: a base64url seed loads the same key");
@@ -77,6 +127,16 @@ report(fromText.kids.mlDsa === "rec-mldsa65" && mlDsaFromSeed("ML-DSA-65", pq.se
 const built = await Bun.build({ entrypoints: ["src/signer/index.ts"], target: "browser" });
 const code = built.success ? await built.outputs[0].text() : "";
 report(built.success && !/["']node:/.test(code) && !/\bBuffer\./.test(code), "edge signer: its bundle has no node: import and no Buffer", built.success ? "" : built.logs.join("; "));
+// 0.92.0: the records-only entry carries no zod, so a Worker that signs only records and pages stays small
+const slim = await Bun.build({ entrypoints: ["src/signer/records.ts"], target: "browser", minify: true });
+const slimCode = slim.success ? await slim.outputs[0].text() : "";
+report(slim.success && !/["']node:/.test(slimCode) && !/\bBuffer\./.test(slimCode) && !slimCode.includes("ZodError") && !slimCode.includes("$ZodType") && slimCode.length < 80 * 1024,
+  "signer/records: its bundle has no node:, no Buffer and no zod, and is under 80 KB minified", `${(slimCode.length / 1024).toFixed(1)} KB`);
+{
+  const rs = await (await import("../src/signer/records")).createEdgeSigner(keys, published);
+  const rr = await rs.signRecord(record);
+  report(verifyRecord(rr, ring, NOW).length === 0 && !("signPropertyFacts" in rs), "signer/records: a record it signs verifies, and it has no property-facts method");
+}
 
 // inside workerd, with no nodejs_compat: what it signs there verifies here (driven from Node: see run-in-workerd.mjs)
 const wire = { ...keys, mlDsa: { ...keys.mlDsa, seed: Buffer.from(pq.seed).toString("base64url") } };

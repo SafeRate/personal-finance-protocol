@@ -58,9 +58,11 @@ The package's main signing code uses `node:crypto`, which a Cloudflare Worker (w
 or a Vercel edge function can't load. Use the edge signer:
 
 ```ts
-import { createEdgeSigner } from "personal-finance-protocol/signer";
+import { createEdgeSigner, kidsFromManifest } from "personal-finance-protocol/signer";
 
-const signer = await createEdgeSigner(JSON.parse(env.PFP_SIGNING_KEYS), publicKeys);   // publicKeys: your committed recordKeys
+// publicKeys: your committed recordKeys. kidsFromManifest finds each key's kid by its public half.
+const keys = kidsFromManifest(JSON.parse(env.PFP_SIGNING_KEYS), publicKeys);
+const signer = await createEdgeSigner(keys, publicKeys);
 const published = await signer.signRecord({ kind: "instrument-price", record, publisherId, publishedAt });
 const facts = await signer.signPropertyFacts(factsRecord);
 ```
@@ -87,6 +89,20 @@ cosignatures: true })` doesn't work: zod 4 refuses `.omit()` on a schema with re
 with `validFrom`, `validUntil` and `required`. An ML-DSA key must be wrapped: its JWK, or a bare `{ alg, pub }`, isn't a
 keyring entry, and from 0.91.3 the check says so instead of calling the signature malformed. `keysFromManifest` builds
 the ring from a manifest for you.
+
+- **Find kids with `kidsFromManifest`, not by position (0.92.0).** During a rotation the manifest lists old and new
+  keys side by side, so "the first EC key and the first AKP key" can be the wrong ones, and the signer then refuses to
+  start. `kidsFromManifest` matches each private key's public half against the manifest and takes the entry valid now.
+  It refuses a key listed under no kid, under two kids valid now, or under any kid marked compromised.
+- **Every refusal is a `SignerError` with a stable `code` (0.92.0):** `key-not-listed`, `key-mismatch`, `key-expired`,
+  `key-not-yet-valid`, `key-compromised`, `private-field-in-manifest`, `duplicate-kid`, `ambiguous-key`, `bad-key-date`,
+  `bad-es256-key`, `bad-mldsa-key`, `missing-key`, `missing-kid`, `same-kid`, `bad-token-type`, `bad-page`. A scheduled
+  job can record the code when it signs nothing. Match on the code, never the message. Messages name kids and dates,
+  never key material.
+- **If you sign only records and pages,** import from `personal-finance-protocol/signer/records` instead. It's the
+  same signer without property facts, and carries no zod: about 42 KB minified instead of about 186 KB.
+- **To run the registry's own checks in your tests,** import them from `personal-finance-protocol/verify`
+  (`checkPublish`, `verifyRecord`, `expandPage`, `keysFromManifest`, `keyChangeIssues`), in Node or Bun.
 
 Load the signer once per Worker instance, not once per request. Signing speed has been measured once: about 17 ms per
 ML-DSA-65 signature in Bun, by one partner. Nobody has measured workerd or cold starts, so measure your own before you

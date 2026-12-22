@@ -27,6 +27,11 @@ const conditions = (e: string) => Object.keys(pkg.exports[e] as object).join(","
 const nodeOnly = conditions(".").split(",").filter((c) => c !== "workerd").join(",");
 report(typeof pkg.exports["./reference"] === "object" && conditions("./reference") === nodeOnly && conditions("./registry-data") === nodeOnly && (pkg.exports["./reference"] as Record<string, string>).source === "./src/reference.ts",
   "package: personal-finance-protocol/reference and registry-data are exports, with the main entry's conditions in the same order, less workerd (0.90.2)", JSON.stringify(pkg.exports["./reference"]));
+// 0.92.0: the verifier is its own entry, Node-only like reference (it uses node:crypto), and carries the registry's checks
+report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record<string, string>).source === "./src/verify.ts", "package: personal-finance-protocol/verify is an export with the Node-only conditions (0.92.0)", JSON.stringify(pkg.exports["./verify"]));
+const ver = await import("../src/verify");
+report(["checkPublish", "verifyRecord", "verifyPublished", "expandPage", "keysFromManifest", "verifyRegistryIndex", "propertyFactsIssues", "keyChangeIssues", "keyTransition", "checkSigned", "keyFromJwk", "verifyLetter", "unsafeTextIssues"].every((n) => typeof (ver as Record<string, unknown>)[n] === "function"),
+  "package: the verify entry exports the registry's checks");
 const ref = await import("../src/reference");
 report(typeof ref.ReferenceRouter === "function" && typeof ref.ReferenceProvider === "function", "package: the reference entry exports ReferenceRouter and ReferenceProvider");
 // the WebMCP entry: its own export, the same conditions, bundled for a browser with nothing from node (no externals at

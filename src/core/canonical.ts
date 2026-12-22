@@ -2,7 +2,7 @@
  * Canonical JSON and the hashes taken over it: what every signature in the protocol covers. No node: imports, so a
  * signer in a Cloudflare Worker hashes with the same code a verifier does (0.80.1).
  */
-import { digestOf, digestMatches, type DigestAlg } from "./digest";
+import { digestOf, digestMatches, type DigestAlg } from "./digestCore";
 
 /**
  * A digest over canonical JSON (sorted keys, no whitespace), "<alg>:<hex>", sha256 unless asked otherwise. Binds a

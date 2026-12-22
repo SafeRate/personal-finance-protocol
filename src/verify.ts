@@ -1,0 +1,24 @@
+/**
+ * The verifier (0.92.0): the checks a registry runs on what a publisher sends it, imported on their own as
+ * `personal-finance-protocol/verify`, so a publisher can test its records, pages and key changes against exactly those
+ * checks without reaching into the main entry's `protocol` namespace.
+ *
+ * It uses node:crypto (KeyObject), as the registry does, so it runs in Node and Bun. A Worker signs with
+ * `personal-finance-protocol/signer` instead, which imports nothing from node:. That's why this entry, like
+ * `reference` and `registry-data`, has no `workerd` condition.
+ */
+export {
+  checkPublish, verifyRecord, verifyPublished, expandPage, keysFromManifest, hostFromManifest, onPublisherDomain,
+  hostedRecordsUrl, hostedRecordList, hostedListing, hostedPage, pageKindIssue, recordIdOf, namespaceOf,
+} from "./protocol/registry";
+export { RECORD_TYP, PAGE_TYP, publishedRecordClaims, pageClaims, pageEnvelope, pageRoot, recordLeaf } from "./protocol/recordClaims";
+export { verifyRegistryIndex } from "./protocol/registryIndex";
+export { propertyFactsIssues, normalPropertyFacts, propertyFactsClaims, PROPERTY_FACTS_TYP } from "./protocol/propertyFacts";
+export { keyChangeIssues, keyTransition, narrows, hasLivePqKey, publicKeyId, signingSetHash, pinSet, KeyChange, PinnedSet } from "./protocol/keyPinning";
+export {
+  checkSigned, checkJws, signedIssue, windowIssue, requiredAlgs, keyFromJwk, canonicalB64u, BAD_KEY_HINT,
+  PQ_REQUIRED_FROM, PQ_ACCEPTED, type SigningKey, type JwsCheck, type VerifyKey,
+} from "./protocol/signatures";
+export { verifyLetter } from "./protocol/prequal";
+export { unsafeTextIssues } from "./core/primitives";
+export { canonicalJson, canonicalHash } from "./core/canonical";
