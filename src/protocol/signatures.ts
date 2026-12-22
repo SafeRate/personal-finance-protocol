@@ -223,17 +223,8 @@ export function windowIssue(entry: SigningKey, kid: string, at: string): string 
   return undefined;
 }
 
-/**
- * Paths in a record as received that its schema doesn't know, so its signature can't cover them (a schema drops unknown
- * fields before hashing). A verifier refuses a record carrying any: otherwise an added field, such as "for further
- * credit to" on wire instructions, would arrive looking verified.
- */
-export function unsignedFields(received: unknown, parsed: unknown, path = ""): string[] {
-  if (Array.isArray(received) && Array.isArray(parsed)) return received.flatMap((x, i) => unsignedFields(x, parsed[i], `${path}[${i}]`));
-  if (!received || typeof received !== "object" || !parsed || typeof parsed !== "object" || Array.isArray(received)) return [];
-  return Object.keys(received).flatMap((k) => !Object.hasOwn(parsed, k) ? [path ? `${path}.${k}` : k]
-    : unsignedFields((received as Record<string, unknown>)[k], (parsed as Record<string, unknown>)[k], path ? `${path}.${k}` : k));
-}
+// unsignedFields moved to core/unknownFields.ts (0.94.1), which imports nothing, so validateWith carries no crypto.
+export { unsignedFields } from "../core/unknownFields";
 
 /**
  * From this time (0.68.0), every signature checked is hybrid: an ML-DSA-65 or ML-DSA-87 signature beside or instead of

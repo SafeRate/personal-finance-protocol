@@ -93,6 +93,18 @@ report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record
   const bad = validateRecord("quote", null), empty = validateRecord("financing-product", {});
   report(!bad.ok && bad.issues[0].startsWith("(record): ") && !empty.ok && empty.issues.some((i) => i.startsWith("institutionId: ")), "package: validateRecord's issues are path: message lines (0.94.0)");
   const fp = JSON.parse(readFileSync("conformance/financing-product.json", "utf8")).valid[0].record;
+  // 0.94.1: validateWith gives the same answer for a schema handed to it, and a bundle keeps only that schema
+  const { validateWith } = await import("../src/validateWith");
+  const { FinancingProduct } = await import("../src/core/financingProduct");
+  const w = validateWith(FinancingProduct, { ...fp, intrestRate: 6.5 }), wr = validateRecord("financing-product", { ...fp, intrestRate: 6.5 }), wBad = validateWith(FinancingProduct, {});
+  report(w.ok && wr.ok && JSON.stringify(w.value) === JSON.stringify(wr.value) && w.unknownFields.join() === "intrestRate" && w.value.id === fp.id && !wBad.ok && JSON.stringify(wBad.issues) === JSON.stringify((validateRecord("financing-product", {}) as { issues: string[] }).issues),
+    "package: validateWith(schema, input) gives validateRecord's answer, typed by the schema (0.94.1)");
+  const edgeSize = async (code: string) => { const f = "node_modules/.cache/pfp-validate-size.ts"; writeFileSync(f, code); const o = await Bun.build({ entrypoints: [f], target: "browser", conditions: ["workerd"], minify: true, external: ["node:*"] }); return o.success ? (await o.outputs[0].text()).length : -1; };
+  const src = process.cwd() + "/src/index.ts";
+  const schemaOnly = await edgeSize(`import { InstrumentPrice } from "${src}"; console.log(InstrumentPrice);`);
+  const withValidate = await edgeSize(`import { InstrumentPrice, validateWith } from "${src}"; console.log(validateWith(InstrumentPrice, {}));`);
+  const byKind = await edgeSize(`import { validateRecord } from "${src}"; console.log(validateRecord("instrument-price", {}));`);
+  report(schemaOnly > 0 && withValidate - schemaOnly < 8 * 1024 && withValidate < byKind / 2, `package: in a Worker build, validateWith adds ${((withValidate - schemaOnly) / 1024).toFixed(1)} KB to the schema it's given; validateRecord keeps every schema (${(byKind / 1024).toFixed(0)} KB) (0.94.1)`);
   const typo = validateRecord("financing-product", { ...fp, intrestRate: 6.5 });
   report(typo.ok && typo.unknownFields.join() === "intrestRate", "package: validateRecord names a field the schema doesn't know, which parsing dropped (0.94.0)", JSON.stringify(typo));
 }

@@ -3433,6 +3433,16 @@
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
+      "id": "pfp-19-69f031",
+      "level": "ONLY",
+      "text": "A page's envelope includes publishedAt, so a page is kept only when its records keep last run's publishedAt (0.94.1).",
+      "section": "19",
+      "heading": "19. Conformance",
+      "anchor": "19-conformance",
+      "line": 1843,
+      "url": "https://personalfinanceprotocol.org/spec/#19-conformance"
+    },
+    {
       "id": "pfp-19-47b45b",
       "level": "REFUSED",
       "text": "It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension.",

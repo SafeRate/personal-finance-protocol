@@ -73,6 +73,10 @@ export interface RecordSigner {
    * are grouped by its key (sorted) and each group fills its own pages, so a change re-signs only its group's pages.
    * Give each group's records in a stable order (by id, say). `pageUrl(index, { shard, part })` names each page; `part`
    * counts within a shard from 0.
+   *
+   * 0.94.1: publishedAt is in each page's signed envelope, so a page is kept only when its records' publishedAt is
+   * last run's too. A job that stamps publishedAt with the time it runs re-signs every page on every run. Give a group
+   * whose records haven't changed last run's publishedAt (per shard, say), and a new one only to a group that changed.
    */
   signPages(records: PageRecordT[], opts: SignPagesOptions): Promise<SignedPages>;
 }

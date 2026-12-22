@@ -167,6 +167,10 @@ report(slim.success && !/["']node:/.test(slimCode) && !/\bBuffer\./.test(slimCod
   const kept = b.index.pages.find((p) => p.url.endsWith("2026-12-17-0.json")), resigned = b.index.pages.find((p) => p.url.endsWith("2026-12-18-0.json"));
   report(kept?.updatedAt === NOW && resigned?.updatedAt === "2026-12-19T00:00:00Z" && b.pages.every((pg) => hostedPage(pg.body, b.index.pages.find((e) => e.url === pg.url)!).ok),
     "signPages: a kept page keeps its updatedAt, a re-signed one takes the new one, and both read back");
+  // 0.94.1: publishedAt is in each page's envelope, so a run that restamps it re-signs even unchanged pages
+  const restamped = byDay.map((r) => ({ ...r, publishedAt: "2026-12-19T21:00:00Z" }));
+  const c = await signer.signPages(restamped, { pageUrl: url, shard, updatedAt: NOW, previous: a });
+  report(c.pages.every((p, i) => p.sha256 !== a.pages[i].sha256), "signPages: a run that gives unchanged records a new publishedAt re-signs their pages (keep last run's publishedAt to keep them)");
   const fresh = await signer.signPages(byDay, { pageUrl: url, shard, updatedAt: NOW });
   report(fresh.pages.every((p, i) => p.sha256 !== a.pages[i].sha256), "signPages: without previous, every page is signed again (a signature is new each time)");
   const pq2 = generateMlDsa("ML-DSA-65"), rotated = await createEdgeSigner({ es256: keys.es256, mlDsa: { kid: "rec-mldsa65-2", alg: "ML-DSA-65", seed: pq2.seed } }, [...published, { kid: "rec-mldsa65-2", jwk: pq2.jwk }]);

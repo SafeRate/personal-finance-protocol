@@ -5,14 +5,11 @@
  * personal-finance-protocol/verify/edge.
  *
  * It checks the record's shape and rules, not its signature: verifyRecord, verifyLetter and propertyFactsIssues do that.
+ * In a Worker, prefer validateWith(schema, input) (0.94.1): looking a kind up keeps every schema in the bundle.
  */
 import { ROOTS } from "./roots";
-import { unsignedFields } from "./protocol/signatures";
-
-export type ValidateResult =
-  /** `value` is the record as parsed, defaults filled in. `unknownFields` are paths the schema doesn't know, which parsing dropped: often a misspelt field. */
-  | { ok: true; kind: string; value: unknown; unknownFields: string[] }
-  | { ok: false; kind: string; issues: string[] };
+import { validateWith, type ValidateResult } from "./validateWith";
+export { validateWith, type ValidateResult, type ValidateWithResult } from "./validateWith";
 
 /** The record kinds validateRecord knows, by wire name. */
 export const RECORD_KINDS: readonly string[] = Object.freeze(Object.keys(ROOTS).sort());
@@ -23,7 +20,6 @@ export function validateRecord(kind: string, input: unknown): ValidateResult {
     const shown = String(kind).slice(0, 60);
     return { ok: false, kind: shown, issues: [`"${shown}" isn't a record kind; RECORD_KINDS lists them (financing-product, quote, property-facts, …)`] };
   }
-  const p = ROOTS[kind].schema.safeParse(input);
-  if (!p.success) return { ok: false, kind, issues: p.error.issues.map((i) => `${i.path.length ? i.path.map(String).join(".") : "(record)"}: ${i.message}`) };
-  return { ok: true, kind, value: p.data, unknownFields: unsignedFields(input, p.data) };
+  const r = validateWith(ROOTS[kind].schema, input);
+  return r.ok ? { ok: true, kind, value: r.value, unknownFields: r.unknownFields } : { ok: false, kind, issues: r.issues };
 }

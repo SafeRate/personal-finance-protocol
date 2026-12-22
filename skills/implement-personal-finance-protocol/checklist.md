@@ -1,7 +1,7 @@
 # Requirements checklist (v0.94)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 338 statements:
-2 SHOULD NOT, 112 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 44 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 339 statements:
+2 SHOULD NOT, 112 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 67 ONLY, 44 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -479,6 +479,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [19. Conformance](https://personalfinanceprotocol.org/spec/#19-conformance)
 
+- [ ] **ONLY** `pfp-19-69f031`: A page's envelope includes publishedAt, so a page is kept only when its records keep last run's publishedAt (0.94.1).
 - [ ] **REFUSED** `pfp-19-47b45b`: It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension.
 - [ ] **MUST NOT** `pfp-19-c24455`: For information, it also checks that a `poppy.json` listing Poppy's UCP extension agrees with the UCP profile, and a Web Bot Auth key directory when the domain publishes one: a problem with either warns, and never fails the check.
 - [ ] **MUST NOT** `pfp-19-e229f0`: A sample never fails the check.

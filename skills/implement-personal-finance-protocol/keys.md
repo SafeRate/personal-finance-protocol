@@ -110,8 +110,15 @@ the ring from a manifest for you.
   the index is always of what you serve. Write the pages, then the index, in one step. Pass `shard` (a date, a state)
   and the last run's result as `previous`, and pages that didn't change are kept as they were: a signature is new
   each time it's made, so a page signed again would have a new hash, and every registry would read it again.
+  **publishedAt is part of what a page signs:** a job that stamps every record with the time it runs re-signs every
+  page on every run. Give a group whose records haven't changed last run's publishedAt, and a new one only to a group
+  that changed. Store each page's text as `signPages` returned it (cap `maxBytes` below your store's row size), since
+  `previous` needs the exact text.
 - **If you sign only records and pages,** import from `personal-finance-protocol/signer/records` instead. It's the
   same signer without property facts, and carries no zod: about 42 KB minified instead of about 186 KB.
+- **To check a record's shape in a Worker,** use `validateWith(InstrumentPrice, input)` (0.94.1), which keeps only the
+  schema you name. `validateRecord(kind, input)` looks the kind up among all of them, so it keeps every schema in your
+  bundle (about 640 KB in one partner's Worker).
 - **To run the registry's own checks in your tests,** import them from `personal-finance-protocol/verify`
   (`checkPublish`, `verifyRecord`, `expandPage`, `keysFromManifest`, `keyChangeIssues`), in Node or Bun.
 - **To verify in a Worker without `nodejs_compat`, or in a browser,** import the same checks from

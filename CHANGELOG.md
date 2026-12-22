@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.94.1 — From Markets adopting signPages
+
+Published 2026-12-22. Patch: no schema changes. From Markets moving its paged index onto `signPages`: 1,857 live staging records on 8 pages, and a second run signs none.
+
+- **`validateWith(schema, input)`**, in the main entry, `/verify` and `/verify/edge`: `validateRecord`'s answer for a schema you hand it, with the value typed by the schema. It imports no schema of its own, so a Worker keeps only the schemas it names. In a Worker build, `validateWith` with `InstrumentPrice` comes to about 150 KB; `validateRecord` keeps every schema, about 490 KB, and added about 640 KB to Markets' Worker. A test holds that difference.
+  - `unsignedFields` moved to `core/unknownFields.ts`, which imports nothing. `protocol/signatures` still exports it.
+- **The `signPages` docs say what `previous` needs** (the signer's comment, the kit's keys.md and directory.md, PROTOCOL):
+  - Each page's envelope includes `publishedAt`. A job that stamps every record with the time it runs re-signs every page on every run.
+  - A group whose records haven't changed keeps last run's `publishedAt`; only a group that changed gets a new one.
+  - Store each page's text as returned, with `maxBytes` under your store's row size, since `previous` needs the exact text.
+  - A test shows the re-signing.
+
 ## 0.94.0 — Less glue for partners
 
 Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. The auditor's list of what every partner writes by hand.

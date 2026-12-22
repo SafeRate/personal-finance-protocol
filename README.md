@@ -69,10 +69,11 @@ bun add personal-finance-protocol zod
 ```
 
 ```ts
-import { FinancingProduct, Scenario, Quote, validateRecord } from "personal-finance-protocol";
+import { FinancingProduct, Scenario, Quote, validateRecord, validateWith } from "personal-finance-protocol";
 
 const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
 const checked = validateRecord("financing-product", json);   // by the kind's wire name: { ok, value, unknownFields } or { ok: false, issues: ["path: message"] }
+const same = validateWith(FinancingProduct, json);             // the same answer, keeping only this schema in a bundle (for a Worker)
 ```
 
 The package is ES modules for `import` (one module per source file, so a bundler keeps only what you use) and CommonJS for `require`, with the same types.

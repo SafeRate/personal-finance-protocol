@@ -23,3 +23,4 @@ export { verifyLetter } from "./protocol/prequal";
 export { unsafeTextIssues } from "./core/primitives";
 export { canonicalJson, canonicalHash } from "./core/canonical";
 export { validateRecord, RECORD_KINDS, type ValidateResult } from "./validate";
+export { validateWith, type ValidateWithResult } from "./validateWith";
