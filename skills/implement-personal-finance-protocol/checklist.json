@@ -3133,9 +3133,9 @@
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
-      "id": "pfp-16-7059a5",
-      "level": "REFUSED",
-      "text": "From 0.95.0 the package's signers refuse one that isn't (from 0.96.0, a registered attribute's unlisted value with its own code, `unregistered-value`, since an attribute that mirrors an outside code list, such as FEMA's flood zones, can be behind it); a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.",
+      "id": "pfp-16-28fa8c",
+      "level": "MUST NOT",
+      "text": "From 0.95.0 the package's signers refuse one that isn't (from 0.96.0, a registered attribute's unlisted value with its own code, `unregistered-value`, since an attribute that mirrors an outside code list, such as FEMA's flood zones, can be behind it; a service widens the list only with a value its authority's own published list has, never with whatever arrived, which would sign a corrupted code); a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.",
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",

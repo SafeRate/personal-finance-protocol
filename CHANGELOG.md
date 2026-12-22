@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.96.2 — When to widen, corrected
+
+Published 2026-12-22. Patch: docs only, no schema or code changes. From OKLocate, on 0.96.0's advice.
+
+- **0.96.0's advice for `unregistered-value` was wrong**, and the kit (keys.md) and PROTOCOL now say otherwise. The advice was to sign with `attributes` widened by the value that arrived.
+  - That can't tell a new code from a corrupted one, because the widening is driven by the value under suspicion. It turns the value check off, and a signed corrupted code is a stronger false claim than an unsigned answer.
+  - Widen only with a value the authority's own published list has (for flood zones, FEMA's D_Zone domain), and tell us so the registry catches up.
+  - A value outside that list is a broken ingest: don't sign it, and raise an alarm.
+
 ## 0.96.1 — The auditor's nit
 
 Published 2026-12-22. Patch: no schema changes. The auditor cleared 0.95.0 with one nit.

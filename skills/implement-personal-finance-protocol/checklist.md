@@ -1,7 +1,7 @@
 # Requirements checklist (v0.96)
 
 Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 339 statements:
-2 SHOULD NOT, 112 MUST NOT, 62 MUST, 12 SHOULD, 41 REFUSED, 66 ONLY, 44 REQUIRED.
+2 SHOULD NOT, 113 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 44 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -440,7 +440,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-16-71a174`: A flood zone from a map is never a flood determination because it's signed.
 - [ ] **ONLY** `pfp-16-5b1f5e`: It carries an exact address and a detailed picture of a home, so it travels only with a consented application, in `submit_application`'s `propertyFacts`, and the application keeps each record exactly as received.
 - [ ] **MUST NOT** `pfp-16-5afd76`: The provider checks it when it arrives (`propertyFactsIssues`), against the keys valid on its own clock, never the record's `issuedAt`, and refuses one dated in the future.
-- [ ] **REFUSED** `pfp-16-7059a5`: From 0.95.0 the package's signers refuse one that isn't (from 0.96.0, a registered attribute's unlisted value with its own code, `unregistered-value`, since an attribute that mirrors an outside code list, such as FEMA's flood zones, can be behind it); a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.
+- [ ] **MUST NOT** `pfp-16-28fa8c`: From 0.95.0 the package's signers refuse one that isn't (from 0.96.0, a registered attribute's unlisted value with its own code, `unregistered-value`, since an attribute that mirrors an outside code list, such as FEMA's flood zones, can be behind it; a service widens the list only with a value its authority's own published list has, never with whatever arrived, which would sign a corrupted code); a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.
 - [ ] **MUST NOT** `pfp-16-daeb48`: A `test` record is never relied on: a provider refuses one on a real application (test signature evidence works the same way).
 - [ ] **MUST NOT** `pfp-16-4d0d65`: It never gets a connection of its own.
 - [ ] **ONLY** `pfp-16-32dd4f`: A shopper's agent acts only for its household, and a provider only on applications sent to it.

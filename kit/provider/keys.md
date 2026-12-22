@@ -136,9 +136,13 @@ the ring from a manifest for you.
 - **Property facts (0.95.0):** `personal-finance-protocol/property-facts` has the schema, `MatchPrecision` and
   `PropertyFactsInput`, with no crypto. Both signers refuse a fact whose `attributeId` isn't in the attribute registry,
   or whose value is the wrong type (`bad-attribute`); pass `attributes` with a newer registry's to sign one registered
-  since. From 0.96.0 a registered attribute's value outside its listed values or range is `unregistered-value`: for an
-  attribute that copies an outside authority's codes verbatim (FEMA's flood zones), the registry may be behind it, so
-  on that code sign with `attributes` widened by the value and tell us, rather than serving the facts unsigned.
+  since. From 0.96.0 a registered attribute's value outside its listed values or range is `unregistered-value`. For an
+  attribute that copies an outside authority's codes verbatim (FEMA's flood zones), that has two causes needing
+  opposite answers: the registry is behind the authority, or your own data is corrupt. **Widen `attributes` only with
+  a value your authority's own published list has** (for flood zones, FEMA's D_Zone domain), and tell us so the registry
+  catches up. Never widen with whatever value arrived: that signs a mangled code as readily as a new one, and a signed
+  falsehood is worse than an unsigned answer. A value outside your authority's list is a broken ingest: don't sign it,
+  and raise an alarm rather than only logging it.
   `propertyFactAttributeIssues(facts)` (or `propertyFactAttributeProblems`, with each problem's kind) runs the same
   check in your tests.
 - **To check a record's shape in a Worker,** use `validateWith(InstrumentPrice, input)` (0.94.1), which keeps only the
