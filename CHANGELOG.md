@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.92.4 — Smaller bundles, source on click, a quieter CLI
+
+Published 2026-12-22. Patch: no schema changes. The auditor's quick wins after 0.92.3.
+
+- **`pfp --help` and `pfp --version`** (also `-h`, `help`, `-v`) print to stdout and exit 0, so a script or a coding agent doesn't read asking for help as a failure. `--help` used to exit 2. An unknown command still exits 2, on stderr.
+- **Go to definition lands in the source.** The declarations ship with maps (`declarationMap`) to the `.ts` files already in the package, so an editor opens the schema with its comments, not the stripped `.d.ts`.
+- **`sideEffects`** names only the CLI (and the repository's own browser shims, which aren't shipped), so a bundler can drop the schemas and evaluators an app doesn't import. No other module does anything when it's imported, which a scan confirmed.
+
 ## 0.92.3 — A type for every record
 
 Published 2026-12-22. Patch: no schema changes. The auditor's suggestion after clearing 0.92.2.

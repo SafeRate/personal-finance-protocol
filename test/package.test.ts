@@ -60,6 +60,19 @@ report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record
   const missing = names.filter((n) => !sources.some((s) => s.includes(`export type ${n} = z.infer<typeof ${n}>;`)));
   report(names.length === Object.keys(ROOTS).length && missing.length === 0, `package: every root record's schema exports a type of the same name (${names.length} roots) (0.92.3)`, missing.join(", "));
 }
+// 0.92.4: pfp's help and version go to stdout with exit 0; an unknown command is an error. Declarations map to the
+// shipped source (go-to-definition lands in src/), and only the CLI is marked as having side effects
+{
+  const run = (...a: string[]) => Bun.spawnSync(["bun", "src/cli/pfp.ts", ...a]);
+  const help = run("--help"), version = run("--version"), unknown = run("nope");
+  const pkgVersion = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
+  report(help.exitCode === 0 && help.stdout.toString().includes("usage: pfp") && version.exitCode === 0 && version.stdout.toString().trim() === pkgVersion && unknown.exitCode === 2,
+    "package: pfp --help and --version print to stdout and exit 0, and an unknown command exits 2 (0.92.4)", `${help.exitCode} ${version.stdout.toString().trim()} ${unknown.exitCode}`);
+  const full = JSON.parse(readFileSync("package.json", "utf8")) as { sideEffects?: string[] };
+  const ts = JSON.parse(readFileSync("tsconfig.json", "utf8")) as { compilerOptions: { declarationMap?: boolean } };
+  report(JSON.stringify(full.sideEffects) === JSON.stringify(["./dist/cli/*.js", "./src/cli/*.ts", "./scripts/browser/*.ts"]) && ts.compilerOptions.declarationMap === true,
+    "package: sideEffects names only the CLI (and the repository's own browser shims, which aren't shipped), and declarations map to the shipped source (0.92.4)");
+}
 const ver = await import("../src/verify");
 report(["checkPublish", "verifyRecord", "verifyPublished", "expandPage", "keysFromManifest", "verifyRegistryIndex", "propertyFactsIssues", "keyChangeIssues", "keyTransition", "checkSigned", "keyFromJwk", "verifyLetter", "unsafeTextIssues"].every((n) => typeof (ver as Record<string, unknown>)[n] === "function"),
   "package: the verify entry exports the registry's checks");

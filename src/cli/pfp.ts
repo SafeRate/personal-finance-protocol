@@ -15,10 +15,13 @@ import { main as check } from "./check";
 import { main as keygen } from "./keygen";
 import { main as keychange } from "./keychange";
 
+import { SCHEMA_VERSION } from "../core/primitives";
+
 const commands: Record<string, (args: string[]) => Promise<void>> = { check, keygen, keychange };
+const usage = `usage: pfp <command> [options]\n\ncommands:\n  check       check records (--file) or a live domain\n  keygen      make a first record signing key set\n  keychange   sign a change to your signing keys\n\noptions:\n  -h, --help     this help\n  -v, --version  the package version\n\nRun a command with no options for its usage.`;
 const [name, ...rest] = process.argv.slice(2);
-if (!name || !Object.hasOwn(commands, name)) {
-  console.error(`usage: pfp <command> [options]\n\ncommands:\n  check       check records (--file) or a live domain\n  keygen      make a first record signing key set\n  keychange   sign a change to your signing keys\n\nRun a command with no options for its usage.`);
-  process.exit(name ? 2 : 0);
-}
+// 0.92.4: help and version go to stdout and exit 0, so a script or an agent doesn't read them as a failure
+if (name === "-v" || name === "--version") { console.log(SCHEMA_VERSION); process.exit(0); }
+if (!name || name === "-h" || name === "--help" || name === "help") { console.log(usage); process.exit(0); }
+if (!Object.hasOwn(commands, name)) { console.error(`pfp: unknown command "${name}"\n\n${usage}`); process.exit(2); }
 commands[name](rest).catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
