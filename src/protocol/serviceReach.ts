@@ -59,6 +59,7 @@ export const ServiceReach = z.object({
   if (r.institutions && r.excludes) issue(["excludes"], "excludes goes with a reach over every listed institution, not with a list");
   if (r.institutions?.includes(r.institutionId)) issue(["institutions"], "a service doesn't reach itself");
 });
+export type ServiceReach = z.infer<typeof ServiceReach>;
 export type ServiceReachT = z.infer<typeof ServiceReach>;
 
 /**

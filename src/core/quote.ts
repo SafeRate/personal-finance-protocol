@@ -568,5 +568,6 @@ export const Quote = z.object({
   if (q.discounts.some((d) => d.kind === "multi_policy") && !q.bundleId) issue(["bundleId"], "multi-policy discounts reference their bundle");
   if (Date.parse(q.expiresAt) <= Date.parse(q.createdAt)) issue(["expiresAt"], "a quote expires after it is created");
 });
+export type Quote = z.infer<typeof Quote>;
 
 export type QuoteInput = z.input<typeof Quote>;

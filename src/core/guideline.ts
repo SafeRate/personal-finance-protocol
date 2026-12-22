@@ -56,5 +56,6 @@ export const Guideline = z.object({
   const paths = g.terms.map((t) => t.path);
   for (const p of new Set(paths.filter((p, i) => paths.indexOf(p) !== i))) ctx.addIssue({ code: "custom", path: ["terms"], message: `two terms for ${p}` });
 });
+export type Guideline = z.infer<typeof Guideline>;
 
 export type GuidelineT = z.infer<typeof Guideline>;

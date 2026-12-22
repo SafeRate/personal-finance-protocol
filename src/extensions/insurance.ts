@@ -100,4 +100,5 @@ export const InsuranceProduct = z.object({
     ctx.addIssue({ code: "custom", path: ["annuity", "registeredSecurity"], message: "RILAs and variable annuities are registered securities" });
   if (p.line !== "annuity" && p.coverages.length === 0) ctx.addIssue({ code: "custom", path: ["coverages"], message: "policies need coverages" });
 });
+export type InsuranceProduct = z.infer<typeof InsuranceProduct>;
 

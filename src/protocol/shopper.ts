@@ -54,6 +54,7 @@ export const ShopperNotifications = z.object({
     ctx.addIssue({ code: "custom", path: ["quietHours", "timeZone"], message: "an IANA time zone, e.g. America/Chicago" });
   }
 });
+export type ShopperNotifications = z.infer<typeof ShopperNotifications>;
 export type ShopperNotificationsT = z.infer<typeof ShopperNotifications>;
 
 /**
@@ -105,6 +106,7 @@ export const ContactRelease = z.object({
   });
   digestShapeIssues(r, ["people[].contacts[].consent.wordingHash", "people[].contacts[].textConsent.wordingHash", "people[].contacts[].callConsent.wordingHash"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // a new field, so its digest names its algorithm
 });
+export type ContactRelease = z.infer<typeof ContactRelease>;
 export type ContactReleaseT = z.infer<typeof ContactRelease>;
 
 /**
@@ -138,6 +140,7 @@ export const ForwardedQuote = z.object({
   if (!f.lender.verified && f.lender.institutionId) ctx.addIssue({ code: "custom", path: ["lender", "institutionId"], message: "an unverified lender can't be named as an institution" });
   if (f.status === "confirmed" && !f.confirmedAt) ctx.addIssue({ code: "custom", path: ["confirmedAt"], message: "confirmed by the borrower, with when" });
 });
+export type ForwardedQuote = z.infer<typeof ForwardedQuote>;
 export type ForwardedQuoteT = z.infer<typeof ForwardedQuote>;
 
 // ---------------------------------------------------------------- addresses, links, and texts

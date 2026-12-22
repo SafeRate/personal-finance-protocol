@@ -123,6 +123,7 @@ export const ProviderProfile = z.object({
   if (p.responseChannels.includes("email") && !p.delivery.fallback.email.length)
     ctx.addIssue({ code: "custom", path: ["delivery", "fallback", "email"], message: "responding by email needs an email address to send requests to" });
 });
+export type ProviderProfile = z.infer<typeof ProviderProfile>;
 
 /** Whether two models' scores are on the same scale: a FICO SBSS score and a consumer score never compare. No model is a consumer score. */
 const sameScale = (a: string | undefined, b: string | undefined) => creditScoreScale(a) === creditScoreScale(b);

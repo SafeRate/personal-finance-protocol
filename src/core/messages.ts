@@ -82,6 +82,7 @@ export const Message = z.object({
   path: z.string().optional(),                // where the value came from, or which input was wrong
   severity: z.enum(["blocking", "advisory"]).default("blocking"),
 });
+export type Message = z.infer<typeof Message>;
 export type MessageT = z.infer<typeof Message>;
 
 export const msg = (code: MessageCode, extra: Partial<MessageT> = {}): MessageT =>

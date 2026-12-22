@@ -56,6 +56,7 @@ export const PropertyFacts = z.object({
     if (f.asOf > r.issuedAt.slice(0, 10)) issue(["facts", i, "asOf"], "a fact can't be as of a day after the record was issued");
   });
 });
+export type PropertyFacts = z.infer<typeof PropertyFacts>;
 export type PropertyFactsT = z.infer<typeof PropertyFacts>;
 
 export const PROPERTY_FACTS_TYP = "pf-property-facts+jwt";

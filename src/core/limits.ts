@@ -60,5 +60,6 @@ export const LimitTable = z.object({
     : t.limit === "va_residual_income" ? ["state_household_loan_band"] : ["county_units"];
   if (!want.includes(t.keyedBy)) issue(["keyedBy"], `${t.limit} is keyed by ${want.join(" or ")}`);
 });
+export type LimitTable = z.infer<typeof LimitTable>;
 
 export type LimitTableT = z.infer<typeof LimitTable>;

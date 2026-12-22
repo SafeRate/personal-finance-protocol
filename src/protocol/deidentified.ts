@@ -103,6 +103,7 @@ export const DeidentifiedApplication = z.object({
     priceOrValueCents: PropertyValue,
   }).strict(),
 }).strict();
+export type DeidentifiedApplication = z.infer<typeof DeidentifiedApplication>;
 export type DeidentifiedApplicationT = z.infer<typeof DeidentifiedApplication>;
 
 /**

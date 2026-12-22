@@ -189,6 +189,7 @@ export const Holding = z.object({
   referenceShapeIssues(h, ["accountId", "instrumentId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
   if (h.quantity.kind === "par_cents" && !Number.isInteger(h.quantity.value)) ctx.addIssue({ code: "custom", path: ["quantity", "value"], message: "par is whole cents" });
 });
+export type Holding = z.infer<typeof Holding>;
 
 // ---------------------------------------------------------------- transactions
 
@@ -229,6 +230,7 @@ export const Transaction = z.object({
   if (t.feeKind && t.type !== "fee") issue(["feeKind"], "feeKind is for fees");
   if (t.type === "trade" && !t.instrument) issue(["instrument"], "trades name their instrument");
 });
+export type Transaction = z.infer<typeof Transaction>;
 
 // ---------------------------------------------------------------- household
 
@@ -328,6 +330,7 @@ export const Household = z.object({
     b.assetIds.forEach((x) => need(assets, x, ["businesses", i, "assetIds"], "asset"));
   });
 });
+export type Household = z.infer<typeof Household>;
 
 // ---------------------------------------------------------------- scenario (anonymous)
 
@@ -472,6 +475,7 @@ export const Scenario = z.object({
     if (s.id.length > 128 || idCarriesData(s.id)) add(["id"], "a scenario id is opaque and at most 128 characters: no dates, long digit runs or email addresses");
     referenceShapeIssues(s, ["householdRef"], add);
   });
+export type Scenario = z.infer<typeof Scenario>;
 
 // ---------------------------------------------------------------- application (consented)
 
@@ -601,6 +605,7 @@ export const Application = z.object({
   if (a.outcome && a.outcome.decision !== a.status && !afterApproval && !["closed", "withdrawn", "expired"].includes(a.status))
     issue(["status"], "status reflects the decision");
 });
+export type Application = z.infer<typeof Application>;
 
 // ---------------------------------------------------------------- condo projects (shared by every unit)
 
@@ -636,3 +641,4 @@ export const CondoProject = z.object({
   numberIssues(c, ["facts.reserveBudgetPct.value", "facts.ownerOccupiedPct.value", "facts.singleEntityPct.value", "facts.commercialPct.value", "facts.hoaDelinquent60Pct.value"],
     (n) => n >= 0 && n <= 100, "a percentage is from 0 to 100", (path, message) => ctx.addIssue({ code: "custom", path, message }));
 });
+export type CondoProject = z.infer<typeof CondoProject>;

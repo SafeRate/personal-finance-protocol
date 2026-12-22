@@ -135,6 +135,7 @@ export const Instrument = z.object({
     });
   }
 });
+export type Instrument = z.infer<typeof Instrument>;
 
 /**
  * A security's end-of-day prices on one day (0.77.0), as a source published them: for a Treasury, TreasuryDirect's
@@ -188,4 +189,5 @@ export const InstrumentPrice = z.object({
       issue(["computed", "dirtyPrice"], "the dirty price is the clean price plus accrued interest");
   }
 });
+export type InstrumentPrice = z.infer<typeof InstrumentPrice>;
 

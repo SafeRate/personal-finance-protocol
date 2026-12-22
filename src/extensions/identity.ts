@@ -96,3 +96,4 @@ export const IdentityCheck = z.object({
   // 0.50.0: a business check is about a business (records written for an earlier version keep its rules)
   if (writtenFor(c.schemaVersion, SINCE_0_50) && !c.subject.businessId && ["business_verification", "beneficial_ownership"].includes(c.kind)) issue(["subject"], "this check is about a business");
 });
+export type IdentityCheck = z.infer<typeof IdentityCheck>;

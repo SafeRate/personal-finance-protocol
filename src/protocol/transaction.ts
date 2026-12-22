@@ -64,6 +64,7 @@ export const PurchaseTransaction = z.object({
   if (t.kind !== "refinance" && t.contract && !t.contract.purchasePriceCents) issue(["contract", "purchasePriceCents"], "a purchase contract has a price");
   t.parties.forEach((p, i) => { if (!p.institutionId && !p.personId && !p.email) issue(["parties", i], "a party is an institution, a person, or at least an email to reach them"); });
 });
+export type PurchaseTransaction = z.infer<typeof PurchaseTransaction>;
 export type PurchaseTransactionT = z.infer<typeof PurchaseTransaction>;
 
 /** What a participant may be shown. */

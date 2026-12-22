@@ -48,6 +48,7 @@ export const ClosingDisclosure = z.object({
   digestsNameAlgorithm(c, ["document.sha256"], ctx);   // 0.61.0: a digest names its algorithm
   if (c.version > 1 && !c.revision) ctx.addIssue({ code: "custom", path: ["revision"], message: "a revised Closing Disclosure says why" });
 });
+export type ClosingDisclosure = z.infer<typeof ClosingDisclosure>;
 export type ClosingDisclosureT = z.infer<typeof ClosingDisclosure>;
 
 /** A changed circumstance behind a revised Loan Estimate (1026.19(e)(3)(iv)(A)-(F)), and when the creditor learned of it. */
@@ -61,6 +62,7 @@ export const ChangedCircumstance = z.object({
   description: z.string().min(1),
   revisedLoanEstimate: z.object({ quoteId: RecordId, delivery: Delivery }).optional(),
 });
+export type ChangedCircumstance = z.infer<typeof ChangedCircumstance>;
 export type ChangedCircumstanceT = z.infer<typeof ChangedCircumstance>;
 
 /** The closing: when and how, who settles it, and what happened. */
@@ -88,6 +90,7 @@ export const Closing = z.object({
   if (c.fundedAt && (!c.consummatedAt || Date.parse(c.fundedAt) < Date.parse(c.consummatedAt))) ctx.addIssue({ code: "custom", path: ["fundedAt"], message: "funded after consummation" });
   if (c.disbursedAt && c.fundedAt && Date.parse(c.disbursedAt) < Date.parse(c.fundedAt)) ctx.addIssue({ code: "custom", path: ["disbursedAt"], message: "disbursed after funding" });
 });
+export type Closing = z.infer<typeof Closing>;
 export type ClosingT = z.infer<typeof Closing>;
 
 // ---------------------------------------------------------------- business days and the waiting periods (indicative)
@@ -234,6 +237,7 @@ export const WireInstructions = z.object({
   signature: Jws,                                       // ES256 or ML-DSA
   cosignatures: Cosignatures.optional(),                // hybrid: the same claims signed by another of the institution's keys
 });
+export type WireInstructions = z.infer<typeof WireInstructions>;
 export type WireInstructionsT = z.infer<typeof WireInstructions>;
 
 const wireClaims = (w: Omit<WireInstructionsT, "signature" | "cosignatures">) => ({ typ: "pf-wire-instructions", id: w.id, transactionId: w.transactionId, version: w.version, hash: canonicalHash({ ...w, signature: undefined, cosignatures: undefined }) });

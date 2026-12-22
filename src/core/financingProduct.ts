@@ -959,6 +959,7 @@ export function conversionFee(c: { feeCents?: number; feePct?: number; feePercen
 // dated, sourced, and opt-in, so the structural schema doesn't assert legal conclusions.
 
 export type FinancingProductT = z.infer<typeof FinancingProduct>;
+export type FinancingProduct = z.infer<typeof FinancingProduct>;
 export type FinancingProductInput = z.input<typeof FinancingProduct>;
 export type CreditPolicyInput = z.input<typeof CreditPolicy>;
 export type HomeEquityInput = NonNullable<z.input<typeof MortgageExtension>["homeEquity"]>;

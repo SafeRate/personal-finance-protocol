@@ -46,6 +46,7 @@ export const License = z.object({
   verifiedAt: IsoDateTime,
   expiresAt: IsoDate.optional(),
 });
+export type License = z.infer<typeof License>;
 
 /**
  * Federally chartered depositories are generally exempt from state mortgage licensing; their loan officers are
@@ -125,6 +126,7 @@ export const Institution = z.object({
     issue(["exemptions"], "the insured-depository exemption needs a depository charter and active FDIC or NCUA insurance");
   if (i.kind === "credit_union" && !charterType.endsWith("credit_union")) issue(["kind"], "credit unions hold a credit union charter");
 });
+export type Institution = z.infer<typeof Institution>;
 
 export type InstitutionT = z.infer<typeof Institution>;
 export type LicenseT = z.infer<typeof License>;

@@ -52,6 +52,7 @@ export const PublishedRecord = z.object({
   if ((b.envelope.host ?? "") !== (p.host ?? "")) issue(["batch", "envelope", "host"], "the page was signed by another host");
   if (b.leafIndex >= b.envelope.leafCount) issue(["batch", "leafIndex"], "the record's position is past the end of the page");
 });
+export type PublishedRecord = z.infer<typeof PublishedRecord>;
 export type PublishedRecordT = z.infer<typeof PublishedRecord>;
 
 /** The most records one hosted page may hold, and the most it may weigh (0.81.0: per page; before, per list). */
@@ -80,6 +81,7 @@ export const HostedRecordIndex = z.object({
   const urls = x.pages.map((p) => p.url);
   urls.forEach((u, i) => { if (urls.indexOf(u) !== i) ctx.addIssue({ code: "custom", path: ["pages", i, "url"], message: `${u} is listed twice` }); });
 });
+export type HostedRecordIndex = z.infer<typeof HostedRecordIndex>;
 export type HostedRecordIndexT = z.infer<typeof HostedRecordIndex>;
 
 /**
@@ -102,6 +104,7 @@ export const SignedPage = z.object({
     if ((r.host ?? "") !== (e.host ?? "")) issue(["records", i, "host"], "the record names another host than the page");
   });
 });
+export type SignedPage = z.infer<typeof SignedPage>;
 export type SignedPageT = z.infer<typeof SignedPage>;
 export type HostedPageT = HostedRecordIndexT["pages"][number];
 

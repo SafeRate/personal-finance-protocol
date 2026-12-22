@@ -87,6 +87,7 @@ export const Action = z.object({
     issue(["providerRef"], "submitted actions carry the provider's reference");
   if (a.payload.kind === "order" && a.status === "complete" && a.payload.fills.length === 0) issue(["payload", "fills"], "completed orders have fills");
 });
+export type Action = z.infer<typeof Action>;
 
 /** Cross-record checks an Order needs from its Instrument (shape alone can't tell). */
 export function orderIssues(o: z.infer<typeof Order>, i: z.infer<typeof Instrument>): string[] {

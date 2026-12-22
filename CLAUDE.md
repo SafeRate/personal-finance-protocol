@@ -1,8 +1,8 @@
 # Personal Finance Protocol: working rules
 
-An open schema and agentic protocol for personal finance products, now at v0.92.2.
+An open schema and agentic protocol for personal finance products, now at v0.92.3.
 v0.6.1 was brought into this repository on 2026-11-18; v0.7.0 to v0.13.0 followed on
-2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 to v0.67.0 on 2026-12-02, and v0.67.1 to v0.71.1 on 2026-12-03, and v0.72.0 to v0.72.1 on 2026-12-04, and v0.73.0 to v0.76.2 on 2026-12-08, and v0.77.0 on 2026-12-17, and v0.78.0 to v0.86.1 on 2026-12-18, and v0.86.2 to v0.90.2 on 2026-12-20, and v0.91.0 to v0.91.2 on 2026-12-21, and v0.91.3 to v0.92.2 on 2026-12-22. One commit and one `vX.Y.Z`
+2026-11-23, v0.14.0 to v0.16.0 on 2026-11-27, v0.17.0 to v0.23.0 on 2026-11-28, v0.24.0 to v0.47.0 on 2026-11-29, and v0.47.1 to v0.49.15 on 2026-11-30, and v0.49.16 to v0.61.0 on 2026-12-01, and v0.61.1 to v0.67.0 on 2026-12-02, and v0.67.1 to v0.71.1 on 2026-12-03, and v0.72.0 to v0.72.1 on 2026-12-04, and v0.73.0 to v0.76.2 on 2026-12-08, and v0.77.0 on 2026-12-17, and v0.78.0 to v0.86.1 on 2026-12-18, and v0.86.2 to v0.90.2 on 2026-12-20, and v0.91.0 to v0.91.2 on 2026-12-21, and v0.91.3 to v0.92.3 on 2026-12-22. One commit and one `vX.Y.Z`
 tag per release: release the same way, with its changelog entry.
 
 Releasing (from 0.62.0; never a blanket find-and-replace of the version, which also

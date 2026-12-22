@@ -110,6 +110,7 @@ export const SignatureRequest = z.object({
   if (r.status === "voided" && !r.voided) issue(["voided"], "a voided request says why");
   if (Date.parse(r.expiresAt) <= Date.parse(r.createdAt)) issue(["expiresAt"], "expires after it's created");
 });
+export type SignatureRequest = z.infer<typeof SignatureRequest>;
 export type SignatureRequestT = z.infer<typeof SignatureRequest>;
 
 /** How a signer proved who they were before signing. */
@@ -182,6 +183,7 @@ export const SignatureEvidence = z.object({
   if (e.outcome !== "completed" && e.documents.some((d) => d.sealedSha256)) issue(["documents"], "only a completed envelope has sealed files");
   if (e.outcome === "declined" && !e.signers.some((s) => s.declinedAt)) issue(["signers"], "a declined envelope says who declined");
 });
+export type SignatureEvidence = z.infer<typeof SignatureEvidence>;
 export type SignatureEvidenceT = z.infer<typeof SignatureEvidence>;
 
 /** The evidence as signed: everything but its signatures. */

@@ -69,6 +69,7 @@ export const InfoRequest = z.object({
   if (["submitted", "under_review", "cleared"].includes(r.status) && r.kind !== "verification" && !fulfillmentsOf(r).length && r.status !== "cleared")
     issue(["fulfillments"], "a submitted request carries what was sent");
 });
+export type InfoRequest = z.infer<typeof InfoRequest>;
 export type InfoRequestT = z.infer<typeof InfoRequest>;
 /** Deprecated: Fulfillment, under its name before 0.65.0. */
 export const Fulfilment = Fulfillment;

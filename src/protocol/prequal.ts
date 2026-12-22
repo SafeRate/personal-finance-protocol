@@ -55,6 +55,7 @@ export const Prequalification = z.object({
   for (const m of financedFeeIssues(p.maxLoanAmountCents, p.maxPurchasePriceCents, p.financedFeeCents)) issue(["maxPurchasePriceCents"], m);
   if (Date.parse(p.expiresAt) <= Date.parse(p.issuedAt)) issue(["expiresAt"], "expires after it's issued");
 });
+export type Prequalification = z.infer<typeof Prequalification>;
 export type PrequalificationT = z.infer<typeof Prequalification>;
 
 /**
@@ -103,6 +104,7 @@ export const PrequalLetter = z.object({
   for (const m of financedFeeIssues(l.loanAmountCents, l.purchasePriceCents, l.financedFeeCents)) ctx.addIssue({ code: "custom", path: ["loanAmountCents"], message: m });
   if (Date.parse(l.expiresAt) <= Date.parse(l.issuedAt)) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's issued" });
 });
+export type PrequalLetter = z.infer<typeof PrequalLetter>;
 export type PrequalLetterT = z.infer<typeof PrequalLetter>;
 
 const letterClaims = (l: Omit<PrequalLetterT, "signature" | "cosignatures">) =>

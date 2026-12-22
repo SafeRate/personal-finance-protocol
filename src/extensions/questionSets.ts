@@ -55,6 +55,7 @@ export const QuestionSet = z.object({
   const ids = [...s.items.map((i) => i.attributeId), ...s.adds.map((a) => a.item.attributeId)];
   for (const d of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) issue(["items"], `${d} is listed twice`);
 });
+export type QuestionSet = z.infer<typeof QuestionSet>;
 export type QuestionSetT = z.infer<typeof QuestionSet>;
 type Item = z.infer<typeof QuestionnaireItem>;
 

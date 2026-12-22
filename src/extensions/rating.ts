@@ -26,6 +26,7 @@ export const RatingMethodology = z.object({
   .refine((m) => m.dimensions.every((d) => !!d.scale !== !!d.tiers), { message: "each dimension has a numeric scale or tiers, not both" })
   // 0.50.0: a dimension's tiers are keyed uniquely (records written for an earlier version keep its rules)
   .refine((m) => !writtenFor(m.schemaVersion, SINCE_0_50) || m.dimensions.every((d) => new Set((d.tiers ?? []).map((t) => t.key)).size === (d.tiers ?? []).length), { message: "a dimension's tier keys are unique" });
+export type RatingMethodology = z.infer<typeof RatingMethodology>;
 
 export const Rating = z.object({
   id: RecordId,
@@ -46,6 +47,7 @@ export const Rating = z.object({
   computedAt: IsoDateTime,
 }).refine((r) => !r.publishable || (r.sampleSize ?? 0) > 0, { message: "published ratings state their sample size" })
   .refine((r) => (r.score == null) !== (r.tier == null), { message: "a rating has a score or a tier, not both" });
+export type Rating = z.infer<typeof Rating>;
 
 /** A rating must use a dimension its methodology defines, sit on that dimension's scale, and match its vertical. */
 export function ratingIssues(r: z.infer<typeof Rating>, methodologies: z.infer<typeof RatingMethodology>[]): string[] {

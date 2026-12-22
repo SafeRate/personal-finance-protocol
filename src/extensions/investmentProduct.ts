@@ -51,6 +51,7 @@ export const InvestmentProduct = z.object({
   if (p.sipcMember && !c.sipcMemberId && ["self_clearing", "introducing_broker", "qualified_custodian"].includes(c.model)) ctx.addIssue({ code: "custom", path: ["custody", "sipcMemberId"], message: "say which SIPC member carries the accounts" });
   if (c.model === "treasurydirect" && c.holdingMethods.some((m) => m !== "treasurydirect")) ctx.addIssue({ code: "custom", path: ["custody", "holdingMethods"], message: "TreasuryDirect holds securities directly with the Treasury" });
 });
+export type InvestmentProduct = z.infer<typeof InvestmentProduct>;
 
 /** Problems with a product's custody chain: an introducing broker needs an active clearing agreement with its clearing firm. */
 export function custodyIssues(p: z.infer<typeof InvestmentProduct>, rels: { principalId: string; agentId: string; kind: string; status: string; effectiveFrom: string; expiresAt?: string }[], onDate: string): string[] {

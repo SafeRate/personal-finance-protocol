@@ -41,6 +41,7 @@ export const ReferenceIndex = z.object({
     referenceShapeIssues(i, ["publisherId"], (path, message) => ctx.addIssue({ code: "custom", path, message }));
     if (i.status === "discontinued" && !i.discontinuedAt) ctx.addIssue({ code: "custom", path: ["discontinuedAt"], message: "a discontinued index says when" });
   });
+export type ReferenceIndex = z.infer<typeof ReferenceIndex>;
 
 export const Observation = z.object({
   schemaVersion: SchemaVersion,
@@ -54,6 +55,7 @@ export const Observation = z.object({
   /** The source file's digest. From 0.61.0 a digest naming its algorithm ("sha256:<hex>"); before, any text. */
   sourceHash: z.string().optional(),
 }).superRefine((o, ctx) => digestsNameAlgorithm(o, ["sourceHash"], ctx));   // 0.61.0: a digest names its algorithm
+export type Observation = z.infer<typeof Observation>;
 
 /** Caps and floors, per adjustment and over the life of the loan. Down defaults to up. */
 export const RateLimits = z.object({

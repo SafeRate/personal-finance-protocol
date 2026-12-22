@@ -37,6 +37,7 @@ export const Relationship = z.object({
   source: z.enum(["principal_attested", "nmls_sponsorship", "state_appointment", "agreement_on_file", "network_attested"]),
   verifiedAt: IsoDateTime,
 }).refine((r) => r.principalId !== r.agentId, { message: "a relationship joins two different parties" });
+export type Relationship = z.infer<typeof Relationship>;
 
 export type RelationshipT = z.infer<typeof Relationship>;
 

@@ -36,6 +36,7 @@ export const CreditReport = z.object({
   if (r.bureaus.length !== n) ctx.addIssue({ code: "custom", path: ["bureaus"], message: `a ${r.reportType} report names ${n} bureau${n > 1 ? "s" : ""}` });
   if (r.scores.some((s) => !r.people.includes(s.personId) || !r.bureaus.includes(s.bureau))) ctx.addIssue({ code: "custom", path: ["scores"], message: "scores are for the report's people and bureaus" });
 });
+export type CreditReport = z.infer<typeof CreditReport>;
 export type CreditReportT = z.infer<typeof CreditReport>;
 
 /** How something about a borrower was verified, and what came of it. */
@@ -78,6 +79,7 @@ export const Verification = z.object({
   if (v.address && (v.address.deliverable === undefined) !== (v.address.deliverabilitySource === undefined))
     issue(["address", "deliverabilitySource"], "deliverability comes with the check that found it, and only with one");
 });
+export type Verification = z.infer<typeof Verification>;
 export type VerificationT = z.infer<typeof Verification>;
 
 /** An automated underwriting run's result, and the conditions it raised. */
@@ -96,6 +98,7 @@ export const UnderwritingFindings = z.object({
 }).superRefine((f, ctx) => {
   if (new Set(f.conditions.map((c) => c.key)).size !== f.conditions.length) ctx.addIssue({ code: "custom", path: ["conditions"], message: "each condition has its own key" });
 });
+export type UnderwritingFindings = z.infer<typeof UnderwritingFindings>;
 export type UnderwritingFindingsT = z.infer<typeof UnderwritingFindings>;
 
 /** The appraisal (or a waiver of one), and the borrower's copy. */
@@ -126,6 +129,7 @@ export const Appraisal = z.object({
   if (a.copyDelivered?.method === "electronic" && !a.copyDelivered.esignConsentIds?.length) issue(["copyDelivered", "esignConsentIds"], "an electronic copy names the E-SIGN consents it went under");
   if (a.copyDelivered && !a.receivedAt) issue(["copyDelivered"], "a copy is delivered after the report is received");
 });
+export type Appraisal = z.infer<typeof Appraisal>;
 export type AppraisalT = z.infer<typeof Appraisal>;
 
 /** Weekdays before a date: an indicative count only, since the provider's business days (and holidays) are its own. */
@@ -174,4 +178,5 @@ export const RateLock = z.object({
     mandateId: z.string().optional(),                   // the borrower's lock_change mandate, when it had a cost or changed the rate
   })).default([]),
 });
+export type RateLock = z.infer<typeof RateLock>;
 export type RateLockT = z.infer<typeof RateLock>;

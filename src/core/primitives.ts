@@ -95,7 +95,7 @@ export const Zip5 = z.string().regex(/^\d{5}$/, "a five-digit ZIP code");
 export const TractGeoid = z.string().regex(/^\d{11}$/, "an eleven-digit census tract GEOID");
 export const IsoDateTime = z.iso.datetime();
 
-export const SCHEMA_VERSION = "0.92.2" as const;
+export const SCHEMA_VERSION = "0.92.3" as const;
 /** A version's major.minor ("0.61" for 0.61.0). A patch release never changes a schema, so schemas are addressed by it. */
 export const minorOf = (version: string): string => version.split(".").slice(0, 2).join(".");
 /** This release's major.minor: the version in every schema's $id (https://personalfinanceprotocol.org/schema/v0.61/...). */
@@ -569,6 +569,7 @@ export const Attribute = z.object({
   if (a.regulatedBy && !a.preferredSources.includes("regulated_determination"))
     ctx.addIssue({ code: "custom", path: ["preferredSources"], message: "an attribute a regulated document settles lists regulated_determination among its sources" });
 });
+export type Attribute = z.infer<typeof Attribute>;
 
 /** An answer to a registered attribute, with provenance like every other fact. */
 export const AttributeValue = fact(z.object({
@@ -644,6 +645,7 @@ export const Document = z.object({
   }
   if (writtenFor(d.schemaVersion, SINCE_0_61)) digestShapeIssues(d, ["sha256"], (path, message) => ctx.addIssue({ code: "custom", path, message }));   // 0.61.0: a digest names its algorithm
 });
+export type Document = z.infer<typeof Document>;
 
 /** A computed number (APR, DSCR, tax-equivalent yield, HEI implied cost). Outputs, never inputs; always versioned. */
 export const Metric = z.object({
@@ -660,6 +662,7 @@ export const Metric = z.object({
 }).superRefine((m, ctx) => {   // 0.50.0: cents are whole (records written for an earlier version keep its rules)
   if (writtenFor(m.schemaVersion, SINCE_0_50) && m.unit === "cents" && !Number.isInteger(m.value)) ctx.addIssue({ code: "custom", path: ["value"], message: "cents are whole" });
 });
+export type Metric = z.infer<typeof Metric>;
 
 /** Something changed, and why. Drives alerts, content regeneration, QA, and the open change feed. */
 export const ChangeEvent = z.object({
@@ -675,6 +678,7 @@ export const ChangeEvent = z.object({
   detectedAt: IsoDateTime,
   cause: z.enum(["index_move", "provider_update", "policy", "correction", "new", "withdrawn", "license_status", "rating_update"]),
 });
+export type ChangeEvent = z.infer<typeof ChangeEvent>;
 
 /** An expected publication (SOFR each business morning, CPI on BLS's calendar, annual loan limits). Missing = alert. */
 export const PublicationEvent = z.object({
@@ -686,4 +690,5 @@ export const PublicationEvent = z.object({
 }).superRefine((e, ctx) => {   // 0.50.0: a received publication says when (records written for an earlier version keep its rules)
   if (writtenFor(e.schemaVersion, SINCE_0_50) && e.status === "received" && !e.receivedAt) ctx.addIssue({ code: "custom", path: ["receivedAt"], message: "a received publication says when it was received" });
 });
+export type PublicationEvent = z.infer<typeof PublicationEvent>;
 export type DocumentT = z.infer<typeof Document>;

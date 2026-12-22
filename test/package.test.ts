@@ -4,6 +4,13 @@
  */
 import { readFileSync } from "node:fs";
 import { ATTRIBUTES_DATA } from "../src/extensions/attributes.data";
+import type { z } from "zod";
+import { ROOTS, Quote, Scenario, type FinancingProduct, type FinancingProductT, type protocol } from "../src";
+
+// 0.92.3: every root record's schema has a type of the same name, so one import gives both (typechecked, not run)
+type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+const sameNameTypes: [Same<Quote, z.infer<typeof Quote>>, Same<Scenario, z.infer<typeof Scenario>>, Same<FinancingProduct, FinancingProductT>, Same<protocol.QuoteRequest, z.infer<typeof protocol.QuoteRequest>>] = [true, true, true, true];
+void sameNameTypes;
 
 let passes = 0, failures = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -44,6 +51,14 @@ report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record
   const files = (readdirSync("src", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts")).map((f) => `src/${f}`);
   const tagged = files.filter((f) => /^\/\*\*[\s\S]*?\*\//.exec(readFileSync(f, "utf8"))?.[0].includes("@" + "internal"));
   report(tagged.length === 0, "package: no source file's opening comment carries the internal tag, which would strip its first import from the declarations (0.92.2)", tagged.join(", "));
+}
+// 0.92.3: each root's schema module declares its companion type, export type X = z.infer<typeof X>
+{
+  const { readdirSync } = await import("node:fs");
+  const sources = (readdirSync("src", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(`src/${f}`, "utf8"));
+  const names = [...readFileSync("src/roots.ts", "utf8").matchAll(/schema: (\w+)/g)].map((m) => m[1]).filter((n) => n !== "z");
+  const missing = names.filter((n) => !sources.some((s) => s.includes(`export type ${n} = z.infer<typeof ${n}>;`)));
+  report(names.length === Object.keys(ROOTS).length && missing.length === 0, `package: every root record's schema exports a type of the same name (${names.length} roots) (0.92.3)`, missing.join(", "));
 }
 const ver = await import("../src/verify");
 report(["checkPublish", "verifyRecord", "verifyPublished", "expandPage", "keysFromManifest", "verifyRegistryIndex", "propertyFactsIssues", "keyChangeIssues", "keyTransition", "checkSigned", "keyFromJwk", "verifyLetter", "unsafeTextIssues"].every((n) => typeof (ver as Record<string, unknown>)[n] === "function"),

@@ -46,6 +46,7 @@ export const PoppyMandateContent = z.union([
   z.object({ claims: MandateClaims }).strict(),
   z.object({ mandate: SignedMandate }).strict(),
 ]);
+export type PoppyMandateContent = z.infer<typeof PoppyMandateContent>;
 
 /** A Poppy operation, as the Operations extension (version 3) defines it; terms are the Company's own. */
 export type PoppyOperation = { operation_id: string; revision: string; summary?: string; terms: Record<string, unknown>; expires_at: string };

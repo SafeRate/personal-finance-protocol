@@ -142,4 +142,5 @@ export const DownPaymentAssistance = z.object({
   if (ad?.programId != null && ad.institutionId == null) issue(["administrator", "programId"], "the administrator's own program id goes with its institutionId");
   else if (ad?.programId != null && ad.programId.split(":")[0] !== ad.institutionId!.split(":")[0]) issue(["administrator", "programId"], "the administrator's own record is in the administrator's namespace");
 });
+export type DownPaymentAssistance = z.infer<typeof DownPaymentAssistance>;
 export type DownPaymentAssistanceT = z.infer<typeof DownPaymentAssistance>;

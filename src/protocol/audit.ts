@@ -72,6 +72,7 @@ export const AuditEntry = z.object({
   for (const [k, v] of Object.entries(e.refs)) { const why = refIssue(k, v); if (why) ctx.addIssue({ code: "custom", path: ["refs", k], message: `${k} ${why}` }); }
   if ((LENDER_ACTIONS as readonly string[]).includes(e.action) && (e.actor.role !== "provider" || !e.occurredAt)) ctx.addIssue({ code: "custom", path: ["occurredAt"], message: "a lender's own action is recorded by the lender, with when it happened" });
 });
+export type AuditEntry = z.infer<typeof AuditEntry>;
 export type AuditEntryT = z.infer<typeof AuditEntry>;
 
 const entryBody = (e: Omit<AuditEntryT, "hash">) => { const { hash: _, ...rest } = e as AuditEntryT; return canonicalJson(rest); };
@@ -219,6 +220,7 @@ export const ExamPackage = z.object({
   if (!(p.period.from < p.period.to)) ctx.addIssue({ code: "custom", path: ["period"], message: "the period ends after it starts" });
   if (Date.parse(p.generatedAt) < Date.parse(p.request.requestedAt)) ctx.addIssue({ code: "custom", path: ["generatedAt"], message: "a package is made after it's asked for" });
 });
+export type ExamPackage = z.infer<typeof ExamPackage>;
 export type ExamPackageT = z.infer<typeof ExamPackage>;
 
 const packageBody = (p: Omit<ExamPackageT, "signature" | "cosignatures">) => { const { signature: _s, cosignatures: _c, ...rest } = p as ExamPackageT; return canonicalJson(rest); };

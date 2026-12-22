@@ -155,6 +155,7 @@ export const Manifest = z.object({
   const own = new Set(m.recordKeys?.map((k) => k.kid));
   if (m.host?.keys.some((k) => own.has(k.kid))) ctx.addIssue({ code: "custom", path: ["host", "keys"], message: "a host key can't share a kid with the publisher's own record keys" });
 });
+export type Manifest = z.infer<typeof Manifest>;
 
 // ---------------------------------------------------------------- headers
 
@@ -181,6 +182,7 @@ export const ProtocolError = z.object({
   }),
   requestId: z.string().optional(),
 });
+export type ProtocolError = z.infer<typeof ProtocolError>;
 
 // ---------------------------------------------------------------- envelopes
 

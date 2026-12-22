@@ -177,5 +177,6 @@ export const DepositProduct = z.object({
   if (d.insurance.insurer === "none" && !d.disclosures?.some((x) => x.code === "not_fdic_insured"))
     ctx.addIssue({ code: "custom", path: ["disclosures"], message: "uninsured products must disclose it" });
 });
+export type DepositProduct = z.infer<typeof DepositProduct>;
 
 export type DepositProductT = z.infer<typeof DepositProduct>;

@@ -29,6 +29,7 @@ export const Event = z.object({
   subject: z.object({ requestId: RecordId.optional(), applicationId: RecordId.optional(), responseId: RecordId.optional(), providerId: RecordId.optional() }),
   data: z.record(z.string(), z.unknown()).default({}),  // minimal: an anonymous scenario for requests; contact details only in a contact.released webhook to its provider
 });
+export type Event = z.infer<typeof Event>;
 
 const b64 = (b: Buffer) => b.toString("base64");
 /** Signs a webhook body. `secret` is the endpoint's shared secret (raw bytes, or "whsec_<base64>"). */

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.92.3 — A type for every record
+
+Published 2026-12-22. Patch: no schema changes. The auditor's suggestion after clearing 0.92.2.
+
+- **Every root record's schema has a TypeScript type of the same name:** `Quote`, `Scenario`, `Household`, `Application`, `QuoteRequest` and the rest, 76 in all. `import { Quote, type Scenario } from "personal-finance-protocol"` gives you `Quote.parse(json)` and `function f(s: Scenario): Quote` with no zod import. `import type` costs nothing at runtime.
+  - Before, only some records exported a named type (`FinancingProductT`, `InstitutionT`, …), and those names still work. `z.infer<typeof Quote>` works as before.
+  - A test checks that every root has its type, and the package's own tests compile against several of them.
+- **README:** 0.92.2's snippet declared `type Quote` next to an imported `Quote`, which TypeScript refuses (TS2440). It now imports both from the package.
+
 ## 0.92.2 — Types that work in every TypeScript setup
 
 Published 2026-12-22. Patch: no schema changes. From installing the published package in a fresh project and typechecking against it.

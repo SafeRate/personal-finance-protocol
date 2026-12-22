@@ -81,6 +81,7 @@ export const CompetingOfferRequest = z.object({
   const hours = (Date.parse(r.respondBy) - Date.parse(r.createdAt)) / 3.6e6;
   if (!(hours >= 1 && hours <= 7 * 24)) issue(["respondBy"], "the deadline is between an hour and seven days away");
 });
+export type CompetingOfferRequest = z.infer<typeof CompetingOfferRequest>;
 export type CompetingOfferRequestT = z.infer<typeof CompetingOfferRequest>;
 
 export const DECLINE_REASONS = ["cannot_beat", "not_eligible", "needs_more_information", "capacity", "other"] as const;
@@ -113,6 +114,7 @@ export const CompetingOfferResponse = z.object({
     if (d.cashToCloseCents != null && d.cashToCloseCents !== r.figures.cashToCloseCents) issue(["figures", "cashToCloseCents"], `the figures' cash to close is the quote's: ${d.cashToCloseCents} cents, not ${r.figures.cashToCloseCents}`);
   }
 });
+export type CompetingOfferResponse = z.infer<typeof CompetingOfferResponse>;
 export type CompetingOfferResponseT = z.infer<typeof CompetingOfferResponse>;
 
 /** Problems with an answer to a request ([] when it's fine): from the lender asked, on the shopper's application, its own quote. */

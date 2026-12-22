@@ -159,6 +159,7 @@ const MANDATE_DIGESTS = ["disclosures[].contentHash", "disclosure.sha256", "preS
 export const MandateClaims = z.discriminatedUnion("type", [IntentMandate, DataSharingConsent, DisclosureAcknowledgment, LockAcceptance, Attestation, IntentToProceed, Revocation, EsignConsent, DocumentSignature, CreditAuthorization, ParticipantAccess, LockChange])
   .superRefine((c, ctx) => digestsNameAlgorithm(c, MANDATE_DIGESTS, ctx));
 export type MandateClaimsT = z.infer<typeof MandateClaims>;
+export type MandateClaims = z.infer<typeof MandateClaims>;
 
 /** JwsMandate, the signed token a request carries, is in ./jws. */
 /**
@@ -184,6 +185,7 @@ export const HostAttestedMandate = z.object({ schemaVersion: SchemaVersionTag, f
   /** The host's ML-DSA signatures over the same attestation, as compact JWSs (0.68.0: required from PQ_REQUIRED_FROM). */
   cosignatures: z.array(z.string()).min(1).max(3).optional() });
 export const SignedMandate = z.discriminatedUnion("format", [JwsMandate, WebAuthnMandate, HostAttestedMandate]);
+export type SignedMandate = z.infer<typeof SignedMandate>;
 
 /** How the person was verified in the host's session, from weakest to strongest. */
 export const ATTESTED_VERIFICATION = ["email_verified", "phone_verified", "bank_account_verified", "document_and_selfie", "in_person"] as const;

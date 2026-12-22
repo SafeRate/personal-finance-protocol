@@ -61,6 +61,7 @@ export const PersonProfile = z.object({
   if (p.activeUntil && p.activeUntil < p.activeFrom) ctx.addIssue({ code: "custom", path: ["activeUntil"], message: "activeUntil is before activeFrom" });
   if (p.id.split(":")[0] !== p.institutionId.split(":")[0]) ctx.addIssue({ code: "custom", path: ["id"], message: "a person's id is in their employer's namespace" });
 });
+export type PersonProfile = z.infer<typeof PersonProfile>;
 export type PersonProfileT = z.infer<typeof PersonProfile>;
 
 /** Whether a profile is current on a date: started, and not yet past activeUntil. */

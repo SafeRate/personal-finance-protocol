@@ -29,4 +29,5 @@ export const PublicRecord = z.object({
 }).superRefine((r, ctx) => {
   if (new Set(r.facts.map((f) => `${f.key}|${f.period ?? ""}`)).size !== r.facts.length) ctx.addIssue({ code: "custom", path: ["facts"], message: "each fact (key and period) once" });
 });
+export type PublicRecord = z.infer<typeof PublicRecord>;
 export type PublicRecordT = z.infer<typeof PublicRecord>;

@@ -52,6 +52,7 @@ export const RateWatch = z.object({
   if (Date.parse(w.expiresAt) <= Date.parse(w.createdAt)) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "expires after it's created" });
   if (Date.parse(w.expiresAt) - Date.parse(w.createdAt) > 366 * 86400_000) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "a watch lasts at most a year; renew it" });
 });
+export type RateWatch = z.infer<typeof RateWatch>;
 export type RateWatchT = z.infer<typeof RateWatch>;
 
 /** A price someone saw for a product, for the scenario of one or more watches. */
@@ -70,6 +71,7 @@ export const RateObservation = z.object({
   apy: z.number().optional(),
   premiumCents: Cents.optional(),
 });
+export type RateObservation = z.infer<typeof RateObservation>;
 export type RateObservationT = z.infer<typeof RateObservation>;
 
 const valueOf = (o: RateObservationT, m: WatchMetric): number | undefined =>

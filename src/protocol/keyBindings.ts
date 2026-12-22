@@ -64,6 +64,7 @@ export const PersonKeyBinding = z.object({
   if (b.key.format === "webauthn" && !b.key.rpId) ctx.addIssue({ code: "custom", path: ["key", "rpId"], message: "a passkey names its relying party" });
   if (b.key.format === "jws" && (b.key.rpId || b.key.origins)) ctx.addIssue({ code: "custom", path: ["key"], message: "only a passkey has a relying party and origins" });
 });
+export type PersonKeyBinding = z.infer<typeof PersonKeyBinding>;
 export type PersonKeyBindingT = z.infer<typeof PersonKeyBinding>;
 
 /** The binding as signed: everything but its signatures. */

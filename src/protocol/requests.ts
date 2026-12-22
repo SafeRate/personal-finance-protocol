@@ -63,6 +63,7 @@ export const QuoteRequest = z.object({
   if (r.respondBy && Date.parse(r.respondBy) - Date.parse(r.createdAt) < MIN_RESPONSE_WINDOW_MINUTES * 60000)
     ctx.addIssue({ code: "custom", path: ["respondBy"], message: `providers get at least ${MIN_RESPONSE_WINDOW_MINUTES} minutes to respond` });
 });
+export type QuoteRequest = z.infer<typeof QuoteRequest>;
 
 /** Why a provider declined. Stable codes; they feed pull-through ratings and tell the shopper why. */
 export const DECLINE_REASONS = [
@@ -144,3 +145,4 @@ export const QuoteResponse = z.object({
   const declined = new Set(r.declinedScenarios.map((d) => d.scenarioId));
   if (r.quotes.some((q) => declined.has(q.scenarioId))) issue(["declinedScenarios"], "a variant is either quoted or declined, not both");
 });
+export type QuoteResponse = z.infer<typeof QuoteResponse>;

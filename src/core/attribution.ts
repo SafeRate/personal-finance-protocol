@@ -53,4 +53,5 @@ export const Attribution = z.object({
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["placements"], message: "one placement per provider" });
   if (a.touches.some((t) => Date.parse(t.at) < Date.parse(a.firstTouchAt))) ctx.addIssue({ code: "custom", path: ["touches"], message: "no touch comes before firstTouchAt" });
 });
+export type Attribution = z.infer<typeof Attribution>;
 export type AttributionT = z.infer<typeof Attribution>;
