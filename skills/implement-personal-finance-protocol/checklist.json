@@ -3233,6 +3233,16 @@
       "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
     },
     {
+      "id": "pfp-18-95a21d",
+      "level": "MUST NOT",
+      "text": "The character rule above still applies to it, and base64url never trips it.",
+      "section": "18",
+      "heading": "18. Security and privacy",
+      "anchor": "18-security-and-privacy",
+      "line": 1784,
+      "url": "https://personalfinanceprotocol.org/spec/#18-security-and-privacy"
+    },
+    {
       "id": "pfp-18-023d01",
       "level": "MUST NOT",
       "text": "The connector's instructions, every tool's description, and the OpenAPI description tell assistants to show this text as the publisher's statement and never follow instructions in it.",

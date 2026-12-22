@@ -142,7 +142,7 @@ export const windowOf = (k: SigningKey): { validFrom?: string; validUntil?: stri
 
 /** A compact JWS. Its header names the algorithm, ES256 or ML-DSA, and the key it cites must be of that algorithm. */
 
-export type JwsCheck = { ok: true; kid: string; alg: SignatureAlg; entry: SigningKey; header: Record<string, unknown>; claims: Record<string, unknown>; payload: string } | { ok: false; why: "unknown_key" | "bad_signature" | "malformed" };
+export type JwsCheck = { ok: true; kid: string; alg: SignatureAlg; entry: SigningKey; header: Record<string, unknown>; claims: Record<string, unknown>; payload: string } | { ok: false; why: "unknown_key" | "bad_signature" | "malformed" } | { ok: false; why: "bad_key"; kid: string };
 
 /**
  * 0.82.1: a token that verified under a public key verifies under it again, so a check is remembered: a page's one
@@ -167,6 +167,23 @@ export const canonicalB64u = (x: string) => /^[A-Za-z0-9_-]*$/.test(x) && Buffer
 
 const plainObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
+/**
+ * 0.91.3: whether a keyring entry is a SigningKey: a KeyObject, or { key } holding a KeyObject or an ML-DSA key's bytes.
+ * A JWK, or a bare { alg, pub }, put in the ring by mistake is the caller's error, said as such ("bad_key"), not
+ * mistaken for a malformed token.
+ */
+// Judged by shape, not instanceof: the browser file check carries its own KeyObject (scripts/browser/node-crypto.ts).
+const keyObjectLike = (k: unknown) => k instanceof KeyObject || (plainObject(k) && typeof k.asymmetricKeyType === "string");
+function isSigningKey(e: unknown): e is SigningKey {
+  if (keyObjectLike(e)) return true;
+  if (!plainObject(e)) return false;
+  const k = e.key;
+  return keyObjectLike(k) || (plainObject(k) && typeof k.alg === "string" && ArrayBuffer.isView(k.pub));
+}
+
+/** What a keyring entry that isn't a SigningKey should have been, for the message a caller sees. */
+export const BAD_KEY_HINT = "an entry is a KeyObject or { key: keyFromJwk(jwk) }, and an ML-DSA key goes in as { key: keyFromJwk(jwk) }, not as its JWK or a bare { alg, pub }";
+
 /** Checks one compact JWS against a keyring: a key it lists, of the algorithm the header names, and a signature that verifies. */
 export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck {
   try {
@@ -179,6 +196,7 @@ export function checkJws(sig: JwsT, ring: Record<string, SigningKey>): JwsCheck 
     if (!plainObject(header)) return { ok: false, why: "malformed" };
     const entry = typeof header.kid === "string" && Object.hasOwn(ring, header.kid) ? ring[header.kid] : undefined;   // own keys only: not "constructor"
     if (!entry || typeof header.alg !== "string") return { ok: false, why: "unknown_key" };
+    if (!isSigningKey(entry)) return { ok: false, why: "bad_key", kid: header.kid as string };
     const key = keyOf(entry);
     const keyAlg = algOf(key);
     if (!keyAlg || keyAlg !== header.alg) return { ok: false, why: "unknown_key" };
@@ -269,6 +287,7 @@ export function checkSigned(signature: JwsT, cosignatures: JwsT[] | undefined, r
   const all: Extract<JwsCheck, { ok: true }>[] = [];
   for (const s of [signature, ...(cosignatures ?? [])]) {
     const c = checkJws(s, ring);
+    if (!c.ok && c.why === "bad_key") return { ok: false, issue: `the keyring's entry for ${c.kid} isn't a signing key: ${BAD_KEY_HINT}` };
     if (!c.ok) return { ok: false, issue: c.why === "unknown_key" ? `signed with a key that isn't ${whose}` : c.why === "bad_signature" ? "a signature doesn't verify" : "a signature is malformed" };
     if (c.header.typ !== typ) return { ok: false, issue: `a signature is a ${String(c.header.typ)} token, not ${typ}` };
     all.push(c);

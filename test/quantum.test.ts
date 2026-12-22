@@ -165,6 +165,18 @@ report(wrong, "index: a seed that isn't keys.json's ML-DSA key is refused before
   report(!r.ok && r.issue.includes("not pf-letter+jwt"), "typ: a record's signature can't be used as a letter's");
 }
 
+{
+  // 0.91.3: an ML-DSA key put in a keyring as its JWK or a bare { alg, pub } is named as the caller's mistake, not "malformed"
+  const hy = signClaims("pf-record+jwt", { recordHash: "sha256:x" }, { key: ec.privateKey, kid: "es-1" }, [{ key: pq.secretKey, kid: "pq-1" }]);
+  const at = "2026-12-01T00:00:00Z";
+  for (const [label, entry] of [["its JWK", pq.jwk], ["a bare { alg, pub }", pq.publicKey]] as const) {
+    const r = checkSigned(hy.signature, hy.cosignatures, { "es-1": ec.publicKey, "pq-1": entry as never }, at, "the lender's", "pf-record+jwt");
+    report(!r.ok && r.issue.includes("entry for pq-1 isn't a signing key") && r.issue.includes("keyFromJwk"), `keyring: an ML-DSA key given as ${label} says how to wrap it`, r.ok ? "ok" : r.issue);
+  }
+  const good = checkSigned(hy.signature, hy.cosignatures, { "es-1": ec.publicKey, "pq-1": { key: keyFromJwk(pq.jwk) } }, at, "the lender's", "pf-record+jwt");
+  report(good.ok, "keyring: wrapped as { key: keyFromJwk(jwk) }, the same key verifies", good.ok ? "" : good.issue);
+}
+
 // ---- 5. long-lived signed records: signature evidence, person-key bindings, vouches and attribution take cosignatures
 {
   const svcRing = manifest(), svcReq = manifest({ required: true });

@@ -73,8 +73,20 @@ const facts = await signer.signPropertyFacts(factsRecord);
 - It needs both keys, refuses ML-DSA-44, accepts P-256 only, and imports the ES256 key as non-extractable.
 - **When it loads, it checks each key against the public key file.** The public halves must match `publicKeys` under
   the same kid, be valid now, and not be marked compromised. This catches the likeliest deployment mistake: a rotated
-  secret beside a stale public key file. Keep this check even if you write your own signer, because no signing library
-  can see that mismatch for you.
+  secret beside a stale public key file. It fails when the signer is created, before a single record is signed, rather
+  than producing records that look fine and that no verifier accepts. Keep this check even if you write your own
+  signer, because no signing library can see that mismatch for you. A test that builds the signer with a mismatched
+  key and expects it to throw is worth keeping.
+
+**To check a record before you sign it,** run it through the same function the signer uses. For property facts that's
+`normalPropertyFacts(record)` (from `personal-finance-protocol/signer`, or `protocol` in the main entry). It throws if
+the record isn't valid and returns it with the schema's defaults filled in. `PropertyFacts.omit({ signature: true,
+cosignatures: true })` doesn't work: zod 4 refuses `.omit()` on a schema with refinements.
+
+**To verify with keys you hold yourself,** each keyring entry is a `KeyObject` or `{ key: keyFromJwk(jwk) }`, optionally
+with `validFrom`, `validUntil` and `required`. An ML-DSA key must be wrapped: its JWK, or a bare `{ alg, pub }`, isn't a
+keyring entry, and from 0.91.3 the check says so instead of calling the signature malformed. `keysFromManifest` builds
+the ring from a manifest for you.
 
 Load the signer once per Worker instance, not once per request. Signing speed has been measured once: about 17 ms per
 ML-DSA-65 signature in Bun, by one partner. Nobody has measured workerd or cold starts, so measure your own before you

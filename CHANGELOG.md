@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.91.3 — Clearer for partners building against the package
+
+Published 2026-12-22. Patch: no schema changes. From partners' first builds against the published package.
+
+- **A keyring entry that isn't a key says so.** An ML-DSA key put in a keyring as its JWK, or as a bare `{ alg, pub }`, used to fail as "a signature is malformed". `checkJws` now returns `bad_key` with the kid, and `checkSigned` and key changes say the entry isn't a signing key and that an ML-DSA key goes in as `{ key: keyFromJwk(jwk) }`.
+- **The provider kit** (`keys.md`):
+  - The edge signer's key check fails when the signer is created, before any record is signed, and is worth a test.
+  - `normalPropertyFacts` is how to check a property-facts record before signing it, since zod 4 refuses `.omit()` on a schema with refinements.
+  - How to build a keyring from keys you hold.
+- **PROTOCOL §18:** key material isn't capped. The character rule still applies to it, and base64url never trips it.
+
 ## 0.91.2 — Public
 
 Published 2026-12-21. Patch: no schema changes.

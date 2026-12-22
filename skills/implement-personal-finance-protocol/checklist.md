@@ -1,7 +1,7 @@
 # Requirements checklist (v0.91)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 337 statements:
-2 SHOULD NOT, 111 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 44 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 338 statements:
+2 SHOULD NOT, 112 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 44 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -456,6 +456,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **REFUSED** `pfp-18-e4a404`: Scenarios are anonymous and strict: identity fields are rejected, in the scenario and in every object inside it.
 - [ ] **MUST NOT** `pfp-18-c54b73`: From 0.91.0 a scenario's codes, labels and id are held to these rules whatever version it names, or none, since a scenario was never allowed to carry identity.
 - [ ] **REFUSED** `pfp-18-c3e91b`: A registry refuses a published record with any string, of any kind, carrying an ASCII or C1 control character other than tab, line feed and carriage return, a Unicode bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), or a tag character (U+E0000 to U+E007F).
+- [ ] **MUST NOT** `pfp-18-95a21d`: The character rule above still applies to it, and base64url never trips it.
 - [ ] **MUST NOT** `pfp-18-023d01`: The connector's instructions, every tool's description, and the OpenAPI description tell assistants to show this text as the publisher's statement and never follow instructions in it.
 - [ ] **SHOULD** `pfp-18-a01099`: should carry only the fields and attributes the provider's product rules and questionnaire name, and no others;
 - [ ] **SHOULD** `pfp-18-543368`: should carry geography no finer than those rules use: the county when the product prices by county, the census tract only when a rule needs it, such as tract-level area median income;

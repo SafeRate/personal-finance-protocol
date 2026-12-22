@@ -31,7 +31,7 @@
 import { z } from "zod";
 import { IsoDateTime, RecordId, Digest } from "../core/primitives";
 import { canonicalHash } from "./mandates";
-import { checkSigned, checkJws, windowIssue, signClaims, signedIssue, keyFromJwk, Cosignatures, Jws, PQ_ACCEPTED, type SignKey, type Signer, type SigningKey, type SignatureAlg } from "./signatures";
+import { checkSigned, checkJws, BAD_KEY_HINT, windowIssue, signClaims, signedIssue, keyFromJwk, Cosignatures, Jws, PQ_ACCEPTED, type SignKey, type Signer, type SigningKey, type SignatureAlg } from "./signatures";
 import type { RecordKey, ManagedHostT } from "./registryRecords";
 
 type RecordKeyT = z.infer<typeof RecordKey>;
@@ -111,6 +111,7 @@ export function keyChangeIssues(change: unknown, publisherId: string, pinned: Si
     // narrowing: any one valid pinned key, but every signature present verifies, by a distinct key, over one payload
     const all = [c.signature, ...(c.cosignatures ?? [])].map((s) => checkJws(s, ring));
     const bad = all.find((x) => !x.ok);
+    if (bad && !bad.ok && bad.why === "bad_key") return [`the pinned keyring's entry for ${bad.kid} isn't a signing key: ${BAD_KEY_HINT}`];
     if (bad && !bad.ok) return [bad.why === "unknown_key" ? `the key change isn't signed with a key ${publisherId} has pinned` : bad.why === "bad_signature" ? "the key change's signature doesn't verify" : "the key change's signature is malformed"];
     const good = all.filter((x): x is Extract<typeof x, { ok: true }> => x.ok);
     if (good.some((x) => x.header.typ !== "pf-keychange+jwt")) return ["a signature isn't a pf-keychange+jwt token"];
