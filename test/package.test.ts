@@ -70,8 +70,8 @@ report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record
     "package: pfp --help and --version print to stdout and exit 0, and an unknown command exits 2 (0.92.4)", `${help.exitCode} ${version.stdout.toString().trim()} ${unknown.exitCode}`);
   const full = JSON.parse(readFileSync("package.json", "utf8")) as { sideEffects?: string[] };
   const ts = JSON.parse(readFileSync("tsconfig.json", "utf8")) as { compilerOptions: { declarationMap?: boolean } };
-  report(JSON.stringify(full.sideEffects) === JSON.stringify(["./dist/cli/*.js", "./src/cli/*.ts", "./scripts/browser/*.ts"]) && ts.compilerOptions.declarationMap === true,
-    "package: sideEffects names only the CLI (and the repository's own browser shims, which aren't shipped), and declarations map to the shipped source (0.92.4)");
+  report(JSON.stringify(full.sideEffects) === JSON.stringify(["./dist/cli/*.js", "./src/cli/*.ts"]) && ts.compilerOptions.declarationMap === true,
+    "package: sideEffects names only the CLI, and declarations map to the shipped source (0.92.4)");
 }
 const ver = await import("../src/verify");
 report(["checkPublish", "verifyRecord", "verifyPublished", "expandPage", "keysFromManifest", "verifyRegistryIndex", "propertyFactsIssues", "keyChangeIssues", "keyTransition", "checkSigned", "keyFromJwk", "verifyLetter", "unsafeTextIssues"].every((n) => typeof (ver as Record<string, unknown>)[n] === "function"),

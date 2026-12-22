@@ -2,9 +2,10 @@
  * Builds the file checker for the browser (scripts/browser/check-files.ts) into one script, for the website's check
  * page: bun build --target=browser, minified, as an IIFE that sets globalThis.pfpVerifyFiles.
  *
- * The checker's code imports node:crypto for digests and signatures. In the bundle that import is
- * scripts/browser/node-crypto.ts, which does the same with @noble/hashes and @noble/curves (MIT), so signatures are
- * verified on the page too. Nothing else from node is used; the bundle is checked for that (test/file-check.test.ts).
+ * The checker's code imports node:crypto for digests and signatures, and uses node's Buffer. The bundle is built with
+ * scripts/edge-build.ts, as personal-finance-protocol/verify/edge is: node:crypto is src/edge/node-crypto.ts, on
+ * @noble/hashes and @noble/curves (MIT), so signatures are verified on the page too, and Buffer is bundled privately.
+ * Nothing else from node is used; the bundle is checked for that (test/file-check.test.ts).
  *
  *   bun run scripts/build-check-bundle.ts [outfile]     default out/check-files.js
  */
@@ -12,6 +13,7 @@ import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { QuestionSet } from "../src/extensions/questionSets";
 import { Guideline } from "../src/core/guideline";
+import { edgePlugin } from "./edge-build";
 
 const root = resolve(import.meta.dir, "..");
 const jsonIn = (dir: string) => readdirSync(join(root, dir)).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(readFileSync(join(root, dir, f), "utf8")));
@@ -25,7 +27,7 @@ export async function buildCheckBundle(): Promise<string> {
     entrypoints: [join(root, "scripts/browser/check-files.ts")],
     target: "browser", format: "iife", minify: true,
     define: { __PFP_QUESTION_SETS__: JSON.stringify(sets), __PFP_GUIDELINES__: JSON.stringify(guidelines) },
-    plugins: [{ name: "node-crypto-for-the-browser", setup(b) { b.onResolve({ filter: /^(node:)?crypto$/ }, () => ({ path: join(root, "scripts/browser/node-crypto.ts") })); } }],
+    plugins: [edgePlugin()],
   });
   if (!out.success) throw new Error(`the browser file check didn't build:\n${out.logs.map(String).join("\n")}`);
   return `// The Personal Finance Protocol file check, built from src/check/files.ts by scripts/build-check-bundle.ts. Apache-2.0.\n${await out.outputs[0].text()}`;

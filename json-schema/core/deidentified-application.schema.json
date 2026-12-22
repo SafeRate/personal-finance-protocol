@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.92/deidentified-application.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.93/deidentified-application.schema.json",
   "title": "De-identified application",
   "description": "A full loan application's shape (income by job, assets, debts, properties owned, declarations, the subject property) with nothing identifying: an allowlist of strict objects, no free text, dates, names, or addresses, location no finer than a county, and figures coarsened. Travels on an anonymous quote request beside the scenario.",
   "x-stability": "stable",

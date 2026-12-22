@@ -1,4 +1,4 @@
-# Field dictionary (v0.92)
+# Field dictionary (v0.93)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 

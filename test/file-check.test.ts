@@ -214,21 +214,24 @@ const run = (files: unknown, opts: Parameters<typeof verifyFiles>[1] = {}) => ve
   report(!/\brequire\(\s*["']|\bimport\s*\(\s*["']|from\s*["']node:|["']node:[a-z]/.test(text), "bundle: builds, and imports no module (nothing from node) at run time");
   report(Buffer.byteLength(text) < 1024 * 1024, "bundle: under 1 MB", kb(Buffer.byteLength(text)));
   // run it as a page would: no node Buffer, no require
+  // what the page is given is signed here, with node; then the bundle runs as a page would, with no Buffer at all
+  // (0.93.0: the bundle no longer sets a global Buffer, so nothing it leaves behind can stand in for one)
+  const s = signed(product());
+  const pq = generateMlDsa("ML-DSA-44");
+  const hybrid = signRecord({ kind: "financing-product", record: product({ id: "example:harbor-pq" }), publisherId: INST, publishedAt: "2026-12-01T00:00:00Z" } as never, privateKey, "rk-1", [{ key: pq.secretKey, kid: "pq-1" }]);
+  const m = manifest({ recordKeys: [{ kid: "rk-1", jwk: ecJwk(pub) }, { kid: "pq-1", jwk: pq.jwk }, { kid: "rk-pq-1", jwk: lenderPq.jwk }] });
   const saved = (globalThis as { Buffer?: unknown }).Buffer;
   delete (globalThis as { Buffer?: unknown }).Buffer;
   let r: FilesReport | undefined, error = "";
   try {
     (0, eval)(text);
-    const s = signed(product());
-    const pq = generateMlDsa("ML-DSA-44");
-    const hybrid = signRecord({ kind: "financing-product", record: product({ id: "example:harbor-pq" }), publisherId: INST, publishedAt: "2026-12-01T00:00:00Z" } as never, privateKey, "rk-1", [{ key: pq.secretKey, kid: "pq-1" }]);
-    const m = manifest({ recordKeys: [{ kid: "rk-1", jwk: ecJwk(pub) }, { kid: "pq-1", jwk: pq.jwk }, { kid: "rk-pq-1", jwk: lenderPq.jwk }] });
     r = (globalThis as unknown as { pfpVerifyFiles: typeof verifyFiles }).pfpVerifyFiles([institution(), m, profile(), license("IL"), license("IN"), s, hybrid, { ...s, record: { ...s.record, programName: "changed" } }], { now: NOW });
   } catch (e) { error = e instanceof Error ? e.stack ?? e.message : String(e); }
   finally { (globalThis as { Buffer?: unknown }).Buffer = saved; }
   const sigs = r ? find(r, "cross:signature").map((c) => c.status) : [];
   report(!!r && sigs.join() === "pass,pass,fail", "bundle: with no node Buffer, it verifies ES256 and hybrid ML-DSA signatures and catches a changed record", error || show(r ? find(r, "cross:signature") : []));
   report(!!r && r.checks.some((c) => c.info && c.title.includes("single-family")), "bundle: sample screens run in the browser too");
+  report(!/globalThis\.Buffer\s*=|\bglobal\.Buffer\s*=/.test(text), "bundle: sets no global Buffer on the page (0.93.0)");
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

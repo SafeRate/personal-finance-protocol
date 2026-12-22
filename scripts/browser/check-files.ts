@@ -3,7 +3,6 @@
  * and calls `pfpVerifyFiles` on what the visitor pastes or drops. Everything runs on the page; nothing is uploaded.
  * The registry's question sets, and each guideline's id, version and vertical, are compiled in at build time.
  */
-import "./buffer-global";
 import { config } from "zod";
 import { verifyFiles, type VerifyFilesOptions } from "../../src/check/files";
 import type { QuestionSetT } from "../../src/extensions/questionSets";

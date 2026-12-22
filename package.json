@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.92.4",
+  "version": "0.93.0",
   "description": "The Personal Finance Protocol: an open schema and protocol for shopping loans, savings, insurance, and investments, by people and the AI agents they choose.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -30,13 +30,15 @@
       ],
       "verify": [
         "./dist/verify.d.ts"
+      ],
+      "verify/edge": [
+        "./dist/verify.d.ts"
       ]
     }
   },
   "sideEffects": [
     "./dist/cli/*.js",
-    "./src/cli/*.ts",
-    "./scripts/browser/*.ts"
+    "./src/cli/*.ts"
   ],
   "bin": {
     "pfp": "dist/cli/pfp.js"
@@ -61,11 +63,11 @@
     "SECURITY.md"
   ],
   "scripts": {
-    "build": "bun run scripts/build-attributes.ts && bun run scripts/build-webmcp.ts && tsc -p tsconfig.json && bun run scripts/build-json-schema.ts && bun run scripts/build-docs.ts && bun run scripts/build-kit.ts && bun run scripts/build-registry-index.ts",
+    "build": "bun run scripts/build-attributes.ts && bun run scripts/build-webmcp.ts && tsc -p tsconfig.json && bun run scripts/build-verify-edge.ts && bun run scripts/build-json-schema.ts && bun run scripts/build-docs.ts && bun run scripts/build-kit.ts && bun run scripts/build-registry-index.ts",
     "test": "bun run scripts/fetch-registry.ts --if-missing && bun run scripts/run-tests.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p workers/api/tsconfig.json && tsc -p tsconfig.check.json && bun run --cwd apps/site typecheck",
     "check": "bun run scripts/check-integration.ts",
-    "prepack": "tsc -p tsconfig.json",
+    "prepack": "tsc -p tsconfig.json && bun run scripts/build-verify-edge.ts",
     "keygen": "bun run scripts/kit/keygen.ts",
     "keychange": "bun run scripts/kit/keychange.ts"
   },
@@ -77,7 +79,6 @@
     "@fontsource/ibm-plex-mono": "5.2.5",
     "@fontsource/inter": "5.3.0",
     "@fontsource/inter-tight": "5.3.0",
-    "@noble/curves": "2.4.0",
     "@types/bun": "1.4.4",
     "@types/node": "^22.0.0",
     "ajv": "8.20.0",
@@ -101,6 +102,7 @@
   ],
   "homepage": "https://personalfinanceprotocol.org",
   "dependencies": {
+    "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@noble/post-quantum": "0.7.1",
     "tldts": "7.0.19"
@@ -160,6 +162,13 @@
       "bun": "./src/verify.ts",
       "types": "./dist/verify.d.ts",
       "default": "./dist/verify.js"
+    },
+    "./verify/edge": {
+      "types": "./dist/verify.d.ts",
+      "workerd": "./dist/verify-edge.mjs",
+      "worker": "./dist/verify-edge.mjs",
+      "browser": "./dist/verify-edge.mjs",
+      "default": "./dist/verify-edge.mjs"
     },
     "./json-schema/*": "./json-schema/*",
     "./conformance/*": "./conformance/*",

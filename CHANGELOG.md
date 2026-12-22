@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.93.0 — Verify in a Worker or a browser
+
+Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. A minor because it adds an entry, so a partner on `^0.92` takes it by changing the range.
+
+- **`personal-finance-protocol/verify/edge`:** the registry's checks (`verifyRecord`, `expandPage`, `propertyFactsIssues`, `verifyLetter`, `checkPublish`, `keysFromManifest` and the rest of `personal-finance-protocol/verify`) for a Cloudflare Worker without `nodejs_compat`, or a browser. A page can check a buyer's letter or a property's facts without sending them to a server.
+  - **It's the verifier's own code, not a second one.** It's built from `src/verify.ts`, with `node:crypto` replaced by `src/edge/node-crypto.ts`: ES256 is verified with `@noble/curves`, and ML-DSA with `@noble/post-quantum` as before. So it can't drift from the Node verifier, and its functions stay synchronous, with the same names and arguments.
+  - **It imports nothing from `node:` and sets no globals.** The Buffer the code uses is bundled privately with the entry, never set on `globalThis`.
+  - **Tests:** `test/verify-edge.test.ts` checks that, with no global Buffer, it gives exactly the Node verifier's answers on `conformance/signing.json`, `conformance/batch.json`, a hybrid-signed letter and tampered copies of each. It also checks that the entry exports what `/verify` does, and runs it inside workerd with no `nodejs_compat`.
+  - Make keys with the edge entry's own `keysFromManifest` or `keyFromJwk`: a key from the Node entry isn't one it knows.
+- **`@noble/curves` (MIT) is a declared dependency,** at 2.4.0. It was already installed as a dependency of `@noble/post-quantum`, at the same version.
+- **The website's file check and pages use the same replacement** (it moved from `scripts/browser/` to `src/edge/`), now with HMACs and a constant-time compare. The file check no longer sets a global Buffer on the page.
+
 ## 0.92.4 — Smaller bundles, source on click, a quieter CLI
 
 Published 2026-12-22. Patch: no schema changes. The auditor's quick wins after 0.92.3.

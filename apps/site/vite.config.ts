@@ -105,7 +105,7 @@ function content(): Plugin {
 
 /**
  * The protocol's code imports node:crypto for digests and signatures. The server has it. In a browser that import is
- * scripts/browser/node-crypto.ts, which does the same with @noble/hashes and @noble/curves, as it is for the file
+ * src/edge/node-crypto.ts, which does the same with @noble/hashes and @noble/curves, as it is for the file
  * check's own bundle (scripts/build-check-bundle.ts). The explorer and the WebMCP tools run the protocol's code there.
  */
 function cryptoForTheBrowser(): Plugin {
@@ -114,7 +114,7 @@ function cryptoForTheBrowser(): Plugin {
     enforce: "pre",
     resolveId(source) {
       return this.environment.name === "client" && /^(node:)?crypto$/.test(source)
-        ? join(REPO, "scripts/browser/node-crypto.ts")
+        ? join(REPO, "src/edge/node-crypto.ts")
         : undefined;
     },
   };

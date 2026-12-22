@@ -172,7 +172,7 @@ const plainObject = (x: unknown): x is Record<string, unknown> => !!x && typeof 
  * A JWK, or a bare { alg, pub }, put in the ring by mistake is the caller's error, said as such ("bad_key"), not
  * mistaken for a malformed token.
  */
-// Judged by shape, not instanceof: the browser file check carries its own KeyObject (scripts/browser/node-crypto.ts).
+// Judged by shape, not instanceof: the edge builds carry their own KeyObject (src/edge/node-crypto.ts).
 const keyObjectLike = (k: unknown) => k instanceof KeyObject || (plainObject(k) && typeof k.asymmetricKeyType === "string");
 function isSigningKey(e: unknown): e is SigningKey {
   if (keyObjectLike(e)) return true;

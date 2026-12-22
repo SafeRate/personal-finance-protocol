@@ -21,6 +21,7 @@ const SUITES = [
   "test/shopper-dids.test.ts",
   "test/property-facts.test.ts",
   "test/edge-signer.test.ts",
+  "test/verify-edge.test.ts",
   "test/signing-vectors.test.ts",
   "test/kit-scripts.test.ts",
   "test/batch.test.ts",

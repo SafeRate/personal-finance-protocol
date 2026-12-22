@@ -108,6 +108,10 @@ the ring from a manifest for you.
   same signer without property facts, and carries no zod: about 42 KB minified instead of about 186 KB.
 - **To run the registry's own checks in your tests,** import them from `personal-finance-protocol/verify`
   (`checkPublish`, `verifyRecord`, `expandPage`, `keysFromManifest`, `keyChangeIssues`), in Node or Bun.
+- **To verify in a Worker without `nodejs_compat`, or in a browser,** import the same checks from
+  `personal-finance-protocol/verify/edge`. It's the verifier's own code built without `node:`, so it gives the same
+  answers, synchronously, with the same function names. Make keys with its own `keysFromManifest` or `keyFromJwk`: a
+  key from the Node entry isn't one the edge entry knows.
 
 Load the signer once per Worker instance, not once per request. Signing speed has been measured once: about 17 ms per
 ML-DSA-65 signature in Bun, by one partner. Nobody has measured workerd or cold starts, so measure your own before you
