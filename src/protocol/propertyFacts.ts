@@ -13,12 +13,20 @@ import { canonicalHashMatches } from "../core/canonical";
 import { checkSigned, signClaims, signedIssue, unsignedFields, type SignKey, type Signer } from "./signatures";
 import type { SigningKey } from "./registry";
 import { PropertyFacts, PROPERTY_FACTS_TYP, propertyFactsBody, propertyFactsClaims, normalPropertyFacts, type PropertyFactsT } from "./propertyFactsRecord";
+import { propertyFactAttributeIssues, REGISTERED_ATTRIBUTES, type AttributeDef } from "./propertyFactAttributes";
 export * from "./propertyFactsRecord";
+export * from "./propertyFactAttributes";
 
-/** The service signs the record with one of its keys; `also` cosigns it with more (a hybrid record: ES256 and ML-DSA). */
-export function signPropertyFacts(r: Omit<z.input<typeof PropertyFacts>, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = []): PropertyFactsT {
+/**
+ * The service signs the record with one of its keys; `also` cosigns it with more (a hybrid record: ES256 and ML-DSA).
+ * 0.95.0: each fact must name a registered attribute with a value it allows, or it throws; pass `attributes` (a newer
+ * registry's) to sign attributes registered after this release.
+ */
+export function signPropertyFacts(r: Omit<z.input<typeof PropertyFacts>, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = [], opts: { attributes?: readonly AttributeDef[] } = {}): PropertyFactsT {
   // hash the record as the schema reads it (defaults filled in), so the checker hashes the same thing
   const normal = normalPropertyFacts(r);
+  const bad = propertyFactAttributeIssues(normal.facts, opts.attributes);
+  if (bad.length) throw new Error(`property facts name an attribute the registry doesn't have, or a value it doesn't allow: ${bad.join("; ").slice(0, 600)}`);
   return { ...normal, ...signClaims(PROPERTY_FACTS_TYP, propertyFactsClaims(normal), { key, kid }, also) };
 }
 
@@ -28,12 +36,17 @@ export function signPropertyFacts(r: Omit<z.input<typeof PropertyFacts>, "signat
  * every algorithm the keys require, hybrid from 0.68.0 (checkSigned). `serviceKeys` are the keys the named service lists
  * at its own domain, pinned like any publisher's. A test record is never relied on: it's refused unless `allowTest` is set,
  * as a test harness would.
+ *
+ * 0.95.0: with `attributes`, each fact must also name a registered attribute with a value it allows: `true` for this
+ * release's registry, or a list (a newer registry's). It's off by default, so an attribute registered after this
+ * release isn't refused by it; a provider that wants the check asks for it.
  */
-export function propertyFactsIssues(received: unknown, serviceKeys: (domain: string) => Record<string, SigningKey> | undefined, at: string, opts: { allowTest?: boolean } = {}): string[] {
+export function propertyFactsIssues(received: unknown, serviceKeys: (domain: string) => Record<string, SigningKey> | undefined, at: string, opts: { allowTest?: boolean; attributes?: true | readonly AttributeDef[] } = {}): string[] {
   const p = PropertyFacts.safeParse(received);
   if (!p.success) return p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   const r = p.data;
   if (r.test && !opts.allowTest) return ["test property facts can't be relied on in a real application"];
+  if (opts.attributes) { const bad = propertyFactAttributeIssues(r.facts, opts.attributes === true ? REGISTERED_ATTRIBUTES : opts.attributes); if (bad.length) return bad; }
   const extra = unsignedFields(received, r);
   if (extra.length) return [`the property facts carry fields the signature doesn't cover (${extra.join(", ")})`];
   const keys = serviceKeys(r.service.domain);

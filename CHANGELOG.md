@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.95.0 — What partners stopped copying
+
+Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. From OKLocate, saferate-sign and Markets, each of which had copied a piece of the protocol by hand, and two of whose copies caused real bugs.
+
+- **`personal-finance-protocol/manifest`**: `Manifest`, `RecordKey`, `ManagedHost`, `KeyChange`, `PublicJwk`, `EcJwk`, `AkpJwk`, `CAPABILITIES`, `CAPABILITY_VERSION`, `PROTOCOL_NAME`, `SCHEMA_VERSION` and `validateWith`, with no crypto and nothing from `node:`, so a Worker without `nodejs_compat` checks its manifest against the registry's own schemas. Copies had missed that a compromised key needs `validUntil`, and that `validUntil` comes after `validFrom`.
+  - The JWK schemas moved to `protocol/jwk.ts` with a base64url decoder that doesn't use Buffer (`core/b64u.ts`). A test checks it against Buffer's round trip on 20,000 strings.
+  - `KeyChange` moved beside `RecordKey`.
+  - `Manifest` and the capabilities list moved to `protocol/manifestSchema.ts`. Its rules read a small `CAPABILITY_NEEDS` table instead of the operations table, and a test derives that table again from `OPERATIONS` and `OPERATION_ACCESS`.
+  - Every old import still works: `protocol`, `signatures` and `keyPinning` re-export what moved, and the entry exports the very schema objects the registry uses.
+- **`personal-finance-protocol/keygen`**: `generateRecordKeys({ kidPrefix, mlDsa?, validFrom? })`, `generateMlDsa` and `mlDsaFromSeed`, on Web Crypto and `@noble/post-quantum`, with no zod and nothing from `node:` (about 25 KB). The private halves come back as two objects, so each can be stored on its own.
+  - The ML-DSA key is listed `required`. **`pfp keygen` now lists it as required too**, as OKLocate and Markets already do; before, it didn't.
+- **`personal-finance-protocol/property-facts`**: the schema, `MATCH_PRECISION`, the new `MatchPrecision` and `PropertyFactsInput` types, and the claims, with no crypto.
+- **Property facts against the attribute registry.** Both signers refuse a fact whose `attributeId` isn't registered, or whose value its attribute doesn't allow (type, enum values, range), with the new `bad-attribute` code on the edge signer. Pass `attributes` with a newer registry's list to sign an attribute registered since.
+  - `propertyFactAttributeIssues(facts)` runs the check on its own.
+  - `propertyFactsIssues` checks it only when asked (`attributes: true` or a list), so a verifier doesn't refuse an attribute registered after its release.
+  - OKLocate found the gap by changing an attributeId to one the registry doesn't have: both `normalPropertyFacts` and `propertyFactsIssues` passed it.
+- **The records signer (`/signer/records`), still without zod:**
+  - `signEvidence`, with `evidenceClaims` and `EVIDENCE_TYP`, signs a signing service's evidence with the claims `evidenceSignatureIssues` checks. It fills the schema's defaults the way the schema does; a test holds that to `SignatureEvidence.parse` and verifies the result on every conformance fixture. Evidence without its ids is refused with the new `bad-evidence` code.
+  - `recordKeyIssues` checks a manifest's keys with `RecordKey`'s rules; a test holds it to `RecordKey`.
+  - Also `mlDsaPublicFromSeed` and `SCHEMA_VERSION`. `SCHEMA_VERSION` now lives in `core/version.ts`, which imports nothing, and `primitives` re-exports it.
+- **`signPages`:**
+  - A page is kept from `previous` by its content: its records, publishedAt aside, in order, with its stored text still matching what was signed and signed by the current kids. A kept page keeps the publishedAt it was signed with. In 0.94 a new publishedAt re-signed every page.
+  - Records may leave publishedAt to `opts.publishedAt`.
+  - `standalone` records (an institution, licenses) are each signed on their own and served on array pages, kept the same way.
+  - The index carries `schemaVersion`, so it's a `HostedRecordIndex` as returned.
+- **Signing services.**
+  - `pfp init --role signing_service` writes a manifest that only publishes keys, with no institution record and no records URL. An optional `--publisher-id` names it, since a registry files a publisher and its key changes under `publisher.institutionId`; give `pfp keychange --publisher-id` the same id.
+  - `pfp check <domain>` no longer warns that a keys-only manifest names no institution.
+  - `/verify` and `/verify/edge` export `evidenceSignatureIssues` and `evidenceIssues`.
+  - A test rotates a keys-only manifest with `pfp keychange` and passes the result through `pfp check --file`.
+
 ## 0.94.1 — From Markets adopting signPages
 
 Published 2026-12-22. Patch: no schema changes. From Markets moving its paged index onto `signPages`: 1,857 live staging records on 8 pages, and a second run signs none.

@@ -30,8 +30,14 @@
 import { ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { publishedRecordClaims, RECORD_TYP, PAGE_TYP, pageClaims, pageEnvelope, pageRoot, STANDALONE, type PublishableKind, MAX_HOSTED_RECORDS, MAX_HOSTED_PAGE_BYTES, MAX_HOSTED_PAGES, type PageRecordT, type PageEnvelopeT } from "../protocol/recordClaims";
 import { digestOf } from "../core/digestCore";
+import { canonicalJson } from "../core/canonical";
+import { SCHEMA_VERSION } from "../core/version";
+import { evidenceClaims, withEvidenceDefaults, EVIDENCE_TYP } from "../protocol/evidenceClaims";
 
 export { canonicalJson, canonicalHash } from "../core/canonical";
+export { evidenceClaims, withEvidenceDefaults, EVIDENCE_TYP } from "../protocol/evidenceClaims";
+export { SCHEMA_VERSION } from "../core/version";
+export { recordKeyIssues } from "../protocol/jwkCheck";
 export { publishedRecordClaims, RECORD_TYP, PAGE_TYP, pageClaims, pageEnvelope, pageRoot, recordLeaf, MAX_HOSTED_RECORDS, MAX_HOSTED_PAGE_BYTES, MAX_HOSTED_PAGES, type PageRecordT, type PageEnvelopeT } from "../protocol/recordClaims";
 
 /** An ES256 private key as a JWK: P-256 only. */
@@ -74,16 +80,26 @@ export interface RecordSigner {
    * Give each group's records in a stable order (by id, say). `pageUrl(index, { shard, part })` names each page; `part`
    * counts within a shard from 0.
    *
-   * 0.94.1: publishedAt is in each page's signed envelope, so a page is kept only when its records' publishedAt is
-   * last run's too. A job that stamps publishedAt with the time it runs re-signs every page on every run. Give a group
-   * whose records haven't changed last run's publishedAt (per shard, say), and a new one only to a group that changed.
+   * 0.95.0: a page is kept by its content: the same records (kind, publisher, host, record) in the same order,
+   * publishedAt aside, so a job that stamps every run with a new publishedAt (or leaves it to opts.publishedAt) keeps
+   * unchanged pages, which keep the publishedAt they were signed with. (In 0.94 a new publishedAt re-signed every page.)
+   * The index carries the package's schemaVersion, so it's a HostedRecordIndex as returned.
    */
-  signPages(records: PageRecordT[], opts: SignPagesOptions): Promise<SignedPages>;
+  signPages(records: SignPagesRecord[], opts: SignPagesOptions): Promise<SignedPages>;
+  /**
+   * 0.95.0: signs a signing service's evidence, as signEvidence does (protocol/signing): the schema's defaults filled
+   * in, then the claims over its hash, typed pf-evidence+jwt. It doesn't check the evidence's shape (that takes zod):
+   * check it with validateWith(SignatureEvidence, …) or evidenceSignatureIssues in your tests.
+   */
+  signEvidence<T extends { signatureRequestId: string; envelopeId: string }>(evidence: T): Promise<Omit<T, "signature" | "cosignatures"> & { test: boolean } & Signed>;
 }
 
+/** A record for signPages (0.95.0: publishedAt may be left to opts.publishedAt). */
+export type SignPagesRecord = Omit<PageRecordT, "publishedAt"> & { publishedAt?: string };
 /** How signPages lays records out (0.94.0). */
 export type SignPagesOptions = {
-  pageUrl: (index: number, page: { shard?: string; part: number }) => string;
+  /** Names each page. 0.95.0: `standalone` is set for a page of records signed on their own. */
+  pageUrl: (index: number, page: { shard?: string; part: number; standalone?: true }) => string;
   shard?: (record: PageRecordT) => string;
   maxRecords?: number;
   maxBytes?: number;
@@ -91,11 +107,19 @@ export type SignPagesOptions = {
   updatedAt?: string;
   /** The last run's result (its `pages` are enough), so pages that didn't change are kept rather than signed again. */
   previous?: { pages: readonly (HostedIndexPage & { body: string })[] };
+  /** 0.95.0: the publishedAt of records signed now that don't carry one. Records on a kept page keep the one they had. */
+  publishedAt?: string;
+  /**
+   * 0.95.0: records that must stand alone (institution, license, person profile, provider profile) or that you want
+   * signed on their own: each signed by itself and served on pages that are JSON arrays of published records, after
+   * the signed pages (not sharded; pageUrl gets standalone: true), kept from `previous` the same way.
+   */
+  standalone?: SignPagesRecord[];
 };
 /** A page entry in a hosted record index, as HostedRecordIndex reads it. */
 export type HostedIndexPage = { url: string; kind?: PublishableKind; count: number; bytes: number; sha256: string; updatedAt: string };
 /** What signPages returns: the index to serve at `records`, and each page's exact text with its URL. */
-export type SignedPages = { index: { pages: HostedIndexPage[] }; pages: (HostedIndexPage & { body: string })[] };
+export type SignedPages = { index: { schemaVersion: string; pages: HostedIndexPage[] }; pages: (HostedIndexPage & { body: string })[] };
 /** Room left on a page for its envelope and signatures (an ML-DSA-87 signature is about 6 KB as base64url). */
 const PAGE_OVERHEAD = 32 * 1024;
 
@@ -108,7 +132,7 @@ export type SignerErrorCode =
   | "missing-key" | "missing-kid" | "same-kid" | "bad-es256-key" | "bad-mldsa-key"
   | "private-field-in-manifest" | "duplicate-kid" | "key-not-listed" | "key-mismatch" | "ambiguous-key"
   | "key-compromised" | "key-not-yet-valid" | "key-expired" | "bad-key-date"
-  | "bad-token-type" | "bad-page" | "page-too-large";
+  | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence";
 /**
  * A signer's refusal (0.92.0): an Error, so existing catch blocks keep working, with a stable `code`. Its message names
  * kids, fields and dates only, never key material.
@@ -166,6 +190,14 @@ function compromisedCheck(publicKey: string, published: readonly PublishedKey[] 
 }
 
 /** The ML-DSA public key a seed derives, base64url, checking the algorithm and seed first. */
+/**
+ * 0.95.0: the ML-DSA public key (an AKP JWK) a seed determines, so a Worker can list or check its own key without a
+ * second pin of @noble/post-quantum. Throws a SignerError (bad-mldsa-key) for ML-DSA-44 or a seed that isn't 32 bytes.
+ */
+export function mlDsaPublicFromSeed(alg: "ML-DSA-65" | "ML-DSA-87", seed: Uint8Array | string): { kty: "AKP"; alg: "ML-DSA-65" | "ML-DSA-87"; pub: string } {
+  const k = mlDsaPublic(alg, seed);
+  return { kty: "AKP", alg: k.alg, pub: k.pub };
+}
 function mlDsaPublic(alg: unknown, seedIn: unknown): { alg: "ML-DSA-65" | "ML-DSA-87"; seed: Uint8Array; pub: string } {
   if (typeof alg !== "string" || !Object.hasOwn(ML, alg)) fail("bad-mldsa-key", `the ML-DSA key must be ML-DSA-65 or ML-DSA-87, not ${String(alg).slice(0, 20)}: ML-DSA-44 doesn't meet the requirement`);
   let seed: unknown = seedIn;
@@ -278,75 +310,119 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
     signClaims,
     async signRecord(p) { return { ...p, ...(await signClaims(RECORD_TYP, publishedRecordClaims(p))) }; },
     signPage,
+    async signEvidence(evidence) {
+      if (!evidence || typeof evidence.signatureRequestId !== "string" || typeof evidence.envelopeId !== "string") fail("bad-evidence", "evidence needs its signatureRequestId and envelopeId");
+      const { signature: _s, cosignatures: _c, ...rest } = evidence as typeof evidence & { signature?: unknown; cosignatures?: unknown };
+      const normal = withEvidenceDefaults(rest as typeof rest & { signatureRequestId: string; envelopeId: string }) as Omit<typeof evidence, "signature" | "cosignatures"> & { test: boolean };
+      return { ...normal, ...(await signClaims(EVIDENCE_TYP, evidenceClaims(normal as never))) };
+    },
     async signPages(records, opts) {
       const o = opts ?? ({} as SignPagesOptions);
-      if (!Array.isArray(records) || !records.length) fail("bad-page", "there are no records to sign");
+      const standalone = o.standalone ?? [];
+      if (!Array.isArray(records) || !Array.isArray(standalone) || records.length + standalone.length === 0) fail("bad-page", "there are no records to sign");
       if (typeof o.pageUrl !== "function") fail("bad-page", "signPages needs pageUrl, which names each page's URL");
       const maxRecords = o.maxRecords ?? MAX_HOSTED_RECORDS, maxBytes = o.maxBytes ?? MAX_HOSTED_PAGE_BYTES;
       if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > MAX_HOSTED_RECORDS) fail("bad-page", `maxRecords is 1 to ${MAX_HOSTED_RECORDS}`);
       if (!Number.isInteger(maxBytes) || maxBytes <= PAGE_OVERHEAD || maxBytes > MAX_HOSTED_PAGE_BYTES) fail("bad-page", `maxBytes is more than ${PAGE_OVERHEAD} and at most ${MAX_HOSTED_PAGE_BYTES}`);
       const alone = records.find((r) => (STANDALONE as readonly string[]).includes(r?.kind));
-      if (alone) fail("bad-page", `${alone.kind} records stand alone: sign each with signRecord, never on a page`);
+      if (alone) fail("bad-page", `${alone.kind} records stand alone: pass them as standalone, never on a signed page`);
       const updatedAt = o.updatedAt ?? now().toISOString();
       if (Number.isNaN(Date.parse(updatedAt))) fail("bad-key-date", `updatedAt ${String(updatedAt).slice(0, 40)} isn't a time`);
+      if (o.publishedAt !== undefined && Number.isNaN(Date.parse(o.publishedAt))) fail("bad-key-date", `publishedAt ${String(o.publishedAt).slice(0, 40)} isn't a time`);
+      // 0.95.0: a record without publishedAt takes opts.publishedAt (records kept from previous keep theirs)
+      const stamp = (r: SignPagesRecord): PageRecordT => {
+        const at = r.publishedAt ?? o.publishedAt;
+        if (!at) fail("bad-page", "a record needs its publishedAt, or give opts.publishedAt for records signed now");
+        return { ...r, publishedAt: at } as PageRecordT;
+      };
+      /** What a record says, publishedAt aside: a page or record whose content is unchanged is kept. */
+      const contentOf = (r: { kind?: unknown; record?: unknown; publisherId?: unknown; host?: unknown }) => canonicalJson({ kind: r.kind, record: r.record, publisherId: r.publisherId, ...(r.host ? { host: r.host } : {}) });
 
       // group by shard (sorted keys, so input order doesn't move a group), then fill pages by count and estimated size
-      const groups = new Map<string | undefined, PageRecordT[]>();
-      for (const r of records) { const k = o.shard ? String(o.shard(r)) : undefined; (groups.get(k) ?? groups.set(k, []).get(k)!).push(r); }
-      const keys = [...groups.keys()].sort((a, b) => (a ?? "") < (b ?? "") ? -1 : (a ?? "") > (b ?? "") ? 1 : 0);
-      const budget = maxBytes - PAGE_OVERHEAD, size = (r: PageRecordT) => enc.encode(JSON.stringify(r)).length + 1;
-      const chunks: { shard?: string; records: PageRecordT[] }[] = [];
-      for (const k of keys) {
-        let cur: PageRecordT[] = [], used = 0;
-        for (const r of groups.get(k)!) {
-          const s = size(r);
-          if (s > budget) fail("page-too-large", `a record (${String(r.kind).slice(0, 40)}) weighs ${s} bytes, more than a page of at most ${maxBytes} bytes can carry`);
-          if (cur.length && (cur.length >= maxRecords || used + s > budget)) { chunks.push({ shard: k, records: cur }); cur = []; used = 0; }
-          cur.push(r); used += s;
+      const budget = maxBytes - PAGE_OVERHEAD, size = (r: SignPagesRecord) => enc.encode(JSON.stringify(r)).length + 1;
+      const chunk = (list: SignPagesRecord[], perRecordExtra: number, sharded: boolean) => {
+        const groups = new Map<string | undefined, SignPagesRecord[]>();
+        for (const r of list) { const k = sharded && o.shard ? String(o.shard(stamp(r))) : undefined; (groups.get(k) ?? groups.set(k, []).get(k)!).push(r); }
+        const keys = [...groups.keys()].sort((x, y) => (x ?? "") < (y ?? "") ? -1 : (x ?? "") > (y ?? "") ? 1 : 0);
+        const out: { shard?: string; records: SignPagesRecord[] }[] = [];
+        for (const k of keys) {
+          let cur: SignPagesRecord[] = [], used = 0;
+          for (const r of groups.get(k)!) {
+            const s = size(r) + perRecordExtra;
+            if (s > budget) fail("page-too-large", `a record (${String(r.kind).slice(0, 40)}) weighs ${s} bytes, more than a page of at most ${maxBytes} bytes can carry`);
+            if (cur.length && (cur.length >= maxRecords || used + s > budget)) { out.push({ shard: k, records: cur }); cur = []; used = 0; }
+            cur.push(r); used += s;
+          }
+          if (cur.length) out.push({ shard: k, records: cur });
         }
-        if (cur.length) chunks.push({ shard: k, records: cur });
-      }
+        return out;
+      };
+      const SIGNATURES = 12 * 1024;   // a record signed on its own carries both signatures, about 9 KB with ML-DSA-87
+      // standalone records aren't sharded: they're few, and shard is written for the paged ones
+      const chunks = [...chunk(records, 0, true).map((c) => ({ ...c, standalone: false })), ...chunk(standalone, SIGNATURES, false).map((c) => ({ ...c, standalone: true }))];
+      if (chunks.length > MAX_HOSTED_PAGES) fail("page-too-large", `the records need ${chunks.length} pages; an index lists at most ${MAX_HOSTED_PAGES}`);
 
-      // a previous page is kept only when it's the same page: URL, envelope and records, signed by these kids
+      // a previous page is kept when it's the same page by content: its URL, and its records' kinds, publisher, host and
+      // records, in order, publishedAt aside; its body untouched (its records still hash to what was signed); and signed
+      // by this signer's kids, so a rotation re-signs everything
       const before = new Map((o.previous?.pages ?? []).map((pg) => [pg.url, pg]));
-      const kidOf = (t: unknown) => { try { return (JSON.parse(atob(String(t).split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))) as { kid?: unknown }).kid; } catch { return undefined; } };
-      const keep = (url: string, recs: PageRecordT[]): (HostedIndexPage & { body: string }) | undefined => {
+      const headerOf = (t: unknown) => { try { return JSON.parse(atob(String(t).split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))) as { kid?: unknown }; } catch { return {}; } };
+      const payloadOf = (t: unknown) => { try { return new TextDecoder().decode(fromB64u(String(t).split(".")[1])); } catch { return ""; } };
+      const ours = (sig: { token?: unknown } | undefined, cos: { token?: unknown }[] | undefined) => {
+        const kids = [headerOf(sig?.token).kid, ...(cos ?? []).map((c) => headerOf(c?.token).kid)];
+        return kids.length === 2 && kids[0] === es256.kid && kids[1] === mlDsa.kid;
+      };
+      const keep = (url: string, recs: SignPagesRecord[], alone: boolean): (HostedIndexPage & { body: string }) | undefined => {
         const pg = before.get(url);
-        if (!pg || typeof pg.body !== "string") return undefined;
-        const want = pageEnvelope(recs, url);
-        if (!want.ok) return undefined;
+        if (!pg || typeof pg.body !== "string" || digestOf(pg.body) !== pg.sha256) return undefined;
+        const bytes = enc.encode(pg.body).length;
+        if (bytes > maxBytes) return undefined;
         try {
-          const old = JSON.parse(pg.body) as { batch?: { envelope?: unknown; signature?: { token?: unknown }; cosignatures?: { token?: unknown }[] }; records?: PageRecordT[] };
-          const b = old.batch, kids = [kidOf(b?.signature?.token), ...(b?.cosignatures ?? []).map((c) => kidOf(c?.token))];
-          if (JSON.stringify(b?.envelope) !== JSON.stringify(want.envelope) || !Array.isArray(old.records) || pageRoot(old.records) !== want.envelope.merkleRoot) return undefined;
-          if (kids.length !== 2 || kids[0] !== es256.kid || kids[1] !== mlDsa.kid) return undefined;   // re-signed after a rotation
-          const bytes = enc.encode(pg.body).length;
-          if (bytes > maxBytes || digestOf(pg.body) !== pg.sha256) return undefined;
-          return { url, ...(want.envelope.kind !== "mixed" ? { kind: want.envelope.kind as PublishableKind } : {}), count: recs.length, bytes, sha256: pg.sha256, updatedAt: pg.updatedAt, body: pg.body };
+          const old = JSON.parse(pg.body) as unknown;
+          let kept: { kind?: unknown; record?: unknown; publisherId?: unknown; host?: unknown }[];
+          if (alone) {
+            if (!Array.isArray(old)) return undefined;
+            const list = old as (PageRecordT & Signed & { cosignatures?: Jws[] })[];
+            // each record still says what its own signature covers, and is signed by these kids
+            if (!list.every((r) => ours(r?.signature, r?.cosignatures) && payloadOf(r.signature.token) === JSON.stringify(publishedRecordClaims(r)))) return undefined;
+            kept = list;
+          } else {
+            const page = old as { batch?: { envelope?: PageEnvelopeT; signature?: { token?: unknown }; cosignatures?: { token?: unknown }[] }; records?: PageRecordT[] };
+            const e = page.batch?.envelope;
+            if (!e || !Array.isArray(page.records) || e.page !== url || e.leafCount !== page.records.length || pageRoot(page.records) !== e.merkleRoot) return undefined;
+            if (!ours(page.batch?.signature, page.batch?.cosignatures) || payloadOf(page.batch?.signature?.token) !== JSON.stringify(pageClaims(e))) return undefined;
+            kept = page.records;
+          }
+          if (kept.length !== recs.length || kept.some((r, i) => contentOf(r) !== contentOf(recs[i]))) return undefined;
+          const kinds = new Set(recs.map((r) => r.kind));
+          return { url, ...(kinds.size === 1 ? { kind: recs[0].kind as PublishableKind } : {}), count: recs.length, bytes, sha256: pg.sha256, updatedAt: pg.updatedAt, body: pg.body };
         } catch { return undefined; }
       };
-      if (chunks.length > MAX_HOSTED_PAGES) fail("page-too-large", `the records need ${chunks.length} pages; an index lists at most ${MAX_HOSTED_PAGES}`);
-      const out: (HostedIndexPage & { body: string })[] = [], seen = new Set<string>(), parts = new Map<string | undefined, number>();
-      const place = async (shard: string | undefined, recs: PageRecordT[]): Promise<void> => {
-        const part = parts.get(shard) ?? 0, index = out.length;
+
+      const out: (HostedIndexPage & { body: string })[] = [], seen = new Set<string>(), parts = new Map<string, number>();
+      const place = async (shard: string | undefined, recs: SignPagesRecord[], alone: boolean): Promise<void> => {
+        const partKey = `${alone ? "s" : "p"}:${shard ?? ""}`, part = parts.get(partKey) ?? 0, index = out.length;
         if (index >= MAX_HOSTED_PAGES) fail("page-too-large", `the records need more than ${MAX_HOSTED_PAGES} pages, the most an index may list`);
-        const url = o.pageUrl(index, { ...(shard !== undefined ? { shard } : {}), part });
+        const url = o.pageUrl(index, { ...(shard !== undefined ? { shard } : {}), part, ...(alone ? { standalone: true as const } : {}) });
         if (typeof url !== "string" || !url) fail("bad-page", `pageUrl gave no URL for page ${index}`);
         if (seen.has(url)) fail("bad-page", `pageUrl gave ${url.slice(0, 200)} for two pages`);
-        const kept = keep(url, recs);
-        if (kept) { seen.add(url); parts.set(shard, part + 1); out.push(kept); return; }
-        const signed = await signPage(recs, url), body = JSON.stringify(signed), bytes = enc.encode(body).length;
+        const kept = keep(url, recs, alone);
+        if (kept) { seen.add(url); parts.set(partKey, part + 1); out.push(kept); return; }
+        const stamped = recs.map(stamp);
+        const body = alone ? JSON.stringify(await Promise.all(stamped.map(async (r) => ({ ...r, ...(await signClaims(RECORD_TYP, publishedRecordClaims(r))) }))))
+          : JSON.stringify(await signPage(stamped, url));
+        const bytes = enc.encode(body).length;
         if (bytes > maxBytes) {   // the estimate fell short (rare): halve the page and place both halves
           if (recs.length === 1) fail("page-too-large", `a page of one record is ${bytes} bytes, more than ${maxBytes}`);
           const mid = Math.ceil(recs.length / 2);
-          await place(shard, recs.slice(0, mid)); await place(shard, recs.slice(mid)); return;
+          await place(shard, recs.slice(0, mid), alone); await place(shard, recs.slice(mid), alone); return;
         }
-        seen.add(url); parts.set(shard, part + 1);
+        seen.add(url); parts.set(partKey, part + 1);
         const kinds = new Set(recs.map((r) => r.kind));
         out.push({ url, ...(kinds.size === 1 ? { kind: recs[0].kind as PublishableKind } : {}), count: recs.length, bytes, sha256: digestOf(body), updatedAt, body });
       };
-      for (const c of chunks) await place(c.shard, c.records);
-      return { index: { pages: out.map(({ body: _b, ...page }) => page) }, pages: out };
+      for (const c of chunks) await place(c.shard, c.records, c.standalone);
+      return { index: { schemaVersion: SCHEMA_VERSION, pages: out.map(({ body: _b, ...page }) => page) }, pages: out };
     },
   };
 }

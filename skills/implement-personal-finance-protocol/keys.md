@@ -99,7 +99,7 @@ the ring from a manifest for you.
 - **Every refusal is a `SignerError` with a stable `code` (0.92.0):** `key-not-listed`, `key-mismatch`, `key-expired`,
   `key-not-yet-valid`, `key-compromised`, `private-field-in-manifest`, `duplicate-kid`, `ambiguous-key`, `bad-key-date`,
   `bad-es256-key`, `bad-mldsa-key`, `missing-key`, `missing-kid`, `same-kid`, `bad-token-type`, `bad-page`,
-  `page-too-large` (0.94.0). A scheduled
+  `page-too-large` (0.94.0), `bad-attribute`, `bad-evidence` (0.95.0). A scheduled
   job can record the code when it signs nothing. Match on the code, never the message. The codes are part of the
   contract (VERSIONING.md, "The package"); messages may be reworded in any release, and name kids and dates, never key
   material.
@@ -110,12 +110,33 @@ the ring from a manifest for you.
   the index is always of what you serve. Write the pages, then the index, in one step. Pass `shard` (a date, a state)
   and the last run's result as `previous`, and pages that didn't change are kept as they were: a signature is new
   each time it's made, so a page signed again would have a new hash, and every registry would read it again.
-  **publishedAt is part of what a page signs:** a job that stamps every record with the time it runs re-signs every
-  page on every run. Give a group whose records haven't changed last run's publishedAt, and a new one only to a group
-  that changed. Store each page's text as `signPages` returned it (cap `maxBytes` below your store's row size), since
-  `previous` needs the exact text.
+  From 0.95.0 a page is kept by its content (its records, publishedAt aside), so a job that stamps every run with a
+  new publishedAt, or leaves it to `opts.publishedAt`, keeps unchanged pages with the publishedAt they were signed
+  with. Records that stand alone (your institution, licenses) go in `standalone`, each signed on its own, on array
+  pages. The index carries `schemaVersion`. Store each page's text as `signPages` returned it (cap `maxBytes` below your
+  store's row size), since `previous` needs the exact text.
 - **If you sign only records and pages,** import from `personal-finance-protocol/signer/records` instead. It's the
   same signer without property facts, and carries no zod: about 42 KB minified instead of about 186 KB.
+- **Making keys in your own setup (0.95.0):** `personal-finance-protocol/keygen` has `generateRecordKeys({ kidPrefix })`,
+  `generateMlDsa` and `mlDsaFromSeed`, on Web Crypto and `@noble/post-quantum`, with no zod and nothing from `node:`.
+  It returns the private halves as two objects (`secrets.es256`, `secrets.mlDsa`), so each can go to its own secret,
+  and the public halves for `recordKeys`, the ML-DSA one `required`. Don't pin `@noble/post-quantum` yourself.
+  `pfp keygen` uses it, and from 0.95.0 lists the ML-DSA key as required too.
+- **Your manifest in a Worker (0.95.0):** import `Manifest`, `RecordKey`, `PublicJwk` and `SCHEMA_VERSION` from
+  `personal-finance-protocol/manifest`, which has no crypto and nothing from `node:`, and check it with
+  `validateWith(Manifest, manifest)`. They're the registry's own schemas: never copy them (copies have missed the rule
+  that a compromised key needs `validUntil`, and that `validUntil` comes after `validFrom`). In a Worker with no zod,
+  the records signer's `recordKeyIssues(recordKeys)` checks the same key rules, and `mlDsaPublicFromSeed` gives your
+  ML-DSA public key from its seed.
+- **A signing service's evidence (0.95.0):** the records signer's `signEvidence(evidence)` signs it with the claims
+  `evidenceSignatureIssues` checks (`evidenceClaims`, `EVIDENCE_TYP`), defaults filled in the way the schema fills them,
+  and no zod. `pfp init --role signing_service` writes a manifest that only publishes keys. To register with a registry
+  (for pinning and key alerts), give it `--publisher-id`: the registry files you, and your key changes, under
+  `publisher.institutionId`, so `pfp keychange --publisher-id` takes the same id.
+- **Property facts (0.95.0):** `personal-finance-protocol/property-facts` has the schema, `MatchPrecision` and
+  `PropertyFactsInput`, with no crypto. Both signers refuse a fact whose `attributeId` isn't in the attribute registry,
+  or whose value its attribute doesn't allow (`bad-attribute`); pass `attributes` with a newer registry's to sign one
+  registered since. `propertyFactAttributeIssues(facts)` runs the same check in your tests.
 - **To check a record's shape in a Worker,** use `validateWith(InstrumentPrice, input)` (0.94.1), which keeps only the
   schema you name. `validateRecord(kind, input)` looks the kind up among all of them, so it keeps every schema in your
   bundle (about 640 KB in one partner's Worker).

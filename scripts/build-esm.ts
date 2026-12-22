@@ -18,7 +18,7 @@ import { dirname, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
 /** Each ES module entry, as its export names it. */
-export const ESM_ENTRIES = { ".": "dist/esm/index.js", "./reference": "dist/esm/reference.js", "./webmcp": "dist/esm/webmcp.js", "./signer": "dist/esm/signer/index.js", "./signer/records": "dist/esm/signer/records.js", "./verify": "dist/esm/verify.js" } as const;
+export const ESM_ENTRIES = { ".": "dist/esm/index.js", "./reference": "dist/esm/reference.js", "./webmcp": "dist/esm/webmcp.js", "./signer": "dist/esm/signer/index.js", "./signer/records": "dist/esm/signer/records.js", "./verify": "dist/esm/verify.js", "./manifest": "dist/esm/manifest.js", "./keygen": "dist/esm/keygen.js", "./property-facts": "dist/esm/propertyFactsEntry.js" } as const;
 
 /** Rewrites one module's relative imports to the files they resolve to; returns the specifiers that resolve to nothing. */
 export function rewriteSpecifiers(file: string, text: string): { text: string; unresolved: string[] } {

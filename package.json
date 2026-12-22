@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.94.1",
+  "version": "0.95.0",
   "description": "The Personal Finance Protocol: an open schema and protocol for shopping loans, savings, insurance, and investments, by people and the AI agents they choose.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -33,6 +33,15 @@
       ],
       "verify/edge": [
         "./dist/verify.d.ts"
+      ],
+      "manifest": [
+        "./dist/manifest.d.ts"
+      ],
+      "keygen": [
+        "./dist/keygen.d.ts"
+      ],
+      "property-facts": [
+        "./dist/propertyFactsEntry.d.ts"
       ]
     }
   },
@@ -175,6 +184,33 @@
       "worker": "./dist/verify-edge.mjs",
       "browser": "./dist/verify-edge.mjs",
       "default": "./dist/verify-edge.mjs"
+    },
+    "./manifest": {
+      "source": "./src/manifest.ts",
+      "bun": "./src/manifest.ts",
+      "workerd": "./src/manifest.ts",
+      "worker": "./src/manifest.ts",
+      "types": "./dist/manifest.d.ts",
+      "import": "./dist/esm/manifest.js",
+      "default": "./dist/manifest.js"
+    },
+    "./keygen": {
+      "source": "./src/keygen.ts",
+      "bun": "./src/keygen.ts",
+      "workerd": "./src/keygen.ts",
+      "worker": "./src/keygen.ts",
+      "types": "./dist/keygen.d.ts",
+      "import": "./dist/esm/keygen.js",
+      "default": "./dist/keygen.js"
+    },
+    "./property-facts": {
+      "source": "./src/propertyFactsEntry.ts",
+      "bun": "./src/propertyFactsEntry.ts",
+      "workerd": "./src/propertyFactsEntry.ts",
+      "worker": "./src/propertyFactsEntry.ts",
+      "types": "./dist/propertyFactsEntry.d.ts",
+      "import": "./dist/esm/propertyFactsEntry.js",
+      "default": "./dist/propertyFactsEntry.js"
     },
     "./json-schema/*": "./json-schema/*",
     "./conformance/*": "./conformance/*",

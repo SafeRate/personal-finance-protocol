@@ -1,7 +1,7 @@
-# Requirements checklist (v0.94)
+# Requirements checklist (v0.95)
 
 Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 339 statements:
-2 SHOULD NOT, 112 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 67 ONLY, 44 REQUIRED.
+2 SHOULD NOT, 112 MUST NOT, 62 MUST, 12 SHOULD, 41 REFUSED, 66 ONLY, 44 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-e879e4`: A patch release (0.94.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-92f807`: A patch release (0.95.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -440,6 +440,7 @@ the section as well. Each id is stable while the sentence's wording is.
 - [ ] **MUST NOT** `pfp-16-71a174`: A flood zone from a map is never a flood determination because it's signed.
 - [ ] **ONLY** `pfp-16-5b1f5e`: It carries an exact address and a detailed picture of a home, so it travels only with a consented application, in `submit_application`'s `propertyFacts`, and the application keeps each record exactly as received.
 - [ ] **MUST NOT** `pfp-16-5afd76`: The provider checks it when it arrives (`propertyFactsIssues`), against the keys valid on its own clock, never the record's `issuedAt`, and refuses one dated in the future.
+- [ ] **REFUSED** `pfp-16-423a2d`: From 0.95.0 the package's signers refuse one that isn't; a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.
 - [ ] **MUST NOT** `pfp-16-daeb48`: A `test` record is never relied on: a provider refuses one on a real application (test signature evidence works the same way).
 - [ ] **MUST NOT** `pfp-16-4d0d65`: It never gets a connection of its own.
 - [ ] **ONLY** `pfp-16-32dd4f`: A shopper's agent acts only for its household, and a provider only on applications sent to it.
@@ -479,7 +480,6 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [19. Conformance](https://personalfinanceprotocol.org/spec/#19-conformance)
 
-- [ ] **ONLY** `pfp-19-69f031`: A page's envelope includes publishedAt, so a page is kept only when its records keep last run's publishedAt (0.94.1).
 - [ ] **REFUSED** `pfp-19-47b45b`: It checks the manifest, signing keys, the hosted profile and records, that an unsigned credentialed call is refused, MCP, UCP, the A2A Agent Card when the manifest names one, and Poppy with the mandate extension.
 - [ ] **MUST NOT** `pfp-19-c24455`: For information, it also checks that a `poppy.json` listing Poppy's UCP extension agrees with the UCP profile, and a Web Bot Auth key directory when the domain publishes one: a problem with either warns, and never fails the check.
 - [ ] **MUST NOT** `pfp-19-e229f0`: A sample never fails the check.

@@ -97,7 +97,9 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   if (opts.allowDeep && !(await opts.allowDeep())) { add("limit", "Full check", "skip", `the manifest is valid, but ${domain} has been checked in full too often in the last minute; try again shortly`); return done(); }
   if (!man.capabilities.length) add("manifest", "PFP manifest", "pass", "valid, and publishes keys only: no capabilities, as a signing service's manifest may");
   else add("manifest", "PFP manifest", "pass", `valid, with ${man.capabilities.length} capabilit${man.capabilities.length === 1 ? "y" : "ies"}: ${man.capabilities.map((c) => c.name.split(".").at(-1)).join(", ")}`);
-  add("institution", "Names its institution", man.publisher.institutionId ? "pass" : "warn",
+  // 0.95.0: a manifest that only publishes keys (a signing service's) has no records to tie to an institution
+  if (!man.publisher.institutionId && !man.capabilities.length && !man.records) add("institution", "Names its institution", "skip", "publishes keys only, with no records, so it needs no publisher.institutionId");
+  else add("institution", "Names its institution", man.publisher.institutionId ? "pass" : "warn",
     man.publisher.institutionId ? `publishes as ${man.publisher.institutionId}` : "the manifest names no publisher.institutionId, so a registry can't tie records to it");
 
   // 2. keys

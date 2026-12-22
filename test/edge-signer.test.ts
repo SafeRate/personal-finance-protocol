@@ -167,10 +167,34 @@ report(slim.success && !/["']node:/.test(slimCode) && !/\bBuffer\./.test(slimCod
   const kept = b.index.pages.find((p) => p.url.endsWith("2026-12-17-0.json")), resigned = b.index.pages.find((p) => p.url.endsWith("2026-12-18-0.json"));
   report(kept?.updatedAt === NOW && resigned?.updatedAt === "2026-12-19T00:00:00Z" && b.pages.every((pg) => hostedPage(pg.body, b.index.pages.find((e) => e.url === pg.url)!).ok),
     "signPages: a kept page keeps its updatedAt, a re-signed one takes the new one, and both read back");
-  // 0.94.1: publishedAt is in each page's envelope, so a run that restamps it re-signs even unchanged pages
-  const restamped = byDay.map((r) => ({ ...r, publishedAt: "2026-12-19T21:00:00Z" }));
-  const c = await signer.signPages(restamped, { pageUrl: url, shard, updatedAt: NOW, previous: a });
-  report(c.pages.every((p, i) => p.sha256 !== a.pages[i].sha256), "signPages: a run that gives unchanged records a new publishedAt re-signs their pages (keep last run's publishedAt to keep them)");
+  // 0.95.0: a page is kept by its content, publishedAt aside, so restamping every run keeps unchanged pages
+  const restamped = changed.map((r) => ({ ...r, publishedAt: "2026-12-19T21:00:00Z" }));
+  const c = await signer.signPages(restamped, { pageUrl: url, shard, updatedAt: NOW, previous: b });
+  const keptBody = JSON.parse(c.pages[0].body) as { records: { publishedAt: string }[] };
+  report(c.pages.every((p, i) => p.sha256 === b.pages[i].sha256) && keptBody.records.every((r) => r.publishedAt === "2026-12-18T21:00:00Z"),
+    "signPages: a run that gives unchanged records a new publishedAt keeps their pages, with the publishedAt they were signed with (0.95.0)");
+  const noStamp = byDay.map(({ publishedAt: _p, ...r }) => r);
+  const d = await signer.signPages(noStamp, { pageUrl: url, shard, publishedAt: "2026-12-20T21:00:00Z", updatedAt: NOW, previous: a });
+  const e = await signer.signPages([...noStamp, (({ publishedAt: _p, ...r }) => r)(px(99, "2026-12-18"))], { pageUrl: url, shard, publishedAt: "2026-12-20T21:00:00Z", updatedAt: NOW, previous: a });
+  const eNew = JSON.parse(e.pages[1].body) as { records: { publishedAt: string }[] };
+  report(d.pages.every((p, i) => p.sha256 === a.pages[i].sha256) && e.pages[0].sha256 === a.pages[0].sha256 && e.pages[1].sha256 !== a.pages[1].sha256 && eNew.records.every((r) => r.publishedAt === "2026-12-20T21:00:00Z"),
+    "signPages: records may leave publishedAt to opts.publishedAt; unchanged pages are kept, and a changed one is signed with the new publishedAt (0.95.0)");
+  const { HostedRecordIndex } = await import("../src/protocol/registryRecords");
+  report(HostedRecordIndex.safeParse(d.index).success && d.index.schemaVersion === (await import("../src/core/primitives")).SCHEMA_VERSION, "signPages: the index carries schemaVersion, a HostedRecordIndex as returned (0.95.0)");
+  // standalone records: each signed on its own, on array pages a registry reads, kept by content too
+  const inst = { kind: "institution" as const, publisherId: "example-markets:institution", record: { id: "example-markets:institution", schemaVersion: "0.77.0", legalName: "Example Markets LLC", kind: "data_publisher", identifiers: [] } };
+  const f = await signer.signPages(noStamp, { pageUrl: url, shard, publishedAt: "2026-12-20T21:00:00Z", updatedAt: NOW, standalone: [inst] });
+  const sPage = f.pages.find((p) => p.url.endsWith("all-0.json"))!;
+  const sRead = hostedPage(sPage.body, f.index.pages.find((x) => x.url === sPage.url)!);
+  report(!!sPage && sRead.ok && sRead.records.length === 1 && verifyRecord(sRead.records[0] as never, ring, NOW).length === 0 && hostedListing(f.index, "markets.example").ok,
+    "signPages: standalone records are signed one by one on an array page the registry reads, and each verifies (0.95.0)", sRead.ok ? "" : sRead.issues.join("; "));
+  const g = await signer.signPages(noStamp, { pageUrl: url, shard, publishedAt: "2026-12-21T21:00:00Z", updatedAt: NOW, standalone: [inst], previous: f });
+  const { digestOf } = await import("../src/core/digestCore");
+  const forgedBody = sPage.body.replace("Example Markets LLC", "Other Markets LLC");
+  const h = await signer.signPages(noStamp, { pageUrl: url, shard, publishedAt: "2026-12-21T21:00:00Z", updatedAt: NOW, standalone: [{ ...inst, record: { ...inst.record, legalName: "Other Markets LLC" } }],
+    previous: { pages: f.pages.map((pg) => pg.url === sPage.url ? { ...pg, body: forgedBody, sha256: digestOf(forgedBody) } : pg) } });
+  report(g.pages.every((p, i) => p.sha256 === f.pages[i].sha256) && h.pages.find((p) => p.url === sPage.url)!.sha256 !== f.pages.find((p) => p.url === sPage.url)!.sha256,
+    "signPages: an unchanged standalone page is kept, and one whose stored text was changed is signed again (0.95.0)");
   const fresh = await signer.signPages(byDay, { pageUrl: url, shard, updatedAt: NOW });
   report(fresh.pages.every((p, i) => p.sha256 !== a.pages[i].sha256), "signPages: without previous, every page is signed again (a signature is new each time)");
   const pq2 = generateMlDsa("ML-DSA-65"), rotated = await createEdgeSigner({ es256: keys.es256, mlDsa: { kid: "rec-mldsa65-2", alg: "ML-DSA-65", seed: pq2.seed } }, [...published, { kid: "rec-mldsa65-2", jwk: pq2.jwk }]);
@@ -190,7 +214,8 @@ report(slim.success && !/["']node:/.test(slimCode) && !/\bBuffer\./.test(slimCod
   const huge = { ...record, record: { ...record.record, note: "x".repeat(40 * 1024) } };
   const refusals: [string, () => Promise<unknown>, SignerErrorCode][] = [
     ["no records", () => signer.signPages([], { pageUrl: url }), "bad-page"],
-    ["a kind that stands alone", () => signer.signPages([{ ...record, kind: "institution" as never }], { pageUrl: url }), "bad-page"],
+    ["a kind that stands alone, on a signed page", () => signer.signPages([{ ...record, kind: "institution" as never }], { pageUrl: url }), "bad-page"],
+    ["a record with no publishedAt and none given", () => signer.signPages([{ kind: record.kind, publisherId: record.publisherId, record: record.record }], { pageUrl: url }), "bad-page"],
     ["two pages at one URL", () => signer.signPages(many, { pageUrl: () => "https://markets.example/pfp/same.json" }), "bad-page"],
     ["maxRecords over 1,000", () => signer.signPages(many, { pageUrl: url, maxRecords: 1001 }), "bad-page"],
     ["a record bigger than a page", () => signer.signPages([huge], { pageUrl: url, maxBytes: 40 * 1024 }), "page-too-large"],

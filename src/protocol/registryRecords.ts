@@ -1,7 +1,9 @@
 /** The records a registry exchanges: a signed published record, a registry entry, and a publisher's record key. */
 import { z } from "zod";
-import { Hostname, IsoDateTime, RecordId, SchemaVersionTag } from "../core/primitives";
-import { Cosignatures, Jws, PublicJwk } from "./signatures";
+import { Digest, Hostname, IsoDateTime, RecordId, SchemaVersionTag } from "../core/primitives";
+// 0.95.0: from jws.ts and jwk.ts, not signatures.ts, so this module (and the manifest schema) needs no node: or Buffer
+import { Cosignatures, Jws } from "./jws";
+import { PublicJwk } from "./jwk";
 
 // Record types a provider can publish to a registry: in recordClaims.ts (0.94.0), which carries no zod, for the signer.
 import { PUBLISHABLE } from "./recordClaims";
@@ -145,3 +147,19 @@ export const ManagedHost = z.object({
   validUntil: IsoDateTime.optional(),
 }).refine((h) => !h.kinds.includes("institution"), { path: ["kinds"], message: "a host can't sign the publisher's institution record: who it is and its domain stay under its own key" });
 export type ManagedHostT = z.infer<typeof ManagedHost>;
+
+/** A publisher's statement, signed by its pinned keys, that they authorize the signing set its manifest now lists (0.70.0; moved here from keyPinning.ts in 0.95.0). */
+export const KeyChange = z.object({
+  publisherId: RecordId,
+  /** The signing set the registry has pinned, by signingSetHash. */
+  from: Digest,
+  /** The signing set this manifest lists, by signingSetHash. */
+  to: Digest,
+  /** When the publisher made it. Informational: the registry judges the pinned keys at its own time. */
+  issuedAt: IsoDateTime,
+  /** By a key valid in the pinned set: its record keys, or its managed host's only when it has none of its own. */
+  signature: Jws,
+  /** The same claims signed by the pinned set's other keys: hybrid (an ML-DSA-65 or ML-DSA-87 signature) for any change that widens. */
+  cosignatures: Cosignatures.optional(),
+}).strict();
+export type KeyChangeT = z.infer<typeof KeyChange>;

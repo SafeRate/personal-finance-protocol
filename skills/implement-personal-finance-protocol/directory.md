@@ -56,8 +56,8 @@ finds your listing.
 partitioned so pages that didn't change keep their hash. 25,000 institutions is about 25 pages, and a refresh where
 little changed reads only the changed pages. Write the whole index in one step, so a registry never reads half of it.
 The signer's `signPages` does all of this (keys.md): shard by something stable, such as the state, and pass the last
-run's result as `previous`, so unchanged pages keep their hash. Keep each state's publishedAt from the last run while
-its records don't change: it's part of what a page signs, so a new one re-signs the page.
+run's result as `previous`, so unchanged pages keep their hash (by content, from 0.95.0, whatever publishedAt you give
+this run).
 
 ## Saying which lenders you can reach: service reach
 

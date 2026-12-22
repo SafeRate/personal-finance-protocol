@@ -56,21 +56,9 @@ export function signingSetHash(m: SigningSet): string {
   });
 }
 
-/** The publisher's statement, in its new manifest, that its pinned keys authorize the new signing set. */
-export const KeyChange = z.object({
-  publisherId: RecordId,
-  /** The signing set the registry has pinned, by signingSetHash. */
-  from: Digest,
-  /** The signing set this manifest lists, by signingSetHash. */
-  to: Digest,
-  /** When the publisher made it. Informational: the registry judges the pinned keys at its own time. */
-  issuedAt: IsoDateTime,
-  /** By a key valid in the pinned set: its record keys, or its managed host's only when it has none of its own. */
-  signature: Jws,
-  /** The same claims signed by the pinned set's other keys: hybrid (an ML-DSA-65 or ML-DSA-87 signature) for any change that widens. */
-  cosignatures: Cosignatures.optional(),
-}).strict();
-export type KeyChangeT = z.infer<typeof KeyChange>;
+// KeyChange (the publisher's statement, in its new manifest, that its pinned keys authorize the new signing set) moved to registryRecords.ts (0.95.0), beside RecordKey, so the manifest schema needs no crypto.
+import { KeyChange, type KeyChangeT } from "./registryRecords";
+export { KeyChange, type KeyChangeT };
 
 const changeClaims = (c: Omit<KeyChangeT, "signature" | "cosignatures">) => ({ typ: "pf-keychange", publisherId: c.publisherId, from: c.from, to: c.to, issuedAt: c.issuedAt });
 

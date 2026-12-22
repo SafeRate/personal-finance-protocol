@@ -16,6 +16,8 @@ import { canonicalHash } from "../core/canonical";
 import { JwsMandate, Cosignatures } from "./jws";
 
 export const MATCH_PRECISION = ["exact", "interpolated", "nearest", "street", "street_prefix", "ambiguous"] as const;
+/** How the service matched the address (0.95.0: named, so a partner needn't copy the union). */
+export type MatchPrecision = (typeof MATCH_PRECISION)[number];
 
 export const PropertyFact = z.object({
   attributeId: z.string().min(1),                      // a registered attribute (registry/attributes.json)
@@ -58,6 +60,8 @@ export const PropertyFacts = z.object({
 });
 export type PropertyFacts = z.infer<typeof PropertyFacts>;
 export type PropertyFactsT = z.infer<typeof PropertyFacts>;
+/** Property facts as a service writes them before signing (0.95.0): the schema's input, without the signatures. */
+export type PropertyFactsInput = Omit<z.input<typeof PropertyFacts>, "signature" | "cosignatures">;
 
 export const PROPERTY_FACTS_TYP = "pf-property-facts+jwt";
 /** What the hash covers: the record as the schema reads it, defaults filled in, without its signatures. */

@@ -16,12 +16,13 @@
  *   two are proven to agree, and checks the public file against the RecordKey schema, which allows no private field.
  *
  * The ML-DSA public key comes from this package's own FIPS 204 key generation (mlDsaFromSeed): don't reimplement it.
+ * 0.95.0: the keys come from personal-finance-protocol/keygen (generateRecordKeys), and the ML-DSA key is listed
+ * `required`, so once the manifest lists it a record signed with ES256 alone fails.
  */
-import { generateKeyPairSync } from "node:crypto";
 import { accessSync, constants, existsSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { generateMlDsa } from "../protocol/signatures";
+import { generateRecordKeys } from "../keygen";
 import { RecordKey } from "../protocol/registryRecords";
 import { createEdgeSigner, type EdgeSignerKeys } from "../signer";
 
@@ -43,14 +44,10 @@ export async function main(args: string[]): Promise<void> {
     catch { console.error(`${dir} isn't a folder this can write to; nothing was generated or stored.`); process.exit(1); }
   }
 
-  const ec = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }) as { kty: "EC"; crv: "P-256"; x: string; y: string; d: string };
-  const pq = generateMlDsa(alg);
-  const kids = { es256: `${prefix}-es256`, mlDsa: `${prefix}-${alg.toLowerCase().replace("ml-dsa-", "mldsa")}` };
-  const secret: EdgeSignerKeys = { es256: { kid: kids.es256, jwk: { kty: "EC", crv: "P-256", x: ec.x, y: ec.y, d: ec.d } }, mlDsa: { kid: kids.mlDsa, alg, seed: Buffer.from(pq.seed).toString("base64url") } };
-  const recordKeys = [
-    RecordKey.parse({ kid: kids.es256, jwk: { kty: "EC", crv: "P-256", x: ec.x, y: ec.y }, ...(validFrom ? { validFrom } : {}) }),
-    RecordKey.parse({ kid: kids.mlDsa, jwk: pq.jwk, ...(validFrom ? { validFrom } : {}) }),
-  ];
+  // 0.95.0: made by personal-finance-protocol/keys, which partners can call themselves; the ML-DSA key is listed required
+  const made = await generateRecordKeys({ kidPrefix: prefix!, mlDsa: alg, ...(validFrom ? { validFrom } : {}) });
+  const secret: EdgeSignerKeys = made.secrets, kids = { es256: made.secrets.es256.kid, mlDsa: made.secrets.mlDsa.kid };
+  const recordKeys = made.recordKeys.map((k) => RecordKey.parse(k));
   // strict: the public file holds exactly what RecordKey allows, so a private field can't ride along
   for (const k of recordKeys) if (Object.keys(k.jwk).some((f) => !["kty", "crv", "x", "y", "alg", "pub"].includes(f))) { console.error("refusing: a public key carries a field it shouldn't"); process.exit(1); }
   // the private halves and the public file agree, proven by the signer that will use them

@@ -193,5 +193,15 @@ report(status(noPq, "pq") === "fail" && status(r, "pq") === "pass", "post-quantu
     "check: local-only names (.local, localhost, .internal, home.arpa) are refused; a real domain isn't (0.90.0)");
 }
 
+// 0.95.0: a manifest that only publishes keys (a signing service's) isn't warned about naming no institution
+{
+  const keysOnly = { protocol: "personal-finance", schemaVersion: "0.67.0", publisher: { name: "Example Sign", url: `https://${D}` }, capabilities: [],
+    recordKeys: [{ kid: "rk-1", jwk: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y } }, { kid: "rk-pq-1", jwk: lenderPq.jwk }] };
+  const k = await checkIntegration(D, fetcherFor({ [`https://${D}/.well-known/personal-finance.json`]: () => json(keysOnly) }), NOW);
+  const withRecords = await checkIntegration(D, fetcherFor(good(manifest({ publisher: { name: "Example Bank", url: `https://${D}` } }))), NOW);
+  report(status(k, "institution") === "skip" && !k.checks.some((c) => c.status === "warn" && c.id === "institution") && status(withRecords, "institution") === "warn",
+    "check: a keys-only manifest isn't warned for naming no institution; one with records still is (0.95.0)", JSON.stringify(k.checks.filter((c) => c.id === "institution")));
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

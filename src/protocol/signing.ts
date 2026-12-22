@@ -186,16 +186,15 @@ export const SignatureEvidence = z.object({
 export type SignatureEvidence = z.infer<typeof SignatureEvidence>;
 export type SignatureEvidenceT = z.infer<typeof SignatureEvidence>;
 
-/** The evidence as signed: everything but its signatures. */
-const evidenceBody = (e: Omit<SignatureEvidenceT, "signature" | "cosignatures">) => ({ ...e, signature: undefined, cosignatures: undefined });
-const evidenceClaims = (e: Omit<SignatureEvidenceT, "signature" | "cosignatures">) =>
-  ({ typ: "pf-signature-evidence", signatureRequestId: e.signatureRequestId, envelopeId: e.envelopeId, evidenceHash: canonicalHash(evidenceBody(e)) });
+// The claims over evidence live in evidenceClaims.ts (0.95.0), with no zod, so the records signer signs the same ones.
+import { evidenceBody, evidenceClaims, EVIDENCE_TYP } from "./evidenceClaims";
+export { evidenceBody, evidenceClaims, withEvidenceDefaults, EVIDENCE_TYP } from "./evidenceClaims";
 
 /** The service signs its evidence with one of its keys (ES256 or ML-DSA); `also` cosigns it with more keys (a hybrid record). */
 export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input<typeof SignatureEvidence>, "signature">, key: SignKey, kid: string, also: Signer[] = []): SignatureEvidenceT {
   // hash the evidence as the schema reads it (defaults filled in), so the checker hashes the same thing
   const { cosignatures: _, ...normal } = SignatureEvidence.parse({ ...e, signature: { format: "jws", token: "pending" }, cosignatures: undefined });
-  return { ...normal, ...signClaims("pf-evidence+jwt", evidenceClaims(normal), { key, kid }, also) };
+  return { ...normal, ...signClaims(EVIDENCE_TYP, evidenceClaims(normal), { key, kid }, also) };
 }
 
 /**
@@ -205,7 +204,7 @@ export function signEvidence(e: z.input<typeof SignatureEvidence> | Omit<z.input
 export function evidenceSignatureIssues(e: SignatureEvidenceT, serviceKeys: Record<string, SigningKey> | undefined, at: string): string[] {
   if (!serviceKeys) return [`${e.service.domain} isn't a signing service this router knows the keys of`];
   // judged at the verifier's time: a service key retired or reported compromised signs nothing more
-  const r = checkSigned({ format: "jws", token: e.signature.token }, e.cosignatures, serviceKeys, at, `${e.service.domain}'s`, "pf-evidence+jwt");
+  const r = checkSigned({ format: "jws", token: e.signature.token }, e.cosignatures, serviceKeys, at, `${e.service.domain}'s`, EVIDENCE_TYP);
   if (!r.ok) return [signedIssue(r.issue, "the evidence", e.service.domain, "the signing service's")];
   const got = r.primary.claims;
   return canonicalHashMatches(got.evidenceHash, evidenceBody(e)) && got.signatureRequestId === e.signatureRequestId ? [] : ["the evidence changed after the service signed it"];
