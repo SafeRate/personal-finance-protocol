@@ -125,7 +125,12 @@ the ring from a manifest for you.
 - **Your manifest in a Worker (0.95.0):** import `Manifest`, `RecordKey`, `PublicJwk` and `SCHEMA_VERSION` from
   `personal-finance-protocol/manifest`, which has no crypto and nothing from `node:`, and check it with
   `validateWith(Manifest, manifest)`. They're the registry's own schemas: never copy them (copies have missed the rule
-  that a compromised key needs `validUntil`, and that `validUntil` comes after `validFrom`). In a Worker with no zod,
+  that a compromised key needs `validUntil`, and that `validUntil` comes after `validFrom`). If your copy was strict,
+  don't keep it as a leak guard: `RecordKey` and `Manifest` accept fields they don't model at the top level, for
+  forward compatibility, but the key itself (`jwk`) refuses private members (`d`, `priv`, `seed`), since that's where
+  a leaked secret would sit. Your manifest's `schemaVersion` is the version it was written for: don't set it from the
+  package's `SCHEMA_VERSION`, or a package upgrade would silently claim conformance the document was never checked
+  against. In a Worker with no zod,
   the records signer's `recordKeyIssues(recordKeys)` checks the same key rules, and `mlDsaPublicFromSeed` gives your
   ML-DSA public key from its seed.
 - **A signing service's evidence (0.95.0):** the records signer's `signEvidence(evidence)` signs it with the claims

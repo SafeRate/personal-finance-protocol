@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.96.3 — Two sentences from OKLocate's migration
+
+Published 2026-12-22. Patch: docs only. From OKLocate replacing its copied, strict `RecordKey` with the package's.
+
+- **Strict at the key, open at the top** (the kit's keys.md, and the `/manifest` entry's comment). `RecordKey` and `Manifest` accept fields they don't model at the top level, for forward compatibility. The key itself (`jwk`) refuses private members (`d`, `priv`, `seed`), where a leaked secret would sit. A partner whose copy was strict needn't keep it as a leak guard. Reading "loose" as loose everywhere nearly stopped OKLocate's migration.
+- **A manifest's `schemaVersion` is the version it was written for.** Don't set it from the package's `SCHEMA_VERSION`: a package upgrade would then silently claim conformance the document was never checked against. Two reviewers at one partner proposed exactly that.
+
 ## 0.96.2 — When to widen, corrected
 
 Published 2026-12-22. Patch: docs only, no schema or code changes. From OKLocate, on 0.96.0's advice.
