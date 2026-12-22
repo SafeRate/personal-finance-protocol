@@ -84,6 +84,12 @@ const offCurve = { kty: "EC" as const, crv: "P-256" as const, x: sv.keys.recordK
 const throws = (f: () => unknown) => { try { f(); return false; } catch { return true; } };
 report(throws(() => node.keyFromJwk(offCurve)) && noBuffer(() => throws(() => edge.keyFromJwk(offCurve))), "edge verifier: a JWK whose point isn't on P-256 is refused, as node refuses it");
 
+// 0.93.1: the replacement for node:crypto knows a digest only by its own name, never one inherited from Object
+const shim = await import("../src/edge/node-crypto");
+report(["constructor", "toString", "__proto__", "hasOwnProperty"].every((n) => throws(() => shim.createHash(n)) && throws(() => shim.createHmac(n, "k")))
+  && shim.createHash("sha256").update("abc").digest("hex") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "edge verifier: a digest or HMAC is chosen only by its own name, never one inherited from Object (0.93.1)");
+
 // ---- inside workerd, with no nodejs_compat
 const proc = Bun.spawn(["node", "test/workerd/run-in-workerd.mjs", "test/workerd/verify-edge-worker.ts"], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 proc.stdin.write(JSON.stringify([{ keys: sv.keys.recordKeys, at: sv.verifyAt, record: rec.signed, tampered: tamper(rec.signed), facts: pf.signed, letter, page }]));

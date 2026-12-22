@@ -38,7 +38,7 @@ const unavailable = (what: string) => () => { throw new Error(`${what} isn't ava
 
 /** A digest, as createHash(alg).update(...).digest(encoding) gives it. */
 export function createHash(alg: string) {
-  const h = HASHES[alg];
+  const h = Object.hasOwn(HASHES, alg) ? HASHES[alg] : undefined;   // 0.93.1: own names only, never "constructor" or "toString"
   if (!h) throw new Error(`${alg} isn't a digest an edge build knows`);
   const parts: Uint8Array[] = [];
   const self = {
@@ -93,7 +93,7 @@ export function createVerify(alg: string) {
 export const createSign = unavailable("signing");
 /** An HMAC, as createHmac(alg, key).update(...).digest(encoding) gives it (webhook signatures). */
 export function createHmac(alg: string, key: string | Uint8Array) {
-  const h = HASHES[alg];
+  const h = Object.hasOwn(HASHES, alg) ? HASHES[alg] : undefined;   // 0.93.1: own names only, never "constructor" or "toString"
   if (!h) throw new Error(`${alg} isn't a digest an edge build knows`);
   const parts: Uint8Array[] = [];
   const self = {

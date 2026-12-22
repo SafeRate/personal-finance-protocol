@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.93.1 — The auditor's nit
+
+Published 2026-12-22. Patch: no schema changes.
+
+- **The edge builds' replacement for `node:crypto`** (`src/edge/node-crypto.ts`) looks a digest up by its own name only (`Object.hasOwn`), so `createHash("constructor")` or `createHmac("toString", …)` is refused as an unknown digest, not handed something inherited from `Object`. Nothing was affected: every caller passes a fixed name. A test covers it.
+
 ## 0.93.0 — Verify in a Worker or a browser
 
 Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. A minor because it adds an entry, so a partner on `^0.92` takes it by changing the range.
