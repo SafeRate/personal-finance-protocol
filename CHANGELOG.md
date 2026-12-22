@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.96.0 — FEMA's AREA NOT INCLUDED
+
+Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`, and one registry change, which a patch can't carry. 0.95.0 was tagged but never published to npm; 0.96.0 carries all of it. From OKLocate testing 0.95.0 against its real flood data before upgrading.
+
+- **`flood_zone` lists AREA NOT INCLUDED** (attribute version 3), FEMA's code (`ANI`) for an area its flood hazard data doesn't include, as FEMA's data writes it. The source is FEMA's *Domain Tables Technical Reference*, November 2024, D_Zone, page 68, checked 2026-12-22. `research/fetch.sh` records it as a hand download, since FEMA's site refuses scripted ones. `NP` (not populated) is for FEMA's flood risk database only, not its flood maps, so it isn't listed.
+  - Under 0.95.0 the signers would have refused it. A partner that passes FEMA's code through verbatim, as it should, would have caught the refusal and served the facts unsigned.
+- **`unregistered-value`**, a new `SignerError` code: a registered attribute whose value is outside its listed values or range. Before, that was `bad-attribute`, which now means an unregistered attribute or a value of the wrong type.
+  - An attribute that copies an outside authority's code list can be behind it. On this code, sign with `attributes` widened by the value, and report it, rather than serving facts unsigned.
+  - `propertyFactAttributeProblems` gives each problem's kind: `unknown-attribute`, `wrong-type` or `unregistered-value`.
+
 ## 0.95.0 — What partners stopped copying
 
 Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. From OKLocate, saferate-sign and Markets, each of which had copied a piece of the protocol by hand, and two of whose copies caused real bugs.

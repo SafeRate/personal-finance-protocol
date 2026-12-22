@@ -4,6 +4,6 @@
  * (MatchPrecision included). Signing is personal-finance-protocol/signer; verifying, /verify or /verify/edge.
  */
 export { PropertyFacts, PropertyFact, MATCH_PRECISION, PROPERTY_FACTS_TYP, normalPropertyFacts, propertyFactsClaims, propertyFactsBody, type PropertyFactsT, type PropertyFactsInput, type MatchPrecision } from "./protocol/propertyFactsRecord";
-export { propertyFactAttributeIssues, REGISTERED_ATTRIBUTES, type AttributeDef } from "./protocol/propertyFactAttributes";
+export { propertyFactAttributeIssues, propertyFactAttributeProblems, REGISTERED_ATTRIBUTES, type AttributeDef, type AttributeProblem } from "./protocol/propertyFactAttributes";
 export { SCHEMA_VERSION } from "./core/primitives";
 export { validateWith, type ValidateWithResult } from "./validateWith";

@@ -72,6 +72,7 @@ export const ATTRIBUTES_DATA: unknown[] = [
       "X",
       "D",
       "OPEN WATER",
+      "AREA NOT INCLUDED",
       "unmapped"
     ],
     "preferredSources": [
@@ -86,8 +87,8 @@ export const ATTRIBUTES_DATA: unknown[] = [
       "financing"
     ],
     "status": "core",
-    "version": 2,
-    "description": "The FEMA flood zone the property is in, as FEMA codes it on the effective Flood Insurance Rate Map panel covering it. OPEN WATER is FEMA's own code for open water; unmapped means no FEMA flood map covers the point.",
+    "version": 3,
+    "description": "The FEMA flood zone the property is in, as FEMA codes it on the effective Flood Insurance Rate Map panel covering it. OPEN WATER and AREA NOT INCLUDED are FEMA's own codes (FEMA, Domain Tables Technical Reference, November 2024, D_Zone, page 68: coded values OW and ANI, written out as FEMA's flood hazard data writes them; checked 2026-12-22); unmapped means no FEMA flood map covers the point.",
     "caveat": "A flood zone read from a map layer at a geocoded point is an estimate, and near a zone's edge or from an interpolated address it may be wrong. Zone D means the hazard is undetermined, not low. Only a standard flood hazard determination, made for the lender, settles whether flood insurance is required.",
     "regulatedBy": {
       "document": "standard flood hazard determination",

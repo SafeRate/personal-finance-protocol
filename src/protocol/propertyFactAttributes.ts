@@ -16,19 +16,30 @@ export const REGISTERED_ATTRIBUTES: readonly AttributeDef[] = ATTRIBUTES_DATA as
 
 const isCalendarDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 
-/** Problems with facts' attributes, as "facts.<i>...: message" lines; none when every fact names a registered attribute with a value it allows. */
-export function propertyFactAttributeIssues(facts: readonly { attributeId?: unknown; value?: unknown }[], attributes: readonly AttributeDef[] = REGISTERED_ATTRIBUTES): string[] {
+/**
+ * What's wrong with facts' attributes, each with its kind (0.96.0): `unknown-attribute` (not in the registry: often a
+ * typo), `wrong-type` (a string for a number, say), or `unregistered-value`, a registered attribute with a value
+ * outside its listed values or range. The last may mean the registry is behind the authority the attribute mirrors
+ * (FEMA adding a flood zone code, say), not that the fact is wrong.
+ */
+export type AttributeProblem = { index: number; kind: "unknown-attribute" | "wrong-type" | "unregistered-value"; message: string };
+export function propertyFactAttributeProblems(facts: readonly { attributeId?: unknown; value?: unknown }[], attributes: readonly AttributeDef[] = REGISTERED_ATTRIBUTES): AttributeProblem[] {
   const byId = new Map(attributes.map((a) => [a.id, a]));
-  const out: string[] = [];
+  const out: AttributeProblem[] = [];
   (Array.isArray(facts) ? facts : []).forEach((f, i) => {
     const id = String(f?.attributeId ?? ""), a = byId.get(id), v = f?.value;
-    if (!a) { out.push(`facts.${i}.attributeId: ${id.slice(0, 80)} isn't a registered attribute (registry/attributes.json)`); return; }
+    if (!a) { out.push({ index: i, kind: "unknown-attribute", message: `facts.${i}.attributeId: ${id.slice(0, 80)} isn't a registered attribute (registry/attributes.json)` }); return; }
     const special = a.type === "number" && typeof v === "string" && !!a.specialValues?.some((x) => x.value === v);
     const typeOk = a.type === "number" ? (typeof v === "number" && Number.isFinite(v)) || special : a.type === "boolean" ? typeof v === "boolean"
       : a.type === "date" ? typeof v === "string" && isCalendarDate(v) : typeof v === "string";
-    if (!typeOk) { out.push(`facts.${i}.value: ${id} is a ${a.type}`); return; }
-    if (a.type === "enum" && !(a.values ?? []).includes(v as string)) out.push(`facts.${i}.value: ${id} is one of ${(a.values ?? []).join(", ")}`);
-    if (typeof v === "number" && a.range && ((a.range.min != null && v < a.range.min) || (a.range.max != null && v > a.range.max))) out.push(`facts.${i}.value: ${id} is outside its range`);
+    if (!typeOk) { out.push({ index: i, kind: "wrong-type", message: `facts.${i}.value: ${id} is a ${a.type}` }); return; }
+    if (a.type === "enum" && !(a.values ?? []).includes(v as string)) out.push({ index: i, kind: "unregistered-value", message: `facts.${i}.value: ${String(v).slice(0, 80)} isn't one of ${id}'s registered values (${(a.values ?? []).join(", ")})` });
+    if (typeof v === "number" && a.range && ((a.range.min != null && v < a.range.min) || (a.range.max != null && v > a.range.max))) out.push({ index: i, kind: "unregistered-value", message: `facts.${i}.value: ${id} is outside its registered range` });
   });
   return out;
+}
+
+/** Problems with facts' attributes, as "facts.<i>...: message" lines; none when every fact names a registered attribute with a value it allows. */
+export function propertyFactAttributeIssues(facts: readonly { attributeId?: unknown; value?: unknown }[], attributes: readonly AttributeDef[] = REGISTERED_ATTRIBUTES): string[] {
+  return propertyFactAttributeProblems(facts, attributes).map((p) => p.message);
 }

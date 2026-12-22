@@ -12,18 +12,19 @@
  * and pages imports `personal-finance-protocol/signer/records` instead, which carries no zod (0.92.0).
  */
 import { createEdgeSigner as createRecordSigner, SignerError, type RecordSigner, type EdgeSignerKeys, type PublishedKey } from "./core";
-import { propertyFactAttributeIssues, type AttributeDef } from "../protocol/propertyFactAttributes";
+import { propertyFactAttributeProblems, type AttributeDef } from "../protocol/propertyFactAttributes";
 import { normalPropertyFacts, propertyFactsClaims, PROPERTY_FACTS_TYP, type PropertyFactsT, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
 
 export * from "./core";
 export { propertyFactsClaims, normalPropertyFacts, PROPERTY_FACTS_TYP, PropertyFacts, PropertyFact, MATCH_PRECISION, type PropertyFactsT, type MatchPrecision, type PropertyFactsInput } from "../protocol/propertyFactsRecord";
-export { propertyFactAttributeIssues, REGISTERED_ATTRIBUTES, type AttributeDef } from "../protocol/propertyFactAttributes";
+export { propertyFactAttributeIssues, propertyFactAttributeProblems, REGISTERED_ATTRIBUTES, type AttributeDef, type AttributeProblem } from "../protocol/propertyFactAttributes";
 
 export interface EdgeSigner extends RecordSigner {
   /**
    * Signs property facts, as signPropertyFacts does: read through the schema first, defaults filled in, so the hash
-   * matches. 0.95.0: each fact must name a registered attribute with a value it allows (`bad-attribute` otherwise);
-   * pass `attributes` (a newer registry's) to sign attributes registered after this release.
+   * matches. 0.95.0: each fact must name a registered attribute with a value of its type (`bad-attribute` otherwise)
+   * and, from 0.96.0, one of its listed values (`unregistered-value` otherwise); pass `attributes` (a newer registry's,
+   * or this one's widened by a value its authority added) to sign those.
    */
   signPropertyFacts(r: PropertyFactsInput, opts?: { attributes?: readonly AttributeDef[] }): Promise<PropertyFactsT>;
 }
@@ -38,8 +39,11 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
     ...s,
     async signPropertyFacts(r, o) {
       const normal = normalPropertyFacts(r);
-      const bad = propertyFactAttributeIssues(normal.facts, o?.attributes);
-      if (bad.length) throw new SignerError("bad-attribute", `property facts name an attribute the registry doesn't have, or a value it doesn't allow: ${bad.join("; ").slice(0, 600)}`);
+      const bad = propertyFactAttributeProblems(normal.facts, o?.attributes);
+      // 0.96.0: a registered attribute with an unlisted value has its own code, so a caller can tell a registry that's
+      // behind the authority an attribute mirrors (sign with a wider `attributes` list) from a malformed fact
+      if (bad.length && bad.every((b) => b.kind === "unregistered-value")) throw new SignerError("unregistered-value", `a fact's value isn't one its registered attribute lists: ${bad.map((b) => b.message).join("; ").slice(0, 600)}`);
+      if (bad.length) throw new SignerError("bad-attribute", `property facts name an attribute the registry doesn't have, or a value of the wrong type: ${bad.map((b) => b.message).join("; ").slice(0, 600)}`);
       return { ...normal, ...(await s.signClaims(PROPERTY_FACTS_TYP, propertyFactsClaims(normal))) };
     },
   };

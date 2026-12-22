@@ -132,7 +132,7 @@ export type SignerErrorCode =
   | "missing-key" | "missing-kid" | "same-kid" | "bad-es256-key" | "bad-mldsa-key"
   | "private-field-in-manifest" | "duplicate-kid" | "key-not-listed" | "key-mismatch" | "ambiguous-key"
   | "key-compromised" | "key-not-yet-valid" | "key-expired" | "bad-key-date"
-  | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence";
+  | "bad-token-type" | "bad-page" | "page-too-large" | "bad-attribute" | "bad-evidence" | "unregistered-value";
 /**
  * A signer's refusal (0.92.0): an Error, so existing catch blocks keep working, with a stable `code`. Its message names
  * kids, fields and dates only, never key material.

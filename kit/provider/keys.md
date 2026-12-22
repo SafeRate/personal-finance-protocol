@@ -99,7 +99,7 @@ the ring from a manifest for you.
 - **Every refusal is a `SignerError` with a stable `code` (0.92.0):** `key-not-listed`, `key-mismatch`, `key-expired`,
   `key-not-yet-valid`, `key-compromised`, `private-field-in-manifest`, `duplicate-kid`, `ambiguous-key`, `bad-key-date`,
   `bad-es256-key`, `bad-mldsa-key`, `missing-key`, `missing-kid`, `same-kid`, `bad-token-type`, `bad-page`,
-  `page-too-large` (0.94.0), `bad-attribute`, `bad-evidence` (0.95.0). A scheduled
+  `page-too-large` (0.94.0), `bad-attribute`, `bad-evidence` (0.95.0), `unregistered-value` (0.96.0). A scheduled
   job can record the code when it signs nothing. Match on the code, never the message. The codes are part of the
   contract (VERSIONING.md, "The package"); messages may be reworded in any release, and name kids and dates, never key
   material.
@@ -135,8 +135,12 @@ the ring from a manifest for you.
   `publisher.institutionId`, so `pfp keychange --publisher-id` takes the same id.
 - **Property facts (0.95.0):** `personal-finance-protocol/property-facts` has the schema, `MatchPrecision` and
   `PropertyFactsInput`, with no crypto. Both signers refuse a fact whose `attributeId` isn't in the attribute registry,
-  or whose value its attribute doesn't allow (`bad-attribute`); pass `attributes` with a newer registry's to sign one
-  registered since. `propertyFactAttributeIssues(facts)` runs the same check in your tests.
+  or whose value is the wrong type (`bad-attribute`); pass `attributes` with a newer registry's to sign one registered
+  since. From 0.96.0 a registered attribute's value outside its listed values or range is `unregistered-value`: for an
+  attribute that copies an outside authority's codes verbatim (FEMA's flood zones), the registry may be behind it, so
+  on that code sign with `attributes` widened by the value and tell us, rather than serving the facts unsigned.
+  `propertyFactAttributeIssues(facts)` (or `propertyFactAttributeProblems`, with each problem's kind) runs the same
+  check in your tests.
 - **To check a record's shape in a Worker,** use `validateWith(InstrumentPrice, input)` (0.94.1), which keeps only the
   schema you name. `validateRecord(kind, input)` looks the kind up among all of them, so it keeps every schema in your
   bundle (about 640 KB in one partner's Worker).

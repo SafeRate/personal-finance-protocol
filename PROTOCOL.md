@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.95`.** A patch release (0.95.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.96`.** A patch release (0.96.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -1750,7 +1750,7 @@ Scopes: `finance:read`, `finance:apply`, `finance:sign`, `finance:participate`, 
 - The signature proves origin, not standing. Each fact keeps its own source: an estimate signed by a service is still `third_party_estimate`, and only a `regulated_determination` naming its document stands for one. A flood zone from a map is never a flood determination because it's signed.
 - It carries an exact address and a detailed picture of a home, so it travels only with a consented application, in `submit_application`'s `propertyFacts`, and the application keeps each record exactly as received. No scenario or quote request has a place for it ([section 18](#18-security-and-privacy)).
 - The provider checks it when it arrives (`propertyFactsIssues`), against the keys valid on its own clock, never the record's `issuedAt`, and refuses one dated in the future. A provider lists the services it accepts facts from (`dataServices`).
-- Each fact's `attributeId` is a registered attribute (`registry/attributes.json`), with a value its attribute allows. From 0.95.0 the package's signers refuse one that isn't; a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.
+- Each fact's `attributeId` is a registered attribute (`registry/attributes.json`), with a value its attribute allows. From 0.95.0 the package's signers refuse one that isn't (from 0.96.0, a registered attribute's unlisted value with its own code, `unregistered-value`, since an attribute that mirrors an outside code list, such as FEMA's flood zones, can be behind it); a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.
 - A `test` record is never relied on: a provider refuses one on a real application (test signature evidence works the same way).
 - The hash covers the record as the schema reads it, defaults filled in. A signer not using this package includes `"test": false` explicitly before hashing, or its hash won't match.
 

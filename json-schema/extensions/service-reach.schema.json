@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.95/service-reach.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.96/service-reach.schema.json",
   "title": "Service reach",
   "description": "Experimental. A service saying which institutions that aren't on the protocol it can reach on a person's behalf, and how (manual_outreach: a person contacts the institution and relays its answer). Signed by the service in its own namespace, never the institution's; an institution's own approved provider profile takes its place.",
   "x-stability": "experimental",

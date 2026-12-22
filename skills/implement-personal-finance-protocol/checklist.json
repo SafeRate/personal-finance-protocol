@@ -1,11 +1,11 @@
 {
-  "schema": "0.95",
+  "schema": "0.96",
   "source": "https://personalfinanceprotocol.org/spec/",
   "requirements": [
     {
-      "id": "pfp-intro-92f807",
+      "id": "pfp-intro-76edde",
       "level": "MUST NOT",
-      "text": "A patch release (0.95.x) never changes a schema.",
+      "text": "A patch release (0.96.x) never changes a schema.",
       "section": "intro",
       "heading": "Introduction",
       "anchor": "personal-finance-protocol",
@@ -3133,9 +3133,9 @@
       "url": "https://personalfinanceprotocol.org/spec/#16-roles-and-access"
     },
     {
-      "id": "pfp-16-423a2d",
+      "id": "pfp-16-7059a5",
       "level": "REFUSED",
-      "text": "From 0.95.0 the package's signers refuse one that isn't; a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.",
+      "text": "From 0.95.0 the package's signers refuse one that isn't (from 0.96.0, a registered attribute's unlisted value with its own code, `unregistered-value`, since an attribute that mirrors an outside code list, such as FEMA's flood zones, can be behind it); a verifier checks it only when asked (`propertyFactsIssues`' `attributes` option), since an attribute registered after a verifier's release would otherwise be refused by it.",
       "section": "16",
       "heading": "16. Roles and access",
       "anchor": "16-roles-and-access",

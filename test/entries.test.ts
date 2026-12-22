@@ -84,8 +84,13 @@ const facts = (attributeId: string, value: unknown) => ({
   facts: [{ attributeId, value, asOf: "2026-12-18", source: { kind: "third_party_estimate" as const } }],
 });
 const code = async (f: () => Promise<unknown>) => { try { await f(); return "none"; } catch (e) { return e instanceof SignerError ? e.code : "other"; } };
-report(await code(() => signer.signPropertyFacts(facts("flod_zone", "X") as never)) === "bad-attribute" && await code(() => signer.signPropertyFacts(facts("flood_zone", "Q") as never)) === "bad-attribute" && await code(() => signer.signPropertyFacts(facts("flood_zone", "X") as never)) === "none",
-  "property facts: the edge signer refuses an unregistered attribute or a value it doesn't allow (bad-attribute), and signs a registered one");
+report(await code(() => signer.signPropertyFacts(facts("flod_zone", "X") as never)) === "bad-attribute" && await code(() => signer.signPropertyFacts(facts("flood_zone", 3) as never)) === "bad-attribute" && await code(() => signer.signPropertyFacts(facts("flood_zone", "X") as never)) === "none",
+  "property facts: the edge signer refuses an unregistered attribute or a value of the wrong type (bad-attribute), and signs a registered one");
+// 0.96.0: a registered attribute with an unlisted value has its own code; a widened list signs it; FEMA's AREA NOT INCLUDED is listed
+const widened = factsEntry.REGISTERED_ATTRIBUTES.map((a) => a.id === "flood_zone" ? { ...a, values: [...(a.values ?? []), "NEW FEMA CODE"] } : a);
+report(await code(() => signer.signPropertyFacts(facts("flood_zone", "NEW FEMA CODE") as never)) === "unregistered-value" && await code(() => signer.signPropertyFacts(facts("flood_zone", "NEW FEMA CODE") as never, { attributes: widened })) === "none"
+  && await code(() => signer.signPropertyFacts(facts("flood_zone", "AREA NOT INCLUDED") as never)) === "none" && factsEntry.propertyFactAttributeProblems([{ attributeId: "flood_zone", value: "Q" }])[0]?.kind === "unregistered-value",
+  "property facts: a registered attribute's unlisted value is refused as unregistered-value, signs with a widened list, and FEMA's AREA NOT INCLUDED is a flood_zone value (0.96.0)");
 const newer = [...factsEntry.REGISTERED_ATTRIBUTES, { id: "wildfire_score_2030", type: "number", range: { min: 0, max: 100 } }];
 const future = await signer.signPropertyFacts(facts("wildfire_score_2030", 42) as never, { attributes: newer });
 const ring = keysFromManifest(set.recordKeys.map((k) => RecordKey.parse(k))), svc = (d: string) => (d === "data.example" ? ring : undefined), now = new Date().toISOString();
