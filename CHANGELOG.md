@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.96.1 — The auditor's nit
+
+Published 2026-12-22. Patch: no schema changes. The auditor cleared 0.95.0 with one nit.
+
+- **`mlDsaFromSeed`** in `personal-finance-protocol/keygen` looks the algorithm up by its own name only (`Object.hasOwn`), so `constructor` or `toString` is refused as an unknown algorithm. Every caller passes a fixed name, so nothing was affected. A test covers it.
+
 ## 0.96.0 — FEMA's AREA NOT INCLUDED
 
 Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`, and one registry change, which a patch can't carry. 0.95.0 was tagged but never published to npm; 0.96.0 carries all of it. From OKLocate testing 0.95.0 against its real flood data before upgrading.

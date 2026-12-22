@@ -71,6 +71,8 @@ const seed = crypto.getRandomValues(new Uint8Array(32));
 report(keygenEntry.mlDsaFromSeed("ML-DSA-65", seed).jwk.pub === nodeMlDsaFromSeed("ML-DSA-65", seed).jwk.pub && keygenEntry.mlDsaFromSeed("ML-DSA-87", Buffer.from(seed).toString("base64url")).jwk.pub === nodeMlDsaFromSeed("ML-DSA-87", seed).jwk.pub,
   "keygen: mlDsaFromSeed gives the same key as the protocol's, from bytes or base64url");
 const throwsMsg = async (f: () => Promise<unknown>) => { try { await f(); return ""; } catch (e) { return e instanceof Error ? e.message : String(e); } };
+const refusedAsUnknown = (f: () => unknown) => { try { f(); return false; } catch (e) { return e instanceof Error && e.message.includes("isn't ML-DSA-44, -65 or -87"); } };
+report(["constructor", "toString", "__proto__"].every((n) => refusedAsUnknown(() => keygenEntry.mlDsaFromSeed(n as never, seed))), "keygen: mlDsaFromSeed knows an algorithm only by its own name, never one inherited from Object (0.96.1)");
 report((await throwsMsg(() => keygenEntry.generateRecordKeys({ kidPrefix: "bad prefix" }))).includes("kidPrefix") && (await throwsMsg(() => keygenEntry.generateRecordKeys({ kidPrefix: "a", mlDsa: "ML-DSA-44" as never }))).includes("ML-DSA-44"),
   "keygen: a bad kid prefix, or ML-DSA-44, is refused");
 const dry = Bun.spawnSync(["bun", "src/cli/pfp.ts", "keygen", "--kid-prefix", "t-2026", "--dry-run"]);

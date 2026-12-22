@@ -32,7 +32,7 @@ const fromB64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replac
 /** The ML-DSA key pair a 32-byte seed determines (FIPS 204), in the shapes the package's signers and verifiers take. */
 export function mlDsaFromSeed(alg: MlDsaAlg, seed: Uint8Array | string) {
   const s = typeof seed === "string" ? fromB64u(seed) : seed;
-  if (!ML[alg]) throw new Error(`${String(alg).slice(0, 20)} isn't ML-DSA-44, -65 or -87`);
+  if (typeof alg !== "string" || !Object.hasOwn(ML, alg)) throw new Error(`${String(alg).slice(0, 20)} isn't ML-DSA-44, -65 or -87`);   // 0.96.1: own names only
   if (s.length !== 32) throw new Error("an ML-DSA seed is 32 bytes");
   const k = ML[alg].keygen(s);
   return { publicKey: { alg, pub: k.publicKey }, secretKey: { alg, secretKey: k.secretKey }, jwk: { kty: "AKP" as const, alg, pub: b64u(k.publicKey) } };
