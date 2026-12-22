@@ -29,13 +29,51 @@ export function isIsoDateTime(s: unknown): boolean {
   return mo >= 1 && mo <= 12 && d >= 1 && d <= days[mo - 1];
 }
 
+const KEY_FIELDS = ["kid", "jwk", "validFrom", "validUntil", "compromised", "required"] as const;
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+/** The known field a key's unknown field looks like a misspelling of (valid_until, ValidUntil, compromized), or undefined. */
+function misspeltFieldOf(field: string): string | undefined {
+  const n = norm(field);
+  // a near spelling of the same length or one letter off; a field that adds a word (compromisedAt) is a different field
+  return KEY_FIELDS.find((k) => norm(k) === n || (k.length >= 6 && Math.abs(norm(k).length - n.length) <= 1 && distance(norm(k), n) <= 2));
+}
+/**
+ * Fields in record keys that RecordKey doesn't know, which a reader drops without a word (0.96.4). `misspelt` are the
+ * ones that look like a known field misspelt: `valid_until` for validUntil drops the key's end, so a retired key stays
+ * valid forever. `unknown` are the rest, which may be a newer version's fields.
+ */
+export function recordKeyFieldIssues(keys: unknown, at = "recordKeys"): { misspelt: string[]; unknown: string[] } {
+  const misspelt: string[] = [], unknown: string[] = [];
+  if (!Array.isArray(keys)) return { misspelt, unknown };
+  keys.forEach((k, i) => {
+    if (!k || typeof k !== "object" || Array.isArray(k)) return;
+    for (const f of Object.keys(k)) {
+      if ((KEY_FIELDS as readonly string[]).includes(f)) continue;
+      const like = misspeltFieldOf(f);
+      if (like) misspelt.push(`${at}[${i}].${f.slice(0, 40)} looks like ${like} misspelt: readers ignore it, so the key isn't what it says`);
+      else unknown.push(`${at}[${i}].${f.slice(0, 40)}`);
+    }
+  });
+  return { misspelt, unknown };
+}
+
 const own = (o: object, k: string) => Object.hasOwn(o, k) && (o as Record<string, unknown>)[k] !== undefined;
 /**
  * Problems with a manifest's record keys, as RecordKey and the manifest read them: each a public JWK (an ES256 point on
  * P-256 or an ML-DSA key, no private member), its window real times with validUntil after validFrom, a compromised key
  * saying from when (validUntil), and no kid listed twice. [] when there are none. Messages name kids, never key material.
+ *
+ * 0.96.4: a field that looks like a known one misspelt (valid_until for validUntil) is an issue too, since a reader drops
+ * it and the key's window silently isn't what it says. Other unknown fields are allowed, as RecordKey allows them (a
+ * newer version may add one), unless `unknownFields: "refuse"`.
  */
-export function recordKeyIssues(keys: unknown): string[] {
+export function recordKeyIssues(keys: unknown, opts: { unknownFields?: "allow" | "refuse" } = {}): string[] {
   if (!Array.isArray(keys)) return ["the record keys are a JSON array"];
   const out: string[] = [], kids: string[] = [];
   keys.forEach((k, i) => {
@@ -58,5 +96,8 @@ export function recordKeyIssues(keys: unknown): string[] {
     if (isIsoDateTime(r.validFrom) && isIsoDateTime(r.validUntil) && Date.parse(r.validFrom as string) >= Date.parse(r.validUntil as string)) out.push(`${at}.validUntil comes after validFrom`);
   });
   for (const kid of new Set(kids.filter((x, i) => kids.indexOf(x) !== i))) out.push(`kid ${kid.slice(0, 80)} is listed twice: each key has its own kid`);
+  const fields = recordKeyFieldIssues(keys);
+  out.push(...fields.misspelt);
+  if (opts.unknownFields === "refuse") out.push(...fields.unknown.map((f) => `${f} isn't a record key field`));
   return out;
 }

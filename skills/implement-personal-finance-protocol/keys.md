@@ -114,7 +114,9 @@ the ring from a manifest for you.
   new publishedAt, or leaves it to `opts.publishedAt`, keeps unchanged pages with the publishedAt they were signed
   with. Records that stand alone (your institution, licenses) go in `standalone`, each signed on its own, on array
   pages. The index carries `schemaVersion`. Store each page's text as `signPages` returned it (cap `maxBytes` below your
-  store's row size), since `previous` needs the exact text.
+  store's row size), since `previous` needs the exact text. A kept page's signature isn't verified again (its kids, its
+  hash and its claims are compared); if you don't trust your store, check what you serve with `expandPage` and
+  `checkPublish` first.
 - **If you sign only records and pages,** import from `personal-finance-protocol/signer/records` instead. It's the
   same signer without property facts, and carries no zod: about 42 KB minified instead of about 186 KB.
 - **Making keys in your own setup (0.95.0):** `personal-finance-protocol/keygen` has `generateRecordKeys({ kidPrefix })`,
@@ -132,7 +134,10 @@ the ring from a manifest for you.
   package's `SCHEMA_VERSION`, or a package upgrade would silently claim conformance the document was never checked
   against. In a Worker with no zod,
   the records signer's `recordKeyIssues(recordKeys)` checks the same key rules, and `mlDsaPublicFromSeed` gives your
-  ML-DSA public key from its seed.
+  ML-DSA public key from its seed. From 0.96.4 `recordKeyIssues`, `pfp check --file` and `pfp check <domain>` fail a
+  key field that looks like a known one misspelt (`valid_until` for `validUntil`): every reader drops it, so a retired
+  key would stay valid. Other new fields are allowed, as `RecordKey` allows them, unless you pass
+  `recordKeyIssues(keys, { unknownFields: "refuse" })`.
 - **A signing service's evidence (0.95.0):** the records signer's `signEvidence(evidence)` signs it with the claims
   `evidenceSignatureIssues` checks (`evidenceClaims`, `EVIDENCE_TYP`), defaults filled in the way the schema fills them,
   and no zod. `pfp init --role signing_service` writes a manifest that only publishes keys. To register with a registry

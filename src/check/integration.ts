@@ -10,6 +10,7 @@
  * (scripts/check-integration.ts), from the API, and in tests.
  */
 import { PQ_REQUIRED_FROM } from "../protocol/signatures";
+import { recordKeyFieldIssues } from "../protocol/jwkCheck";
 import { readCapped } from "../protocol/capped";
 import { hasLivePqKey } from "../protocol/keyPinning";
 import { Manifest, OPERATIONS } from "../protocol/protocol";
@@ -95,6 +96,12 @@ export async function checkIntegration(domainInput: string, f: Fetcher, now: str
   if (!parsed.success) { add("manifest", "PFP manifest", "fail", `the manifest isn't valid: ${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ")}`); return done(); }
   const man = parsed.data;
   if (opts.allowDeep && !(await opts.allowDeep())) { add("limit", "Full check", "skip", `the manifest is valid, but ${domain} has been checked in full too often in the last minute; try again shortly`); return done(); }
+  // 0.96.4: a misspelt key window field (valid_until) is dropped by every reader, leaving a retired key valid
+  {
+    const raw = (m.json ?? {}) as Record<string, unknown>, host = raw.host && typeof raw.host === "object" ? (raw.host as Record<string, unknown>).keys : undefined;
+    const misspelt = [...recordKeyFieldIssues(raw.recordKeys).misspelt, ...recordKeyFieldIssues(raw.deliveryKeys, "deliveryKeys").misspelt, ...recordKeyFieldIssues(host, "host.keys").misspelt];
+    if (misspelt.length) add("keyfields", "Record key fields", "fail", misspelt.slice(0, 6).join("; "));
+  }
   if (!man.capabilities.length) add("manifest", "PFP manifest", "pass", "valid, and publishes keys only: no capabilities, as a signing service's manifest may");
   else add("manifest", "PFP manifest", "pass", `valid, with ${man.capabilities.length} capabilit${man.capabilities.length === 1 ? "y" : "ies"}: ${man.capabilities.map((c) => c.name.split(".").at(-1)).join(", ")}`);
   // 0.95.0: a manifest that only publishes keys (a signing service's) has no records to tie to an institution

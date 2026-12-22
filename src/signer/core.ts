@@ -37,7 +37,7 @@ import { evidenceClaims, withEvidenceDefaults, EVIDENCE_TYP } from "../protocol/
 export { canonicalJson, canonicalHash } from "../core/canonical";
 export { evidenceClaims, withEvidenceDefaults, EVIDENCE_TYP } from "../protocol/evidenceClaims";
 export { SCHEMA_VERSION } from "../core/version";
-export { recordKeyIssues } from "../protocol/jwkCheck";
+export { recordKeyIssues, recordKeyFieldIssues } from "../protocol/jwkCheck";
 export { publishedRecordClaims, RECORD_TYP, PAGE_TYP, pageClaims, pageEnvelope, pageRoot, recordLeaf, MAX_HOSTED_RECORDS, MAX_HOSTED_PAGE_BYTES, MAX_HOSTED_PAGES, type PageRecordT, type PageEnvelopeT } from "../protocol/recordClaims";
 
 /** An ES256 private key as a JWK: P-256 only. */
@@ -84,6 +84,11 @@ export interface RecordSigner {
    * publishedAt aside, so a job that stamps every run with a new publishedAt (or leaves it to opts.publishedAt) keeps
    * unchanged pages, which keep the publishedAt they were signed with. (In 0.94 a new publishedAt re-signed every page.)
    * The index carries the package's schemaVersion, so it's a HostedRecordIndex as returned.
+   *
+   * 0.96.4: a kept page's signature isn't verified again. It's kept when its kids name this signer's keys, its text
+   * hashes to the sha256 you stored, and its records hash to the claims its token carries, which catches a changed
+   * record or page. A signature replaced by one from other keys under the same kids isn't caught here: if you don't
+   * trust your store, check what you'll serve with expandPage and checkPublish (or verifyRecord) before serving it.
    */
   signPages(records: SignPagesRecord[], opts: SignPagesOptions): Promise<SignedPages>;
   /**

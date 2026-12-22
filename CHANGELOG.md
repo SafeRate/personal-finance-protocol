@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.96.4 — A misspelt key window fails
+
+Published 2026-12-22. Patch: no schema changes. From saferate-sign and Markets adopting 0.96.2.
+
+- **A record key field that looks like a known one misspelt now fails** in `recordKeyIssues`, `pfp check --file` and `pfp check <domain>`. Examples are `valid_until` or `ValidUntil` for `validUntil`, `compromized`, `KID`: anything that matches a known field once case and separators are ignored, or is within two letters of it.
+  - Every reader drops an unknown field, so a hand-edited rotation with `valid_until` left the retired key valid forever. Before, `pfp check --file` only warned.
+  - A genuinely new field (`use`, `compromisedAt`) is still allowed, as `RecordKey` allows it, so a newer version's fields aren't refused. `recordKeyIssues(keys, { unknownFields: "refuse" })` refuses those too.
+  - The check covers `recordKeys`, `deliveryKeys` and `host.keys`. `recordKeyFieldIssues` gives the lists. `RecordKey` itself is unchanged: refusing there would be a new protocol rule.
+- **The `signPages` docs say a kept page's signature isn't verified again.** Its kids, hash and claims are compared, which catches a changed record or page, but not a signature replaced by one from other keys under the same kids. If you don't trust your store, check what you serve with `expandPage` and `checkPublish` first. Markets noted it.
+
 ## 0.96.3 — Two sentences from OKLocate's migration
 
 Published 2026-12-22. Patch: docs only. From OKLocate replacing its copied, strict `RecordKey` with the package's.

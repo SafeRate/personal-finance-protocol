@@ -120,6 +120,25 @@ const disagreeing = mutations.filter((k) => RecordKey.safeParse(k).success !== (
 report(disagreeing.length === 0, `signer/records: recordKeyIssues accepts exactly the keys RecordKey does (${mutations.length} cases)`, JSON.stringify(disagreeing).slice(0, 300));
 report(records.recordKeyIssues([ecKey, { ...ecKey }]).some((i) => i.includes("listed twice")) && records.recordKeyIssues("x").length === 1, "signer/records: recordKeyIssues refuses a kid listed twice, as the manifest does");
 
+// 0.96.4: a misspelt key window field (valid_until) is dropped by every reader, leaving a retired key valid; the checks fail it
+{
+  const typo = (f: string) => [{ ...ecKey, [f]: "2026-12-01T00:00:00Z" }];
+  const misspelt = ["valid_until", "ValidUntil", "validuntill", "valid-from", "Compromized", "KID"];
+  const fine = ["compromisedAt", "use", "x_note", "validFromDate"];
+  report(misspelt.every((f) => records.recordKeyIssues(typo(f)).some((i) => i.includes("misspelt"))) && fine.every((f) => records.recordKeyIssues(typo(f)).length === 0) && fine.every((f) => records.recordKeyIssues(typo(f), { unknownFields: "refuse" }).length === 1),
+    "signer/records: recordKeyIssues fails a misspelt key field (valid_until, ValidUntil, compromized…), allows a new one (compromisedAt, use) unless asked to refuse it (0.96.4)",
+    JSON.stringify([...misspelt.filter((f) => !records.recordKeyIssues(typo(f)).length), ...fine.filter((f) => records.recordKeyIssues(typo(f)).length)]));
+  const { verifyFiles } = await import("../src/check/files");
+  const manifestWith = (keys: unknown[]) => ({ protocol: "personal-finance", schemaVersion: "0.67.0", publisher: { name: "S", url: "https://s.example" }, capabilities: [], recordKeys: keys });
+  const bad = verifyFiles([{ name: "m.json", content: manifestWith([{ ...ecKey, valid_until: "2026-12-01T00:00:00Z" }, { kid: "p", jwk: pq.jwk }]) }]);
+  const good = verifyFiles([{ name: "m.json", content: manifestWith([{ ...ecKey, use: "sig" }, { kid: "p", jwk: pq.jwk }]) }]);
+  report(bad.checks.some((c) => c.id === "keyfields:m.json" && c.status === "fail") && !good.checks.some((c) => c.id.startsWith("keyfields") ) && good.summary.fail === 0,
+    "check --file: a manifest key with valid_until fails; one with a new field (use) only warns (0.96.4)");
+  const { checkIntegration } = await import("../src/check/integration");
+  const live = await checkIntegration("s.example", (async (u: string) => u === "https://s.example/.well-known/personal-finance.json" ? new Response(JSON.stringify(manifestWith([{ ...ecKey, valid_until: "2026-12-01T00:00:00Z" }, { kid: "p", jwk: pq.jwk }])), { headers: { "content-type": "application/json" } }) : new Response("no", { status: 404 })) as never, new Date().toISOString());
+  report(live.checks.some((c) => c.id === "keyfields" && c.status === "fail"), "check <domain>: a served manifest key with valid_until fails (0.96.4)");
+}
+
 // ---- evidence signed without zod verifies as evidence signed with it
 const { SignatureEvidence, evidenceSignatureIssues, signEvidence: nodeSignEvidence, withEvidenceDefaults } = await import("../src/protocol/signing");
 const ev = JSON.parse((await import("node:fs")).readFileSync("conformance/signature-evidence.json", "utf8")) as { valid: { name: string; record: Record<string, unknown> }[] };

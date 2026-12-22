@@ -22,6 +22,7 @@ import type { Check, CheckStatus } from "./integration";
 import { checkPublish, keysFromManifest, hostFromManifest, recordIdOf, namespaceOf, type PublishedRecordT } from "../protocol/registry";
 import { Vouch, verifyVouch, underHostDomain } from "../protocol/vouch";
 import { PQ_REQUIRED_FROM } from "../protocol/signatures";
+import { recordKeyFieldIssues } from "../protocol/jwkCheck";
 import { hasLivePqKey } from "../protocol/keyPinning";
 import type { RecordKey } from "../protocol/registryRecords";
 type RecordKeyT = z.infer<typeof RecordKey>;
@@ -213,6 +214,12 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
     const dropped = droppedKeys(input, r.data);
     if (dropped.length) add({ id: `fields:${d.name}`, file: d.name, title: `${d.name}: fields the schema knows`, status: "warn",
       detail: `${plural(dropped.length, "field")} the ${label(d.type)} schema doesn't define, so readers ignore ${dropped.length === 1 ? "it" : "them"} (misspelled?): ${list(dropped, 10)}` });
+    // 0.96.4: in a manifest's keys, a misspelt window field (valid_until) fails: dropped, it leaves a retired key valid
+    if (d.type === "protocol-manifest" && isObj(d.raw)) {
+      const raw = d.raw as Record<string, unknown>, host = isObj(raw.host) ? (raw.host as Record<string, unknown>).keys : undefined;
+      const misspelt = [...recordKeyFieldIssues(raw.recordKeys).misspelt, ...recordKeyFieldIssues(raw.deliveryKeys, "deliveryKeys").misspelt, ...recordKeyFieldIssues(host, "host.keys").misspelt];
+      if (misspelt.length) add({ id: `keyfields:${d.name}`, file: d.name, title: `${d.name}: record key fields`, status: "fail", detail: list(misspelt, 6) });
+    }
     if (versioned) {
       if (!version) add({ id: `version:${d.name}`, file: d.name, title: `${d.name}: schemaVersion`, status: "warn", detail: "no schemaVersion: it's judged by the earliest rules (writers should always set it; VERSIONING.md)" });
       else if (later(version, SCHEMA_VERSION)) add({ id: `version:${d.name}`, file: d.name, title: `${d.name}: schemaVersion`, status: "warn", detail: `written for ${version}, later than this checker's ${SCHEMA_VERSION}: it's read as far as ${SCHEMA_VERSION} knows it, and rules added since aren't checked` });
