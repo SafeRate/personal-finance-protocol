@@ -7,7 +7,7 @@ import { createEdgeSigner, kidsFromManifest, SignerError, type EdgeSignerKeys, t
 import { generateMlDsa, mlDsaFromSeed, checkSigned } from "../src/protocol/signatures";
 import { keysFromManifest, RecordKey, signRecord, verifyRecord } from "../src/protocol/registry";
 import { propertyFactsIssues, signPropertyFacts } from "../src/protocol/propertyFacts";
-import { expandPage } from "../src/protocol/registry";
+import { expandPage, hostedListing, hostedPage } from "../src/protocol/registry";
 
 let passes = 0, failures = 0;
 const report = (ok: boolean, label: string, detail = "") => { ok ? passes++ : failures++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? " → " + detail : ""}`); };
@@ -136,6 +136,63 @@ report(slim.success && !/["']node:/.test(slimCode) && !/\bBuffer\./.test(slimCod
   const rs = await (await import("../src/signer/records")).createEdgeSigner(keys, published);
   const rr = await rs.signRecord(record);
   report(verifyRecord(rr, ring, NOW).length === 0 && !("signPropertyFacts" in rs), "signer/records: a record it signs verifies, and it has no property-facts method");
+}
+
+// ---- 0.94.0: signPages, a whole list as signed pages and the index that lists them
+{
+  const px = (i: number, day = "2026-12-18") => ({ ...record, record: { ...record.record, id: `example:px-${String(i).padStart(5, "0")}-${day}`, asOf: day } });
+  const many = Array.from({ length: 2500 }, (_, i) => px(i));
+  const url = (i: number, p: { shard?: string; part: number }) => `https://markets.example/pfp/${p.shard ?? "all"}-${p.part}.json`;
+  const out = await signer.signPages(many, { pageUrl: url, updatedAt: NOW });
+  const listing = hostedListing(out.index, "markets.example");
+  const read = out.pages.map((pg) => hostedPage(pg.body, out.index.pages.find((e) => e.url === pg.url)!));
+  const records = read.flatMap((x) => (x.ok ? x.records : []));
+  report(listing.ok && "pages" in listing && listing.pages.length === 3 && out.pages.map((p) => p.count).join() === "1000,1000,500",
+    "signPages: 2,500 records make three pages of at most 1,000, and an index the registry reads", JSON.stringify(out.index.pages.map((p) => [p.url, p.count])));
+  report(read.every((x) => x.ok) && records.length === 2500 && records.every((x) => verifyRecord(x as never, ring, NOW).length === 0),
+    "signPages: each page's served text matches its index entry byte for byte, and every record on it verifies", read.filter((x) => !x.ok).map((x) => !x.ok && x.issues.join("; ")).join(" | "));
+  report(out.pages.every((p) => p.kind === "instrument-price" && p.bytes === new TextEncoder().encode(p.body).length), "signPages: each page says its kind and its exact size in bytes");
+
+  // shards: a change in one shard leaves the other's pages, and their hashes, as they were
+  const byDay = [...Array.from({ length: 30 }, (_, i) => px(i, "2026-12-17")), ...Array.from({ length: 30 }, (_, i) => px(i, "2026-12-18"))];
+  const shard = (r: { record: Record<string, unknown> }) => String(r.record.asOf);
+  const a = await signer.signPages(byDay, { pageUrl: url, shard, updatedAt: NOW });
+  const changed = byDay.map((r, i) => (i === 45 ? { ...r, record: { ...r.record, buy: 99.5 } } : r));
+  const b = await signer.signPages([...changed.slice(30), ...changed.slice(0, 30)], { pageUrl: url, shard, updatedAt: "2026-12-19T00:00:00Z", previous: a });   // the days in the other order
+  const hash = (o: typeof a, u: string) => o.index.pages.find((p) => p.url === u)?.sha256;
+  report(a.index.pages.map((p) => p.url).join() === "https://markets.example/pfp/2026-12-17-0.json,https://markets.example/pfp/2026-12-18-0.json"
+    && hash(a, "https://markets.example/pfp/2026-12-17-0.json") === hash(b, "https://markets.example/pfp/2026-12-17-0.json")
+    && hash(a, "https://markets.example/pfp/2026-12-18-0.json") !== hash(b, "https://markets.example/pfp/2026-12-18-0.json"),
+    "signPages: with shard and previous, a change in one day leaves the other day's page and its hash as they were, whichever day comes first");
+  const kept = b.index.pages.find((p) => p.url.endsWith("2026-12-17-0.json")), resigned = b.index.pages.find((p) => p.url.endsWith("2026-12-18-0.json"));
+  report(kept?.updatedAt === NOW && resigned?.updatedAt === "2026-12-19T00:00:00Z" && b.pages.every((pg) => hostedPage(pg.body, b.index.pages.find((e) => e.url === pg.url)!).ok),
+    "signPages: a kept page keeps its updatedAt, a re-signed one takes the new one, and both read back");
+  const fresh = await signer.signPages(byDay, { pageUrl: url, shard, updatedAt: NOW });
+  report(fresh.pages.every((p, i) => p.sha256 !== a.pages[i].sha256), "signPages: without previous, every page is signed again (a signature is new each time)");
+  const pq2 = generateMlDsa("ML-DSA-65"), rotated = await createEdgeSigner({ es256: keys.es256, mlDsa: { kid: "rec-mldsa65-2", alg: "ML-DSA-65", seed: pq2.seed } }, [...published, { kid: "rec-mldsa65-2", jwk: pq2.jwk }]);
+  const afterRotation = await rotated.signPages(byDay, { pageUrl: url, shard, updatedAt: NOW, previous: a });
+  report(afterRotation.pages.every((p, i) => p.sha256 !== a.pages[i].sha256), "signPages: after a key rotation, a previous page signed by the old kid is signed again");
+  const forged = { pages: a.pages.map((pg, i) => i === 0 ? { ...pg, body: pg.body.replace('"buy":99.1', '"buy":98.1') } : pg) };
+  const afterForgery = await signer.signPages(byDay, { pageUrl: url, shard, updatedAt: NOW, previous: forged });
+  report(afterForgery.pages[0].sha256 !== a.pages[0].sha256 && afterForgery.pages[0].body.includes('"buy":99.1'), "signPages: a previous page whose records were changed after signing isn't kept");
+
+  // a byte limit: pages stay under it
+  const small = await signer.signPages(many.slice(0, 600), { pageUrl: url, maxBytes: 64 * 1024, updatedAt: NOW });
+  report(small.pages.length > 2 && small.pages.every((p) => p.bytes <= 64 * 1024) && small.pages.reduce((n, p) => n + p.count, 0) === 600,
+    "signPages: with maxBytes, every page stays under it and no record is lost", small.pages.map((p) => p.bytes).join(","));
+
+  // refusals, each with its code
+  const code = async (f: () => Promise<unknown>) => { try { await f(); return "none"; } catch (e) { return e instanceof SignerError ? e.code : String(e); } };
+  const huge = { ...record, record: { ...record.record, note: "x".repeat(40 * 1024) } };
+  const refusals: [string, () => Promise<unknown>, SignerErrorCode][] = [
+    ["no records", () => signer.signPages([], { pageUrl: url }), "bad-page"],
+    ["a kind that stands alone", () => signer.signPages([{ ...record, kind: "institution" as never }], { pageUrl: url }), "bad-page"],
+    ["two pages at one URL", () => signer.signPages(many, { pageUrl: () => "https://markets.example/pfp/same.json" }), "bad-page"],
+    ["maxRecords over 1,000", () => signer.signPages(many, { pageUrl: url, maxRecords: 1001 }), "bad-page"],
+    ["a record bigger than a page", () => signer.signPages([huge], { pageUrl: url, maxBytes: 40 * 1024 }), "page-too-large"],
+    ["more than 1,000 pages", () => signer.signPages(Array.from({ length: 1001 }, (_, i) => px(i)), { pageUrl: (i) => `https://markets.example/pfp/${i}.json`, maxRecords: 1 }), "page-too-large"],
+  ];
+  for (const [what, f, want] of refusals) { const got = await code(f); report(got === want, `signPages: refuses ${what} (${want})`, got); }
 }
 
 // inside workerd, with no nodejs_compat: what it signs there verifies here (driven from Node: see run-in-workerd.mjs)

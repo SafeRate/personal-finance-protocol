@@ -3,8 +3,9 @@ import { z } from "zod";
 import { Hostname, IsoDateTime, RecordId, SchemaVersionTag } from "../core/primitives";
 import { Cosignatures, Jws, PublicJwk } from "./signatures";
 
-/** Record types a provider can publish to a registry. */
-export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach"] as const;   // instrument, instrument-price: 0.77.0; down-payment-assistance: 0.83.0; service-reach: 0.85.0
+// Record types a provider can publish to a registry: in recordClaims.ts (0.94.0), which carries no zod, for the signer.
+import { PUBLISHABLE } from "./recordClaims";
+export { PUBLISHABLE };
 
 import { STANDALONE } from "./recordClaims";
 export { STANDALONE };
@@ -55,11 +56,9 @@ export const PublishedRecord = z.object({
 export type PublishedRecord = z.infer<typeof PublishedRecord>;
 export type PublishedRecordT = z.infer<typeof PublishedRecord>;
 
-/** The most records one hosted page may hold, and the most it may weigh (0.81.0: per page; before, per list). */
-export const MAX_HOSTED_RECORDS = 1000;
-export const MAX_HOSTED_PAGE_BYTES = 8 * 1024 * 1024;
-/** The most pages a hosted record index may list. */
-export const MAX_HOSTED_PAGES = 1000;
+// The page limits live in recordClaims.ts (0.94.0), which carries no zod, so the records signer can chunk by them.
+import { MAX_HOSTED_RECORDS, MAX_HOSTED_PAGE_BYTES, MAX_HOSTED_PAGES } from "./recordClaims";
+export { MAX_HOSTED_RECORDS, MAX_HOSTED_PAGE_BYTES, MAX_HOSTED_PAGES };
 
 /**
  * A hosted record index (0.81.0): what a publisher's `records` URL may serve instead of one array, so a list can span

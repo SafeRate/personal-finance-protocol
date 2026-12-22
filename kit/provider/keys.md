@@ -98,12 +98,18 @@ the ring from a manifest for you.
   (a wrong seed beside some other compromised key is "listed under no kid").
 - **Every refusal is a `SignerError` with a stable `code` (0.92.0):** `key-not-listed`, `key-mismatch`, `key-expired`,
   `key-not-yet-valid`, `key-compromised`, `private-field-in-manifest`, `duplicate-kid`, `ambiguous-key`, `bad-key-date`,
-  `bad-es256-key`, `bad-mldsa-key`, `missing-key`, `missing-kid`, `same-kid`, `bad-token-type`, `bad-page`. A scheduled
+  `bad-es256-key`, `bad-mldsa-key`, `missing-key`, `missing-kid`, `same-kid`, `bad-token-type`, `bad-page`,
+  `page-too-large` (0.94.0). A scheduled
   job can record the code when it signs nothing. Match on the code, never the message. The codes are part of the
   contract (VERSIONING.md, "The package"); messages may be reworded in any release, and name kids and dates, never key
   material.
 - **Taking a new minor release:** before 1.0, `^0.92.0` never takes 0.93.0, and `bun update` alone stays on 0.92.x.
   Change the range (`bun add personal-finance-protocol@^0.93.0`) after reading the CHANGELOG.
+- **To publish a list of more than a few records,** use `signPages` (0.94.0): it splits them into pages of at most
+  1,000 records and 8 MB, signs each, and returns the hosted record index with each page's exact text, so the hash in
+  the index is always of what you serve. Write the pages, then the index, in one step. Pass `shard` (a date, a state)
+  and the last run's result as `previous`, and pages that didn't change are kept as they were: a signature is new
+  each time it's made, so a page signed again would have a new hash, and every registry would read it again.
 - **If you sign only records and pages,** import from `personal-finance-protocol/signer/records` instead. It's the
   same signer without property facts, and carries no zod: about 42 KB minified instead of about 186 KB.
 - **To run the registry's own checks in your tests,** import them from `personal-finance-protocol/verify`

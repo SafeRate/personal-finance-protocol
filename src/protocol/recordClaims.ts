@@ -7,6 +7,10 @@ import { leafHash, treeRoot, rootDigest } from "./merkle";
 
 export const RECORD_TYP = "pf-record+jwt";
 
+/** Record types a provider can publish to a registry. */
+export const PUBLISHABLE = ["financing-product", "deposit-product", "insurance-product", "provider-profile", "institution", "license", "guideline", "limit-table", "question-set", "public-record", "person-profile", "instrument", "instrument-price", "down-payment-assistance", "service-reach"] as const;   // instrument, instrument-price: 0.77.0; down-payment-assistance: 0.83.0; service-reach: 0.85.0
+export type PublishableKind = (typeof PUBLISHABLE)[number];
+
 /**
  * The id a registry files a record under: its own id, or for records that have none, one derived from what identifies
  * them: a provider profile by its institution (`<institutionId>/profile`), a license by holder, state, type and number.
@@ -30,6 +34,11 @@ export function publishedRecordClaims(p: { kind: string; record: Record<string, 
 // ---- batch signing (0.82.0): one hybrid signature over a page of records, through a Merkle tree
 
 export const PAGE_TYP = "pf-page+jwt";
+/** The most records one hosted page may hold, and the most it may weigh (0.81.0: per page; before, per list). */
+export const MAX_HOSTED_RECORDS = 1000;
+export const MAX_HOSTED_PAGE_BYTES = 8 * 1024 * 1024;
+/** The most pages a hosted record index may list. */
+export const MAX_HOSTED_PAGES = 1000;
 /** Kinds that must stand alone, each signed on its own: who a publisher is, its licenses, a person, a provider profile. */
 export const STANDALONE = ["institution", "license", "person-profile", "provider-profile"] as const;
 /** What a page signature covers: whose records, when, of what kind, which page, how many, and their Merkle root. */

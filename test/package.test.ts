@@ -2,7 +2,7 @@
  * The package as a consumer gets it: the main entry bundles for a Worker or a browser without touching the disk, and
  * generated data matches its source.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { ATTRIBUTES_DATA } from "../src/extensions/attributes.data";
 import type { z } from "zod";
 import { ROOTS, Quote, Scenario, type FinancingProduct, type FinancingProductT, type protocol } from "../src";
@@ -32,8 +32,9 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { exports: Recor
 const conditions = (e: string) => Object.keys(pkg.exports[e] as object).join(",");
 // 0.90.2: the Node-only entries (reference, registry-data) have the main entry's conditions less workerd, so a Worker doesn't resolve them
 const nodeOnly = conditions(".").split(",").filter((c) => c !== "workerd").join(",");
-report(typeof pkg.exports["./reference"] === "object" && conditions("./reference") === nodeOnly && conditions("./registry-data") === nodeOnly && (pkg.exports["./reference"] as Record<string, string>).source === "./src/reference.ts",
-  "package: personal-finance-protocol/reference and registry-data are exports, with the main entry's conditions in the same order, less workerd (0.90.2)", JSON.stringify(pkg.exports["./reference"]));
+// 0.94.0: registry-data has no ES module (it reads the registry's files beside it through __dirname), so no import condition
+report(typeof pkg.exports["./reference"] === "object" && conditions("./reference") === nodeOnly && conditions("./registry-data") === nodeOnly.split(",").filter((c) => c !== "import").join(",") && (pkg.exports["./reference"] as Record<string, string>).source === "./src/reference.ts",
+  "package: personal-finance-protocol/reference and registry-data are exports, with the main entry's conditions in the same order, less workerd (0.90.2), and registry-data less import (0.94.0)", JSON.stringify(pkg.exports["./reference"]));
 // 0.92.0: the verifier is its own entry, Node-only like reference (it uses node:crypto), and carries the registry's checks
 report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record<string, string>).source === "./src/verify.ts", "package: personal-finance-protocol/verify is an export with the Node-only conditions (0.92.0)", JSON.stringify(pkg.exports["./verify"]));
 // 0.92.2: typesVersions mirrors every subpath's types, so TypeScript's older moduleResolution "node" finds them too
@@ -72,6 +73,79 @@ report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record
   const ts = JSON.parse(readFileSync("tsconfig.json", "utf8")) as { compilerOptions: { declarationMap?: boolean } };
   report(JSON.stringify(full.sideEffects) === JSON.stringify(["./dist/cli/*.js", "./src/cli/*.ts"]) && ts.compilerOptions.declarationMap === true,
     "package: sideEffects names only the CLI, and declarations map to the shipped source (0.92.4)");
+}
+// 0.94.0: validateRecord takes a kind's wire name and gives "path: message" issues, agreeing with each schema on the
+// conformance fixtures; it refuses a kind it doesn't know, inherited names included, and reports fields it dropped
+{
+  const { validateRecord, RECORD_KINDS } = await import("../src/validate");
+  const { existsSync } = await import("node:fs");
+  let fixtures = 0; const wrong: string[] = [];
+  for (const kind of RECORD_KINDS) {
+    const f = `conformance/${kind}.json`;
+    if (!existsSync(f)) continue;
+    const c = JSON.parse(readFileSync(f, "utf8")) as { valid?: { name?: string; record?: unknown }[]; invalid?: { name?: string; record?: unknown }[] };
+    for (const v of c.valid ?? []) { if (v.record === undefined) continue; fixtures++; const r = validateRecord(kind, v.record); if (!r.ok) wrong.push(`${kind} ${v.name}: ${r.issues[0]}`); }
+    for (const v of c.invalid ?? []) { if (v.record === undefined) continue; fixtures++; if (validateRecord(kind, v.record).ok) wrong.push(`${kind} ${v.name}: accepted`); }
+  }
+  report(fixtures > 300 && wrong.length === 0, `package: validateRecord accepts every valid conformance fixture and refuses every invalid one (${fixtures}) (0.94.0)`, wrong.slice(0, 5).join(" | "));
+  const unknown = ["constructor", "toString", "__proto__", "Financing-Product", ""].map((k) => validateRecord(k, {}));
+  report(unknown.every((r) => !r.ok && r.issues[0].includes("isn't a record kind")), "package: validateRecord refuses a kind it doesn't know, an inherited name included (0.94.0)");
+  const bad = validateRecord("quote", null), empty = validateRecord("financing-product", {});
+  report(!bad.ok && bad.issues[0].startsWith("(record): ") && !empty.ok && empty.issues.some((i) => i.startsWith("institutionId: ")), "package: validateRecord's issues are path: message lines (0.94.0)");
+  const fp = JSON.parse(readFileSync("conformance/financing-product.json", "utf8")).valid[0].record;
+  const typo = validateRecord("financing-product", { ...fp, intrestRate: 6.5 });
+  report(typo.ok && typo.unknownFields.join() === "intrestRate", "package: validateRecord names a field the schema doesn't know, which parsing dropped (0.94.0)", JSON.stringify(typo));
+}
+// 0.94.0: pfp init writes a manifest and institution record that pass pfp check --file as they are, refuses to replace
+// files without --force, and asks for the facts only the company knows rather than filling them in
+{
+  const { mkdtempSync, rmSync, writeFileSync: write } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { generateMlDsa } = await import("../src/protocol/signatures");
+  const dir = mkdtempSync(`${tmpdir()}/pfp-init-`);
+  try {
+    write(`${dir}/keys.public.json`, JSON.stringify([{ kid: "acme-es256", jwk: generateKeyPairSync("ec", { namedCurve: "P-256" }).publicKey.export({ format: "jwk" }) }, { kid: "acme-mldsa65", jwk: generateMlDsa("ML-DSA-65").jwk }]));
+    const pfp = (...a: string[]) => Bun.spawnSync(["bun", "src/cli/pfp.ts", ...a]);
+    const lender = ["init", "--role", "lender", "--domain", "acme-lending.example", "--publisher-id", "acme:institution", "--name", "Acme Lending LLC", "--nmls", "0000001", "--charter-authority", "Example State Department of Banking", "--keys", `${dir}/keys.public.json`, "--out", `${dir}/lender`];
+    const made = pfp(...lender), checked = pfp("check", "--file", `${dir}/lender/personal-finance.json`, "--file", `${dir}/lender/institution.json`, "--role", "lender");
+    report(made.exitCode === 0 && checked.exitCode === 0 && checked.stdout.toString().includes("0 failed"), "package: pfp init's files pass pfp check --file --role lender as written (0.94.0)", made.stderr.toString() + checked.stdout.toString().slice(-300));
+    const again = pfp(...lender), forced = pfp(...lender, "--force");
+    report(again.exitCode === 1 && again.stderr.toString().includes("--force") && forced.exitCode === 0, "package: pfp init won't replace its files without --force (0.94.0)", again.stderr.toString());
+    const noNmls = pfp(...lender.filter((x, i) => x !== "--nmls" && lender[i - 1] !== "--nmls"), "--out", `${dir}/x`), noKeys = pfp(...lender.filter((x, i) => x !== "--keys" && lender[i - 1] !== "--keys"), "--out", `${dir}/y`);
+    report(noNmls.exitCode === 2 && noNmls.stderr.toString().includes("--nmls") && noKeys.exitCode === 2 && noKeys.stderr.toString().includes("pfp keygen"),
+      "package: pfp init asks for a lender's NMLS id and for the keys, and fills in neither (0.94.0)");
+    const data = pfp("init", "--role", "data_publisher", "--domain", "markets.example", "--publisher-id", "example-markets:institution", "--name", "Example Markets LLC", "--keys", `${dir}/keys.public.json`, "--out", `${dir}/data`);
+    const dataChecked = pfp("check", "--file", `${dir}/data/personal-finance.json`, "--file", `${dir}/data/institution.json`, "--role", "data_publisher");
+    report(data.exitCode === 0 && dataChecked.exitCode === 0, "package: pfp init's files for a data publisher pass pfp check --file too (0.94.0)", dataChecked.stdout.toString().slice(-300));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+// 0.94.0: native ES modules, one per source file: Node's import loads each entry with the same exports as its source,
+// a class two entries share is one class, every relative import names its file, and a bundler drops what isn't imported
+{
+  const { buildEsm, ESM_ENTRIES, rewriteSpecifiers } = await import("../scripts/build-esm");
+  let built = false, error = "";
+  try { buildEsm(); built = true; } catch (e) { error = e instanceof Error ? e.message : String(e); }
+  report(built, "package: the ES modules build, every relative import resolving to a module (0.94.0)", error.slice(0, 500));
+  const full = JSON.parse(readFileSync("package.json", "utf8")) as { exports: Record<string, Record<string, string>> };
+  report(Object.entries(ESM_ENTRIES).every(([k, v]) => full.exports[k]?.import === `./${v}`) && !full.exports["./registry-data"].import, "package: each ES module entry is its export's import condition, and registry-data has none (0.94.0)");
+  const probe = `const E = ${JSON.stringify(ESM_ENTRIES)}; const out = {};
+for (const [k, f] of Object.entries(E)) out[k] = Object.keys(await import(process.cwd() + "/" + f)).sort();
+const a = await import(process.cwd() + "/" + E["./signer"]), b = await import(process.cwd() + "/" + E["./signer/records"]);
+out.sharedClass = a.SignerError === b.SignerError; console.log(JSON.stringify(out));`;
+  const node = Bun.spawnSync(["node", "--input-type=module", "-e", probe], { stdout: "pipe", stderr: "pipe" });
+  let got: Record<string, unknown> = {};
+  try { got = JSON.parse(node.stdout.toString()); } catch { /* reported below */ }
+  const sources: Record<string, string> = { ".": "../src/index", "./reference": "../src/reference", "./webmcp": "../src/webmcp", "./signer": "../src/signer/index", "./signer/records": "../src/signer/records", "./verify": "../src/verify" };
+  const mismatched: string[] = [];
+  for (const [k, s] of Object.entries(sources)) { const want = Object.keys(await import(s)).sort(); if (JSON.stringify(want) !== JSON.stringify(got[k])) mismatched.push(k); }
+  report(node.exitCode === 0 && mismatched.length === 0 && got.sharedClass === true, "package: in Node, each ES module entry has its source's exports, and SignerError is one class across the signer entries (0.94.0)", mismatched.join(", ") + node.stderr.toString().slice(0, 400));
+  const bundle = async (code: string) => { const f = "node_modules/.cache/pfp-esm-shake.mjs"; writeFileSync(f, code); const o = await Bun.build({ entrypoints: [f], target: "browser", minify: true, external: ["node:*"] }); return o.success ? (await o.outputs[0].text()).length : -1; };
+  const one = await bundle(`import { SCHEMA_VERSION } from "${process.cwd()}/dist/esm/index.js"; console.log(SCHEMA_VERSION);`);
+  const all = await bundle(`import * as all from "${process.cwd()}/dist/esm/index.js"; console.log(all);`);
+  report(one > 0 && all > 0 && one < all / 4, `package: a bundler keeps only what's imported from the ES modules (SCHEMA_VERSION alone: ${(one / 1024).toFixed(0)} KB of ${(all / 1024).toFixed(0)} KB) (0.94.0)`);
+  const r = rewriteSpecifiers("dist/esm/index.js", `export * from "./core/primitives";\nimport { x } from "./nowhere";\nimport "zod";`);
+  report(r.text.includes('"./core/primitives.js"') && r.unresolved.join() === "./nowhere" && r.text.includes('import "zod"'), "package: the ESM build's import rewriting names files, leaves packages alone, and reports what resolves to nothing (0.94.0)");
 }
 const ver = await import("../src/verify");
 report(["checkPublish", "verifyRecord", "verifyPublished", "expandPage", "keysFromManifest", "verifyRegistryIndex", "propertyFactsIssues", "keyChangeIssues", "keyTransition", "checkSigned", "keyFromJwk", "verifyLetter", "unsafeTextIssues"].every((n) => typeof (ver as Record<string, unknown>)[n] === "function"),

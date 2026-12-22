@@ -16,6 +16,7 @@ export * from "./rules/usRegulatory";
 export * from "./checks/references";
 export * from "./mappings/schemaOrg";
 export { ROOTS } from "./roots";
+export { validateRecord, RECORD_KINDS, type ValidateResult } from "./validate";
 export * from "./core/fields";
 export * from "./core/messages";
 export * from "./engine/resolve";

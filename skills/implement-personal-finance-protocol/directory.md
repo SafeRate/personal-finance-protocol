@@ -55,6 +55,8 @@ finds your listing.
 ([section 11a](https://personalfinanceprotocol.org/spec/#11a-registries)): pages of up to 1,000 records, each page signed once (batch signing),
 partitioned so pages that didn't change keep their hash. 25,000 institutions is about 25 pages, and a refresh where
 little changed reads only the changed pages. Write the whole index in one step, so a registry never reads half of it.
+The signer's `signPages` does all of this (keys.md): shard by something stable, such as the state, and pass the last
+run's result as `previous`, so unchanged pages keep their hash.
 
 ## Saying which lenders you can reach: service reach
 

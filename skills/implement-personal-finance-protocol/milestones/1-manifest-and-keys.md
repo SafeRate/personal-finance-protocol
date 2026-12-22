@@ -17,7 +17,9 @@ the record signing keys it lists, and the signed `institution` record.
    public keys, as JWKs in `recordKeys` (the ML-DSA key as an `AKP` JWK), each with its key id and validity window.
    Name `keyAlerts.webhook`, an https endpoint you watch, so a registry tells you whenever a change to your keys is held
    or adopted; verify each alert against the registry's `deliveryKeys` (section 11a).
-2. **The manifest.** Fill in `protocol`, `schemaVersion`, `publisher`, `capabilities` and `bindings`, which are always
+2. **The manifest.** `pfp init` (0.94.0) writes a starting manifest and institution record from the role, domain,
+   publisher id, legal name, the public keys keygen wrote and, for the roles that need them, the NMLS id and charter;
+   they pass `pfp check --file` as written, and the design's capabilities are added to them from there. Fill in `protocol`, `schemaVersion`, `publisher`, `capabilities` and `bindings`, which are always
    required, and add `auth`, `mandates` and `requestSigning` once the design's capabilities need them (section 1 says
    when). Name `publisher.institutionId` so registries can tie records to it. List only the capabilities you will
    actually serve by the end of the build.

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.94.0 — Less glue for partners
+
+Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`. The auditor's list of what every partner writes by hand.
+
+- **`signPages`** on the edge signer (`personal-finance-protocol/signer` and `/signer/records`): signs a whole record list as signed pages and returns the hosted record index for them.
+  - Pages hold at most 1,000 records and 8 MB (or less, by `maxRecords` and `maxBytes`), and an index lists at most 1,000 pages.
+  - Each page comes back as the exact text to serve, with its `sha256` and `bytes` computed from that text, so the index can't disagree with what's served. A registry's `hostedListing` and `hostedPage` accept the output as it is, and every record on it verifies.
+  - A signature is new each time it's made, so a page signed again has a new hash, and every registry reads it again. Pass the last run's result as `previous`: a page whose URL, envelope and records are unchanged, and that this signer's current kids signed, is kept as it was. With `shard` (a date, a state), a change re-signs only its group's pages. After a key rotation, every page is signed again.
+  - It refuses, with a `SignerError` code, no records, a kind that stands alone, two pages at one URL, out-of-range limits (`bad-page`), and a record too big for a page or more than 1,000 pages (`page-too-large`, a new code).
+  - The page limits and the list of publishable kinds moved to `recordClaims.ts`, which carries no zod, so the records signer still carries none. `registryRecords.ts` re-exports them unchanged.
+- **`validateRecord(kind, input)`** in the main entry, `/verify` and `/verify/edge`. It checks a record against the schema of the kind with that wire name (`RECORD_KINDS` lists them) and returns `{ ok, value, unknownFields }` or `{ ok: false, issues }`, the issues as "path: message" lines. `unknownFields` names fields the schema doesn't know, which parsing drops: often a misspelling. A kind it doesn't know, an inherited name like `constructor` included, is refused. A test runs it over every conformance fixture.
+- **`pfp init`**, after `pfp keygen`: writes a new publisher's `personal-finance.json` and `institution.json` for a role (lender, broker, bank or credit union, insurance carrier or agency, data publisher), and they pass `pfp check --file` as written.
+  - It asks for the facts only the company knows (the NMLS id for a lender or broker, the charter and its authority, an FDIC certificate or NCUA charter, the public keys) and fills in none of them.
+  - The manifest lists no capabilities until their APIs are served, which a manifest that publishes keys and records doesn't need.
+  - It refuses to replace a file without `--force`, and runs the file check on what it made before writing anything.
+- **ES modules.** `import` now gets native ES modules (`dist/esm`, one module per source file), and `require` still gets CommonJS. Both use the same types.
+  - Importing only `SCHEMA_VERSION` bundles about 142 KB, against about 1,370 KB from the CommonJS build. A first try with one code-split bundle came to about 783 KB, because modules merged into chunks can't be dropped.
+  - `registry-data` stays CommonJS, since it reads the registry's files beside it through `__dirname`. Node's `import` loads it as it is.
+  - Tests check that, in Node, each ES module entry has the same exports as its source, that `SignerError` is one class across the signer entries, and that a bundler keeps only what's imported.
+
 ## 0.93.1 — The auditor's nit
 
 Published 2026-12-22. Patch: no schema changes.
