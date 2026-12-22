@@ -14,7 +14,8 @@
  * This file holds the routing itself and what every area shares. Each area's methods (the shopper's side,
  * prequalification, underwriting, person keys, watches, closing, transactions, documents, signatures and competing
  * offers, audit) are in src/protocol/router/, attached to this class, so they're called on the router as before.
- * Members marked @internal are shared with those modules and left out of the published type declarations.
+ * Members tagged internal (the JSDoc tag) are shared with those modules and left out of the published type declarations.
+ * (The tag itself mustn't appear in this comment: stripInternal would drop the import below from this file's published declarations.)
  */
 import { z } from "zod";
 import { QuoteRequest, QuoteResponse, MIN_RESPONSE_WINDOW_MINUTES } from "./requests";

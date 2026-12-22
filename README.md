@@ -74,7 +74,14 @@ import { FinancingProduct, Scenario, Quote } from "personal-finance-protocol";
 const product = FinancingProduct.parse(json);   // throws with field paths on invalid input
 ```
 
-Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v<major>.<minor>/` (a patch release never changes a schema, so the address names the minor version). The website builds a copy of each minor version there, and keeps serving the full-version addresses (`/schema/v0.61.1/`) that earlier releases used; until the site is public, those URLs don't resolve.
+Each record type is a Zod schema, so its TypeScript type is `z.infer<typeof Quote>` (what `parse` returns) or `z.input<typeof Quote>` (what you may pass in, before defaults). A few records also export the inferred type by name, such as `FinancingProductT`. The types resolve under every `moduleResolution` setting, including the older `node`.
+
+```ts
+import type { z } from "zod";
+type Quote = z.infer<typeof Quote>;
+```
+
+Published JSON Schemas (one per record type, with titles, descriptions, `x-stability`, and `x-sensitivity`) are in `json-schema/core/` and `json-schema/extensions/`, with `$id`s under `https://personalfinanceprotocol.org/schema/v<major>.<minor>/` (a patch release never changes a schema, so the address names the minor version). The website builds a copy of each minor version there, and keeps serving the full-version addresses (`/schema/v0.61.1/`) that earlier releases used.
 
 The reference simulator, an in-memory provider and router that run every operation (`ReferenceProvider`, `ReferenceRouter`), is its own entry, `personal-finance-protocol/reference`, so the main entry stays small enough for a Worker or a browser.
 

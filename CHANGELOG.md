@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.92.2 — Types that work in every TypeScript setup
+
+Published 2026-12-22. Patch: no schema changes. From installing the published package in a fresh project and typechecking against it.
+
+- **The published declarations typecheck without `skipLibCheck`.** `router.d.ts` used `z` without importing it (22 errors), because its file's opening comment mentioned the internal JSDoc tag and `stripInternal` dropped the import after it. A test now keeps that tag out of every file's opening comment.
+- **Subpath types under the older `moduleResolution: "node"`,** the default for `module: "commonjs"`: `typesVersions` now names the types of `/verify`, `/signer`, `/signer/records`, `/reference`, `/registry-data` and `/webmcp`, as `exports` does, and a test keeps the two in step.
+- **README:** how to get a record's TypeScript type (`z.infer<typeof Quote>`, or `FinancingProductT` where one is exported), and the schema addresses no longer say they won't resolve until the site is public.
+
 ## 0.92.1 — What a partner can rely on
 
 Published 2026-12-22. Patch: no schema changes.

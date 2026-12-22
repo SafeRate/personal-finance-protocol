@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-protocol",
-  "version": "0.92.1",
+  "version": "0.92.2",
   "description": "The Personal Finance Protocol: an open schema and protocol for shopping loans, savings, insurance, and investments, by people and the AI agents they choose.",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -11,6 +11,28 @@
     "apps/*"
   ],
   "types": "dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "registry-data": [
+        "./dist/registryData.d.ts"
+      ],
+      "reference": [
+        "./dist/reference.d.ts"
+      ],
+      "webmcp": [
+        "./dist/webmcp.d.ts"
+      ],
+      "signer": [
+        "./dist/signer/index.d.ts"
+      ],
+      "signer/records": [
+        "./dist/signer/records.d.ts"
+      ],
+      "verify": [
+        "./dist/verify.d.ts"
+      ]
+    }
+  },
   "bin": {
     "pfp": "dist/cli/pfp.js"
   },

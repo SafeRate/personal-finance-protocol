@@ -29,6 +29,22 @@ report(typeof pkg.exports["./reference"] === "object" && conditions("./reference
   "package: personal-finance-protocol/reference and registry-data are exports, with the main entry's conditions in the same order, less workerd (0.90.2)", JSON.stringify(pkg.exports["./reference"]));
 // 0.92.0: the verifier is its own entry, Node-only like reference (it uses node:crypto), and carries the registry's checks
 report(conditions("./verify") === nodeOnly && (pkg.exports["./verify"] as Record<string, string>).source === "./src/verify.ts", "package: personal-finance-protocol/verify is an export with the Node-only conditions (0.92.0)", JSON.stringify(pkg.exports["./verify"]));
+// 0.92.2: typesVersions mirrors every subpath's types, so TypeScript's older moduleResolution "node" finds them too
+{
+  const full = JSON.parse(readFileSync("package.json", "utf8")) as { exports: Record<string, Record<string, string> | string>; typesVersions?: Record<string, Record<string, string[]>> };
+  const want = Object.entries(full.exports).filter(([k, v]) => k !== "." && typeof v === "object" && v.types).map(([k, v]) => [k.slice(2), (v as Record<string, string>).types]);
+  const have = full.typesVersions?.["*"] ?? {};
+  const missing = want.filter(([k, t]) => have[k]?.[0] !== t).map(([k]) => k);
+  report(missing.length === 0 && Object.keys(have).length === want.length, "package: typesVersions names each subpath's types, as its export does (0.92.2)", missing.join(", "));
+}
+// 0.92.2: under stripInternal, a file's opening comment that mentions the internal JSDoc tag strips the import after it
+// from the published declarations (router.d.ts lost its zod import that way), so no source file's first comment may
+{
+  const { readdirSync } = await import("node:fs");
+  const files = (readdirSync("src", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts")).map((f) => `src/${f}`);
+  const tagged = files.filter((f) => /^\/\*\*[\s\S]*?\*\//.exec(readFileSync(f, "utf8"))?.[0].includes("@" + "internal"));
+  report(tagged.length === 0, "package: no source file's opening comment carries the internal tag, which would strip its first import from the declarations (0.92.2)", tagged.join(", "));
+}
 const ver = await import("../src/verify");
 report(["checkPublish", "verifyRecord", "verifyPublished", "expandPage", "keysFromManifest", "verifyRegistryIndex", "propertyFactsIssues", "keyChangeIssues", "keyTransition", "checkSigned", "keyFromJwk", "verifyLetter", "unsafeTextIssues"].every((n) => typeof (ver as Record<string, unknown>)[n] === "function"),
   "package: the verify entry exports the registry's checks");
