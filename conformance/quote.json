@@ -1709,6 +1709,124 @@
         },
         "schemaVersion": "0.63.0"
       }
+    },
+    {
+      "name": "brokerIndicativeBeforePlacing",
+      "record": {
+        "id": "example:q-broker-unplaced",
+        "schemaVersion": "0.98.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.375,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.375,
+          "termMonths": 360,
+          "loanAmountCents": 35000000,
+          "brokerCompensation": {
+            "type": "lender_paid",
+            "pct": 2
+          },
+          "subordinateLiens": [
+            {
+              "lienPosition": 2,
+              "kind": "heloc",
+              "balanceCents": 2500000,
+              "creditLimitCents": 5000000,
+              "resubordinated": true
+            }
+          ],
+          "ltv": 70,
+          "cltv": 75
+        }
+      }
+    },
+    {
+      "name": "dataPublisherMarketEstimate",
+      "record": {
+        "id": "example:q-market-publisher",
+        "kind": "estimate",
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_rate_data",
+          "kindAtQuote": "data_publisher",
+          "role": "publisher",
+          "channel": "direct",
+          "affiliated": false
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1064400
+          }
+        },
+        "basis": {
+          "kind": "market",
+          "program": "30-year fixed",
+          "source": "wholesale_rate_sheets"
+        },
+        "schemaVersion": "0.98.0"
+      }
     }
   ],
   "invalid": [
@@ -5651,6 +5769,179 @@
         "schemaVersion": "0.63.0"
       },
       "expectIssue": "postalCode"
+    },
+    {
+      "name": "brokerIndicativeNoLenderWrittenFor097",
+      "expectIssue": "broker quotes name the lender of record",
+      "record": {
+        "id": "example:q-broker-unplaced-097",
+        "schemaVersion": "0.97.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_chicago_broker",
+          "kindAtQuote": "mortgage_broker",
+          "role": "broker",
+          "channel": "wholesale_broker",
+          "affiliated": false,
+          "nmlsId": "0000001"
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.375,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.375,
+          "termMonths": 360,
+          "loanAmountCents": 35000000,
+          "brokerCompensation": {
+            "type": "lender_paid",
+            "pct": 2
+          },
+          "subordinateLiens": [
+            {
+              "lienPosition": 2,
+              "kind": "heloc",
+              "balanceCents": 2500000,
+              "creditLimitCents": 5000000,
+              "resubordinated": true
+            }
+          ],
+          "ltv": 70,
+          "cltv": 75
+        }
+      }
+    },
+    {
+      "name": "publisherRoleNotDataPublisher",
+      "expectIssue": "a data publisher quotes in the publisher role",
+      "record": {
+        "id": "example:q-publisher-kind",
+        "kind": "estimate",
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_rate_data",
+          "kindAtQuote": "mortgage_broker",
+          "role": "publisher",
+          "channel": "direct",
+          "affiliated": false
+        },
+        "createdAt": "2026-11-17T12:00:00Z",
+        "expiresAt": "2026-11-17T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.125,
+          "unit": "pct",
+          "basis": "apr"
+        },
+        "disclosures": [
+          {
+            "code": "estimate_not_quote"
+          }
+        ],
+        "paymentSchedule": [
+          {
+            "fromMonth": 1,
+            "toMonth": 12,
+            "rate": 3.99,
+            "paymentCents": 228900
+          },
+          {
+            "fromMonth": 13,
+            "toMonth": 24,
+            "rate": 4.99,
+            "paymentCents": 257400
+          },
+          {
+            "fromMonth": 25,
+            "toMonth": 360,
+            "rate": 5.99,
+            "paymentCents": 287500
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 5.99,
+          "apr": 6.125,
+          "aprMethod": "reg_z_actuarial",
+          "buydown": {
+            "schedule": "2-1",
+            "fundedBy": "seller",
+            "subsidyCents": 1064400
+          }
+        },
+        "basis": {
+          "kind": "market",
+          "program": "30-year fixed",
+          "source": "wholesale_rate_sheets"
+        },
+        "schemaVersion": "0.98.0"
+      }
+    },
+    {
+      "name": "dataPublisherIndicative",
+      "expectIssue": "a data publisher makes only market estimates",
+      "record": {
+        "id": "example:q-publisher-indicative",
+        "schemaVersion": "0.98.0",
+        "kind": "indicative",
+        "productId": "example:wholesale-conforming-30",
+        "productVersion": 1,
+        "scenarioId": "example:sc_1",
+        "provider": {
+          "institutionId": "example:inst_rate_data",
+          "kindAtQuote": "data_publisher",
+          "role": "publisher",
+          "channel": "direct",
+          "affiliated": false
+        },
+        "createdAt": "2026-12-02T12:00:00Z",
+        "expiresAt": "2026-12-02T23:59:00Z",
+        "status": "active",
+        "headline": {
+          "value": 6.375,
+          "unit": "pct",
+          "basis": "note_rate"
+        },
+        "disclosures": [
+          {
+            "code": "indicative_not_binding"
+          }
+        ],
+        "detail": {
+          "family": "financing",
+          "noteRate": 6.375,
+          "termMonths": 360,
+          "loanAmountCents": 35000000,
+          "brokerCompensation": {
+            "type": "lender_paid",
+            "pct": 2
+          },
+          "subordinateLiens": [
+            {
+              "lienPosition": 2,
+              "kind": "heloc",
+              "balanceCents": 2500000,
+              "creditLimitCents": 5000000,
+              "resubordinated": true
+            }
+          ],
+          "ltv": 70,
+          "cltv": 75
+        }
+      }
     }
   ]
 }

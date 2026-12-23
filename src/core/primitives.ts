@@ -137,7 +137,7 @@ export function writtenFor(version: string | undefined, min: string): boolean {
 export const SINCE_0_50 = "0.50.0";
 export const SINCE_0_51 = "0.51.0";
 /** The rules the next release adds (defined beside the field dictionary, which can't import this module). */
-export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67, SINCE_0_74, SINCE_0_77, SINCE_0_83 } from "./fields";
+export { SINCE_0_59, SINCE_0_60, SINCE_0_61, SINCE_0_62, SINCE_0_63, SINCE_0_64, SINCE_0_65, SINCE_0_67, SINCE_0_74, SINCE_0_77, SINCE_0_83, SINCE_0_98 } from "./fields";
 
 /** A schema's validation errors as plain messages, each prefixed with where it is ("lines.0.amountCents: ..."). */
 export const zodIssues = (e: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }) => e.issues.map((i) => `${i.path.map(String).join(".")}: ${i.message}`);

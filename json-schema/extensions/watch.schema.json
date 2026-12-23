@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.97/watch.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.98/watch.schema.json",
   "title": "Watch",
   "description": "Experimental. A shopper's watch on an anonymous scenario, for any product family: a threshold on a rate, APR, payment or points (below), APY (above), or premium (below), optionally narrowed to products, providers, or a program; or eligibility, when a product stops ruling the scenario out. Channels, immediate or daily, once or ongoing, quiet hours, and expiry within a year.",
   "x-stability": "experimental",

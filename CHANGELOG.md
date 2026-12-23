@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.98.0 — How brokering works
+
+Published 2026-12-22. Minor: two new values in a quote's provider, and one rule relaxed. From Safe Rate's broker integration.
+
+- **A broker's indicative quote may leave out the lender of record.** A broker sets indicative pricing before it places the loan with a wholesale lender, so it may not know the lender yet.
+  - A broker's provider quote, which comes with the Loan Estimate after an application, must still name it (`lenderOfRecordId`). A quote response still names that lender in `onBehalfOf`.
+  - An indicative quote without one names no principal, so its response leaves `onBehalfOf` out. A broker that does know the lender can still name it, and the relationship checks still apply.
+  - The same holds for a broker's estimate.
+  - A quote written for an earlier version keeps the old rule, so 0.97 validators and 0.98 validators agree on it.
+- **A data publisher can be a market estimate's provider.** A provider now takes `kindAtQuote: "data_publisher"` and `role: "publisher"`. Use them on an estimate with a market `basis`, with `channel: "direct"`.
+  - Before this, a publisher of market figures had to borrow a broker's or a lender's role, and then name a lender of record it didn't have.
+  - Only a data publisher takes the publisher role. It makes no other kind of quote.
+  - `pfp check --file` checks such a quote as a data publisher's.
+- **New conformance fixtures** in `conformance/quote.json`:
+  - valid: `brokerIndicativeBeforePlacing` and `dataPublisherMarketEstimate`;
+  - invalid: `brokerIndicativeNoLenderWrittenFor097`, `publisherRoleNotDataPublisher` and `dataPublisherIndicative`.
+
 ## 0.97.0 — A misspelt key window, refused everywhere
 
 Published 2026-12-22. Minor: no schema changes beyond the version in each schema's `$id`, and one new rule. The auditor's suggestion after clearing 0.96.4.

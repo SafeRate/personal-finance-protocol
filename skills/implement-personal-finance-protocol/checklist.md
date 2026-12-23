@@ -1,7 +1,7 @@
-# Requirements checklist (v0.97)
+# Requirements checklist (v0.98)
 
-Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 339 statements:
-2 SHOULD NOT, 113 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 44 REQUIRED.
+Generated from [PROTOCOL.md](https://personalfinanceprotocol.org/spec/) by `scripts/requirements.ts`; don't edit it by hand. 340 statements:
+2 SHOULD NOT, 113 MUST NOT, 62 MUST, 12 SHOULD, 40 REFUSED, 66 ONLY, 45 REQUIRED.
 
 The spec is written in plain English, so each statement is labeled by the words it uses: **MUST** and **MUST NOT**
 (must, must not, never, can't), **SHOULD** and **SHOULD NOT**, **REFUSED** (what a receiver refuses or rejects, and
@@ -15,7 +15,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 ## [Introduction](https://personalfinanceprotocol.org/spec/#personal-finance-protocol)
 
-- [ ] **MUST NOT** `pfp-intro-a40926`: A patch release (0.97.x) never changes a schema.
+- [ ] **MUST NOT** `pfp-intro-ea167e`: A patch release (0.98.x) never changes a schema.
 - [ ] **MUST** `pfp-intro-c5cb88`: required disclosures that must reach the person intact;
 
 ## [1. Discovery](https://personalfinanceprotocol.org/spec/#1-discovery)
@@ -288,6 +288,7 @@ the section as well. Each id is stable while the sentence's wording is.
 
 - [ ] **MUST** `pfp-10-84adc4`: If a quote's lender of record or carrier isn't the provider, the quote must name it in `onBehalfOf`.
 - [ ] **MUST** `pfp-10-a0eb39`: An active relationship from that principal to the provider must also cover the request.
+- [ ] **REQUIRED** `pfp-10-b9b268`: A quote written for an earlier version still needs the lender of record.
 - [ ] **MUST** `pfp-10-908747`: A person must be employed or sponsored by the provider and hold an active license in the state.
 
 ## [11. Provider profiles](https://personalfinanceprotocol.org/spec/#11-provider-profiles)

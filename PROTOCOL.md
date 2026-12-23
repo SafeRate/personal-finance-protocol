@@ -1,6 +1,6 @@
 # Personal Finance Protocol
 
-**Status: draft, capability version `2026-11-18`, schema `0.97`.** A patch release (0.97.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
+**Status: draft, capability version `2026-11-18`, schema `0.98`.** A patch release (0.98.x) never changes a schema. Home: [personalfinanceprotocol.org](https://personalfinanceprotocol.org).
 
 **Scope: United States.** Version 1.0 covers US financial products, and the checks that follow US rules stay as they are.
 
@@ -663,6 +663,7 @@ On the provider's site, the page at `continueUrl` can mark the step for Poppy ag
 ## 8. Finance-specific rules
 
 - **Estimates are not quotes.** A publisher's estimate has `kind: estimate`, carries the `estimate_not_quote` disclosure, and can never hold a lock. Only a provider's quote, issued after an application, can be locked.
+  - From 0.98.0 a data publisher can be named as the provider of a market estimate: `kindAtQuote: data_publisher`, `role: publisher`, `channel: direct`. It offers no product, so it makes no other kind of quote. It doesn't need to borrow a broker's or a lender's role to publish one.
 - **One live lock per application.** A loan closes on one rate, so an application holds one live lock at a time.
   - A live lock is locked, extended, or floated down, and not past its expiry.
   - Locking another quote on it is refused, naming the live lock. Cancel it or let it expire first.
@@ -1201,6 +1202,7 @@ A response names up to three parties:
 Each link is backed by a **relationship** record, which is `wholesale_approval`, `correspondent`, `carrier_appointment`, `franchise`, or `employment`. It is scoped by vertical, product, and state. It has a source: attested by the principal, NMLS sponsorship, a state appointment, or an agreement on file.
 
 - If a quote's lender of record or carrier isn't the provider, the quote must name it in `onBehalfOf`. An active relationship from that principal to the provider must also cover the request.
+- A broker's provider quote, which comes with the Loan Estimate after an application, names its lender of record (`lenderOfRecordId`). From 0.98.0 a broker's indicative quote may leave it out: a broker sets indicative pricing before it places the loan with a wholesale lender. Then it names no principal, and `onBehalfOf` stays empty. A quote written for an earlier version still needs the lender of record.
 - A person must be employed or sponsored by the provider *and* hold an active license in the state. The license is as a loan originator or insurance producer.
 - A system response is attributed to the company. Whether an automated response may stand in for a licensed individual at the application stage is for counsel. Implementations can require a named person there.
 - **Network routing:** a principal's profile can deliver to its network, with `network.deliverTo: "network" | "both"`. So a request to a franchise brand reaches its licensed local franchisees.

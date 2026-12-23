@@ -288,6 +288,7 @@ export function verifyFiles(files: unknown, opts: VerifyFilesOptions = {}): File
     for (const { data: q } of quotes) {
       if (q.provider.role === "broker") role("broker", `quote ${q.id} is a broker's`);
       else if (q.provider.role === "lender") role("lender", `quote ${q.id} is a lender's`);
+      else if (q.provider.role === "publisher") role("data_publisher", `quote ${q.id} is a data publisher's estimate`);
       else if (q.provider.role === "carrier" || q.provider.role === "agent") role("insurance_carrier_or_agency", `quote ${q.id} is ${q.provider.role === "agent" ? "an agent's" : "a carrier's"}`);
     }
     if (!roles.size) {

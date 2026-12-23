@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.97/quote.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.98/quote.schema.json",
   "title": "Quote",
   "description": "A publisher's estimate or a provider's quote, with fees, payment schedule, disclosures, documents, per-subject lines, and any commitment.",
   "x-stability": "stable",
@@ -100,7 +100,8 @@
             "insurance_broker",
             "managing_general_agent",
             "wholesale_broker",
-            "agency_network"
+            "agency_network",
+            "data_publisher"
           ]
         },
         "role": {
@@ -110,7 +111,8 @@
             "broker",
             "carrier",
             "agent",
-            "issuer"
+            "issuer",
+            "publisher"
           ]
         },
         "represents": {
@@ -170,11 +172,11 @@
         "channel",
         "affiliated"
       ],
-      "description": "Who is quoting: institution, kind at quote, role, channel, affiliation, NMLS or NPN."
+      "description": "Who is quoting: institution, kind at quote, role, channel, affiliation, NMLS or NPN. A data publisher (role publisher, 0.98.0) makes only market estimates."
     },
     "lenderOfRecordId": {
       "type": "string",
-      "description": "Creditor, when a broker quotes."
+      "description": "Creditor, when a broker quotes. Required on a broker's provider quote; from 0.98.0 an indicative quote may leave it out until the broker places the loan."
     },
     "carrierId": {
       "type": "string",

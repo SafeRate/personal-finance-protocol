@@ -3,7 +3,7 @@
  * (lenders, carriers, banks, issuers) produce quotes and commitments.
  * Instruments have no quotes: prices are Observations.
  */
-import { writtenFor, SINCE_0_50, SINCE_0_59, referenceShapeIssues, ordered } from "./primitives";
+import { writtenFor, SINCE_0_50, SINCE_0_59, SINCE_0_98, referenceShapeIssues, ordered } from "./primitives";
 import { z } from "zod";
 import { Cents, Currency, Disclosure, Fee, Headline, IsoDateTime, LanguageTag, PaymentPeriod, SchemaVersion, RecordId, TermKey } from "./primitives";
 import { RateLimits } from "./referenceIndex";
@@ -397,8 +397,10 @@ export const Provider = z.object({
     "bank", "credit_union", "independent_mortgage_bank", "mortgage_broker", "nonbank_lender",
     "insurer", "captive_agency", "independent_agency", "broker_dealer", "government",
     "insurance_broker", "managing_general_agent", "wholesale_broker", "agency_network",
+    "data_publisher",                        // 0.98.0: a market estimate's publisher, which offers no product
   ]),
-  role: z.enum(["lender", "broker", "carrier", "agent", "issuer"]),
+  /** publisher (0.98.0): a data publisher's market estimate, the only quote it makes. */
+  role: z.enum(["lender", "broker", "carrier", "agent", "issuer", "publisher"]),
   /** For insurance: whose side the producer is on. An agent represents the carrier; a broker, the buyer. */
   represents: z.enum(["carrier", "buyer"]).optional(),
   /** How a producer who represents the buyer is paid, disclosed to the buyer (some states require it). */
@@ -425,7 +427,8 @@ export const Quote = z.object({
   /** For an estimate of the market rather than of any lender's product: the program and where the figures come from. */
   basis: z.object({ kind: z.literal("market"), program: z.string().min(1), source: z.enum(["wholesale_rate_sheets", "published_indexes", "survey", "other"]), note: z.string().optional() }).optional(),
   provider: Provider,
-  lenderOfRecordId: z.string().optional(), // the creditor when a broker quotes
+  /** The creditor when a broker quotes. From 0.98.0 a broker's provider quote must name it; an indicative quote or an estimate may not yet. */
+  lenderOfRecordId: z.string().optional(),
   carrierId: z.string().optional(),        // the insurer when an agency quotes
   servicerId: z.string().optional(),       // when known at quote time
   scenarioId: z.string(),
@@ -525,8 +528,15 @@ export const Quote = z.object({
   if (q.detail.family === "deposit" && q.headline.basis !== "apy") issue(["headline", "basis"], "deposit headlines are APY");
   if (q.detail.family === "insurance" && q.headline.basis !== "annual_premium") issue(["headline", "basis"], "insurance headlines are annual premium");
   const pr = q.provider;
-  if (pr.role === "broker" && q.detail.family === "financing" && !q.lenderOfRecordId)
+  // A broker prices before it places a loan with a wholesale lender, so from 0.98.0 only its provider quote (after an
+  // application, with the Loan Estimate) must name the lender of record. A quote written for an earlier version keeps the old rule.
+  if (pr.role === "broker" && q.detail.family === "financing" && !q.lenderOfRecordId && (q.kind === "provider_quote" || !writtenFor(q.schemaVersion, SINCE_0_98)))
     issue(["lenderOfRecordId"], "broker quotes name the lender of record");
+  // 0.98.0: a data publisher offers no product, so it makes only market estimates, directly
+  if ((pr.role === "publisher") !== (pr.kindAtQuote === "data_publisher"))
+    issue(["provider", "role"], "a data publisher quotes in the publisher role, and only a data publisher does");
+  if (pr.role === "publisher" && (q.kind !== "estimate" || !q.basis)) issue(["provider", "role"], "a data publisher makes only market estimates");
+  if (pr.role === "publisher" && pr.channel !== "direct") issue(["provider", "channel"], "a data publisher's estimate is direct");
   if (pr.role === "agent" && q.detail.family === "insurance" && !q.carrierId)
     issue(["carrierId"], "agency quotes name the carrier");
   if (pr.affiliated && !q.disclosures.some((d) => d.code === "affiliated_lender"))
