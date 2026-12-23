@@ -969,8 +969,10 @@ report(noIpc.regions.some((r) => r.summary.includes("maxConcessionPct no limit (
 const usdaIpc = evaluateRules(usda.rules as never, { inputs: { sellerConcessionPct: 7 } });
 report(usdaIpc.decision === "ineligible", "USDA: seller concessions above 6% of the price aren't eligible");
 const hecm = byYear("pfp:hud-hecm-2026");
-report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01") === undefined,
-  "registry limits: the 2026 HECM maximum claim amount applies through 2026, and not after");
+const hecm27 = byYear("pfp:hud-hecm-2027");   // FHA INFO 2026-29: $1,283,100 for 2027
+report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents
+  && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01")?.valueCents === (hecm27 ? 128310000 : undefined),
+  "registry limits: the 2026 HECM maximum claim amount applies through 2026, and 2027's after");
 report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELINES.length + index.filter((r) => r.kind === "institution").length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
 
 // the evaluator's smaller checks

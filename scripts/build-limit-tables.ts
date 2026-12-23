@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { LimitTable, type LimitTableT } from "../src/core/limits";
 import { SCHEMA_VERSION } from "../src/core/primitives";
+import { canonicalJson } from "../src/core/canonical";
 
 const RAW = "research/raw", OUT = "registry/limits";
 /**
@@ -55,8 +56,19 @@ function sheetRows(path: string, sheet = "xl/worksheets/sheet1.xml"): Record<str
       .map(([, col, attrs, v, inline]) => [col, v === undefined ? (inline ?? "") : / t="s"/.test(attrs) ? strings[Number(v)] : unescape(v)])));
 }
 
+/**
+ * A table keeps the schemaVersion it was written for: when the file on disk holds the same table but for its
+ * schemaVersion (compared as canonical JSON, so key order doesn't count), the build leaves the file alone. Otherwise
+ * every release would restamp unchanged tables and change their published hashes.
+ */
+const unchanged = (file: string, t: { schemaVersion?: string }): boolean => {
+  if (!existsSync(file)) return false;
+  const old = JSON.parse(readFileSync(file, "utf8")) as { schemaVersion?: string };
+  return canonicalJson({ ...old, schemaVersion: "" }) === canonicalJson({ ...JSON.parse(JSON.stringify(t)), schemaVersion: "" });
+};
 const write = (t: LimitTableT) => {
   mkdirSync(OUT, { recursive: true });
+  if (unchanged(`${OUT}/${t.id.split(":")[1]}.json`, t)) { console.log(`unchanged ${t.id}`); return; }
   const { amountsCents, ...head } = t;
   // One entry per line, so a year's changes read as a short diff.
   const body = Object.entries(amountsCents ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `    ${JSON.stringify(k)}: ${v}`).join(",\n");
@@ -117,8 +129,13 @@ for (const year of [2026, 2027]) {
 }
 
 // ---- HUD FHA forward limits: fixed width, positions from HUD's CHUMS loan-limit file layout (1-based)
-{
-  const path = `${RAW}/hud-fha-forward-2026.txt`;
+/** Where each year's FHA limits were announced: ML 2025-23 for 2026; FHA INFO 2026-29 (no Mortgagee Letter) for 2027. */
+const FHA_SOURCES: Record<number, { forward: string; hecm: string }> = {
+  2026: { forward: "per Mortgagee Letter 2025-23", hecm: "HUD Mortgagee Letter 2025-22, 2026 Home Equity Conversion Mortgage (HECM) Limits" },
+  2027: { forward: "per FHA INFO 2026-29 (December 2, 2026)", hecm: "HUD FHA INFO 2026-29, Federal Housing Administration Announces 2027 Nationwide Mortgage Loan Limits (December 2, 2026)" },
+};
+for (const year of [2026, 2027]) {
+  const path = `${RAW}/hud-fha-forward-${year}.txt`;
   if (!existsSync(path)) console.log(`skip ${path}: run research/fetch.sh`);
   else {
     check(stateFips.size > 50, "FHFA files read first, for state FIPS codes");
@@ -137,27 +154,27 @@ for (const year of [2026, 2027]) {
     }
     const SPECIAL = new Set(["AK", "HI", "GU", "VI"].map((st) => stateFips.get(st)));
     const one = (special: boolean) => Object.entries(amounts).filter(([k]) => k.endsWith("-1") && SPECIAL.has(k.slice(0, 2)) === special).map(([, v]) => v);
-    const conforming = baselines.get(2026);
-    // Mortgagee Letter 2025-23: the floor is 65% of the national conforming limit and the ceiling 150% of it, except in
+    const conforming = baselines.get(year);
+    // Mortgagee Letter 2025-23 (and FHA INFO 2026-29's figures for 2027): the floor is 65% of the national conforming limit and the ceiling 150% of it, except in
     // the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands), which have a higher ceiling.
     if (conforming) {
-      check(Math.min(...one(false), ...one(true)) === Math.floor(conforming * 0.65 / 100) * 100, "FHA floor is 65% of the 2026 conforming baseline");
+      check(Math.min(...one(false), ...one(true)) === Math.floor(conforming * 0.65 / 100) * 100, `FHA floor is 65% of the ${year} conforming baseline`);
       check(Math.max(...one(false)) === Math.round(conforming * 1.5 / 100) * 100, "outside the special exception areas, the FHA ceiling is 150% of the baseline");
       check(Math.max(...one(true)) <= Math.round(conforming * 2.25 / 100) * 100, "in the special exception areas, FHA limits stay within their higher ceiling");
     }
-    write({ id: "pfp:hud-fha-forward-2026", schemaVersion: SCHEMA_VERSION, limit: "county_fha", keyedBy: "county_units", publisher: "HUD",
-      effectiveFrom: "2026-01-01",
-      source: { document: "HUD, CY2026 FHA Forward Limits (CHUMS data file), per Mortgagee Letter 2025-23",
-        section: "2026 Nationwide Forward Mortgage Loan Limits; effective for case numbers assigned on or after January 1, 2026",
-        url: "https://apps.hud.gov/pub/chums/cy2026-forward-limits.txt" },
+    write({ id: `pfp:hud-fha-forward-${year}`, schemaVersion: SCHEMA_VERSION, limit: "county_fha", keyedBy: "county_units", publisher: "HUD",
+      effectiveFrom: `${year}-01-01`,
+      source: { document: `HUD, CY${year} FHA Forward Limits (CHUMS data file), ${FHA_SOURCES[year].forward}`,
+        section: `${year} Nationwide Forward Mortgage Loan Limits; effective for case numbers assigned on or after January 1, ${year}`,
+        url: `https://apps.hud.gov/pub/chums/cy${year}-forward-limits.txt` },
       checkedAt: checkedFrom(path), note: "FHA forward mortgage limits by county and number of units: from 65% of the national conforming limit up to 150% of it, with a higher ceiling in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands). HUD sets no end date; the next year's limits supersede these.",
       amountsCents: amounts });
   }
 }
 
-// ---- HUD HECM maximum claim amount: one national figure (Mortgagee Letter 2025-22), carried on every county row
-{
-  const path = `${RAW}/hud-hecm-2026.txt`;
+// ---- HUD HECM maximum claim amount: one national figure (ML 2025-22; FHA INFO 2026-29 for 2027), carried on every county row
+for (const year of [2026, 2027]) {
+  const path = `${RAW}/hud-hecm-${year}.txt`;
   if (!existsSync(path)) console.log(`skip ${path}: run research/fetch.sh`);
   else {
     const values = new Set<number>();
@@ -166,17 +183,18 @@ for (const year of [2026, 2027]) {
       for (const [a, b] of [[74, 80], [81, 87], [88, 94], [95, 101]]) values.add(Number(line.slice(a - 1, b)) * 100);
     }
     check(values.size === 1, "the HECM limit is the same in every county and for every unit count");
-    const mca = [...values][0], conforming = baselines.get(2026);
+    const mca = [...values][0], conforming = baselines.get(year);
     // ML 2025-22: the maximum claim amount is 150 percent of the national conforming limit, everywhere.
-    if (conforming) check(mca === Math.round(conforming * 1.5 / 100) * 100, "the HECM limit is 150% of the 2026 conforming baseline");
-    const t: LimitTableT = { id: "pfp:hud-hecm-2026", schemaVersion: SCHEMA_VERSION, limit: "hecm_national_limit", keyedBy: "county_units", publisher: "HUD",
-      effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
-      source: { document: "HUD Mortgagee Letter 2025-22, 2026 Home Equity Conversion Mortgage (HECM) Limits; CY2026 FHA HECM Limits (CHUMS data file)",
-        section: "HECM Maximum Claim Amount, for case numbers assigned January 1, 2026, through December 31, 2026", url: "https://apps.hud.gov/pub/chums/cy2026-hecm-limits.txt" },
+    if (conforming) check(mca === Math.round(conforming * 1.5 / 100) * 100, `the HECM limit is 150% of the ${year} conforming baseline`);
+    const t: LimitTableT = { id: `pfp:hud-hecm-${year}`, schemaVersion: SCHEMA_VERSION, limit: "hecm_national_limit", keyedBy: "county_units", publisher: "HUD",
+      effectiveFrom: `${year}-01-01`, effectiveTo: `${year}-12-31`,
+      source: { document: `${FHA_SOURCES[year].hecm}; CY${year} FHA HECM Limits (CHUMS data file)`,
+        section: `HECM Maximum Claim Amount, for case numbers assigned January 1, ${year}, through December 31, ${year}`, url: `https://apps.hud.gov/pub/chums/cy${year}-hecm-limits.txt` },
       checkedAt: checkedFrom(path), note: "One national maximum claim amount, also applicable in the special exception areas (Alaska, Hawaii, Guam, the Virgin Islands).", nationalCents: mca };
     LimitTable.parse(t);
-    writeFileSync(`${OUT}/hud-hecm-2026.json`, JSON.stringify(t, null, 2) + "\n");
-    console.log(`wrote ${OUT}/hud-hecm-2026.json (national)`);
+    if (unchanged(`${OUT}/hud-hecm-${year}.json`, t)) { console.log(`unchanged ${t.id}`); continue; }
+    writeFileSync(`${OUT}/hud-hecm-${year}.json`, JSON.stringify(t, null, 2) + "\n");
+    console.log(`wrote ${OUT}/hud-hecm-${year}.json (national)`);
   }
 }
 

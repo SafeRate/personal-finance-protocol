@@ -137,6 +137,10 @@ get hud-chums-index.html https://apps.hud.gov/pub/chums/
 get hud-ml-2025-23.pdf https://www.hud.gov/sites/dfiles/hudclips/documents/2025-23hsgml.pdf
 get hud-hecm-2026.txt https://apps.hud.gov/pub/chums/cy2026-hecm-limits.txt
 get hud-ml-2025-22.pdf https://www.hud.gov/sites/dfiles/hudclips/documents/2025-22hsgml.pdf
+# CY2027 forward and HECM limits, announced in FHA INFO 2026-29 (December 2, 2026), not a Mortgagee Letter:
+# https://www.hud.gov/hud-partners/single-family-fha-info
+get hud-fha-forward-2027.txt https://apps.hud.gov/pub/chums/cy2027-forward-limits.txt
+get hud-hecm-2027.txt https://apps.hud.gov/pub/chums/cy2027-hecm-limits.txt
 # Area median income by census tract: Fannie Mae (HomeReady), Freddie Mac (Home Possible), FHFA's housing-goals file.
 get fannie-ami-tract.xlsx https://singlefamily.fanniemae.com/media/document/xlsx/income-eligibility-census-tract-lookup-spreadsheet
 get freddie-home-possible-eligible-2026-ami-with-tracts.xlsx https://sf.freddiemac.com/docs/xlsx/home-possible-eligible-2026-ami-with-tracts.xlsx
