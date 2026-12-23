@@ -6,7 +6,9 @@
  * area, a county or (in New England) a town: keyed by the ten-digit state, county, and county subdivision FIPS
  * ("1703199999", 99999 where the area is the whole county), and by household size for the limits ("1703199999-4").
  * VA's residual income, a monthly minimum rather than a limit, is keyed by state, family size (1 to 7), and loan band
- * ("IL-4-80kplus").
+ * ("IL-4-80kplus"). USDA's guaranteed loan income limit (0.99.0) is keyed like HUD's limits, by HUD area and household
+ * size. It isn't one of INCOME_LIMITS: USDA compares it with the household's adjusted annual income (every adult
+ * member's, less USDA's deductions), which no field holds, so a product can't screen against it yet.
  */
 import { z } from "zod";
 import { Cents, IsoDate, RecordId, SchemaVersion, PlainText } from "./primitives";
@@ -29,7 +31,7 @@ export const LimitTable = z.object({
   id: RecordId,
   schemaVersion: SchemaVersion,
   /** The limit this table resolves. */
-  limit: z.enum(["conforming_baseline", "county_conforming", "county_fha", "hecm_national_limit", "area_median_income", ...INCOME_LIMITS, "va_residual_income"]),
+  limit: z.enum(["conforming_baseline", "county_conforming", "county_fha", "hecm_national_limit", "area_median_income", ...INCOME_LIMITS, "va_residual_income", "usda_guaranteed_income"]),
   /**
    * How amounts are keyed: by county and units (loan limits); by county, census tract, or HUD area (area median income);
    * or by HUD area and household size (income limits).
@@ -56,7 +58,7 @@ export const LimitTable = z.object({
   if (t.effectiveTo && t.effectiveTo < t.effectiveFrom) issue(["effectiveTo"], "effectiveTo is on or after effectiveFrom");
   const bad = Object.keys(t.amountsCents ?? {}).filter((k) => !KEY_PATTERNS[t.keyedBy].test(k));
   if (bad.length) issue(["amountsCents"], `keys don't match ${t.keyedBy}: ${bad.slice(0, 3).join(", ")}`);
-  const want = t.limit === "area_median_income" ? ["county", "census_tract", "area"] : (INCOME_LIMITS as readonly string[]).includes(t.limit) ? ["area_household"]
+  const want = t.limit === "area_median_income" ? ["county", "census_tract", "area"] : [...INCOME_LIMITS, "usda_guaranteed_income"].includes(t.limit) ? ["area_household"]
     : t.limit === "va_residual_income" ? ["state_household_loan_band"] : ["county_units"];
   if (!want.includes(t.keyedBy)) issue(["keyedBy"], `${t.limit} is keyed by ${want.join(" or ")}`);
 });

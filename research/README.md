@@ -43,9 +43,9 @@ bash research/fetch.sh
 
 ## Downloads that need a browser
 
-Two sources refuse scripted downloads: FFIEC answers with a CAPTCHA page, and HUD USER with an empty response.
-Download them in a browser into `research/raw/` under the names below, then run `bash research/fetch.sh manual` to
-write their receipts. Both are converted:
+Three sources refuse scripted downloads: FFIEC answers with a CAPTCHA page, HUD USER with an empty response, and USDA
+Rural Development with a 403. Download them in a browser into `research/raw/` under the names below, then run
+`bash research/fetch.sh manual` to write their receipts. All three are converted:
 
 - **FFIEC census flat file, 2026** (released July 9, 2026): from https://www.ffiec.gov/data/census/flat-files, the
   2026 zip, saved as `ffiec-census-2026.zip`, the census file definitions beside it (`ffiec-census-definitions-2026.xlsx`),
@@ -56,3 +56,8 @@ write their receipts. Both are converted:
   tab, "Data for Section 8 Income Limits in MS EXCEL", saved as `hud-il-fy26.xlsx`. Despite the heading, these are
   HUD's general income limits, which many programs beyond housing vouchers use. Keyed by HUD's income-limit areas with county FIPS codes (towns in New England), with median family income
   and the 30%, 50%, and 80% limits by household size.
+- **USDA guaranteed loan income limits, FY 2026** (PN 657, effective July 13, 2026): HB-1-3555 Appendix 5, from
+  https://www.rd.usda.gov/sites/default/files/rd-grhlimitmap.pdf, saved as `usda-grh-income-limits.pdf` (343 pages:
+  a clickable state map, then every area's very low, low and moderate limits for 1 to 8 people). Converted into
+  `registry/limits/usda-guaranteed-income-2026.json` (the moderate limit) by scripts/build-limit-tables.ts, which
+  reads it with `pdftotext` (poppler-utils) and finds each area's counties in `hud-il-fy26.xlsx`, which it needs.

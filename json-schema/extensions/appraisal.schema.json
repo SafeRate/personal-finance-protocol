@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.98/appraisal.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.99/appraisal.schema.json",
   "title": "Appraisal",
   "description": "Experimental. An appraisal or a waiver of one: its kind and status, the value and effective date, the report, the right-to-a-copy notice, the copy given to the borrowers (electronically only under E-SIGN consent), and any waiver of the copy's timing.",
   "x-stability": "experimental",

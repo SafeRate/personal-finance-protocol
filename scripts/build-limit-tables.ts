@@ -317,6 +317,121 @@ const splitNote = (split: string[]) => split.length ? ` Split tracts listed with
   }
 }
 
+// ---- USDA's guaranteed loan income limits (HB-1-3555 Appendix 5): the moderate income limit, by household size, per
+// HUD area. A manual download (rd.usda.gov refuses scripts): research/README.md. The PDF names each area the way HUD's
+// income limits file does (an MSA, a HUD Metro FMR Area, or a non-metro county), so HUD's file gives each area's
+// counties, and its towns in New England. An "Exception Area" (a Connecticut town, a Puerto Rico municipio, Westchester
+// County) overrides the limit of the area it sits in. Alaska's limits depend on whether the place is on the road system,
+// which no field says, so Alaska is left out.
+{
+  const path = `${RAW}/usda-grh-income-limits.pdf`, hudPath = `${RAW}/hud-il-fy26.xlsx`;
+  const pdf = existsSync(path) ? Bun.spawnSync(["pdftotext", "-layout", path, "-"], { stdout: "pipe", stderr: "pipe" }) : undefined;
+  if (!pdf) console.log(`skip ${path}: download it in a browser (research/README.md)`);
+  else if (!existsSync(hudPath)) console.log(`skip ${path}: it needs ${hudPath} for the areas' counties`);
+  else if (pdf.exitCode !== 0) console.log(`skip ${path}: pdftotext (poppler-utils) is needed to read it`);
+  else {
+    const text = pdf.stdout.toString("utf8");
+    check(/FY 2026 A D J U S T E D/.test(text) && /\(07-13-2026\) PN 657/.test(text), "USDA's file is the FY2026 table of PN 657 (07-13-2026)");
+    check(/MODERATE INCOME IS DEFINED AS THE GREATER OF 115% OF THE U\.S\. MEDIAN FAMILY INCOME/.test(text), "USDA's file defines moderate income");
+    // Each area: its name line, then a line per program with eight household sizes.
+    type Area = { state: string; name: string; programs: Record<string, number[]> };
+    const areas: Area[] = [];
+    let state = "", current: Area | undefined;
+    const SKIP = /^(HB - 1 - 3555|P R O G R A M|\*|\(\d\d-\d\d-\d{4}\)|Page \d|OF THE STATE|GUARANTEED HOUSING|Select a state|for the counties|Click Here|Rural Development Single)/;
+    for (const raw of text.split(/\r?\n/)) {
+      const st = /^STATE:\s*(.+?)\s{2,}/.exec(raw);
+      if (st) { state = st[1].trim(); current = undefined; continue; }
+      const row = /^\s*(RHS )?(VERY LOW INCOME|LOW INCOME|MOD\.INC-GUAR\.LOAN)\s+((?:\d+\s+){7}\d+)\s*$/.exec(raw);
+      if (row) {
+        if (row[1] || state === "ALASKA") continue;   // Alaska's road and off-road limits: left out
+        check(!!current, `a program row follows an area name (${raw.trim()})`);
+        check(current!.programs[row[2]] === undefined, `${current!.name}, ${state}: one ${row[2]} row`);
+        current!.programs[row[2]] = row[3].trim().split(/\s+/).map(Number);
+        continue;
+      }
+      const line = raw.trim();
+      if (!line || !state || SKIP.test(line) || /^[A-Z]{2}(\s+[A-Z]{2})*$/.test(line) || /^AREAS WITH(OUT)? A ROAD SYSTEM/.test(line)) continue;
+      current = { state, name: line, programs: {} };
+      areas.push(current);
+    }
+    // An Alaska area or a name line with sub-areas under it has no rows of its own.
+    const priced = areas.filter((a) => Object.keys(a.programs).length);
+    for (const a of priced) {
+      check(Object.keys(a.programs).length === 3, `${a.name}, ${a.state}: very low, low and moderate rows`);
+      const [vl, lo, mod] = [a.programs["VERY LOW INCOME"], a.programs["LOW INCOME"], a.programs["MOD.INC-GUAR.LOAN"]];
+      for (const p of [vl, lo, mod]) check(p.slice(0, 4).every((x) => x === p[0]) && p.slice(4).every((x) => x === p[4]) && p[4] > p[0], `${a.name}, ${a.state}: one limit for 1 to 4 people, a higher one for 5 to 8`);
+      check(vl[0] < lo[0] && lo[0] < mod[0], `${a.name}, ${a.state}: very low < low < moderate`);
+      // The footnote: moderate is at least 115/80ths of the area's low income limit. USDA rounds, and the shown low limit
+      // is itself rounded, so within $100.
+      check(mod[0] + 100 >= lo[0] * 115 / 80 && mod[4] + 100 >= lo[4] * 115 / 80, `${a.name}, ${a.state}: moderate is at least 115/80 of low`);
+      // Not stated in the file, but true of every area in it: the 5-to-8 limit is 132% of the 1-to-4 limit, to $50 (HUD's
+      // 8-person adjustment). A row read from the wrong line would break it.
+      check(Math.abs(mod[4] - Math.round(mod[0] * 1.32 / 50) * 50) <= 50, `${a.name}, ${a.state}: the 5-to-8 moderate limit is 132% of the 1-to-4`);
+    }
+    // USDA's national floor: 115% of the U.S. median family income, the lowest moderate limit anywhere.
+    const floor = Math.min(...priced.map((a) => a.programs["MOD.INC-GUAR.LOAN"][0]));
+    check(floor === 122800 && Math.min(...priced.map((a) => a.programs["MOD.INC-GUAR.LOAN"][4])) === 162100, `USDA's 2026 floor is $122,800 for 1 to 4 people and $162,100 for 5 to 8 (found ${floor})`);
+
+    // HUD's areas, by state and name; towns and counties by name, for exception areas.
+    const rows = sheetRows(hudPath), head = rows[0];
+    const col = (name: string) => { const c = Object.keys(head).find((k) => head[k] === name); check(!!c, `HUD's file has a ${name} column`); return c!; };
+    const C = { fips: col("fips"), stateName: col("state_name"), area: col("hud_area_name"), county: col("County_Name"), town: col("county_town_name") };
+    const byArea = new Map<string, string[]>(), byPlace = new Map<string, string[]>();
+    const add = (m: Map<string, string[]>, k: string, v: string) => m.set(k, [...(m.get(k) ?? []), v]);
+    const norm = (x: string) => x.replace(/\s+/g, " ").trim();
+    const hudAreas: string[] = [];
+    for (const r of rows.slice(1)) {
+      if (!r[C.fips]) continue;
+      const st = r[C.stateName].toUpperCase();
+      hudAreas.push(r[C.fips]);
+      add(byArea, `${st}|${norm(r[C.area])}`, r[C.fips]);
+      for (const place of new Set([r[C.county], r[C.town]].filter(Boolean))) add(byPlace, `${st}|${norm(place)}`, r[C.fips]);
+    }
+    const amounts: Record<string, number> = {}, exceptions: string[] = [], unmatched: string[] = [];
+    const put = (fips: string, mod: number[], override: boolean) => {
+      for (let n = 1; n <= 8; n++) {
+        const k = `${fips}-${n}`;
+        if (!override) check(amounts[k] === undefined || amounts[k] === mod[n - 1] * 100, `one USDA limit for HUD area ${fips}`);
+        amounts[k] = mod[n - 1] * 100;
+      }
+    };
+    // Both files cut long names short (at different lengths), so a name that isn't found exactly is the one HUD area in
+    // the state that one of the two names begins.
+    const areaOf = (st: string, name: string) => {
+      const exact = byArea.get(`${st}|${norm(name)}`);
+      if (exact) return exact;
+      const hits = [...byArea.keys()].filter((k) => k.startsWith(`${st}|`) && (k.startsWith(`${st}|${norm(name)}`) || `${st}|${norm(name)}`.startsWith(k)));
+      return hits.length === 1 ? byArea.get(hits[0]) : undefined;
+    };
+    // Areas first, then exception areas over them.
+    for (const a of priced.filter((x) => !/Exception Area$/.test(x.name))) {
+      const fips = areaOf(a.state, a.name);
+      if (!fips) { unmatched.push(`${a.name} (${a.state})`); continue; }
+      for (const f of fips) put(f, a.programs["MOD.INC-GUAR.LOAN"], false);
+    }
+    for (const a of priced.filter((x) => /Exception Area$/.test(x.name))) {
+      const place = a.name.replace(/,\s*[A-Z]{2}\s+(Statutory\s+)?Exception Area$/, "");
+      const fips = areaOf(a.state, a.name) ?? byPlace.get(`${a.state}|${norm(place)}`);
+      if (!fips) { unmatched.push(`${a.name} (${a.state})`); continue; }
+      for (const f of fips) put(f, a.programs["MOD.INC-GUAR.LOAN"], true);
+      exceptions.push(a.name);
+    }
+    // Kalawao County, Hawaii (HUD lists it as its own area) isn't in USDA's table.
+    const missing = hudAreas.filter((f) => amounts[`${f}-1`] === undefined && !f.startsWith("02") && f !== "1500599999");
+    console.log(`usda: ${priced.length} areas priced, ${exceptions.length} exception areas, unmatched ${unmatched.length}: ${unmatched.join("; ")}`);
+    console.log(`usda: HUD areas outside Alaska with no USDA limit: ${missing.length} ${missing.slice(0, 20).join(" ")}`);
+    check(unmatched.length === 0, "every USDA area is a HUD area, town or county");
+    check(missing.length === 0, "every HUD area outside Alaska has a USDA limit");
+    write({ id: "pfp:usda-guaranteed-income-2026", schemaVersion: SCHEMA_VERSION, limit: "usda_guaranteed_income", keyedBy: "area_household", publisher: "USDA",
+      effectiveFrom: "2026-07-13",
+      source: { document: "USDA Rural Development, HB-1-3555 Appendix 5, Guaranteed Housing Program Income Limits, FY 2026 (PN 657, 07-13-2026)",
+        section: "MOD.INC-GUAR.LOAN: the moderate income limit for 1 to 8 persons", url: "https://www.rd.usda.gov/sites/default/files/rd-grhlimitmap.pdf" },
+      checkedAt: checkedFrom(path),
+      note: "USDA's moderate income limit for the Single Family Housing Guaranteed Loan Program, by household size, 1 to 8 people, keyed \"<HUD area>-<size>\". It's one figure for 1 to 4 people and another for 5 to 8; USDA adds 8% of the 4-person limit for each person over 8. It's compared with the household's adjusted annual income (HB-1-3555 Chapter 9), which counts every adult household member and takes off USDA's deductions, not the borrowers' gross income. Keyed by HUD area: state, county, and county subdivision FIPS, with 99999 for a whole county; in New England (CT, ME, MA, NH, RI, VT) HUD's areas are towns. A Connecticut town, Puerto Rico municipio or Westchester County that USDA lists as an exception area carries its own limit. Alaska is left out: its limits depend on whether the place is on the road system, which no field says. So is Kalawao County, Hawaii, which USDA's table doesn't list.",
+      amountsCents: amounts });
+  }
+}
+
 // ---- FFIEC's 2026 census file: the FFIEC estimated MSA/MD median family income, by census tract. A manual download
 // (FFIEC answers scripts with a CAPTCHA), with its data dictionary and release notes beside it: research/README.md.
 {

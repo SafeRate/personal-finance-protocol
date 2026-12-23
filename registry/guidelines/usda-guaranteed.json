@@ -127,7 +127,7 @@
         "url": "https://www.usda.gov/sites/default/files/guidance-documents/RHS%20Consolidated%20HB-1-3555.pdf"
       },
       "checkedAt": "2026-11-28",
-      "note": "The household's adjusted annual income can't exceed the limit for the state and county (and household size); USDA publishes the limits on its income eligibility site, which the caller checks."
+      "note": "The household's adjusted annual income can't exceed the limit for the state and county (and household size). From 0.99.0 the registry publishes USDA's FY2026 limits (pfp:usda-guaranteed-income-2026, by HUD area and household size); the caller computes the household's adjusted annual income, compares it with that limit, and gives the answer as usdaIncomeEligible."
     },
     {
       "key": "manual-dti-waiver-ceiling",

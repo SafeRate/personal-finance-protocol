@@ -1,4 +1,4 @@
-# Field dictionary (v0.98)
+# Field dictionary (v0.99)
 
 Every field a product rule, screener, watch, or intent mandate can test. Generated from `src/core/fields.ts`.
 
@@ -82,7 +82,7 @@ Every field a product rule, screener, watch, or intent mandate can test. Generat
 | `purpose` | string | `scenario.purpose` | Purpose, e.g. purchase, rate_term_refi, cash_out_refi. |
 | `underwritingMethod` | enum: automated, manual | `scenario.underwritingMethod` | How the loan is underwritten: by an automated underwriting system (DU, LPA, TOTAL Mortgage Scorecard) or manually. Guidelines often set ratios and score floors only for manual underwriting. |
 | `usdaEligibleArea` | boolean | `scenario.usdaEligibleArea` | Whether the property is in a rural area eligible for USDA's guaranteed loans, as USDA's property eligibility map shows. A lookup the caller makes; USDA's areas are drawn on a map, not published as a table. |
-| `usdaIncomeEligible` | boolean | `scenario.usdaIncomeEligible` | Whether the household's adjusted annual income is within USDA's guaranteed loan income limit for the county and household size, as USDA's income eligibility site shows. A lookup the caller makes; HB-1-3555 publishes no formula for the limit. |
+| `usdaIncomeEligible` | boolean | `scenario.usdaIncomeEligible` | Whether the household's adjusted annual income is within USDA's guaranteed loan income limit for the county and household size. The registry publishes the limit (pfp:usda-guaranteed-income-2026, from 0.99.0); the caller computes the adjusted income, which counts every adult household member and takes off USDA's deductions, and compares. |
 | `identityOfInterest` | boolean | `scenario.identityOfInterest` | Whether the purchase is between related parties (family members, or parties with a business relationship) or between a landlord and tenant. |
 | `occupiedMonths` | integer | `scenario.occupiedMonths` | Months the borrower has occupied the subject property as their principal residence, for refinance limits that depend on it. |
 | `interestOnly` | boolean | `scenario.interestOnly` | Whether the shopper wants an interest-only period. |

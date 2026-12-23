@@ -973,6 +973,15 @@ const hecm27 = byYear("pfp:hud-hecm-2027");   // FHA INFO 2026-29: $1,283,100 fo
 report(!!hecm && hecm.nationalCents === lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2026-06-01")?.valueCents
   && lookupLimit(REGISTRY_LIMITS, "hecm_national_limit", "2027-02-01")?.valueCents === (hecm27 ? 128310000 : undefined),
   "registry limits: the 2026 HECM maximum claim amount applies through 2026, and 2027's after");
+// 0.99.0: USDA's guaranteed loan income limit (HB-1-3555 Appendix 5, PN 657), by HUD area and household size
+if (REGISTRY_LIMITS.some((t) => t.id === "pfp:usda-guaranteed-income-2026")) {
+  const usda = (county: string, size: number, subdivision?: string) => lookupLimit(REGISTRY_LIMITS, "usda_guaranteed_income", "2026-09-01", county, undefined, { keyedBy: "area_household", householdSize: size, subdivision })?.valueCents;
+  report(usda("48201", 4) === 12280000 && usda("48201", 5) === 16210000, "USDA income limits: Harris County, TX is at the floor, $122,800 for 1 to 4 people and $162,100 for 5 to 8");
+  report(usda("15003", 3) === 17710000, "USDA income limits: Urban Honolulu is $177,100 for 1 to 4 people");
+  report(usda("36119", 1) === 18270000 && usda("36119", 1) !== usda("36005", 1), "USDA income limits: Westchester County, a statutory exception area, has its own limit");
+  report(usda("02020", 4) === undefined && usda("48201", 4, undefined) !== undefined && lookupLimit(REGISTRY_LIMITS, "usda_guaranteed_income", "2026-07-12", "48201", undefined, { keyedBy: "area_household", householdSize: 4 }) === undefined,
+    "USDA income limits: Alaska is left out (road and off-road limits), and the table starts July 13, 2026");
+}
 report(stale.length === 0 && index.length === 1 + QUESTION_SETS.length + GUIDELINES.length + index.filter((r) => r.kind === "institution").length, "registry index: every record kept in the repository listed, hashes current (run bun run build)", stale.map((r) => r.file).join(", "));
 
 // the evaluator's smaller checks

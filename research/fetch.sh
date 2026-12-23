@@ -94,6 +94,8 @@ if [ "$MODE" = manual ]; then
 	manual sba-sop-50-10-8.1.docx https://www.sba.gov/document/sop-50-10-lender-development-company-loan-programs
 	manual sba-7a-fees-fy2027.pdf https://www.sba.gov/document/information-notice-5000-881797-fy-2027-7a-program-fees
 	manual va-26-7-ch04.html https://www.knowva.ebenefits.va.gov/system/templates/selfservice/va_ssnew/help/customer/locale/en-US/portal/554400000001018/content/554400000331115/VA-Pamphlet-VAP26-7-Chapter-04-Credit-Underwriting-20260825
+	# USDA Rural Development refuses scripts (403): the guaranteed loan income limits, HB-1-3555 Appendix 5
+	manual usda-grh-income-limits.pdf https://www.rd.usda.gov/sites/default/files/rd-grhlimitmap.pdf
 	# FEMA's site refuses scripted downloads; the D_Zone table (flood_zone's values) is on page 68
 	manual fema-domain-tables-nov-2024.pdf https://www.fema.gov/sites/default/files/documents/fema_rm-domain-tables-technical-reference-nov-2024.pdf
 	[ "$failed" -gt 0 ] && exit 1

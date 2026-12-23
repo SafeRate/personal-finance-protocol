@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.99.0 — USDA's income limits, and HUD's 2027 limits
+
+Published 2026-12-22. Minor: one new limit kind (`usda_guaranteed_income`). The registry gains three tables.
+
+- **USDA's guaranteed loan income limits** are in the registry as `pfp:usda-guaranteed-income-2026`, from HB-1-3555 Appendix 5 (FY 2026, PN 657, effective July 13, 2026).
+  - The table holds the moderate income limit by HUD area and household size, 1 to 8 people, keyed like HUD's income limits (`1703199999-4`). USDA adds 8% of the 4-person limit for each person over 8.
+  - USDA names its areas as HUD does, so HUD's FY2026 file gives each area's counties and New England towns. 78 exception areas (Connecticut towns, Puerto Rico municipios, Westchester County) carry their own limits.
+  - Left out: Alaska, whose limits depend on whether a place is on the road system, which no field says; and Kalawao County, Hawaii, which USDA doesn't list.
+  - USDA compares the limit with the household's adjusted annual income: every adult member's income, less USDA's deductions. No field holds that, so the limit isn't a product `incomeLimit`. The caller compares and gives the answer as `usdaIncomeEligible`, as before. The `usda-guaranteed` guideline and the field's description now point to the table.
+  - rd.usda.gov refuses scripted downloads, so the PDF is downloaded by hand (`research/README.md`). The table builder reads it with `pdftotext`, and checks:
+    - one limit for 1 to 4 people and another for 5 to 8;
+    - very low < low < moderate;
+    - moderate is at least 115/80ths of the area's low limit;
+    - the $122,800 floor;
+    - every USDA area matches a HUD area;
+    - every HUD area outside Alaska is covered.
+- **HUD's 2027 FHA forward and HECM limits** (`pfp:hud-fha-forward-2027`, `pfp:hud-hecm-2027`), announced in FHA INFO 2026-29 (December 2, 2026). They were published on 2026-12-22 ahead of this release, and the weekly refresh now downloads them.
+- **The table builder no longer restamps unchanged tables.** A table that differs only in `schemaVersion` is left alone, so a release doesn't change the published hashes of tables whose data didn't change.
+
 ## 0.98.0 — How brokering works
 
 Published 2026-12-22. Minor: two new values in a quote's provider, and one rule relaxed. From Safe Rate's broker integration.

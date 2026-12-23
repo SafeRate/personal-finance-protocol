@@ -72,7 +72,7 @@ const run = (files: unknown, opts: Parameters<typeof verifyFiles>[1] = {}) => ve
     && statusOf(r, "cross:webhooks").join() === "pass" && statusOf(r, "cross:domain").join() === "pass", "the lender's role, NMLS id, licenses, signature, webhooks and domain each pass", show(r.checks.filter((c) => !c.info)));
   const unknown = run([{ ...institution(), nmlsNumber: "1" }]);
   report(statusOf(unknown, "fields:").join() === "warn" && find(unknown, "fields:")[0].detail.includes("nmlsNumber"), "a field the schema doesn't define warns, by name");
-  const noVersion = run([{ ...institution(), schemaVersion: undefined }]), future = run([{ ...institution(), schemaVersion: "0.99.0" }]);
+  const noVersion = run([{ ...institution(), schemaVersion: undefined }]), future = run([{ ...institution(), schemaVersion: "1.9.0" }]);
   report(statusOf(noVersion, "version:").join() === "warn" && statusOf(future, "version:").join() === "warn", "a missing or newer schemaVersion warns");
 }
 
