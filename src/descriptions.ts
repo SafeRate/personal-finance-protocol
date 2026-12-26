@@ -461,7 +461,7 @@ export const ROOT_DOCS: Record<string, RootDoc> = {
       schemaVersion: common.schemaVersion,
       id: "Attribute id in snake_case. Carrier-specific ids use the x_<carrier>: namespace.", label: "Label for people.",
       subject: "What it describes: property, vehicle, vessel, person, or business.", type: "number, boolean, enum, or date.",
-      unit: "Unit for numbers, e.g. years, sqft, cents.", values: "An enum's allowed values; only enums list them.", range: "Allowed range for numbers.",
+      unit: "Unit for numbers, e.g. years, sqft, cents. A count is a whole number (0.106.0).", values: "An enum's allowed values; only enums list them.", range: "Allowed range for numbers.",
       preferredSources: "Where an answer should come from, e.g. self_reported, document, or credit_bureau.",
       sensitivity: "public, personal, or sensitive.", usableIn: "Product families that may ask it: financing, insurance, deposit.",
       mappings: "Matching codes in ACORD, OpenIDS, or MISMO.", status: "core, registered, or carrier_specific.", version: "Attribute version, from 1.",

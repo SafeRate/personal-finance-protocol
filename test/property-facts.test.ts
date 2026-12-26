@@ -6,7 +6,7 @@ import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { generateMlDsa } from "../src/protocol/signatures";
 import { keysFromManifest, RecordKey } from "../src/protocol/registry";
-import { PropertyFacts, propertyFactsIssues, signPropertyFacts } from "../src/protocol/propertyFacts";
+import { PropertyFacts, propertyFactsIssues, signPropertyFacts, propertyFactAttributeIssues, REGISTERED_ATTRIBUTES } from "../src/protocol/propertyFacts";
 import { Scenario } from "../src/core/shopper";
 import { QuoteRequest } from "../src/protocol/requests";
 
@@ -81,6 +81,23 @@ report(PropertyFacts.safeParse(hybrid).success && hybrid.facts[0].source.kind ==
 // never anonymous: scenarios and quote requests have no place for them
 report(!("propertyFacts" in (Scenario as unknown as { shape: Record<string, unknown> }).shape) && !("propertyFacts" in (QuoteRequest as unknown as { shape: Record<string, unknown> }).shape),
   "property facts: no scenario or quote request carries them, only an application");
+
+// 0.106.0: a count is a whole number, judged by the record's schemaVersion
+{
+  const faces = (value: number) => [{ attributeId: "roof_face_count", value, asOf: "2026-12-18", source: { kind: "third_party_estimate" as const } }];
+  const now = { ...body, schemaVersion: "0.106.0", facts: faces(2.5) };
+  let threw = false; try { signPropertyFacts(now, ec.privateKey, "svc-es256", [{ key: pq.secretKey, kid: "svc-mldsa65" }]); } catch { threw = true; }
+  report(threw, "property facts: the signer refuses 2.5 roof faces on a 0.106.0 record");
+  const whole = signPropertyFacts({ ...now, facts: faces(14) }, ec.privateKey, "svc-es256", [{ key: pq.secretKey, kid: "svc-mldsa65" }]);
+  report(propertyFactsIssues(whole, lookup, NOW, { attributes: true }).length === 0, "property facts: a whole count verifies with attributes checked");
+  const old = signPropertyFacts({ ...body, schemaVersion: "0.105.0", facts: faces(2.5) }, ec.privateKey, "svc-es256", [{ key: pq.secretKey, kid: "svc-mldsa65" }]);
+  report(propertyFactsIssues(old, lookup, NOW, { attributes: true }).length === 0, "property facts: a record written for 0.105.0 keeps the earlier rule");
+  const noUnit = REGISTERED_ATTRIBUTES.map((a) => (a.id === "roof_face_count" ? { ...a, unit: undefined } : a));
+  const forced = signPropertyFacts(now, ec.privateKey, "svc-es256", [{ key: pq.secretKey, kid: "svc-mldsa65" }], { attributes: noUnit });
+  const issues = propertyFactsIssues(forced, lookup, NOW, { attributes: true });
+  report(issues.some((m) => m.includes("whole number")), "property facts: a verifier checking attributes refuses a fractional count on a 0.106.0 record", issues.join("; "));
+  report(propertyFactAttributeIssues(faces(2.5)).length === 1 && propertyFactAttributeIssues(faces(2.5), REGISTERED_ATTRIBUTES, "0.95.0").length === 0, "property facts: without a schemaVersion, facts are judged as written now");
+}
 
 const fixtures = JSON.parse(readFileSync("conformance/property-facts.json", "utf8"));
 report(fixtures.valid.length > 0 && fixtures.invalid.length > 0, "property facts: conformance fixtures exist");

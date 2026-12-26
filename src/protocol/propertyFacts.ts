@@ -25,7 +25,7 @@ export * from "./propertyFactAttributes";
 export function signPropertyFacts(r: Omit<z.input<typeof PropertyFacts>, "signature" | "cosignatures">, key: SignKey, kid: string, also: Signer[] = [], opts: { attributes?: readonly AttributeDef[] } = {}): PropertyFactsT {
   // hash the record as the schema reads it (defaults filled in), so the checker hashes the same thing
   const normal = normalPropertyFacts(r);
-  const bad = propertyFactAttributeIssues(normal.facts, opts.attributes);
+  const bad = propertyFactAttributeIssues(normal.facts, opts.attributes, normal.schemaVersion);
   if (bad.length) throw new Error(`property facts name an attribute the registry doesn't have, or a value it doesn't allow: ${bad.join("; ").slice(0, 600)}`);
   return { ...normal, ...signClaims(PROPERTY_FACTS_TYP, propertyFactsClaims(normal), { key, kid }, also) };
 }
@@ -46,7 +46,7 @@ export function propertyFactsIssues(received: unknown, serviceKeys: (domain: str
   if (!p.success) return p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   const r = p.data;
   if (r.test && !opts.allowTest) return ["test property facts can't be relied on in a real application"];
-  if (opts.attributes) { const bad = propertyFactAttributeIssues(r.facts, opts.attributes === true ? REGISTERED_ATTRIBUTES : opts.attributes); if (bad.length) return bad; }
+  if (opts.attributes) { const bad = propertyFactAttributeIssues(r.facts, opts.attributes === true ? REGISTERED_ATTRIBUTES : opts.attributes, r.schemaVersion); if (bad.length) return bad; }
   const extra = unsignedFields(received, r);
   if (extra.length) return [`the property facts carry fields the signature doesn't cover (${extra.join(", ")})`];
   const keys = serviceKeys(r.service.domain);

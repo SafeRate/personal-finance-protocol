@@ -48,7 +48,7 @@ export async function createEdgeSigner(keys: EdgeSignerKeys, published: readonly
     ...s,
     async signPropertyFacts(r, o) {
       const normal = normalPropertyFacts(r);
-      const bad = propertyFactAttributeProblems(normal.facts, o?.attributes);
+      const bad = propertyFactAttributeProblems(normal.facts, o?.attributes, normal.schemaVersion);
       // 0.96.0: a registered attribute with an unlisted value has its own code, so a caller can tell a registry that's
       // behind the authority an attribute mirrors (sign with a wider `attributes` list) from a malformed fact
       if (bad.length && bad.every((b) => b.kind === "unregistered-value")) throw new SignerError("unregistered-value", `a fact's value isn't one its registered attribute lists: ${bad.map((b) => b.message).join("; ").slice(0, 600)}`);

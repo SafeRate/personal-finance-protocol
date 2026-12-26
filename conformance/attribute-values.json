@@ -42,5 +42,37 @@
       },
       "effect": "ineligible"
     }
-  ]
+  ],
+  "fractionalCount": {
+    "value": {
+      "attributeId": "claims_5y",
+      "value": 2.5
+    },
+    "asOf": "2026-11-15",
+    "recordedAt": "2026-11-17T12:00:00Z",
+    "source": {
+      "kind": "public_record"
+    },
+    "verification": {
+      "status": "verified",
+      "method": "public_record_match",
+      "verifiedAt": "2026-11-17T12:00:00Z"
+    }
+  },
+  "wholeCount": {
+    "value": {
+      "attributeId": "claims_5y",
+      "value": 2
+    },
+    "asOf": "2026-11-15",
+    "recordedAt": "2026-11-17T12:00:00Z",
+    "source": {
+      "kind": "public_record"
+    },
+    "verification": {
+      "status": "verified",
+      "method": "public_record_match",
+      "verifiedAt": "2026-11-17T12:00:00Z"
+    }
+  }
 }

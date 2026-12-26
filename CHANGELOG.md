@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.106.0 — A count is a whole number
+
+Published 2026-12-26. Minor: a new rule for property facts written for 0.106.0. Records written for earlier versions keep the earlier rule. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.106.0`.
+
+- **A count is a whole number.** Five registered attributes have unit `count`: `claims_5y`, `violations_3y`, `at_fault_accidents_5y`, `stories` and `roof_face_count`. Before this release, a value like 2.5 prior claims passed every check, even though no real count can be a fraction. Three of them feed insurance pricing.
+  - Signers (`signPropertyFacts` and the edge signer) refuse a fractional count on a 0.106.0 record (`bad-attribute`). A verifier refuses one when it checks attributes (`propertyFactsIssues`' `attributes` option). Both judge the rule by the record's `schemaVersion`.
+  - `propertyFactAttributeProblems` and `propertyFactAttributeIssues` take an optional `schemaVersion`. Without one, facts are judged as a record written now.
+  - `checkAttributeValue` refuses a fractional count in a registered attribute's answer.
+  - `AttributeDef` gains an optional `unit`.
+- The attribute registry itself is unchanged. No maximum was added to `roof_face_count`: what counts as a plausible value is the publisher's job to check.
+
 ## 0.105.0 — A managed host signs quotes for its providers
 
 Published 2026-12-26. Minor: a new optional field on quotes and on a manifest's managed host. The new rule applies to quotes written for 0.105.0. **Before 1.0 a caret range stops at the next minor**: `bun add personal-finance-protocol@^0.105.0`.

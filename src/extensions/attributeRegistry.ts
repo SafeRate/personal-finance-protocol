@@ -35,6 +35,8 @@ export function checkAttributeValue(registry: AttributeT[], av: z.infer<typeof A
   const typeOk = a.type === "number" ? typeof v === "number" || special : a.type === "boolean" ? typeof v === "boolean"
     : a.type === "date" ? typeof v === "string" && isCalendarDate(v) : typeof v === "string";
   if (!typeOk) issues.push({ path, message: `${a.id} expects ${a.type}` });
+  // 0.106.0: a count (claims, stories, roof faces) is a whole number
+  if (a.unit === "count" && typeof v === "number" && !Number.isInteger(v)) issues.push({ path, message: `${a.id} is a count, a whole number` });
   if (a.type === "enum" && typeof v === "string" && !a.values!.includes(v)) issues.push({ path, message: `${a.id} must be one of ${a.values!.join(", ")}` });
   if (typeof v === "number" && a.range && ((a.range.min != null && v < a.range.min) || (a.range.max != null && v > a.range.max)))
     issues.push({ path, message: `${a.id} out of range` });

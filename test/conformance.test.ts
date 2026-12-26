@@ -138,6 +138,8 @@ for (const c of load("regulatory.json")) {
 // 6. Attribute registry, questionnaires, per-subject planning, state gating (illustrative prohibition in a test copy).
 const AV = load("attribute-values.json");
 report(checkAttributeValue(REGISTRY, AttributeValue.parse(AV.enumValue)).length > 0, "attribute: invalid enum value rejected");
+report(checkAttributeValue(REGISTRY, AttributeValue.parse(AV.fractionalCount)).length > 0, "attribute: a count is a whole number (2.5 claims refused)");
+report(checkAttributeValue(REGISTRY, AttributeValue.parse(AV.wholeCount)).length === 0, "attribute: a whole count passes");
 report(checkReferences(REGISTRY, "financing", AV.financingRuleOnInsuranceAttr).length > 0, "attribute: insurance attribute in a lending rule rejected");
 report(checkReferences(REGISTRY, "insurance", AV.unknownAttrRule).length > 0, "attribute: unknown attribute rejected");
 // 0.77.0: special values, the method beside an accuracy figure, and regulated determinations naming their document

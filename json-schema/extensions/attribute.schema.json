@@ -1,5 +1,5 @@
 {
-  "$id": "https://personalfinanceprotocol.org/schema/v0.105/attribute.schema.json",
+  "$id": "https://personalfinanceprotocol.org/schema/v0.106/attribute.schema.json",
   "title": "Attribute",
   "description": "Experimental. A registered risk question: type, unit, sources, sensitivity, where it may be used, state restrictions.",
   "x-stability": "experimental",
@@ -54,7 +54,7 @@
         "pct",
         "deg"
       ],
-      "description": "Unit for numbers, e.g. years, sqft, cents."
+      "description": "Unit for numbers, e.g. years, sqft, cents. A count is a whole number (0.106.0)."
     },
     "values": {
       "type": "array",

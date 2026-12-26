@@ -1,11 +1,11 @@
 {
-  "schema": "0.105",
+  "schema": "0.106",
   "source": "https://personalfinanceprotocol.org/spec/",
   "requirements": [
     {
-      "id": "pfp-intro-3d0d48",
+      "id": "pfp-intro-1dde6b",
       "level": "MUST NOT",
-      "text": "A patch release (0.105.x) never changes a schema.",
+      "text": "A patch release (0.106.x) never changes a schema.",
       "section": "intro",
       "heading": "Introduction",
       "anchor": "personal-finance-protocol",
